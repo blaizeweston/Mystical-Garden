@@ -2106,7 +2106,9 @@ func refresh_feedback() -> void:
 	var remote_notice := str(get_meta(&"guarded_host_cleanup_notice", "")) if network_session.role() == "Guest" else ""
 	var profile_notice := str(get_meta(&"guest_projection_notice", "")) if network_session.role() == "Guest" else ""
 	var pending := not persistence_session.pending_notice().is_empty() or not remote_notice.is_empty() or not profile_notice.is_empty()
-	var message := status if Time.get_ticks_msec() < toast_until else ""
+	# A stationary building cursor still needs its current refusal or controls.
+	var building: bool = stage != null and stage.experimental_garden != null and stage.experimental_garden.placement_active()
+	var message := status if building or Time.get_ticks_msec() < toast_until else ""
 	if not remote_notice.is_empty() and message != remote_notice and not message.ends_with("\n" + remote_notice):
 		message = remote_notice if message.is_empty() else message + "\n" + remote_notice
 	if not profile_notice.is_empty(): message = profile_notice if message.is_empty() else message + "\n" + profile_notice

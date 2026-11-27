@@ -217,6 +217,9 @@ func run() -> void:
 		garden.build_pointer = false
 		garden._show_ghost()
 		check("Heart" in garden.placement_overlay.last_issue.get("message", "") and not garden.placement_overlay.last_issue.get("blocker",{}).is_empty(),"invalid placement highlights the authoritative Heart reservation")
+		game.toast_until=0
+		game.refresh_feedback()
+		check(game.ui.get_node("%ToastPanel").visible and game.ui.get_node("%Feedback").text.contains("Heart"),"a stationary invalid placement keeps its explanation visible")
 		if not cancel_with_mouse: await _capture("build-blocker")
 		var bumper := InputEventJoypadButton.new()
 		bumper.button_index = JOY_BUTTON_RIGHT_SHOULDER
@@ -253,17 +256,28 @@ func run() -> void:
 	check(game.ui.is_overlay_open(), "Escape still opens the session menu outside placement")
 	root.push_input(menu_key, true)
 	check(not game.ui.is_overlay_open(), "Escape closes the session menu outside placement")
+	# A walking-valid character can hug the Heart at this angle. Previously
+	# the large midpoint clearance disk found no connection from this point
+	# and every unrelated placement was rejected as inaccessible.
+	var contact:=Vector2.from_angle(deg_to_rad(6.0))*1.35
+	player.pos=garden.world(contact)
+	check(garden.barrier.walkable(contact) and game.at_heart(player),"near-Heart placement fixture uses a real walkable interaction position")
 	garden.open_development()
 	garden.build_button.pressed.emit()
-	garden.build_pointer = false
-	garden.build_target = place
+	await process_frame # Let the hidden modal release its mouse capture.
 	garden.build_yaw = 0.37
-	garden._show_ghost()
+	var aim:=InputEventMouseMotion.new()
+	aim.position=game.stage.camera.unproject_position(garden.world(place)).round()
+	aim.relative=Vector2(12,9)
+	var clicked_point:Vector2=garden._ground_pointer(aim.position)
+	root.push_input(aim,true)
+	check(garden.build_target.is_equal_approx(clicked_point) and garden.placement_overlay.last_issue.is_empty(),"walkable Heart contact permits a valid remote footprint through actual mouse preview (target=%s expected=%s issue=%s)" % [garden.build_target,clicked_point,garden.placement_overlay.last_issue.get("message","")])
 	await _capture("build-placement")
-	var accept := InputEventAction.new()
-	accept.action = "ui_accept"
-	accept.pressed = true
-	garden.placement_input(accept)
+	var place_click:=InputEventMouseButton.new()
+	place_click.button_index=MOUSE_BUTTON_LEFT
+	place_click.position=aim.position
+	place_click.pressed=true
+	root.push_input(place_click,true)
 	await process_frame
 	var built: bool = garden.development_dialog.visible and garden.build_kind.is_empty() and not garden.placement_overlay.visible and game.progress.plots.size() == 4
 	check(built and game.progress.plots.size() == 4, "placed bed receives a real production plot")
@@ -271,7 +285,7 @@ func run() -> void:
 		printerr("FAIL: placement reason ", game.status)
 		call("quit", 1)
 		return
-	check(garden.development_dialog.visible,"successful placement returns directly to the refreshed Build menu")
+	check(garden.development_dialog.visible,"successful mouse placement returns directly to the refreshed Build menu")
 	await _capture("build-menu-return")
 	check(garden.build_button.disabled and garden.inventory_picker.item_count==0
 		and build_choices.item_count == 1,
@@ -330,7 +344,11 @@ func run() -> void:
 	check(not garden.placement_overlay.reserved_shapes.has(garden.construction.records[stable_id].footprint),"moving structure does not reserve its old footprint in the preview")
 	garden.build_target = relocation
 	garden.build_yaw = 0.37
-	garden.placement_input(accept)
+	var accept:=InputEventKey.new()
+	accept.keycode=KEY_ENTER
+	accept.physical_keycode=KEY_ENTER
+	accept.pressed=true
+	root.push_input(accept,true)
 	await process_frame
 	check(relocation.is_finite() and garden.construction.records[stable_id].at == relocation and game.progress.plots[3].species == planted
 		and garden.development_dialog.visible and garden.management_tabs.current_tab == 2,"relocation preserves the real bed identity and crop and returns to Placed")

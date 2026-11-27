@@ -699,7 +699,7 @@ flowchart LR
 | `record_settlement_metric` | diagnostics, expeditions |
 | `recover_departure_cleanup` | persistence_operations, departure_settlement, loot |
 | `recover_pouch` | life |
-| `refresh_feedback` | persistence_operations, presentation |
+| `refresh_feedback` | persistence_operations, presentation, garden_development |
 | `register_character` | foundation |
 | `release_slot` | foundation |
 | `renew_legacy_slot` | persistence_operations, developer_testing_arena |

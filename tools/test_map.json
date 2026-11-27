@@ -1018,7 +1018,7 @@
       "loot",
       "items"
     ],
-    "refresh_feedback": ["persistence_operations", "presentation"],
+    "refresh_feedback": ["persistence_operations", "presentation", "garden_development"],
     "guarded_growth_tick": ["persistence_operations"],
     "record_character": ["persistence_operations"],
     "run_altar_save": ["persistence_operations"],

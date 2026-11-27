@@ -361,9 +361,14 @@ func _fixed_connections(at: Vector2, stationary: bool) -> Array:
 			for y in range(-1, 2):
 				var id := center + Vector2i(x,y)
 				if not _grid.has(id): continue
-				var mid := at.lerp(Vector2(id)*STEP,0.5)
-				var clearance := WALK_RADIUS + at.distance_to(Vector2(id)*STEP)*0.5
-				if forest.fixed_walkable(mid,clearance): links.append([id,mid,clearance])
+				var endpoint := Vector2(id)*STEP
+				var mid := at.lerp(endpoint,0.5)
+				var clearance := WALK_RADIUS + at.distance_to(endpoint)*0.5
+				# The enclosing midpoint circle is a cheap sufficient test, but
+				# can reject a walkable actor standing near the Heart or a rock.
+				# For these short endpoint links use the real movement sweep.
+				if forest.fixed_walkable(mid,clearance) or Motion.travel(at,endpoint,WALK_RADIUS,forest.fixed_walkable)==endpoint:
+					links.append([id,mid,clearance])
 	if stationary: _terrain_links[at] = links
 	return links
 
@@ -374,8 +379,11 @@ func _connections(at: Vector2, shapes: Array, blocked: Dictionary, stationary :=
 		if obstacle.bounds.grow(1.5).has_point(at): nearby.append(obstacle)
 	if Shape.in_any(nearby,at,WALK_RADIUS): return result
 	for link: Array in _fixed_connections(at,stationary):
-		if not blocked.has(link[0]) and not Shape.in_any(nearby,link[1],link[2]):
-			result[link[0]] = true
+		if blocked.has(link[0]): continue
+		var endpoint := Vector2(link[0])*STEP
+		if not Shape.in_any(nearby,link[1],link[2]) or Motion.travel(at,endpoint,WALK_RADIUS,func(point: Vector2,radius: float):
+			return not Shape.in_any(nearby,point,radius))==endpoint:
+			result[link[0]]=true
 	return result
 
 func adopt_owned(kind: String, at: Vector2) -> int:
