@@ -4,7 +4,8 @@ const OutgoingHits = preload("res://outgoing_hits.gd")
 
 const Catalog = preload("res://affinity_card_catalog.gd")
 const SEQUENCE := "fire_card_sequence"
-const CARD_FIELDS := [SEQUENCE]
+const STOKING := "fire_stoking_targets"
+const CARD_FIELDS := [SEQUENCE, STOKING]
 const FLASH_READY := "fire_flashover_ready"
 const SPREAD_READY := "fire_wildfire_ready"
 const CARD_GRANTS := {"wildfire_unlock":{"method":"spread","capability":{"producer":"card","id":"wildfire","recipient":"enemy"}}}
@@ -36,7 +37,7 @@ const QUALITY := {
 	"ordinary": {"stack_bonus": 0, "impact_hp": 8, "burst_hp": 5},
 	"refined": {"stack_bonus": 4, "impact_hp": 12, "burst_hp": 8},
 }
-const VERSION_DATA := [RADIUS, RESPONSE_MS, BURN_MS, TICK_MS, TICK_HP_PER_STACK, DECAY_MS, DECAY_STACKS, DECAY_PERCENT, FIELD_APPLICATION_MS, APPLICATION_STACKS, FIELD_MS, HALF_LENGTH, WIDTH, COOLDOWN_MS, QUALITY]
+const VERSION_DATA := [RADIUS, RESPONSE_MS, BURN_MS, TICK_MS, TICK_HP_PER_STACK, DECAY_MS, DECAY_STACKS, DECAY_PERCENT, FIELD_APPLICATION_MS, APPLICATION_STACKS, FIELD_MS, HALF_LENGTH, WIDTH, COOLDOWN_MS, QUALITY, "stoking_per_target"]
 
 
 static func description(slot: String, quality: String, resolved: Dictionary = {}) -> String:
@@ -131,9 +132,11 @@ static func tempo_percent(game: Node, player: Dictionary, now: int) -> int:
 	return int(row.get("tempo_percent",0)) if not row.is_empty() and Sources.current(game,row) and now<int(row.get("tempo_until",0)) else 0
 
 
-static func form_sequence(game: Node, event: RefCounted, q: Dictionary, already: bool, now: int) -> int:
+static func form_sequence(game: Node, event: RefCounted, target: int, q: Dictionary, already: bool, now: int) -> int:
 	if event.source!="form" or int(q.get("stoking_stacks",0))+int(q.get("tempo_percent",0))==0: return 0
 	var p: Dictionary=game.players[event.actor]
+	# Retain the existing player-wide Feverish Tempo sequence. Stoking's
+	# Burning bonus is independent and can never read this global hit count.
 	var old: Dictionary=p.get(SEQUENCE,{})
 	var current: bool=not old.is_empty() and Sources.current(game,old) and now<int(old.get("until",0))
 	var row: Dictionary=old if current else Sources.capture(event)
@@ -145,7 +148,30 @@ static func form_sequence(game: Node, event: RefCounted, q: Dictionary, already:
 		row.tempo_percent=(int(row.hits)-1)*int(q.tempo_percent)
 		row.tempo_until=now+int(Catalog.DEFINITIONS.feverish_tempo.tuning.duration_ms)
 	p[SEQUENCE]=row
-	return (int(row.hits)-1)*int(q.get("stoking_stacks",0))
+	return stoking_bonus(game,event,target,int(q.get("stoking_stacks",0)),now)
+
+
+static func stoking_bonus(game: Node, event: RefCounted, target: int, per_hit: int, now: int) -> int:
+	if per_hit<=0: return 0
+	# One bounded slot per live encounter member, with the actual spawn token,
+	# world epoch and player life/binding guarding recycled enemy slots.
+	var targets: Dictionary=game.players[event.actor].get_or_add(STOKING,{})
+	for slot: int in targets.keys():
+		var previous: Dictionary=targets[slot]
+		if now>=int(previous.until) or not Sources.current(game,previous) or not Sources.target_current(game,slot,previous):
+			targets.erase(slot)
+	var row: Dictionary=targets.get(target,{})
+	if row.is_empty():
+		row=Sources.capture(event)
+		row.token=game.encounter.spawn_identity(target)
+		row.hits=0
+	if not event.take_response("stoking/%d/%d" % [target,row.token]):
+		return maxi(0,int(row.hits)-1)*per_hit
+	row.hits=int(row.hits)+1
+	row.activation=event.identity
+	row.until=now+int(Catalog.DEFINITIONS.stoking_strikes.tuning.window_ms)
+	targets[target]=row
+	return (int(row.hits)-1)*per_hit
 
 
 static func apply_stacks(game: Node, source: Dictionary, target: int, offered: int,
@@ -179,10 +205,12 @@ static func apply_stacks(game: Node, source: Dictionary, target: int, offered: i
 static func ignite(game: Node, event: RefCounted, target: int, now: int) -> void:
 	var source:=Sources.capture(event)
 	if not Sources.current(game,source) or not game.encounter.alive(target): return
+	var spawn: int=game.encounter.spawn_identity(target)
 	var status:=advance(game,target,Clock.now(game),now)
+	if game.persistence_session.is_blocked() or not game.encounter.alive(target,spawn): return
 	var already:=count(status)>0
 	var q: Dictionary=event.potency()
-	var bonus:=int(q.get("stack_bonus",0))+form_sequence(game,event,q,already,now)
+	var bonus:=int(q.get("stack_bonus",0))+form_sequence(game,event,target,q,already,now)
 	if already and event.source=="catalyst":bonus+=int(q.get("burning_target_stacks",0))
 	if bonus<0 or not Sources.sum_fits(int(APPLICATION_STACKS[event.source]),bonus):return
 	var offered:=int(APPLICATION_STACKS[event.source])+bonus

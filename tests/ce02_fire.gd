@@ -51,6 +51,7 @@ func run():
  var capped: Dictionary=g.combat_build(g.players[1]).weapon_base_stats()
  capped.interval=230
  check(not c.Cards.ledger(g.players[1]).eligible(capped,g.DODGE_COOLDOWN_MS).has("feverish_tempo"),"a permanently capped weapon is not offered ineffective Tempo")
+ check_stoking_targets(now)
  c.reset();c.equip(1,"fire",["catalyst"])
  c.own(1,["incendiary_followthrough","ember_resonance"])
  var side:=c.scout(Vector3(1,0,-2))
@@ -119,3 +120,45 @@ func run():
  g.queue_free();await process_frame
  if not failed:print("PASS: CE02 Fire ",checks," application, retention, tempo, actual spending, independent spread and four-owner scaling checks")
  quit(int(failed))
+
+func strike(peer: int,target: int,now: int,event: RefCounted=null) -> int:
+ var g: Node=c.game
+ var before:=Fire.count(Effects.read(g,target).get(Fire.BURNING,{}))
+ if event==null:event=c.action(peer,"form")
+ # Ordinary contact uses the actual stable target identity and action deduplication.
+ c.Events.contact(g,{c.Events.CONTEXT:event},target,now)
+ return Fire.count(Effects.read(g,target).get(Fire.BURNING,{}))-before
+
+func check_stoking_targets(now: int) -> void:
+ c.reset();c.equip(1,"fire",["form"]);c.own(1,["stoking_strikes","feverish_tempo"])
+ var g: Node=c.game
+ var a:=c.scout(Vector3(1,0,-2))
+ var b:=c.scout(Vector3(2,0,-2))
+ check(strike(1,-1,now)==8 and strike(1,-1,now+100)==9 and strike(1,-1,now+200)==10,"Stoking ramps only successive hits on the first enemy")
+ var volley:=c.action(1,"form")
+ check(strike(1,-1,now+300,volley)==11 and strike(1,a,now+300,volley)==8 and strike(1,b,now+300,volley)==8,"one multi-target strike applies each enemy's own step and new enemies receive base stacks")
+ check(strike(1,a,now+300,volley)==0 and strike(1,-1,now+300,volley)==0,"duplicate volley contacts cannot advance or reapply any target sequence")
+ check(strike(1,a,now+400)==9 and strike(1,b,now+500)==9 and strike(1,-1,now+600)==12,"switching and returning retains each enemy's own independent three-second streak")
+ var codec=preload("res://expedition_suspend_codec.gd").new()
+ var saved: Dictionary=codec.decode(codec.encode({"targets":g.players[1][Fire.STOKING]}))
+ check(saved.get("targets",{})==g.players[1][Fire.STOKING],"suspension codec preserves only the identified per-target streaks")
+ g.players[1][Fire.STOKING]=saved.targets
+ check(Fire.tempo_percent(g,g.players[1],now+601)>0,"Feverish Tempo still supplies the existing temporary player-wide attack speed")
+ c.equip(2,"fire",["form"]);c.own(2,["stoking_strikes"])
+ check(strike(2,-1,now+700)==8 and strike(2,-1,now+800)==9 and strike(1,-1,now+900)==13,"party members maintain separate hit sequences even on the same shared Burning enemy")
+ check(strike(1,a,now+3400)==8 and strike(1,-1,now+3400)==14,"an enemy's own three-second timeout resets it without resetting other targets")
+ # An enemy slot can be reused; its successor and the next floor must start fresh.
+ check(strike(1,b,now+3401)==10,"the soon-to-be-replaced enemy still has an active streak")
+ var prior: int=g.encounter.spawn_identity(b)
+ g.encounter.set_hp(b,0)
+ var replacement: Dictionary=g.make_scout(0,Vector3(2,0,-2),1)
+ replacement.hp=10000
+ check(g.encounter.register_scout(replacement,b)==b and g.encounter.spawn_identity(b)!=prior and strike(1,b,now+3500)==8,"a new spawn in a recycled slot cannot inherit the previous target's bonus")
+ # Use a still-active old-format global sequence to model an existing suspended run.
+ g.players[1].erase(Fire.STOKING)
+ check(strike(1,-1,now+3600)==8,"historical global Stoking sequences cannot seed a new per-enemy streak")
+ c.Expedition.set_world(g,{"combat_epoch":g.participation.epoch()+1})
+ Fire.ignite(g,c.action(1,"form"),-1,now+3700)
+ check(Fire.count(Effects.read(g,-1)[Fire.BURNING])==8,"floor transition cannot carry a leader's sequence to the next leader")
+ c.Cards.clear(g.players[1])
+ check(not g.players[1].has(Fire.STOKING) and not g.players[1].has(Fire.SEQUENCE),"card/build cleanup retires all target and speed sequences")

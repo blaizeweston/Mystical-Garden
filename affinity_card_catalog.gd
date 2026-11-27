@@ -1130,12 +1130,12 @@ const DEFINITIONS := {
 	    "ignite"
 	  ],
 	  "requires": FIRE_FORM,
-	  "label": "Extra stacks per successive attack",
+	  "label": "Extra stacks per same-target hit",
 	  "parameter": "stoking_stacks",
 	  "unit": "stacks",
 	  "limit": 4,
-	  "description": "Each consecutive basic attack adds %s more Burning stacks after the first.",
-	  "detail": "One sequence step per attack, including volleys. Three seconds without an eligible hit resets the sequence. Target changes do not reset Fire pressure.",
+	  "description": "Each successive basic attack against the same enemy adds %s more Burning stacks after the first.",
+	  "detail": "Each enemy has its own sequence: one step per attack that hits it, including volleys. Resets after three seconds without hitting that enemy.",
 	  "values": [
 		1,
 		2,

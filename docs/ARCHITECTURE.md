@@ -164,7 +164,7 @@ Development branch: `combat/ce02-affinity-cards`, based on accepted CE01 `e49163
 |---|---|---|
 | Kindled Roots | 2 / 3 / 4 / 5 | Additional stacks per Core application, including existing field maintenance. |
 | Lingering Coals | 250 / 400 / 550 / 700 ms | Trail lifetime; actual cast expiry and visual lifetime agree. |
-| Stoking Strikes | 1 / 2 / 3 / 4 | Additional stacks per successive attack after the first; sequence resets after 3 s without an eligible hit. |
+| Stoking Strikes | 1 / 2 / 3 / 4 | Additional stacks per successive attack against the same enemy after the first. Each owning player tracks a separate sequence for each current enemy spawn; that sequence resets after 3 s without an eligible hit on that enemy. Feverish Tempo's player-wide speed sequence is independent. |
 | Feverish Tempo | 3 / 4 / 5 / 6 percentage points | Speed per sequence step on already-Burning victims, lasting 2 s. Uses the existing 230 ms attack interval limit; extra copies improve the ramp. |
 | Incendiary Followthrough | 2 / 3 / 4 / 5 | Extra Catalyst stacks if the enemy was already Burning before application. |
 | Ember Resonance | 10 / 15 / 20 / 25% | Once per class action, apply that share of its offered stacks to other enemies within 2.4 m and clear line; leaf applications produce no recursive procs. |
