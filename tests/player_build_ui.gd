@@ -96,6 +96,19 @@ func run() -> void:
 	var shown: Dictionary = summary.shown.duplicate(true)
 	check(shown.totals.any(func(row): return row[0]=="Attack speed" and "attacks/sec" in row[1])
 		and shown.totals.any(func(row):return row[0]=="Max HP" and row[1].begins_with("80 HP")),"standalone Tab view resolves supplied combat facts")
+	var long_detail: String=preload("res://affinity_card_catalog.gd").DEFINITIONS.bloodletting.detail
+	summary.add_grouped_card({"title":"Bloodletting","summary":"Unique · Affinity\nDeal twice the aimed enemy’s Bleed tick damage.","tooltip":long_detail})
+	var card: VBoxContainer=summary.grouped_cards.get_child(0)
+	var button: Button=card.get_child(0)
+	check(button.get_combined_minimum_size().y<=24 and card.get_theme_constant("separation")<=2 and not card.get_child(2).visible and card.get_child(1).text.contains("Bleed tick damage"),"Tab rows halve the previous large button height and keep the effect visible")
+	var tooltip: Control=button._make_custom_tooltip(button.tooltip_text)
+	var tooltip_label: Label=tooltip.get_child(0)
+	check(tooltip.get_combined_minimum_size().x<=380 and tooltip_label.autowrap_mode==TextServer.AUTOWRAP_WORD_SMART and tooltip_label.text==long_detail,"long card tooltip retains full text in a bounded wrapping panel")
+	tooltip.free()
+	button.button_pressed=true
+	check(card.get_child(2).visible and card.get_child(2).text==long_detail,"focused card action still expands the full details for keyboard/controller inspection")
+	button.button_pressed=false
+	check(not card.get_child(2).visible,"compact card collapses again")
 	summary_facts.stats.interval=1
 	check(summary.shown==shown,"later caller mutations cannot change displayed stats")
 	summary.close_button.pressed.emit()

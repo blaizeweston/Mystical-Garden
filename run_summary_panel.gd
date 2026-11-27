@@ -65,7 +65,7 @@ func _ready() -> void:
 	right.add_child(grouped_scroll)
 	grouped_cards = VBoxContainer.new()
 	grouped_cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grouped_cards.add_theme_constant_override("separation", 10)
+	grouped_cards.add_theme_constant_override("separation", 5)
 	grouped_scroll.add_child(grouped_cards)
 	close_button = UI.button(box, "Close", func(): requested.emit("close",{}))
 	get_viewport().size_changed.connect(fit)
@@ -104,11 +104,11 @@ func present(facts: Dictionary) -> void:
 			totals.remove_child(child)
 			child.queue_free()
 		for row in view.get("totals", []):
-			var title: Label = UI.label(totals, 13, UI.INK)
+			var title: Label = wrapped_label(totals, 13, UI.INK)
 			title.text = row[0]
 			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			var value: Label = UI.label(totals, 13, UI.INK)
+			var value: Label = wrapped_label(totals, 13, UI.INK)
 			value.text = row[1]
 			if row.size() > 2:
 				for label: Label in [title, value]:
@@ -130,18 +130,39 @@ func present(facts: Dictionary) -> void:
 
 func add_grouped_card(card: Dictionary) -> void:
 	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation", 2)
 	grouped_cards.add_child(group)
-	var title := Button.new()
+	var title := UI.WrappedTooltipButton.new()
 	title.text = card.title
 	title.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.toggle_mode = true
 	title.tooltip_text = card.tooltip
+	title.clip_contents = true
+	title.add_theme_font_size_override("font_size", 12)
+	for style_name in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		var background: Color = UI.BTN_BG_PRESSED if style_name=="pressed" else UI.BTN_BG_HOVER if style_name in ["hover","hover_pressed","focus"] else UI.BTN_BG if style_name=="normal" else UI.BTN_BG_DISABLED
+		var border: Color = UI.ACCENT if style_name in ["pressed","hover_pressed","focus"] else UI.BTN_BORDER_HOVER if style_name=="hover" else UI.BTN_BORDER
+		var style := UI.flat_style(background,border,1,4,2)
+		style.shadow_size=0
+		title.add_theme_stylebox_override(style_name,style)
 	group.add_child(title)
-	var summary: Label = UI.label(group, 13, UI.INK)
-	summary.text = card.summary
+	var summary: Label = wrapped_label(group, 12, UI.INK)
+	summary.text = card.summary.replace("\n", " · ")
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var details: Label = UI.label(group, 13, UI.MUTED)
+	summary.add_theme_constant_override("line_spacing",0)
+	summary.mouse_filter=Control.MOUSE_FILTER_PASS
+	summary.tooltip_text=card.tooltip
+	var details: Label = UI.label(group, 12, UI.MUTED)
 	details.text = card.tooltip
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.add_theme_constant_override("line_spacing",0)
 	details.hide()
 	title.toggled.connect(func(expanded: bool): details.visible = expanded)
+
+
+func wrapped_label(parent: Control, font_size: int, color: Color) -> Label:
+	var caption := UI.WrappedTooltipLabel.new()
+	caption.add_theme_font_size_override("font_size",font_size)
+	caption.add_theme_color_override("font_color",color)
+	parent.add_child(caption)
+	return caption

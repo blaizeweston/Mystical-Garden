@@ -32,6 +32,7 @@ static func tint(kind: String) -> Color:
  if kind.begins_with("oracle_"):return Color("#ead68d")
  if kind=="burning":return Color("#f29b57")
  if kind=="drenched":return Color("#82d7ec")
+ if kind=="bleeding":return preload("res://thorn_affinity.gd").COLOR
  return Color("#e6c079") if kind in ["guard","counter","grave","bark_guard","sheltered","trophy_carrier","cast_break"] else Color("#d8a2ed") if kind in ["marked","prepared_mark","echo","mark_break","core_strike_mark"] else Color("#95d7ed") if kind in ["brittle","slow","shatter"] else Color("#a6d695")
 static func add(result: Dictionary,game: Node,kind: String,owner: int,enemy: bool,until: int,stacks: int,now: int) -> void:
  if until<=now or stacks<0 or (stacks==0 and kind!="drenched"):return

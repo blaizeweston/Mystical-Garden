@@ -186,7 +186,9 @@ static func owned_rows(copies: Array) -> Array:
 			summary += "\n" + Catalog.effect_text(definition, total)
 		else:
 			summary += "\n%s: %s" % [Catalog.contribution_label(definition), Catalog.contribution(definition, total)]
-			if definition.scope in ["core", "form", "catalyst", "class"] or applied != total:
+			# The owned contribution is already active unless it differs.
+			# Avoid repeating the same value in the compact expedition list.
+			if applied != total:
 				summary += " · Active: " + Catalog.contribution(definition, applied)
 		if not reason.is_empty():
 			summary += "\nInactive"

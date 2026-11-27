@@ -93,7 +93,7 @@ void vertex(){
 		point.z+=sin(life*2.4+phase)*.06;
 		size=vec2(.12,.22)*(.85+.35*seed);
 		opacity*=.65+.25*sin(life*3.14);
-		pigment=mix(vec3(.42,.09,.16),vec3(.77,.28,.34),seed);
+		pigment=mix(vec3(.58,.10,.16),vec3(.96,.25,.31),seed);
 		atlas_tile=3.;
 	}
 	if(effect>=9){

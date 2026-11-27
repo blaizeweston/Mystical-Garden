@@ -180,7 +180,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
    elif event.shape in ["tidal_ring","riptide"]:
     feedback.proc_caption(str(event.get("label",event.shape)),at,Color("#bcebdd"),int(event.id),motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])>0)
    elif family!="rupture" or contact_overrides.get("rupture.repeat_labels",0)>0 or not feedback.recent_rupture_near(at):
-    feedback.text_at(str(event.get("label",event.shape)),at,Color("#bcebdd"),int(event.id),true)
+    feedback.text_at(str(event.get("label",event.shape)),at,Color(event.color) if event.shape in ["hemorrhagic_rupture","bloodletting"] else Color("#bcebdd"),int(event.id),true)
     if family=="rupture":feedback.labels.back().rupture_at=at
   if event.kind=="subclass_release" and visible_hit and not str(event.get("label","")).is_empty():
    feedback.text_at(event.label,point(event.to),Color(event.color),int(event.id),true)

@@ -4,6 +4,7 @@ const Case=preload("res://tests/support/affinity_card_case.gd")
 const Thorn=preload("res://thorn_affinity.gd")
 const Sources=preload("res://affinity_status_source.gd")
 const Active=preload("res://card_active_actions.gd")
+const Status=preload("res://combat_status.gd")
 var c:=Case.new()
 var failed:=false
 var checks:=0
@@ -25,6 +26,15 @@ func run():
  var status: Dictionary=Effects.read(g,-1)[Thorn.BLEED]
  var row: Dictionary=status.contributors.values()[0]
  check(row.amount==4800 and row.cap==16000 and row.until==4750,"Density increases actual application to 30 percent; duration extends only the contribution")
+ Status.sync(g,now)
+ var bleed: Array=Status.snapshot(g,now).filter(func(e):return e.shape=="bleeding" and e.form=="enemy")
+ check(bleed.size()==1 and Color(bleed[0].color).is_equal_approx(Thorn.COLOR) and Thorn.COLOR.r>Thorn.COLOR.g*1.5,"actual Bleeding receipt uses the readable red palette")
+ check(Status.tint("thorn_slow").g>Status.tint("thorn_slow").r,"ordinary Thorn growth retains its botanical green")
+ var fx: Node=g.stage.get_node("CombatEffects")
+ if not bleed.is_empty():
+  fx.sync(bleed,[],"bleed-palette",g.players[1].pos)
+  var marker: Dictionary=fx.statuses.active[bleed[0].id]
+  check(marker.label.modulate.is_equal_approx(Thorn.COLOR) and marker.node.get_child(1).material_override.albedo_color.is_equal_approx(Thorn.COLOR),"enemy status text and icon consume the actual red receipt")
  c.own(1,["creeping_briars","creeping_briars"])
  check(is_equal_approx(float(g.combat_build(g.players[1]).core_skill().radius),Thorn.CORE_HALF_LENGTH+.4),"coverage extends the actual Core skill and preview input")
  c.reset();c.equip(1,"thorn",["form"])
@@ -66,6 +76,14 @@ func run():
  var after:int=g.encounter.hp(victim)
  Thorn.on_death(g,-1,now)
  check(after<before and g.encounter.hp(victim)==after,"one shared heavily-Bleeding target produces one burst even with two owners")
+ var ruptures: Array=g.combat_events.filter(func(e):return e.kind=="ability" and e.shape=="hemorrhagic_rupture")
+ check(ruptures.size()==1 and Color(ruptures[0].color).is_equal_approx(Thorn.COLOR),"one real Hemorrhagic Rupture publishes the Bleed red without changing the damage receipt")
+ if not ruptures.is_empty():
+  fx.sync(ruptures,[],"hemorrhagic-palette",g.players[1].pos)
+  var burst: Dictionary=fx.active[ruptures[0].id]
+  var paint: Color=burst.mesh.material_override.albedo_color
+  check(paint.r>paint.g*1.5 and burst.has("payoff"),"actual area pulse is red and retains the source-local sap batch")
+  check(fx.feedback.labels.any(func(entry):return entry.node.text=="Hemorrhagic Rupture" and entry.color.is_equal_approx(Thorn.COLOR)),"rupture caption uses matching red")
  c.reset();c.equip(1,"thorn");c.own(1,["bloodletting"])
  Thorn.patch(g,c.action(1,"core"),g.tactics.position,1.0,now)
  status=Effects.read(g,-1)[Thorn.BLEED]
@@ -80,6 +98,7 @@ func run():
  status.token=current_token
  Active.command(g,1,g.players[1],request)
  check(g.enemy_health()==before_hp-6 and Thorn.potency_units(status)==amount,"Bloodletting damages without consuming shared Bleed")
+ check(g.combat_events.any(func(e):return e.kind=="ability" and e.shape=="bloodletting" and Color(e.color).is_equal_approx(Thorn.COLOR)),"Bloodletting uses the same readable red")
  Active.command(g,1,g.players[1],request)
  check(g.enemy_health()==before_hp-6,"duplicate action cannot damage twice")
  check(Active.owner_state(g,g.players[1]).size()==1,"additional action has skill-bar cooldown data")

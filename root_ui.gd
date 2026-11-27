@@ -106,6 +106,15 @@ static func item_tooltip(text: String, viewport_width: float) -> Control:
 	box.add_child(copy)
 	return box
 
+# Use the same bounded, wrapping inventory tooltip for skill and upgrade text.
+class WrappedTooltipButton extends Button:
+	func _make_custom_tooltip(text: String) -> Control:
+		return load("res://root_ui.gd").item_tooltip(text,get_viewport_rect().size.x)
+
+class WrappedTooltipLabel extends Label:
+	func _make_custom_tooltip(text: String) -> Control:
+		return load("res://root_ui.gd").item_tooltip(text,get_viewport_rect().size.x)
+
 static func style_title(l: Label, color: Color = Color("#ece0ad")) -> void:
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color("#1c2a12c8"))

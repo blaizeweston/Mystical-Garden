@@ -173,7 +173,7 @@ func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, wa
 		if not preview.is_empty():
 			description.text += "\n\n" + preview
 		var short_text := description.text
-		var details := Button.new()
+		var details := Style.WrappedTooltipButton.new()
 		details.text = "Details"
 		card.add_child(details)
 		details.toggle_mode = true

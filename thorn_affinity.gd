@@ -15,7 +15,9 @@ const FIELDS := &"affinity_thorn_fields"
 const BLEED := "affinity_bleed"
 const SLOW := "affinity_thorn_slow"
 const FORM_READY := "affinity_thorn_form_ready"
-const COLOR := Color("#a7bf67")
+## Bleed, Bloodletting and the confirmed death burst share a readable red.
+## The bramble field's separate botanical art retains its green palette.
+const COLOR := Color("#fa626c")
 const CORE_HALF_LENGTH := 2.25
 const CORE_WIDTH := .65
 const CORE_COOLDOWN_MS := 8000
