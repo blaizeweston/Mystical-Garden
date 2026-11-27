@@ -10,8 +10,14 @@ const Grafts=preload("res://expedition_grafts.gd")
 
 static func initial(actor: Dictionary) -> Dictionary:
 	var frame:=int(actor.frame)
-	return {"frame":frame,"weapon":int(actor.weapon_kind),"parts":[actor.prepared,actor.prepared_secondary,actor.prepared_catalyst],
-		"path":Classes.connected_tree(frame).path(actor.character).duplicate(),"upgrades":[]}
+	var tree:=Classes.connected_tree(frame)
+	var path:=tree.path(actor.character).duplicate()
+	var parts: Array=[actor.prepared,actor.prepared_secondary,actor.prepared_catalyst]
+	# A fresh temporary build should be able to cast without first assembling
+	# a Garden loadout. Preserve any already selected focus and equipped parts.
+	if path.is_empty(): path.append(tree.nodes[0].id)
+	if parts[0]==Parts.EMPTY: parts[0]=Parts.index_of("plant:ember_fern")
+	return {"frame":frame,"weapon":int(actor.weapon_kind),"parts":parts,"path":path,"upgrades":[]}
 
 static func title(id: String) -> String:
 	if Catalog.DEFINITIONS.has(id): return Catalog.DEFINITIONS[id].title

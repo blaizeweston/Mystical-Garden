@@ -3,6 +3,36 @@ const Outgoing = preload("res://outgoing_hits.gd")
 const Incoming = preload("res://incoming_player_hit.gd")
 const Lifecycle = preload("res://player_lifecycle.gd")
 const Cooldowns = preload("res://player_cooldowns.gd")
+const Aim = preload("res://ability_aim.gd")
+
+static func key(arena: Node, code: int, pressed: bool) -> void:
+	var event:=InputEventKey.new()
+	event.physical_keycode=code
+	event.pressed=pressed
+	# Exercise the outer viewport's actual forwarding into the arena.
+	arena.get_tree().root.push_input(event,true)
+
+static func verify_initial_casts(arena: Node) -> String:
+	var actor: Dictionary=arena.players[1]
+	if arena.encounter_cleared() or not arena.practice_targets or arena.encounter.scout_count()!=1 or not arena.encounter.inexhaustible:
+		return "fresh arena needs a live practice target"
+	if not arena.combat_build(actor).refusal("catalyst").is_empty() or not arena.combat_build(actor).refusal("core").is_empty():
+		return "fresh temporary build needs a legal focus and Core"
+	arena.workbench.toggle()
+	for index in 3:
+		var code: int=[KEY_Q,KEY_R,KEY_B][index]
+		var deadline: int=maxi(int(actor.get("cast_until",0)),int(actor.get("core_cast_until",0)))
+		while arena.CombatClock.now()<deadline:
+			await arena.get_tree().process_frame
+		key(arena,code,true)
+		var preview=Aim.active(arena)
+		if preview==null or preview.slot!=index: return "practice skill input did not start aiming: %d"%index
+		key(arena,code,false)
+		var ready: int=actor.get("core_ready_at",0) if index==2 else actor[Cooldowns.STATE].deadline(Cooldowns.Q if index==0 else Cooldowns.R)
+		if preview.slot!=-1 or ready<=arena.CombatClock.now(): return "practice skill release did not cast: %d"%index
+	if arena.effect_timeline.core_records().is_empty(): return "Core input did not schedule the real ability"
+	arena.workbench.toggle()
+	return ""
 
 static func verify(arena: Node) -> String:
 	var actor: Dictionary=arena.players[1]

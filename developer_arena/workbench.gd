@@ -47,6 +47,11 @@ func _ready() -> void:
 		arrangement = OptionButton.new()
 		endless = CheckButton.new()
 		metrics = Label.new()
+		var casting_help:=Label.new()
+		casting_help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		var controls=preload("res://app_settings.gd")
+		casting_help.text="Resume testing to cast: %s / %s for class skills, %s for your Core. Hold to aim, release to cast. A starting focus, a Core material and a live target enable the respective skills. Change the temporary build in Build and spawn targets in Enemies." % [controls.hint("class_skill"),controls.hint("class_skill_two"),controls.hint("core_skill")]
+		pages.Testing.add_child(casting_help)
 		for key in world.session.settings:
 			var control:=CheckButton.new()
 			control.text={"invincible":"Player invincibility","no_cooldowns":"Bypass ability cooldowns","movement":"Allow enemy movement","attacks":"Allow enemy attacks"}[key]

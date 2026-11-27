@@ -151,13 +151,16 @@ func guarded_round_trip(menu: Node, token: String) -> void:
 	if not check(menu.app_settings.save_settings(menu.app_settings.values)==OK and Developer.open_garden(menu,false)==OK,"guarded developer launch"): return
 	var garden:=current_scene
 	var before: String=FileAccess.get_sha256(garden.progress.path)
+	var profile_before: String=FileAccess.get_sha256(garden.local_character.path)
 	if not check(garden.persistence_session.owns_leases() and Developer.enter_arena(garden),"guarded arena entry"): return
 	var session:=garden.get_node("TestingArena")
+	var cast_error: String=await preload("res://tests/support/dev02_combat_case.gd").verify_initial_casts(session.combat)
+	if not check(cast_error.is_empty(),cast_error): return
 	session._process(1.0)
 	session.close()
 	await process_frame
 	await process_frame
-	if not check(garden==current_scene and garden.persistence_session.owns_leases() and before==FileAccess.get_sha256(garden.progress.path),"guarded lease and Garden retained"): return
+	if not check(garden==current_scene and garden.persistence_session.owns_leases() and before==FileAccess.get_sha256(garden.progress.path) and profile_before==FileAccess.get_sha256(garden.local_character.path),"guarded lease, Garden and profile retained after actual practice casts"): return
 	garden.return_to_main_menu()
 	await process_frame
 	# An authorized build and saved Developer Mode preference still do not

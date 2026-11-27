@@ -80,7 +80,8 @@ func _initialize_round() -> void:
 	encounter.set_hp(-1,0)
 	actor.pos = Vector3.ZERO if session.terrain_seed==0 else battlefield.entry
 	actor.still_point = actor.pos
-	if session.build.is_empty(): session.build=BuildPlan.initial(actor)
+	var first_round: bool=session.build.is_empty()
+	if first_round: session.build=BuildPlan.initial(actor)
 	var plan:=BuildPlan.plan(self,session.build)
 	if not plan.error.is_empty() or not plan.removed.is_empty():
 		session.close()
@@ -96,8 +97,13 @@ func _initialize_round() -> void:
 	actor[AffinityCards.STATE]=plan.cards
 	actor[BuildPlan.Grafts.STATE]=plan.grafts
 	actor[PlayerVitals.STATE]=actor[PlayerVitals.STATE].with_native_max_hp(Life.native_maximum(self,actor)).refilled()
-	reset_statistics()
 	status = "Developer Testing Arena"
+	# Normal ability admission requires an active encounter. Begin with a
+	# stationary, inexhaustible target; subsequent resets honor the saved setup.
+	if first_round:
+		var reason:=spawn_selection("Target",0,1,"Single",true)
+		if not reason.is_empty(): status=reason
+	reset_statistics()
 
 func _input(event: InputEvent) -> void:
 	if workbench != null and (Developer.workbench_input(event) or event.is_action_pressed("session_menu")):
