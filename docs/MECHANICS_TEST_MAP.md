@@ -923,6 +923,15 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/terrain_m02/garden_expansion.gd` | rounded_join_proposal | garden_canopy |
 | `affinity_cards.gd` | ar08_lifecycle_1 | player_lifecycle |
 | `affinity_cards.gd` | ar08_lifecycle_2 | player_lifecycle |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_placement_state | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_inventory_control | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_guest_review | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_inventory_refund_action | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_selection_and_refund | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_stack_entries | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_begin_placement | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_repeat_and_cancel | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | build_stack_ghost_and_labels | garden_development, garden_cultivation_structures, gameplay_ui, world_snapshot, persistence_operations |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | archive_contribute | living_archive |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | archive_construct | living_archive |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_construction_scrolling_1 | garden_development, gameplay_ui |

@@ -65,7 +65,12 @@ func run() -> void:
 	var prior_parts: int = g.part_count(game.Parts.THORN)
 	var historical: int = g.Structures.add(g.structures,"bed",{"energy":17,"materials":{original_item:2}})
 	var old_price_revision: int = g.structures.revision
-	check(garden.retire_structure(historical,old_price_revision,true) and garden.funds.energy==10017 and g.part_count(game.Parts.THORN)==prior_parts+2,"refund the recorded payment including historical materials")
+	garden.open_development();garden.management_tabs.current_tab=0
+	check(garden.inventory_picker.item_count==1 and garden.inventory_picker.get_item_text(0)=="Cultivation bed ×2","free and paid beds display as a single stored stack")
+	garden.inventory_refund_button.pressed.emit()
+	check(garden.refund_dialog.visible and garden.refund_request.id==historical and garden.refund_request.revision==old_price_revision and garden.refund_dialog.dialog_text.contains("17 Growth Energy"),"stack refund selects a genuinely paid receipt and shows its actual cost")
+	garden.refund_dialog.confirmed.emit();garden.refund_dialog.hide();garden.development_dialog.hide()
+	check(g.structures.instances.has(granted) and not g.structures.instances.has(historical) and garden.funds.energy==10017 and g.part_count(game.Parts.THORN)==prior_parts+2,"refund the recorded payment including historical materials without removing the free member")
 	check(not garden.retire_structure(historical,old_price_revision,true) and g.part_count(game.Parts.THORN)==prior_parts+2,"retired identity cannot reclaim its receipt")
 	game.garden_action(1,"heart_start_irrigation")
 	var bed_center: Vector2 = garden.planar(game.stage.bed_position(0))
@@ -76,6 +81,8 @@ func run() -> void:
 	# Exercise live roots, network payload and crop processing with every field type.
 	g.knowledge=1000
 	Placement.reclaim_orchard(garden)
+	game.garden_action(1,"heart_start_pollination_bloom")
+	await check_stack_placement(game,garden,granted)
 	for kind in ["pollination_bloom","nursery","refinement_grove","vital_roots","bud_sanctuary"]:
 		game.garden_action(1,"heart_start_"+kind)
 		var cost: Dictionary = garden.Build.CATALOG[kind].cost
@@ -108,3 +115,50 @@ func run() -> void:
 	game.free()
 	if not failed: print("PASS: Garden inventory, placement, costs, sixty beds, uniqueness, retirement, save and recovery")
 	quit(int(failed))
+
+func check_stack_placement(game: Node,garden: Node,granted: int) -> void:
+	var g=game.progress
+	var ids: Array=[granted]
+	for copy in 2:
+		check(garden.construct("bed",g.structures.revision),"construct another stored bed for the stack")
+		ids.append(g.structures.next_id-1)
+	garden.open_development();garden.management_tabs.current_tab=0
+	var labels: Array=[]
+	for i in garden.inventory_picker.item_count:labels.append(garden.inventory_picker.get_item_text(i))
+	check(labels==["Cultivation bed ×3","Pollination Bloom"],"Inventory groups by type, omits instance numbers and shows quantities only for multiples")
+	var energy: int=g.garden_development.energy
+	var constructed: int=g.archive.garden.built
+	var revision: int=g.structures.revision
+	var accept:=InputEventAction.new();accept.action="ui_accept";accept.pressed=true
+	garden.build_button.pressed.emit()
+	check(garden.placement_active() and garden.build_remaining==3 and garden.build_moving==ids[0],"one Inventory selection starts the full stack")
+	garden.build_target=Vector2.ZERO;garden.placement_input(accept)
+	check(garden.build_remaining==3 and g.structures.revision==revision and not g.structures.instances[ids[0]].placed,"invalid placement consumes no member or revision")
+	garden.build_zoom=0.72;garden.build_camera_center+=Vector2(0.5,0.5)
+	var center: Vector2=garden.build_camera_center
+	var point:=Placement.find(garden.construction,"bed",Vector2(2.34,-4.58),0.2,Vector2(0,1.5))
+	garden.build_target=point;garden.build_yaw=0.2;garden.placement_input(accept)
+	check(point.is_finite() and g.structures.instances[ids[0]].placed and garden.build_moving==ids[1] and garden.build_remaining==2 and not garden.development_dialog.visible,
+		"valid placement consumes one real instance and keeps the next ready")
+	check(garden.build_yaw==0.2 and garden.build_zoom==0.72 and garden.build_camera_center==center and garden.build_revision==g.structures.revision,"batch preserves orientation, view and the new committed revision")
+	var after_first: int=g.structures.revision
+	garden.placement_input(accept)
+	check(g.structures.revision==after_first and garden.build_remaining==2,"a repeated click on the occupied footprint cannot spend another member")
+	var escape:=InputEventKey.new();escape.keycode=KEY_ESCAPE;escape.physical_keycode=KEY_ESCAPE;escape.pressed=true
+	garden.build_input(escape);await process_frame
+	check(not garden.placement_active() and garden.development_dialog.visible and garden.inventory_picker.get_item_text(garden.inventory_picker.selected)=="Cultivation bed ×2","Escape returns to the selected stack with unused copies intact")
+	garden.management_tabs.current_tab=2
+	garden.begin_placement("bed",ids[0])
+	garden.build_target=relocation(garden,"bed",ids[0]);garden.placement_input(accept);await process_frame
+	check(not garden.placement_active() and garden.development_dialog.visible and garden._stored_ids("bed")==ids.slice(1),"relocating a placed bed remains one operation even while the same type is in storage")
+	garden.management_tabs.current_tab=0
+	garden.build_button.pressed.emit()
+	for id in ids.slice(1):
+		check(garden.build_moving==id,"next placement targets the expected stored physical instance")
+		point=Placement.find(garden.construction,"bed",Vector2(0.17,5.58),garden.build_yaw,Vector2(0,1.5))
+		garden.build_target=point;garden.placement_input(accept)
+		check(point.is_finite() and g.structures.instances[id].placed,"place the next stack member without reselecting")
+	await process_frame
+	check(not garden.placement_active() and garden.development_dialog.visible and garden.inventory_picker.item_count==1 and garden.inventory_picker.get_item_text(0)=="Pollination Bloom","exhausting the chosen stack returns to Build without selecting another type for placement")
+	check(g.garden_development.energy==energy and g.archive.garden.built==constructed and ids.all(func(id):return g.structures.instances[id].placed),"batch placement preserves accounting and unique receipts")
+	garden.development_dialog.hide()

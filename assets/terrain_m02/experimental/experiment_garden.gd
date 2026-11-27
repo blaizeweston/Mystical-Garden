@@ -71,6 +71,8 @@ var ghost: MeshInstance3D
 var placement_overlay := preload("res://assets/terrain_m02/garden_placement_overlay.gd").new()
 var build_kind := ""
 var build_moving := 0
+var build_repeat := false
+var build_remaining := 0
 var build_target := Vector2.INF
 var build_yaw := 0.0
 var build_camera_center := Vector2.ZERO
@@ -94,6 +96,7 @@ var menu_revision := -1
 var sanctuary_mode := OptionButton.new()
 var inventory_info := Label.new()
 var inventory_picker: OptionButton
+var inventory_refund_button: Button
 var management_tabs: TabContainer
 var store_button: Button
 var dismantle_button: Button
@@ -499,13 +502,17 @@ func _refresh_guest_review() -> void:
 		"Growth Energy %d" % int(remote_development.get("energy", 0))])
 	for frontier_data: Array in remote_development.get("layout", {}).get("frontiers", []):
 		lines.append("%s frontier · %d energy" % frontier_data)
-	for stored: bool in [true,false]:
-		lines.append("Inventory" if stored else "Placed")
-		for id: int in remote_development.get("layout",{}).get("inventory",{}).get("instances",{}):
-			var entry: Dictionary = remote_development.layout.inventory.instances[id]
-			if entry.placed != stored:
-				lines.append("%s #%d" % [Build.CATALOG[entry.kind].name,id])
-				if entry.placed and Build.CATALOG[entry.kind].has("effect"): lines.append(_coverage_info(entry.kind,entry.at,entry))
+	var instances: Dictionary=remote_development.get("layout",{}).get("inventory",{}).get("instances",{})
+	var groups:=_stored_groups(instances)
+	lines.append("Inventory")
+	for kind: String in Build.CATALOG:
+		if groups.has(kind):lines.append(_stack_label(kind,groups[kind].size()))
+	lines.append("Placed")
+	for id: int in instances:
+		var entry: Dictionary=instances[id]
+		if not entry.placed:continue
+		lines.append(_placed_name(entry))
+		if Build.CATALOG[entry.kind].has("effect"): lines.append(_coverage_info(entry.kind,entry.at,entry))
 	guest_review.text = "\n".join(lines)
 
 func _placement_refusal(kind: String, id: int) -> String:
@@ -687,7 +694,7 @@ func _initialize_controls() -> void:
 	inventory_tab.add_child(inventory_info)
 	inventory_picker.item_selected.connect(func(_i): _show_inventory_info())
 	build_button = _button(inventory_tab,"Place selected structure",func(): _place_selected(inventory_picker))
-	_button(inventory_tab,"Deconstruct purchased structure…",func(): _confirm_refund(inventory_picker))
+	inventory_refund_button = _button(inventory_tab,"Deconstruct one purchased structure…",func(): _confirm_refund(inventory_picker))
 	var catalog_tab := _tab("Construct")
 	construction_kind = OptionButton.new()
 	var recipe_row := HBoxContainer.new()
@@ -765,19 +772,37 @@ func _button(parent: Control, title: String, action: Callable) -> Button:
 	return button
 
 func _place_selected(picker: OptionButton) -> void:
+	sync_inventory()
+	if menu_revision!=inventory_revision:
+		_refresh_build_choices();return
 	var id := picker.get_selected_id()
-	if menu_revision!=inventory_revision or not game.progress.structures.instances.has(id): return
+	if picker==inventory_picker:
+		var ids:=_stored_ids(_selected_kind(picker))
+		if ids.is_empty():return
+		id=ids[0]
+	if not game.progress.structures.instances.has(id): return
 	begin_placement(game.progress.structures.instances[id].kind,id)
 
 func _confirm_refund(picker: OptionButton) -> void:
+	sync_inventory()
+	if menu_revision!=inventory_revision:
+		_refresh_build_choices();return
 	var id := picker.get_selected_id()
+	if picker==inventory_picker:
+		# A stack may include a free grant plus copies with different historical
+		# receipts. Quote one actual paid member, never a free grant or averages.
+		var paid:=_refundable_ids(_stored_ids(_selected_kind(picker)))
+		if paid.is_empty():
+			game.tell(game.HOST,"Free structures can be stored and redeployed, not refunded.")
+			return
+		id=paid[0]
 	var entry: Dictionary = game.progress.structures.instances.get(id,{})
 	if entry.is_empty(): return
 	if entry.paid.is_empty():
 		game.tell(game.HOST,"This free structure can be stored and redeployed.")
 		return
 	refund_request={"id":id,"revision":menu_revision}
-	refund_dialog.dialog_text="Permanently remove %s? Refund: %s." % [_building_name(id),_price(entry.paid)]
+	refund_dialog.dialog_text="Permanently remove one %s? Refund: %s." % [_building_name(id),_price(entry.paid)]
 	refund_dialog.popup_centered()
 
 func _show_cost(buy: Button) -> void:
@@ -818,8 +843,32 @@ func _structure_summary(kind: String) -> String:
 	return summary
 
 func _show_inventory_info() -> void:
-	var entry: Dictionary = game.progress.structures.instances.get(inventory_picker.get_selected_id(),{})
-	inventory_info.text = _structure_summary(entry.kind) if not entry.is_empty() else ""
+	var kind:=_selected_kind(inventory_picker)
+	var ids:=_stored_ids(kind)
+	build_button.disabled=ids.is_empty()
+	build_button.text="Place selected structure" if ids.is_empty() else "Place " + _stack_label(kind,ids.size())
+	inventory_refund_button.disabled=_refundable_ids(ids).is_empty()
+	inventory_info.text = "No stored structures." if ids.is_empty() else "%d stored · %s" % [ids.size(),_structure_summary(kind)]
+
+func _stored_groups(instances: Dictionary) -> Dictionary:
+	var groups:={}
+	for id: int in instances:
+		var entry: Dictionary=instances[id]
+		if not entry.placed:groups.get_or_add(entry.kind,[]).append(id)
+	for ids: Array in groups.values():ids.sort()
+	return groups
+
+func _stored_ids(kind: String) -> Array:
+	return _stored_groups(game.progress.structures.instances).get(kind,[])
+
+func _refundable_ids(ids: Array) -> Array:
+	return ids.filter(func(id):return not game.progress.structures.instances[id].paid.is_empty())
+
+func _stack_label(kind: String,count: int) -> String:
+	return Build.CATALOG[kind].name + (" ×%d" % count if count>1 else "")
+
+func _selected_kind(picker: OptionButton) -> String:
+	return str(picker.get_selected_metadata()) if picker.selected>=0 else ""
 
 func configure_sanctuary(id: int, mode: String, expected: int) -> bool:
 	if not available_here() or mode not in ["disabled","standard","enhanced"]: return false
@@ -834,19 +883,31 @@ func configure_sanctuary(id: int, mode: String, expected: int) -> bool:
 func _refresh_build_choices() -> void:
 	sync_inventory()
 	menu_revision = inventory_revision
+	var selected_stack:=_selected_kind(inventory_picker)
+	var selected_recipe:=_selected_kind(construction_kind)
+	var selected_placed:=building_picker.get_selected_id()
+	var groups:=_stored_groups(game.progress.structures.instances)
 	inventory_picker.clear()
 	building_picker.clear()
+	for kind: String in Build.CATALOG:
+		if not groups.has(kind):continue
+		var ids: Array=groups[kind]
+		inventory_picker.add_item(_stack_label(kind,ids.size()),ids[0])
+		var index:=inventory_picker.item_count-1
+		inventory_picker.set_item_metadata(index,kind)
+		if kind==selected_stack:inventory_picker.select(index)
 	for id: int in game.progress.structures.instances:
 		var entry: Dictionary = game.progress.structures.instances[id]
-		var picker := building_picker if entry.placed else inventory_picker
-		picker.add_item(_building_name(id),id)
-	build_button.disabled = inventory_picker.item_count==0
+		if not entry.placed:continue
+		building_picker.add_item(_placed_name(entry),id)
+		if id==selected_placed:building_picker.select(building_picker.item_count-1)
 	construction_kind.clear()
 	for kind: String in Build.CATALOG:
 		var def: Dictionary = Build.CATALOG[kind]
 		if def.get("repeatable",false) and game.progress.heart.has(def.research):
 			construction_kind.add_item(def.name)
 			construction_kind.set_item_metadata(construction_kind.item_count-1,kind)
+			if kind==selected_recipe:construction_kind.select(construction_kind.item_count-1)
 	_show_cost(construct_button)
 	_show_inventory_info()
 	_show_placed_info()
@@ -911,6 +972,8 @@ func begin_placement(kind: String, moving: int = 0) -> void:
 	_cancel_placement()
 	build_kind = kind
 	build_moving = moving
+	build_repeat = not game.progress.structures.instances[moving].placed
+	build_remaining = _stored_ids(kind).size() if build_repeat else 0
 	build_revision = inventory_revision
 	build_yaw = float(game.progress.structures.instances[moving].yaw)
 	build_camera_bounds = Shapes.shape("garden", "edge", barrier.visible_outline).bounds
@@ -992,14 +1055,34 @@ func _placement_players() -> Dictionary:
 
 func _confirm_placement() -> void:
 	if not build_target.is_finite(): return
-	if place(build_kind,build_target,build_yaw,build_moving,build_revision):
+	if not place(build_kind,build_target,build_yaw,build_moving,build_revision):
+		if not _may_place() or not game.persistence_session.can_write():_cancel_placement()
+		else:_show_ghost()
+		return
+	# The next member cannot be selected until the prior placement has
+	# committed. Do not keep placing when recovery/cleanup blocks writes.
+	if not _may_place() or not game.persistence_session.can_write():
 		_cancel_placement()
-		# The placement operation is already committed. Reopen the existing
-		# Build window with refreshed inventory, on its previous tab.
-		build_return_pending = true
-		game.tell(game.HOST, "Structure placed. Choose another in Build.")
+		return
+	if build_repeat:
+		var remaining:=_stored_ids(build_kind)
+		if not remaining.is_empty():
+			build_moving=remaining[0]
+			build_remaining=remaining.size()
+			build_revision=inventory_revision
+			# Keep the camera, cursor, yaw and ghost. Rebuild the footprint
+			# preview for the new committed layout and next owned instance.
+			_show_ghost()
+			return
+	_return_to_build("Structure placed. Choose another in Build.")
+
+func _return_to_build(message: String) -> void:
+	_cancel_placement()
+	if not game.persistence_session.can_simulate():return
+	game.tell(game.HOST,message)
+	if available_here() and game.persistence_session.can_write():
+		build_return_pending=true
 		open_development.call_deferred()
-	else: _show_ghost()
 
 func build_input(event: InputEvent) -> bool:
 	if build_kind.is_empty():
@@ -1016,8 +1099,7 @@ func build_input(event: InputEvent) -> bool:
 		if (event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_MIDDLE,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]) or (event is InputEventMouseMotion and build_dragging):
 			return placement_input(event) # Release drag even over HUD controls.
 		return false
-	_cancel_placement()
-	game.tell(game.HOST, "Placement cancelled.")
+	_return_to_build("Placement cancelled.")
 	return true
 
 func placement_input(event: InputEvent) -> bool:
@@ -1093,13 +1175,16 @@ func _show_ghost() -> void:
 		var color := Color("#c39c72") if inactive else Color("#8edfd3")
 		coverage_preview.material_override.albedo_color = Color("#ec8a78") if not refusal.is_empty() else color
 		instruction += " | " + _coverage_info(build_kind,build_target,entry)
-	game.tell(game.HOST, instruction + " · Arrows/D-pad aim · WASD/stick or middle-drag pan · Wheel zoom · Esc cancels.\n" + BUILD_LEGEND)
+	var remaining_hint := "%s · %d remaining\n" % [Build.CATALOG[build_kind].name,build_remaining] if build_repeat and build_revision==inventory_revision else ""
+	game.tell(game.HOST, remaining_hint + instruction + " · Arrows/D-pad aim · WASD/stick or middle-drag pan · Wheel zoom · Esc returns to Build.\n" + BUILD_LEGEND)
 
 func _cancel_placement() -> void:
 	placement_overlay.finish()
 	coverage_preview.mesh = null
 	build_kind = ""
 	build_moving = 0
+	build_repeat = false
+	build_remaining = 0
 	build_target = Vector2.INF
 	build_yaw = 0.0
 	build_dragging = false
@@ -1112,8 +1197,15 @@ func _cancel_placement() -> void:
 
 func _building_name(id: int) -> String:
 	var entry: Dictionary = game.progress.structures.instances[id]
-	if entry.kind=="bed" and entry.slot in [0,1,2]: return "Starting bed %d" % (entry.slot+1)
-	return "%s #%d" % [Build.CATALOG[entry.kind].name,id]
+	return _placed_name(entry) if entry.placed else Build.CATALOG[entry.kind].name
+
+func _placed_name(entry: Dictionary) -> String:
+	if entry.kind=="bed":
+		return "Starting bed %d" % (entry.slot+1) if entry.slot in [0,1,2] else "Cultivation bed · bed %d" % (entry.slot+1)
+	var name_text: String=Build.CATALOG[entry.kind].name
+	# Placed instances still need individual selection for relocation/care.
+	# Use their world location rather than an internal inventory identity.
+	return "%s · (%.1f, %.1f)" % [name_text,entry.at.x,entry.at.y] if Build.CATALOG[entry.kind].get("repeatable",false) else name_text
 
 func _capture_development() -> Dictionary:
 	return {"version": SavedGarden.VERSION, "seed": Seed, "radius": Radius, "spacing": Spacing,

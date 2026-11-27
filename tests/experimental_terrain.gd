@@ -238,9 +238,11 @@ func run() -> void:
 			escape.pressed = true
 			cancel = escape
 		root.push_input(cancel, true)
+		await process_frame
 		check(garden.build_kind.is_empty() and garden.ghost == null and not garden.placement_overlay.visible and not game.ui.is_overlay_open()
-			and game.progress.plots.size() == 3 and game.status == "Placement cancelled.",
-			"cancel clears the ghost without opening the session menu or placing a bed")
+			and garden.development_dialog.visible and game.progress.plots.size() == 3 and game.status == "Placement cancelled.",
+			"cancel clears the ghost and returns to Build without opening the session menu or placing a bed")
+		garden.development_dialog.hide()
 		game.stage.focus(player.pos,false,10.0)
 		check(is_equal_approx(game.stage.camera.size,16.5) and not garden.blocks_local_movement(),"cancelling restores the ordinary camera and movement")
 	var menu_key := InputEventKey.new()

@@ -62,7 +62,61 @@ func run() -> void:
 	if not open_world(): quit(1); return
 	check(world.stage.bed_position(0).is_equal_approx(committed_position) and world.persistence_session.can_write(),
 		"reconciled reopen restores safe construction without tentative relocation")
+	await check_batch_transactions()
 	close_world()
 	await process_frame
 	if not failed: print("PASS: guarded Garden layout rollback, committed cleanup, uncertain outcome, replay refusal and reconciled reopen")
 	quit(1 if failed else 0)
+
+func check_batch_transactions() -> void:
+	var garden=world.stage.experimental_garden
+	world.players[1].pos=Vector3(0,0,1.5)
+	world.progress.knowledge=100
+	world.progress.garden_development.energy=100
+	world.garden_action(1,"heart_start_cultivation_grounds")
+	check(garden.construct("bed",world.progress.structures.revision),"prepare a second stored member")
+	var ids: Array=garden._stored_ids("bed")
+	if ids.size()!=2:check(false,"two owned members available for guarded placement");return
+	garden.open_development();garden.build_button.pressed.emit()
+	var at:=Placement.find(garden.construction,"bed",Vector2(2.34,-4.58),0.0,Vector2(0,1.5))
+	check(at.is_finite(),"guarded stack has a legal destination")
+	garden.build_target=at
+	var before:=disk()
+	var revision: int=world.progress.structures.revision
+	world.set_meta(&"guarded_gameplay_test_fault",fail_stage)
+	garden._confirm_placement()
+	world.remove_meta(&"guarded_gameplay_test_fault")
+	check(garden.build_moving==ids[0] and garden.build_remaining==2 and world.progress.structures.revision==revision and disk()==before,
+		"verified rollback leaves the same selected stack member, count and save bytes")
+	world.set_meta(&"guarded_gameplay_test_fault",func(phase,_path):return ERR_CANT_CREATE if phase=="publish_receipt" else OK)
+	garden._confirm_placement()
+	world.remove_meta(&"guarded_gameplay_test_fault")
+	check(world.progress.structures.instances[ids[0]].placed and not world.progress.structures.instances[ids[1]].placed and not garden.placement_active() and not world.persistence_session.can_write(),
+		"committed cleanup-pending placement consumes exactly one member and closes the batch")
+	var committed:=disk()
+	garden._confirm_placement()
+	check(disk()==committed,"stale confirmation cannot continue the committed cleanup-pending batch")
+	check(Ops.recover(PackedStringArray([garden_path])).value.verified,"recover the completed placement")
+	close_world();await process_frame
+	if not open_world():return
+	garden=world.stage.experimental_garden
+	world.players[1].pos=Vector3(0,0,1.5)
+	check(garden._stored_ids("bed")==[ids[1]] and world.progress.structures.instances[ids[0]].placed,"reopening preserves the exact remaining stack")
+	garden.open_development();garden.build_button.pressed.emit()
+	at=Placement.find(garden.construction,"bed",Vector2(0.17,5.58),0.0,Vector2(0,1.5))
+	check(at.is_finite() and garden.placement_active() and garden.build_moving==ids[1],"remaining stack has a valid placement after recovery")
+	garden.build_target=at
+	before=disk()
+	world.set_meta(&"guarded_gameplay_test_fault",func(phase,_path):return ERR_CANT_CREATE if phase in ["publish_commit_marker","restore"] else OK)
+	garden._confirm_placement()
+	world.remove_meta(&"guarded_gameplay_test_fault")
+	# The transaction owner intentionally holds tentative serializer state
+	# frozen until recovery. The projected layout must remain confirmed.
+	check(not garden.placement_active() and not world.persistence_session.can_simulate() and not world.persistence_session.can_write() and not garden.construction.records.has(ids[1]),"uncertain durability closes placement and keeps the last confirmed layout")
+	var uncertain:=disk()
+	garden._confirm_placement()
+	check(disk()==uncertain,"uncertain placement cannot replay before recovery")
+	check(Ops.recover(PackedStringArray([garden_path])).value.verified and disk()==before,"recovery returns the remaining member to its confirmed state")
+	close_world();await process_frame
+	if not open_world():return
+	check(world.stage.experimental_garden._stored_ids("bed")==[ids[1]] and world.persistence_session.can_write(),"reconciled reopen exposes the remaining member once")
