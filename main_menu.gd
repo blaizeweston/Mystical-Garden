@@ -461,9 +461,9 @@ func select_slot(slot: int) -> void:
 	var character:=character_summary(selected_character)
 	var is_ready: bool=character.exists and character.error==OK and not character.active
 	continue_button.disabled=not content_valid or not is_ready or not current.exists or current.error!=OK or current.active
-	var owner := str(current.get("suspended_owner",""))
-	continue_button.text = "Continue Expedition" if not owner.is_empty() else "Continue"
-	if not owner.is_empty() and owner != character.get("identity",""):
+	var suspended_owner := str(current.get("suspended_owner",""))
+	continue_button.text = "Continue Expedition" if not suspended_owner.is_empty() else "Continue"
+	if not suspended_owner.is_empty() and suspended_owner != character.get("identity",""):
 		continue_button.disabled = true
 		continue_button.tooltip_text = "Select the character who saved this expedition."
 	else: continue_button.tooltip_text = ""
@@ -471,7 +471,7 @@ func select_slot(slot: int) -> void:
 	new_button.disabled=not content_valid or character.error!=OK or character.active or current.active
 	join_button.disabled=not content_valid or not is_ready
 	host_choice.disabled=current.active
-	if has_meta(&"experimental_terrain") and owner.is_empty():
+	if has_meta(&"experimental_terrain") and suspended_owner.is_empty():
 		continue_button.disabled = true
 	if guarded_persistence:
 		delete_button.disabled = transitioning or current.state != "healthy"

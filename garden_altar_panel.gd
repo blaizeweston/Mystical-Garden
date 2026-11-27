@@ -114,9 +114,9 @@ func render() -> void:
   recipe_pick.add_item(str(recipe.name));recipe_pick.set_item_metadata(recipe_pick.item_count-1,recipe)
   var first: String=recipe.inputs[0]
   var second: String=recipe.inputs[1]
-  var ready:=stock_quantity(first,source())>=(2 if first==second else 1) and stock_quantity(second,source())>=1
-  recipe_pick.set_item_disabled(recipe_pick.item_count-1,not ready)
-  if not ready:recipe_pick.get_popup().set_item_tooltip(recipe_pick.item_count-1,"The ingredients are unavailable in this storage view.")
+  var ingredients_ready:=stock_quantity(first,source())>=(2 if first==second else 1) and stock_quantity(second,source())>=1
+  recipe_pick.set_item_disabled(recipe_pick.item_count-1,not ingredients_ready)
+  if not ingredients_ready:recipe_pick.get_popup().set_item_tooltip(recipe_pick.item_count-1,"The ingredients are unavailable in this storage view.")
  recipe_pick.disabled=busy or recipe_pick.item_count==1
  storage_pick.disabled=busy
  var unknown_count:=int(data.get("unknown" if source()=="stash" else "shared_unknown",0))

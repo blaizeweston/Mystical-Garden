@@ -229,10 +229,10 @@ static func draw_reviewed(actor: Dictionary, form: String, phase: float, active:
  if form=="knives" and actor.has("secondary_weapon"):
   actor.secondary_weapon.global_transform=Reviewed.mount(field,true,7)
  if form=="ring":
-  var size:=Reviewed.scalar(state,7)
+  var ring_size:=Reviewed.scalar(state,7)
   var released := active and phase>=float(preload("res://weapon_motion.gd").profile(form).release)
-  weapon.visible=size>.001 and not (released and float(state.b[7])<.001)
-  weapon.basis=weapon.basis.scaled_local(Vector3.ONE*maxf(size,.001))
+  weapon.visible=ring_size>.001 and not (released and float(state.b[7])<.001)
+  weapon.basis=weapon.basis.scaled_local(Vector3.ONE*maxf(ring_size,.001))
  if form not in ["bow","crossbow"]:return
  var nock:=Reviewed.sampled_point(state,Reviewed.NOCK)
  segment(weapon.get_node("StringLower"),Reviewed.sampled_point(state,Reviewed.LOWER_TIP),nock)

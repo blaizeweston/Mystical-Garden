@@ -98,8 +98,8 @@ static func accepts(game: Node,target: int,origin: Vector3,aim: Vector3,form: St
    for i in range(1,path.size()):
     if center.distance_to(Geometry3D.get_closest_point_to_segment(center,path[i-1],path[i]))<=float(profile.width)+radius:return true
    return false
-  var direction: Vector3=(aim-origin).normalized()
-  var closest:=Geometry3D.get_closest_point_to_segment(center,origin,origin+direction*float(profile.reach))
+  var line_direction: Vector3=(aim-origin).normalized()
+  var closest:=Geometry3D.get_closest_point_to_segment(center,origin,origin+line_direction*float(profile.reach))
   return closest.distance_to(center)<=float(profile.width)+radius
  var direction: Vector3=(aim-origin).rotated(Vector3.UP,float(profile.yaw_offset))
  return Geometry.accepts_sector(origin,origin+direction,center,radius,float(profile.reach),float(profile.span))

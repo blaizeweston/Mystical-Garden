@@ -102,8 +102,8 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
   if event.kind=="impact" and event.shape=="hit" and int(event.get("amount",0))<=0: continue
   if float(event.get("age",0))>=float(event.duration): continue
   if event.kind=="impact" and event.shape=="heal":
-   var at:=point(event.to)
-   if at.distance_to(observer)<=sight:feedback.confirmed(event,at)
+   var heal_at:=point(event.to)
+   if heal_at.distance_to(observer)<=sight:feedback.confirmed(event,heal_at)
    if event.get("form","") not in ["water_heal","vital_heal"] or event.get("amount",0)<=0:continue
   var at:=point(event.to)
   var visible_hit:=at.distance_to(observer)<=sight
@@ -304,9 +304,9 @@ func pose(effect: Dictionary) -> void:
   if effect.root.visible and event.shape in ["storm_arc","storm_burst"]:
    # Clip the original filaments in glyph space. A hidden contact has no visible spark, even at the edge.
    var offset:=observer-start
-   var surface:ShaderMaterial=effect.astral.material_override
-   surface.set_shader_parameter("storm_sight",Vector3(offset.x,offset.z,sight))
-   surface.set_shader_parameter("show_contact",end.distance_to(observer)<=sight)
+   var storm_surface:ShaderMaterial=effect.astral.material_override
+   storm_surface.set_shader_parameter("storm_sight",Vector3(offset.x,offset.z,sight))
+   storm_surface.set_shader_parameter("show_contact",end.distance_to(observer)<=sight)
   Astral.seek(effect.astral,effect.age,event.duration)
   return
  if effect.has("shelter"):

@@ -313,8 +313,8 @@ func heart_nodes() -> Array:
 	for node: Dictionary in HeartCatalog.DEFINITIONS:
 		if not visible_ids.has(node.id):continue
 		var node_id: String=node.id
-		var position: Vector2=positions.get(node_id,Vector2(spare_x+145.0,115.0))
-		if not positions.has(node_id):spare_x=position.x
+		var node_position: Vector2=positions.get(node_id,Vector2(spare_x+145.0,115.0))
+		if not positions.has(node_id):spare_x=node_position.x
 		var starting: bool=node_id=="heart"
 		var reference: bool=not starting and node.get("branch","")!=branch
 		var owned: bool = known.has(node.id)
@@ -346,7 +346,7 @@ func heart_nodes() -> Array:
 		if levels.has("detail"): summary += "\n" + levels.detail
 		if not owned and not reason.is_empty(): summary += "\n" + reason
 		if reference: summary += "\nFrom " + str(node.branch)
-		result.append({"id":"heart_"+node_id,"label":node.name,"research_caption":_heart_caption(node.name),"position":position,
+		result.append({"id":"heart_"+node_id,"label":node.name,"research_caption":_heart_caption(node.name),"position":node_position,
 			"parents":parents,"unlocked":owned,"available":not owned and reason.is_empty(),"show_route":true,"research":true,
 			"purchasable":not starting and not reference,"reference":reference,"branch":str(node.get("branch","")),
 			"cost":node.insight,"badge":badge,"color":"#c9d9ab" if owned else "#f1d998" if reason.is_empty() else "#b5b9a8",

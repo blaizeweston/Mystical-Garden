@@ -579,8 +579,8 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 	preload("res://weapon_motion_trail.gd").sample_actor(actor,str(player.weapon_form),attack_phase,active and not animation.is_empty(),motion,delta,weapon_vfx_values)
 
 
-func spectral_body(owner:int) -> Dictionary:
-	var actor:Dictionary=avatar_models.get(owner,{})
+func spectral_body(actor_id:int) -> Dictionary:
+	var actor:Dictionary=avatar_models.get(actor_id,{})
 	if not actor.has("spectral_frame"):return {}
 	return {"frame":actor.spectral_frame,"weapon_kind":actor.spectral_weapon,"appearance":actor.spectral_appearance,"yaw":actor.model.rotation.y}
 
@@ -1257,9 +1257,9 @@ func emit_skill_effect(at: Vector3,radius: float,color: Color) -> void:
 func weapon_release_point(event: Dictionary) -> Vector3:
 	var release: Variant=event.get("weapon_release",{})
 	if not release is Dictionary:return Vector3.INF
-	var position: Variant=release.get("position",[])
-	if not position is Array or position.size()!=3:return Vector3.INF
-	for value in position:
+	var release_position: Variant=release.get("position",[])
+	if not release_position is Array or release_position.size()!=3:return Vector3.INF
+	for value in release_position:
 		if not (value is float or value is int) or not is_finite(float(value)):return Vector3.INF
 	var body:=int(release.get("body",-1))
 	var height:=float(release.get("height",0))
@@ -1275,10 +1275,10 @@ func weapon_release_point(event: Dictionary) -> Vector3:
 	if form in ["bow","crossbow","ring","fan"]:
 		var contact := preload("res://reviewed_weapon_attacks.gd").release_offset(body,clip,height,int(release.get("rim",1)))
 		if not contact.is_finite():return Vector3.INF
-		return WILD_OFFSET+Vector3(position[0],position[1],position[2])+Basis(Vector3.UP,yaw)*contact
+		return WILD_OFFSET+Vector3(release_position[0],release_position[1],release_position[2])+Basis(Vector3.UP,yaw)*contact
 	if focus_cast:
 		var local_center := preload("res://seed_focus_animation.gd").contact_offset(body,clip,height)
-		var captured := WILD_OFFSET+Vector3(position[0],position[1],position[2])+Basis(Vector3.UP,yaw)*local_center
+		var captured := WILD_OFFSET+Vector3(release_position[0],release_position[1],release_position[2])+Basis(Vector3.UP,yaw)*local_center
 		if actor.is_empty() or actor.get("rig_kind",-1)!=body or actor.get("motion_key","")!="weapon:"+str(event.get("combo",-1)):
 			return captured
 		if actor.field_rig.player.current_animation==clip and actor.field_rig.focus.has("offset"):
@@ -1291,4 +1291,4 @@ func weapon_release_point(event: Dictionary) -> Vector3:
 		if is_instance_valid(weapon) and weapon.has_node("WeaponTip"):return weapon.get_node("WeaponTip").global_position
 	var offset: Vector3=preload("res://wand_animation.gd").release_offset(body,clip,height) if form=="wand" else preload("res://staff_animation.gd").release_offset(body,clip,height)
 	if not offset.is_finite():return Vector3.INF
-	return WILD_OFFSET+Vector3(position[0],position[1],position[2])+Basis(Vector3.UP,yaw)*offset
+	return WILD_OFFSET+Vector3(release_position[0],release_position[1],release_position[2])+Basis(Vector3.UP,yaw)*offset

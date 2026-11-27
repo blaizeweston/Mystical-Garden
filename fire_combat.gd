@@ -247,8 +247,8 @@ static func active_tuning(game: Node, id: String) -> Dictionary:
 	var tuning: Dictionary=Catalog.DEFINITIONS[id].tuning.duplicate()
 	var editor=game.developer_tuning
 	if editor!=null and editor.authorized(game):
-		for field in tuning:
-			if field!="minimum_remaining":tuning[field]=editor.applied(id+"."+field)
+		for property_name in tuning:
+			if property_name!="minimum_remaining":tuning[property_name]=editor.applied(id+"."+property_name)
 	return tuning
 
 static func owned_row(game: Node, status: Dictionary, peer: int) -> Dictionary:

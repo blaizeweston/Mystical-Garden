@@ -304,7 +304,10 @@ func _make_station(id: String, art: String, world_position: Vector3, yaw: float)
 		instance.mesh = Stations.build(art)
 		var colors := StandardMaterial3D.new()
 		colors.vertex_color_use_as_albedo = true
-		instance.material_override = flower_material if art=="pollination_bloom" else colors
+		if art=="pollination_bloom":
+			instance.material_override = flower_material
+		else:
+			instance.material_override = colors
 		add_child(instance)
 		structure_nodes[id] = instance
 	instance.position = world_position
@@ -1177,7 +1180,7 @@ func _show_ghost() -> void:
 	var instruction := "Click or Accept to place · Q/E or bumpers rotate" if refusal.is_empty() else refusal
 	if Build.CATALOG[build_kind].has("effect"):
 		var irrigation := _irrigation()
-		coverage_preview.mesh = infrastructure.preview(build_target,irrigation.bed_centers,irrigation.beds_in_range(build_target,build_kind),irrigation.radius(build_kind))
+		coverage_preview.mesh = preload("res://garden_infrastructure_view.gd").preview(build_target,irrigation.bed_centers,irrigation.beds_in_range(build_target,build_kind),irrigation.radius(build_kind))
 		var entry: Dictionary = game.progress.structures.instances.get(build_moving,{})
 		var inactive: bool = (build_kind=="sprinkler" and not irrigation.supplied) or (build_kind=="bud_sanctuary" and entry.get("care_mode","disabled")=="disabled")
 		var color := Color("#c39c72") if inactive else Color("#8edfd3")

@@ -94,11 +94,11 @@ static func make_theme() -> Theme:
 	t.set_font_size("font_size", "TooltipLabel", 14)
 	return t
 
-static func item_tooltip(text: String, viewport_width: float) -> Control:
+static func item_tooltip(tooltip_text_value: String, viewport_width: float) -> Control:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", flat_style(Color("#152218"), BTN_BORDER_HOVER, 1, 5, 8))
 	var copy := Label.new()
-	copy.text = text
+	copy.text = tooltip_text_value
 	copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.custom_minimum_size.x = minf(350.0, maxf(180.0, viewport_width - 70.0))
 	copy.add_theme_font_size_override("font_size", 14)
@@ -108,12 +108,12 @@ static func item_tooltip(text: String, viewport_width: float) -> Control:
 
 # Use the same bounded, wrapping inventory tooltip for skill and upgrade text.
 class WrappedTooltipButton extends Button:
-	func _make_custom_tooltip(text: String) -> Control:
-		return load("res://root_ui.gd").item_tooltip(text,get_viewport_rect().size.x)
+	func _make_custom_tooltip(tooltip_text_value: String) -> Control:
+		return load("res://root_ui.gd").item_tooltip(tooltip_text_value,get_viewport_rect().size.x)
 
 class WrappedTooltipLabel extends Label:
-	func _make_custom_tooltip(text: String) -> Control:
-		return load("res://root_ui.gd").item_tooltip(text,get_viewport_rect().size.x)
+	func _make_custom_tooltip(tooltip_text_value: String) -> Control:
+		return load("res://root_ui.gd").item_tooltip(tooltip_text_value,get_viewport_rect().size.x)
 
 static func style_title(l: Label, color: Color = Color("#ece0ad")) -> void:
 	l.add_theme_color_override("font_color", color)

@@ -413,8 +413,8 @@ func accepted(profile: Dictionary) -> void:
 		var destination: Variant=profile.custody_offer
 		if profile.get("session_character")!=game.guest_character.identity or not Custody.hex_id(destination,32):
 			rejected("Invalid Garden inventory custody offer.");return
-		var endpoint:=Network.format_endpoint(game.network_session.address(),game.network_session.port())
-		if not CustodyWorld.guest_lock(game,destination,endpoint,_ticket):
+		var custody_endpoint:=Network.format_endpoint(game.network_session.address(),game.network_session.port())
+		if not CustodyWorld.guest_lock(game,destination,custody_endpoint,_ticket):
 			rejected(game.status);return
 		_register_guest(true)
 		return

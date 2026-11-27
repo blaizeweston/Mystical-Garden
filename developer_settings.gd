@@ -168,8 +168,8 @@ static func stock_test_garden(game: Node) -> String:
 		return "Affinity supplies are available to the host in the isolated affinity Garden."
 	return game.run_heart_save(func():
 		for part in game.Parts.DEFINITIONS.size():
-			var material := preload("res://plant_affinities.gd").for_part(part)
-			if not ruleset.FAMILIES.has(material.get("primary_affinity", "")):
+			var plant_material := preload("res://plant_affinities.gd").for_part(part)
+			if not ruleset.FAMILIES.has(plant_material.get("primary_affinity", "")):
 				continue
 			game.progress.add_parts(part, maxi(0, 12 - game.progress.part_count(part)))
 		return "Test Garden stocked with supported ordinary and refined affinity materials.")

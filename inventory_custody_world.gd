@@ -25,10 +25,10 @@ static func local_enter(game,assign_host: bool) -> bool:
  var profile=game.local_character
  var garden=game.progress
  if State.locked(profile.inventory_custody):
-  var lock: Dictionary=profile.inventory_custody
-  if lock.origin!=origin(game):return refused(game,"Your personal inventory is held by another Garden. Reconnect to that Garden before playing elsewhere.")
-  if lock.endpoint!="":return refused(game,"Your outstanding inventory belongs to a remote visit. Reconnect to the original host.")
-  if not State.active(garden,profile.identity) or not State.matches(garden.personal_custody[profile.identity],lock):return refused(game,"This Garden does not have the matching inventory custody record. Recover the saves before playing.")
+  var existing_lock: Dictionary=profile.inventory_custody
+  if existing_lock.origin!=origin(game):return refused(game,"Your personal inventory is held by another Garden. Reconnect to that Garden before playing elsewhere.")
+  if existing_lock.endpoint!="":return refused(game,"Your outstanding inventory belongs to a remote visit. Reconnect to the original host.")
+  if not State.active(garden,profile.identity) or not State.matches(garden.personal_custody[profile.identity],existing_lock):return refused(game,"This Garden does not have the matching inventory custody record. Recover the saves before playing.")
   return true
  if State.needs_host_assignment(garden) and not assign_host:
   return refused(game,"Assign the historical Garden personal reserve to a character before entering.")

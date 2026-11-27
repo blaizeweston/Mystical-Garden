@@ -91,14 +91,14 @@ func _unpack(value: Variant) -> Variant:
 			return null
 		if value.has("@array"):
 			var kind: int = value["@array"]
-			var result := []
-			for item in value.items: result.append(_unpack(item))
+			var unpacked_items := []
+			for item in value.items: unpacked_items.append(_unpack(item))
 			if kind == TYPE_OBJECT:
 				if value.script_type < 0 or value.script_type >= TYPES.size():
 					error = "Unknown expedition list type."
 					return null
-				return Array(result,kind,&"RefCounted",TYPES[value.script_type])
-			return Array(result,kind,&"",null)
+				return Array(unpacked_items,kind,&"RefCounted",TYPES[value.script_type])
+			return Array(unpacked_items,kind,&"",null)
 		var result := {}
 		for key in value: result[key] = _unpack(value[key])
 		return result

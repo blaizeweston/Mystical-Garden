@@ -139,9 +139,9 @@ static func tick(game: Node, elapsed: int) -> void:
 				if restored > 0:
 					healed_this_update+=restored
 					var providers := {}
-					for grant: Dictionary in sources.values():
-						if grant.start <= next and next < grant.until and grant.regen_per_second == regen:
-							var identity: String = game.expedition_stat_identity(grant.actor) if Sources.current(game,grant) else ""
+					for source_grant: Dictionary in sources.values():
+						if source_grant.start <= next and next < source_grant.until and source_grant.regen_per_second == regen:
+							var identity: String = game.expedition_stat_identity(source_grant.actor) if Sources.current(game,source_grant) else ""
 							providers[identity] = true
 					game.expedition_statistics.heal(game.participation.run_id(),providers.keys()[0] if providers.size() == 1 else "",restored)
 			next += TICK_MS

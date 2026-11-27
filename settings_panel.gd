@@ -121,11 +121,11 @@ func graphics_rows(page: Control) -> void:
  shadow_quality.item_selected.connect(func(index):edit_graphics("shadows",index,true))
  for spec in [["air","Airborne motes",0,150],["mist","Environmental mist",0,150],["flash","Hit and rupture flash intensity",0,100],["fragments","Contact fragment density",40,100],["spectral","Spectral character opacity",40,100]]:
   var key: String=spec[0]
-  var title:=label(page,spec[1])
+  var setting_label:=label(page,spec[1])
   var bar:=HSlider.new()
   bar.min_value=spec[2];bar.max_value=spec[3];bar.step=5
   page.add_child(bar)
-  graphics_controls[key]=[bar,title,spec[1]]
+  graphics_controls[key]=[bar,setting_label,spec[1]]
   bar.value_changed.connect(func(value):edit_graphics(key,value/100.0,key in ["air","mist"]))
  for spec in [["damage_numbers","Show damage numbers"],["captions","Show routine combat captions"],["reduced_motion","Reduce Wilds motion (foliage, water, and airborne motes)"]]:
   var key: String=spec[0]

@@ -40,15 +40,16 @@ static func bank(progress: RefCounted, member: Member, seeds: Array, source: Str
  State.credit(value,member.actor(),member.run(),source,stable,ancient)
 ## The caller has validated a standing extraction at a cleared checkpoint. This
 ## watermark lives in the same saved Garden transaction as the shared currency.
-@warning_ignore("integer_division")
 static func extraction_reward(clears: int) -> int:
+ # Count only completed blocks of six, retaining exact integer arithmetic.
+ @warning_ignore("integer_division")
  var blocks := maxi(0,clears) / 6
  return 0 if blocks == 0 else 2 + 4 * (blocks - 1)
 
 static func settle_extraction(progress: RefCounted, member: Member, clears: int, guardians: Array) -> int:
- var state := _state(progress)
- if state.is_empty() or member==null or not member.participating(): return 0
- var run: Dictionary = state.active
+ var return_state := _state(progress)
+ if return_state.is_empty() or member==null or not member.participating(): return 0
+ var run: Dictionary = return_state.active
  if run.get("id","") != member.run() or run.get("closed",true): return 0
  var actor: Dictionary = run.members.get(member.actor(),{})
  if actor.is_empty() or actor.status != "": return 0

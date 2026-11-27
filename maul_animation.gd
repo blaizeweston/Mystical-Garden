@@ -59,17 +59,17 @@ static func rotations(field: Dictionary, motion: Dictionary, phase: float, activ
 	state.was_active=active
 	if player.current_animation!=name:player.play(name)
 	player.seek(time,false)
-	var rotations: Array[Quaternion]=Locomotion.sample_clip(field.skeleton,player.get_animation(name),field.pelvis,time,baseline).rotations
+	var bone_rotations: Array[Quaternion]=Locomotion.sample_clip(field.skeleton,player.get_animation(name),field.pelvis,time,baseline).rotations
 	var sample:=sample_at(name,time)
 	if active and not state.get("entry_sample",{}).is_empty() and not state.get("entry_rotations",[]).is_empty():
 		state.entry_elapsed=float(state.get("entry_elapsed",0.0))+maxf(0,delta)
 		var weight:=smoothstep(0,REGRIP_SECONDS,float(state.entry_elapsed))
 		sample=Native.blend_grip_samples(state.entry_sample,sample,weight)
-		for bone in rotations.size():
-			if Native.upper_body(field.skeleton.get_bone_name(bone)):rotations[bone]=state.entry_rotations[bone].slerp(rotations[bone],weight)
-	state.rotations=rotations
+		for bone in bone_rotations.size():
+			if Native.upper_body(field.skeleton.get_bone_name(bone)):bone_rotations[bone]=state.entry_rotations[bone].slerp(bone_rotations[bone],weight)
+	state.rotations=bone_rotations
 	field.maul_sample=sample
-	return rotations
+	return bone_rotations
 
 ## Detached samples: grip coordinates in model metres, other values in rig space.
 static func sample_at(name: String, seconds: float) -> Dictionary:

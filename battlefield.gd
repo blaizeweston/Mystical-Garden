@@ -105,10 +105,10 @@ static func root_random(key: Vector3i, depth: int) -> RandomNumberGenerator:
 	return random
 
 func generate_returning_root(depth: int, tendrils: bool, exclusions: Array, plant: Vector3) -> Vector3:
-	const Flora = preload("res://wild_flora.gd")
+	const RootFlora = preload("res://wild_flora.gd")
 	if depth < 1 or configured_key.z == 0 or configured_key.x < 0 or boss_kind >= 0: return Vector3.INF
 	var random := root_random(configured_key,depth)
-	if random.randf() >= (Flora.TENDRILS_CHANCE if tendrils else Flora.ROOT_CHANCE): return Vector3.INF
+	if random.randf() >= (RootFlora.TENDRILS_CHANCE if tendrils else RootFlora.ROOT_CHANCE): return Vector3.INF
 	var reserved := exclusions.duplicate()
 	reserved.append_array(spawn_points)
 	reserved.append(leader)

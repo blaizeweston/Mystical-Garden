@@ -546,10 +546,10 @@ func _lease_guarded(slot: int, operation: String, roster := false, catalog := ""
 	var location := paths(slot)
 	var file: String = location.directory.path_join("session.cfg")
 	if operation=="release":
-		var result := Ops.relinquish_lease(file,str(_owned_markers.get(file,"")))
-		if result.get("ran",false) and result.value.get("error")==OK:
+		var release_result := Ops.relinquish_lease(file,str(_owned_markers.get(file,"")))
+		if release_result.get("ran",false) and release_result.value.get("error")==OK:
 			_owned_markers.erase(file)
-		return result
+		return release_result
 	if operation == "claim":
 		var ready := Auth.bootstrap(PackedStringArray([location.directory]))
 		if ready.error != OK:
