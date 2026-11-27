@@ -51,23 +51,36 @@ func run() -> void:
  game.Altar.identify_all(game,p)
  check(Service.known(game.garden_commands.return_projection(1),"lantern_homecoming") and reserve.stock[moss]==stock+1 and g.knowledge==knowledge and p.character.xp==xp and game.rng.state==rng_state,"identification unlocks the shared trace without extra items, XP, Knowledge or RNG")
  var events: Array=g.garden_interactions.growth.events.filter(func(e):return e.get("discovery","")=="lantern_homecoming")
- check(events.size()==1,"discovery uses one event in the existing saved scene queue")
+ check(events.is_empty() and Scenes.projection(game,1).pending.all(func(e):return e.kind!="return"),"discovery no longer queues a camera scene")
  reserve.unknown.append(moss);game.Altar.identify_all(game,p)
- check(g.garden_interactions.growth.events.filter(func(e):return e.get("discovery","")=="lantern_homecoming").size()==1,"later identifications cannot duplicate the scene or discovery")
+ check(g.garden_interactions.growth.events.filter(func(e):return e.get("discovery","")=="lantern_homecoming").is_empty() and g.garden_interactions.returns.discoveries.size()==1,"later identifications cannot queue a scene or duplicate the discovery")
  var loaded=game.Progress.new();loaded.path=path
  check(loaded.load_garden()==OK and loaded.garden_interactions.returns.discoveries==g.garden_interactions.returns.discoveries,"discovery and provenance survive reload")
- game._process(.016);game.get_node("GardenInteractions")._process(0);scene.begin(events[0]);scene.animate(4.0);view._process(.2)
- check(not view.traces.lantern_homecoming.visible and scene.target==game.get_node("GardenInteractions").points.heart_root_scar.position,"return scene tracks a root to the existing investigation point before its trace forms")
- scene.animate(6.7);view._process(.2);check(view.traces.lantern_homecoming.visible and view.heart.visible,"committed discovery grows a permanent trace and answering Heart roots")
- var before_stock: Array=reserve.stock.duplicate();rng_state=game.rng.state;scene.finish(true);view._process(.2)
+ game._process(.016);game.get_node("GardenInteractions")._process(0);view._process(.2)
+ check(view.traces.lantern_homecoming.visible and view.traces.lantern_homecoming.scale==Vector3.ONE and view.heart.visible and not scene.is_active(),"committed discovery reveals permanent art immediately without taking the camera")
+ # Replay a historical save with an outstanding return scene. Preserve the
+ # historical record and discovery, but do not make either viewer watch it.
+ while not Scenes.projection(game,1).pending.is_empty():
+  if not Scenes.acknowledge(game,1,str(Scenes.projection(game,1).pending[0].sequence)):check(false,"earlier research acknowledgement");quit(1);return
+ var growth: Dictionary=g.garden_interactions.growth
+ growth.sequence+=1
+ var retired: Dictionary={"sequence":growth.sequence,"kind":"return","discovery":"lantern_homecoming","point":"heart_root_scar","name":"A lantern brought home"}
+ growth.events.append(retired);growth.return_receipts=["lantern_homecoming"]
+ check(g.save_garden()==OK and loaded.load_garden()==OK and loaded.garden_interactions.growth.events.has(retired),"historical scene record survives save/reload")
+ check(Scenes.projection(game,1).pending.is_empty() and not Scenes.acknowledge(game,1,str(retired.sequence)),"historical scene is not replayable or required for acknowledgement")
+ scene.force_playback=true;scene._process(0);scene.force_playback=false;view._process(.2)
+ check(not scene.is_active() and not game.stage.has_meta("garden_growth_camera") and view.traces.lantern_homecoming.visible,"historical pending return neither interrupts play nor conceals the discovery")
+ var before_stock: Array=reserve.stock.duplicate();rng_state=game.rng.state
  for tech in ["clearing_1","irrigation"]:g.heart.unlock_direct(tech)
  g.heart.sync_legacy(g);game._process(.016);view._process(.2);ambience._process(.2)
  check(ambience.colonies.has("return_moths") and ambience.colonies.return_moths.multimesh.instance_count==6,"same bounded moth family gathers at the committed trace")
  var responding: bool=float(game.stage.experimental_garden.material.get_shader_parameter("garden_water_resonance"))>.5
- check(responding and reserve.stock==before_stock and game.rng.state==rng_state,"spring response, camera and fauna are cosmetic only")
+ check(responding and reserve.stock==before_stock and game.rng.state==rng_state,"spring response and fauna are cosmetic only")
  game.app_settings.values.ambient_motion=false;ambience._process(.2);check(not ambience.colonies.return_moths.visible,"motion preference suppresses moving fauna")
  var story=UIFixture.control(game,"progression_view").care;story.present(game.garden_commands.return_projection(1));check(story.stories.text.contains("Lantern Moss") and story.stories.text.contains("root scar"),"bounded recap survives skipped scenes")
  g.save_garden()
+ var next: Array=Scenes.projection(game,1).pending
+ check(not next.is_empty() and next[0].sequence>retired.sequence and Scenes.acknowledge(game,1,str(next[0].sequence)),"a later research event acknowledges normally across the historical return sequence")
  game.add_player(9090);SessionCase.set_ready(game, game.players[9090], true);SessionCase.set_identity(game, game.players[9090], "return-late-viewer");Scenes.register(game,9090)
  check(Scenes.projection(game,9090).pending.is_empty() and Service.known(game.garden_commands.return_projection(9090),"lantern_homecoming"),"late join sees the changed Garden without replaying an old award/scene")
  ExpeditionCase.remove_actor(game, 9090)

@@ -1,7 +1,6 @@
 extends RefCounted
 ## Integration port only. Garden services retain authorization and state.
 ## Views receive detached facts; no actor or mutable owner crosses this API.
-const Interactions = preload("res://garden_interaction_service.gd")
 const Returns = preload("res://garden_return_service.gd")
 const Growth = preload("res://garden_growth_service.gd")
 const Participation = preload("res://expedition_participation.gd")
@@ -42,9 +41,6 @@ func _interaction_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary
 	if not actor.is_empty():
 		for station in world.Stage.HEART_STATIONS:
 			if world.at_garden_station(actor,station):near_stations.append(station)
-	var positions: Dictionary={}
-	for point in Interactions.Catalog.POINTS:
-		positions[point.id]=world.garden_commands.point_position(point,actor.get("pos",Vector3.INF)) if point.id!="spring_water" or data.get("available",[]).has(point.id) else point.position
 	var garden=world.stage.experimental_garden
 	return {"data":data.duplicate(true),"present":not actor.is_empty(),
 		"structure_revision":maxi(garden.layout_revision,garden.remote_revision) if garden!=null else -1,
@@ -52,7 +48,7 @@ func _interaction_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary
 		"context":str([world.network_session.role(),peer,data.get("epoch","")]),
 		"nearest":world.garden_commands.nearest(peer,data),
 		"nearest_station":world.garden_commands.station_near(peer) if not actor.is_empty() else "",
-		"near_stations":near_stations,"point_positions":positions,
+		"near_stations":near_stations,
 		"development":world.stage.experimental_garden!=null,
 		"motion":world.app_settings.values.get("ambient_motion",true)}
 
@@ -104,7 +100,6 @@ func _station_frame(world: Node, actor: Dictionary, station: String) -> Dictiona
 
 func _return_frame(world: Node, peer: int, actor: Dictionary, parent_context: String) -> Dictionary:
 	return {"data":world.garden_commands.return_projection(peer).duplicate(true),
-		"pending":Growth.projection(world,peer).get("pending",[]).duplicate(true),
 		"context":str([world.network_session.role(),peer,parent_context]),
 		"wild":Participation.is_wild(actor),"motion":world.app_settings.values.get("ambient_motion",true),
 		"diagnostic_source":"host_world" if world.multiplayer.is_server() else "host_snapshot"}

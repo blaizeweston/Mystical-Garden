@@ -75,7 +75,7 @@ flowchart LR
 | G-02 | Complete | Existing Knowledge enables accessible, inspectable Garden water; the former spring fixture is retired | G-01 | One water-access contract; reuse actual pond/pool geometry |
 | G-03 | Complete | Plants reveal a clue that leads to an existing useful Altar recipe | G-02 | One relationship and one clue |
 | G-04 | Complete | A crop offers a meaningful, bounded nurturing/sacrifice choice | G-03 | One care opportunity and one outcome policy |
-| G-05 | Complete | Returning from an expedition can cause a persistent Garden discovery | G-01; play it after G-03 | One trigger and one return scene |
+| G-05 | Complete | Returning from an expedition can cause a persistent Garden discovery | G-01; play it after G-03 | One trigger and permanent discovery; return cutscene retired |
 | G-06 | Complete | A small amount of life reacts to those discoveries and cultivation | G-02, G-03 | One fauna family, one water response, one Heart response |
 | G-07 | Complete | A second location and a useful Garden tool work through the same templates | G-04, G-05, G-06 | Prove repeatability before adding a large content list |
 | G-08 | Ready | The Garden supports both short preparation and optional investigation in co-op | G-07 | Integration, pacing and economy review; major-release candidate |
@@ -183,6 +183,8 @@ Implementation and authoring: [Garden crop care](GARDEN_CROP_CARE.md). The curre
 ## G-05 — Expedition returns that change home
 
 **State: Complete (2026-11-10).** Objective: one meaningful homecoming event driven by a real committed achievement.
+
+Playtest correction (2026-11-26): the Lantern Moss discovery remains recorded and reveals its permanent ecology, but no longer queues or plays a camera scene. Historical scene receipts are retained without playback; actual frontier expansion scenes remain supported.
 
 Proposed first trigger: first identification of an authored species after a banked expedition causes the spring or Heart to respond and suggests an observation point. Specific reactions wait for identification/explicit offering, so the event does not expose hidden seed identities or another player's stash.
 

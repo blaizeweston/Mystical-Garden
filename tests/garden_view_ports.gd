@@ -39,10 +39,8 @@ func run():
 	root.add_child(view);view.set_process(false)
 	for child in view.get_children():child.set_process(false)
 	var point:Dictionary=Catalog.point("heart_root_scar")
-	var positions:Dictionary={}
-	for definition in Catalog.POINTS:positions[definition.id]=definition.position
 	frames.interaction={"context":"solo:1:a","present":true,"position":point.position,"wild":false,"nearest":point.id,
-		"near_stations":[],"nearest_station":"","development":false,"motion":true,"point_positions":positions,
+		"near_stations":[],"nearest_station":"","development":false,"motion":true,
 		"data":{"version":1,"catalog":Catalog.signature,"revision":7,"available":[point.id],"observations":[],"clues":{},"returns":{},"focus":{"serial":1,"point":point.id}}}
 	frames.crop={"context":"solo:1:a","present":true,"wild":false,"nearby_plot":-1,"position":point.position,"development":false,"motion":true,"data":{"version":2,"catalog":Crops.signature,"beds":[],"focus":{}}}
 	var untouched:=frames.duplicate(true)
@@ -90,7 +88,7 @@ func run():
 	check(requests.size()==5 and payload(4).action=="flower_crop" and payload(4).stage==3 and payload(4).revision==4 and frames.crop.data.beds[0].stage==3,"the seed harvest shortcut requests the mature crop without changing its displayed maturity")
 	frames.crop.context="guest:2:new";frames.crop.data.focus={};crop._process(0)
 	check(crop.waiting_until==0 and crop.last_bed.is_empty() and not crop.panel.visible,"a new crop context retires pending inspector state")
-	frames["return"]={"context":"guest:2:b","wild":false,"motion":false,"diagnostic_source":"host_snapshot","pending":[],"data":{"version":1,"catalog":Returns.signature,"entries":[Returns.DEFINITIONS[0].duplicate(true)]}}
+	frames["return"]={"context":"guest:2:b","wild":false,"motion":false,"diagnostic_source":"host_snapshot","data":{"version":1,"catalog":Returns.signature,"entries":[Returns.DEFINITIONS[0].duplicate(true)]}}
 	var discoveries=view.get_node("ReturnLife");discoveries._process(.2)
 	check(discoveries.traces.lantern_homecoming.visible and discoveries.heart.visible,"committed discoveries produce only their existing visual traces")
 	frames.ambience={"wild":false,"motion":true,"water_position":Vector3(6.6,0,-.15),"position":Vector3(6.6,0,-.15),"development":false,"data":{"available":["spring_water"],"returns":{}}}

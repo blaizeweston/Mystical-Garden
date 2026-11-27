@@ -33,7 +33,9 @@ static func projection(game: Node,id: int) -> Dictionary:
  var data: Dictionary=raw
  var who:=identity(game,id);var pending: Array=[];var seen: int=int(data.get("seen",{}).get(who,int(data.get("sequence",0))))
  for event in data.get("events",[]):
-  if event is Dictionary and int(event.get("sequence",0))>seen:pending.append(event.duplicate(true))
+  # Historical return scenes are inert. Keep their original sequence/history
+  # and allow later eligible events to advance the viewer watermark normally.
+  if event is Dictionary and event.get("kind","")!="return" and int(event.get("sequence",0))>seen:pending.append(event.duplicate(true))
  return {"version":1,"pending":pending,"history":data.get("events",[]).duplicate(true),"seen":seen,"ready":not game.participation.active() and game.participation.travel_kind().is_empty()}
 static func acknowledge(game: Node,id: int,payload: String) -> bool:
  if not game.multiplayer.is_server() or not game.players.has(id) or not Session.ready_for(game.players[id],false) or Participation.is_wild(game.players[id]) or not payload.is_valid_int():return false

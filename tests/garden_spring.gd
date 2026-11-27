@@ -52,7 +52,23 @@ func run():
 	check(game.cultivation.fill_water(1) and cues(game)==count+1,"repeated fill keeps one vessel without duplicate confirmation")
 	check(game.progress.parts==before.parts and game.progress.stock==before.stock and game.progress.knowledge==before.knowledge and p.character.xp==before.xp and game.rng.state==before.rng,"filling costs no parts, Knowledge or XP and consumes no RNG")
 	view._process(0)
-	check(view.points.spring_water.position.distance_to(bank)<.05,"the marker is at the same bank used by authoritative interaction")
+	var marker: Node3D=view.points.spring_water
+	var marker_origin:=marker.position
+	check(not marker.visible,"generated water needs no root-and-orb marker")
+	var visited: Array[Vector3]=[bank]
+	var pond_center:=Water.center(game.stage)
+	for direction in [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
+		for candidate in Water._candidates([sources[0]],Vector2(pond_center.x,pond_center.z)+direction*10.0,INF):
+			var other:=Vector3(candidate.bank.x,0,candidate.bank.y)
+			if visited.any(func(at):return at.distance_to(other)<1.0) or Water.nearby(game.stage,other).is_empty():continue
+			p.pos=other;p.spring_water=false
+			if game.garden_commands.nearest(1,game.garden_commands.projection(1))!="spring_water":continue
+			view._process(0)
+			check(not marker.visible and marker.position==marker_origin,"moving to another bank cannot move or reveal the marker")
+			check(view.context_prompt().contains("Fill watering vessel") and game.cultivation.fill_water(1),"different actual banks still support filling")
+			visited.append(other);break
+	check(visited.size()>=3,"verify at least three separate accessible banks")
+	p.pos=bank
 	var observation = game.garden_commands.command(1,JSON.stringify({"point":"spring_water","action":"observe","revision":0,"request":"water-observation"}))
 	check(observation.get("changed",false) and game.progress.garden_interactions.observations.has("sheltered_water"),"stable historical observation identity remains usable at the new source")
 	p.spring_water=false;p.pos=Vector3.ZERO

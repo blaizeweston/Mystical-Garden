@@ -35,13 +35,9 @@ static func prepare(owner: RefCounted) -> Dictionary:
    var next:=current.duplicate(true);next.tech=walking.tech.duplicate();next.tech.append(id)
    added.append(Catalog.describe(id,walking,next));walking=next
  if added.is_empty() and int(current.phase)>int(before.phase):added.append(Catalog.describe("",before,current))
- var returned=owner.garden_interactions.get("returns",{})
- if returned is Dictionary and returned.get("version",0)==1 and returned.get("discoveries") is Dictionary:
-  if not state.has("return_receipts"):state.return_receipts=[]
-  for definition in preload("res://garden_return_catalog.gd").DEFINITIONS:
-   if returned.discoveries.has(definition.id) and not state.return_receipts.has(definition.id):
-    added.append({"kind":"return","discovery":definition.id,"point":definition.point,"name":definition.name,"description":definition.description,"from_phase":current.phase,"to_phase":current.phase,"from_level":current.level,"to_level":current.level})
-    state.return_receipts.append(definition.id)
+ # Return discoveries now reveal their permanent art directly from the saved
+ # discovery ledger. Existing event history is retained, but no new camera
+ # sequence or per-viewer acknowledgement is required.
  for event in added:
   _append_event(state,event)
  while state.events.size()>LIMIT:state.events.pop_front()

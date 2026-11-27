@@ -6,10 +6,9 @@ const Places=preload("res://garden_interaction_catalog.gd")
 signal refresh_requested
 var _stage: Node3D
 var _points: Dictionary={}
-var _scenes: Node
 var _facts: Dictionary={}
-func configure(stage: Node3D, points: Dictionary, scenes: Node) -> void:
- _stage=stage;_points=points.duplicate();_scenes=scenes
+func configure(stage: Node3D, points: Dictionary) -> void:
+ _stage=stage;_points=points.duplicate()
 func present(facts: Dictionary) -> void:_facts=facts.duplicate(true)
 var traces: Dictionary={}
 var heart: MeshInstance3D
@@ -52,18 +51,12 @@ func _process(delta: float) -> void:
   if baseline and not visible_discoveries.has(entry.id):preload("res://diagnostic_journal.gd").event("garden","return_discovery_received",{"discovery":entry.id,"point":entry.point,"source":_facts.get("diagnostic_source","host_snapshot")})
   visible_discoveries[entry.id]=true
  if data.get("version",0)==1:baseline=true
- var pending_scenes: Array=_facts.get("pending",[])
  for definition in Service.Catalog.DEFINITIONS:
   var known: bool=Service.known(data,str(definition.id))
   if (_stage.experimental_garden != null) and not _points[definition.point].visible:known=false
   if known and not traces.has(definition.id):traces[definition.id]=build(definition)
   if traces.has(definition.id):
-   var amount:=1.0
-   for pending in pending_scenes:
-    if pending.get("discovery","")!=definition.id:continue
-    amount=_scenes.discovery_progress(str(definition.id))
-   traces[definition.id].visible=known and not _facts.get("wild",false) and amount>.001
-   traces[definition.id].scale=Vector3.ONE*maxf(.001,smoothstep(0,1,amount))
+   traces[definition.id].visible=known and not _facts.get("wild",false)
  var resonance: bool=Service.known(data,"lantern_homecoming")
  heart.visible=resonance and not _facts.get("wild",false)
  heart.material_override.emission_energy_multiplier=.18+.1*sin(Time.get_ticks_msec()/850.0-.8) if _facts.get("motion",true) else .2

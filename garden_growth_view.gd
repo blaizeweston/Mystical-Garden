@@ -44,12 +44,12 @@ func configure(stage: Node3D, points: Dictionary) -> void:
  _stage=stage;_points=points.duplicate()
 func present(facts: Dictionary) -> void:
  _facts=facts.duplicate(true)
+ if _facts.get("pending") is Array:
+  _facts.pending=_facts.pending.filter(func(value):return value is Dictionary and value.get("kind","")!="return")
 func capture_interfaces(layers: Array) -> void:
  _interface_layers.assign(layers)
 func is_active() -> bool:
  return not _event.is_empty()
-func discovery_progress(discovery: String) -> float:
- return clampf((_elapsed-FORM_START_SECONDS)/FORM_DURATION_SECONDS,0,1) if _event.get("discovery","")==discovery else 0.0
 func context() -> String:
  return str(_facts.get("context",""))
 func _ready() -> void:
@@ -67,7 +67,6 @@ func _ready() -> void:
 func destination(value: Dictionary) -> Vector3:
  match value.get("kind",""):
   "zone":return Layout.zone(str(value.get("zone",""))).get("reveal",{}).get("position",Stage.HEART)
-  "return":return Layout.Catalog.point(str(value.get("point",""))).get("position",Stage.HEART)
   "bed":return finite_destination(_stage.bed_position(int(value.get("slot",0))))
   "spring":return finite_destination(Water.anchor(_stage))
   "station":return finite_destination(_stage.station_position(str(value.get("station",""))))
@@ -103,6 +102,7 @@ func conceal(pending: Array,forming: float=0.0) -> void:
     var model: Node3D=_points[point.id];remember(model);model.visible=model.visible and amount>.6
  _stage.set_meta("garden_growth_hidden_zones",hidden_zones)
 func begin(value: Dictionary) -> void:
+ if value.get("kind","")=="return":return
  refresh_requested.emit()
  if value.get("kind")=="expansion":
   var garden=_stage.experimental_garden
@@ -150,7 +150,7 @@ func animate(time: float) -> void:
  if is_instance_valid(_stage.heart_tree):
   var beat:=sin(clampf(time/1.5,0,1)*PI)*.12
   _stage.heart_tree.scale=Vector3.ONE*_stage.heart_size*(1.0+beat)
- caption.text=str(_event.get("name","The Garden grows"))+" · "+("The Heart stirs" if time<1.5 else "Roots reach outward" if time<FORM_START_SECONDS else ("A returning light takes root" if _event.get("kind","")=="return" else "New ground takes shape"))
+ caption.text=str(_event.get("name","The Garden grows"))+" · "+("The Heart stirs" if time<1.5 else "Roots reach outward" if time<FORM_START_SECONDS else "New ground takes shape")
  root_mesh.visible=travel>0.001;glow.visible=travel>0.001 and form<1;glow.position=tip+Vector3.UP*.09;glow.scale=Vector3.ONE*(1.0+sin(time*7)*.12)
  var step:=int(travel*120)
  if travel>0.001 and step!=mesh_step:

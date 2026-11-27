@@ -32,9 +32,16 @@ func run() -> void:
   if role=="guest":mark("guest-offline")
   game.queue_free()
   check(await until(func():return not is_instance_valid(game)),"world is removed after network shutdown")
- if not failed:print("PASS: Garden returns co-op ",role," real banking/identification, private provenance, shared trace, independent acknowledgement and reconnect")
+ if not failed:print("PASS: Garden returns co-op ",role," real banking/identification, private provenance, immediate shared trace without a cutscene, and reconnect")
  quit(1 if failed else 0)
 func host_run() -> void:
+ # The scar's existing Reaching Roots prerequisite is independent of the
+ # discovery. Establish the accessible point before guests join this fixture.
+ game.progress.heart.unlock_direct("clearing_1")
+ game.progress.heart.sync_legacy(game.progress)
+ if game.progress.save_garden()!=OK:check(false,"revealed scar fixture save");return
+ while not Scenes.projection(game,1).pending.is_empty():
+  if not Scenes.acknowledge(game,1,str(Scenes.projection(game,1).pending[0].sequence)):check(false,"earlier research acknowledgement");return
  check(game.session_world.host()==OK,"host opens")
  if not await until(func():return game.players.size()==2 and game.players.values().all(func(p):return SessionCase.Session.ready_for(p))):check(false,"admission");return
  var id: int=game.players.keys().filter(func(peer):return peer!=1)[0];var moss: int=game.Seeds.index_of("lantern_moss")
@@ -59,10 +66,10 @@ func host_run() -> void:
  if not await until(func():return marked("submitted")):check(false,"guest receives private inventory");return
  game.Altar.identify_all(game,game.players[1])
  if not await until(func():return game.players.has(id) and Service.known(game.garden_commands.return_projection(id),"lantern_homecoming") and game.seed_reserve(game.players[id]).unknown.is_empty()):check(false,"both identify");return
- check(game.progress.garden_interactions.growth.events.filter(func(e):return e.get("discovery","")=="lantern_homecoming").size()==1,"two players cannot duplicate a world event")
+ check(game.progress.garden_interactions.returns.discoveries.size()==1 and game.progress.garden_interactions.growth.events.filter(func(e):return e.get("discovery","")=="lantern_homecoming").is_empty(),"two players establish one discovery without queuing a scene")
  mark("identified")
- if not await until(func():return marked("skipped") and Scenes.projection(game,id).pending.is_empty()):check(false,"guest acknowledgement");return
- check(Scenes.projection(game,1).pending.size()==1,"guest skip preserves host playback")
+ if not await until(func():return marked("viewed") and Scenes.projection(game,id).pending.is_empty()):check(false,"guest sees trace without acknowledgement");return
+ check(Scenes.projection(game,1).pending.is_empty() and not game.ui.cinematic_active(),"neither host nor guest requires playback")
  mark("rejoin")
  if not await until(func():return marked("rejoined")):check(false,"guest reconnect");return
  check(game.progress.garden_interactions.returns.history.size()==1,"reconnect cannot duplicate banking")
@@ -73,12 +80,16 @@ func guest_run() -> void:
  if not await until(func():return marked("banked") and game.network_session.role()=="Guest" and game.players.has(game.local_player_id()) and game.at_garden_altar(game.players[game.local_player_id()]) and game.guest_replication.inventory().size()>6 and game.guest_replication.inventory()[0]==1):check(false,"banked private inventory and altar position arrive");return
  check(game.garden_commands.return_projection(game.local_player_id()).get("entries",[]).is_empty(),"unidentified banking reveals no species/story")
  game.send_altar_action("identify_all",[],1);mark("submitted")
- if not await until(func():return marked("identified") and Service.known(game.garden_commands.return_projection(game.local_player_id()),"lantern_homecoming") and Scenes.projection(game,game.local_player_id()).get("pending",[]).size()==1):check(false,"shared discovery arrives");return
+ if not await until(func():return marked("identified") and Service.known(game.garden_commands.return_projection(game.local_player_id()),"lantern_homecoming") and Scenes.projection(game,game.local_player_id()).get("pending",[]).is_empty()):check(false,"shared discovery arrives without playback");return
  var data = game.garden_commands.return_projection(game.local_player_id())
  check(not JSON.stringify(data).contains("credits") and not JSON.stringify(data).contains("members") and game.progress.garden_interactions.get("returns",{}).get("discoveries",{}).is_empty(),"host projection omits private provenance and does not alter guest world")
- game.send_garden_action("growth_ack:"+str(Scenes.projection(game,game.local_player_id()).pending[0].sequence));mark("skipped")
+ var scene=game.get_node("GardenInteractions/GrowthScenes")
+ scene.force_playback=true;scene._process(0)
+ var trace=game.get_node("GardenInteractions/ReturnLife")
+ check(await until(func():return trace.traces.has("lantern_homecoming") and trace.traces.lantern_homecoming.visible) and not scene.is_active() and not game.stage.has_meta("garden_growth_camera"),"guest sees the permanent trace without camera lock")
+ mark("viewed")
  if not await until(func():return marked("rejoin")):check(false,"rejoin allowed");return
  game.session_world.leave("Garden return reconnect fixture");game.ui.close_panels();check(game.session_world.join()==OK,"reconnect starts")
  if not await until(func():return game.network_session.role()=="Guest" and Service.known(game.garden_commands.return_projection(game.local_player_id()),"lantern_homecoming")):check(false,"persistent trace returns");return
- check(Scenes.projection(game,game.local_player_id()).get("pending",[]).is_empty(),"acknowledged scene does not replay")
+ check(Scenes.projection(game,game.local_player_id()).get("pending",[]).is_empty() and not game.ui.cinematic_active(),"rejoin never queues a return scene")
  mark("rejoined");check(await until(func():return marked("done")),"host completes")

@@ -49,6 +49,12 @@ func run() -> void:
 	view.set_process(false)
 	view.force_playback=true
 	ui.bind_cinematic(view)
+	var retired: Dictionary={"kind":"return","sequence":6,"discovery":"lantern_homecoming","point":"heart_root_scar"}
+	view.present(facts([retired]))
+	view._process(0)
+	view.begin(retired)
+	check(not view.is_active() and not stage.has_meta("garden_growth_camera") and requests.is_empty(),"historical return playback cannot start or capture input even in a detached stale projection")
+	refreshes=0
 	var event := {"sequence":7,"technology":"cultivation_grounds","kind":"bed","slot":0,"name":"A new bed",
 		"from_growth":0,"to_growth":1,"from_phase":0,"to_phase":0}
 	var incoming := facts([event.duplicate(true)])

@@ -67,7 +67,7 @@ func _ready() -> void:
  _ui.bind_cinematic(scenes)
  var crops=preload("res://garden_crop_view.gd").new();crops.configure(_stage,_ui);crops.name="Crops"
  crops.refresh_requested.connect(func():refresh_feature("crop"));crops.requested.connect(requested.emit);add_child(crops)
- var returns=preload("res://garden_return_view.gd").new();returns.configure(_stage,points,scenes);returns.name="ReturnLife"
+ var returns=preload("res://garden_return_view.gd").new();returns.configure(_stage,points);returns.name="ReturnLife"
  returns.refresh_requested.connect(func():refresh_feature("return"));add_child(returns)
  var ambience=preload("res://garden_ambience.gd").new();ambience.configure(_stage);ambience.name="Ambience"
  ambience.refresh_requested.connect(func():refresh_feature("ambience"));add_child(ambience)
@@ -109,10 +109,11 @@ func _process(_delta: float) -> void:
  for point_id in points:
   var model: Node3D=points[point_id]
   var available: bool=data.get("version",0)==1 and data.get("available",[]).has(point_id)
-  if available and point_id=="spring_water" and _facts.get("development",false):
-   model.position=_facts.point_positions[point_id]
+  # The generated pond is its own landmark. The nearest usable bank is a
+  # dynamic interaction query, not a world-space root scar to move with it.
+  var terrain_water: bool=point_id=="spring_water" and _facts.get("development",false)
   if available and not model.get_meta("available",false) and availability_baseline:model.set_meta("reveal_at",Time.get_ticks_msec())
-  model.set_meta("available",available);model.visible=not wild and available
+  model.set_meta("available",available);model.visible=not wild and available and not terrain_water
   var reveal:=clampf((Time.get_ticks_msec()-int(model.get_meta("reveal_at",-10000)))/1100.0,0,1)
   model.scale=Vector3.ONE*lerpf(.10,1.0,reveal*reveal*(3-2*reveal)) if _facts.get("motion",true) else Vector3.ONE
   model.get_node("Hint").visible=nearest==point_id and not _ui.is_overlay_open() and _facts.get("position",Vector3.INF).distance_to(model.position)>1.0

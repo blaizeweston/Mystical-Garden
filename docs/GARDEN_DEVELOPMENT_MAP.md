@@ -38,6 +38,8 @@ Walking collision is distinct from construction clearance. `terrain_actor_motion
 
 The historical `spring_water` and `spring_weave` observation markers no longer reserve construction space. Their `blocks_construction: false` declarations live in `garden_interaction_catalog.gd`; other landmarks remain protected by default. Scenery/generation exclusions and stable observation identities are retained for existing saved layouts, while filling still uses actual terrain water. The construction validator continues checking water, Heart base, physical structures and access. `garden_spring`, `garden_layout_persistence` and `experimental_terrain_coop` cover the freed site and its saved/networked relocation.
 
+The generated pond no longer renders the historical spring root-and-orb marker. Its nearest usable bank remains a detached interaction query, so the watering prompt follows the reachable shore without moving decorative geometry with the player. Return discoveries, including Lantern Moss, reveal their permanent traces and recap without a camera scene; purchased territory expansion retains its existing presentation.
+
 ## Interaction and dependency graph
 
 Solid connections below represent existing services. Dashed connections are proposed additions or adapters.

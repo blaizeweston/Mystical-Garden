@@ -77,8 +77,6 @@ func watch_expansion(game: Node) -> bool:
 	game.app_settings.values.ambient_motion = true
 	var started := await until(func():
 		scene._process(0.1)
-		if scene.is_active() and scene.event.kind == "return":
-			scene.finish(true)
 		return scene.is_active())
 	if not check(started and scene.event.kind == "expansion" and scene.event.expansion == 1,
 			"Build opens the expansion shot through this viewer's private queue"):
