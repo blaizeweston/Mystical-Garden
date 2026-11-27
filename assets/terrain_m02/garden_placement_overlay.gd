@@ -68,8 +68,12 @@ func preview(model: Build, kind: String, at: Vector2, yaw: float, issue: Diction
 	if not blocker.is_empty():
 		var border := Shape.boundary(blocker)
 		var padding: float = issue.get("padding",0.0)
-		var expanded := Geometry2D.offset_polygon(border, padding) if padding > 0.0 else [border]
-		for points: PackedVector2Array in expanded if not expanded.is_empty() else [border]:
+		var expanded: Array[PackedVector2Array] = []
+		if padding > 0.0:
+			expanded = Geometry2D.offset_polygon(border, padding)
+		if expanded.is_empty():
+			expanded.append(border)
+		for points: PackedVector2Array in expanded:
 			_outline(cursor_mesh, points, INVALID, 0.10)
 	cursor_mesh.surface_end()
 

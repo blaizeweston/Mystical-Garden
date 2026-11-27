@@ -112,7 +112,7 @@ func run() -> void:
 	var repeat: int = model.commit("bed", repeat_site, heading, view.pawn)
 	check(repeat > unique, "repeatable beds receive distinct increasing IDs")
 	_find_rotated_overhang(model, view.pawn)
-	_check_denied_access(model, view.pawn)
+	_check_denied_access(model, view.pawn, build)
 	build.preview(Vector2.ZERO)
 	check(build.apply.disabled and build.ghost.visible and not build.reason.is_empty(), "invalid ghost gives a reason")
 	var before_cancel: Dictionary = model.records.duplicate(true)
@@ -199,14 +199,18 @@ func _find_rotated_overhang(model: C, pawn: Vector2) -> void:
 	check(found, "owned center alone does not permit an overhanging footprint")
 	elapsed.sort()
 
-func _check_denied_access(model: C, pawn: Vector2) -> void:
+func _check_denied_access(model: C, pawn: Vector2, build: Node) -> void:
 	var found := false
 	for x in range(-12, 12):
 		for z in range(-12, 13):
 			var at := Vector2(x, z) * 0.57 + Vector2(0.17, -0.12)
-			var verdict := model.validate("archive", at, 0.39, pawn)
-			if "walkable approach" in verdict:
+			var issue := model.placement_issue("archive", at, 0.39, pawn)
+			if "walkable approach" in issue.get("message", ""):
 				check(model.commit("archive", at, 0.39, pawn) == 0, "inaccessible walking routes prevent commitment")
+				check(issue.padding==0.0 and not issue.blocker.is_empty(), "access failure supplies an unpadded blocker")
+				build._show_blocker(issue.blocker, issue.padding)
+				check(build.blocker.visible and build.blocker_mesh.get_surface_count()>0 and build.blocker_outline==Shape.boundary(issue.blocker),
+					"terrain construction preview draws the actual unpadded approach blocker")
 				found = true
 				break
 		if found:

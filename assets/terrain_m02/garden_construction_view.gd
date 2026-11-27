@@ -245,7 +245,9 @@ func _show_blocker(feature: Dictionary, padding: float) -> void:
 		return
 	blocker_outline = points
 	blocker_padding = padding
-	var boundaries := Geometry2D.offset_polygon(points, padding) if padding > 0.0 else [points]
+	var boundaries: Array[PackedVector2Array] = []
+	if padding > 0.0:
+		boundaries = Geometry2D.offset_polygon(points, padding)
 	if boundaries.is_empty():
 		boundaries.append(points)
 	blocker_mesh.clear_surfaces()

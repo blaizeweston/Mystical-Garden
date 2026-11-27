@@ -35,9 +35,39 @@ func run() -> void:
 	check_root_attachment(garden)
 	check(not garden.place("intake",Vector2.ZERO,0,intake),"inland intake rejected")
 	var bank: Vector2=garden.planar(Water.anchor(game.stage))
-	if Placement.deploy_irrigation(garden,"intake",bank)==0:
+	var legal_shore:=Placement.find(garden.construction,"intake",bank,0,pawn)
+	if not legal_shore.is_finite():
 		check(false,"ordinary placement finds a real dry shoreline")
 		game.free();quit(1);return
+	# Exercise the actual placement cursor rather than calling place() alone:
+	# the reported crash occurs when drawing an unpadded blocker near the pond.
+	garden.begin_placement("intake",intake)
+	garden.build_pointer=false
+	var invalid:=Vector2(8.325,-0.89)
+	var issue:Dictionary=garden._build_issue("intake",invalid,0,intake)
+	var synthetic_guest:bool=issue.get("padding",-1.0)!=0.0 or issue.get("blocker",{}).is_empty()
+	if synthetic_guest:
+		# The reported coordinate may differ across saved layouts. Putting a
+		# fixture guest at a legal shore yields the same zero-padding verdict.
+		invalid=legal_shore
+		game.players[2]={"pos":garden.world(legal_shore)}
+		issue=garden._build_issue("intake",invalid,0,intake)
+	check(issue.get("padding",-1.0)==0.0 and not issue.get("blocker",{}).is_empty(),"real intake preview exposes an unpadded blocker")
+	print("INTAKE_PREVIEW ",issue.get("message","")," at ",invalid)
+	var revision:int=g.structures.revision
+	garden.build_target=invalid
+	garden._show_ghost()
+	check(garden.placement_overlay.cursor_mesh.get_surface_count()==1 and garden.placement_overlay.last_issue==issue,"unpadded blocker renders a completed cursor mesh")
+	garden._confirm_placement()
+	check(garden.placement_active() and not g.structures.instances[intake].placed and g.structures.revision==revision,"invalid intake placement leaves inventory intact")
+	if synthetic_guest:game.players.erase(2)
+	garden.build_target=legal_shore
+	garden._show_ghost()
+	check(garden.placement_overlay.last_issue.is_empty(),"cursor recovers at a legal shore")
+	garden._confirm_placement()
+	await process_frame
+	check(g.structures.instances[intake].placed and g.irrigation.supplied and not garden.placement_active(),"valid intake deploys through the normal placement confirmation")
+	garden.development_dialog.hide()
 	var origin: Vector2=garden.planar(game.stage.bed_position(0))
 	if Placement.deploy_irrigation(garden,"sprinkler",origin)==0:
 		check(false,"sprinkler placed near starting bed");game.free();quit(1);return
