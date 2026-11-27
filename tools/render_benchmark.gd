@@ -6,7 +6,7 @@ const Placement = preload("res://tests/support/garden_placement_case.gd")
 const Features = preload("res://assets/terrain_m02/terrain_feature_view.gd")
 const Core = preload("res://core_combat.gd")
 const Aim = preload("res://ability_aim.gd")
-const BUILDS = {"weapon":"Sustained damage","fire":"Wildfire practice","frost":"Avalanche practice",
+const BUILDS = {"weapon":"Sustained damage","fire":"Wildfire and Flashover practice","frost":"Avalanche practice",
 	"water":"Monsoon practice","storm":"Conductor practice","spirit":"Mirrorstep practice",
 	"void":"Singularity practice","mixed":"Avalanche practice"}
 var garden: Node
@@ -352,6 +352,8 @@ func act(name: String, beat: int) -> void:
 			world.garden_action(1,Aim.request(world,actor,0,Vector2.RIGHT,1.35)); return
 	if name=="void" and beat%6==3:
 		world.garden_action(1,preload("res://card_active_actions.gd").request(world,actor,"singularity",Vector2.RIGHT,1000+beat)); return
+	if name=="fire" and beat%6 in [1,2]:
+		world.garden_action(1,preload("res://card_active_actions.gd").request(world,actor,"wildfire" if beat%6==1 else "flashover",Vector2.RIGHT));return
 	if name!="weapon" and beat%6 in [0,3]: world.garden_action(1,Core.request(world,actor,Vector2.RIGHT,1.35))
 	elif name!="weapon" and beat%6==4: world.garden_action(1,Aim.request(world,actor,1,Vector2.RIGHT,1.35))
 	else: world.weapon_attacks.try_start(world.weapon_attack_world,1,actor.pos,world.CombatClock.now())

@@ -1213,7 +1213,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "A qualifying Catalyst application gives nearby enemies %s%% of its Burning stack application.",
-	  "detail": "Once per class action, within 2.4 m and clear line, excluding the original enemy. Secondary applications cannot trigger another resonance or Flashover.",
+	  "detail": "Once per class action, within 2.4 m and clear line, excluding the original enemy. These secondary stacks cannot propagate through Wildfire.",
 	  "values": [
 		10,
 		15,
@@ -1277,18 +1277,18 @@ const DEFINITIONS := {
 	  "scope": "affinity",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible affinity Fire application or Burning tick",
+	  "trigger": "Manual card action",
 	  "consumer": [
-		"res://fire_combat.gd",
-	    "flashover"
+		"res://card_active_actions.gd",
+	    "command"
 	  ],
 	  "requires": ANY_BURNING_SOURCE,
 	  "label": "Damage per consumed Burning stack",
 	  "parameter": "flashover_percent",
 	  "unit": "percent",
 	  "limit": 4,
-	  "description": "Flashover deals damage equal to %s%% of the Burning stacks actually consumed.",
-	  "detail": "Your native Fire application at 8+ stacks consumes 25% and leaves at least one stack. One shared two-second trigger interval per enemy; 2.4 m clear-line area. Secondary damage cannot trigger Flashover.",
+	  "description": "Unlock Flashover. Each consumed Burning stack deals %s%% of one HP in each explosion.",
+	  "detail": "Activate to consume 25% of your Burning on enemies within 5 m (at least one stack consumed, one retained). Each enemy explodes within 2.4 m. Overlapping explosions can hit the same enemy. 4 s cooldown; no effect, no cooldown.",
 	  "values": [
 		50,
 		75,
@@ -1296,36 +1296,38 @@ const DEFINITIONS := {
 		125
 	  ],
 	  "tuning": {
-		"threshold_stacks": 8,
 		"consume_percent": 25,
 		"minimum_remaining": 1,
-		"interval_ms": 2000,
+		"cooldown_ms": 4000,
+		"activation_radius_m": 5.0,
+		"damage_scale_percent": 100,
 		"radius_m": 2.4
-	  }
+	  },
+	  "active": true
 	},
 	"wildfire": {
 	  "title": "Wildfire",
 	  "scope": "affinity",
 	  "family": "fire",
 	  "policy": "unique",
-	  "trigger": "Eligible affinity Fire application or Burning tick",
+	  "trigger": "Manual card action",
 	  "consumer": [
-		"res://fire_combat.gd",
-	    "spread"
+		"res://card_active_actions.gd",
+	    "command"
 	  ],
 	  "requires": ANY_BURNING_SOURCE,
 	  "parameter": "wildfire_unlock",
 	  "unit": "unlock",
 	  "limit": 1,
-	  "description": "Burning at 8+ intensity spreads half its stacks to nearby enemies once per second.",
-	  "detail": "One eligible owner supplies each attributed 2.4 m spread. Does not consume the original. Propagated-only contributions cannot spread again; a real native application can enable later spread. Independent from Flashover.",
+	  "description": "Unlock Wildfire: spread half your highest eligible Burning contribution to other nearby enemies.",
+	  "detail": "Activate within a 5 m radius. Copies 50% of your strongest directly applied Burning without consuming it. Copied stacks cannot spread again. 4 s cooldown; no effect, no cooldown.",
 	  "fixed": 1,
 	  "tuning": {
-		"threshold_stacks": 8,
 		"spread_percent": 50,
-		"interval_ms": 1000,
-		"radius_m": 2.4
+		"cooldown_ms": 4000,
+		"activation_radius_m": 5.0
 	  },
+	  "active": true,
 	  "grants": [
 	    "wildfire"
 	  ]

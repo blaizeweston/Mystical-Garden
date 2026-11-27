@@ -43,6 +43,13 @@ func set_affinity_tuning(art:Dictionary) -> void:
  var values:=art.duplicate()
  if local_graphics.spectral != 1.0:
   values["spirit.veil"]=maxf(0.15,float(art.get("spirit.veil",Astral.CONTROLS["spirit.veil"][0]))*float(local_graphics.spectral))
+ for family in ["wildfire","flashover"]:
+  var density: String=family+".density"
+  var emission: String=family+".emission"
+  if local_graphics.fragments!=1.0 or local_graphics.reduced_motion:
+   values[density]=float(art.get(density,Affinities.CONTROLS[density][0]))*float(local_graphics.fragments)*(.7 if local_graphics.reduced_motion else 1.)
+  if local_graphics.flash!=1.0:
+   values[emission]=float(art.get(emission,Affinities.CONTROLS[emission][0]))*lerpf(.5,1.,float(local_graphics.flash))
  if values==affinity_overrides:return
  affinity_overrides=values
  statuses.settings=values
@@ -54,7 +61,7 @@ func set_affinity_tuning(art:Dictionary) -> void:
   if effect.has("class_release"):ClassArt.configure(effect.class_release,values)
   if effect.has("astral"):Astral.configure(effect.astral,values)
   if effect.has("shelter"):Shelter.configure(effect.shelter,values)
-  for key in ["petals","mist","payoff"]:
+  for key in ["petals","mist","payoff","fire_stream"]:
    if effect.has(key):Affinities.configure(effect[key],values)
  for item in statuses.active.values():
   if item.has("astral"):Astral.configure(item.astral,values)
@@ -109,15 +116,22 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
   if event.kind=="impact" and event.shape!="heal" and visible_hit:
    var flash:=float(contact_overrides.get("impact.flash",Contacts.DEFAULTS["impact.flash"])) if family=="impact" else 1.0
    if event.get("damage_cue")=="storm_arc":flash*=.16
-   feedback.confirmed(event,at,0.0 if event.get("damage_cue","") in ["frost_rupture","burn_tick","bleed_tick"] else flash * float(local_graphics.flash))
+   feedback.confirmed(event,at,0.0 if event.get("damage_cue","") in ["frost_rupture","burn_tick","bleed_tick","flashover"] else flash * float(local_graphics.flash))
   # The rupture already supplies the contact visual; its damage receipt still shows HP.
-  if event.get("damage_cue","") in ["frost_rupture","burn_tick","bleed_tick","storm_arc"]:continue
+  if event.get("damage_cue","") in ["frost_rupture","burn_tick","bleed_tick","storm_arc","flashover"]:continue
   var age:=float(event.get("age",0))
   var effect: Dictionary
   if not family.is_empty():
    if age>=float(contact_overrides.get(family+".lifetime",Contacts.DEFAULTS[family+".lifetime"])):continue
    var strike:=point(event.strike_point) if event.has("strike_point") else at
    effect=Contacts.create(self,family,stage.WILD_OFFSET+strike,strike-point(event.from),event.get("form",""),int(event.id),VisualPreferences.contact(contact_overrides,family,local_graphics),impact_emission,event.has("strike_point"))
+  elif event.kind=="ability" and event.shape in ["wildfire","flashover"]:
+   var root:=Node3D.new()
+   add_child(root)
+   root.position=stage.WILD_OFFSET
+   effect={"root":root,"fire_payoff":true,"payoff":Affinities.create(root,event.shape,at+Vector3.UP*.15,Vector2.ONE*float(event.reach),0.,int(event.id),affinity_overrides)}
+   if event.shape=="wildfire":
+    effect.fire_stream=Affinities.wildfire_stream(root,point(event.from),at,int(event.id),affinity_overrides)
   elif Payoffs.accepts(event):
    var root:=Node3D.new()
    add_child(root)
@@ -161,7 +175,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
     var phase: String="open" if event.shape=="frost_open" else "close"
     effect.petals=Affinities.create(effect.root,phase,at,Vector2.ONE*float(event.reach),0.,0,affinity_overrides)
     effect.mesh.hide()
-   elif event.kind=="ability" and event.shape in ["flashover","wildfire","hemorrhagic_rupture"]:
+   elif event.kind=="ability" and event.shape=="hemorrhagic_rupture":
     # The existing area cue owns the real radius. This burst stays at the source.
     effect.payoff=Affinities.create(effect.root,event.shape,at+Vector3.UP*.35,Vector2.ONE*.56,0.,int(event.id),affinity_overrides)
   effect.event=event
@@ -262,6 +276,17 @@ func circle(mesh: ImmediateMesh,center: Vector3,radius: float,width: float=.06) 
   ribbon(mesh,center+Vector3(cos(first),0,sin(first))*radius,center+Vector3(cos(second),0,sin(second))*radius,width)
 func pose(effect: Dictionary) -> void:
  var event: Dictionary=effect.event
+ if effect.has("fire_payoff"):
+  var start:=point(event.from)
+  var end:=point(event.to)
+  var near:=end if start.is_equal_approx(end) else Geometry3D.get_closest_point_to_segment(observer,start,end)
+  effect.root.visible=near.distance_to(observer)<=sight+float(event.reach)
+  effect.payoff.visible=end.distance_to(observer)<=sight if event.shape=="wildfire" else end.distance_to(observer)<=sight+float(event.reach)
+  for key in ["payoff","fire_stream"]:
+   if effect.has(key):
+    Affinities.sight_clip(effect[key],stage.WILD_OFFSET+observer,sight)
+    Affinities.seek(effect[key],effect.age,float(event.duration)-float(effect.age))
+  return
  if effect.has("class_release") or effect.has("build_payoff"):
   var start:=point(event.from)
   var end:=point(event.to)

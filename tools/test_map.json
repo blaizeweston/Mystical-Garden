@@ -1620,7 +1620,7 @@
     "ce03_water": {"kind":"unit","profile":"affinity","systems":["affinity_cards","water_affinity","combat_affinity_contracts","combat","core_combat","combat_effects","world_snapshot","network_session"],"package":false},
     "ce03_water_coop": {"kind":"pair","profile":"affinity","systems":["affinity_cards","water_affinity","combat_affinity_contracts","combat","core_combat","combat_effects","world_snapshot","network_session"],"package":false},
     "ce03_water_party": {"kind":"party","profile":"affinity","systems":["affinity_cards","water_affinity","combat_affinity_contracts","combat","core_combat","combat_effects","world_snapshot","network_session"],"package":false},
-    "ce02_fire": {"kind":"unit", "profile":"affinity", "systems":["affinity_cards","fire_affinity","combat_affinity_contracts","combat","network_session","world_snapshot","player_build_ui"], "package":false},
+    "ce02_fire": {"kind":"unit", "profile":"affinity", "systems":["affinity_cards","fire_affinity","combat_affinity_contracts","combat","network_session","world_snapshot","player_build_ui","expedition_statistics"], "package":false},
     "ce02_fire_coop": {"kind":"pair", "profile":"affinity", "systems":["affinity_cards","fire_affinity","combat_affinity_contracts","combat","network_session","world_snapshot","player_build_ui"], "package":false},
     "ce02_fire_party": {"kind":"party", "profile":"affinity", "systems":["affinity_cards","fire_affinity","combat_affinity_contracts","combat","network_session","world_snapshot","player_build_ui"], "package":false},
     "ce02_frost": {"kind":"unit", "profile":"affinity", "systems":["affinity_cards","frost_affinity","combat_affinity_contracts","combat","network_session","world_snapshot"], "package":false},

@@ -202,6 +202,7 @@ func preview_control(id: String) -> bool:
 		return id.begins_with(lab.Shelter.family(kind)+".")
 	match kind:
 		"fire": return id.begins_with("fire.")
+		"wildfire","flashover":return id in [kind+".density",kind+".emission","fire.height","fire.embers"]
 		"open": return id.begins_with("frost.")
 		"thorn","patch": return id.begins_with("thorn.")
 		"burning": return id in ["fire.height","fire.flicker","fire.embers","affinity.status"]

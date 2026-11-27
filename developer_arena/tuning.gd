@@ -15,6 +15,17 @@ const SUN := "scene.sun_energy"
 const SPEAR := "briar_spear.reach"
 const WATER := "living_sprinkler.base_radius"
 const FLORA := "wild_flora.probability"
+# Card definitions own the baselines; these rows only describe permitted edits.
+const FIRE_ACTIONS := {
+	"wildfire.cooldown_ms":["Wildfire","Cooldown","ms",250,15000,250],
+	"wildfire.activation_radius_m":["Wildfire","Activation radius","m",1.,12.,.25],
+	"wildfire.spread_percent":["Wildfire","Spread","%",1.,100.,1.],
+	"flashover.cooldown_ms":["Flashover","Cooldown","ms",250,15000,250],
+	"flashover.activation_radius_m":["Flashover","Activation radius","m",1.,12.,.25],
+	"flashover.radius_m":["Flashover","Explosion radius","m",.5,5.,.1],
+	"flashover.consume_percent":["Flashover","Consumption","%",1.,100.,1.],
+	"flashover.damage_scale_percent":["Flashover","Damage conversion multiplier","%",10.,300.,5.]
+}
 # All entries are finite floats. Source symbols own the production numbers.
 const CORE_PROPERTIES := {
 	IMPACT: {"type":"float", "category":"Visuals", "object_name":"Combat impact", "label":"Emission", "unit":"×",
@@ -63,6 +74,10 @@ static var PROPERTIES := _property_definitions()
 
 static func _property_definitions() -> Dictionary:
 	var properties := CORE_PROPERTIES.duplicate()
+	for id:String in FIRE_ACTIONS:
+		var d:Array=FIRE_ACTIONS[id]
+		properties[id]={"type":"float","category":"Gameplay","object_name":d[0],"label":d[1],"unit":d[2],"minimum":d[3],"maximum":d[4],"step":d[5],
+			"timing":"Next accepted card activation","source":"affinity_card_catalog.gd","symbol":"DEFINITIONS."+id.get_slice(".",0)+".tuning."+id.get_slice(".",1)}
 	for id: String in Ambient.CONTROLS:
 		var d: Array = Ambient.CONTROLS[id]
 		properties[id] = {"type":"float","category":"Visuals","object_name":Ambient.OBJECTS[id.get_slice(".",0)],
@@ -136,6 +151,7 @@ func directory(world: Node) -> String:
 	return str(_owner.get_ref().slot_storage_root).path_join("tuning")
 
 func baseline(id: String) -> float:
+	if FIRE_ACTIONS.has(id):return preload("res://affinity_card_catalog.gd").DEFINITIONS[id.get_slice(".",0)].tuning[id.get_slice(".",1)]
 	match id:
 		IMPACT: return preload("res://combat_effects.gd").IMPACT_EMISSION
 		SUN: return _active_stage.get_ref().production_sun_energy if _active_stage != null and is_instance_valid(_active_stage.get_ref()) else NAN
@@ -206,7 +222,7 @@ func generate_specimen(world: Node, starter: int, occupied: Array, reserved_root
 	return world.battlefield.generate_flora(depth,starter,occupied,chance/100.0,reserved_root.get("position",Vector3.INF))
 
 func gameplay_modified() -> bool:
-	for id in [SPEAR,WATER,FLORA]:
+	for id in [SPEAR,WATER,FLORA]+FIRE_ACTIONS.keys():
 		if _requested.has(id) or _applied.has(id): return true
 	return false
 

@@ -90,7 +90,7 @@ These nine transformations anchor the future catalog. They are **approved design
 |---|---|---|---|
 | Thorn | **Bloodletting** | Active | Extra damage based on accumulated Bleed **without consuming the shared effect**. |
 | Frost | **Avalanche** | Passive | Brittle rupture spreads attributed Brittle buildup to nearby enemies. |
-| Fire | **Wildfire** | Passive | Intense Burning spreads some stacks to nearby enemies. |
+| Fire | **Wildfire** | Additional active skill | Copies half of the caster's highest direct Burning contribution to the other enemies within 5 m; 4 s cooldown. Copied stacks cannot spread. |
 | Water | **Monsoon** | Passive | Surge produces additional expanding Water waves. |
 | Wood | **Splinterburst** | Instant active | Consume actual accumulated Bark protection for radial damage. |
 | Vital | **Harvest** | Toggle | Basic attacks spend filled Vital bonus HP for sustained additional damage. |
@@ -765,7 +765,7 @@ Thorn's eleven additional cards and Bloodletting are implemented on `combat/ce02
 
 Frost adds thirteen implemented cards (52 total at its checkpoint). Returning Winter, Shatterwave and Unique Avalanche are distinct; baseline rupture remains root-free. Source-specific and global potency, credit accumulation, class-slot preparation and nonrecursive propagation are verified and tuned in `affinity_card_catalog.gd` / `frost_combat.gd`. See the CE02 architecture section for provisional values and focused evidence.
 
-Fire adds ten implemented cards, completing CE02 at **62 definitions**: the original 28 unchanged, plus 11 Thorn, 13 Frost and 10 Fire. Bloodletting, Avalanche and Wildfire are implemented; other transformation directions remain unimplemented. Flashover and Wildfire are independent. The eight-stack special-effect thresholds, 25% Flashover expenditure, 50% Wildfire spread, rational contributor decay retention and all per-rarity contributions are provisional. Definitions and readable preview labels live together in `affinity_card_catalog.gd`; the [maintained architecture reference](ARCHITECTURE.md#first-affinity-card-expansion-ce02) records the numerical snapshot, source interfaces and focused evidence. No automatic main integration or release evidence refresh is implied.
+Fire adds ten implemented cards, completing CE02 at **62 definitions**: the original 28 unchanged, plus 11 Thorn, 13 Frost and 10 Fire. Flashover and Wildfire now provide independent manually triggered card actions, replacing the original passive thresholds. The 25% Flashover expenditure, 50% Wildfire spread, 5 m activation ranges, 4 s cooldowns, rational contributor decay retention and all per-rarity contributions are provisional. Definitions and readable preview labels live together in `affinity_card_catalog.gd`; the [maintained architecture reference](ARCHITECTURE.md#first-affinity-card-expansion-ce02) records current numerical values and provenance. No release evidence refresh is implied.
 
 CE03 Water is implemented (16 additions, 78 total). The maintained [architecture reference](ARCHITECTURE.md#second-affinity-card-expansion-ce03) records actual behavior, provisional per-rarity units and focused evidence; the catalog remains the tuning authority. This updates the earlier design-only state, without implying other families or transformations are implemented.
 

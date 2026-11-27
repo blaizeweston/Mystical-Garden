@@ -7,6 +7,7 @@ const Build=preload("res://affinity_build.gd")
 const Events=preload("res://combat_action_events.gd")
 const Core=preload("res://core_combat.gd")
 const Active=preload("res://card_active_actions.gd")
+const Fire=preload("res://fire_combat.gd")
 static func host(test: RefCounted,game: Node,guests: Array) -> bool:
  var family: String=test.ce02_family
  var actors: Array=[1]+guests
@@ -35,18 +36,47 @@ static func host(test: RefCounted,game: Node,guests: Array) -> bool:
   var event=Events.begin(game,peer,"core",material,material.potency_profile.values,["core_action"],now+30000)
   if family=="thorn":thorn.patch(game,event,game.tactics.position,1.0,now)
   elif family=="frost":load("res://frost_combat.gd").apply(game,event,-1,2,now)
-  else:load("res://fire_combat.gd").ignite(game,event,-1,now)
+  else: Fire.ignite(game,event,-1,now)
   game.players[peer].core_ready_at=0;game.players[peer].core_cast_until=0;game.players[peer].cast_until=0
  if family=="thorn" and not test.check(effects.get(thorn.BLEED,{}).get("contributors",{}).size()==actors.size(),"CE02 contributors share one owner-scaled Bleed"):return false
  for peer in guests:test.mark("ce02-start-"+str(peer),family)
  if not test.check(await test.until(func():return guests.all(func(peer):return test.read("ce02-seen-"+str(peer))=="ok")),"all guests receive acquired CE02 cards and additional action data"):return false
+ var temporary:=-1
+ var original_scouts:int=game.encounter.scout_count()
+ if family=="fire":
+  # Prepare the live targets immediately before the RPC exchange. Each
+  # guest has an isolated source contribution and both real action buttons.
+  var entry:Vector3=game.battlefield.entry
+  var point:Vector3=game.tactics.position
+  var site:=Vector3.INF
+  for direction in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
+   var at:Vector3=game.battlefield.dash(point,point+direction*1.5)
+   if at.distance_to(point)>.7 and entry.distance_to(at)<4.5 and game.battlefield.clear_line(entry,at):site=at;break
+  if not test.check(site.is_finite() and entry.distance_to(point)<4.5 and game.battlefield.clear_line(entry,point),"Fire fixture has both targets within the real shared cast area"):return false
+  var scout:Dictionary=game.make_scout(0,site,1)
+  scout.hp=10000;scout.stagger_until=Time.get_ticks_msec()+18000
+  temporary=game.encounter.register_scout(scout)
+  if not test.check(temporary>=0,"register the temporary Wildfire recipient"):return false
+  effects.erase(Fire.BURNING)
+  game.tactics.stagger_until=Time.get_ticks_msec()+18000
+  for peer in actors:
+   game.players[peer].pos=entry
+   var material:Dictionary=game.combat_build(game.players[peer]).affinity_build().core
+   var event=Events.begin(game,peer,"core",material,material.potency_profile.values,["core_action"],Time.get_ticks_msec()+30000)
+   Fire.apply_stacks(game,Fire.Sources.capture(event),-1,160,{},Time.get_ticks_msec())
  var before:int=game.enemy_health()
  for peer in guests:test.mark("ce02-cast-"+str(peer))
- if not test.check(await test.until(func():return guests.all(func(peer):return game.players[peer].has(Active.STATE) if family=="thorn" else int(game.players[peer].get("core_ready_at",0))>now)),"guest Bloodletting requests pass host identity and ownership checks"):return false
+ if not test.check(await test.until(func():return guests.all(func(peer):
+  if family=="fire":return game.players[peer].get(Active.STATE,{}).get("actions",{}).has("wildfire") and game.players[peer].get(Active.STATE,{}).get("actions",{}).has("flashover")
+  return game.players[peer].has(Active.STATE) if family=="thorn" else int(game.players[peer].get("core_ready_at",0))>now)),"guest active requests pass host identity and ownership checks"):return false
  if not test.check(await test.until(func():return game.enemy_health()<before),"host resolves guest card-enhanced damage after actual cast release"):return false
  for peer in guests:test.mark("ce02-accepted-"+str(peer))
  if not test.check(await test.until(func():return guests.all(func(peer):return test.read("ce02-finished-"+str(peer))=="ok")),"guests see host cooldown feedback after duplicate requests"):return false
- if family!="thorn" and not test.check(await test.until(func():return game.effect_timeline.core_records().is_empty()),"all card-enhanced Core phases finish before fixture cleanup"):return false
+ if family=="frost" and not test.check(await test.until(func():return game.effect_timeline.core_records().is_empty()),"all card-enhanced Core phases finish before fixture cleanup"):return false
+ if family=="fire":
+  if not test.check(not game.players[1].has(Active.STATE) and Fire.owned_row(game,effects.get(Fire.BURNING,{}),1).get("eligible_stacks",0)>0,"guest casts leave the host's unspent Burning and cooldowns intact"):return false
+  if original_scouts==0:game.encounter.clear_scouts()
+  else:game.encounter.set_hp(temporary,0)
  for peer in actors:
   var p: Dictionary=game.players[peer]
   p.weapon=saved[peer][0];p.secondary=saved[peer][1];p.catalyst=saved[peer][2]
@@ -62,13 +92,20 @@ static func guest(test: RefCounted,game: Node,peer: int) -> bool:
  var family: String=test.ce02_family
  var unique: String={"thorn":"bloodletting","frost":"avalanche","fire":"wildfire"}[family]
  var local: Dictionary=game.players[peer]
- if not test.check(await test.until(func():return game.players.get(peer,{}).get("affinity_run_cards",[]).any(func(row):return row.id==unique) and (family!="thorn" or game.players.get(peer,{}).get("card_actions_state",[]).any(func(row):return row.id=="bloodletting"))),"guest receives unique acquisition and additional skill-bar action"):return false
+ if not test.check(await test.until(func():return game.players.get(peer,{}).get("affinity_run_cards",[]).any(func(row):return row.id==unique) and (family=="frost" or game.players.get(peer,{}).get("card_actions_state",[]).any(func(row):return row.id==unique)) and (family!="fire" or game.players.get(peer,{}).get("card_actions_state",[]).any(func(row):return row.id=="flashover"))),"guest receives unique acquisition and additional skill-bar action"):return false
  test.mark("ce02-seen-"+str(peer))
  if not test.check(await test.until(func():return test.read("ce02-cast-"+str(peer))=="ok"),"host requests actual extra-action input"):return false
  local=game.players[peer]
  var offset: Vector3=game.tactics.position-local.pos
- var request:=Active.request(game,local,"bloodletting",Vector2(offset.x,offset.z).normalized(),100000+peer) if family=="thorn" else Core.request(game,local,Vector2(offset.x,offset.z).normalized(),1.1)
+ var request:=Active.request(game,local,"wildfire" if family=="fire" else "bloodletting",Vector2(offset.x,offset.z).normalized(),100000+peer) if family!="frost" else Core.request(game,local,Vector2(offset.x,offset.z).normalized(),1.1)
  game.send_garden_action(request);game.send_garden_action(request)
- if not test.check(await test.until(func():return test.read("ce02-accepted-"+str(peer))=="ok" and (game.players.get(peer,{}).get("card_actions_state",[]).any(func(row):return row.id=="bloodletting" and row.remaining>0) if family=="thorn" else float(game.players.get(peer,{}).get("core_state",{}).get("remaining",0))>0)),"duplicate input yields one host-owned cooldown"):return false
+ if family=="fire":
+  var flash:=Active.request(game,local,"flashover",Vector2.UP,200000+peer)
+  game.send_garden_action(flash);game.send_garden_action(flash)
+ if not test.check(await test.until(func():
+  if test.read("ce02-accepted-"+str(peer))!="ok":return false
+  var state:Array=game.players.get(peer,{}).get("card_actions_state",[])
+  if family=="fire":return ["wildfire","flashover"].all(func(id):return state.any(func(row):return row.id==id and row.remaining>0))
+  return state.any(func(row):return row.id=="bloodletting" and row.remaining>0) if family=="thorn" else float(game.players.get(peer,{}).get("core_state",{}).get("remaining",0))>0),"duplicate input yields one host-owned cooldown per action"):return false
  test.mark("ce02-finished-"+str(peer))
  return test.check(await test.until(func():return test.read("ce02-done")=="ok"),"CE02 fixture restores equipment before normal floor progression")

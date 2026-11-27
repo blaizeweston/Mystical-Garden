@@ -8,7 +8,7 @@ const Session = preload("res://network_session.gd")
 const PREFIX := "card_cast:"
 const STATE := "card_active_state"
 const INPUTS := ["card_active_one","card_active_two","card_active_three","card_active_four"]
-const CARD_GRANTS := {"singularity_unlock":{"method":"command","capability":{"producer":"card","id":"singularity","recipient":"enemy"}},"harvest_unlock":{"method":"command","capability":{"producer":"card","id":"harvest","recipient":"enemy"}},"splinterburst_unlock":{"method":"command","capability":{"producer":"card","id":"splinterburst","recipient":"enemy"}},"bloodletting_unlock":{"method":"command","capability":{"producer":"card","id":"bloodletting","recipient":"enemy"}}}
+const CARD_GRANTS := {"wildfire_unlock":{"method":"command","capability":{"producer":"card","id":"wildfire","recipient":"enemy"}},"singularity_unlock":{"method":"command","capability":{"producer":"card","id":"singularity","recipient":"enemy"}},"harvest_unlock":{"method":"command","capability":{"producer":"card","id":"harvest","recipient":"enemy"}},"splinterburst_unlock":{"method":"command","capability":{"producer":"card","id":"splinterburst","recipient":"enemy"}},"bloodletting_unlock":{"method":"command","capability":{"producer":"card","id":"bloodletting","recipient":"enemy"}}}
 static var _request_serial := 0
 
 static func actions(player: Dictionary) -> Array[String]:
@@ -58,6 +58,17 @@ static func command(game: Node, peer: int, player: Dictionary, action: String) -
  var ready: Dictionary=state.actions.get(id,{})
  var now:=preload("res://combat_clock.gd").now()
  if sequence<=int(ready.get("sequence",0)) or now<int(ready.get("ready",0)):return
+ if id in ["wildfire","flashover"]:
+  var fire=load("res://fire_combat.gd")
+  var action_tuning: Dictionary=fire.active_tuning(game,id)
+  var plan: Dictionary=fire.prepare_active(game,peer,id,action_tuning,Cards.ledger(player).amount(id),now)
+  if plan.is_empty() or Core.cast_key(game,player)!=stamp or not game.Life.alive(player):return
+  state.actions[id]={"sequence":sequence,"ready":now+roundi(action_tuning.cooldown_ms)}
+  player[STATE]=state
+  fire.execute_active(game,peer,id,plan,action_tuning,now)
+  preload("res://diagnostic_journal.gd").event("combat","card_active_cast",{"actor":peer,"card":id,"sequence":sequence})
+  if game.encounter_cleared():game.finish_combat(peer,player.pos)
+  return
  if id=="singularity":
   if not fields[6].is_valid_float():return
   var distance:=float(fields[6])
@@ -128,7 +139,14 @@ static func owner_state(game: Node, player: Dictionary) -> Array:
   var definition: Dictionary=Catalog.DEFINITIONS[id]
   var ready:=0 if state.get("stamp")!=stamp else int(state.get("actions",{}).get(id,{}).get("ready",0))
   var enabled: bool=state.get("stamp")==stamp and bool(state.get("actions",{}).get(id,{}).get("enabled",false))
-  result.append({"id":id,"name":definition.title+(" · On" if enabled else " · Off") if id=="harvest" else definition.title,"active":enabled,"remaining":maxf(0,(ready-now)/1000.0),"tooltip":definition.detail})
+  var tooltip: String=definition.detail
+  if id=="flashover":
+   var tuning:Dictionary=load("res://fire_combat.gd").active_tuning(game,id)
+   tooltip="Activate: consume %.1f%% of your Burning within %.1f m (keep one). Each blast reaches %.1f m. %.1f s cooldown.\nCurrent conversion: %.1f%% HP per stack." % [tuning.consume_percent,tuning.activation_radius_m,tuning.radius_m,tuning.cooldown_ms/1000.,Cards.ledger(player).amount(id)*tuning.damage_scale_percent/100.]
+  elif id=="wildfire":
+   var tuning:Dictionary=load("res://fire_combat.gd").active_tuning(game,id)
+   tooltip="Activate: copy %.1f%% of your strongest direct Burning to other enemies within %.1f m. Copies cannot spread. %.1f s cooldown." % [tuning.spread_percent,tuning.activation_radius_m,tuning.cooldown_ms/1000.]
+  result.append({"id":id,"name":definition.title+(" · On" if enabled else " · Off") if id=="harvest" else definition.title,"active":enabled,"remaining":maxf(0,(ready-now)/1000.0),"tooltip":tooltip})
  return result
 
 static func hud_state(game: Node, player: Dictionary) -> Array:

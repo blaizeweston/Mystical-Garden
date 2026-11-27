@@ -7,15 +7,19 @@ const CONTROLS := {
 	"fire.flicker":[1.,.35,2.,.05,"Flame motion","×"],
 	"fire.smoke":[.23,0.,.6,.01,"Smoke opacity","α"],
 	"fire.embers":[1.,.4,1.8,.05,"Ember lift speed","×"],
+	"wildfire.density":[.82,.15,1.,.05,"Traveling embers","×"],
+	"wildfire.emission":[1.,.35,1.6,.05,"Flame intensity","×"],
+	"flashover.density":[.86,.15,1.,.05,"Burst particles","×"],
+	"flashover.emission":[1.,.35,1.6,.05,"Burst intensity","×"],
 	"frost.petals":[1.,.55,1.5,.05,"Crystal petal height","×"],
 	"frost.mist":[.45,0.,1.,.05,"Suspended frost opacity","α"],
 	"thorn.bark":[1.,.55,1.75,.05,"Bramble girth","×"],
 	"thorn.spines":[1.,.55,1.65,.05,"Thorn height","×"],
 	"affinity.status":[.84,0.,1.,.02,"Target markings","α"]
 }
-const LABELS := {"fire":"Ember Wake","frost":"Rime Bloom","thorn":"Thorn growth","affinity":"Affinity status"}
+const LABELS := {"fire":"Ember Wake","wildfire":"Wildfire","flashover":"Flashover","frost":"Rime Bloom","thorn":"Thorn growth","affinity":"Affinity status"}
 const OPEN_SECONDS := preload("res://frost_balance.gd").BLOOM_DELAY_MS / 1000.
-const PHASES := ["fire","thorn","patch","open","close","burning","brittle","bleeding","mist","flashover","wildfire","hemorrhagic_rupture"]
+const PHASES := ["fire","thorn","patch","open","close","burning","brittle","bleeding","mist","flashover","wildfire","hemorrhagic_rupture","wildfire_stream"]
 const STATUS := ["burning","brittle","bleeding"]
 const BARK := 0
 const FLAME := 1
@@ -126,7 +130,7 @@ func build(kind:String) -> ArrayMesh:
 	if kind in ["open","close","brittle"]: petals(kind)
 	var roles:Array={
 		"fire":[[FLAME,25],[EMBER,19],[SMOKE,8]],"burning":[[FLAME,3],[EMBER,4]],
-		"flashover":[[FLAME,5],[EMBER,8]],"wildfire":[[EMBER,9]],"hemorrhagic_rupture":[[SAP,7]],
+		"flashover":[[FLAME,10],[EMBER,20]],"wildfire":[[FLAME,5],[EMBER,8]],"wildfire_stream":[[FLAME,6],[EMBER,22]],"hemorrhagic_rupture":[[SAP,7]],
 		"bleeding":[[SAP,5]],"open":[[MIST,9]],"close":[[MIST,9]],"mist":[[MIST,7]]
 	}.get(kind,[])
 	for group in roles:
@@ -179,6 +183,15 @@ static func configure(node:MeshInstance3D,settings:Dictionary) -> void:
 static func seek(node:MeshInstance3D,age:float,remaining:float) -> void:
 	node.material_override.set_shader_parameter("elapsed",maxf(age,0.))
 	node.material_override.set_shader_parameter("remaining",maxf(remaining,0.))
+
+static func wildfire_stream(parent:Node3D,start:Vector3,end:Vector3,seed_value:int,settings:Dictionary) -> MeshInstance3D:
+	var axis:=end-start
+	return create(parent,"wildfire_stream",(start+end)*.5+Vector3.UP*.28,
+		Vector2(maxf(.01,axis.length()*.5),.48),-atan2(axis.z,axis.x),seed_value,settings)
+
+static func sight_clip(node:MeshInstance3D,observer_world:Vector3,sight:float) -> void:
+	var local:=node.to_local(observer_world)
+	node.material_override.set_shader_parameter("fire_sight",Vector3(local.x,local.z,sight))
 
 static func field(parent:Node3D,skill:String,shape:Dictionary,seed_value:int,settings:Dictionary) -> MeshInstance3D:
 	if shape.kind=="area":

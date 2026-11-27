@@ -14,7 +14,7 @@ const Fire=preload("res://fire_combat.gd")
 const Thorn=preload("res://thorn_affinity.gd")
 const Frost=preload("res://frost_balance.gd")
 const AFFINITY_START:=11
-const AFFINITY_KINDS:=["fire","open","thorn","burning","brittle","bleeding","patch"]+Shelter.PREVIEWS+Astral.PREVIEWS+ClassArt.PREVIEWS+Payoffs.PREVIEWS
+const AFFINITY_KINDS:=["fire","open","thorn","burning","brittle","bleeding","patch"]+Shelter.PREVIEWS+Astral.PREVIEWS+ClassArt.PREVIEWS+Payoffs.PREVIEWS+["wildfire","flashover"]
 var affinity_samples:Array[MeshInstance3D]=[]
 const WEAPON_SEQUENCE := 9
 const DODGE := 10
@@ -52,7 +52,7 @@ var started := false
 func setup(panel: Control, legacy_controls: Control) -> void:
 	world=panel.world
 	equipped=legacy_controls
-	for item in ["Weapon contact · melee","Weapon contact · projectile","Brittle rupture","Equipped skill replay","Heart fissure","Root energy","Water Intake","Living Sprinkler","Pollination Bloom","Reviewed weapon sequence","Dodge foot scuff","Ember Wake","Rime Bloom · both phases","Thorn Line","Burning · target","Brittle · two stacks","Bleed · target","Thorn Form patch"]+Shelter.TITLES+Astral.TITLES+ClassArt.TITLES+Payoffs.TITLES:
+	for item in ["Weapon contact · melee","Weapon contact · projectile","Brittle rupture","Equipped skill replay","Heart fissure","Root energy","Water Intake","Living Sprinkler","Pollination Bloom","Reviewed weapon sequence","Dodge foot scuff","Ember Wake","Rime Bloom · both phases","Thorn Line","Burning · target","Brittle · two stacks","Bleed · target","Thorn Form patch"]+Shelter.TITLES+Astral.TITLES+ClassArt.TITLES+Payoffs.TITLES+["Wildfire · stream and ignition","Flashover · compression and explosion"]:
 		selection.add_item(item)
 	add_child(selection)
 	selection.item_selected.connect(func(_index): select_effect())
@@ -150,7 +150,7 @@ func select_effect() -> void:
 func frame_affinity() -> void:
 	camera.look_at(Vector3(0,.6,0))
 	camera.size=float([3.3,4.6,5.8][formation.selected])
-	if AFFINITY_KINDS[selection.selected-AFFINITY_START] in Payoffs.PREVIEWS or AFFINITY_KINDS[selection.selected-AFFINITY_START] in ClassArt.PREVIEWS or AFFINITY_KINDS[selection.selected-AFFINITY_START] in ["gravity_well","singularity","void_collapse"]:
+	if AFFINITY_KINDS[selection.selected-AFFINITY_START] in Payoffs.PREVIEWS or AFFINITY_KINDS[selection.selected-AFFINITY_START] in ClassArt.PREVIEWS or AFFINITY_KINDS[selection.selected-AFFINITY_START] in ["gravity_well","singularity","void_collapse","wildfire","flashover"]:
 		camera.size+=3.4
 
 func duration() -> float:
@@ -161,6 +161,7 @@ func duration() -> float:
 		if AFFINITY_KINDS[selection.selected-AFFINITY_START] in ClassArt.PREVIEWS:
 			return .67 if AFFINITY_KINDS[selection.selected-AFFINITY_START] in ClassArt.FOCUS else .8
 		match AFFINITY_KINDS[selection.selected-AFFINITY_START]:
+			"wildfire","flashover":return .65
 			"storm_arc","rift_shear":return .25
 			"void_collapse":return .55
 			"mirrorstep_attack":
@@ -279,6 +280,7 @@ func play(advance: bool) -> void:
 		var dims:=Vector2.ONE*.55
 		match kind:
 			"fire": dims=Vector2(Fire.HALF_LENGTH,Fire.WIDTH)
+			"flashover":dims=Vector2.ONE*float(Fire.Catalog.DEFINITIONS.flashover.tuning.radius_m)
 			"thorn": dims=Vector2(Thorn.CORE_HALF_LENGTH,Thorn.CORE_WIDTH)
 			"patch": dims=Vector2.ONE*Thorn.RADIUS.form
 			"open": dims=Vector2.ONE*Frost.BLOOM_RADIUS
@@ -286,6 +288,8 @@ func play(advance: bool) -> void:
 		for point in origins():
 			var offset:=Vector3.UP*.24 if kind in Affinities.STATUS else Vector3.ZERO
 			var seed_value:=17+affinity_samples.size()
+			if kind=="wildfire":
+				affinity_samples.append(Affinities.wildfire_stream(scene,Vector3(-1.7,0.,0.),point,seed_value,captured_values))
 			if kind in Payoffs.PREVIEWS:
 				var path:=Vector3.RIGHT*1.6 if kind in Payoffs.LINKS else Vector3.ZERO
 				var radius:float=preload("res://affinity_card_catalog.gd").DEFINITIONS.shatterwave.tuning.radius_m if kind=="shatterwave" else 2.35 if kind=="bloom_echo" else 0.

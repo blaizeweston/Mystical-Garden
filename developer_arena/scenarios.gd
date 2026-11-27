@@ -12,6 +12,8 @@ const BUILD_CASES := {
 	"Bloodletting practice":["thorn_bloom",["bloodletting"]],
 	"Avalanche practice":["frostbell",["avalanche","shatterwave"]],
 	"Wildfire practice":["ember_fern",["wildfire"]],
+	"Flashover practice":["ember_fern",["flashover"]],
+	"Wildfire and Flashover practice":["ember_fern",["wildfire","flashover","flashover","feeding_the_flames","stoking_strikes","banked_heat"]],
 	"Monsoon practice":["dewcap",["monsoon"]],
 	"Splinterburst practice":["ironroot",["splinterburst"]],
 	"Harvest practice":["lantern_moss",["harvest"]],
@@ -116,7 +118,7 @@ func builtin(title: String) -> Dictionary:
 			row.weapon_id=Plan.Classes.DEFINITIONS[1].weapons[0].id
 			row.path=["bloomcaller"]
 		for id:String in setup[1]:
-			row.upgrades.append({"id":id,"rarity":"Rare" if id in ["shatterwave","rift_shear"] else ""})
+			row.upgrades.append({"id":id,"rarity":"Rare" if Plan.Catalog.DEFINITIONS.get(id,{}).get("policy","")=="stackable" else ""})
 	var target:=ix in [0,1,4] or group_case
 	var description:String
 	if title in FOCUS_CASES:

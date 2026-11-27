@@ -6,9 +6,6 @@ const Catalog = preload("res://affinity_card_catalog.gd")
 const SEQUENCE := "fire_card_sequence"
 const STOKING := "fire_stoking_targets"
 const CARD_FIELDS := [SEQUENCE, STOKING]
-const FLASH_READY := "fire_flashover_ready"
-const SPREAD_READY := "fire_wildfire_ready"
-const CARD_GRANTS := {"wildfire_unlock":{"method":"spread","capability":{"producer":"card","id":"wildfire","recipient":"enemy"}}}
 const Sources = preload("res://affinity_status_source.gd")
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
 
@@ -37,7 +34,7 @@ const QUALITY := {
 	"ordinary": {"stack_bonus": 0, "impact_hp": 8, "burst_hp": 5},
 	"refined": {"stack_bonus": 4, "impact_hp": 12, "burst_hp": 8},
 }
-const VERSION_DATA := [RADIUS, RESPONSE_MS, BURN_MS, TICK_MS, TICK_HP_PER_STACK, DECAY_MS, DECAY_STACKS, DECAY_PERCENT, FIELD_APPLICATION_MS, APPLICATION_STACKS, FIELD_MS, HALF_LENGTH, WIDTH, COOLDOWN_MS, QUALITY, "stoking_per_target"]
+const VERSION_DATA := [RADIUS, RESPONSE_MS, BURN_MS, TICK_MS, TICK_HP_PER_STACK, DECAY_MS, DECAY_STACKS, DECAY_PERCENT, FIELD_APPLICATION_MS, APPLICATION_STACKS, FIELD_MS, HALF_LENGTH, WIDTH, COOLDOWN_MS, QUALITY, "stoking_per_target", "manual_fire_actions_v1"]
 
 
 static func description(slot: String, quality: String, resolved: Dictionary = {}) -> String:
@@ -56,6 +53,24 @@ static func count(status: Dictionary) -> int:
 	var total:=0
 	for row in status.get("contributors",{}).values(): total+=int(row.stacks)
 	return total
+
+## Old suspended contributions may mix historical spread and direct stacks.
+## Retain their full damage and consumption, but never guess spread provenance.
+static func eligible(row: Dictionary) -> int:
+	return clampi(int(row.get("eligible_stacks",0)),0,int(row.get("stacks",0)))
+
+## Shared decay and expenditure remove a proportional share of each bucket.
+## Round eligible loss upward, never converting a surviving secondary stack
+## into direct Burning, even when an application refreshes a mixed row.
+static func remove_stacks(row: Dictionary, amount: int) -> void:
+	var total:=int(row.stacks)
+	var used:=clampi(amount,0,total)
+	if used==0:return
+	var direct:=eligible(row)
+	var direct_loss:=clampi(ceili(float(used)*float(direct)/float(total)),maxi(0,used-(total-direct)),mini(used,direct))
+	row.eligible_stacks=direct-direct_loss
+	row.stacks=total-used
+	if row.eligible_stacks==0:row.secondary_only=true
 
 ## Round the percentage upward using integer arithmetic without total*percent
 ## overflow. Work is per contributor (at most four), never per stack.
@@ -106,7 +121,7 @@ static func advance(game: Node, target: int, elapsed: int, now: int) -> Dictiona
 				@warning_ignore("integer_division")
 				var removed: int=loss_units/1000
 				row.decay_remainder=loss_units%1000
-				row.stacks-=removed;remaining-=budget
+				remove_stacks(row,removed);remaining-=budget
 				if int(row.stacks)<=0: status.contributors.erase(key)
 		else:
 			status.next+=TICK_MS
@@ -174,6 +189,11 @@ static func stoking_bonus(game: Node, event: RefCounted, target: int, per_hit: i
 	return (int(row.hits)-1)*per_hit
 
 
+static func fits(existing: int, offered: int) -> bool:
+	@warning_ignore("integer_division")
+	var exact_stacks: int=(Sources.MAX_INTEGER-(Sources.UNITS_PER_HP-1))/Sources.units(TICK_HP_PER_STACK)
+	return offered>0 and Sources.sum_fits(existing,offered) and existing+offered<=exact_stacks
+
 static func apply_stacks(game: Node, source: Dictionary, target: int, offered: int,
 		q: Dictionary, now: int, native := true) -> Dictionary:
 	if not game.multiplayer.is_server() or not Sources.current(game,source) or game.persistence_session.is_blocked() or not game.encounter.alive(target) or offered<=0: return {}
@@ -183,18 +203,17 @@ static func apply_stacks(game: Node, source: Dictionary, target: int, offered: i
 	var fresh:=status.is_empty()
 	if fresh:status={"epoch":source.epoch,"token":game.encounter.spawn_identity(target),"contributors":{},"next":elapsed+TICK_MS,"decay":elapsed+DECAY_MS,"remainder":0}
 	var existing:=count(status)
-	@warning_ignore("integer_division")
-	var exact_stacks: int=(Sources.MAX_INTEGER-(Sources.UNITS_PER_HP-1))/Sources.units(TICK_HP_PER_STACK)
-	if not Sources.sum_fits(existing,offered) or existing+offered>exact_stacks:
+	if not fits(existing,offered):
 		preload("res://diagnostic_journal.gd").event("combat","affinity_application_rejected",{"family":"fire","actor":source.actor,"reason":"integer_representation"})
 		return {}
 	var key:=Sources.key(source)
 	var row: Dictionary=status.contributors.get(key,identity(source))
+	row.eligible_stacks=eligible(row)+offered if native else eligible(row)
 	row.stacks=int(row.get("stacks",0))+offered
 	row.until=elapsed+BURN_MS
 	row.retention_rating=maxi(int(row.get("retention_rating",0)),int(q.get("retention_rating",0)))
 	if native:
-		row.native_until=elapsed+BURN_MS;row.potency=q.duplicate(true);row.secondary_only=false
+		row.secondary_only=false
 	elif not row.has("secondary_only"): row.secondary_only=true
 	status.contributors[key]=row
 	Effects.edit(game,target)[BURNING]=status
@@ -216,7 +235,6 @@ static func ignite(game: Node, event: RefCounted, target: int, now: int) -> void
 	var offered:=int(APPLICATION_STACKS[event.source])+bonus
 	status=apply_stacks(game,source,target,offered,q,now)
 	if status.is_empty() or not Sources.target_current(game,target,status):return
-	if int(q.get("flashover_percent",0))>0: flashover(game,source,target,status,q,now)
 	if event.source=="catalyst" and int(q.get("resonance_percent",0))>0 and event.take_response("fire_resonance"):
 		var point: Vector3=game.enemy_position(target)
 		var radius:=float(Catalog.DEFINITIONS.ember_resonance.tuning.radius_m)
@@ -225,75 +243,91 @@ static func ignite(game: Node, event: RefCounted, target: int, now: int) -> void
 			if victim!=target:apply_stacks(game,source,victim,stacks,q,now,false)
 
 
-static func effect_ready(game: Node, target: int, key: String) -> int:
-	var row: Dictionary=Effects.read(game,target).get(key,{})
-	return int(row.get("until",0)) if int(row.get("epoch",-1))==game.participation.epoch() and int(row.get("token",-1))==game.encounter.spawn_identity(target) else 0
+static func active_tuning(game: Node, id: String) -> Dictionary:
+	var tuning: Dictionary=Catalog.DEFINITIONS[id].tuning.duplicate()
+	var editor=game.developer_tuning
+	if editor!=null and editor.authorized(game):
+		for field in tuning:
+			if field!="minimum_remaining":tuning[field]=editor.applied(id+"."+field)
+	return tuning
 
+static func owned_row(game: Node, status: Dictionary, peer: int) -> Dictionary:
+	for row: Dictionary in status.get("contributors",{}).values():
+		if int(row.actor)==peer and Sources.current(game,row):return row
+	return {}
 
-static func reserve_effect(game: Node, target: int, key: String, until: int) -> void:
-	Effects.edit(game,target)[key]={"epoch":game.participation.epoch(),"token":game.encounter.spawn_identity(target),"until":until}
+## Capture all current candidates before making any expenditure or damage.
+## The area helper applies the same clear-line admission as other area skills.
+static func prepare_active(game: Node, peer: int, id: String, tuning: Dictionary, conversion: int, now: int) -> Dictionary:
+	var center: Vector3=game.players[peer].pos
+	var epoch: int=game.participation.epoch()
+	var candidates: Array=[]
+	for target in game.skill_area_targets(center,float(tuning.activation_radius_m),center):
+		var status:=advance(game,target,Clock.now(game),now)
+		if game.persistence_session.is_blocked() or game.participation.epoch()!=epoch:return {}
+		if not game.encounter.alive(target):continue
+		candidates.append({"target":target,"token":game.encounter.spawn_identity(target),"point":game.enemy_position(target),
+			"status":status,"row":owned_row(game,status,peer)})
+	if id=="wildfire":
+		var best: Dictionary={}
+		# skill_area_targets is in ascending stable roster slot order. Explicit
+		# tie-breaker keeps the result independent of dictionary order.
+		for candidate in candidates:
+			var amount:=eligible(candidate.row)
+			if amount>0 and (best.is_empty() or amount>eligible(best.row) or (amount==eligible(best.row) and candidate.target<best.target)):
+				best=candidate
+		if best.is_empty():return {}
+		var stacks:=maxi(1,roundi(float(eligible(best.row))*float(tuning.spread_percent)/100.0))
+		var recipients: Array=[]
+		for candidate in candidates:
+			if candidate.target!=best.target and fits(count(candidate.status),stacks):recipients.append(candidate)
+		if recipients.is_empty():return {}
+		return {"source":identity(best.row),"origin":best.point,"stacks":stacks,"retention":{"retention_rating":best.row.get("retention_rating",0)},"recipients":recipients}
+	var explosions: Array=[]
+	for candidate in candidates:
+		if candidate.row.is_empty():continue
+		var owned:=int(candidate.row.stacks)
+		var spend:=mini(owned-int(tuning.minimum_remaining),maxi(1,floori(float(owned)*float(tuning.consume_percent)/100.0)))
+		var hp:=roundi(float(spend)*float(conversion)*float(tuning.damage_scale_percent)/10000.0)
+		if spend<=0 or hp<=0:continue
+		var victims: Array=[]
+		for victim in game.skill_area_targets(candidate.point,float(tuning.radius_m),candidate.point):
+			victims.append({"target":victim,"token":game.encounter.spawn_identity(victim)})
+		if not victims.is_empty():
+			candidate.spent=spend;candidate.hp=hp;candidate.victims=victims
+			explosions.append(candidate)
+	return {} if explosions.is_empty() else {"explosions":explosions}
 
-
-static func flashover(game: Node, source: Dictionary, target: int, status: Dictionary, q: Dictionary, now: int) -> void:
-	var tuning: Dictionary=Catalog.DEFINITIONS.flashover.tuning
-	var elapsed:=Clock.now(game)
-	if count(status)<int(tuning.threshold_stacks) or elapsed<effect_ready(game,target,FLASH_READY):return
-	var spend:=mini(count(status)-int(tuning.minimum_remaining),maxi(1,floori(count(status)*float(tuning.consume_percent)/100.0)))
-	if spend<=0:return
-	reserve_effect(game,target,FLASH_READY,elapsed+int(tuning.interval_ms)) # Global target reservation before damage.
-	var remaining:=spend
-	var ordered: Array=status.contributors.keys()
-	ordered.sort_custom(func(a,b):return int(status.contributors[a].actor)<int(status.contributors[b].actor))
-	for key in ordered:
-		var row: Dictionary=status.contributors[key]
-		var used:=mini(remaining,int(row.stacks));row.stacks-=used;remaining-=used
-		if int(row.stacks)==0:status.contributors.erase(key)
-		if remaining==0:break
-	var hp:=roundi((spend-remaining)*float(q.flashover_percent)/100.0)
-	var point: Vector3=game.enemy_position(target)
-	game.emit_combat_event("ability","flashover",point,point,.5,COLOR,float(tuning.radius_m),int(source.actor),{"label":"Flashover"})
-	for victim in game.skill_area_targets(point,float(tuning.radius_m),point):
-		if Sources.current(game,source) and not game.persistence_session.is_blocked():load("res://outgoing_hits.gd").affinity_world(game,int(source.actor),victim,hp,now,COLOR,true,{"stat_affinity":"Flashover"})
-	preload("res://diagnostic_journal.gd").event("combat","flashover",{"actor":source.actor,"target":target,"spent":spend-remaining,"hp":hp})
-
-
-static func spread_plan(game: Node, target: int, status: Dictionary, elapsed: int) -> Dictionary:
-	if status.is_empty() or not Sources.target_current(game,target,status):return {}
-	var tuning: Dictionary=Catalog.DEFINITIONS.wildfire.tuning
-	if count(status)<int(tuning.threshold_stacks) or elapsed<effect_ready(game,target,SPREAD_READY):return {}
-	var candidates:={}
-	for key in status.contributors:
-		var row: Dictionary=status.contributors[key]
-		if int(row.get("native_until",0))>elapsed and int(row.get("potency",{}).get("wildfire_unlock",0))>0:candidates[key]=row
-	var owner:=Sources.dominant(candidates,"stacks")
-	return {} if owner.is_empty() else {"target":target,"token":status.token,"source":identity(owner),"potency":owner.potency.duplicate(true),"stacks":maxi(1,roundi(count(status)*float(tuning.spread_percent)/100.0))}
-
-
-static func spread(game: Node, plan: Dictionary, elapsed: int, now: int) -> void:
-	if plan.is_empty() or not Sources.current(game,plan.source) or not game.encounter.alive(int(plan.target),int(plan.token)):return
-	var tuning: Dictionary=Catalog.DEFINITIONS.wildfire.tuning
-	if elapsed<effect_ready(game,int(plan.target),SPREAD_READY):return
-	reserve_effect(game,int(plan.target),SPREAD_READY,elapsed+int(tuning.interval_ms))
-	var point: Vector3=game.enemy_position(int(plan.target))
-	for victim in game.skill_area_targets(point,float(tuning.radius_m),point):
-		if victim!=int(plan.target):apply_stacks(game,plan.source,victim,int(plan.stacks),plan.potency,now,false)
-	game.emit_combat_event("ability","wildfire",point,point,.5,COLOR,float(tuning.radius_m),int(plan.source.actor),{"label":"Wildfire"})
+static func execute_active(game: Node, peer: int, id: String, plan: Dictionary, tuning: Dictionary, now: int) -> void:
+	if id=="wildfire":
+		for member in plan.recipients:
+			if not Sources.current(game,plan.source) or game.persistence_session.is_blocked():break
+			if not game.encounter.alive(member.target,member.token):continue
+			if apply_stacks(game,plan.source,member.target,plan.stacks,plan.retention,now,false).is_empty():continue
+			game.emit_combat_event("ability","wildfire",plan.origin,member.point,.65,COLOR,0.55,peer,{"label":""})
+			preload("res://diagnostic_journal.gd").event("combat","wildfire",{"actor":peer,"target":member.target,"stacks":plan.stacks})
+		return
+	# Spend every admitted contribution before any explosion. Neither another
+	# player's stacks nor new stacks from callbacks can enter this activation.
+	for blast in plan.explosions:
+		remove_stacks(blast.row,blast.spent)
+	for blast in plan.explosions:
+		if game.persistence_session.is_blocked() or not Sources.current(game,blast.row):break
+		game.emit_combat_event("ability","flashover",blast.point,blast.point,.65,COLOR,float(tuning.radius_m),peer,{"label":""})
+		for victim in blast.victims:
+			if game.persistence_session.is_blocked() or not Sources.current(game,blast.row):break
+			if game.encounter.alive(victim.target,victim.token):
+				OutgoingHits.affinity_world(game,peer,victim.target,blast.hp,now,COLOR,true,{"stat_affinity":"Flashover","damage_cue":"flashover"})
+		preload("res://diagnostic_journal.gd").event("combat","flashover",{"actor":peer,"target":blast.target,"spent":blast.spent,"hp":blast.hp})
 
 
 static func tick(game: Node, elapsed: int, now: int) -> void:
 	if not game.multiplayer.is_server():return
 	var epoch: int=game.participation.epoch()
-	var plans: Array=[]
 	for target in range(-1,game.encounter.scout_count()):
 		if game.participation.epoch()!=epoch or game.persistence_session.is_blocked():return
 		if Effects.read(game,target).has(BURNING):
-			var status:=advance(game,target,elapsed,now)
-			var plan:=spread_plan(game,target,status,elapsed)
-			if not plan.is_empty():plans.append(plan)
-	# Freeze periodic candidates before applying any spread: no same-event cascade.
-	for plan in plans:
-		if game.participation.epoch()!=epoch or game.persistence_session.is_blocked():return
-		spread(game,plan,elapsed,now)
+			advance(game,target,elapsed,now)
 
 
 static func field(game: Node, cast: Dictionary, now: int) -> bool:
