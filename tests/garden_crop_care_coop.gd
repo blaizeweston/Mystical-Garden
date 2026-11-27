@@ -3,6 +3,7 @@ extends SceneTree
 const SessionCase = preload("res://tests/support/session_case.gd")
 const Garden=preload("res://garden_interaction_service.gd")
 const View=preload("res://garden_crop_view.gd")
+const Placement=preload("res://tests/support/garden_placement_case.gd")
 var game: Node
 var role: String
 var base: String
@@ -36,6 +37,7 @@ func host_run() -> void:
  check(game.session_world.host()==OK,"host opens")
  if not await until(func():return game.players.size()==2 and game.players.values().all(func(p):return SessionCase.Session.ready_for(p))):check(false,"admission");return
  var id: int=game.players.keys().filter(func(peer):return peer!=1)[0];var g=game.progress
+ game.slot_claimed=true
  game.players[1].pos=game.Stage.PLOTS[0];game.players[id].pos=game.Stage.PLOTS[0];game.seed_reserve(game.players[1]).stock[0]=1;game.cultivation.plant_seed(1,0);g.advance_growth(168.75);g.save_garden()
  var request:=View.request(bed(),"preserve_bud");var before: Array=g.parts.duplicate();var cycle: String=bed().cycle
  mark("ready")
@@ -56,12 +58,26 @@ func host_run() -> void:
  mark("replanted")
  if not await until(func():return marked("stale_checked")):check(false,"guest checks stale crop");return
  check(g.plots[0].species==0 and g.plots[0].care.choice=="" and g.parts[0]==int(before[0])+1,"late old-cycle command cannot change or harvest the new crop")
- for tech in ["clearing_1","irrigation"]:g.heart.unlock_direct(tech)
+ for tech in ["clearing_1","irrigation"]:g.heart.complete(g,tech)
  g.heart.sync_legacy(g);g.save_garden()
  game.players[id].pos=preload("res://garden_water.gd").anchor(game.stage)
  mark("water_ready")
  if not await until(func():return game.players[id].get("spring_water",false)):check(false,"guest fills at the physical spring");return
  game.players[id].pos=game.Stage.PLOTS[0]
+ if not await until(func():return marked("water_request_ready")):check(false,"guest captured a valid dry-crop request");return
+ var garden=game.stage.experimental_garden
+ game.players[1].pos=Vector3(0,0,1.5)
+ var intake:=Placement.deploy_irrigation(garden,"intake",garden.planar(preload("res://garden_water.gd").anchor(game.stage)))
+ var sprinkler:=Placement.deploy_irrigation(garden,"sprinkler",garden.planar(game.stage.bed_position(0)))
+ game.players[1].pos=game.Stage.PLOTS[0]
+ if intake==0 or sprinkler==0 or not g.irrigation.watered_slots.has(0):check(false,"place real irrigation covering the crop: intake=%s sprinkler=%s status=%s"%[intake,sprinkler,game.status]);return
+ mark("covered")
+ if not await until(func():return marked("water_refused")):check(false,"guest receives rejection for stale manual watering");return
+ check(game.players[id].spring_water and not preload("res://cultivation_growth.gd").watered(g.plots[0]) and g.plots[0].care.revision==0,"host keeps the guest vessel and unmodified crop after the covered request")
+ game.players[1].pos=Vector3(0,0,1.5)
+ if not garden.retire_structure(sprinkler,g.structures.revision,false):check(false,"store sprinkler to remove coverage");return
+ game.players[1].pos=game.Stage.PLOTS[0]
+ mark("uncovered")
  if not await until(func():return marked("water_sent") and preload("res://cultivation_growth.gd").watered(g.plots[0])):check(false,"guest waters shared crop");return
  check(g.plots[0].care.revision==1 and is_equal_approx(preload("res://cultivation_growth.gd").rate(g,g.plots[0]),1.25),"repeated guest watering stacks neither revision nor speed")
  g.heart.complete(g,"flowering");g.advance_growth(86400);g.save_garden()
@@ -105,6 +121,20 @@ func guest_run() -> void:
  var crops=view.get_node("Crops")
  game.ui.set_prompt(crops.context_prompt())
  check(crops.quick_water.visible,"guest sees the nearby Water plant button")
+ mark("water_request_ready")
+ if not await until(func():return marked("covered") and bed().get("sprinkler",false) and not bed().get("water_available",true)):check(false,"guest receives sprinkler coverage");return
+ game.ui.set_prompt(crops.context_prompt())
+ check(not crops.quick_water.visible,"guest cannot manually water a supplied plant")
+ var garden=game.stage.experimental_garden
+ check(await until(func():return garden.wet_bed_mesh!=null and game.stage.rendered_beds.get(0,{}).get("node")!=null and game.stage.rendered_beds[0].node.mesh==garden.wet_bed_mesh),"guest renders sprinkler watering as wet soil")
+ send(water_request)
+ if not await until(func():return game.status.contains("already watered")):check(false,"host rejects the previously valid water request after coverage changes");return
+ check(game.cultivation.projection(id).spring_water and not bed().watered,"guest retains the vessel and receives no manual care flag")
+ mark("water_refused")
+ if not await until(func():return marked("uncovered") and bed().get("water_available",false) and not bed().get("sprinkler",true)):check(false,"manual watering becomes available again");return
+ check(await until(func():return game.stage.rendered_beds[0].node.mesh==garden.bed_mesh),"guest dry soil follows removal of coverage")
+ water_request=View.request(bed(),"water_crop")
+ game.ui.set_prompt(crops.context_prompt())
  crops.quick_water.pressed.emit();send(water_request);mark("water_sent")
  if not await until(func():return marked("seed_ready") and bed().get("stage",-1)==3 and bed().get("flower_enabled",false)):check(false,"seed harvest choice arrives");return
  check(bed().watered,"committed watering is shared")

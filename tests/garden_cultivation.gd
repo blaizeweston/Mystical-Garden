@@ -51,6 +51,9 @@ func _initialize():
 	request={"point":"bed_1","cycle":bed.care.cycle,"revision":0,"stage":2,"action":"water_crop"}
 	check(Rules.care_request(request,true,bed,false,true).operation=="reject","water availability is independent of actor access")
 	check(Rules.care_request(request,true,bed,true,false).operation=="reject","a vessel is required")
+	check(Rules.care_request(request,true,bed,true,true,false,true).operation=="reject" and not Growth.watered(bed) and bed.care.revision==0,"active sprinkler rejects manual water without recording permanent care")
+	shown=Rules.bed_projection(0,bed,0,{"garden":1.25,"wild":2.5,"current":1.25,"sprinkler":true},true,false)
+	check(shown.sprinkler and not shown.watered and not shown.water_available,"automatically watered crops expose the same growth benefit without a manual option")
 	check(Rules.care_request(request,true,bed,true,true).operation=="water","valid watering is admitted")
 	Growth.water(bed)
 	check(Rules.care_request(request,true,bed,false,false)=={"operation":"noop","revision":1},"duplicate watering cannot consume another vessel")

@@ -33,8 +33,7 @@ var context:=""
 var waiting_until:=0
 var last_request:=""
 var last_bed: Dictionary={}
-var wet_marks: Dictionary={}
-var water_seen: Dictionary={}
+var wet_slots: Dictionary={}
 func _ready() -> void:
  panel=_ui.create_overlay_panel(Color("#14262b"),Vector2(24,20));panel.set_meta("garden_interaction_panel",true);panel.hide()
  var box:=VBoxContainer.new();box.custom_minimum_size=Vector2(570,350);box.add_theme_constant_override("separation",14);panel.add_child(box)
@@ -88,7 +87,7 @@ func _process(_delta: float) -> void:
  var data: Dictionary=_facts.get("data",{})
  var next_context: String=_facts.get("context","")
  if next_context!=context:
-  context=next_context;serial=-1;slot=-1;waiting_until=0;last_bed={};water_seen.clear()
+  context=next_context;serial=-1;slot=-1;waiting_until=0;last_bed={}
   if panel.visible:_ui.close_panels()
  var valid: bool=data.get("version",0)==2 and data.get("catalog","")==Catalog.signature
  var beds: Array=data.get("beds",[]) if valid else []
@@ -105,8 +104,8 @@ func _process(_delta: float) -> void:
    model.scale=Vector3.ONE*pulse*(1.0 if bed.get("preserved",false) else .78)
  for index in markers:
   if not has_player.has(index):markers[index].hide()
- for index in wet_marks:
-  if not has_player.has(index):wet_marks[index].hide();water_seen.erase(index)
+ for index in wet_slots.keys():
+  if not has_player.has(index):_stage.display_plot_water(index,false);wet_slots.erase(index)
  if not _facts.get("present",false) or _facts.get("wild",false) or not valid:
   if panel.visible:_ui.close_panels()
   return
@@ -131,8 +130,8 @@ func _process(_delta: float) -> void:
  outcome.text+="\nHarvest: 1 %s (shared). Rare %s: %d%% chance."%[Parts.part_name(int(definition.part)),Parts.part_name(Parts.rare_part(int(bed.species))),roundi(float(bed.chance)*100)]
  if bed.get("available",false):outcome.text+="\nPreserve: %s longer; rare-part chance rises from %d%% to %d%%."%[Growth.time_text(float(bed.extra_seconds)),roundi(float(bed.base_chance)*100),roundi(float(bed.preserve_chance)*100)]
  elif bed.get("preserved",false):outcome.text+="\nHarvesting seeds forfeits the rare-part bonus."
- if bed.get("watered",false):outcome.text+="\nManually watered until harvest."
- if bed.get("sprinkler",false):outcome.text+="\nActive sprinkler coverage (one watering bonus)."
+ if bed.get("watered",false):outcome.text+="\nWatered until harvest."
+ elif bed.get("sprinkler",false):outcome.text+="\nWatered by Living Sprinkler."
  outcome.text+="\n%d seeds or ordinary materials · %d familiarity per harvest."%[bed.get("seeds",2),bed.get("familiarity",1)]
  if bed.get("vital",1.0)>1.0:outcome.text+="\nVital Roots: x%.2f growth."%bed.vital
  if bed.get("auto_care",0)>0:outcome.text+="\nAutomatic bud care: "+("enhanced" if bed.auto_care==2 else "standard")
@@ -166,31 +165,13 @@ func context_prompt() -> String:
  if bed.is_empty():return ""
  return "%s  Inspect %s%s"%[preload("res://app_settings.gd").hint("interact"),Seeds.NAMES[int(bed.species)]," · unusual bud" if bed.get("available",false) else " · bud preserved" if bed.get("preserved",false) else ""]
 func update_water(bed: Dictionary) -> void:
- var index:=int(bed.slot);var wet: bool=bed.get("watered",false)
- var before: Dictionary=water_seen.get(index,{})
- if wet and not wet_marks.has(index):
-  var root:=Node3D.new();root.name="WateredBed%d"%index;_stage.add_child(root);root.position=_stage.bed_position(index)
-  var surface:=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES);var points: Array[Vector3]=[]
-  for step in 49:
-   var angle:=step*TAU/48;points.append(Vector3(cos(angle)*.83,.071,sin(angle)*.83))
-  _stage.root_tube(surface,points,.025,.025)
-  var soil:=MeshInstance3D.new();root.add_child(soil);soil.mesh=surface.commit();var damp:=StandardMaterial3D.new();damp.albedo_color=Color("#264037");damp.roughness=.5;soil.material_override=damp
-  for drop in 5:
-   var model:=MeshInstance3D.new();model.name="Drop%d"%drop;root.add_child(model);var shape:=SphereMesh.new();shape.radius=.025;shape.height=.075;model.mesh=shape;model.hide()
-   var water_material:=StandardMaterial3D.new();water_material.albedo_color=Color("#8dc9d5");water_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;model.material_override=water_material
-  wet_marks[index]=root
- if wet_marks.has(index):
-  var root: Node3D=wet_marks[index]
-  if _facts.get("development",false):root.position=_stage.bed_position(index)
-  if wet and not before.is_empty() and before.get("cycle")==bed.cycle and not before.get("watered",false):root.set_meta("splash_at",Time.get_ticks_msec())
-  root.visible=wet and not _facts.get("wild",false) and not _ui.cinematic_active() and _facts.get("position",Vector3.INF).distance_to(root.position)<14
-  var time:=float(Time.get_ticks_msec()-int(root.get_meta("splash_at",-10000)))/900.0
-  for drop in 5:
-   var model: MeshInstance3D=root.get_node("Drop%d"%drop);model.visible=time>=0 and time<1 and _facts.get("motion",true)
-   var angle:=drop*TAU/5;model.position=Vector3(cos(angle)*.5,.85-time*.72,sin(angle)*.5);model.scale=Vector3.ONE*clampf(1-time,0,1)
- water_seen[index]={"cycle":bed.cycle,"watered":wet}
+ var index:=int(bed.slot)
+ var wet: bool=not _facts.get("wild",false) and (bed.get("watered",false) or bed.get("sprinkler",false))
+ _stage.display_plot_water(index,wet)
+ if wet:wet_slots[index]=true
+ else:wet_slots.erase(index)
 func _exit_tree() -> void:
  for model in markers.values():
   if is_instance_valid(model):model.queue_free()
- for model in wet_marks.values():
-  if is_instance_valid(model):model.queue_free()
+ if is_instance_valid(_stage):
+  for index in wet_slots:_stage.display_plot_water(index,false)

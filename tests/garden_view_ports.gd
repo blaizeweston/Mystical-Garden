@@ -17,9 +17,11 @@ class DisplayStage extends Node3D:
 	var heart_unlocked:Array=["heart"]
 	var experimental_garden:Node3D
 	var bed_locations:Array=PLOTS.slice(0,3)
+	var wet_slots:Dictionary={}
 	func _ready():add_child(garden_edge)
 	func bed_position(slot:int)->Vector3:return bed_locations[slot]
 	func bed_positions()->Array:return bed_locations.duplicate()
+	func display_plot_water(slot:int,wet:bool)->void:wet_slots[slot]=wet
 	func station_position(_station:String)->Vector3:return Vector3(6,0,1)
 	func root_tube(surface:SurfaceTool,_points:Array[Vector3],_start:float,_end:float):
 		for point in [Vector3.ZERO,Vector3(.02,0,0),Vector3(0,.02,0)]:
@@ -84,6 +86,12 @@ func run():
 	check(crop.quick_water.visible,"watering control follows the nearby eligible crop and carried water facts")
 	crop.quick_water.pressed.emit()
 	check(payload(3).action=="water_crop" and payload(3).revision==3,"quick watering emits an ordinary Garden request")
+	bed.sprinkler=true;bed.water_available=false;crop._process(0);crop.context_prompt()
+	check(stage.wet_slots[0] and not crop.quick_water.visible,"sprinkler coverage darkens soil and removes the quick watering action")
+	crop.water_nearby()
+	check(requests.size()==4,"sprinkler coverage suppresses a stale quick water action")
+	bed.sprinkler=false;bed.water_available=true;crop._process(0)
+	check(not stage.wet_slots[0],"the soil dries when automatic coverage ends")
 	bed.stage=3;bed.revision=4;crop.flower_shortcut()
 	check(requests.size()==5 and payload(4).action=="flower_crop" and payload(4).stage==3 and payload(4).revision==4 and frames.crop.data.beds[0].stage==3,"the seed harvest shortcut requests the mature crop without changing its displayed maturity")
 	frames.crop.context="guest:2:new";frames.crop.data.focus={};crop._process(0)

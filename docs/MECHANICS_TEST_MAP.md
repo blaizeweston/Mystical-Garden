@@ -2047,6 +2047,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/terrain_m02/experimental/experiment_garden.gd` | configure (method body) | garden_development, garden_canopy, garden_cinematics |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | _restore_development (method body) | garden_development, garden_canopy, garden_cinematics |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | _building_name (method body) | garden_development |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | display_bed_water (method body) | garden_care, garden_development |
 | `progress.gd` | _read_garden (method body) | garden_development, garden_returns, cultivation_growth, garden_care, garden_cinematics, garden_observations, inventory_custody, persistence_operations, living_archive |
 | `progress.gd` | _serialize_save (method body) | foundation, persistence_operations, cultivation_growth, garden_cinematics, garden_observations, inventory_custody, living_archive |
 | `altar_service.gd` | capture (method body) | living_archive, garden_returns, inventory_custody |
@@ -2092,6 +2093,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `stage.gd` | show_wild_flora (method body) | wild_flora |
 | `stage.gd` | update_heart_progress (method body) | garden, garden_cinematics, garden_development, garden_heart_view, heart_growth_visual, hex_terrain, persistence_operations, terrain |
 | `stage.gd` | update_plots (method body) | garden, garden_cinematics, garden_development |
+| `stage.gd` | display_plot_water (method body) | garden_care, garden_development |
 
 ## Scoped visual assets
 

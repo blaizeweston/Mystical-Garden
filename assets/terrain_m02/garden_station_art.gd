@@ -14,12 +14,12 @@ const NAMES := {"starter_bed": "Cultivation bed", "altar": "Identification altar
 	"seed_archive": "Seed archive", "monster_studies": "Monster studies",
 	"living_archive": "Living archive"}
 
-static func build(id: String, decorative_bed_shoots := true) -> ArrayMesh:
+static func build(id: String, decorative_bed_shoots := true, wet_soil := false) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	match id:
 		"starter_bed":
-			_bed(tool, decorative_bed_shoots)
+			_bed(tool, decorative_bed_shoots, wet_soil)
 		"intake", "sprinkler":
 			var intake := id == "intake"
 			for i in 5:
@@ -90,7 +90,7 @@ static func _fixed_random() -> RandomNumberGenerator:
 	random.seed = 117
 	return random
 
-static func _bed(tool: SurfaceTool, decorative_shoots: bool) -> void:
+static func _bed(tool: SurfaceTool, decorative_shoots: bool, wet_soil: bool) -> void:
 	var rim := PackedVector3Array()
 	for i in 30:
 		var theta := TAU * i / 30.0
@@ -99,8 +99,9 @@ static func _bed(tool: SurfaceTool, decorative_shoots: bool) -> void:
 	for i in rim.size():
 		var a := rim[i]
 		var b := rim[(i + 1) % rim.size()]
+		var soil_color := SOIL.lerp(Color("#674629"), 0.13 + 0.10 * sin(i * 1.7))
 		Wood._face(tool, Vector3(0, BED_SOIL_HEIGHT, 0), a * Vector3(0.99, 1.0, 0.99),
-			b * Vector3(0.99, 1.0, 0.99), SOIL.lerp(Color("#674629"), 0.13 + 0.10 * sin(i * 1.7)))
+			b * Vector3(0.99, 1.0, 0.99), soil_color.darkened(.40) if wet_soil else soil_color)
 	for strip in 3:
 		var path: Array = []
 		var widths: Array = []
@@ -114,7 +115,7 @@ static func _bed(tool: SurfaceTool, decorative_shoots: bool) -> void:
 	for row in [-1, 0, 1]:
 		Wood._tube(tool, [Vector3(-0.56, 0.094, row * 0.25), Vector3(-0.20, 0.145, row * 0.25 + 0.03),
 			Vector3(0.22, 0.142, row * 0.25 - 0.02), Vector3(0.55, 0.094, row * 0.25)],
-			[0.028, 0.046, 0.042, 0.025], Color("#65432b"))
+			[0.028, 0.046, 0.042, 0.025], Color("#65432b").darkened(.40) if wet_soil else Color("#65432b"))
 	Wood._tube(tool, [Vector3(0, 0.035, 0.64), Vector3(0.01, 0.17, 0.62), Vector3(0.08, 0.19, 0.55)],
 		[0.08, 0.075, 0.037], COPPER)
 	if not decorative_shoots:

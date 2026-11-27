@@ -112,7 +112,11 @@ func command(id: int, request: Dictionary) -> Dictionary:
 	var slot:=Rules.bed_slot(str(request.get("point","")))
 	var can_tend:=eligible(id,slot)
 	var bed: Dictionary=world.progress.plots[slot] if can_tend else {}
-	var decision:=Rules.care_request(request,can_tend,bed.duplicate(true),spring_ready(),bool(world.players.get(id,{}).get("spring_water",false)),world.progress.heart.has("bud_sanctuary_effectiveness"))
+	# Coverage can change after an inspector snapshot. Check the current host
+	# layout before admitting manual water; never consume a vessel for coverage.
+	world.progress.irrigation.resolve(world.progress.structures,world.progress.heart.unlocked)
+	var sprinkler: bool=world.progress.irrigation.watered_slots.has(slot)
+	var decision:=Rules.care_request(request,can_tend,bed.duplicate(true),spring_ready(),bool(world.players.get(id,{}).get("spring_water",false)),world.progress.heart.has("bud_sanctuary_effectiveness"),sprinkler)
 	match decision.operation:
 		"reject":return reject(id,decision.error)
 		"noop":return {"changed":false,"revision":decision.revision}

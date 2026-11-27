@@ -47,7 +47,7 @@ static func bed_slot(point: String) -> int:
 static func _reject(message: String) -> Dictionary:
 	return {"operation":"reject","error":message}
 
-static func care_request(request: Dictionary, can_tend: bool, bed: Dictionary, spring_ready: bool, water_carried: bool, enhanced := false) -> Dictionary:
+static func care_request(request: Dictionary, can_tend: bool, bed: Dictionary, spring_ready: bool, water_carried: bool, enhanced := false, sprinkler := false) -> Dictionary:
 	var point:=str(request.get("point",""));var number:=point.trim_prefix("bed_")
 	if not number.is_valid_int():return _reject("Unknown planting bed.")
 	var slot:=int(number)-1
@@ -65,6 +65,7 @@ static func care_request(request: Dictionary, can_tend: bool, bed: Dictionary, s
 		"flower_crop":return {"operation":"seeds"}
 		"water_crop":
 			if int(bed.stage)>=3 or not Growth.supported(bed) or not spring_ready:return _reject("Garden water is unavailable for this crop.")
+			if sprinkler:return _reject("This crop is already watered by a Living Sprinkler.")
 			if not water_carried:return _reject("Fill your watering vessel at Garden water first.")
 			return {"operation":"water"}
 		"harvest_crop":
@@ -89,4 +90,4 @@ static func bed_projection(slot: int, bed: Dictionary, familiarity: int, rates: 
 		"seeds":int(local.get("seeds",HARVEST_SEEDS)), "familiarity":int(local.get("familiarity",1)), "vital":local.get("growth",1.0), "water_rate":rates.get("water_rate",Growth.WATER_RATE),"auto_care":int(local.get("care",0)),
 		"extra_seconds":base*float(policy.get("delay_fraction",0))/float(rates.current),"flower_enabled":true,"enhanced":enhanced,
 		"opportunity":care.get("opportunity","patient_bud"),"watered":Growth.watered(bed),"sprinkler":rates.get("sprinkler",false),
-		"water_available":Growth.supported(bed) and Care.compatible(bed) and int(bed.stage)<3 and spring_ready and not Growth.watered(bed),"spring_ready":spring_ready}
+		"water_available":Growth.supported(bed) and Care.compatible(bed) and int(bed.stage)<3 and spring_ready and not Growth.watered(bed) and not rates.get("sprinkler",false),"spring_ready":spring_ready}

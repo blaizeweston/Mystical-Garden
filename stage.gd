@@ -999,9 +999,21 @@ func update_plots(beds: Array) -> void:
 		label.font_size = 28
 		label.pixel_size = 0.008
 		label.outline_size = 7
-		label.text = "BED %d Â· EMPTY" % (i + 1) if bed.species < 0 else "%s Â· %s" % [
-			Seeds.NAMES[int(bed.species)].to_upper(), ["SEED", "SPROUT", "YOUNG", "READY"][bed.stage]]
+		label.text = "EMPTY" if bed.species < 0 else ["SEED", "SPROUT", "YOUNG", "READY"][bed.stage]
 		label.modulate = Color("#d4d5ad") if bed.stage < 3 else Color("#f3dc92")
+
+
+## Presentation only: swap the shared soil mesh, preserving the bed and crop.
+func display_plot_water(index: int, wet: bool) -> void:
+	var bed: Node3D = rendered_beds.get(index, {}).get("node")
+	if not is_instance_valid(bed): return
+	if experimental_garden != null:
+		experimental_garden.display_bed_water(bed, wet)
+	elif bed.get_child_count() > 0:
+		var soil := bed.get_child(0) as MeshInstance3D
+		if soil != null and soil.material_override is ShaderMaterial:
+			var tint := Vector3(0.60, 0.60, 0.60) if wet else Vector3.ONE
+			soil.material_override.set_shader_parameter("biome_tint", tint)
 
 
 func plant_blob(parent: Node3D, world_position: Vector3, size: Vector3, color: Color) -> MeshInstance3D:

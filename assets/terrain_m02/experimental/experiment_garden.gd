@@ -53,6 +53,7 @@ var placed_info := Label.new()
 var construction: Build
 var bed_ids := {}
 var bed_mesh: ArrayMesh
+var wet_bed_mesh: ArrayMesh
 var bed_material: StandardMaterial3D
 var station_ids := {}
 var structure_nodes := {}
@@ -285,6 +286,13 @@ func make_bed(index: int) -> MeshInstance3D:
 	bed.position = bed_position(index)
 	bed.rotation.y = bed_yaw(index)
 	return bed
+
+func display_bed_water(bed: MeshInstance3D, wet: bool) -> void:
+	if wet and wet_bed_mesh == null:
+		wet_bed_mesh = Stations.build(Build.CATALOG.bed.art, false, true)
+	var soil_mesh: ArrayMesh = wet_bed_mesh if wet else bed_mesh
+	if bed.mesh != soil_mesh:
+		bed.mesh = soil_mesh
 
 func slide(from: Vector3, to: Vector3) -> Vector3:
 	return world(barrier.move(planar(from), planar(to - from)))

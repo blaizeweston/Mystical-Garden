@@ -120,7 +120,22 @@ func run() -> void:
 	var bed: Dictionary=g.plots[0]
 	g.advance_growth(8)
 	check(is_equal_approx(bed.age,10) and not Growth.watered(bed),"new crop with overlapping sources gains exactly 1.25x without a care flag")
-	check(game.cultivation.projection(1).beds[0].sprinkler,"inspection reports effective watering")
+	var covered: Dictionary=game.cultivation.projection(1).beds[0]
+	check(covered.sprinkler and not covered.water_available,"inspection reports effective watering and disables manual water")
+	var request: Dictionary=preload("res://garden_crop_view.gd").request(covered,"water_crop")
+	game.players[1].spring_water=true
+	var before_care: Dictionary=bed.care.duplicate(true)
+	var refused: Dictionary=game.cultivation.command(1,request)
+	check(not refused.changed and refused.get("error","").contains("already watered") and game.players[1].spring_water and bed.care==before_care,"host rejects manual watering of a supplied crop without spending the vessel or care revision")
+	game.stage.update_plots(g.plots)
+	game.stage.display_plot_water(0,true)
+	var plot: MeshInstance3D=game.stage.rendered_beds[0].node
+	check(plot.mesh==garden.wet_bed_mesh and plot.mesh!=garden.bed_mesh,"watered soil uses a shared wet mesh, not a water ring")
+	var dry_arrays: Array=garden.bed_mesh.surface_get_arrays(0)
+	var wet_arrays: Array=garden.wet_bed_mesh.surface_get_arrays(0)
+	check(dry_arrays[Mesh.ARRAY_VERTEX]==wet_arrays[Mesh.ARRAY_VERTEX] and wet_arrays[Mesh.ARRAY_COLOR][0].v<dry_arrays[Mesh.ARRAY_COLOR][0].v and wet_arrays[Mesh.ARRAY_COLOR][100]==dry_arrays[Mesh.ARRAY_COLOR][100],"wet soil darkens only the soil while retaining bed geometry and bark")
+	var captions: Array=plot.find_children("*","Label3D",false,false)
+	check(captions.size()==1 and captions[0].text=="SEED","world crop label shows only its growth stage")
 	game.players[1].pos=Vector3(0,0,1.5)
 	garden.begin_placement("sprinkler",sprinkler)
 	garden.build_target=pos
@@ -133,13 +148,21 @@ func run() -> void:
 	check(moved.distance_to(pos)>Coverage.RADIUS_M and garden.place("bed",moved,0,garden.bed_ids[0]) and not g.irrigation.watered_slots.has(0),"moving the growing bed removes automatic watering")
 	g.advance_growth(8)
 	check(is_equal_approx(bed.age,18),"outside coverage grows at baseline")
+	var uncovered: Dictionary=game.cultivation.projection(1).beds[0]
+	check(not uncovered.sprinkler and uncovered.water_available,"losing sprinkler coverage permits manual watering again")
+	game.stage.update_plots(g.plots)
+	game.stage.display_plot_water(0,false)
+	check(game.stage.rendered_beds[0].node.mesh==garden.bed_mesh,"uncovered soil restores the dry mesh")
+	game.players[1].pos=game.stage.bed_position(0)
+	request=preload("res://garden_crop_view.gd").request(uncovered,"water_crop")
+	check(game.cultivation.command(1,request).changed and Growth.watered(bed) and not game.players[1].spring_water,"manual water outside coverage uses the vessel and persists until harvest")
+	game.players[1].pos=Vector3(0,0,1.5)
 	var returning := Placement.find(garden.construction,"bed",pos,0,pawn,garden.bed_ids[0])
 	check(returning.distance_to(pos)<=Coverage.RADIUS_M and garden.place("bed",returning,0,garden.bed_ids[0]) and g.irrigation.watered_slots.has(0),"redeploy the growing bed on valid covered land")
 	mask=g.irrigation.watered_slots.duplicate()
 	var distant: Vector2=Placement.find(garden.construction,"sprinkler",-origin,0,pawn,sprinkler)
 	check(garden.place("sprinkler",distant,0,sprinkler) and not g.irrigation.watered_slots.has(0) and garden.place("sprinkler",pos,0,sprinkler),"relocation recalculates source coverage")
 	check(garden.retire_structure(sprinkler,g.structures.revision,false) and not g.irrigation.watered_slots.has(0) and garden.place("sprinkler",pos,0,sprinkler),"storing and redeploying the sprinkler restores coverage")
-	Growth.water(bed)
 	g.advance_growth(8,true)
 	check(is_equal_approx(bed.age,38),"manual plus automatic still uses one multiplier and doubles in Wilds")
 	var shore: Vector2=g.structures.instances[intake].at
