@@ -154,7 +154,7 @@ func run():
 	check(panel.details.text.contains("Worldseed"),"discovered node reveals details")
 	panel.tabs.current_tab=1
 	panel.refresh()
-	check(panel.research_tabs.tab_count==3 and panel.research_list.item_count==2,"Heart presents its two Garden Development purchases")
+	check(panel.research_tabs.tab_count==3 and panel.nodes.filter(func(n):return n.purchasable).size()==2 and panel.tree.node_at("heart_heart").unlocked,"Heart tree presents its two Garden Development purchases and starting node")
 	panel.tabs.current_tab=2
 	panel.refresh()
 	check(panel.tree.nodes.size()==1+game.Classes.connected_tree(panel.inspected_class).nodes.size(),"same tree accepts selectable class choices")

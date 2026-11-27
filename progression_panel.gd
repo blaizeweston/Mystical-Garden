@@ -4,14 +4,31 @@ const Classes = preload("res://class_catalog.gd")
 const Skills = preload("res://skill_catalog.gd")
 const Campaign = preload("res://campaign.gd")
 const HeartCatalog = preload("res://heart_catalog.gd")
+const Structures = preload("res://garden_structure_catalog.gd")
 const Seeds = preload("res://seed_catalog.gd")
+## Presentation-only positions, with the same bottom-to-top roots as class paths.
+## Cross-branch anchors are inspectable references, never additional purchases.
+const HEART_LAYOUTS := [
+	{"heart":Vector2(350,275),"clearing_1":Vector2(195,115),"cultivation_grounds":Vector2(505,115)},
+	{"heart":Vector2(600,515),"clearing_1":Vector2(130,400),"cultivation_grounds":Vector2(730,400),
+		"seed_conservation":Vector2(360,400),"seed_archive":Vector2(500,400),
+		"irrigation":Vector2(130,285),"pollination_bloom":Vector2(370,285),"nursery":Vector2(750,285),"vital_roots":Vector2(1120,285),
+		"sprinkler_effectiveness":Vector2(70,170),"sprinkler_coverage":Vector2(195,170),
+		"pollination_bloom_effectiveness":Vector2(310,170),"pollination_bloom_coverage":Vector2(435,170),
+		"refinement_grove":Vector2(560,170),"nursery_effectiveness":Vector2(690,170),"nursery_coverage":Vector2(820,170),"bud_sanctuary":Vector2(945,170),
+		"vital_roots_effectiveness":Vector2(1060,170),"vital_roots_coverage":Vector2(1185,170),
+		"refinement_grove_effectiveness":Vector2(495,55),"refinement_grove_coverage":Vector2(625,55),
+		"bud_sanctuary_effectiveness":Vector2(880,55),"bud_sanctuary_coverage":Vector2(1010,55)},
+	{"heart":Vector2(350,340),"careful_gathering":Vector2(95,240),"wild_harvest":Vector2(95,137),"refined_gathering":Vector2(95,35),
+		"botanical_awareness":Vector2(255,240),"root_resonance":Vector2(255,137),"checkpoint_deposit":Vector2(455,240),
+		"deep_root_network":Vector2(390,137),"reaching_tendrils":Vector2(525,137),"monster_studies":Vector2(620,240)}
+]
 var care: Control
 signal refresh_requested(selection: Dictionary)
 signal requested(command: String, data: Dictionary)
 var _facts: Dictionary = {}
 var _inspect_active_class := false
 var research_tabs: TabBar
-var research_list: ItemList
 var tree_scroll: ScrollContainer
 var scroll_reset_version: int=0
 var tree: Control
@@ -55,7 +72,10 @@ func _ready() -> void:
 	research_tabs.tab_changed.connect(func(_index):
 		chosen = ""
 		previewed = ""
-		refresh())
+		tree.selected = ""
+		tree.set_hover("")
+		refresh()
+		request_tree_base())
 	var row := HBoxContainer.new()
 	add_child(row)
 	var scroll := ScrollContainer.new()
@@ -66,11 +86,9 @@ func _ready() -> void:
 	scroll.add_child(tree)
 	tree.node_selected.connect(select_node)
 	tree.node_hovered.connect(func(id): previewed=id; show_details())
-	research_list = ItemList.new()
-	research_list.custom_minimum_size = Vector2(520,scroll.custom_minimum_size.y)
-	research_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	research_list.item_selected.connect(func(index): select_node(research_list.get_item_metadata(index)))
-	row.add_child(research_list)
+	tree.pan_requested.connect(func(delta: Vector2):
+		tree_scroll.scroll_horizontal+=roundi(delta.x)
+		tree_scroll.scroll_vertical+=roundi(delta.y))
 	var side := VBoxContainer.new()
 	side.custom_minimum_size.x = 240
 	row.add_child(side)
@@ -104,12 +122,22 @@ func _ready() -> void:
 	heart_start_button=Button.new()
 	heart_start_button.text="Begin research"
 	heart_buttons.add_child(heart_start_button)
+	research_tabs.focus_neighbor_bottom=research_tabs.get_path_to(tree)
+	tree.focus_neighbor_top=tree.get_path_to(research_tabs)
+	tree.focus_neighbor_bottom=tree.get_path_to(heart_start_button)
+	heart_start_button.focus_neighbor_top=heart_start_button.get_path_to(tree)
+	tree.node_confirmed.connect(func(_id):
+		if tabs.current_tab==1 and not heart_start_button.disabled: heart_start_button.grab_focus())
 	heart_start_button.pressed.connect(func():
-		if chosen.begins_with("heart_"):
-			var id:=chosen.trim_prefix("heart_");var node: Dictionary=HeartCatalog.get_node(id)
-			if bool(_facts.get("is_host",false)) and not node.is_empty():
-				_garden_request("heart_start_" + id)
-		refresh())
+		var selected_node: Dictionary=tree.node_at(chosen)
+		if selected_node.get("reference",false):
+			var id := chosen
+			research_tabs.current_tab=HeartCatalog.BRANCHES.find(selected_node.branch)
+			select_node(id)
+		elif chosen.begins_with("heart_") and selected_node.get("purchasable",false) and bool(_facts.get("may_start_research",false)):
+			_garden_request("heart_start_" + chosen.trim_prefix("heart_"))
+		refresh()
+		tree.grab_focus())
 	notice = Label.new()
 	notice.custom_minimum_size.x = 900
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -163,8 +191,9 @@ func present(facts: Dictionary) -> void:
 	var class_tab: bool=tabs.current_tab==2
 	var heart_tab: bool=tabs.current_tab==1
 	research_tabs.visible=heart_tab
-	research_list.visible=heart_tab
-	tree_scroll.visible=not heart_tab
+	tree.enable_navigation(heart_tab)
+	tree_scroll.visible=not care_tab
+	tree_scroll.custom_minimum_size.y=clampf(get_viewport_rect().size.y*(0.56 if heart_tab else 0.49),290,415 if heart_tab else 400)
 	care.visible=care_tab
 	tree_scroll.get_parent().visible=not care_tab
 	tree_hint.visible=not care_tab
@@ -177,9 +206,7 @@ func present(facts: Dictionary) -> void:
 	var known := known_flags()
 	var counts := stocks()
 	nodes = seed_nodes(known,counts) if tabs.current_tab==0 else heart_nodes() if tabs.current_tab==1 else class_nodes()
-	if heart_tab:
-		_refresh_research_list()
-	else: tree.set_nodes(nodes)
+	tree.set_nodes(nodes)
 	var at_altar := bool(_facts.at_altar)
 	refund_button.disabled=not bool(_facts.may_respec)
 	var can_learn:=false
@@ -196,11 +223,19 @@ func present(facts: Dictionary) -> void:
 	if heart_tab:
 		var state: Dictionary=_facts.get("heart",{})
 		var owns: bool=bool(_facts.may_start_research)
-		var id: String=chosen.trim_prefix("heart_") if chosen.begins_with("heart_") else ""
-		var definition: Dictionary=HeartCatalog.get_node(id)
-		heart_start_button.disabled=not owns or definition.is_empty() or state.unlocked.has(id)
-		heart_start_button.text="Unlocked" if state.unlocked.has(id) else "Unlock · %d Knowledge" % int(definition.get("insight",0))
-		if owns and not definition.is_empty(): heart_start_button.disabled=not str(_facts.research_refusal).is_empty()
+		var node: Dictionary=tree.node_at(chosen)
+		heart_start_button.disabled=not owns or not node.get("purchasable",false) or node.get("unlocked",false) or not str(_facts.research_refusal).is_empty()
+		heart_start_button.text="Select a research node" if node.is_empty() else "Unlocked" if node.get("unlocked",false) else "Unlock · %d Knowledge" % int(node.get("cost",0))
+		if node.get("purchasable",false) and not node.unlocked and not bool(_facts.is_host):
+			heart_start_button.text="Host unlocks · %d Knowledge" % int(node.cost)
+		if node.get("reference",false):
+			heart_start_button.text="View " + node.branch
+			heart_start_button.disabled=false
+		for i in HeartCatalog.BRANCHES.size():
+			var branch: String=HeartCatalog.BRANCHES[i]
+			var purchases: Array=HeartCatalog.DEFINITIONS.filter(func(entry):return entry.get("branch", "")==branch)
+			var taken: int=purchases.filter(func(entry):return state.get("unlocked",[]).has(entry.id)).size()
+			research_tabs.set_tab_title(i,"%s · %d/%d" % [branch,taken,purchases.size()])
 	notice.text = ("Combine seeds at the Altar. Failed combinations return materials and a clue." if at_altar else "Identify and combine seeds at the Altar.")
 	if class_tab:
 		var class_profile: Dictionary=_facts.profile
@@ -221,7 +256,7 @@ func present(facts: Dictionary) -> void:
 	if heart_tab:
 		var state: Dictionary=_facts.get("heart",{})
 		notice.text="Lifetime Knowledge %d · Available Knowledge %d · %s"%[int(_facts.knowledge),state.get("insight",0),HeartCatalog.phase_name(int(state.get("phase",0)))]
-		tree_hint.text="Select a technology. The host unlocks it immediately at the Heart."
+		tree_hint.text="Select a node · Arrows/D-pad inspect · Middle-drag/scroll pan · Gold: available · Roots: prerequisites"
 	if not str(_facts.notice).is_empty():
 		notice.text += "\n"+str(_facts.notice)
 	show_details()
@@ -262,38 +297,97 @@ func heart_nodes() -> Array:
 	var state: Dictionary = _facts.get("heart",{})
 	var known: Array = state.get("unlocked",["heart"])
 	var result: Array = []
+	var branch: String=HeartCatalog.BRANCHES[research_tabs.current_tab]
+	var positions: Dictionary=HEART_LAYOUTS[research_tabs.current_tab]
+	# The catalog decides which purchases and ancestor references exist; layout
+	# coordinates never become a second catalog or hide a newly added purchase.
+	var visible_ids := {"heart":true}
 	for node in HeartCatalog.DEFINITIONS:
-		if node.get("branch","") != HeartCatalog.BRANCHES[research_tabs.current_tab]: continue
+		if node.get("branch","")==branch:visible_ids[node.id]=true
+	for i in range(HeartCatalog.DEFINITIONS.size()-1,-1,-1):
+		var node: Dictionary=HeartCatalog.DEFINITIONS[i]
+		if visible_ids.has(node.id):
+			for parent in node.parents:visible_ids[parent]=true
+	var spare_x:=700.0
+	for at: Vector2 in positions.values():spare_x=maxf(spare_x,at.x)
+	for node: Dictionary in HeartCatalog.DEFINITIONS:
+		if not visible_ids.has(node.id):continue
+		var node_id: String=node.id
+		var position: Vector2=positions.get(node_id,Vector2(spare_x+145.0,115.0))
+		if not positions.has(node_id):spare_x=position.x
+		var starting: bool=node_id=="heart"
+		var reference: bool=not starting and node.get("branch","")!=branch
 		var owned: bool = known.has(node.id)
 		var reason := ""
+		var requirements: Array[String] = []
 		var parents: Array[String] = []
 		for parent in node.parents:
 			var dependency := HeartCatalog.get_node(parent)
 			var label := str(dependency.name)
-			if dependency.get("branch",node.branch) != node.branch: label += " (" + str(dependency.branch) + ")"
-			parents.append(label)
+			if dependency.has("branch") and dependency.branch != branch: label += " (" + str(dependency.branch) + ")"
+			requirements.append(label)
+			parents.append("heart_"+str(parent))
 			if not known.has(parent): reason = "Requires " + label + "."
 		if reason.is_empty() and int(state.get("insight",0)) < node.insight:
 			reason = "Need %d more Knowledge." % (node.insight - int(state.get("insight",0)))
 		var status := "Unlocked" if owned else "Available" if reason.is_empty() else "Locked"
-		var detail := "[b]%s[/b]\n%s\n\n%d Knowledge · %s\nRequires %s." % [node.name,node.description,node.insight,status,", ".join(parents)]
+		var levels := _research_levels(node_id,known)
+		var detail := "[b]%s[/b]\n%s\n\n%d Knowledge · %s" % [node.name,node.description,node.insight,status]
+		if not requirements.is_empty(): detail += "\nRequires " + ", ".join(requirements) + "."
+		if not str(levels.get("detail","")).is_empty(): detail += "\n\n" + levels.detail
+		if reference: detail += "\n\nResearch in " + str(node.branch) + "."
+		if starting: detail += "\n\nStarting node; no research purchase required."
 		if not owned and not reason.is_empty(): detail += "\n" + reason
-		var indent := "    " if str(node.id).ends_with("_coverage") or str(node.id).ends_with("_effectiveness") else ""
-		result.append({"id":"heart_"+str(node.id),"label":"%s%s   ·   %d K   ·   %s" % [indent,node.name,node.insight,status],"detail":detail})
+		var badge := "Owned" if owned else "%d K" % node.insight
+		if levels.has("rank"): badge = "Lv %d/2 · %s" % [levels.rank,badge]
+		if reference: badge = "Other branch"
+		if starting: badge = "Starting node"
+		var summary := "%s · %s\n%s" % [node.name,status,node.description]
+		if levels.has("detail"): summary += "\n" + levels.detail
+		if not owned and not reason.is_empty(): summary += "\n" + reason
+		if reference: summary += "\nFrom " + str(node.branch)
+		result.append({"id":"heart_"+node_id,"label":node.name,"research_caption":_heart_caption(node.name),"position":position,
+			"parents":parents,"unlocked":owned,"available":not owned and reason.is_empty(),"show_route":true,"research":true,
+			"purchasable":not starting and not reference,"reference":reference,"branch":str(node.get("branch","")),
+			"cost":node.insight,"badge":badge,"color":"#c9d9ab" if owned else "#f1d998" if reason.is_empty() else "#b5b9a8",
+			"badge_color":"#9bc982" if owned else "#d8bd78" if reason.is_empty() else "#9b9e90",
+			"detail":detail,"summary":summary,"rank":levels.get("rank",-1)})
 	return result
 
-func _refresh_research_list() -> void:
-	# Retain focus and scroll position while the panel polls detached multiplayer facts.
-	var rebuild := research_list.item_count != nodes.size()
-	if not rebuild and not nodes.is_empty(): rebuild = research_list.get_item_metadata(0) != nodes[0].id
-	if rebuild: research_list.clear()
-	for i in nodes.size():
-		var entry: Dictionary = nodes[i]
-		if rebuild:
-			research_list.add_item(entry.label)
-			research_list.set_item_metadata(i, entry.id)
-		elif research_list.get_item_text(i) != entry.label: research_list.set_item_text(i,entry.label)
-		if chosen == entry.id: research_list.select(i)
+func _heart_caption(name_text: String) -> String:
+	var lines:=PackedStringArray()
+	var line:=""
+	for word in name_text.split(" "):
+		var candidate:=word if line.is_empty() else line+" "+word
+		if not line.is_empty() and ThemeDB.fallback_font.get_string_size(candidate,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x>116.0:
+			lines.append(line)
+			line=word
+		else: line=candidate
+	if not line.is_empty(): lines.append(line)
+	return "\n".join(lines)
+
+func _research_levels(id: String, known: Array) -> Dictionary:
+	# The current catalog is one-time purchases: each structure has two
+	# independent base-to-improved tracks, not a repeatable Knowledge purchase.
+	for kind: String in Structures.DEFINITIONS:
+		var definition: Dictionary=Structures.DEFINITIONS[kind]
+		if not definition.has("effect"):continue
+		var base: String=definition.research
+		var effect:=kind+"_effectiveness"
+		var coverage:=kind+"_coverage"
+		var base_level:=int(known.has(base))
+		var effectiveness:=2 if known.has(effect) else base_level
+		var radius:=2 if known.has(coverage) else base_level
+		if id==base:return {"detail":"Effectiveness %d/2 · Coverage %d/2" % [effectiveness,radius]}
+		if id==effect:return {"rank":effectiveness,"detail":"Effectiveness level %d/2" % effectiveness}
+		if id==coverage:return {"rank":radius,"detail":"Coverage level %d/2" % radius}
+	var root_base:=int(known.has("checkpoint_deposit"))
+	var capacity:=2 if known.has("deep_root_network") else root_base
+	var frequency:=2 if known.has("reaching_tendrils") else root_base
+	if id=="checkpoint_deposit":return {"detail":"Deposit capacity %d/2 · Appearance %d/2" % [capacity,frequency]}
+	if id=="deep_root_network":return {"rank":capacity,"detail":"Deposit capacity level %d/2" % capacity}
+	if id=="reaching_tendrils":return {"rank":frequency,"detail":"Appearance level %d/2" % frequency}
+	return {}
 func class_nodes() -> Array:
 	return connected_nodes(_facts.profile,inspected_class)
 
@@ -350,6 +444,9 @@ func select_node(id: String) -> void:
 	chosen=id
 	tree.selected=id
 	refresh()
+	if tabs.current_tab==1:
+		scroll_reset_version+=1
+		apply_tree_base.call_deferred(scroll_reset_version)
 func show_details() -> void:
 	for node in nodes:
 		if node.id==(previewed if not previewed.is_empty() else chosen):
@@ -383,18 +480,37 @@ func change_tab(index: int) -> void:
 
 
 func request_tree_base() -> void:
-	if tabs==null or tabs.current_tab!=2: return
+	if tabs==null or tabs.current_tab not in [1,2]: return
 	scroll_reset_version+=1
 	apply_tree_base.call_deferred(scroll_reset_version)
 func apply_tree_base(version: int) -> void:
 	# Containers need their visible layout before scrollbar limits are trustworthy.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if version!=scroll_reset_version or not is_visible_in_tree() or tabs.current_tab!=2: return
+	if version!=scroll_reset_version or not is_visible_in_tree() or tabs.current_tab not in [1,2]: return
+	if tabs.current_tab==1 and not chosen.is_empty():
+		var selected_node: Dictionary=tree.node_at(chosen)
+		if not selected_node.is_empty():
+			_ensure_research_visible(selected_node.position)
+			return
 	var bar:=tree_scroll.get_v_scroll_bar()
 	tree_scroll.scroll_vertical=maxi(0,ceili(bar.max_value-bar.page))
-	var base_id: String="class_%d_base"%inspected_class
+	var base_id: String="heart_heart" if tabs.current_tab==1 else "class_%d_base"%inspected_class
 	for node in nodes:
 		if node.id==base_id:
 			tree_scroll.scroll_horizontal=maxi(0,roundi(Vector2(node.position).x-tree_scroll.size.x*.5))
 			break
+
+func _ensure_research_visible(at: Vector2) -> void:
+	# Directional focus can select a node outside the currently visible portion.
+	# Keep its clickable circle, name and rank badge fully inside the scroll view.
+	var origin:=Vector2(tree_scroll.scroll_horizontal,tree_scroll.scroll_vertical)
+	var extent:=tree_scroll.size-Vector2(17,17)
+	var first:=at-Vector2(64,38)
+	var last:=at+Vector2(64,86)
+	if first.x<origin.x:origin.x=first.x
+	if last.x>origin.x+extent.x:origin.x=last.x-extent.x
+	if first.y<origin.y:origin.y=first.y
+	if last.y>origin.y+extent.y:origin.y=last.y-extent.y
+	tree_scroll.scroll_horizontal=maxi(0,roundi(origin.x))
+	tree_scroll.scroll_vertical=maxi(0,roundi(origin.y))

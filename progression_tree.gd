@@ -2,22 +2,35 @@ extends Control
 # Shared circular botanical-node renderer. Unlock rules stay in the adapters.
 signal node_selected(id: String)
 signal node_hovered(id: String)
+signal node_confirmed(id: String)
+signal pan_requested(delta: Vector2)
 const NODE_RADIUS := 25.0
 var nodes: Array = []
 var selected := ""
 var hovered := ""
 var grown := {}
 var clock := 0.0
+var keyboard_navigation := false
+var panning := false
 func _ready() -> void:
 	custom_minimum_size=Vector2(700,360)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	mouse_exited.connect(func(): set_hover(""))
+	focus_entered.connect(func():
+		if keyboard_navigation and node_at(selected).is_empty() and not nodes.is_empty():
+			select(nodes[0].id))
+func enable_navigation(enabled: bool) -> void:
+	if keyboard_navigation==enabled:return
+	keyboard_navigation=enabled
+	panning=false
+	focus_mode=Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 func set_nodes(values: Array) -> void:
 	nodes=values
 	var extent:=Vector2(700,360)
 	for node in nodes:
-		extent=extent.max(Vector2(node.position)+Vector2(40,45))
+		var margin := Vector2(70,67+15*str(node.get("research_caption","")).count("\n")) if node.get("research",false) else Vector2(40,45)
+		extent=extent.max(Vector2(node.position)+margin)
 		if node.unlocked and not grown.has(node.id):
 			grown[node.id]=clock
 	custom_minimum_size=extent
@@ -33,7 +46,15 @@ func hit_node(at: Vector2) -> String:
 	for node in nodes:
 		if at.distance_squared_to(node.position)<=pow(NODE_RADIUS+7.0,2):
 			return node.id
-	return ""
+	# Research names and level badges are part of the clickable node.
+	var nearest:=""
+	var distance:=INF
+	for node in nodes:
+		if not node.get("research",false):continue
+		var center: Vector2=node.position
+		if Rect2(center+Vector2(-62,30),Vector2(124,58)).has_point(at) and absf(at.x-center.x)<distance:
+			nearest=node.id;distance=absf(at.x-center.x)
+	return nearest
 func set_hover(id: String) -> void:
 	if id==hovered: return
 	hovered=id
@@ -42,16 +63,55 @@ func set_hover(id: String) -> void:
 func _get_tooltip(at: Vector2) -> String:
 	var node:=node_at(hit_node(at))
 	return str(node.get("summary",str(node.label)+"\n"+str(node.detail).split("\n\n")[0])) if not node.is_empty() else ""
+func _make_custom_tooltip(text: String) -> Control:
+	return preload("res://root_ui.gd").item_tooltip(text,get_viewport_rect().size.x)
+func select(id: String) -> void:
+	selected=id
+	set_hover("")
+	node_selected.emit(id)
+	queue_redraw()
 func _gui_input(event: InputEvent) -> void:
+	if keyboard_navigation and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_MIDDLE:
+		panning=event.pressed
+		set_hover("")
+		accept_event();return
+	if keyboard_navigation and event is InputEventMouseMotion and panning:
+		if (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE)==0: panning=false
+		else:
+			pan_requested.emit(-event.relative)
+			accept_event();return
 	if event is InputEventMouseMotion:
 		set_hover(hit_node(event.position))
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		var id:=hit_node(event.position)
 		if not id.is_empty():
-			selected=id
-			node_selected.emit(id)
+			select(id)
+			if keyboard_navigation: grab_focus()
 			accept_event()
-			queue_redraw()
+	if keyboard_navigation:
+		for action: String in ["ui_left","ui_right","ui_up","ui_down"]:
+			if event.is_action_pressed(action,true):
+				if navigate({"ui_left":Vector2.LEFT,"ui_right":Vector2.RIGHT,"ui_up":Vector2.UP,"ui_down":Vector2.DOWN}[action]):accept_event()
+				return
+		if event.is_action_pressed("ui_accept") and not node_at(selected).is_empty():
+			select(selected)
+			node_confirmed.emit(selected)
+			accept_event()
+func navigate(direction: Vector2) -> bool:
+	if nodes.is_empty(): return false
+	var current:=node_at(selected)
+	if current.is_empty(): select(nodes[0].id);return true
+	var nearest := ""
+	var best := INF
+	for node in nodes:
+		var offset: Vector2=node.position-current.position
+		if offset.dot(direction)<=1.0:continue
+		var score:=offset.length()+absf(offset.cross(direction))*2.5
+		if score<best:
+			best=score;nearest=node.id
+	if nearest.is_empty():return false
+	select(nearest)
+	return true
 func root_points(a: Vector2,b: Vector2,seed_value: int) -> PackedVector2Array:
 	var points:=PackedVector2Array()
 	var side:=1.0 if seed_value%2==0 else -1.0
@@ -117,6 +177,7 @@ func _draw() -> void:
 					draw_polyline(trace,Color("#8e7949") if parent.unlocked and node.get("available",false) else Color("#363e2c"),2.0,true)
 				continue
 			var points:=root_points(parent.position,node.position,absi(str(node.id).hash()))
+			if node.get("research",false):draw_polyline(points,Color("#8e7949"),2.0,true)
 			var amount:=clampf((clock-float(grown.get(node.id,0.0)))*1.4,0.0,1.0)
 			bark(points.slice(0,maxi(2,int(points.size()*amount))),8)
 	for node in nodes:
@@ -138,7 +199,9 @@ func _draw() -> void:
 			node_vine(center,absi(str(node.id).hash()%20))
 		else:
 			draw_arc(center,15,0.2,TAU-0.5,24,Color("#414c3a"),1,true)
-			draw_string(ThemeDB.fallback_font,center+Vector2(-4,5),"+" if node.get("available",false) else "?",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#68715d"))
+			var mark := "+" if node.get("available",false) else "×" if node.get("research",false) else "?"
+			draw_string(ThemeDB.fallback_font,center+Vector2(-4,5),mark,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#a8975d") if node.get("research",false) and node.get("available",false) else Color("#68715d"))
+		if node.get("research",false): _draw_research_caption(node,center)
 		var caption: String=node.get("caption","")
 		if not caption.is_empty():
 			var font:=ThemeDB.fallback_font
@@ -150,3 +213,19 @@ func _draw() -> void:
 			draw_arc(center,NODE_RADIUS+7,-PI/2,-PI/2+TAU*clampf(float(node.progress),0,1),48,Color("#d8bd78"),3.0,true)
 		if selected==node.id or hovered==node.id:
 			draw_arc(center,NODE_RADIUS+10,0,TAU,48,Color("#ead59b") if selected==node.id else Color("#ada77b"),1.6,true)
+
+func _draw_research_caption(node: Dictionary,center: Vector2) -> void:
+	var font:=ThemeDB.fallback_font
+	var y:=44.0
+	for line in str(node.get("research_caption",node.label)).split("\n"):
+		var width:=font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+		var at:=center+Vector2(-width*.5,y)
+		draw_string_outline(font,at,line,HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,Color("#0d160f"))
+		draw_string(font,at,line,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color(node.color))
+		y+=15.0
+	var badge: String=node.get("badge","")
+	if not badge.is_empty():
+		var width:=font.get_string_size(badge,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
+		var at:=center+Vector2(-width*.5,y+1.0)
+		draw_string_outline(font,at,badge,HORIZONTAL_ALIGNMENT_LEFT,-1,11,4,Color("#0d160f"))
+		draw_string(font,at,badge,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(node.get("badge_color","#d8bd78")))

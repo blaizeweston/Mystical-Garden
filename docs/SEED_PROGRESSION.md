@@ -102,7 +102,7 @@ stage.gd:build_lineage_crop builds seed/sprout/young/mature forms from the same 
 
 progression_tree.gd is a reusable view. It accepts node id, label, parent IDs, position, unlocked, detail and color; emits node_selected; draws dormant nodes and animated enclosing roots. See assets/data/progression_node_template.json. Unlock rules, currency costs and persistence stay in each progression system.
 
-progression_panel.gd adapts plant discoveries and character class XP into that view. Heart research uses the three branch lists in the same panel. Extend those adapters as Heart and class progression are built out. Class levels 2–5 now each grant a choice row; see CLASSES_AND_WEAPONS.md.
+progression_panel.gd adapts plant discoveries, character class XP and all three Heart research branches into that view. Heart paths show real prerequisites, cross-branch references and independent structure upgrade levels; the existing research owner still controls purchases. Extend those adapters as Heart and class progression are built out. Class levels 2–5 now each grant a choice row; see CLASSES_AND_WEAPONS.md.
 
 ## Compatibility and verification
 

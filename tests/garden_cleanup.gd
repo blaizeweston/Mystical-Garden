@@ -59,15 +59,16 @@ func run() -> void:
  check(restored.load_garden()==OK and restored.plots[0].species==0 and restored.heart.spent==valid_spending and restored.campaign.cleared.all(func(x):return x),
   "reload preserves the planted bed and guardian progress without repeating the refund")
  p.pos=game.Stage.HEART;game.open_heart_tree();await frames()
- check(panel.research_list.is_visible_in_tree() and panel.research_tabs.current_tab==0,"opening Knowledge displays Garden Development")
- check(panel.nodes.size()==2 and panel.research_tabs.tab_count==3,"starting branch shows its two purchases")
+ check(panel.tree_scroll.is_visible_in_tree() and panel.research_tabs.current_tab==0,"opening Knowledge displays Garden Development as a tree")
+ check(panel.nodes.filter(func(n):return n.purchasable).size()==2 and panel.research_tabs.tab_count==3 and not panel.tree.node_at("heart_heart").is_empty(),"starting branch shows the Heart and its two purchases")
  panel.research_tabs.current_tab=1;await frames()
- var index: int=panel.research_list.item_count-1
- panel.research_list.select(index);panel.research_list.item_selected.emit(index);await frames()
- check(panel.details.text.contains("Reclamation Altar") and panel.chosen=="heart_seed_archive","the last cultivation row can be selected and inspected")
+ var altar: Dictionary=panel.tree.node_at("heart_seed_archive")
+ var click:=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.pressed=true;click.position=altar.position
+ panel.tree._gui_input(click);await frames()
+ check(panel.details.text.contains("Reclamation Altar") and panel.chosen=="heart_seed_archive","the Reclamation Altar node can be selected and inspected")
  await capture(game,"knowledge")
  panel.refresh();await frames()
- check(panel.research_list.is_selected(index),"refresh preserves the inspected purchase")
+ check(panel.tree.selected=="heart_seed_archive","refresh preserves the inspected node")
  panel.tabs.current_tab=3;panel.refresh();await frames()
  check(panel.care.visible and panel.care.stories!=null,"Heart tab is a read-only Garden stories recap")
  var personal: Array=game.seed_reserve(p).parts;personal[1]=2
@@ -80,7 +81,7 @@ func run() -> void:
  game.handle_inventory_action(1,p,JSON.stringify({"operation":"transfer","source":"shared","target":"stash","item":item,"quantity":2}))
  check(personal[1]==2 and game.progress.part_count(1)==shared_before,"inventory transfer back to personal stash remains intact")
  await capture(game,"care")
- panel.tabs.current_tab=1;await frames();check(panel.research_list.is_visible_in_tree(),"switching back to Knowledge restores the branch list")
+ panel.tabs.current_tab=1;await frames();check(panel.tree_scroll.is_visible_in_tree(),"switching back to Knowledge restores the branch tree")
  game.ui.close_panels();game.open_heart_tree();await frames();check(panel.research_tabs.is_visible_in_tree(),"reopening Knowledge restores branch navigation")
  game.queue_free();await process_frame
  if not failed:print("PASS: Knowledge-only bed expansion, retired offshoot/finale routes, released legacy beds, save preservation, Garden stories and Knowledge branch navigation")

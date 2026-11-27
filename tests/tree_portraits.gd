@@ -43,8 +43,33 @@ func run():
 		check(texture!=null and texture.get_width()==256,"portrait exists for "+species.name)
 	panel.tabs.current_tab=1
 	panel.refresh()
-	check(panel.research_list.is_visible_in_tree() and panel.research_list.item_count==2,"Heart uses the current Garden Development list")
-	panel.research_list.select(0);panel.research_list.item_selected.emit(0)
+	check(panel.tree_scroll.is_visible_in_tree() and panel.nodes.filter(func(n):return n.purchasable).size()==2,"Heart uses the current Garden Development tree")
+	var roots: Dictionary=tree.node_at("heart_clearing_1")
+	click.position=roots.position+Vector2(0,44)
+	tree._gui_input(click)
+	check(tree.selected=="heart_clearing_1" and panel.chosen=="heart_clearing_1","research captions are clickable as well as their circular nodes")
 	check(panel.details.text.contains("Sheltered Heart") and panel.details.text.contains("Reaching Roots"),"shared Heart purchases show their actual prerequisite and effect in the selection details")
+	check(tree._get_tooltip(roots.position).contains("Reaching Roots"),"research hover shows the real name and effect")
+	tree.select("heart_heart")
+	var key:=InputEventAction.new();key.action="ui_up";key.pressed=true
+	tree._gui_input(key)
+	check(panel.chosen in ["heart_clearing_1","heart_cultivation_grounds"],"keyboard/controller directional input traverses the tree")
+	game.players[1].pos=game.Stage.HEART
+	game.progress.knowledge=10
+	panel.refresh()
+	tree.select("heart_clearing_1")
+	key.action="ui_accept"
+	tree._gui_input(key)
+	check(panel.heart_start_button.has_focus() and not game.progress.heart.has("clearing_1"),"controller Accept focuses the explicit purchase action without spending automatically")
+	panel.research_tabs.current_tab=1
+	await process_frame
+	await process_frame
+	panel.tree_scroll.scroll_horizontal=0
+	var pan_button:=InputEventMouseButton.new();pan_button.button_index=MOUSE_BUTTON_MIDDLE;pan_button.pressed=true
+	tree._gui_input(pan_button)
+	var drag:=InputEventMouseMotion.new();drag.button_mask=MOUSE_BUTTON_MASK_MIDDLE;drag.relative=Vector2(-135,0)
+	tree._gui_input(drag)
+	pan_button.pressed=false;tree._gui_input(pan_button)
+	check(panel.tree_scroll.scroll_horizontal>0,"drag pans the large Cultivation tree without selecting or purchasing another node")
 	if not failed: print("PASS: circular hit targets, 24 model portraits, hover/selection descriptions and hidden discoveries")
 	quit(1 if failed else 0)
