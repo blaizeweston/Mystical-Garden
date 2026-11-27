@@ -68,10 +68,21 @@ var construction_kind: OptionButton
 var build_button: Button
 var building_picker: OptionButton
 var ghost: MeshInstance3D
+var placement_overlay := preload("res://assets/terrain_m02/garden_placement_overlay.gd").new()
 var build_kind := ""
 var build_moving := 0
 var build_target := Vector2.INF
 var build_yaw := 0.0
+var build_camera_center := Vector2.ZERO
+var build_camera_bounds := Rect2()
+var build_zoom := 1.0
+var build_dragging := false
+var build_pointer := false
+var build_return_pending := false
+var build_overlay_revision := -1
+var build_preview_players := {}
+const BUILD_VIEW_OFFSET := Vector3(3.3,14,14)
+const BUILD_LEGEND := "Amber: reserved space · Pale blue: walking outline · Green/red: placement."
 var reveal: Tween
 var growth_preview: MeshInstance3D
 var layout_revision := 0
@@ -203,6 +214,9 @@ func configure(world_node: Node, presentation: Node3D) -> void:
 	stage.build_gate_swirl(self, landmark("wilds_entrance"))
 	add_child(infrastructure)
 	add_child(coverage_preview)
+	add_child(placement_overlay)
+	visibility_changed.connect(func():
+		if not visible and not build_kind.is_empty(): _cancel_placement())
 	var coverage_tint := StandardMaterial3D.new()
 	coverage_tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	coverage_tint.no_depth_test = true
@@ -501,16 +515,19 @@ func _placement_refusal(kind: String, id: int) -> String:
 	return ""
 
 func _build_refusal(kind: String, target: Vector2, yaw: float, id: int) -> String:
+	return _build_issue(kind,target,yaw,id).get("message", "")
+
+func _build_issue(kind: String, target: Vector2, yaw: float, id: int) -> Dictionary:
 	var refusal := _placement_refusal(kind,id)
-	if not refusal.is_empty(): return refusal
+	if not refusal.is_empty(): return construction._issue(refusal)
 	var moving := id if construction.records.has(id) else 0
 	if target.is_finite() and is_finite(yaw):
 		var footprint := construction.footprint(kind,target,yaw)
 		for peer: int in game.players:
 			var actor: Dictionary = game.players[peer]
 			if peer!=game.HOST and not Participation.is_wild(actor) and Shapes.in_any([footprint],planar(actor.pos),Build.WALK_RADIUS):
-				return "Another player is standing in this footprint."
-	return construction.validate(kind,target,yaw,planar(game.players[game.HOST].pos),moving)
+				return construction._issue("Another player is standing in this footprint.", Shapes.disk("player", "player", planar(actor.pos), Build.WALK_RADIUS), 0.0)
+	return construction.placement_issue(kind,target,yaw,planar(game.players[game.HOST].pos),moving)
 
 func _may_place() -> bool:
 	if not game.players.has(game.HOST) or not game.multiplayer.is_server() or not game.slot_claimed:
@@ -835,6 +852,7 @@ func _refresh_build_choices() -> void:
 	_show_placed_info()
 
 func open_development() -> void:
+	build_return_pending = false
 	if not game.multiplayer.is_server():
 		if can_view_development():
 			development_controls.hide()
@@ -895,7 +913,93 @@ func begin_placement(kind: String, moving: int = 0) -> void:
 	build_moving = moving
 	build_revision = inventory_revision
 	build_yaw = float(game.progress.structures.instances[moving].yaw)
-	game.tell(game.HOST, "Aim or use arrows/D-pad · Q/E or bumpers rotate · Click or Accept to place · Back cancels.")
+	build_camera_bounds = Shapes.shape("garden", "edge", barrier.visible_outline).bounds
+	build_camera_center = build_camera_bounds.get_center()
+	build_zoom = 1.0
+	build_target = game.progress.structures.instances[moving].at if construction.records.has(moving) else planar(game.players[game.HOST].pos) + Vector2(0,1.5)
+	placement_overlay.begin(construction,moving)
+	build_overlay_revision = inventory_revision
+	build_preview_players = _placement_players()
+	stage.focus(game.players[game.HOST].pos,false,0.0)
+	_show_ghost()
+
+func placement_active() -> bool:
+	return not build_kind.is_empty()
+
+func blocks_local_movement() -> bool:
+	return placement_active() or build_return_pending or (development_dialog != null and development_dialog.visible)
+
+## Orthographic framing uses the existing gameplay camera's right/up axes so
+## both narrow windows and large asymmetric reclaimed Gardens fit at entry.
+func placement_camera(delta: float) -> Dictionary:
+	if not placement_active(): return {}
+	if not _may_place():
+		_cancel_placement()
+		return {}
+	var right := Vector3.UP.cross(BUILD_VIEW_OFFSET).normalized()
+	var up := BUILD_VIEW_OFFSET.normalized().cross(right)
+	var aspect: float = stage.camera.get_viewport().get_visible_rect().size.aspect()
+	var center := world(build_camera_bounds.get_center())
+	var width := 0.0
+	var height := 0.0
+	for at: Vector2 in barrier.visible_outline:
+		var offset := world(at)-center
+		width = maxf(width,absf(offset.dot(right)))
+		height = maxf(height,absf(offset.dot(up)))
+	var fit := maxf(16.5, maxf(width*2.0/maxf(aspect,0.1),height*2.0)+4.0)
+	var size := maxf(8.0,fit*build_zoom)
+	# Arrow keys/D-pad move the ghost, not the camera. WASD/left stick pan.
+	var motion := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
+	for device in Input.get_connected_joypads():
+		var stick := Vector2(Input.get_joy_axis(device,JOY_AXIS_LEFT_X),Input.get_joy_axis(device,JOY_AXIS_LEFT_Y))
+		if stick.length() > 0.2: motion += stick
+	motion = motion.limit_length()
+	if delta > 0 and not motion.is_zero_approx():
+		build_camera_center += planar(right*motion.x-up*motion.y).normalized()*motion.length()*size*0.55*delta
+		_clamp_build_camera()
+	return {"target":world(build_camera_center),"size":size,"distance_scale":maxf(1.0,size/16.5)}
+
+func _clamp_build_camera() -> void:
+	build_camera_center = build_camera_center.clamp(build_camera_bounds.position,build_camera_bounds.end)
+
+func _ground_pointer(screen: Vector2) -> Vector2:
+	var origin: Vector3 = stage.camera.project_ray_origin(screen)
+	var ray: Vector3 = stage.camera.project_ray_normal(screen)
+	return planar(origin - ray * origin.y / ray.y) if absf(ray.y)>0.0001 else Vector2.INF
+
+func refresh_placement_pointer() -> void:
+	if not placement_active(): return
+	if build_pointer and not build_dragging:
+		var at := _ground_pointer(get_viewport().get_mouse_position())
+		if at.is_finite() and not at.is_equal_approx(build_target):
+			build_target = at
+			_show_ghost()
+			return
+	if build_overlay_revision != inventory_revision or build_preview_players != _placement_players():
+		_show_ghost()
+
+func _placement_players() -> Dictionary:
+	# Refresh a stationary pointer only when a character enters/leaves the
+	# footprint, not on every frame of an unrelated guest's movement.
+	var present := {}
+	if not build_target.is_finite(): return present
+	var area := construction.footprint(build_kind,build_target,build_yaw)
+	for peer: int in game.players:
+		var actor: Dictionary = game.players[peer]
+		if not Participation.is_wild(actor) and (peer == game.HOST or Shapes.in_any([area],planar(actor.pos),Build.WALK_RADIUS)):
+			present[peer] = actor.pos
+	return present
+
+func _confirm_placement() -> void:
+	if not build_target.is_finite(): return
+	if place(build_kind,build_target,build_yaw,build_moving,build_revision):
+		_cancel_placement()
+		# The placement operation is already committed. Reopen the existing
+		# Build window with refreshed inventory, on its previous tab.
+		build_return_pending = true
+		game.tell(game.HOST, "Structure placed. Choose another in Build.")
+		open_development.call_deferred()
+	else: _show_ghost()
 
 func build_input(event: InputEvent) -> bool:
 	if build_kind.is_empty():
@@ -906,7 +1010,12 @@ func build_input(event: InputEvent) -> bool:
 		return false
 	var right_click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT
 	if not event.is_action_pressed("session_menu") and not event.is_action_pressed("ui_cancel") and not right_click:
-		return event is InputEventJoypadButton and placement_input(event)
+		if event is InputEventKey or event is InputEventJoypadButton:
+			placement_input(event)
+			return true # Other gameplay/menu shortcuts cannot interrupt placement.
+		if (event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_MIDDLE,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]) or (event is InputEventMouseMotion and build_dragging):
+			return placement_input(event) # Release drag even over HUD controls.
+		return false
 	_cancel_placement()
 	game.tell(game.HOST, "Placement cancelled.")
 	return true
@@ -916,12 +1025,13 @@ func placement_input(event: InputEvent) -> bool:
 		return false
 	for direction: String in ["ui_left","ui_right","ui_up","ui_down"]:
 		if event.is_action_pressed(direction,true):
+			build_pointer = false
 			if not build_target.is_finite(): build_target = planar(game.players[game.HOST].pos)
 			build_target += {"ui_left":Vector2.LEFT,"ui_right":Vector2.RIGHT,"ui_up":Vector2.UP,"ui_down":Vector2.DOWN}[direction] * 0.25
 			_show_ghost()
 			return true
 	if event.is_action_pressed("ui_accept"):
-		if build_target.is_finite() and place(build_kind,build_target,build_yaw,build_moving,build_revision): _cancel_placement()
+		_confirm_placement()
 		return true
 	if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 		build_yaw += deg_to_rad(15.0) * (1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1)
@@ -931,13 +1041,24 @@ func placement_input(event: InputEvent) -> bool:
 		build_yaw += deg_to_rad(15.0) * (1 if event.physical_keycode == KEY_E else -1)
 		_show_ghost()
 		return true
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
+		build_dragging = event.pressed
+		build_pointer = false
+		return true
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		build_zoom = clampf(build_zoom * (0.85 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.18),0.35,1.15)
+		stage.focus(game.players[game.HOST].pos,false,0.0)
+		return true
+	if event is InputEventMouseMotion and build_dragging:
+		build_camera_center += _ground_pointer(event.position-event.relative)-_ground_pointer(event.position)
+		_clamp_build_camera()
+		stage.focus(game.players[game.HOST].pos,false,0.0)
+		return true
 	if event is InputEventMouseMotion or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
-		var origin: Vector3 = stage.camera.project_ray_origin(event.position)
-		var ray: Vector3 = stage.camera.project_ray_normal(event.position)
-		build_target = planar(origin - ray * origin.y / ray.y)
+		build_pointer = true
+		build_target = _ground_pointer(event.position)
 		_show_ghost()
-		if event is InputEventMouseButton and place(build_kind, build_target, build_yaw, build_moving,build_revision):
-			_cancel_placement()
+		if event is InputEventMouseButton: _confirm_placement()
 		return true
 	return false
 
@@ -953,7 +1074,15 @@ func _show_ghost() -> void:
 		ghost.material_override = tint
 	ghost.position = world(build_target) + Vector3.UP * 0.05
 	ghost.rotation.y = -build_yaw
-	var refusal := _build_refusal(build_kind, build_target, build_yaw, build_moving)
+	if build_overlay_revision != inventory_revision:
+		placement_overlay.begin(construction,build_moving)
+		build_overlay_revision = inventory_revision
+	var issue := _build_issue(build_kind, build_target, build_yaw, build_moving)
+	if build_revision != inventory_revision:
+		issue = construction._issue("Structure inventory changed. Cancel and select it again.")
+	build_preview_players = _placement_players()
+	var refusal: String = issue.get("message", "")
+	placement_overlay.preview(construction,build_kind,build_target,build_yaw,issue)
 	ghost.material_override.albedo_color = Color("#74e2b299") if refusal.is_empty() else Color("#ec8a78bb")
 	var instruction := "Click or Accept to place · Q/E or bumpers rotate" if refusal.is_empty() else refusal
 	if Build.CATALOG[build_kind].has("effect"):
@@ -964,14 +1093,19 @@ func _show_ghost() -> void:
 		var color := Color("#c39c72") if inactive else Color("#8edfd3")
 		coverage_preview.material_override.albedo_color = Color("#ec8a78") if not refusal.is_empty() else color
 		instruction += " | " + _coverage_info(build_kind,build_target,entry)
-	game.tell(game.HOST, instruction + " · Esc or right-click cancels.")
+	game.tell(game.HOST, instruction + " · Arrows/D-pad aim · WASD/stick or middle-drag pan · Wheel zoom · Esc cancels.\n" + BUILD_LEGEND)
 
 func _cancel_placement() -> void:
+	placement_overlay.finish()
 	coverage_preview.mesh = null
 	build_kind = ""
 	build_moving = 0
 	build_target = Vector2.INF
 	build_yaw = 0.0
+	build_dragging = false
+	build_pointer = false
+	build_overlay_revision = -1
+	build_preview_players.clear()
 	if ghost != null:
 		ghost.queue_free()
 		ghost = null

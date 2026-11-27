@@ -108,6 +108,7 @@ func run() -> void:
 	var unique: int = model.commit("study", study_site, heading, view.pawn)
 	check(unique > 0 and "already" in model.validate("study", Vector2.ZERO, 0.0, view.pawn), "field study is unique")
 	var repeat_site := Placement.find(model, "bed", Vector2(0.17, 5.58), heading, view.pawn)
+	_check_walking_route(model,id,repeat_site,heading)
 	var repeat: int = model.commit("bed", repeat_site, heading, view.pawn)
 	check(repeat > unique, "repeatable beds receive distinct increasing IDs")
 	_find_rotated_overhang(model, view.pawn)
@@ -211,6 +212,27 @@ func _check_denied_access(model: C, pawn: Vector2) -> void:
 		if found:
 			break
 	check(found, "there is an allowed footprint with an unreachable approach in this fixture")
+
+func _check_walking_route(model: C, id: int, site: Vector2, yaw: float) -> void:
+	var entry: Dictionary = model.records[id]
+	var body := model.walking_footprint(entry.kind,entry.at,entry.yaw)
+	var old_marks := model._nearby(entry.footprint)
+	check(model._marks[id] == model._nearby(body) and model._marks[id] != old_marks,
+		"access marks derive from fitted walking geometry, not the broader construction reservation")
+	# Reproduce a pawn legally standing in the old rectangle's clearance band.
+	# The former reachability query would reject the pawn before tracing a route.
+	var found := false
+	var bounds: Rect2 = entry.footprint.bounds.grow(C.WALK_RADIUS)
+	for x in range(ceili(bounds.position.x*10),floori(bounds.end.x*10)+1):
+		for y in range(ceili(bounds.position.y*10),floori(bounds.end.y*10)+1):
+			var pawn := Vector2(x,y)*0.1
+			if not Shape.in_any([entry.footprint],pawn,C.WALK_RADIUS) or not model.forest.walkable(pawn): continue
+			if model.validate("bed",site,yaw,pawn).is_empty():
+				check(model._connections(pawn,[entry.footprint],old_marks).is_empty(),"the old rectangle rejects the same physically walkable pawn")
+				found = true
+				break
+		if found: break
+	check(found,"a valid route past the fitted structure is no longer rejected by its old rectangle")
 
 func _percentile(fraction: float) -> int:
 	return elapsed[floori((elapsed.size() - 1) * fraction)] if not elapsed.is_empty() else 0

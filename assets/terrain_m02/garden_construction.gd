@@ -31,6 +31,8 @@ var _heart_reservation: Dictionary
 var _grid := {}
 var _revision := -1
 var _marks := {}
+var _walking := {}
+var _access_blocker := {}
 var _fixed_goals: Array = []
 var _terrain_links := {} # Only stationary doors and essential approach points are cached.
 var _door_sites := {}
@@ -102,7 +104,7 @@ func placement_issue(kind: String, at: Vector2, yaw: float, pawn: Vector2, movin
 			return _issue("Give the blocking forest thicket more room.", thicket)
 	var candidate := {"kind": kind, "at": at, "yaw": yaw, "footprint": area}
 	if not _access(candidate, pawn, moving):
-		return _issue("Leave a walkable approach to doors, essential stations, and the player.")
+		return _issue("Leave a walkable approach to doors, essential stations, and the player.", _access_blocker, 0.0)
 	return {}
 
 func _issue(message: String, blocker: Dictionary = {}, padding: float = MARGIN) -> Dictionary:
@@ -133,8 +135,11 @@ func interaction_at(at: Vector2) -> Dictionary:
 func _sync_obstacles() -> void:
 	var shapes: Array = []
 	var reservations: Array = []
-	for entry: Dictionary in records.values():
-		shapes.append(walking_footprint(entry.kind, entry.at, entry.yaw))
+	_walking.clear()
+	for id: int in records:
+		var entry: Dictionary = records[id]
+		_walking[id] = walking_footprint(entry.kind, entry.at, entry.yaw)
+		shapes.append(_walking[id])
 		reservations.append(entry.footprint)
 	forest.construction = shapes
 	forest.garden.construction_clearance = reservations
@@ -144,11 +149,36 @@ func _sync_obstacles() -> void:
 	_marks.clear()
 	var current_doors := {}
 	for id: int in records:
-		_marks[id] = _nearby(records[id].footprint)
+		_marks[id] = _nearby(_walking[id])
 		current_doors[_door_position(records[id])] = true
 	for point: Vector2 in _door_sites:
 		if not current_doors.has(point): _terrain_links.erase(point)
 	_door_sites = current_doors
+
+## Display the same reservations the placement validator consults. The selected
+## structure's old position is excluded when relocating it.
+func placement_reservations(moving: int) -> Array:
+	var garden = forest.garden
+	var shapes: Array = garden.layout.water.duplicate()
+	for landmark: Dictionary in garden.landmarks.values():
+		if landmark.get("blocks_construction",true):
+			shapes.append(_heart_reservation if landmark.id == "heart" else landmark)
+	shapes.append_array(garden.layout.paths)
+	shapes.append_array(garden.layout.get("path_joins", []))
+	shapes.append_array(garden.occupied)
+	if _revision != garden.revision: _build_grid()
+	shapes.append_array(_thickets)
+	for id: int in records:
+		if id != moving: shapes.append(records[id].footprint)
+	return shapes
+
+func walking_reservations(moving: int) -> Array:
+	var shapes: Array = forest.buildings.duplicate()
+	for body: Dictionary in forest._prop_bodies:
+		if not body.get("step_over", false): shapes.append(body)
+	for id: int in _walking:
+		if id != moving: shapes.append(_walking[id])
+	return shapes
 
 func walking_footprint(kind: String, at: Vector2, yaw: float) -> Dictionary:
 	if not _walking_outlines.has(kind):
@@ -257,27 +287,37 @@ func _nearby(area: Dictionary) -> Dictionary:
 	return result
 
 func _access(candidate: Dictionary, pawn: Vector2, moving: int) -> bool:
-	var shapes: Array = [candidate.footprint]
-	var blocked := _nearby(candidate.footprint)
+	# Rectangular construction reservations protect against model overlap;
+	# route clearance must instead use exactly the shapes that block walking.
+	_access_blocker = {}
+	var body := walking_footprint(candidate.kind, candidate.at, candidate.yaw)
+	var shapes: Array = [body]
+	var blocked := _nearby(body)
 	for id: int in records:
 		if id != moving:
-			shapes.append(records[id].footprint)
+			shapes.append(_walking[id])
 			blocked.merge(_marks[id])
 	var origin: Vector2 = forest.garden.landmarks.wilds_entrance.center
 	var source := _connections(origin, shapes, blocked,true)
 	if source.is_empty():
+		_mark_access_problem(origin)
 		return false
 	var goals: Array = [_connections(pawn, shapes, blocked), _connections(_door_position(candidate), shapes, blocked)]
+	var goal_points: Array = [pawn, _door_position(candidate)]
 	for id: int in records:
 		if id != moving:
-			goals.append(_connections(_door_position(records[id]), shapes, blocked,true))
+			var door := _door_position(records[id])
+			goals.append(_connections(door, shapes, blocked,true))
+			goal_points.append(door)
 	for fixed: Array[Vector2] in _fixed_goals:
 		var targets := {}
 		for point in fixed:
 			targets.merge(_connections(point, shapes, blocked,true))
 		goals.append(targets)
-	for goal: Dictionary in goals:
-		if goal.is_empty():
+		goal_points.append(fixed.front() if not fixed.is_empty() else Vector2.INF)
+	for i in goals.size():
+		if goals[i].is_empty():
+			_mark_access_problem(goal_points[i])
 			return false
 	var seen: Dictionary = source.duplicate()
 	var queue: Array = source.keys()
@@ -302,6 +342,10 @@ func _access(candidate: Dictionary, pawn: Vector2, moving: int) -> bool:
 			if _grid.has(next) and not blocked.has(next) and not seen.has(next):
 				seen[next] = true
 				queue.append(next)
+	for i in goals.size():
+		if not reached.has(i):
+			_mark_access_problem(Vector2(goals[i].keys()[0]) * STEP)
+			break
 	return false
 
 func _door_position(entry: Dictionary) -> Vector2:
@@ -344,4 +388,7 @@ func adopt_owned(kind: String, at: Vector2) -> int:
 	_sync_obstacles()
 	_revision = -1
 	return id
+
+func _mark_access_problem(at: Vector2) -> void:
+	if at.is_finite(): _access_blocker = Shape.disk("access", "approach", at, WALK_RADIUS)
 

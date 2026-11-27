@@ -253,12 +253,17 @@ func focus(origin: Vector3, wild: bool, delta: float = 1.0) -> void:
 	if not wild:
 		target = origin if experimental_garden != null else garden_camera_target(origin, garden_extent)
 	var shot: Dictionary=get_meta("garden_growth_camera",{}) if not wild else {}
+	var build_shot := false
+	if not wild and shot.is_empty() and experimental_garden != null:
+		shot = experimental_garden.placement_camera(delta)
+		build_shot = not shot.is_empty()
 	if not shot.is_empty():target=shot.target
-	var desired := target + Vector3(3.3, 14, 14)
-	var blend := 1.0 if camera.position.distance_to(desired) > 28.0 else 1.0 - exp(-(6.0 if wild else 3.0) * delta)
+	var desired := target + Vector3(3.3, 14, 14)*float(shot.get("distance_scale",1.0))
+	var blend := 1.0 if build_shot or camera.position.distance_to(desired) > 28.0 else 1.0 - exp(-(6.0 if wild else 3.0) * delta)
 	camera.size = lerpf(camera.size, float(shot.get("size",16.5)), blend)
 	camera.position = camera.position.lerp(desired, blend)
 	camera.look_at(camera.position - Vector3(3.3, 14, 14))
+	if build_shot: experimental_garden.refresh_placement_pointer()
 
 
 func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,

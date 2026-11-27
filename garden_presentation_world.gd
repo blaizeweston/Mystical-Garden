@@ -117,7 +117,7 @@ func _cinematic_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
 	var pending: Array=data.get("pending",[])
 	var expansion: bool=not pending.is_empty() and pending[0].get("kind")=="expansion"
 	var garden=world.stage.experimental_garden
-	var building_menu_open: bool=garden!=null and (garden.development_dialog.visible or garden.offering_dialog.visible)
+	var building_menu_open: bool=garden!=null and (garden.blocks_local_movement() or garden.offering_dialog.visible)
 	return {"context":str(world.network_session.role()=="Guest")+":"+str(peer),
 		"pending":pending.duplicate(true),"player_present":not actor.is_empty(),
 		"player_position":actor.get("pos",world.Stage.SPAWN),"blocked":world.persistence_session.is_blocked(),

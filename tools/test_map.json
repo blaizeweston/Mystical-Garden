@@ -32,6 +32,7 @@
           "garden_structure_inventory.gd.uid",
           "garden_structure_catalog.gd",
           "garden_structure_catalog.gd.uid",
+          "assets/terrain_m02/garden_placement_overlay.gd", "assets/terrain_m02/garden_placement_overlay.gd.uid",
           "garden_irrigation.gd", "garden_irrigation.gd.uid",
           "garden_infrastructure_view.gd", "garden_infrastructure_view.gd.uid",
           "assets/terrain_m02/garden_ambient.gd", "assets/terrain_m02/garden_ambient.gd.uid",
@@ -5301,7 +5302,7 @@
         ],
         "additive": true
       }},
-    "_physics_process": {"ar05_reward_lifecycle": {"systems": ["loot"], "additive": true},
+    "_physics_process": {"build_camera_input": {"systems": ["garden_development", "gameplay_ui"], "additive": true}, "ar05_reward_lifecycle": {"systems": ["loot"], "additive": true},
       "ct02_0": {
         "systems": ["weaver_progression", "warden_progression", "combat_affinity_contracts"],
         "additive": true
@@ -6454,6 +6455,7 @@
     "stage.gd": {
       "newline": "lf",
       "regions": {
+        "build_camera_focus": {"systems": ["garden_development", "actor_presentation", "garden_cinematics"]},
         "hg02_altar_position_3": {"systems": ["garden_development", "knowledge"]},
         "saved_garden_layout_1": {
           "systems": [

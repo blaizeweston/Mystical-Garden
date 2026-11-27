@@ -1559,7 +1559,8 @@ func _physics_process(delta: float) -> void:
 		if not persistence_session.can_simulate(): return
 	if multiplayer.is_server():net_motion.frame(delta,players)
 	mouse_controls.frame(self)
-	var direction := Vector2.ZERO if ui.is_overlay_open() or ui.cinematic_active() else Input.get_vector("left", "right", "up", "down")
+	var building: bool = stage.experimental_garden != null and stage.experimental_garden.blocks_local_movement()
+	var direction := Vector2.ZERO if ui.is_overlay_open() or ui.cinematic_active() or building else Input.get_vector("left", "right", "up", "down")
 	if multiplayer.is_server():
 		var now := CombatClock.now()
 		growth_clock += delta

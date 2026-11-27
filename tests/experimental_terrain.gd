@@ -176,11 +176,48 @@ func run() -> void:
 			"research enables the bed in the picker")
 		garden.build_button.pressed.emit()
 		await process_frame
+		var viewport_rect: Rect2 = root.get_visible_rect().grow(-2)
+		var fits := true
+		for at: Vector2 in garden.barrier.visible_outline:
+			fits = fits and viewport_rect.has_point(game.stage.camera.unproject_position(garden.world(at)))
+		check(garden.placement_overlay.visible and garden.blocks_local_movement() and fits,
+			"placement camera fits the whole reclaimed boundary and shows reservations")
+		var before_pan: Vector2 = garden.build_camera_center
+		var pawn_at_start: Vector3 = player.pos
+		var pan_start := InputEventMouseButton.new()
+		pan_start.button_index = MOUSE_BUTTON_MIDDLE
+		pan_start.pressed = true
+		garden.placement_input(pan_start)
+		var drag := InputEventMouseMotion.new()
+		drag.position = root.get_visible_rect().get_center()
+		drag.relative = Vector2(43,21)
+		garden.placement_input(drag)
+		pan_start.pressed = false
+		garden.placement_input(pan_start)
+		check(garden.build_camera_center != before_pan and player.pos == pawn_at_start,"middle drag pans the build camera independently of the pawn")
+		var size_before: float = game.stage.camera.size
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		garden.placement_input(wheel)
+		check(game.stage.camera.size < size_before,"wheel zooms the placement view")
+		Input.action_press("right")
+		var pawn_before: Vector3 = player.pos
+		game._physics_process(0.01)
+		Input.action_release("right")
+		check(player.pos == pawn_before,"build camera controls do not walk the host away from the Heart")
 		var motion := InputEventMouseMotion.new()
 		motion.position = game.stage.camera.unproject_position(garden.world(place))
 		root.push_input(motion, true)
 		check(garden.build_kind == "bed" and garden.ghost != null,
 			"starting placement creates a preview on pointer motion")
+		check(garden.placement_overlay.candidate_outline == garden.construction.footprint("bed",garden.build_target,garden.build_yaw).outline,
+			"ghost footprint displays the validator's actual rectangle")
+		garden.build_target = Vector2.ZERO
+		garden.build_pointer = false
+		garden._show_ghost()
+		check("Heart" in garden.placement_overlay.last_issue.get("message", "") and not garden.placement_overlay.last_issue.get("blocker",{}).is_empty(),"invalid placement highlights the authoritative Heart reservation")
+		if not cancel_with_mouse: await _capture("build-blocker")
 		var bumper := InputEventJoypadButton.new()
 		bumper.button_index = JOY_BUTTON_RIGHT_SHOULDER
 		bumper.pressed = true
@@ -201,9 +238,11 @@ func run() -> void:
 			escape.pressed = true
 			cancel = escape
 		root.push_input(cancel, true)
-		check(garden.build_kind.is_empty() and garden.ghost == null and not game.ui.is_overlay_open()
+		check(garden.build_kind.is_empty() and garden.ghost == null and not garden.placement_overlay.visible and not game.ui.is_overlay_open()
 			and game.progress.plots.size() == 3 and game.status == "Placement cancelled.",
 			"cancel clears the ghost without opening the session menu or placing a bed")
+		game.stage.focus(player.pos,false,10.0)
+		check(is_equal_approx(game.stage.camera.size,16.5) and not garden.blocks_local_movement(),"cancelling restores the ordinary camera and movement")
 	var menu_key := InputEventKey.new()
 	menu_key.keycode = KEY_ESCAPE
 	menu_key.physical_keycode = KEY_ESCAPE
@@ -212,13 +251,26 @@ func run() -> void:
 	check(game.ui.is_overlay_open(), "Escape still opens the session menu outside placement")
 	root.push_input(menu_key, true)
 	check(not game.ui.is_overlay_open(), "Escape closes the session menu outside placement")
-	var built: bool = garden.place("bed", place, 0.37,garden.inventory_picker.get_selected_id())
+	garden.open_development()
+	garden.build_button.pressed.emit()
+	garden.build_pointer = false
+	garden.build_target = place
+	garden.build_yaw = 0.37
+	garden._show_ghost()
+	await _capture("build-placement")
+	var accept := InputEventAction.new()
+	accept.action = "ui_accept"
+	accept.pressed = true
+	garden.placement_input(accept)
+	await process_frame
+	var built: bool = garden.development_dialog.visible and garden.build_kind.is_empty() and not garden.placement_overlay.visible and game.progress.plots.size() == 4
 	check(built and game.progress.plots.size() == 4, "placed bed receives a real production plot")
 	if not built:
 		printerr("FAIL: placement reason ", game.status)
 		call("quit", 1)
 		return
-	garden.open_development()
+	check(garden.development_dialog.visible,"successful placement returns directly to the refreshed Build menu")
+	await _capture("build-menu-return")
 	check(garden.build_button.disabled and garden.inventory_picker.item_count==0
 		and build_choices.item_count == 1,
 		"a placed free bed leaves storage and more beds remain constructible")
@@ -270,8 +322,17 @@ func run() -> void:
 		if garden._build_refusal("bed", place + offset, 0.37, stable_id).is_empty():
 			relocation = place + offset
 			break
-	check(relocation.is_finite() and garden.place("bed", relocation, 0.37, stable_id) and game.progress.plots[3].species == planted,
-		"relocation preserves the real bed identity and crop")
+	garden.open_development()
+	garden.management_tabs.current_tab = 2
+	garden.begin_placement("bed",stable_id)
+	check(not garden.placement_overlay.reserved_shapes.has(garden.construction.records[stable_id].footprint),"moving structure does not reserve its old footprint in the preview")
+	garden.build_target = relocation
+	garden.build_yaw = 0.37
+	garden.placement_input(accept)
+	await process_frame
+	check(relocation.is_finite() and garden.construction.records[stable_id].at == relocation and game.progress.plots[3].species == planted
+		and garden.development_dialog.visible and garden.management_tabs.current_tab == 2,"relocation preserves the real bed identity and crop and returns to Placed")
+	garden.development_dialog.hide()
 	game.stage.update_plots(game.progress.plots)
 	plot = game.stage.garden_beds.get_child(3)
 	check(plot.mesh == garden.bed_mesh and plot.position.is_equal_approx(game.stage.bed_position(3))
