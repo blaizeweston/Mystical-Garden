@@ -113,12 +113,26 @@ func search_properties(term: String) -> void:
 	refresh()
 
 func change(id: String,value: float) -> void:
-	if tuning.request(panel.world,id,value): refresh()
-	else: feedback.text="Value refused."
+	if not tuning.request(panel.world,id,value):
+		feedback.text="Value refused."
+		return
+	if Catalog.PROPERTIES[id].category=="Visuals" and lab!=null and lab.is_visible_in_tree():
+		if id in ["rupture.repeat_labels","text.detail"]:
+			feedback.text="Applied to live combat captions, not the detached preview."
+		elif lab.selection.selected==3:
+			feedback.text="Applied. Replay tuned impact to inspect it in the world."
+		elif preview_control(id):
+			lab.preview_edit()
+			feedback.text="Experimental preview updated. Select Production baseline to compare the same phase."
+			if lab.selection.selected in [6,7] and not lab.water.button_pressed:
+				feedback.text="Applied. Enable Water supplied to see the water effect."
+		else:
+			feedback.text="Applied. Choose the matching effect to preview this property."
+	refresh()
 
 func refresh() -> void:
 	if not tuning.authorized(panel.world): return
-	graphics_info.text="Local graphics: %s. Live scenes apply local preferences after artistic tuning. Lab comparisons and exports show the artistic values." % panel.world.app_settings.values.graphics.level
+	graphics_info.text="Visual changes apply immediately. Editing a preview control shows Experimental art; Production baseline compares the same phase. Live combat still uses local graphics (%s)." % panel.world.app_settings.values.graphics.level
 	if lab!=null: lab.refresh_ambient()
 	for id in rows:
 		var row: Dictionary=rows[id]
@@ -147,6 +161,7 @@ func playback(page: Control) -> void:
 	page.add_child(legacy)
 	lab.setup(panel,legacy)
 	lab.selection.item_selected.connect(func(_index): populate_visual_properties(); refresh())
+	lab.weapon_choice.item_selected.connect(func(_index): populate_visual_properties(); refresh())
 	page.add_child(visual_property)
 	visual_property.tooltip_text="Select a parameter to tune beside the preview"
 	visual_property.item_selected.connect(func(_index): refresh())
@@ -165,36 +180,44 @@ func playback(page: Control) -> void:
 		panel.command(buttons,"Replay baseline impact" if baseline else "Replay tuned impact",func():
 			if not tuning.replay(panel.world,baseline): feedback.text="Choose an equipped ability first.")
 
+func preview_control(id: String) -> bool:
+	var index: int=lab.selection.selected
+	if id==Catalog.SUN: return true
+	if index<4: return id.begins_with("rupture." if index==2 else "impact.") or (index==2 and id=="frost.mist")
+	if index<lab.WEAPON_SEQUENCE: return id.begins_with(lab.Exhibit.GROUPS[index-4]+".")
+	if index==lab.WEAPON_SEQUENCE:
+		var form: String=lab.WeaponExhibit.Classes.DEFINITIONS[lab.weapon_choice.selected/3].weapons[lab.weapon_choice.selected%3].visual
+		return id=="text.detail" or (id.begins_with("trail.") and form in lab.WeaponExhibit.Trail.FORMS) or (id=="projectile.tail" and lab.WeaponExhibit.Motion.is_projectile(form))
+	if index==lab.DODGE: return id=="dodge.dust"
+	var kind: String=lab.AFFINITY_KINDS[index-lab.AFFINITY_START]
+	if kind in lab.Payoffs.PREVIEWS: return id.begins_with("payoff.")
+	if kind in lab.ClassArt.PREVIEWS: return id.begins_with("class.")
+	if kind in lab.Astral.PREVIEWS:
+		if kind=="spirit_step": return id=="spirit.wisp"
+		if kind=="wraithcast_shadow": return id=="spirit.veil"
+		return id.begins_with(lab.Astral.family(kind)+".")
+	if kind in lab.Shelter.PREVIEWS:
+		if kind=="drenched": return id=="water.opacity"
+		if kind=="vital_heal": return id=="vital.pollen"
+		return id.begins_with(lab.Shelter.family(kind)+".")
+	match kind:
+		"fire": return id.begins_with("fire.")
+		"open": return id.begins_with("frost.")
+		"thorn","patch": return id.begins_with("thorn.")
+		"burning": return id in ["fire.height","fire.flicker","fire.embers","affinity.status"]
+		"brittle","bleeding": return id=="affinity.status"
+	return false
+
 func populate_visual_properties() -> void:
+	var selected: Variant=visual_property.get_selected_metadata() if visual_property.selected>=0 else null
 	visual_property.clear()
-	var prefix := "rupture." if lab.selection.selected==2 else "impact."
-	if lab.selection.selected>=4 and lab.selection.selected<lab.WEAPON_SEQUENCE: prefix=lab.Exhibit.GROUPS[lab.selection.selected-4]+"."
-	var kind:String=lab.AFFINITY_KINDS[lab.selection.selected-lab.AFFINITY_START] if lab.selection.selected>=lab.AFFINITY_START else ""
 	for id: String in Catalog.PROPERTIES:
-		if not kind.is_empty():
-			if kind in lab.Payoffs.PREVIEWS and not id.begins_with("payoff."):continue
-			if kind in lab.ClassArt.PREVIEWS and not id.begins_with("class."):continue
-			if kind in lab.Astral.PREVIEWS and not id.begins_with(lab.Astral.family(kind)+"."):continue
-			if kind in lab.Shelter.PREVIEWS and not id.begins_with(lab.Shelter.family(kind)+"."):continue
-			match kind:
-				"fire":
-					if not id.begins_with("fire."):continue
-				"open":
-					if not id.begins_with("frost."):continue
-				"thorn","patch":
-					if not id.begins_with("thorn."):continue
-				"burning":
-					if id not in ["fire.height","fire.flicker","fire.embers","affinity.status"]:continue
-				"brittle","bleeding":
-					if id!="affinity.status":continue
-		elif lab.selection.selected==lab.WEAPON_SEQUENCE:
-			if not (id.begins_with("trail.") or id=="projectile.tail" or id=="text.detail"): continue
-		elif lab.selection.selected==lab.DODGE:
-			if id!="dodge.dust": continue
-		elif not id.begins_with(prefix) and id!=Catalog.SUN and not (id=="frost.mist" and lab.selection.selected==2): continue
+		if not preview_control(id): continue
 		var definition: Dictionary=Catalog.PROPERTIES[id]
-		visual_property.add_item("Tune · "+str(definition.label))
+		var live_only: bool=id in ["rupture.repeat_labels","text.detail"] or lab.selection.selected==3
+		visual_property.add_item(("Live only · " if live_only else "Tune · ")+str(definition.label))
 		visual_property.set_item_metadata(visual_property.item_count-1,id)
+		if selected==id: visual_property.select(visual_property.item_count-1)
 
 func preset_page(page: Control) -> void:
 	page.add_child(saved)

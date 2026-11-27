@@ -32,6 +32,7 @@ const CYCLE := 0.85
 var world: Node
 var viewport := SubViewport.new()
 var camera := Camera3D.new()
+var sun := DirectionalLight3D.new()
 var captured_values := {}
 var captured_emission := 0.0
 var scene := Node3D.new()
@@ -78,7 +79,6 @@ func setup(panel: Control, legacy_controls: Control) -> void:
 	scene.add_child(camera)
 	camera.position=Vector3(2.5,4.2,6.8)
 	camera.look_at(Vector3(0,0.78,0))
-	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-53,-25,0)
 	sun.light_energy=1.2
 	scene.add_child(sun)
@@ -104,6 +104,8 @@ func setup(panel: Control, legacy_controls: Control) -> void:
 	options.add_child(heart_stage)
 	mode.add_item("Production baseline")
 	mode.add_item("Experimental")
+	mode.select(1)
+	mode.tooltip_text="Experimental uses your applied sliders. Production baseline compares the same phase using source defaults."
 	mode.item_selected.connect(func(_index): compare_at_phase())
 	options.add_child(mode)
 	repeat.text="Repeat"
@@ -185,8 +187,22 @@ func duration() -> float:
 	return 16.0 if selection.selected in range(4,9) else CYCLE
 
 func refresh_ambient() -> void:
-	if not affinity_samples.is_empty() and mode.selected==1:
-		var latest:Dictionary=world.developer_tuning.affinity_values()
+	var tune=world.developer_tuning
+	var experimental:=mode.selected==1
+	var energy: float=tune.applied(Tune.SUN) if experimental else tune.baseline(Tune.SUN)
+	if is_finite(energy) and not is_equal_approx(sun.light_energy,energy):
+		sun.light_energy=energy
+		viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+	if not samples.is_empty():
+		var latest: Dictionary=tune.contact_values() if experimental else {}
+		var emission: float=tune.applied(Tune.IMPACT) if experimental else tune.baseline(Tune.IMPACT)
+		if latest!=captured_values or not is_equal_approx(emission,captured_emission):
+			captured_values=latest
+			captured_emission=emission
+			for sample in samples: Contacts.configure(sample,latest,emission)
+			seek(clock)
+	if not affinity_samples.is_empty():
+		var latest:Dictionary=tune.affinity_values() if experimental else {}
 		if latest!=captured_values:
 			captured_values=latest
 			for glyph in affinity_samples:
@@ -196,17 +212,35 @@ func refresh_ambient() -> void:
 				elif glyph.has_meta("shelter_kind"):Shelter.configure(glyph,latest)
 				else:Affinities.configure(glyph,latest)
 			seek(clock)
-	if is_instance_valid(scuff) and mode.selected==1:
-		captured_values=world.developer_tuning.motion_values()
-		seek(clock)
-	if is_instance_valid(weapon_exhibit) and mode.selected==1 and captured_values!=world.developer_tuning.motion_values():
-		rebuild_at_phase()
-	if not is_instance_valid(exhibit) or mode.selected!=1: return
-	var values: Dictionary=world.developer_tuning.ambient_values()
+	if is_instance_valid(scuff) or is_instance_valid(weapon_exhibit):
+		var latest:Dictionary=tune.motion_values() if experimental else {}
+		if captured_values!=latest:
+			if is_instance_valid(weapon_exhibit): rebuild_at_phase()
+			else:
+				captured_values=latest
+				seek(clock)
+	if not is_instance_valid(exhibit): return
+	var values: Dictionary=tune.ambient_values() if experimental else {}
 	if values==captured_values: return
 	captured_values=values
 	exhibit.configure(Exhibit.GROUPS[selection.selected-4],captured_values,clock)
 	viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+
+## A slider edit should immediately show experimental art, even before Play.
+## Preserve the current playback clock (and pause state) on an existing sample.
+func preview_edit() -> void:
+	if selection.selected==3 or not is_visible_in_tree(): return
+	mode.select(1)
+	if started:
+		compare_at_phase()
+		return
+	play(false)
+	var at:=minf(.35,duration()*.45)
+	if not samples.is_empty(): at=float(samples[0].life)*.4
+	elif is_instance_valid(exhibit): at=1.375
+	elif is_instance_valid(scuff): at=DODGE_LIFE*.4
+	elif is_instance_valid(weapon_exhibit): at=weapon_exhibit.duration*float(weapon_exhibit.profile.release)+.05
+	seek(at)
 
 func origins() -> Array[Vector3]:
 	var points: Array[Vector3]=[]
@@ -239,6 +273,7 @@ func play(advance: bool) -> void:
 	if not world.developer_tuning.authorized(world) or selection.selected==3: return
 	stop()
 	var tune=world.developer_tuning
+	refresh_ambient()
 	if selection.selected>=AFFINITY_START:
 		var kind:String=AFFINITY_KINDS[selection.selected-AFFINITY_START]
 		var dims:=Vector2.ONE*.55
@@ -339,11 +374,8 @@ func play(advance: bool) -> void:
 	seek(0)
 
 func compare_at_phase() -> void:
-	if is_instance_valid(exhibit):
-		captured_values=world.developer_tuning.ambient_values() if mode.selected==1 else {}
-		exhibit.configure(Exhibit.GROUPS[selection.selected-4],captured_values,clock)
-		viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
-	else: rebuild_at_phase()
+	refresh_ambient()
+	if started: seek(clock)
 
 func rebuild_at_phase() -> void:
 	if not started: return
@@ -392,7 +424,7 @@ func seek(seconds: float) -> void:
 	for sample in samples:
 		sample.root.visible=clock<sample.life
 		Contacts.pose(sample,clock)
-	phase.text="%d ms   ·   %s"%[roundi(clock*1000),"Playing" if running else "Paused"]
+	phase.text="%s   ·   %d ms   ·   %s"%["Experimental" if mode.selected==1 else "Baseline",roundi(clock*1000),"Playing" if running else "Paused"]
 	viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func pause_resume() -> void:
@@ -431,7 +463,7 @@ func stop() -> void:
 	running=false
 	started=false
 	clock=0
-	phase.text="Ready"
+	phase.text="Ready — play, or adjust a preview parameter"
 	viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func update_visibility() -> void:
@@ -445,9 +477,7 @@ func _process(delta: float) -> void:
 	if clock+delta>=duration():
 		if repeat.button_pressed:
 			var next_time:=fposmod(clock+delta,duration())
-			var tune=world.developer_tuning
-			if selection.selected<3 and mode.selected==1 and (captured_values!=tune.contact_values() or not is_equal_approx(captured_emission,tune.applied(Tune.IMPACT))):
-				play(true)
+			refresh_ambient()
 			seek(next_time)
 		else: stop()
 	else: seek(clock+delta)

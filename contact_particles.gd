@@ -53,16 +53,8 @@ static func geometry(frost: bool, count: int) -> ArrayMesh:
 static func create(parent: Node3D, family: String, at: Vector3, incoming: Vector3, form: String,
 		sequence: int, values: Dictionary, emission: float, surface_known := false) -> Dictionary:
 	var frost := family == "rupture"
-	var prefix := family + "."
-	var count := int(values.get(prefix+"count",DEFAULTS[prefix+"count"]))
 	var material := ShaderMaterial.new()
 	material.shader=PROGRAM
-	var life := float(values.get(prefix+"lifetime",DEFAULTS[prefix+"lifetime"]))
-	material.set_shader_parameter("lifetime",life)
-	material.set_shader_parameter("fragment_count",float(count))
-	material.set_shader_parameter("speed",values.get(prefix+"speed",DEFAULTS[prefix+"speed"]))
-	material.set_shader_parameter("size_scale",values.get(prefix+"size",DEFAULTS[prefix+"size"]))
-	material.set_shader_parameter("flash_strength",values.get(prefix+"flash",DEFAULTS[prefix+"flash"]))
 	material.set_shader_parameter("sequence",posmod(sequence,251))
 	var direction := Vector3(incoming.x,0,incoming.z).normalized()
 	var spread := 1.45 if Motion.is_projectile(form) else 2.65
@@ -76,23 +68,39 @@ static func create(parent: Node3D, family: String, at: Vector3, incoming: Vector
 		direction=Vector3.RIGHT
 		spread=TAU
 	material.set_shader_parameter("spread",spread)
-	material.set_shader_parameter("energy",0.65 if frost else emission)
-	var hue := float(values.get(prefix+"hue",DEFAULTS[prefix+"hue"]))
-	material.set_shader_parameter("tint",Color.from_hsv(hue/360.0,0.46 if frost else 0.62,0.97))
 	var glyph := MeshInstance3D.new()
-	glyph.mesh=geometry(frost,count)
 	glyph.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glyph.material_override=material
+	var burst:={"root":glyph,"mesh":glyph,"material":material,"family":family,"age":0.0}
+	configure(burst,values,emission)
 	parent.add_child(glyph)
 	glyph.position=at + Vector3.UP * (0.98 if frost else 0.83)
 	if not frost and not surface_known and not incoming.is_zero_approx():
 		# Show the first contact at the near surface of the body before the flecks travel on.
 		glyph.position-=direction*0.24
 	glyph.rotation.y=-atan2(direction.z,direction.x)
-	var burst:={"root":glyph,"mesh":glyph,"material":material,"family":family,"life":life,"age":0.0}
 	if frost:
 		burst.mist=Affinities.create(glyph,"mist",Vector3.DOWN*.19,Vector2.ONE,0.,sequence,values)
 	return burst
+
+## The Laboratory can retune a paused burst without allocating new nodes or
+## changing its captured origin, orientation, seed or elapsed time.
+static func configure(burst: Dictionary, values: Dictionary, emission: float) -> void:
+	var frost: bool=burst.family=="rupture"
+	var prefix: String=burst.family+"."
+	var count:=int(values.get(prefix+"count",DEFAULTS[prefix+"count"]))
+	var material: ShaderMaterial=burst.material
+	burst.life=float(values.get(prefix+"lifetime",DEFAULTS[prefix+"lifetime"]))
+	burst.mesh.mesh=geometry(frost,count)
+	material.set_shader_parameter("lifetime",burst.life)
+	material.set_shader_parameter("fragment_count",float(count))
+	material.set_shader_parameter("speed",values.get(prefix+"speed",DEFAULTS[prefix+"speed"]))
+	material.set_shader_parameter("size_scale",values.get(prefix+"size",DEFAULTS[prefix+"size"]))
+	material.set_shader_parameter("flash_strength",values.get(prefix+"flash",DEFAULTS[prefix+"flash"]))
+	material.set_shader_parameter("energy",0.65 if frost else emission)
+	var hue:=float(values.get(prefix+"hue",DEFAULTS[prefix+"hue"]))
+	material.set_shader_parameter("tint",Color.from_hsv(hue/360.0,0.46 if frost else 0.62,0.97))
+	if burst.has("mist"): Affinities.configure(burst.mist,values)
 
 static func pose(burst: Dictionary, age: float) -> void:
 	burst.material.set_shader_parameter("elapsed",age)

@@ -137,6 +137,8 @@ static func coverage(world: Node) -> String:
 
 static func arena(world: Node) -> String:
 	var tune: RefCounted=world.developer_tuning
+	var slider_error:=slider_preview(world)
+	if not slider_error.is_empty(): return slider_error
 	var floor_key: Vector3i = world.battlefield.configured_key
 	# The headless practice fixture starts before its first presentation frame.
 	if not world.stage.terrain.has_node("Wilds/Ground"):
@@ -464,6 +466,71 @@ static func affinity_replay(world:Node,lab:Control,tune:RefCounted,presets:RefCo
 	var export_path:String=presets.export_review("Smoldering roots")
 	if not presets._read(export_path.path_join("changes.json")).differences.any(func(row):return row.id=="fire.smoke"):return "affinity preset export"
 	tune.reset(world,["fire.smoke","water.crest"])
+	return ""
+
+## Exercise Range.value_changed, not just the underlying tuning service.
+static func slider_preview(world: Node) -> String:
+	var panel: Control=world.workbench
+	var editor=panel.tuning_editor
+	var lab=editor.lab
+	var tune: RefCounted=world.developer_tuning
+	var previous_page: int=panel.tabs.current_tab
+	var previous_category: int=editor.category.current_tab
+	var stats: Dictionary=world.round_stats().party.duplicate(true)
+	var events: Array=world.combat_events.duplicate(true)
+	panel.tabs.current_tab=panel.pages.Tuning.get_parent().get_index()
+	editor.category.current_tab=3
+	lab.selection.select(0)
+	lab.select_effect()
+	editor.populate_visual_properties()
+	editor.refresh()
+	if lab.mode.selected!=1: return "visual editor must initially show experimental art"
+	lab.mode.select(0)
+	lab.play(false)
+	var at:=.09
+	lab.seek(at)
+	var sample: Dictionary=lab.samples[0]
+	var original: ShaderMaterial=sample.material
+	var origin: Vector3=sample.root.position
+	editor.rows["impact.size"].slider.value=2.0
+	if lab.mode.selected!=1 or lab.running or not is_equal_approx(lab.clock,at) or lab.samples[0].material!=original or lab.samples[0].root.position!=origin or not is_equal_approx(original.get_shader_parameter("size_scale"),2.0): return "slider failed to show same-phase experimental contact"
+	editor.rows["impact.count"].slider.value=14
+	editor.rows["impact.lifetime"].slider.value=.4
+	if not is_equal_approx(original.get_shader_parameter("fragment_count"),14.) or not is_equal_approx(lab.samples[0].life,.4) or lab.samples[0].mesh.mesh!=lab.Contacts.geometry(false,14): return "slider count or lifetime failed to update the existing burst"
+	lab.mode.select(0)
+	lab.compare_at_phase()
+	if not is_equal_approx(original.get_shader_parameter("size_scale"),1.) or not is_equal_approx(tune.applied("impact.size"),2.) or not is_equal_approx(lab.clock,at): return "baseline comparison modified the experiment or phase"
+	editor.rows["impact.size"].slider.value=.45
+	if lab.mode.selected!=1 or not is_equal_approx(original.get_shader_parameter("size_scale"),.45): return "editing resumed stale baseline playback"
+	editor.rows[Tune.SUN].slider.value=0.
+	if not is_zero_approx(lab.sun.light_energy) or not is_zero_approx(world.get_node("Stage/Sun").light_energy): return "sun slider missing in private preview or live scene"
+	tune.reset(world,["impact.size","impact.count","impact.lifetime",Tune.SUN])
+	editor.refresh()
+	if not is_equal_approx(original.get_shader_parameter("size_scale"),1.) or not is_equal_approx(lab.sun.light_energy,tune.baseline(Tune.SUN)): return "reset did not refresh a paused preview"
+	lab.selection.select(lab.AFFINITY_START)
+	lab.select_effect()
+	editor.populate_visual_properties()
+	editor.rows["fire.height"].slider.value=1.65
+	if not lab.started or lab.running or lab.affinity_samples.is_empty(): return "editing a stopped affinity preview did not show it"
+	var flame: MeshInstance3D=lab.affinity_samples[0]
+	var phase: float=lab.clock
+	editor.rows["fire.height"].slider.value=.45
+	if lab.affinity_samples[0]!=flame or not is_equal_approx(flame.material_override.get_shader_parameter("fire_height"),.45) or not is_equal_approx(lab.clock,phase): return "paused affinity slider failed to update the existing effect"
+	tune.reset(world,["fire.height"])
+	lab.stop()
+	lab.selection.select(2)
+	lab.select_effect()
+	editor.populate_visual_properties()
+	editor.rows["rupture.repeat_labels"].slider.value=1
+	if lab.started or not editor.feedback.text.contains("live combat captions"): return "live-only caption setting misrepresented as a standalone effect"
+	tune.reset(world,["rupture.repeat_labels"])
+	lab.selection.select(0)
+	lab.select_effect()
+	editor.populate_visual_properties()
+	editor.refresh()
+	editor.category.current_tab=previous_category
+	panel.tabs.current_tab=previous_page
+	if world.round_stats().party!=stats or world.combat_events!=events: return "slider preview produced gameplay outcomes"
 	return ""
 
 static func wild(world: Node) -> String:
