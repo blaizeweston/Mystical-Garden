@@ -545,8 +545,18 @@ def test_benchmark_fight_mix() -> None:
     import benchmark as B
     frozen = json.loads(B.FIGHT_MIX.read_text(encoding="utf-8"))["episodes"]
     training = T.load_settings()["episodes"]
-    missing = sorted(set(training) - set(frozen) - {"mob_ratio_mix"})
-    check(not missing and "mob_ratio_mix" not in frozen, f"the benchmark's frozen fight mix has every episode setting ({missing})")
+    # Settings that are off when missing, as the frozen fights play: the curriculum's mix and training's later fixes.
+    off_when_missing = {"mob_ratio_mix", "party_hunt", "connected_spawns"}
+    missing = sorted(set(training) - set(frozen) - off_when_missing)
+    check(not missing and "mob_ratio_mix" not in frozen, f"the benchmark's frozen fight mix has every other episode setting ({missing})")
+    connected = json.loads(B.CONNECTED_MIX.read_text(encoding="utf-8"))["episodes"]
+    changed = sorted(key for key in set(frozen) | set(connected) if frozen.get(key) != connected.get(key))
+    check(changed == ["connected_spawns", "party_hunt"] and connected["connected_spawns"] is True and connected["party_hunt"] is True,
+          f"the connected benchmark is the frozen fights with a hunting party and connected starts only ({changed})")
+    check(not frozen.get("connected_spawns") and not frozen.get("party_hunt"), "the frozen benchmark keeps its own starts and party")
+    check(list(B.MIXES) == ["frozen", "connected"] and B.MIXES["frozen"].folder == "benchmark"
+          and len({mix.folder for mix in B.MIXES.values()}) == len(B.MIXES),
+          "each benchmark mix records in its own folder, the frozen one where it always has")
 
 
 def main() -> int:

@@ -263,13 +263,16 @@ def snapshot(run_dir: Path, metrics: Metrics, hours: float | None, focus: bool =
         "changes": changes(rows, events), "summary": summary(rows, latest), "pace": pace(rows, latest),
         "last_update_age": now - rows[-1]["_t"] if rows else None,
         "benchmarks": benchmarks(run_dir), "best_benchmark": S.read_json(run_dir.parent / "benchmark" / "best.json"),
+        "benchmarks_connected": benchmarks(run_dir, "benchmark_connected"),
+        "best_benchmark_connected": S.read_json(run_dir.parent / "benchmark_connected" / "best.json"),
     }
 
 
-def benchmarks(run_dir: Path, keep: int = 12) -> list[dict]:
-    """The latest benchmark.py results (benchmark/history.jsonl next to the run folder): each brain's per-fight edge
-    over the scripted brain on the fixed fights. Older lines without edges are skipped."""
-    path = run_dir.parent / "benchmark" / "history.jsonl"
+def benchmarks(run_dir: Path, folder: str = "benchmark", keep: int = 12) -> list[dict]:
+    """The latest benchmark.py results of one fight mix (<folder>/history.jsonl next to the run folder: benchmark for
+    the frozen fights, benchmark_connected for the connected ones): each brain's per-fight edge over the scripted
+    brain on the fixed fights. Older lines without edges are skipped."""
+    path = run_dir.parent / folder / "history.jsonl"
     if not path.exists():
         return []
     found = []
