@@ -554,6 +554,10 @@ def test_benchmark_fight_mix() -> None:
     check(changed == ["connected_spawns", "party_hunt"] and connected["connected_spawns"] is True and connected["party_hunt"] is True,
           f"the connected benchmark is the frozen fights with a hunting party and connected starts only ({changed})")
     check(not frozen.get("connected_spawns") and not frozen.get("party_hunt"), "the frozen benchmark keeps its own starts and party")
+    skill = [float(value) for value in training["difficulty"]]
+    check(0.0 <= skill[0] < skill[1] <= 1.0, f"training's party skill range lies within 0-1 ({skill})")
+    check(frozen["difficulty"] == [0.2, 0.8] and connected["difficulty"] == [0.2, 0.8],
+          "both benchmarks keep their frozen party skill range (0.2-0.8) whatever training draws")
     check(list(B.MIXES) == ["frozen", "connected"] and B.MIXES["frozen"].folder == "benchmark"
           and len({mix.folder for mix in B.MIXES.values()}) == len(B.MIXES),
           "each benchmark mix records in its own folder, the frozen one where it always has")
