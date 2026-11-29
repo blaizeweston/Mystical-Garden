@@ -137,6 +137,17 @@ def entropy_weights(cfg: dict) -> tuple[float, float]:
     return float(cfg.get("entropy_weight_fight", single)), float(cfg.get("entropy_weight_messages", single))
 
 
+def behaviour_bonus(heads: list[torch.Tensor], keep: torch.Tensor, cfg: dict) -> torch.Tensor | None:
+    """The extra entropy bonus on the behaviour head alone (entropy_weight_behaviour, on top of the fighting bonus
+    every fighting head shares), or None when it is off. It widens which behaviours mobs try without loosening
+    their targets, manoeuvres or commitments. Rows where the behaviour is locked have no behaviour entropy, so they
+    add nothing."""
+    weight = float(cfg.get("entropy_weight_behaviour", 0.0))
+    if weight == 0.0:
+        return None
+    return weight * heads[HEAD_NAMES.index("behaviour")][keep].mean()
+
+
 class Trainer:
     def __init__(self, run_dir: Path, settings: dict, overrides: dict, log=print) -> None:
         self.run_dir = run_dir
@@ -428,6 +439,9 @@ class Trainer:
                 message_mean = sum(heads[i] for i in message_heads)[keep].mean()
                 fight_mean = entropy_mean - message_mean
                 loss = policy_loss + float(cfg["value_weight"]) * value_loss - fight_weight * fight_mean - message_weight * message_mean
+                extra = behaviour_bonus(heads, keep, cfg)
+                if extra is not None:
+                    loss = loss - extra
                 self.optimizer.zero_grad(set_to_none=True)
                 loss.backward()
                 # Each network is clipped on its own: clipped together, the critic's far larger gradient (98.7% of

@@ -108,6 +108,25 @@ def test_masked_terms(schema: MobSchema) -> None:
     log_prob, _ = T.masked_terms(logits, masks, actions, trainer_slices)
     expected = torch.log_softmax(logits[:, offset:offset + size], dim=1)[:, 0]
     check(torch.allclose(log_prob, expected, atol=1e-5), "an open head scores its choice by softmax over legal options")
+    # The behaviour-only entropy bonus: off at 0, and when on its gradient reaches only the behaviour head's logits.
+    from mob_schema import HEAD_NAMES
+    masks[:] = True
+    keep = torch.ones(4, dtype=torch.bool)
+    check(T.behaviour_bonus([torch.ones(4)] * len(trainer_slices), keep, {"entropy_weight_behaviour": 0.0}) is None
+          and T.behaviour_bonus([torch.ones(4)] * len(trainer_slices), keep, {}) is None, "the behaviour entropy bonus is off at 0 and when unset")
+    leaf = logits.clone().requires_grad_(True)
+    heads: list[torch.Tensor] = []
+    T.masked_terms(leaf, masks, actions, trainer_slices, heads)
+    bonus = T.behaviour_bonus(heads, keep, {"entropy_weight_behaviour": 0.01})
+    bonus.backward()
+    behaviour = HEAD_NAMES.index("behaviour")
+    b_offset, b_size = trainer_slices[behaviour]
+    inside = leaf.grad[:, b_offset:b_offset + b_size].abs().sum().item()
+    outside = leaf.grad.abs().sum().item() - inside
+    check(inside > 0.0 and outside == 0.0, f"the behaviour entropy bonus moves only the behaviour head ({inside:.2e} inside, {outside:.1e} outside)")
+    check(abs(bonus.item() - 0.01 * heads[behaviour].mean().item()) < 1e-9, "the behaviour bonus is its weight times the behaviour head's mean entropy")
+    configured = T.load_settings()["trainer"]
+    check(0.0 <= float(configured.get("entropy_weight_behaviour", 0.0)) <= 0.03, "the behaviour entropy bonus stays small (at most 0.03)")
 
 
 def test_fight_kl(schema: MobSchema) -> None:
