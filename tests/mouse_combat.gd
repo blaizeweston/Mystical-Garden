@@ -13,7 +13,7 @@ func check(ok: bool,message: String):
 func _initialize():call_deferred("run")
 func run():
  game=load("res://world.tscn").instantiate();var base="res://.godot/mouse-combat-"+Crypto.new().generate_random_bytes(8).hex_encode();game.progress.path=base;game.local_character.path=base+".character";root.add_child(game);game.set_physics_process(false);game.set_process(false)
- var p: Dictionary=game.players[1];ExpeditionCase.set_membership(game, p, true);p.pos=Vector3.ZERO;p[PlayerVitals.STATE] = p[PlayerVitals.STATE].with_hp(10);p.weapon=0;p.secondary=0;p.catalyst=0;p.power=0;p.frame=0;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0)
+ var p: Dictionary=game.players[1];ExpeditionCase.set_membership(game, p, true);p.pos=Vector3.ZERO;p[PlayerVitals.STATE] = p[PlayerVitals.STATE].with_hp(10);p.weapon=0;p.secondary=0;p.catalyst=0;p.power=0;p.frame=0;p.weapon_kind=1;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0)
  game.encounter.clear_scouts();preload("res://tests/support/terrain_case.gd").walls(game.battlefield,[]);game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(0,0,-1);game.ui.close_panels()
  var now=Time.get_ticks_msec();game.mouse_controls.receive(game,1,Vector2(0,1),true,now);game.mouse_controls.tick(game,now)
  WeaponCase.advance(game,int(game.weapon_attacks.views()[0].due)+1)
@@ -25,7 +25,7 @@ func run():
  p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0);game.mouse_controls.release(game);game.mouse_controls.tick(game,now);check(p[WeaponActions.STATE].sequence()==2,"release stops attack")
  game.mouse_controls.receive(game,1,Vector2(1,0),true,now);game.mouse_controls.tick(game,now+300);check(p[WeaponActions.STATE].sequence()==2,"stale network input stops attack")
  p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0);game.mouse_controls.receive(game,1,Vector2(1,0),true,now);game.ui.toggle_panel("session");game.mouse_controls.tick(game,now);check(p[WeaponActions.STATE].sequence()==2,"open menu stops attacks");game.ui.close_panels()
- game.weapon_attacks.clear();p.frame=1;p.weapon=0;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0);game.tactics.position=Vector3(0,0,-1)
+ game.weapon_attacks.clear();p.frame=1;p.weapon_kind=0;p.weapon=0;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0);game.tactics.position=Vector3(0,0,-1)
  var stats: Dictionary=game.weapon_stats(p);game.mouse_controls.receive(game,1,Vector2(1,0),true,now)
  WeaponCase.schedule(game,1,p.pos,stats,now,"bow",300)
  check(game.weapon_attacks.pending_count()==1 and game.weapon_attacks.views()[0].mouse_ray and game.weapon_attacks.views()[0].aim.x>0,"ranged attacks fire toward cursor without snapping to enemy")

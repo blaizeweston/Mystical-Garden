@@ -105,6 +105,9 @@ static func segment(node: Node3D,a: Vector3,b: Vector3,rest_length: float=0.0,th
  node.position=(a+b)*.5
  node.basis=Basis(Quaternion(Vector3.UP,direction.normalized())).scaled_local(Vector3(thickness,direction.length()/maxf(.001,rest_length),thickness))
 static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw: float,reach: float,action: Dictionary={}) -> void:
+ if form=="bulwark":
+  preload("res://living_bulwark_visuals.gd").mount(actor)
+  return
  var field: Dictionary=actor.field_rig
  var carry: Dictionary=field.carry
  if field.at_ease and carry.has("primary_mount") and field.carry_form==form:
@@ -279,4 +282,5 @@ static func draw_reviewed_lash(weapon: Node3D,state: Dictionary,reach: float,pha
 
 
 static func model_scale(form: String) -> float:
+ if form=="bulwark":return 1.0
  return float(Reviewed.grips.fan.scale) if form=="fan" else Polearms.SCALE

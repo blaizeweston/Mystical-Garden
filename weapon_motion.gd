@@ -3,7 +3,7 @@ const Classes=preload("res://class_catalog.gd")
 # Ordinary attack pose limits, in milliseconds. Actual attack frequency still
 # comes from the resolved weapon interval; authored clips are in weapon_actions.json.
 const DEFAULT_POSE_MS := 240
-const ACTION_VERSION := 2
+const ACTION_VERSION := 3
 const MIN_BASIC_POSE_MS := 180
 const BASIC_INTERVAL_POSE_FRACTION := 0.9
 
@@ -39,6 +39,12 @@ static func variant_reach(reach: float, variant: Dictionary) -> float:
 static func charge_profile(name: String) -> Dictionary:
  return profile(name).get("charge",{})
 
+static func maintained_profile(name: String) -> Dictionary:
+ return profile(name).get("maintained",{})
+
+static func uses_held_input(name: String) -> bool:
+ return not charge_profile(name).is_empty() or not maintained_profile(name).is_empty()
+
 ## Only the flexible portion grows with reach. The character and hilt keep their dimensions.
 static func lash_reach_scale(reach: float) -> float:
  var base_reach:=float(Classes.DEFINITIONS[3].weapons[2].reach)
@@ -52,13 +58,14 @@ static func pose(name: String,phase: float,active: bool,combo: int=0) -> Diction
 # Snapshot phases advance on the render clock; held 20 Hz packets cannot freeze a pose.
 static func advance(actor: Dictionary,snapshot: Dictionary,delta: float) -> Dictionary:
  var charging: bool=snapshot.get("charging",false)
- var key:=str(snapshot.get("form","weapon"))+":"+str(snapshot.get("combo",0))+":"+str(charging)
+ var maintaining: bool=snapshot.get("maintaining",false)
+ var key:=str(snapshot.get("form","weapon"))+":"+str(snapshot.get("combo",0))+":"+str(charging)+":"+str(maintaining)
  var phase:=clampf(float(snapshot.get("phase",1)),0,1)
  var duration:=maxf(.08,float(snapshot.get("duration",340))/1000.0)
- if charging:
+ if charging or maintaining:
   actor.motion_key=key;actor.motion_phase=phase
  elif actor.get("motion_key","")!=key:
   actor.motion_key=key;actor.motion_phase=phase
  elif snapshot.get("active",false):actor.motion_phase=maxf(phase,minf(1,float(actor.get("motion_phase",phase))+delta/duration))
  else:actor.motion_phase=1.0
- return {"phase":float(actor.motion_phase),"active":bool(snapshot.get("active",false)) and float(actor.motion_phase)<1,"form":snapshot.get("form","weapon")}
+ return {"phase":float(actor.motion_phase),"active":bool(snapshot.get("active",false)) and (maintaining or float(actor.motion_phase)<1),"form":snapshot.get("form","weapon")}

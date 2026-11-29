@@ -52,6 +52,7 @@ static func summary(facts: Dictionary) -> Dictionary:
 	else:
 		rows.append(["Weapon targets", compared(stats.targets, base.targets)])
 	var charge:=preload("res://weapon_motion.gd").charge_profile(str(base.visual))
+	if not preload("res://weapon_motion.gd").maintained_profile(str(base.visual)).is_empty():rows.append(["Attack style","Maintained root front","Hold attack while moving and aiming. Damage pulses stop on release."])
 	if not charge.is_empty():rows.append(["Full charge","+%d HP · +%.1f m"%[Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)],"Hold %.1f s and release. Recovery starts at release."%(int(charge.max_ms)/1000.0)])
 	var base_hp: int=int(facts.base_hp)
 	rows.append(["Max HP", compared(int(facts.max_hp), base_hp, " HP")])

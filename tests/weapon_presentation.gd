@@ -86,6 +86,21 @@ func inspect_relaxed_locomotion(actor: Dictionary, form: String) -> void:
 	var field: Dictionary=actor.field_rig
 	var weapon: Node3D=actor.visual_weapon
 	var combat_phase:=float(Motion.profile(form).release)
+	# A rigid forearm prop has no held wrist grip or follow-up sword stance.
+	# Verify its independent lowering and locomotion attachment instead.
+	if form=="bulwark":
+		pose(actor,form,combat_phase,true)
+		check(float(field.get("bulwark_present",0.0))>.99,"shield can be raised")
+		for frame in 30:pose(actor,form,0,false,0,1.0/30.0)
+		check(is_zero_approx(float(field.get("bulwark_present",1.0))),"shield lowers completely after release")
+		for speed:float in [2.0,6.0]:
+			actor.pace=1.0;actor.speed=speed
+			for step in 12:
+				actor.gait_phase=step/12.0;actor.gait_travel=speed*.09
+				pose(actor,form,0,false,0,.09)
+				check(weapon.global_transform.is_equal_approx(preload("res://living_bulwark_visuals.gd").forearm_transform(actor)),"forearm mount follows relaxed arm locomotion")
+		actor.speed=0.0;actor.pace=0.0
+		return
 	pose(actor,form,combat_phase,true)
 	var action:={"equipped":true,"aim_yaw":0.0}
 	var frame_time:=1.0/30.0
@@ -98,8 +113,8 @@ func inspect_relaxed_locomotion(actor: Dictionary, form: String) -> void:
 		Avatar.animate(actor,false,0,form,action,frame_time)
 		Weapons.animate(actor,form,0,false,0,3.0,action)
 	check(field.at_ease and field.player.current_animation=="Idle","standing lowers the weapon after the last attack: "+form)
-	var left: bool=form=="bow"
-	var mount:=Weapons.wrist_frame(field,left).affine_inverse()*weapon.global_transform
+	var left: bool=form in ["bow","bulwark"]
+	var mount:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor).affine_inverse()*weapon.global_transform if form=="bulwark" else Weapons.wrist_frame(field,left).affine_inverse()*weapon.global_transform
 	var offhand_mount:=Transform3D.IDENTITY
 	if form=="knives":offhand_mount=Weapons.wrist_frame(field,true).affine_inverse()*actor.secondary_weapon.global_transform
 	var rig: Skeleton3D=field.skeleton
@@ -116,7 +131,7 @@ func inspect_relaxed_locomotion(actor: Dictionary, form: String) -> void:
 			actor.gait_phase=step/12.0
 			Avatar.animate(actor,false,0,form,action,.09)
 			Weapons.animate(actor,form,0,false,0,3.0,action)
-			var wrist:=Weapons.wrist_frame(field,left)
+			var wrist:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor) if form=="bulwark" else Weapons.wrist_frame(field,left)
 			shoulder_swing=maxf(shoulder_swing,shoulder_start.angle_to(rig.get_bone_pose_rotation(shoulder)))
 			if form=="knives":check((Weapons.wrist_frame(field,true)*offhand_mount).is_equal_approx(actor.secondary_weapon.global_transform),"left knife follows its own hand")
 			check((wrist*mount).is_equal_approx(weapon.global_transform),"carried weapon follows the gripping hand: "+form)
@@ -147,7 +162,7 @@ func inspect_carry(actor: Dictionary, form: String) -> void:
 	var weapon: Node3D=actor.visual_weapon
 	var right := Field.hand(actor,false)
 	var left := Field.hand(actor,true)
-	var expected := left if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right
+	var expected := preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else left if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right
 	check(weapon.to_global(weapon.get_meta("handle",Vector3.ZERO)).distance_to(expected)<(.022 if form in ["knives","ring"] else .001),"carry stays in actual palms: "+form)
 	if form=="orb":
 		var rig: Skeleton3D=actor.field_rig.skeleton
@@ -205,7 +220,9 @@ func inspect_attack(actor: Dictionary, form: String) -> void:
 	var ready := primary.global_basis.get_rotation_quaternion()
 	pose(actor,form,1.0,true)
 	pose(actor,form,0.0,false,0,.50)
-	if form not in ["wand","blade"]:
+	if form=="bulwark":
+		check(is_zero_approx(float(actor.field_rig.get("bulwark_present",1.0))) and primary.global_transform.is_equal_approx(preload("res://living_bulwark_visuals.gd").forearm_transform(actor)),"released shield returns to the relaxed forearm without residual raised pose")
+	elif form not in ["wand","blade"]:
 		check(ready.angle_to(primary.global_basis.get_rotation_quaternion())<.001,"action and its recovery return to the follow-up ready orientation: "+form)
 
 func inspect_continuity(actor: Dictionary, form: String) -> void:

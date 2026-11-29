@@ -1,6 +1,7 @@
 extends RefCounted
 
 const MODELS := {
+	"bulwark": {"scene":preload("res://assets/weapons/living_bulwark_redesign.glb"), "name":"LivingBulwarkModel", "grip":Vector3.ZERO},
 	"crossbow": {"scene":preload("res://assets/weapons/bark_arbalest.glb"), "name":"BarkArbalestModel", "grip":Vector3(0,.2,0)},
 	"knives": {"scene":preload("res://assets/weapons/graft_knives.glb"), "name":"GraftKnifeModel", "grip":Vector3.ZERO},
 	"staff": {"scene":preload("res://assets/weapons/spore_staff.glb"), "name":"SporeStaffModel", "grip":Vector3.ZERO},

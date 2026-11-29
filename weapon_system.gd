@@ -26,6 +26,8 @@ static func describe(stats: Dictionary) -> String:
 	var text := "%s\n%s · %s\n%s damage · %.1f m reach\nAttack speed: %s attacks/sec" % [
 		stats.name, str(stats.pattern).capitalize(), targets, damage, stats.reach, Preview.attack_speed(int(stats.interval))]
 	var charge:=preload("res://weapon_motion.gd").charge_profile(str(stats.get("visual","")))
+	if not preload("res://weapon_motion.gd").maintained_profile(str(stats.get("visual",""))).is_empty():
+		text+="\nHold attack to maintain a moving root front. Release to stop."
 	if not charge.is_empty():
 		text+="\nHold for %.1f s: +%d HP, +%.1f m reach; release to strike." % [int(charge.max_ms)/1000.0,Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)]
 	for key in ["recovery","pull","knockback","stagger","heal_on_kill","windup_damage","skill_heal","skill_cooldown","skill_duration","dodge_cooldown"]:

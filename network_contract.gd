@@ -43,7 +43,7 @@ const RPCS := {
 	"request_dodge": {"sender":"any_peer", "delivery":"reliable", "channel":0, "args":[TYPE_VECTOR2], "optional":0},
 	"submit_motion": {"sender":"any_peer", "delivery":"unreliable_ordered", "channel":0, "args":[TYPE_VECTOR2], "optional":0},
 	"submit_movement": {"sender":"any_peer", "delivery":"unreliable_ordered", "channel":3, "args":[TYPE_ARRAY,TYPE_STRING], "optional":0},
-	"submit_combat": {"sender":"any_peer", "delivery":"unreliable_ordered", "channel":1, "args":[TYPE_VECTOR2,TYPE_BOOL], "optional":0},
+	"submit_combat": {"sender":"any_peer", "delivery":"unreliable_ordered", "channel":1, "args":[TYPE_VECTOR2,TYPE_BOOL,TYPE_INT], "optional":1},
 	"submit_charge_edge": {"sender":"any_peer", "delivery":"reliable", "channel":0, "args":[TYPE_VECTOR2,TYPE_STRING,TYPE_STRING,TYPE_INT], "optional":0},
 	"receive_archive": {"sender":"authority","delivery":"reliable","channel":0,"args":[TYPE_STRING,TYPE_STRING,TYPE_DICTIONARY],"optional":0},
 	"receive_expedition_result": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_STRING,TYPE_STRING,TYPE_INT,TYPE_DICTIONARY], "optional":0},

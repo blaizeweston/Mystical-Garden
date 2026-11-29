@@ -538,6 +538,7 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 	motion.delivery=animation.get("delivery",WeaponMotion.profile(motion_form).delivery);motion.span=animation.get("span",WeaponMotion.profile(motion_form).span)
 	motion.ability=rendered_animation.form=="cast"
 	motion.charging=bool(animation.get("charging",false))
+	motion.maintaining=bool(animation.get("maintaining",false))
 	var direction: Variant=animation.get("direction")
 	if animation.get("aim_live",false) and player.has("aim_direction"):
 		direction=player.aim_direction
@@ -575,7 +576,12 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 		actor.weapon_key=visual_key
 		actor.spectral_frame=class_id
 		actor.spectral_weapon=weapon_id
+	if str(player.weapon_form)=="bulwark":actor.bulwark_bracers=bool(preload("res://character_appearance.gd").normalize(Array(player.appearance))[preload("res://character_appearance.gd").BRACERS])
 	preload("res://weapon_visuals.gd").animate(actor,str(player.weapon_form),attack_phase,active,yaw,float(motion.reach),motion)
+	if str(player.weapon_form)=="bulwark":
+		var bulwark=preload("res://living_bulwark_visuals.gd")
+		var front_direction:Vector3=animation.direction if animation.get("direction") is Vector3 else forward
+		bulwark.update_front(actor,root.global_position,front_direction,float(motion.reach),attack_phase,active and motion.maintaining and not fallen and motion.equipped,visual_field,WILD_OFFSET)
 	if str(player.weapon_form)=="hammer":preload("res://plant_polearms.gd").charge_glow(actor.visual_weapon,active and motion.charging,attack_phase)
 	motion.interrupt=fallen or not motion.equipped or motion.ability or teleport or actor.get("trail_floor_changed",false)
 	preload("res://weapon_motion_trail.gd").sample_actor(actor,str(player.weapon_form),attack_phase,active and not animation.is_empty(),motion,delta,weapon_vfx_values)

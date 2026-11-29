@@ -474,7 +474,7 @@ func pose(effect: Dictionary) -> void:
   var center:=from if event.pattern!="line" else from.lerp(to,.5)
   mesh.surface_set_color(Color(1,1,1,.12))
   var lash:=preload("res://weapon_contact.gd").lash_path(shape,from,to)
-  if not lash.is_empty():
+  if not lash.is_empty() or event.pattern=="crescent":
    var polygon:=PackedVector2Array()
    for vertex in outline:polygon.append(Vector2(vertex.x,vertex.z))
    for i in Geometry2D.triangulate_polygon(polygon):mesh.surface_add_vertex(outline[i]+Vector3.UP*.09)

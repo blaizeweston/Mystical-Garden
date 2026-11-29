@@ -53,7 +53,7 @@ func run():
      preload("res://weapon_visuals.gd").animate(actor,form,0,false,0,3)
     var left_palm:=Field.hand(actor,true)
     var right_palm:=Field.hand(actor,false)
-    var anchor:=left_palm if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right_palm
+    var anchor:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else left_palm if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right_palm
     var handle: Vector3=actor.visual_weapon.to_global(actor.visual_weapon.get_meta("handle",Vector3.ZERO))
     check(actor.visual_weapon.is_visible_in_tree() and handle.distance_to(anchor)<(.022 if form in ["knives","ring"] else .001),"visible weapon follows its field grip: "+form)
     check(actor.has("secondary_weapon")== (form=="knives"),"no residual off-hand weapon "+form)
@@ -119,8 +119,8 @@ func run():
      check(str(event.pattern)==str(description.pattern) and float(event.width)==float(description.width),"effect and hit geometry share dimensions "+form)
   check(poses.size()==15,"fifteen genuinely distinct two-hand poses on model "+str(sex)+", got "+str(poses.size()))
  p.frame=0;p.weapon_kind=0;var altered: Dictionary=game.weapon_stats(p);altered.pattern="line"
- var thrust:=Contact.describe("blade",altered)
- check(thrust.pattern=="line" and thrust.clip=="Attack_blade_line","crafted line blade uses a thrust action, not a sweeping clip")
+ var front:=Contact.describe("bulwark",altered)
+ check(front.pattern=="crescent","Living Bulwark retains its maintained front delivery")
  p.weapon_kind=1;altered=game.weapon_stats(p);altered.pattern="sweep"
  var cleave:=Contact.describe("spear",altered)
  check(cleave.pattern=="sweep" and cleave.clip=="Attack_spear_sweep","crafted spear sweep uses its matching action")

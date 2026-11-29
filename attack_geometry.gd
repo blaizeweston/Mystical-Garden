@@ -28,3 +28,18 @@ static func accepts_sector(origin: Vector3,aim: Vector3,center: Vector3,radius: 
  var nearest:=minf(center.distance_to(Geometry3D.get_closest_point_to_segment(center,origin,first)),center.distance_to(Geometry3D.get_closest_point_to_segment(center,origin,second)))
  if inside:nearest=minf(nearest,absf(distance-reach))
  return nearest<=radius+.01
+
+## Circle against an annular sector: the inner arc is a real excluded region.
+## The two radial edges and nearest point on either arc admit tangent bodies.
+static func accepts_crescent(origin:Vector3,aim:Vector3,center:Vector3,radius:float,reach:float,inner:float,span_value:float) -> bool:
+ var point:=center-origin;point.y=0
+ var forward:=aim-origin;forward.y=0;forward=forward.normalized()
+ if forward.is_zero_approx():forward=Vector3.BACK
+ var distance:=point.length()
+ if distance-radius>reach or distance+radius<inner:return false
+ var half:=span_value*.5
+ if distance>.0001 and point.normalized().dot(forward)>=cos(half):return true
+ for sign_value in [-1.0,1.0]:
+  var axis:=forward.rotated(Vector3.UP,half*sign_value)
+  if point.distance_to(Geometry3D.get_closest_point_to_segment(point,axis*inner,axis*reach))<=radius+.01:return true
+ return false

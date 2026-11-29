@@ -20,6 +20,14 @@
 	},
 	"basic_variants": [{"clip": "Attack_rootblade_forehand"}, {"clip": "Attack_rootblade_backhand"}]
   },
+  "bulwark": {
+    "duration": 0.34, "shape": "root_front", "release": 0.0,
+    "delivery": "crescent", "span": 1.407, "width": 0.15,
+    "projectile_radius": 0.15, "projectile": false, "height": 0.1,
+    "clip": "", "ready": "", "grip": "left", "muzzle_forward": 0.0, "muzzle_side": 0.0, "speed": 0,
+    "variants": {}, "basic_variants": [],
+    "maintained": {"inner_fraction": 0.5, "minimum_damage": 0.1}
+  },
   "spear": {
 	"duration": 0.42,
 	"shape": "thrust",

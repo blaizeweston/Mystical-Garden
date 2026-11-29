@@ -3,6 +3,7 @@ extends RefCounted
 const Classes = preload("res://class_catalog.gd")
 const WEAPON_DELIVERY := {
 	"blade":    {"kind": "ground", "range": 2.6, "lance_range": 5.6},
+	"bulwark":  {"kind": "ground", "range": 2.6, "lance_range": 5.6},
 	"spear":    {"kind": "ground", "range": 3.3, "lance_range": 6.2},
 	"hammer":   {"kind": "ground", "range": 2.2, "lance_range": 4.8},
 	"staff":    {"kind": "seed",   "range": 5.2, "lance_range": 6.6},

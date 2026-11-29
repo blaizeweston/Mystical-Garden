@@ -187,6 +187,7 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 	field.maul_active=maul_basic
 	if not maul_basic:Maul.clear(field)
 	var rootblade_basic := form=="blade" and not bool(motion.get("ability",false))
+	var bulwark_basic := form=="bulwark" and not bool(motion.get("ability",false))
 	field.rootblade_active=rootblade_basic
 	var basic_stance := not bool(motion.get("ability",false)) and WeaponPoses.procedural_stance(form)
 	var constrained_pose := not bool(motion.get("ability",false)) and WeaponPoses.DEFINITIONS.has(form) and (active or not WeaponPoses.relaxed_carry(form))
@@ -208,7 +209,7 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		native_action=rootblade_pose.rotations
 	else:
 		Rootblade.clear(field)
-	if active and not bool(motion.get("ability",false)) and not reviewed_basic and not focus_basic and not wand_basic and not maul_basic and not spear_basic and not rootblade_basic and not staff_basic:
+	if active and not bool(motion.get("ability",false)) and not reviewed_basic and not focus_basic and not wand_basic and not maul_basic and not spear_basic and not rootblade_basic and not staff_basic and not bulwark_basic:
 		native_action=WeaponAnimation.pose(field,form,phase,int(motion.get("combo",0)),locomotion.rotations,str(motion.get("clip","")))
 	if spear_basic:
 		native_action=Spear.rotations(field,motion,phase,active,locomotion.rotations)
@@ -278,6 +279,12 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 	var penetration := maxf(0.0,-lowest*actor.model.scale.y)
 	field.floor_lift=maxf(penetration,move_toward(float(field.get("floor_lift",0.0)),0.0,3.5*delta))
 	actor.model.position.y=field.floor_lift
+	if bulwark_basic:
+		var presenting:bool=active and (motion.get("maintaining",false) or not motion.has("maintaining"))
+		field.bulwark_present=move_toward(float(field.get("bulwark_present",0.0)),1.0 if presenting else 0.0,maxf(0.0,delta)*8.0)
+		if float(field.bulwark_present)>0.0:pose_bulwark_hand(actor,float(field.bulwark_present))
+		return
+	field.erase("bulwark_present")
 	if not WeaponPoses.DEFINITIONS.has(form) or (active and bool(motion.get("ability",false))):
 		return
 	if staff_basic:
@@ -430,6 +437,28 @@ static func palm_reach(skeleton: Skeleton3D, palm: Dictionary) -> Vector4:
 static func shoulder_position(skeleton: Skeleton3D, palm: Dictionary) -> Vector3:
 	var upper_arm := skeleton.get_bone_parent(skeleton.get_bone_parent(palm.bone))
 	return skeleton.to_global(skeleton.get_bone_global_pose(upper_arm).origin)
+
+## Hold the shield in front without replacing lower-body locomotion or class casts.
+static func pose_bulwark_hand(actor:Dictionary,amount:float)->void:
+	var field:Dictionary=actor.field_rig
+	var skeleton:Skeleton3D=field.skeleton
+	var body:Basis=actor.model.global_basis.orthonormalized()
+	var forearm:int=skeleton.find_bone("lowerarm_l")
+	var wrist:int=skeleton.find_bone("hand_l")
+	var shoulder:=shoulder_position(skeleton,field.left)
+	var target:=shoulder+body.z*.35-body.x*.14-body.y*.075
+	pose_hand(skeleton,field.left,target,Vector3(1,-.8,-.16),amount,true)
+	var pose:=skeleton.get_bone_global_pose(forearm).basis.orthonormalized()
+	var axis:=pose.y
+	var forward:Vector3=(skeleton.global_basis.orthonormalized().inverse()*body.z).normalized()
+	var outward:Vector3=(forward-axis*forward.dot(axis)).normalized()
+	if outward.length_squared()<.001:return
+	var x:Vector3=-outward
+	var goal:=Basis(x,axis,x.cross(axis).normalized()).orthonormalized()
+	var hand_basis:=skeleton.get_bone_global_pose(wrist).basis
+	set_world_rotation(skeleton,forearm,pose.slerp(goal,amount))
+	set_world_rotation(skeleton,wrist,hand_basis)
+	skeleton.force_update_all_bone_transforms()
 
 
 static func pose_hand(skeleton: Skeleton3D, socket_data: Dictionary, target: Vector3, preferred_elbow: Vector3, weight: float, preserve_roll := false) -> void:

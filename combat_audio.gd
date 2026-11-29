@@ -13,6 +13,7 @@ const ENEMY_MOVES := {
 }
 const MOVE_VARIANTS := {"antler_hook":"hook", "deep_seam":"burrow", "bent_seam":"burrow"}
 const WEAPON_FAMILIES := {
+	"bulwark":"heavy",
 	"blade":"blade", "knives":"blade", "scythe":"blade", "whip":"blade", "spear":"thrust",
 	"hammer":"heavy", "bow":"bow", "crossbow":"bow", "fan":"bow", "bell":"chime",
 	"censer":"magic", "orb":"magic", "wand":"magic", "staff":"magic", "ring":"magic",

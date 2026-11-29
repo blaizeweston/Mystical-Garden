@@ -16,6 +16,7 @@ static func describe(form: String,stats: Dictionary) -> Dictionary:
   variant={}
  if not variant.is_empty():
   pattern=str(variant.get("delivery",pattern));span=float(variant.get("span",span));clip=variant.clip
+ if p.delivery=="crescent":pattern="crescent"
  return {"form":form,"pattern":pattern,"span":span,"yaw_offset":float(variant.get("yaw_offset",0.0)),"width":p.width,"reach":float(stats.reach),"contact":float(p.release),"projectile_radius":p.projectile_radius,"height":p.height,"clip":clip}
 static func outline(shape: Dictionary,origin: Vector3,aim: Vector3) -> PackedVector3Array:
  var path:=lash_path(shape,origin,aim)
@@ -25,7 +26,11 @@ static func outline(shape: Dictionary,origin: Vector3,aim: Vector3) -> PackedVec
  if direction.is_zero_approx():direction=Vector3.FORWARD
  direction=direction.rotated(Vector3.UP,float(shape.get("yaw_offset",0.0)))
  var side:=direction.cross(Vector3.UP).normalized()
- if str(shape.pattern)=="radial":
+ if str(shape.pattern)=="crescent":
+  var inner:=reach*float(Motion.maintained_profile(str(shape.form)).get("inner_fraction",.5))
+  for i in 33:result.append(origin+direction.rotated(Vector3.UP,-float(shape.span)*.5+i*float(shape.span)/32.)*reach)
+  for i in range(32,-1,-1):result.append(origin+direction.rotated(Vector3.UP,-float(shape.span)*.5+i*float(shape.span)/32.)*inner)
+ elif str(shape.pattern)=="radial":
   for i in 48:result.append(origin+Vector3(cos(i*TAU/48.),0,sin(i*TAU/48.))*reach)
  elif str(shape.pattern) in ["line","projectile"]:
   var width:=float(shape.width)
@@ -91,6 +96,8 @@ static func accepts(game: Node,target: int,origin: Vector3,aim: Vector3,form: St
  var profile:=describe(form,stats);var center: Vector3=game.enemy_position(target)
  var edge:=Hurt.contact(game,target,origin);var radius:=Hurt.radius(game,target)
  if not game.battlefield.clear_line(origin,edge):return false
+ if profile.pattern=="crescent":
+  return Geometry.accepts_crescent(origin,aim,center,radius,float(profile.reach),float(profile.reach)*float(Motion.maintained_profile(form).inner_fraction),float(profile.span))
  if profile.pattern=="radial":return center.distance_to(origin)<=float(profile.reach)+radius
  if profile.pattern=="line":
   var path:=lash_path(profile,origin,aim)

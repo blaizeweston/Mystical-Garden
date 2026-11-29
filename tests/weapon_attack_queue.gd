@@ -101,6 +101,7 @@ func run() -> void:
 	var clock = preload("res://combat_clock.gd")
 	clock.begin_stepped(100000)
 	var requested_at: Array = []
+	actor.frame=0;actor.weapon_kind=1
 	world.mouse_controls.attack_requested.connect(func(_peer, _origin, at): requested_at.append(at))
 	world.mouse_controls.receive(world,1,Vector2(0,1),true,clock.now())
 	var input_observed_at: int = clock.now()

@@ -75,7 +75,7 @@ static func command(game: Node, id: int, player: Dictionary, action: String) -> 
 		return
 	var weapon: Dictionary = game.WeaponMotion.profile(skill.weapon_form)
 	var ground: bool = step or skill.delivery == "ground" or skill.get("footprint") == "wave" or skill.get("affinity_family") in ["water","vital","wood"]
-	var blade_cast: bool = skill.weapon_form == "blade"
+	var blade_cast: bool = skill.weapon_form in ["blade","bulwark"]
 	var duration := 550 if blade_cast else roundi(float(weapon.duration) * 1000.0)
 	var release_ms := 245 if blade_cast else roundi(float(weapon.release) * duration)
 	var origin: Vector3 = player.pos

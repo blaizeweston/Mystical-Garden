@@ -81,6 +81,11 @@ func run() -> void:
 		var named:=Codec.decode(named_frame)
 		check(named_frame.size()==frame.size() and not named.is_empty() and named.people[1].attack_anim.clip==clip,
 			"Reviewed weapon clip round-trips without changing snapshot size")
+	var held_people:=people.duplicate(true)
+	held_people[2].attack_anim.merge({"maintaining":true,"delivery":"crescent","reach":1.7,"span":1.407,"clip":""},true)
+	var held_frame:=Codec.encode(10,held_people,campaign,scouts,leader,487,500,drop,74,25)
+	var held:=Codec.decode(held_frame)
+	check(held_frame.size()==frame.size() and not held.is_empty() and held.people[2].attack_anim.maintaining and held.people[2].attack_anim.delivery=="crescent" and is_equal_approx(held.people[2].attack_anim.reach,1.7),"maintained front round-trips at the original frame size")
 	var retired_route := frame.duplicate()
 	retired_route.encode_s32(Codec.HEADER, 3)
 	check(Codec.decode(retired_route).is_empty(), "retired route fails before any actor projection")
@@ -173,4 +178,4 @@ func actor_attack(player: Dictionary, cast: bool) -> void:
 		"clip":"Attack_whip" if cast else "Attack_blade_line", "form":"cast" if cast else "weapon",
 		"direction":null if cast else Vector3(-.5, 0, .25)}
 	if not cast:
-		player.attack_anim.merge({"aim_live":true, "delivery":"projectile", "reach":8.25, "span":1.5})
+		player.attack_anim.merge({"aim_live":true, "charging":false, "maintaining":false, "delivery":"projectile", "reach":8.25, "span":1.5})

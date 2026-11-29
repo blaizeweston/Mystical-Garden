@@ -7,16 +7,21 @@ const Life = preload("res://expedition_life.gd")
 const Events = preload("res://combat_action_events.gd")
 var _pending: Array[Dictionary] = []
 var _charges: Dictionary = {}
+var _maintained: Dictionary = {}
 var _serial := 0
 var _revision := 0
 
 func try_start(port, peer: int, origin: Vector3, now: int, charge_fraction := 0.0) -> bool:
-	if _charges.has(peer): return false
+	return _admit(port,peer,origin,now,charge_fraction,false)
+
+func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, maintained_pulse: bool) -> bool:
+	if _charges.has(peer) or (_maintained.has(peer) and not maintained_pulse): return false
 	var facts: Dictionary = port.start_facts(peer, now)
 	if facts.is_empty(): return false
 	var stats: Dictionary = port.capture_attack(peer, now)
 	if stats.is_empty(): return false
 	var form: String = facts.form
+	if maintained_pulse:stats.maintained_pulse=true
 	var charge := Motion.charge_profile(form)
 	if not charge.is_empty():
 		var fraction := clampf(charge_fraction,0.0,1.0)
@@ -30,10 +35,66 @@ func try_start(port, peer: int, origin: Vector3, now: int, charge_fraction := 0.
 	if duration < 0: return false
 	var target := -2
 	if not facts.mouse: target = port.aim_at_target(peer, origin, float(stats.reach), form)
-	schedule(port, peer, origin, stats, now, form, duration, target)
+	var queued:=schedule(port, peer, origin, stats, now, form, duration, target)
+	if queued==0:return false
 	if port.has_method("release_mirrors"):port.release_mirrors(peer,stats,form,now,duration)
 	if not facts.mouse and target == -2: port.no_target(peer)
+	# A maintained pulse is admitted and delivered at one simulation instant.
+	# It must not leave a future primary hit behind after the button is released.
+	if maintained_pulse:
+		for shot in _pending.duplicate():
+			if int(shot.queue_id)==queued:
+				_resolve_spatial(port,shot,now,_revision)
+				break
 	return true
+
+## Reliable held-input owner shared by the charge and maintained contracts.
+func begin_held(port,peer:int,now:int,input_id:int)->bool:
+	var facts:Dictionary=port.charge_facts(peer,now)
+	if facts.is_empty():return false
+	if Motion.maintained_profile(str(facts.form)).is_empty():return begin_charge(port,peer,now,input_id)
+	if _maintained.has(peer) or _charges.has(peer):return false
+	_maintained[peer]=facts.merged({"input_id":input_id,"started":now,"last_pulse":-1,"next":int(facts.ready_at)})
+	_advance_maintained(port,peer,now)
+	return _maintained.has(peer)
+
+func release_held(port,peer:int,now:int,input_id:int)->bool:
+	if _maintained.has(peer):
+		if int(_maintained[peer].input_id)!=input_id:return false
+		_maintained.erase(peer)
+		return true
+	return release_charge(port,peer,now,input_id)
+
+func cancel_held(peer:int,input_id:=-1)->void:
+	if _maintained.has(peer) and (input_id<0 or int(_maintained[peer].input_id)==input_id):_maintained.erase(peer)
+	cancel_charge(peer,input_id)
+
+func maintained_input(peer:int)->int:
+	return int(_maintained.get(peer,{}).get("input_id",0))
+
+func has_maintained(peer:int)->bool:
+	return _maintained.has(peer)
+
+func held_projection(port,peer:int,now:int)->Dictionary:
+	var row:Dictionary=_maintained.get(peer,{})
+	if not row.is_empty() and port.maintained_current(peer,row,now):return port.maintained_pose(peer,row,now)
+	return charge_projection(port,peer,now)
+
+func _advance_maintained(port,peer:int,now:int)->void:
+	var row:Dictionary=_maintained.get(peer,{})
+	if row.is_empty():return
+	if not port.maintained_current(peer,row,now):
+		_maintained.erase(peer)
+		return
+	if now<int(row.next):return
+	var revision:=_revision
+	if not _admit(port,peer,port.charge_origin(peer),now,0.0,true):
+		_maintained.erase(peer)
+		return
+	if revision!=_revision or not _maintained.has(peer):return
+	var facts:Dictionary=port.maintained_deadline(peer)
+	row.sequence=facts.sequence;row.next=facts.ready_at;row.last_pulse=now
+	row.reach=facts.reach
 
 
 ## A hold is preparation only. No roll, Form activation, graft or class
@@ -91,7 +152,7 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 			shot.locked_target = locked_target
 			shot.locked_token = port.target_token(locked_target)
 	else:
-		port.telegraph(peer, origin, end, stats, now)
+		if not stats.get("maintained_pulse",false):port.telegraph(peer, origin, end, stats, now)
 		shot.merge({"melee_shape":true, "emitted":true, "projectile":false})
 	_pending.append(shot)
 	return _serial
@@ -100,6 +161,9 @@ func advance(port, now: int) -> void:
 	for peer in _charges.keys():
 		if not port.charge_current(peer,_charges[peer],now):_charges.erase(peer)
 	var revision := _revision
+	for peer in _maintained.keys():
+		_advance_maintained(port,peer,now)
+		if revision!=_revision:return
 	for shot in _pending.duplicate():
 		if revision != _revision: return # A callback reset/restored the world.
 		if not _current(port, shot):
@@ -107,12 +171,8 @@ func advance(port, now: int) -> void:
 			continue
 		if shot.get("melee_shape", false):
 			if now >= int(shot.due):
-				port.sound(shot.player, shot.form, shot.origin, true)
-				port.claim_spirit(shot.player, shot.stats, 1)
-				port.melee(shot.player, shot.origin, shot.aim, shot.form, shot.stats, now)
-				if revision != _revision: return
-				port.finish_spirit(shot.player, shot.stats)
-				_pending.erase(shot)
+				_resolve_spatial(port,shot,now,revision)
+				if revision!=_revision:return
 			continue
 		if now < int(shot.release): continue
 		var rays: Array = [shot]
@@ -143,6 +203,17 @@ func advance(port, now: int) -> void:
 				if ray.has("visual_event_id"): port.end_projectile(ray.visual_event_id, ray.origin, ray.get("visual_stop", ray.aim))
 				if not ray.get("ranger_secondary", false): port.finish_spirit(ray.player, ray.stats)
 				_pending.erase(ray)
+
+func _resolve_spatial(port,shot:Dictionary,now:int,revision:int)->void:
+	if not _current(port,shot):
+		_pending.erase(shot)
+		return
+	port.sound(shot.player,shot.form,shot.origin,true)
+	port.claim_spirit(shot.player,shot.stats,1)
+	port.melee(shot.player,shot.origin,shot.aim,shot.form,shot.stats,now)
+	if revision!=_revision:return
+	port.finish_spirit(shot.player,shot.stats)
+	_pending.erase(shot)
 
 func _release(port, shot: Dictionary) -> void:
 	var facts: Dictionary = {"position":shot.replica_position,"direction":shot.direction} if shot.get("replica",false) else port.release_facts(shot.player, shot.direction, int(shot.get("aim_combo", -1)))
@@ -219,6 +290,7 @@ func is_empty() -> bool:
 func clear() -> void:
 	_pending.clear()
 	_charges.clear()
+	_maintained.clear()
 	_revision += 1
 
 ## Detached presentation/debug data. Event objects remain owned by their event
@@ -235,19 +307,21 @@ func inspect(queue_id: int) -> Dictionary:
 	return {}
 
 func savepoint() -> Dictionary:
-	return {"serial":_serial, "pending":_pending.duplicate(true), "charges":_charges.duplicate(true)}
+	return {"serial":_serial, "pending":_pending.duplicate(true), "charges":_charges.duplicate(true), "maintained":_maintained.duplicate(true)}
 
 ## A pressed physical button cannot be restored after a process restart.
 ## Admitted releases remain in the queue, but uncommitted holds are omitted.
 func suspension_savepoint() -> Dictionary:
 	var point:=savepoint()
 	point.charges={}
+	point.maintained={}
 	return point
 
 func restore_savepoint(saved: Dictionary) -> void:
 	clear()
 	_serial = maxi(_serial, int(saved.serial))
 	_charges = saved.get("charges",{}).duplicate(true)
+	_maintained = saved.get("maintained",{}).duplicate(true)
 	var groups := {}
 	for source in saved.pending:
 		var shot: Dictionary = source.duplicate(true)

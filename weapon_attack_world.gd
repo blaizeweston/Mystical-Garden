@@ -26,13 +26,15 @@ func start_facts(peer: int, now: int) -> Dictionary:
 	return {"form":Motion.form(actor), "mouse":bool(actor.get("mouse_aim", false))}
 
 func charge_facts(peer: int, now: int) -> Dictionary:
-	var facts:=start_facts(peer,now)
-	if facts.is_empty() or not _world.persistence_session.can_simulate():return {}
-	var actor: Dictionary=_world.players[peer]
+	var actor: Dictionary=_world.players.get(peer,{})
+	if not _world.multiplayer.is_server() or not Life.alive(actor) or not _world.persistence_session.can_simulate():return {}
+	var form:=Motion.form(actor)
+	if not actor[Actions.STATE].ready(now) and Motion.maintained_profile(form).is_empty():return {}
+	var facts:Dictionary={"form":form}
 	if not preload("res://expedition_participation.gd").is_wild(actor) or now<maxi(int(actor.get("cast_until",0)),int(actor.get("core_cast_until",0))):return {}
 	var state: RefCounted=actor[Actions.STATE]
 	var step: int=state.next_basic_step(facts.form)
-	return {"form":facts.form,"epoch":_world.participation.epoch(),"life":Lifecycle.generation(actor),"binding":_world.network_session.binding(peer),"sequence":state.sequence(),"clip":Motion.basic_variant(facts.form,step).get("clip",Motion.profile(facts.form).clip),"reach":_world.combat_build(actor).basic_stats().reach}
+	return {"form":facts.form,"epoch":_world.participation.epoch(),"life":Lifecycle.generation(actor),"binding":_world.network_session.binding(peer),"sequence":state.sequence(),"ready_at":state.ready_at_ms(),"clip":Motion.basic_variant(facts.form,step).get("clip",Motion.profile(facts.form).clip),"reach":_world.combat_build(actor).basic_stats().reach}
 
 func charge_current(peer: int, row: Dictionary, now: int) -> bool:
 	if not current(peer,row.epoch,row.life,row.binding) or not _world.persistence_session.can_simulate():return false
@@ -41,6 +43,22 @@ func charge_current(peer: int, row: Dictionary, now: int) -> bool:
 
 func charge_origin(peer: int) -> Vector3:
 	return _world.players[peer].pos
+
+func maintained_current(peer:int,row:Dictionary,now:int)->bool:
+	if not charge_current(peer,row,now):return false
+	var input:Dictionary=_world.mouse_controls.states.get(peer,{})
+	return bool(input.get("held",false)) and int(input.get("hold_serial",0))==int(row.input_id) and now-int(input.get("at",-1))<=Mouse.MAX_AGE
+
+func maintained_deadline(peer:int)->Dictionary:
+	var actor:Dictionary=_world.players[peer]
+	var state=actor[Actions.STATE]
+	return {"sequence":state.sequence(),"ready_at":state.ready_at_ms(),"reach":_world.combat_build(actor).basic_stats().reach}
+
+func maintained_pose(peer:int,row:Dictionary,now:int)->Dictionary:
+	var actor:Dictionary=_world.players[peer]
+	var profile:=Motion.profile(row.form)
+	var interval:=maxi(1,int(row.next)-maxi(int(row.last_pulse),int(row.started)))
+	return {"active":true,"maintaining":true,"phase":clampf(float(now-maxi(int(row.last_pulse),int(row.started)))/interval,0.0,1.0),"combo":int(row.sequence),"duration":interval,"reach":float(row.reach),"direction":actor.get("aim_direction",actor.facing),"aim_live":true,"clip":row.clip,"delivery":profile.delivery,"span":profile.span,"form":"weapon"}
 
 func charge_pose(peer: int, row: Dictionary, fraction: float) -> Dictionary:
 	var actor: Dictionary=_world.players[peer]

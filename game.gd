@@ -1680,7 +1680,7 @@ func dodge_player(id: int, direction: Vector2) -> void:
 	var previous: Vector3=p.pos
 	var landing:=battlefield.dash(previous,bound_position(previous+facing*DODGE_DISTANCE,true))
 	if not landing.is_finite() or landing.distance_to(previous)<preload("res://spirit_affinity.gd").MIN_STEP: return
-	weapon_attacks.cancel_charge(id)
+	weapon_attacks.cancel_held(id)
 	var prepared:=preload("res://spirit_affinity.gd").claim_recovery(self,p,now)
 	p[Cooldowns.STATE]=p[Cooldowns.STATE].start(Cooldowns.DODGE,now,resolved.dodge_ms(DODGE_COOLDOWN_MS,prepared))
 	p.facing=facing
@@ -3257,7 +3257,7 @@ func attack_animation_snapshot(player: Dictionary, at_ms: int=-1) -> Dictionary:
 	if int(player.get("cast_until",0))>now:
 		var cast_pose: Dictionary = preload("res://subclass_combat.gd").pose_state(player,now)
 		return {"active":true,"phase":clampf(1.0-(int(player.cast_until)-now)/550.0,0,1),"combo":int(player.get("skill_fx_seq",0)),"duration":550,"form":"cast","clip":cast_pose.get("clip",""),"direction":cast_pose.get("direction",null)}
-	var charge:=weapon_attacks.charge_projection(weapon_attack_world,Session.peer_for(player),now)
+	var charge:=weapon_attacks.held_projection(weapon_attack_world,Session.peer_for(player),now)
 	if not charge.is_empty():return charge
 	var attack: WeaponActions.State = player[WeaponActions.STATE]
 	return attack.animation(now,player.facing,bool(player.get("mouse_aim",false)),player.get("aim_direction",Vector3.INF),WeaponMotion.profile(WeaponMotion.form(player)).clip)
@@ -3443,9 +3443,9 @@ func enemy_contact_point(target: int,origin: Vector3) -> Vector3:
 	return preload("res://enemy_hurtbox.gd").contact(self,target,origin)
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
-func submit_combat(aim: Vector2,held: bool) -> void:
+func submit_combat(aim: Vector2,held: bool,hold_serial:int=0) -> void:
 	var id:=multiplayer.get_remote_sender_id()
-	if multiplayer.is_server() and aim.is_finite() and session_world.allow_remote(id,"combat_input",60):mouse_controls.receive(self,id,aim,held,CombatClock.now())
+	if multiplayer.is_server() and aim.is_finite() and hold_serial>=0 and hold_serial<=2147483647 and session_world.allow_remote(id,"combat_input",60):mouse_controls.receive(self,id,aim,held,CombatClock.now(),hold_serial)
 
 @rpc("any_peer","call_remote","reliable")
 func submit_charge_edge(aim:Vector2,edge:String,key:String,serial:int) -> void:

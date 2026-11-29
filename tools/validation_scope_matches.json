@@ -2282,6 +2282,8 @@
       }
     },
     "weapon_visuals.gd": {
+        "bulwark_forearm_mount": {"match":" if form==\"bulwark\":\n  preload(\"res://living_bulwark_visuals.gd\").mount(actor)\n  return\n","baseline":""},
+        "bulwark_model_scale": {"match":" if form==\"bulwark\":return 1.0\n","baseline":""},
         "vfx05c_98": {"match":" node.basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))\n return node\n","baseline":" node.basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))\n node.reparent(root,false)\n return node\n"},
         "vfx05c_89": {"match":" var node:=MeshInstance3D.new()\n var surface:=StandardMaterial3D.new()\n surface.albedo_color=color\n surface.roughness=.88\n node.mesh=shape\n node.material_override=surface\n root.add_child(node)\n node.position=(a+b)*.5\n","baseline":" var node: MeshInstance3D=stage.mesh(shape,(a+b)/2,color)\n"},
         "vfx05c_83": {"match":"static func rod(root: Node3D,a: Vector3,b: Vector3,radius: float,color: Color) -> MeshInstance3D:\n","baseline":"static func rod(stage: Node3D,root: Node3D,a: Vector3,b: Vector3,radius: float,color: Color) -> MeshInstance3D:\n"},
@@ -2772,10 +2774,6 @@
       "weapon_roll_0_1": {
         "match": "    \"id\": \"0_1\",\n    \"name\": \"Briar Spear\",\n    \"reach\": 3.1,\n    \"strike_ms\": 650,\n    \"damage\": 1,\n    \"roll_spread_hp\": 2,\n",
         "baseline": "    \"id\": \"0_1\",\n    \"name\": \"Briar Spear\",\n    \"reach\": 3.1,\n    \"strike_ms\": 650,\n    \"damage\": 1,\n"
-      },
-      "weapon_roll_0_0": {
-        "match": "    \"id\": \"0_0\",\n    \"name\": \"Rootblade\",\n    \"reach\": 2.25,\n    \"strike_ms\": 450,\n    \"damage\": 1,\n    \"roll_spread_hp\": 2,\n",
-        "baseline": "    \"id\": \"0_0\",\n    \"name\": \"Rootblade\",\n    \"reach\": 2.25,\n    \"strike_ms\": 450,\n    \"damage\": 1,\n"
       },
       "ground_snare_description_0": {
         "match": "Set a bramble trap that strikes and roots enemies entering it.",
@@ -3524,6 +3522,14 @@
       }
     },
     "mouse_combat.gd": {
+      "held_input_cursor_serial": {
+        "match":" update_charge_input(game,id,p,cursor_aim,held,blocked or hovered is BaseButton)\n if game.multiplayer.is_server():\n  receive(game,id,cursor_aim,held,now,charge_serial)\n elif game.network_session.role()==\"Guest\" and now>=next_send:\n  next_send=now+50;game.submit_combat.rpc_id(game.HOST,cursor_aim,held,charge_serial)\n",
+        "baseline":" if game.multiplayer.is_server():\n  receive(game,id,cursor_aim,held,now)\n elif game.network_session.role()==\"Guest\" and now>=next_send:\n  next_send=now+50;game.submit_combat.rpc_id(game.HOST,cursor_aim,held)\n"
+      },
+      "held_input_release_serial": {
+        "match":"  game.submit_combat.rpc_id(game.HOST,Vector2(aim.x,aim.z),false,charge_serial)\n",
+        "baseline":"  game.submit_combat.rpc_id(game.HOST,Vector2(aim.x,aim.z),false)\n"
+      },
 
 
 

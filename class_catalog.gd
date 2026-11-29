@@ -17,14 +17,14 @@ const DEFINITIONS := [
   "weapons": [
    {
     "id": "0_0",
-    "name": "Rootblade",
-    "reach": 2.25,
+    "name": "Living Bulwark",
+    "reach": 1.7,
     "strike_ms": 450,
-    "damage": 1,
+    "damage": 0.5,
     "roll_spread_hp": 2,
     "targets": 1,
-    "pattern": "single",
-    "visual": "blade"
+    "pattern": "sweep",
+    "visual": "bulwark"
    },
    {
     "id": "0_1",
