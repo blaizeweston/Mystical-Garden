@@ -114,17 +114,20 @@ def test_masked_terms(schema: MobSchema) -> None:
     keep = torch.ones(4, dtype=torch.bool)
     check(T.behaviour_bonus([torch.ones(4)] * len(trainer_slices), keep, {"entropy_weight_behaviour": 0.0}) is None
           and T.behaviour_bonus([torch.ones(4)] * len(trainer_slices), keep, {}) is None, "the behaviour entropy bonus is off at 0 and when unset")
-    leaf = logits.clone().requires_grad_(True)
+    generator = torch.Generator().manual_seed(11)
+    leaf = torch.randn(4, schema.logit_count, generator=generator).requires_grad_(True)
     heads: list[torch.Tensor] = []
     T.masked_terms(leaf, masks, actions, trainer_slices, heads)
     bonus = T.behaviour_bonus(heads, keep, {"entropy_weight_behaviour": 0.01})
     bonus.backward()
     behaviour = HEAD_NAMES.index("behaviour")
     b_offset, b_size = trainer_slices[behaviour]
-    inside = leaf.grad[:, b_offset:b_offset + b_size].abs().sum().item()
-    outside = leaf.grad.abs().sum().item() - inside
-    check(inside > 0.0 and outside == 0.0, f"the behaviour entropy bonus moves only the behaviour head ({inside:.2e} inside, {outside:.1e} outside)")
-    check(abs(bonus.item() - 0.01 * heads[behaviour].mean().item()) < 1e-9, "the behaviour bonus is its weight times the behaviour head's mean entropy")
+    inside = leaf.grad[:, b_offset:b_offset + b_size].abs().max().item()
+    # Each logit outside the behaviour head, looked at on its own (a difference of float32 sums is not exactly 0).
+    outside = torch.cat([leaf.grad[:, :b_offset], leaf.grad[:, b_offset + b_size:]], dim=1).abs().max().item()
+    check(inside > 0.0 and outside == 0.0, f"the behaviour entropy bonus moves only the behaviour head (largest {inside:.2e} inside, {outside:.1e} outside)")
+    expected = 0.01 * heads[behaviour].mean().item()
+    check(abs(bonus.item() - expected) <= 1e-6 * max(1.0, abs(expected)), "the behaviour bonus is its weight times the behaviour head's mean entropy")
     configured = T.load_settings()["trainer"]
     check(0.0 <= float(configured.get("entropy_weight_behaviour", 0.0)) <= 0.03, "the behaviour entropy bonus stays small (at most 0.03)")
 
