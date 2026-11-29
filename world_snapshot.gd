@@ -134,7 +134,7 @@ static func _encode_player(bytes: PackedByteArray, offset: int, id: int, p: Dict
 	var attack: Dictionary = p.attack_anim
 	var cast: bool = attack.form == "cast"
 	var direction: Variant = attack.direction
-	bytes[offset + 96] = int(attack.active) | (int(cast) << 1) | (4 if direction is Vector3 else 0) | (8 if attack.get("aim_live", false) else 0)
+	bytes[offset + 96] = int(attack.active) | (int(cast) << 1) | (4 if direction is Vector3 else 0) | (8 if attack.get("aim_live", false) else 0) | (16 if attack.get("charging",false) else 0)
 	bytes.encode_float(offset + 97, p.skill_cooldowns[0])
 	bytes.encode_float(offset + 101, p.skill_cooldowns[1])
 	bytes[offset + 105] = maxi(0, CLIPS.find(attack.clip))
@@ -160,7 +160,7 @@ static func _decode_player(bytes: PackedByteArray, offset: int, campaign: Packed
 		"direction": null}
 	if attack_flags & 4: attack.direction = _decode_vector(bytes, offset + 117)
 	if not cast:
-		attack.merge({"aim_live": (attack_flags & 8) != 0, "delivery": DELIVERIES[bytes[offset + 106]],
+		attack.merge({"aim_live": (attack_flags & 8) != 0, "charging": (attack_flags & 16)!=0, "delivery": DELIVERIES[bytes[offset + 106]],
 			"reach": bytes.decode_float(offset + 129), "span": bytes.decode_float(offset + 133)})
 	var player := {"pos": _decode_vector(bytes, offset + 4), "velocity": _decode_vector(bytes, offset + 16),
 		"motion_radius": bytes.decode_float(offset + 28), "motion_scale": bytes.decode_float(offset + 32),

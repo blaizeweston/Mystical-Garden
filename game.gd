@@ -1680,6 +1680,7 @@ func dodge_player(id: int, direction: Vector2) -> void:
 	var previous: Vector3=p.pos
 	var landing:=battlefield.dash(previous,bound_position(previous+facing*DODGE_DISTANCE,true))
 	if not landing.is_finite() or landing.distance_to(previous)<preload("res://spirit_affinity.gd").MIN_STEP: return
+	weapon_attacks.cancel_charge(id)
 	var prepared:=preload("res://spirit_affinity.gd").claim_recovery(self,p,now)
 	p[Cooldowns.STATE]=p[Cooldowns.STATE].start(Cooldowns.DODGE,now,resolved.dodge_ms(DODGE_COOLDOWN_MS,prepared))
 	p.facing=facing
@@ -3256,6 +3257,8 @@ func attack_animation_snapshot(player: Dictionary, at_ms: int=-1) -> Dictionary:
 	if int(player.get("cast_until",0))>now:
 		var cast_pose: Dictionary = preload("res://subclass_combat.gd").pose_state(player,now)
 		return {"active":true,"phase":clampf(1.0-(int(player.cast_until)-now)/550.0,0,1),"combo":int(player.get("skill_fx_seq",0)),"duration":550,"form":"cast","clip":cast_pose.get("clip",""),"direction":cast_pose.get("direction",null)}
+	var charge:=weapon_attacks.charge_projection(weapon_attack_world,Session.peer_for(player),now)
+	if not charge.is_empty():return charge
 	var attack: WeaponActions.State = player[WeaponActions.STATE]
 	return attack.animation(now,player.facing,bool(player.get("mouse_aim",false)),player.get("aim_direction",Vector3.INF),WeaponMotion.profile(WeaponMotion.form(player)).clip)
 
@@ -3302,6 +3305,10 @@ func emit_weapon_attack(player: Dictionary,from: Vector3,to: Vector3,stats: Dict
 	var duration: float=attack.duration_ms()/1000.0
 	if WeaponMotion.is_projectile(form): duration=clampf(from.distance_to(to)/float(profile.speed),.08,.45)
 	var description:=preload("res://weapon_contact.gd").describe(form,stats)
+	var windup:=float(stats.get("charge_start_phase",0.0))
+	if windup>0.0 and not WeaponMotion.is_projectile(form):
+		duration*=1.0-windup
+		description.contact=(float(profile.release)-windup)/(1.0-windup)
 	for id in players:
 		if is_same(players[id],player):description.owner=id;break
 	emit_combat_event("projectile" if WeaponMotion.is_projectile(form) else "swing",str(profile.shape),from,to,duration,weapon_effect_color(player),float(stats.reach),attack.sequence(),description)
@@ -3439,6 +3446,12 @@ func enemy_contact_point(target: int,origin: Vector3) -> Vector3:
 func submit_combat(aim: Vector2,held: bool) -> void:
 	var id:=multiplayer.get_remote_sender_id()
 	if multiplayer.is_server() and aim.is_finite() and session_world.allow_remote(id,"combat_input",60):mouse_controls.receive(self,id,aim,held,CombatClock.now())
+
+@rpc("any_peer","call_remote","reliable")
+func submit_charge_edge(aim:Vector2,edge:String,key:String,serial:int) -> void:
+	var id:=multiplayer.get_remote_sender_id()
+	if multiplayer.is_server() and key.length()<=180 and session_world.allow_remote(id,"charge_input",30):
+		mouse_controls.receive_charge_edge(self,id,aim,edge,key,serial,CombatClock.now())
 
 func send_wild_flora_harvest(identity: String) -> void:
 	if identity.is_empty(): return

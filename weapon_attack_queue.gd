@@ -6,16 +6,26 @@ const Motion = preload("res://weapon_motion.gd")
 const Life = preload("res://expedition_life.gd")
 const Events = preload("res://combat_action_events.gd")
 var _pending: Array[Dictionary] = []
+var _charges: Dictionary = {}
 var _serial := 0
 var _revision := 0
 
-func try_start(port, peer: int, origin: Vector3, now: int) -> bool:
+func try_start(port, peer: int, origin: Vector3, now: int, charge_fraction := 0.0) -> bool:
+	if _charges.has(peer): return false
 	var facts: Dictionary = port.start_facts(peer, now)
 	if facts.is_empty(): return false
 	var stats: Dictionary = port.capture_attack(peer, now)
 	if stats.is_empty(): return false
-	Life.Preview.lock_strike(stats, 0)
 	var form: String = facts.form
+	var charge := Motion.charge_profile(form)
+	if not charge.is_empty():
+		var fraction := clampf(charge_fraction,0.0,1.0)
+		stats.damage = float(stats.damage) + float(charge.bonus_damage)*fraction
+		stats.reach = float(stats.reach) + float(charge.bonus_reach)*fraction
+		stats.stagger = int(stats.get("stagger",0)) + roundi(float(charge.bonus_stagger_ms)*fraction)
+		stats.charge_fraction = fraction
+		stats.charge_start_phase = float(charge.hold_phase)*fraction
+	Life.Preview.lock_strike(stats, 0)
 	var duration: int = port.start_timeline(peer, stats, form, now)
 	if duration < 0: return false
 	var target := -2
@@ -25,11 +35,44 @@ func try_start(port, peer: int, origin: Vector3, now: int) -> bool:
 	if not facts.mouse and target == -2: port.no_target(peer)
 	return true
 
+
+## A hold is preparation only. No roll, Form activation, graft or class
+## preparation is consumed until the host accepts the matching release.
+func begin_charge(port, peer: int, now: int, input_id: int) -> bool:
+	if _charges.has(peer): return false
+	var facts: Dictionary = port.charge_facts(peer,now)
+	if facts.is_empty(): return false
+	var charge := Motion.charge_profile(str(facts.form))
+	if charge.is_empty(): return false
+	_charges[peer] = facts.merged({"input_id":input_id,"started":now})
+	return true
+
+func release_charge(port, peer: int, now: int, input_id: int) -> bool:
+	var row: Dictionary = _charges.get(peer,{})
+	if row.is_empty() or row.input_id!=input_id: return false
+	_charges.erase(peer)
+	if not port.charge_current(peer,row,now): return false
+	var fraction:=clampf(float(now-int(row.started))/float(Motion.charge_profile(row.form).max_ms),0.0,1.0)
+	return try_start(port,peer,port.charge_origin(peer),now,fraction)
+
+func cancel_charge(peer: int, input_id := -1) -> void:
+	if _charges.has(peer) and (input_id<0 or _charges[peer].input_id==input_id):_charges.erase(peer)
+
+func has_charge(peer: int) -> bool:
+	return _charges.has(peer)
+
+func charge_projection(port, peer: int, now: int) -> Dictionary:
+	var row: Dictionary=_charges.get(peer,{})
+	if row.is_empty() or not port.charge_current(peer,row,now):return {}
+	var profile:=Motion.charge_profile(row.form)
+	var fraction:=clampf(float(now-int(row.started))/float(profile.max_ms),0.0,1.0)
+	return port.charge_pose(peer,row,fraction)
+
 ## Also used by explicit delivery fixtures. Stats are captured once at admission;
 ## callers cannot edit the queued attack by later changing their input dictionary.
 func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, form: String, duration: int, locked_target := -2, replica_pose: Dictionary = {}) -> int:
 	var profile := Motion.profile(form)
-	var release := now + roundi(duration * float(profile.release))
+	var release := now + roundi(duration * maxf(0.0,float(profile.release)-float(stats.get("charge_start_phase",0.0))))
 	var pose: Dictionary = port.prepare_pose(peer, form, stats, release) if replica_pose.is_empty() else replica_pose
 	if pose.is_empty(): return 0
 	var direction: Vector3 = pose.direction
@@ -54,6 +97,8 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 	return _serial
 
 func advance(port, now: int) -> void:
+	for peer in _charges.keys():
+		if not port.charge_current(peer,_charges[peer],now):_charges.erase(peer)
 	var revision := _revision
 	for shot in _pending.duplicate():
 		if revision != _revision: return # A callback reset/restored the world.
@@ -173,6 +218,7 @@ func is_empty() -> bool:
 
 func clear() -> void:
 	_pending.clear()
+	_charges.clear()
 	_revision += 1
 
 ## Detached presentation/debug data. Event objects remain owned by their event
@@ -189,11 +235,19 @@ func inspect(queue_id: int) -> Dictionary:
 	return {}
 
 func savepoint() -> Dictionary:
-	return {"serial":_serial, "pending":_pending.duplicate(true)}
+	return {"serial":_serial, "pending":_pending.duplicate(true), "charges":_charges.duplicate(true)}
+
+## A pressed physical button cannot be restored after a process restart.
+## Admitted releases remain in the queue, but uncommitted holds are omitted.
+func suspension_savepoint() -> Dictionary:
+	var point:=savepoint()
+	point.charges={}
+	return point
 
 func restore_savepoint(saved: Dictionary) -> void:
 	clear()
 	_serial = maxi(_serial, int(saved.serial))
+	_charges = saved.get("charges",{}).duplicate(true)
 	var groups := {}
 	for source in saved.pending:
 		var shot: Dictionary = source.duplicate(true)

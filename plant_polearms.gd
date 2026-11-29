@@ -5,17 +5,17 @@ const SCALE := .9
 # All models have a rear grip at the origin and a forward grip on local +Y.
 const WEAPONS := {
 	"spear": {
-		"scene": preload("res://assets/weapons/briar_spear.glb"),
+		"scene": preload("res://assets/weapons/briar_spear_redesign.glb"),
 		"name": "BriarSpearModel", "support": .31,
-		"tip": Vector3(.051,1.67,0),
+		"tip": Vector3(.1358113,1.67,-.0007866),
 		"stance": Vector3(-.27,-.23,.12),
 		"pitch": Vector4(PI*.5,PI*.5+.02,PI*.5-.03,PI*.5), "extension": .30,
 		"support_slide": .15,
 	},
 	"hammer": {
-		"scene": preload("res://assets/weapons/heartwood_maul.glb"),
+		"scene": preload("res://assets/weapons/heartwood_maul_redesign.glb"),
 		"name": "HeartwoodMaulModel", "support": .26,
-		"tip": Vector3(0,1.11,0),
+		"tip": Vector3(0,1.04,0),
 		"stance": Vector3(-.14,-.27,.19),
 		"pitch": Vector4(.33,-.57,1.63,1.96), "extension": .13,
 	},
@@ -76,3 +76,18 @@ static func grip_target(form: String, phase: float, active: bool, yaw: float) ->
 		stance.z += float(definition.extension)*strike-.11*windup
 		stance.y += .15*windup-.05*strike
 	return Basis(Vector3.UP,yaw)*stance
+
+
+## Cosmetic charge cue at the prepared Maul's calibrated strike face.
+static func charge_glow(prop:Node3D,charging:bool,phase:float) -> void:
+	var glow:=prop.get_node_or_null("ChargeGlow") as MeshInstance3D
+	if glow==null and not charging:return
+	if glow==null:
+		glow=MeshInstance3D.new();glow.name="ChargeGlow"
+		var orb:=SphereMesh.new();orb.radius=.095;orb.height=.19;orb.radial_segments=12;orb.rings=6;glow.mesh=orb
+		var art:=StandardMaterial3D.new();art.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;art.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		art.albedo_color=Color(1.0,.65,.22,.5);glow.material_override=art
+		glow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		prop.add_child(glow);glow.position=Vector3(.4093032,.7739382,-.0037864)
+	glow.visible=charging
+	if charging:glow.scale=Vector3.ONE*lerpf(.35,1.3,clampf(phase/float(Motion.charge_profile("hammer").hold_phase),0.0,1.0))

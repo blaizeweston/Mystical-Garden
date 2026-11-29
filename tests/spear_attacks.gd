@@ -117,14 +117,25 @@ func inspect_combat() -> void:
 	var front: int=world.encounter.register_scout(world.make_scout(0,Vector3(0,0,2.0),1))
 	var side: int=world.encounter.register_scout(world.make_scout(0,Vector3(1.6,0,1.6),2))
 	world.encounter.set_hp(front,1000);world.encounter.set_hp(side,1000)
+	var aligned: Array[int]=[]
+	for i in 6:
+		var target: int=world.encounter.register_scout(world.make_scout(0,Vector3(0,0,.65+.24*i),3+i))
+		world.encounter.set_hp(target,1000);aligned.append(target)
+	var outside: int=world.encounter.register_scout(world.make_scout(0,Vector3(0,0,-2),10))
+	world.encounter.set_hp(outside,1000)
 	for step in 3:
 		actor[Actions.STATE]=actor[Actions.STATE].with_ready_at(0)
+		for i in aligned.size():world.encounter.scout(aligned[i]).pos=Vector3(0,0,.65+.24*i)
+		world.encounter.scout(front).pos=Vector3(0,0,2.0)
+		world.encounter.scout(side).pos=Vector3(1.6,0,1.6)
+		var aligned_before: Array=aligned.map(func(t):return world.encounter.hp(t))
 		var hp_front: int=world.encounter.hp(front);var hp_side: int=world.encounter.hp(side)
 		check(Case.start(world,1,actor.pos),"real basic admission")
 		var shot: Dictionary=world.weapon_attacks.views()[0]
 		var event: Dictionary=world.combat_events.filter(func(e):return e.kind=="swing").back()
 		var shape:=Contact.describe("spear",shot.stats)
 		var sweeping:=step==1
+		check(is_equal_approx(float(shape.reach),2.4 if sweeping else 3.1),"variant-specific reach is captured before contact")
 		check(shape.clip==("Attack_spear_sweep" if sweeping else "Attack_spear") and event.clip==shape.clip,"host freezes the selected clip for queue and event")
 		check(event.pattern==("sweep" if sweeping else "line") and is_equal_approx(event.span,shape.span),"matching authoritative footprint")
 		check(Contact.accepts(world,side,actor.pos,Vector3.BACK,"spear",shot.stats)==sweeping,"only the sweep accepts the side target")
@@ -134,6 +145,8 @@ func inspect_combat() -> void:
 		check(world.encounter.hp(front)==hp_front and world.encounter.hp(side)==hp_side,"no damage before unchanged release")
 		Case.advance(world,int(shot.release))
 		check(world.encounter.hp(front)<hp_front and (world.encounter.hp(side)<hp_side)==sweeping,"actual damage follows selected area")
+		for i in aligned.size():check(world.encounter.hp(aligned[i])<int(aligned_before[i]),"all six eligible aligned bodies contacted")
+		check(world.encounter.hp(outside)==1000,"outside footprint excluded")
 		var after:=Vector2(world.encounter.hp(front),world.encounter.hp(side))
 		Case.advance(world,int(shot.release)+100)
 		check(after==Vector2(world.encounter.hp(front),world.encounter.hp(side)),"contact cannot replay")

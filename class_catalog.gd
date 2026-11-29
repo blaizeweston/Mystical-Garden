@@ -42,7 +42,7 @@ const DEFINITIONS := [
     "name": "Heartwood Maul",
     "reach": 2.1,
     "strike_ms": 950,
-    "damage": 2,
+    "damage": 1.6,
     "roll_spread_hp": 3,
     "targets": 3,
     "pattern": "sweep",

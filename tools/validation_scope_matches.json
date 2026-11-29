@@ -2769,10 +2769,6 @@
         "match": "    \"id\": \"1_0\",\n    \"name\": \"Spore Staff\",\n    \"reach\": 4.0,\n    \"strike_ms\": 720,\n    \"damage\": 1,\n    \"roll_spread_hp\": 2,\n",
         "baseline": "    \"id\": \"1_0\",\n    \"name\": \"Spore Staff\",\n    \"reach\": 4.0,\n    \"strike_ms\": 720,\n    \"damage\": 1,\n"
       },
-      "weapon_roll_0_2": {
-        "match": "    \"id\": \"0_2\",\n    \"name\": \"Heartwood Maul\",\n    \"reach\": 2.1,\n    \"strike_ms\": 950,\n    \"damage\": 2,\n    \"roll_spread_hp\": 3,\n",
-        "baseline": "    \"id\": \"0_2\",\n    \"name\": \"Heartwood Maul\",\n    \"reach\": 2.1,\n    \"strike_ms\": 950,\n    \"damage\": 2,\n"
-      },
       "weapon_roll_0_1": {
         "match": "    \"id\": \"0_1\",\n    \"name\": \"Briar Spear\",\n    \"reach\": 3.1,\n    \"strike_ms\": 650,\n    \"damage\": 1,\n    \"roll_spread_hp\": 2,\n",
         "baseline": "    \"id\": \"0_1\",\n    \"name\": \"Briar Spear\",\n    \"reach\": 3.1,\n    \"strike_ms\": 650,\n    \"damage\": 1,\n"

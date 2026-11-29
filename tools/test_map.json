@@ -1517,6 +1517,7 @@
     "submit_combat": [
       "foundation"
     ],
+    "submit_charge_edge": ["weapon_attacks", "player_weapon_actions", "combat", "network_session", "world_snapshot"],
     "_act": ["foundation", "garden", "gate_access", "hex_terrain", "loot", "persistence_operations", "terrain"],
     "submit_movement": [
       "foundation"
@@ -7639,11 +7640,6 @@
           ]
         },
         "weapon_roll_1_0": {
-          "systems": [
-            "weapon_balance"
-          ]
-        },
-        "weapon_roll_0_2": {
           "systems": [
             "weapon_balance"
           ]

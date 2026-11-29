@@ -537,6 +537,7 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 	motion.equipped=bool(player.wild);motion.reach=animation.get("reach",2.0);motion.clip=animation.get("clip","")
 	motion.delivery=animation.get("delivery",WeaponMotion.profile(motion_form).delivery);motion.span=animation.get("span",WeaponMotion.profile(motion_form).span)
 	motion.ability=rendered_animation.form=="cast"
+	motion.charging=bool(animation.get("charging",false))
 	var direction: Variant=animation.get("direction")
 	if animation.get("aim_live",false) and player.has("aim_direction"):
 		direction=player.aim_direction
@@ -575,6 +576,7 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 		actor.spectral_frame=class_id
 		actor.spectral_weapon=weapon_id
 	preload("res://weapon_visuals.gd").animate(actor,str(player.weapon_form),attack_phase,active,yaw,float(motion.reach),motion)
+	if str(player.weapon_form)=="hammer":preload("res://plant_polearms.gd").charge_glow(actor.visual_weapon,active and motion.charging,attack_phase)
 	motion.interrupt=fallen or not motion.equipped or motion.ability or teleport or actor.get("trail_floor_changed",false)
 	preload("res://weapon_motion_trail.gd").sample_actor(actor,str(player.weapon_form),attack_phase,active and not animation.is_empty(),motion,delta,weapon_vfx_values)
 

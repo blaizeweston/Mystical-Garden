@@ -78,15 +78,25 @@ func guest_run() -> void:
 	check(not game.players[peer].has(Actions.STATE),"guest receives projection, no second host timeline")
 	var clips: Array[String]=[]
 	var returns: Array[String]=[]
+	var input_id:=0
 	for clip in ["Attack_maul_overhead","Attack_maul_sweep"]:
 		var accepted:=false;var rendered:=false;var gripped:=false
+		var charging:=false
+		input_id+=1
+		var key:String=game.ActionIdentity.current_stamp(game,game.players[peer])
+		game.submit_charge_edge.rpc_id(1,Vector2(0,1),"press",key,input_id)
+		var started:=Time.get_ticks_msec()
+		var sent_release:=false
 		var deadline:=Time.get_ticks_msec()+6000;var next_send:=0
 		while Time.get_ticks_msec()<deadline and not (accepted and rendered and gripped):
 			record_swings()
 			var now:=Time.get_ticks_msec()
-			if now>=next_send:next_send=now+50;game.submit_combat.rpc_id(1,Vector2(0,1),true)
+			if now>=next_send:next_send=now+50;game.submit_combat.rpc_id(1,Vector2(0,1),not sent_release)
 			var projection: Dictionary=game.players[peer].get("attack_anim",{})
-			accepted=accepted or (projection.get("active",false) and projection.get("clip","")==clip)
+			charging=charging or (projection.get("charging",false) and projection.get("clip","")==clip)
+			if not sent_release and now-started>=800:
+				game.submit_charge_edge.rpc_id(1,Vector2(0,1),"release",key,input_id);sent_release=true
+			accepted=accepted or (sent_release and projection.get("active",false) and not projection.get("charging",false) and projection.get("clip","")==clip)
 			var actor: Dictionary=game.stage.avatar_models.get(peer,{})
 			if not actor.is_empty() and str(actor.field_rig.player.current_animation)==clip:
 				rendered=true
@@ -94,7 +104,7 @@ func guest_run() -> void:
 				gripped=weapon.to_global(weapon.get_meta("handle")).distance_to(Field.hand(actor,false))<.012 and weapon.to_global(weapon.get_meta("support_grip")).distance_to(Field.hand(actor,true))<.012
 			await process_frame
 		game.submit_combat.rpc_id(1,Vector2(0,1),false)
-		check(accepted and rendered and gripped,"replicated reviewed clip and two-hand attachment "+clip)
+		check(charging and accepted and rendered and gripped,"replicated hold, release, reviewed clip and two-hand attachment "+clip)
 		if accepted:clips.append(clip)
 		var recovery: String="Recover_maul_sweep" if clip=="Attack_maul_sweep" else "Recover_maul_overhead"
 		var ready: String="Ready_maul_sweep" if clip=="Attack_maul_sweep" else "Ready_maul"
@@ -110,6 +120,7 @@ func guest_run() -> void:
 			await process_frame
 		check(saw_recovery and saw_ready,"guest plays return and rests after single "+clip)
 		if saw_recovery:returns.append(recovery)
+		await create_timer(.55).timeout
 	check(clips==["Attack_maul_overhead","Attack_maul_sweep"] and returns.size()==2,"host alternation and both recoveries")
 	check(swing_clips==["Attack_maul_overhead","Attack_maul_sweep"],"both authoritative swing events arrive in order")
 	mark("checked");check(await until(func():return marked("done")),"host confirms damage")

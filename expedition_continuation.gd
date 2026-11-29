@@ -99,7 +99,7 @@ static func capture(game) -> Dictionary:
 		"routes":game.battlefield.routes.duplicate(true),"repath_at":game.battlefield.retry_at,
 		"encounter":game.encounter.savepoint(),"tactics":Tx.snapshot(game.tactics),"flora":game.wild_flora.savepoint(),
 		"statistics":game.expedition_statistics.savepoint(),"rewards":game.monster_rewards.savepoint(),
-		"weapons":game.weapon_attacks.savepoint(),"effects":game.effect_timeline.savepoint(),
+		"weapons":game.weapon_attacks.suspension_savepoint(),"effects":game.effect_timeline.savepoint(),
 		"rng":game.rng.state,"map_rng":game.map_rng.state,"heal_rng":game.Life.Preview.heal_rng.state}
 	for key in WORLD: point.fields[key] = game.get(key)
 	for key in META:
@@ -114,7 +114,7 @@ static func capture(game) -> Dictionary:
 	var hash_context := HashingContext.new()
 	hash_context.start(HashingContext.HASH_SHA256)
 	hash_context.update(data)
-	return {"version":1,"owner":game.local_character.identity,"floor":game.participation.floor(),
+	return {"version":1,"weapon_contract":preload("res://weapon_motion.gd").ACTION_VERSION,"owner":game.local_character.identity,"floor":game.participation.floor(),
 		"host_profile":ProfileProjection.digest(game.players[1].character),
 		"hosted":game.network_session.role()=="Host","port":game.network_session.port(),"data":data,"digest":hash_context.finish().hex_encode()}
 
@@ -147,6 +147,9 @@ static func open(game) -> bool:
 	if record.is_empty(): return true
 	if record.get("version")!=1 or record.get("owner")!=game.local_character.identity or not record.get("data") is PackedByteArray:
 		game.status = "Choose the character who saved this expedition."
+		return false
+	if int(record.get("weapon_contract",1))!=preload("res://weapon_motion.gd").ACTION_VERSION:
+		game.status="The saved expedition uses an older weapon contract. It has been preserved; resume using the matching previous game version."
 		return false
 	var hash_context := HashingContext.new()
 	hash_context.start(HashingContext.HASH_SHA256)

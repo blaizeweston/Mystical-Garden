@@ -42,6 +42,8 @@ static func weapon(game: Node,peer: int,stats: Dictionary,form: String,now: int,
 		var copy:=stats.duplicate(true)
 		# Capture the primary weapon roll; no extra random roll or unrelated procs.
 		for key in ["native_graft_contact","ranger_ordinary","native_bonus_hp","spirit_basic_hp","thorn_momentum_hp","vital_spent_hp","vital_primary_bonus_hp","vital_attack_hp","heal_on_kill",load("res://reaper_combat.gd").STRIKE]:copy.erase(key)
+		# Replicas inherit the resolved release, not the player's held phase.
+		copy.erase("charge_start_phase")
 		copy.merge({"trait_secondary":true,"card_secondary":true,"spirit_replica":true,"core_hit":true,
 			"spirit_origin":echo.point,"affinity_hp":maxi(1,roundi(int(stats.get("preview_strike_hp",Preview.effect_hp(stats.damage)))*float(tuning.weapon_percent)/100.0))},true)
 		var q: Dictionary=event.potency()

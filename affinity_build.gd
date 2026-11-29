@@ -98,7 +98,7 @@ static func native_stats(build: Dictionary) -> Dictionary:
 		if stats.has(key) and key != "windup_damage":
 			stats[key] = roundi(float(stats[key]))
 	stats.targets = clampi(int(stats.targets), 1, 5)
-	if stats.targets > 1 and stats.pattern == "single":
+	if stats.targets > 1 and stats.pattern == "single" and not preload("res://weapon_motion.gd").all_target_spatial(str(stats.visual),str(stats.pattern)):
 		stats.pattern = "sweep" if build.class_id in ["warden", "reaper"] else "chain"
 	stats.damage = maxf(1.0, float(stats.damage))
 	stats.heal_on_kill = Preview.capped_amount(float(stats.get("heal_on_kill", 0)), 2)

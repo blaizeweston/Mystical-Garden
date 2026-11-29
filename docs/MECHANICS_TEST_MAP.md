@@ -758,6 +758,7 @@ flowchart LR
 | `snapshot_expedition_runtime` | wild_flora, expeditions, persistence_operations |
 | `start_encounter` | wild_flora, expeditions |
 | `stored_counts` | weapons |
+| `submit_charge_edge` | weapon_attacks, player_weapon_actions, combat, network_session, world_snapshot |
 | `submit_combat` | foundation |
 | `submit_motion` | foundation |
 | `submit_movement` | foundation |
@@ -1498,7 +1499,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `class_catalog.gd` | weapon_roll_1_2 | weapon_balance |
 | `class_catalog.gd` | weapon_roll_1_1 | weapon_balance |
 | `class_catalog.gd` | weapon_roll_1_0 | weapon_balance |
-| `class_catalog.gd` | weapon_roll_0_2 | weapon_balance |
 | `class_catalog.gd` | weapon_roll_0_1 | weapon_balance |
 | `class_catalog.gd` | weapon_roll_0_0 | weapon_balance |
 | `class_catalog.gd` | ground_snare_description_0 | classes, ability_aim, ui_copy |

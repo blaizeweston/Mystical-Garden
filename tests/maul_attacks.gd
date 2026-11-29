@@ -164,4 +164,71 @@ func inspect_combat() -> void:
 		check(after<before,"real damage at release")
 		Case.advance(world,until_ms+1)
 		check(world.encounter.hp(target)==after,"repeated advance cannot damage twice")
+	# Reliable input edges commit exactly one attack; a long hold never fires by itself.
+	var aligned:Array[int]=[]
+	for i in 6:
+		var scout:int=world.encounter.register_scout(world.make_scout(0,Vector3(0,0,.65+i*.22),i+2))
+		world.encounter.set_hp(scout,1000);aligned.append(scout)
+	var key:String=world.ActionIdentity.current_stamp(world,actor)
+	check(not key.is_empty(),"charge input uses the existing life/floor/session stamp")
+	var start:int=preload("res://combat_clock.gd").now()+2000
+	for trial in 3:
+		var hold:int=[0,400,800][trial]
+		var now:=start+trial*3000
+		actor[Actions.STATE]=actor[Actions.STATE].with_ready_at(0)
+		for i in aligned.size():world.encounter.scout(aligned[i]).pos=Vector3(0,0,.65+i*.22)
+		var before_hp:Array=aligned.map(func(t):return world.encounter.hp(t))
+		var sequence:int=actor[Actions.STATE].sequence()
+		world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"press",key,trial+1,now)
+		check(world.weapon_attacks.has_charge(1) and actor[Actions.STATE].sequence()==sequence,"hold reserves preparation without spending an attack")
+		for elapsed in range(200,hold+1,200):
+			world.mouse_controls.receive(world,1,Vector2(0,1),true,now+elapsed)
+			Case.advance(world,now+elapsed)
+			check(world.weapon_attacks.pending_count()==0,"no damage queued while charging")
+		var pose:Dictionary=world.attack_animation_snapshot(actor,now+hold)
+		check(pose.get("charging",false) and is_equal_approx(float(pose.phase),.22*hold/800.0),"hold phase is projected without advancing into contact")
+		check(aligned.map(func(t):return world.encounter.hp(t))==before_hp,"no held damage")
+		world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"release",key,trial+1,now+hold)
+		world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"release",key,trial+1,now+hold)
+		check(world.weapon_attacks.pending_count()==1,"duplicate release does not create another attack")
+		if world.weapon_attacks.pending_count()!=1:break
+		var shot:Dictionary=world.weapon_attacks.views()[0]
+		check(is_equal_approx(float(shot.stats.damage),1.6+1.1*hold/800.0),"tap/partial/full damage captured")
+		check(is_equal_approx(float(shot.stats.reach),2.1+.9*hold/800.0),"tap/partial/full reach captured")
+		Case.advance(world,int(shot.release)-1)
+		check(aligned.map(func(t):return world.encounter.hp(t))==before_hp,"nothing hits before captured release")
+		Case.advance(world,int(shot.release))
+		for i in aligned.size():check(world.encounter.hp(aligned[i])<before_hp[i],"all six enemies in charged footprint take damage")
+		check(actor[Actions.STATE].ready_at_ms()==now+hold+950,"recovery starts at release")
+	# Cancel and timeout cannot turn a hold into a strike; suspensions omit it.
+	var cancel_time:=start+10000
+	actor[Actions.STATE]=actor[Actions.STATE].with_ready_at(0)
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"press",key,4,cancel_time)
+	check(world.weapon_attacks.suspension_savepoint().charges.is_empty() and world.weapon_attacks.savepoint().charges.has(1),"suspension omits uncommitted input; rollback retains it")
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"cancel",key,4,cancel_time+100)
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"release",key,4,cancel_time+100)
+	check(not world.weapon_attacks.has_charge(1) and world.weapon_attacks.pending_count()==0,"cancel and stale release are harmless")
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"press",key,5,cancel_time+200)
+	world.mouse_controls.tick(world,cancel_time+951)
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"release",key,5,cancel_time+952)
+	check(not world.weapon_attacks.has_charge(1) and world.weapon_attacks.pending_count()==0,"expired input cannot release")
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"press",key,6,cancel_time+1000)
+	world.mouse_controls.receive(world,1,Vector2(0,1),false,cancel_time+1050)
+	world.mouse_controls.receive(world,1,Vector2(0,1),false,cancel_time+1800)
+	world.mouse_controls.tick(world,cancel_time+1801)
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"release",key,6,cancel_time+1802)
+	check(not world.weapon_attacks.has_charge(1) and world.weapon_attacks.pending_count()==0,"fresh idle heartbeat cannot keep an abandoned charge indefinitely")
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"press","a1/old-floor",7,cancel_time+1900)
+	check(not world.weapon_attacks.has_charge(1),"stale world identity cannot start a charge")
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"press",key,8,cancel_time+2000)
+	world.mouse_controls.tick(world,cancel_time+2463)
+	check(world.weapon_attacks.has_charge(1) and world.weapon_attacks.pending_count()==0,"observed 463 ms first-use stall preserves harmless charge preparation")
+	world.mouse_controls.receive(world,1,Vector2(0,1),true,cancel_time+2470)
+	world.mouse_controls.receive_charge_edge(world,1,Vector2(0,1),"release",key,8,cancel_time+2480)
+	check(world.weapon_attacks.pending_count()==1,"fresh reliable release after a transient stall commits exactly once")
+	world.weapon_attacks.clear()
+	var legacy:Dictionary={"version":1,"owner":world.local_character.identity,"data":PackedByteArray([1,2])}
+	world.progress.suspended_expedition=legacy.duplicate(true)
+	check(not preload("res://expedition_continuation.gd").open(world) and world.progress.suspended_expedition==legacy,"older suspended weapon contracts remain intact")
+	world.progress.suspended_expedition={}
 	world.free();await process_frame

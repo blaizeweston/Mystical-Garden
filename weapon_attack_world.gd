@@ -25,6 +25,29 @@ func start_facts(peer: int, now: int) -> Dictionary:
 	if not actor[Actions.STATE].ready(now): return {}
 	return {"form":Motion.form(actor), "mouse":bool(actor.get("mouse_aim", false))}
 
+func charge_facts(peer: int, now: int) -> Dictionary:
+	var facts:=start_facts(peer,now)
+	if facts.is_empty() or not _world.persistence_session.can_simulate():return {}
+	var actor: Dictionary=_world.players[peer]
+	if not preload("res://expedition_participation.gd").is_wild(actor) or now<maxi(int(actor.get("cast_until",0)),int(actor.get("core_cast_until",0))):return {}
+	var state: RefCounted=actor[Actions.STATE]
+	var step: int=state.next_basic_step(facts.form)
+	return {"form":facts.form,"epoch":_world.participation.epoch(),"life":Lifecycle.generation(actor),"binding":_world.network_session.binding(peer),"sequence":state.sequence(),"clip":Motion.basic_variant(facts.form,step).get("clip",Motion.profile(facts.form).clip),"reach":_world.combat_build(actor).basic_stats().reach}
+
+func charge_current(peer: int, row: Dictionary, now: int) -> bool:
+	if not current(peer,row.epoch,row.life,row.binding) or not _world.persistence_session.can_simulate():return false
+	var actor: Dictionary=_world.players[peer]
+	return preload("res://expedition_participation.gd").is_wild(actor) and Motion.form(actor)==row.form and actor[Actions.STATE].sequence()==row.sequence and now>=maxi(int(actor.get("cast_until",0)),int(actor.get("core_cast_until",0)))
+
+func charge_origin(peer: int) -> Vector3:
+	return _world.players[peer].pos
+
+func charge_pose(peer: int, row: Dictionary, fraction: float) -> Dictionary:
+	var actor: Dictionary=_world.players[peer]
+	var profile:=Motion.profile(row.form)
+	var settings:=Motion.charge_profile(row.form)
+	return {"active":true,"charging":true,"phase":float(settings.hold_phase)*fraction,"combo":int(row.sequence)+1,"duration":int(settings.max_ms),"reach":float(row.reach)+float(settings.bonus_reach)*fraction,"direction":actor.get("aim_direction",actor.facing),"aim_live":true,"clip":row.clip,"delivery":profile.delivery,"span":profile.span,"form":"weapon"}
+
 func capture_attack(peer: int, now: int) -> Dictionary:
 	var actor: Dictionary = _world.players[peer]
 	var stats: Dictionary = _world.combat_build(actor).basic_stats()
@@ -63,7 +86,12 @@ func start_timeline(peer: int, stats: Dictionary, form: String, now: int) -> int
 		var tune = _world.developer_tuning
 		tune.last_used[tune.SPEAR] = tune.applied(tune.SPEAR)
 	var variant := Motion.basic_variant(form, started.basic_step())
-	if not variant.is_empty(): stats.weapon_variant = variant.clip
+	if not variant.is_empty():
+		stats.weapon_variant = variant.clip
+		stats.reach = Motion.variant_reach(float(stats.reach),variant)
+		actor[Actions.STATE] = started.with_reach(float(stats.reach))
+	if float(stats.get("charge_start_phase",0.0))>0.0:
+		actor[Actions.STATE] = actor[Actions.STATE].from_windup(float(stats.charge_start_phase))
 	preload("res://vital_combat.gd").launch(_world,actor,stats,now)
 	Spirit.basic_launch(_world,actor,stats,now)
 	actor.cast_until = 0

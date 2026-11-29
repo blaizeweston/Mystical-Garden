@@ -138,13 +138,14 @@ static func secondary(game: Node,player: Dictionary,stats: Dictionary,point: Vec
  return remaining
 static func melee(game: Node,shot: Dictionary,now: int) -> void:
  var player: Dictionary=game.players[shot.player];var remaining:=int(shot.stats.targets);var hits: Array=[]
+ var spatial:=Motion.all_target_spatial(str(shot.form),str(shot.stats.pattern))
  var direction: Vector3=(shot.aim-shot.origin).normalized()
  if not shot.stats.get("spirit_replica",false):shot.origin=player.pos
  shot.aim=shot.origin+direction*float(shot.stats.reach)
  var epoch: int=game.participation.epoch()
  var scout_tokens: PackedInt64Array=game.encounter.scout_tokens()
  for target in candidates(game,shot.origin):
-  if remaining<=0 or game.participation.epoch()!=epoch:break
+  if (not spatial and remaining<=0) or game.participation.epoch()!=epoch:break
   var sampled_token: int=-1 if target==-1 else scout_tokens[target]
   if not game.encounter.alive(target,sampled_token):continue
   if not accepts(game,target,shot.origin,shot.aim,str(shot.form),shot.stats):continue

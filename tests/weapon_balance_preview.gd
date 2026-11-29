@@ -102,7 +102,7 @@ func verify_roster(game: Node, p: Dictionary) -> void:
 			equip(p,class_id,weapon)
 			var base: Dictionary=game.Classes.DEFINITIONS[class_id].weapons[weapon]
 			var spread: int=SPREADS[class_id*3+weapon]
-			var band:=Vector2i(int(base.damage)*10-spread,int(base.damage)*10+spread)
+			var band:=Vector2i(roundi(float(base.damage)*10)-spread,roundi(float(base.damage)*10)+spread)
 			var stats: Dictionary=game.weapon_stats(p)
 			var label:=Preview.range_label(band)
 			check(stats.damage_min==band.x and stats.damage_max==band.y,"authored spread for "+base.name)

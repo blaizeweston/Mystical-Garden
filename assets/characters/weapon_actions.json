@@ -41,10 +41,11 @@
 	},
 	"basic_variants": [
 	  {"clip": "Attack_spear", "delivery": "line", "span": 0},
-	  {"clip": "Attack_spear_sweep", "delivery": "sweep", "span": 2.181661564992912, "yaw_offset": 0.1308996938995747}
+	  {"clip": "Attack_spear_sweep", "delivery": "sweep", "span": 2.181661564992912, "yaw_offset": 0.1308996938995747, "reach_adjustment": -0.7}
 	]
   },
   "hammer": {
+    "charge": {"max_ms": 800, "bonus_damage": 1.1, "bonus_reach": 0.9, "bonus_stagger_ms": 150, "hold_phase": 0.22},
 	"duration": 0.62,
 	"shape": "wide_arc",
 	"release": 0.48,

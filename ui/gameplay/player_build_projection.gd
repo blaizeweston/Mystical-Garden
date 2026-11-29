@@ -47,7 +47,12 @@ static func summary(facts: Dictionary) -> Dictionary:
 	rows.append(["Reach", compared(stats.reach, base.reach, " m")])
 	rows.append(["Attack speed", Preview.attack_speed(int(stats.interval)) + " attacks/sec",
 		"Maximum attack speed is %s attacks/sec." % Preview.attack_speed(Cards.STRIKE_MIN_MS)])
-	rows.append(["Weapon targets", compared(stats.targets, base.targets)])
+	if preload("res://weapon_motion.gd").all_target_spatial(str(base.visual),str(stats.pattern)):
+		rows.append(["Weapon targets", "All intersecting enemies"])
+	else:
+		rows.append(["Weapon targets", compared(stats.targets, base.targets)])
+	var charge:=preload("res://weapon_motion.gd").charge_profile(str(base.visual))
+	if not charge.is_empty():rows.append(["Full charge","+%d HP · +%.1f m"%[Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)],"Hold %.1f s and release. Recovery starts at release."%(int(charge.max_ms)/1000.0)])
 	var base_hp: int=int(facts.base_hp)
 	rows.append(["Max HP", compared(int(facts.max_hp), base_hp, " HP")])
 	var dodge_ms := resolved.dodge_ms(int(facts.dodge_ms))

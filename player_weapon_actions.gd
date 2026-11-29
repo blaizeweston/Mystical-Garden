@@ -35,6 +35,9 @@ class State extends RefCounted:
 	func basic_step() -> int:
 		return _basic_step
 
+	func next_basic_step(form: String) -> int:
+		return _basic_step+1 if form==_basic_form else 1
+
 	func duration_ms() -> int:
 		return _duration_ms
 
@@ -63,6 +66,19 @@ class State extends RefCounted:
 		next._has_clip = true
 		next._delivery = delivery
 		next._span_rad = span_rad
+		return next
+
+	func with_reach(reach_m: float) -> State:
+		var next := _copy()
+		next._reach_m = reach_m
+		return next
+
+	## A charged release continues from the already-presented windup phase.
+	func from_windup(phase: float) -> State:
+		var next := _copy()
+		var elapsed := roundi(clampf(phase,0.0,.95)*_duration_ms)
+		next._pose_until_ms -= elapsed
+		next._swing_until_ms -= elapsed
 		return next
 
 	func follow_cursor_until(release_at_ms: int) -> State:

@@ -22,8 +22,12 @@ static func describe(stats: Dictionary) -> String:
 	var damage := str(stats.damage)
 	if stats.has("damage_min"):
 		damage = Preview.range_label(Preview.weapon_range(stats, int(stats.get("class_power", 0))))
-	var text := "%s\n%s · %d target(s)\n%s damage · %.1f m reach\nAttack speed: %s attacks/sec" % [
-		stats.name, str(stats.pattern).capitalize(), stats.targets, damage, stats.reach, Preview.attack_speed(int(stats.interval))]
+	var targets := "All intersecting enemies" if preload("res://weapon_motion.gd").all_target_spatial(str(stats.get("visual","")),str(stats.pattern)) else "%d target(s)" % stats.targets
+	var text := "%s\n%s · %s\n%s damage · %.1f m reach\nAttack speed: %s attacks/sec" % [
+		stats.name, str(stats.pattern).capitalize(), targets, damage, stats.reach, Preview.attack_speed(int(stats.interval))]
+	var charge:=preload("res://weapon_motion.gd").charge_profile(str(stats.get("visual","")))
+	if not charge.is_empty():
+		text+="\nHold for %.1f s: +%d HP, +%.1f m reach; release to strike." % [int(charge.max_ms)/1000.0,Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)]
 	for key in ["recovery","pull","knockback","stagger","heal_on_kill","windup_damage","skill_heal","skill_cooldown","skill_duration","dodge_cooldown"]:
 		if float(stats.get(key,0))!=0:
 			var amount=stats[key]
