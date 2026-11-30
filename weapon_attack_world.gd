@@ -207,7 +207,9 @@ func show_projectile(peer: int, form: String, origin: Vector3, end: Vector3, fli
 			description.weapon_release.rim=fan_rim
 			if not volley_direction.is_zero_approx():
 				description.weapon_release.yaw=atan2(volley_direction.x,volley_direction.z)
-	_world.emit_combat_event("projectile", str(Motion.profile(form).shape), origin, end, flight, color, float(stats.reach), source_sequence if form in ["staff","wand","orb","bow","crossbow","ring","fan"] else 0, description)
+	var shape:=str(Motion.profile(form).shape)
+	if form=="ring" and not secondary_effect and not stats.get("spirit_replica",false):shape="briar_disc_primary"
+	_world.emit_combat_event("projectile", shape, origin, end, flight, color, float(stats.reach), source_sequence if form in ["staff","wand","orb","bow","crossbow","ring","fan"] else 0, description)
 	return _world.combat_event_serial
 
 func end_projectile(event_id: int, origin: Vector3, end: Vector3) -> void:
@@ -289,6 +291,13 @@ func target_current(target: int, token: int) -> bool:
 
 func target_distance(target: int, origin: Vector3) -> float:
 	return origin.distance_to(_world.enemy_position(target))
+
+func disc_owner_position(peer:int)->Vector3:
+	return _world.players[peer].pos
+
+func disc_current(peer:int)->bool:
+	var actor:Dictionary=_world.players.get(peer,{})
+	return Life.alive(actor) and Motion.form(actor)=="ring" and preload("res://expedition_participation.gd").is_wild(actor)
 
 func pierce(previous: Vector3, point: Vector3, target: int) -> void:
 	preload("res://combat_status.gd").proc(_world, "pierce", previous, point, target)

@@ -50,7 +50,7 @@ func run() -> void:
 	game.queue_free()
 	await process_frame
 	if not failed:
-		print("PASS: 15 weapons, 72 components, shared native ranges, melee, projectiles, misses, native pierce/chain and profile references")
+		print("PASS: 15 weapons, 72 components, shared native ranges, melee, projectiles, misses, native pierce/disc and profile references")
 	quit(1 if failed else 0)
 
 
@@ -159,7 +159,10 @@ func verify_delivery(game: Node,p: Dictionary) -> void:
 	shot=game.weapon_attacks.views()[0]
 	roll=shot.stats.preview_strike_hp
 	WeaponCase.advance(game,int(shot.due)+500)
-	check(game.enemy_health()==600-roll and game.encounter.hp(0)==maxi(0,scout_before-roll),"chain contacts share one roll")
+	check(game.enemy_health()==600-roll and game.encounter.hp(0)==scout_before,"disc does not chain to an off-path enemy")
+	var returning:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
+	WeaponCase.advance(game,int(returning.return_tick)+400)
+	check(game.enemy_health()==600-2*roll and game.encounter.hp(0)==scout_before and game.weapon_attacks.is_empty(),"return contact uses the same captured roll without chaining")
 	equip(p,2,0)
 	clear_targets(game,Vector3(5,0,1.4))
 	WeaponCase.start(game,1,p.pos)

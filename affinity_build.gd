@@ -103,6 +103,7 @@ static func native_stats(build: Dictionary) -> Dictionary:
 	var held:=preload("res://weapon_motion.gd").maintained_profile(str(stats.visual))
 	if held.get("tether",false):stats.pattern="single";stats.targets=1
 	if stats.visual=="bow":stats.pattern="line";stats.targets=1
+	if stats.visual=="ring":stats.pattern="line"
 	var autonomous:=preload("res://weapon_motion.gd").autonomous_profile(str(stats.visual))
 	stats.damage = maxf(float(held.get("minimum_damage",autonomous.get("minimum_damage",1.0))), float(stats.damage))
 	stats.heal_on_kill = Preview.capped_amount(float(stats.get("heal_on_kill", 0)), 2)

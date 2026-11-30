@@ -187,8 +187,9 @@
 	  "basic_variants": [{"clip": "Attack_crossbow_raised"}, {"clip": "Attack_crossbow_low"}]
   },
   "ring": {
+	"returning": {"return_speed":12.0,"max_ms":2200,"catch_radius":0.38},
 	"duration": 0.45,
-	"shape": "ring",
+	"shape": "briar_disc",
 	"release": 0.42,
 	"delivery": "projectile",
 	"span": 0,
@@ -201,7 +202,7 @@
 	"height": 1.05,
 	"muzzle_forward": 0.4,
 	"muzzle_side": 0,
-	"speed": 25,
+	"speed": 12,
 	"variants": {},
 	  "basic_variants": [{"clip": "Attack_ring_sidearm"}, {"clip": "Attack_ring_rising"}]
   },

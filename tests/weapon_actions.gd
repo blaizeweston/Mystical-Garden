@@ -110,7 +110,9 @@ func run():
       var muzzle: Vector3=Vector3(flight[0].from[0],float(flight[0].height),flight[0].from[2])+game.Stage.WILD_OFFSET
       check(release.distance_to(muzzle)<.16,"physical projectile originates in the held seed on both rigs")
      check(absf(float(flight[0].projectile_radius)-float(profile.projectile_radius))<.0001,"projectile width matches collision "+form)
-     if form in ["ring","orb"]:
+     if form=="ring":
+      check(flight[0].shape=="briar_disc_primary" and game.weapon_attacks.disc_projection(1).get("disc_away",false) and actor.visual_weapon.has_node("AwayDisc"),"one physical disc follows the authoritative projected position")
+     elif form=="orb":
       WorldViewCase.component(game,"combat").sync([flight[0]],[],"weapon-model-flight",p.pos)
       var glyph: Node3D=WorldViewCase.component(game,"combat").active[int(flight[0].id)].glyph
       check(glyph.has_node(Models.MODELS[form].name),"the released projectile carries the held model "+form)

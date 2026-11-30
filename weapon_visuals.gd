@@ -67,6 +67,7 @@ static func build(parent: Node3D,class_id: int,weapon_id: int) -> Node3D:
  # Tips in the imported meshes' grip coordinates.
  if form=="blade": marker(root,"WeaponTip",Vector3(0,.822,0))
  if form=="knives": marker(root,"WeaponTip",Vector3(.066,.593,0))
+ if form=="ring":preload("res://briar_disc_visuals.gd").attach(root)
  if form in preload("res://weapon_motion_trail.gd").FORMS:
   preload("res://weapon_motion_trail.gd").attach_to(root)
  root.set_meta("handle",handle)
@@ -234,10 +235,13 @@ static func draw_reviewed(actor: Dictionary, form: String, phase: float, active:
  if form=="knives" and actor.has("secondary_weapon"):
   actor.secondary_weapon.global_transform=Reviewed.mount(field,true,7)
  if form=="ring":
-  var ring_size:=Reviewed.scalar(state,7)
-  var released := active and phase>=float(preload("res://weapon_motion.gd").profile(form).release)
-  weapon.visible=ring_size>.001 and not (released and float(state.b[7])<.001)
-  weapon.basis=weapon.basis.scaled_local(Vector3.ONE*maxf(ring_size,.001))
+  if action.has("disc_away"):
+   weapon.show();weapon.get_node("BriarDiscModel").visible=not bool(action.disc_away)
+  else:
+   var ring_size:=Reviewed.scalar(state,7)
+   var released := active and phase>=float(preload("res://weapon_motion.gd").profile(form).release)
+   weapon.visible=ring_size>.001 and not (released and float(state.b[7])<.001)
+   weapon.basis=weapon.basis.scaled_local(Vector3.ONE*maxf(ring_size,.001))
  if form not in ["bow","crossbow"]:return
  var nock:=Reviewed.sampled_point(state,Reviewed.NOCK)
  if form=="crossbow":nock+=Vector3.UP*.02

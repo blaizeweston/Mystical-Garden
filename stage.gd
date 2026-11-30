@@ -539,6 +539,7 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 	motion.ability=rendered_animation.form=="cast"
 	motion.charging=bool(animation.get("charging",false))
 	motion.maintaining=bool(animation.get("maintaining",false))
+	if player.weapon_form=="ring":motion.disc_away=bool(animation.get("disc_away",false))
 	var direction: Variant=animation.get("direction")
 	if animation.get("aim_live",false) and player.has("aim_direction"):
 		direction=player.aim_direction
@@ -585,6 +586,8 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 	if str(player.weapon_form)=="threadbloom":
 		var point:Vector3=animation.get("tether_point",Vector3.INF)
 		preload("res://threadbloom_visuals.gd").update(actor.visual_weapon,WILD_OFFSET+point,attack_phase,active and motion.maintaining and not fallen and motion.equipped,bool(animation.get("tether_pulsed",false)))
+	if str(player.weapon_form)=="ring":
+		preload("res://briar_disc_visuals.gd").project(actor.visual_weapon,WILD_OFFSET+Vector3(animation.get("disc_point",Vector3.INF)),bool(animation.get("disc_away",false)) and not fallen and motion.equipped,delta)
 	if str(player.weapon_form)=="hammer":preload("res://plant_polearms.gd").charge_glow(actor.visual_weapon,active and motion.charging,attack_phase)
 	motion.interrupt=fallen or not motion.equipped or motion.ability or teleport or actor.get("trail_floor_changed",false)
 	preload("res://weapon_motion_trail.gd").sample_actor(actor,str(player.weapon_form),attack_phase,active and not animation.is_empty(),motion,delta,weapon_vfx_values)
@@ -888,6 +891,7 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 	for actor:Dictionary in avatar_models.values():
 		if is_instance_valid(actor.get("visual_weapon")):
 			preload("res://threadbloom_visuals.gd").apply_sight(actor.visual_weapon,observer,radius)
+			preload("res://briar_disc_visuals.gd").apply_sight(actor.visual_weapon,observer,radius)
 	if is_instance_valid(wilds_air): wilds_air.observe(Vector2(observer.x, observer.z),radius)
 	if is_instance_valid(experimental_exit):
 		experimental_exit.visible = gate_seen

@@ -3,7 +3,7 @@ const Classes=preload("res://class_catalog.gd")
 # Ordinary attack pose limits, in milliseconds. Actual attack frequency still
 # comes from the resolved weapon interval; authored clips are in weapon_actions.json.
 const DEFAULT_POSE_MS := 240
-const ACTION_VERSION := 7
+const ACTION_VERSION := 8
 const MIN_BASIC_POSE_MS := 180
 const BASIC_INTERVAL_POSE_FRACTION := 0.9
 
@@ -32,6 +32,9 @@ static func autonomous_profile(name:String)->Dictionary:
 
 static func is_autonomous(name:String)->bool:
  return not autonomous_profile(name).is_empty()
+
+static func returning_profile(name:String)->Dictionary:
+ return profile(name).get("returning",{})
 
 ## A native spatial footprint contacts every intersecting enemy. Keep the
 ## legacy non-radial secondary splash and chain budgets separate until their

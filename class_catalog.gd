@@ -656,13 +656,13 @@ const DEFINITIONS := [
    },
    {
     "id": "2_2",
-    "name": "Thorn Ring",
+    "name": "Briar Disc",
     "reach": 3.6,
     "strike_ms": 700,
     "damage": 1,
     "roll_spread_hp": 2,
-    "targets": 2,
-    "pattern": "chain",
+    "targets": 3,
+    "pattern": "line",
     "visual": "ring"
    }
   ],

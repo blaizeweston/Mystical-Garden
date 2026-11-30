@@ -40,6 +40,7 @@ static func describe(stats: Dictionary) -> String:
 	if not charge.is_empty():
 		text+="\nHold for %.1f s: +%d HP, +%.1f m reach; release to strike." % [int(charge.max_ms)/1000.0,Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)]
 		if charge.has("timed_min_ms"):text+="\nRelease as the draw glows for an extra +%d HP."%Preview.effect_hp(float(charge.timed_bonus_damage))
+	if str(stats.visual)=="ring":text+="\nReturns toward you after outbound travel. Each leg can strike a target once; catch the disc before throwing again."
 	for key in ["recovery","pull","knockback","stagger","heal_on_kill","windup_damage","skill_heal","skill_cooldown","skill_duration","dodge_cooldown"]:
 		if float(stats.get(key,0))!=0:
 			var amount=stats[key]

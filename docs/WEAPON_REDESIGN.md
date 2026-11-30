@@ -2,7 +2,7 @@
 
 Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not the complete arsenal or a final balance acceptance.
 
-All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models`. The prepared files and prior visual fit evidence remain outside the production checkout. All six Warden and Weaver props plus Vine Bow and Bark Arbalest are currently activated on this branch; original assets and stable equipment slots remain intact.
+All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models`. The prepared files and prior visual fit evidence remain outside the production checkout. All nine Warden, Weaver and Ranger props are currently activated on this branch; original assets and stable equipment slots remain intact.
 
 | Slot | Intended weapon | Source / preparation | Gameplay and acceptance status |
 |---|---|---|---|
@@ -14,7 +14,7 @@ All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/M
 | 1_2 | Seed Focus | Prepared and integrated | Aimed delayed eruption verified; in-game review pending |
 | 2_0 | Vine Bow | Prepared and integrated (animated strand and separate arrow) | Tap/charge/timed release verified; in-game review pending |
 | 2_1 | Bark Arbalest | Prepared and integrated (animated strand and separate bolt) | Ordered piercing verified; in-game review pending |
-| 2_2 | Briar Disc | Prepared (2D flight counterpart included) | Returning projectile pending |
+| 2_2 | Briar Disc | Prepared and integrated (two-triangle flight counterpart) | Outbound/return and catch verified; in-game review pending |
 | 3_0 | Graft Talons | Prepared mirrored plates and spectral claws | Mark payoff pending |
 | 3_1 | Harvest Scythe | Prepared | Delayed echo pending |
 | 3_2 | Grave Grasp | Prepared hovering prop | Root path and pull pending |
@@ -104,3 +104,11 @@ Eight focused unit suites passed (`vine_bow_attacks`, `reviewed_weapon_attacks`,
 Slot `2_1` uses the prepared Ironbark body at the original reviewed scale and rig grips. The two actual mesh endpoints are used for its separate strand; the 152-triangle bolt is a distinct visual, anchored to the measured nock 0.02 m above the former placeholder and released along the accepted ray. Existing reviewed raised and low poses and cached remote release origins remain. The basic shot is deliberately not a charge weapon. The 1150 ms interval, 4.8 m reach and 16–24 HP range are retained. Its finite base penetration rises from two to three, preserving the normal resolved stat cap and the ordinary ray's sorted contacts. No fourth base contact or off-lane wound; terrain stops the ray.
 
 Eight focused unit suites and the independent two-player fixture passed: `reviewed_weapon_attacks`, `weapon_actions`, `weapon_balance_preview`, `ct03_ranger`, `projectile_terrain`, `ce04_spirit`, `vine_bow_attacks`, `content_validation`, and `weapon_actions_coop`. The direct model markers are checked on both rigs; the ordered three-target, fourth-excluded, off-path and cover assertions use actual host outcomes. Evidence folder `.godot/redesign-verification/bark-arbalest-initial-86066e02`, rendered Arena comparison `.godot/wr-preview-b4135a60`. Values and art remain provisional.
+
+## Phase D3 — Briar Disc
+
+Slot `2_2` retains its serialized identity and internal `ring` form, but is named Briar Disc. It sends a physical disc up to 3.6 m from the captured release at 12 m/s and returns at 12 m/s toward the caster's current position. The original 700 ms attack interval and provisional 8–12 HP roll remain. Each leg has an independent three-contact base budget, with one contact per actual enemy spawn on that leg. Return contact uses the captured roll as a native secondary; it cannot trigger a second direct Form/graft/Ranger preparation. The ordinary Ranger follow-up and Spirit replicas are separate one-way magical projectiles, not a second available physical disc. A throw remains unavailable until both catch/recovery and the ordinary deadline are satisfied. A 0.38 m catch distance, solid-cover recovery and a 2.2 s total lifetime prevent an indefinite lock or through-wall damage.
+
+The high-detail authorized held model is retained. One 512 × 512 alpha-textured, two-triangle spinning flight counterpart follows the host's actual away point. The retained snapshot span slot for this projectile weapon carries 1 cm planar coordinates (not a new larger frame); the former spare flag identifies away state. Actor aim and cast projection remain intact, and held/away visibility is mutually exclusive. The sprite is hidden when outside current sight; cleanup is tied to the actor/weapon owner.
+
+The first full run was stopped after an explicit GDScript boolean type-inference error; the first executable dedicated check identified a too-close test crossing target, corrected by moving the caster far enough to separate the two paths. The final dedicated `briar-disc-movement-83dc9389` passed (roll 11, direct target 989 HP and newly intersected return target 989 HP, no pending action), including both-leg hits, blocked recovery, timeout, duplicate rejection and queue savepoint. Nine unit regressions, independent two-player weapon lifecycle and four-player Ranger session including overflow refusal all passed in `briar-disc-regressions-9c56107b`. The existing three-process suspension suite passed; the dedicated disc test covers live queue rollback rather than a fabricated historical in-flight save. Rendered Arena samples for both bodies: `.godot/wr-preview-6781434c`.

@@ -19,6 +19,7 @@ func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, 
 	var facts: Dictionary = port.start_facts(peer, now)
 	if facts.is_empty(): return false
 	var form: String = facts.form
+	if not Motion.returning_profile(form).is_empty() and disc_pending(peer):return false
 	if Motion.is_tether(form):
 		if tether.is_empty():tether=port.tether_connection(peer,port.held_reach(peer))
 		if tether.is_empty():return false
@@ -334,9 +335,23 @@ func _volley(port, shot: Dictionary) -> Array:
 	return rays
 
 func _advance_ray(port, shot: Dictionary, now: int, revision: int) -> bool:
+	var disc:bool=not Motion.returning_profile(str(shot.form)).is_empty() and not shot.get("replica",false) and not shot.get("ranger_secondary",false)
+	var returning:bool=disc and shot.get("return_leg",false)
+	if disc and not port.disc_current(shot.player):return true
+	var previous: Vector3 = shot.previous
 	var fraction := clampf((now - int(shot.release)) / float(maxi(1, int(shot.due) - int(shot.release))), 0, 1)
 	var at := Vector3(shot.origin).lerp(shot.aim, fraction)
-	var previous: Vector3 = shot.previous
+	var blocked:=false
+	var catch_at:=Vector3.INF
+	if returning:
+		var profile:=Motion.returning_profile(str(shot.form))
+		if now>=int(shot.release)+int(profile.max_ms):shot.visual_stop=previous;return true
+		if now<=int(shot.return_tick):return false
+		catch_at=port.disc_owner_position(shot.player)
+		var step:=previous.move_toward(catch_at,float(profile.return_speed)*maxf(0.0,(now-int(shot.return_tick))/1000.0))
+		at=port.projectile_endpoint(previous,step,float(Motion.profile(shot.form).projectile_radius))
+		blocked=not at.is_equal_approx(step)
+		shot.return_tick=now
 	var contacts: Array = port.swept_contacts(previous, at, float(Motion.profile(shot.form).projectile_radius),
 		int(shot.get("locked_target", -3)), str(shot.get("locked_token", "")))
 	for entry in contacts:
@@ -348,25 +363,47 @@ func _advance_ray(port, shot: Dictionary, now: int, revision: int) -> bool:
 		shot.hits.append(port.target_token(target))
 		shot.remaining -= 1
 		var hit: Dictionary = shot.stats.duplicate(true)
+		if returning:
+			# The return leg is captured native secondary damage, not a second
+			# basic action, Form application or a new Ranger/graft opportunity.
+			hit={"damage":0.0,"affinity_hp":int(shot.stats.get("preview_strike_hp",Life.Preview.effect_hp(float(shot.stats.damage)))),"core_hit":true,"card_secondary":true,"trait_secondary":true,"knockback":-.35}
 		hit.shot_distance = port.target_distance(target, shot.get("launch_position", shot.origin))
-		if not shot.get("ranger_secondary", false):
+		if not returning and not shot.get("ranger_secondary", false):
 			hit.ranger_direct_hit = true
 			if shot.has("ranger_follow_hp"):
 				hit.native_bonus_hp = int(shot.ranger_follow_hp)
 				shot.erase("ranger_follow_hp")
-		port.hit(shot.player, target, shot.origin, point, Vector3(shot.origin).direction_to(shot.aim), hit, now)
+		port.hit(shot.player, target, previous if returning else shot.origin, point, previous.direction_to(at) if returning else Vector3(shot.origin).direction_to(shot.aim), hit, now)
 		if revision != _revision: return false
-		if shot.stats.pattern in ["chain", "splash"]:
+		if not disc and shot.stats.pattern in ["chain", "splash"]:
 			var budget := maxi(0, int(shot.stats.targets) - shot.hits.size()) if shot.form == "fan" else int(shot.remaining)
 			var hits: Array = port.secondary(shot.player, shot.stats, point, shot.hits.duplicate(), budget)
 			if revision != _revision: return false
 			shot.hits.assign(hits)
 			shot.remaining = 0
-		if int(shot.remaining) <= 0: shot.visual_stop = point
+		if int(shot.remaining) <= 0 and not disc: shot.visual_stop = point
 		port.finish_encounter(shot.player, point)
 		if revision != _revision: return false
 	shot.previous = at
+	if disc:
+		var profile:=Motion.returning_profile(str(shot.form))
+		if returning:
+			shot.visual_stop=at
+			return blocked or at.distance_to(catch_at)<=float(profile.catch_radius)
+		if now>=int(shot.due):
+			if now>=int(shot.release)+int(profile.max_ms) or at.distance_to(port.disc_owner_position(shot.player))<=float(profile.catch_radius):return true
+			shot.return_leg=true;shot.return_tick=now;shot.hits=[];shot.remaining=int(shot.stats.targets)
+		return false
 	return now >= int(shot.due) or int(shot.remaining) <= 0
+
+func disc_pending(peer:int)->bool:
+	return _pending.any(func(row):return row.player==peer and not row.get("replica",false) and not row.get("ranger_secondary",false) and not Motion.returning_profile(str(row.form)).is_empty())
+
+func disc_projection(peer:int)->Dictionary:
+	for row in _pending:
+		if row.player==peer and row.emitted and not row.get("replica",false) and not row.get("ranger_secondary",false) and not Motion.returning_profile(str(row.form)).is_empty():
+			return {"disc_away":true,"disc_point":Vector3(row.previous)}
+	return {}
 
 func _current(port, shot: Dictionary) -> bool:
 	return port.current(int(shot.player), int(shot.epoch), int(shot.life), int(shot.binding))

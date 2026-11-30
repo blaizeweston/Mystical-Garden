@@ -7,7 +7,7 @@ const MODELS := {
 	"staff": {"scene":preload("res://assets/weapons/spore_staff_redesign.glb"), "name":"SporeStaffModel", "grip":Vector3.ZERO},
 	"wand": {"scene":preload("res://assets/weapons/thorn_wand.glb"), "name":"ThornWandModel", "grip":Vector3.ZERO},
 	"threadbloom": {"scene":preload("res://assets/weapons/threadbloom_redesign.glb"), "name":"ThreadbloomModel", "grip":Vector3.ZERO},
-	"ring": {"scene":preload("res://assets/weapons/thorn_ring.glb"), "name":"ThornRingModel", "grip":Vector3.ZERO},
+	"ring": {"scene":preload("res://assets/weapons/briar_disc_redesign.glb"), "name":"BriarDiscModel", "grip":Vector3.ZERO},
 	"orb": {"scene":preload("res://assets/weapons/seed_focus_redesign.glb"), "name":"SeedFocusModel", "grip":Vector3(0,.3,0)},
 	"bell": {"scene":preload("res://assets/weapons/bloom_bell.glb"), "name":"BloomBellModel", "grip":Vector3(0,.57,0)},
 	"censer": {"scene":preload("res://assets/weapons/spore_censer.glb"), "name":"SporeCenserModel", "grip":Vector3(0,.77,0)},
@@ -15,6 +15,7 @@ const MODELS := {
 	"whip": {"scene":preload("res://assets/weapons/root_lash.glb"), "name":"RootLashModel", "grip":Vector3.ZERO},
 }
 const LASH_SEGMENT := preload("res://assets/weapons/root_lash_segment.glb")
+const DISC_SPRITE := preload("res://assets/weapons/briar_disc_sprite_redesign.glb")
 const ARBALEST_SUPPORT := Vector3(-.010562,-.044793,.308699)
 const ARBALEST_NOCK := Vector3(0,.25,.30)
 const ARBALEST_LOWER := Vector3(-.49248749,.20815337,.38515919)
@@ -31,6 +32,9 @@ static func attach(root: Node3D, form: String) -> void:
 
 
 static func in_flight(form: String, radius: float, held_scale := 0.0) -> Node3D:
+	if form=="ring":
+		var disc:Node3D=DISC_SPRITE.instantiate();disc.rotation.x=-PI*.5
+		return disc
 	var root := Node3D.new()
 	attach(root,form)
 	var model: Node3D = root.get_child(0)

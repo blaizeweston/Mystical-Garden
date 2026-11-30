@@ -90,6 +90,11 @@ func run() -> void:
 	var tether_frame:=Codec.encode(10,held_people,campaign,scouts,leader,487,500,drop,74,25)
 	var tether:=Codec.decode(tether_frame)
 	check(tether_frame.size()==frame.size() and not tether.is_empty() and tether.people[2].attack_anim.tether_pulsed and tether.people[2].attack_anim.tether_point==Vector3(1.25,0,-2.75) and tether.people[2].attack_anim.direction.is_equal_approx(Vector3(held_people[2].pos).direction_to(Vector3(1.25,0,-2.75))),"tether endpoint and derived direction round-trip without extra bytes")
+	held_people[2].frame=2;held_people[2].weapon_kind=2
+	held_people[2].attack_anim.merge({"maintaining":false,"delivery":"projectile","span":0.0,"clip":"Attack_ring_sidearm","direction":Vector3.RIGHT,"disc_away":true,"disc_point":Vector3(1.237,0,-2.754)},true)
+	var disc_frame:=Codec.encode(11,held_people,campaign,scouts,leader,487,500,drop,74,25)
+	var disc:=Codec.decode(disc_frame)
+	check(disc_frame.size()==frame.size() and not disc.is_empty() and disc.people[2].attack_anim.disc_away and disc.people[2].attack_anim.disc_point.distance_to(Vector3(1.237,0,-2.754))<.01 and disc.people[2].attack_anim.direction==Vector3.RIGHT and disc.people[2].attack_anim.span==0.0,"away disc coordinates retain actual aim and packet size")
 	var retired_route := frame.duplicate()
 	retired_route.encode_s32(Codec.HEADER, 3)
 	check(Codec.decode(retired_route).is_empty(), "retired route fails before any actor projection")

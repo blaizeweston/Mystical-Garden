@@ -257,6 +257,7 @@ func inspect_alternates(id: int, form: String) -> void:
   var next_send:=0
   var seen_pose:=false
   var seen_event:=false
+  var away_seen:=false
   var bow:=form=="bow"
   var input_id:=2+int(step)
   var input_stamp:=preload("res://network_action_identity.gd").current_stamp(game,game.players[id]) if bow else ""
@@ -272,6 +273,8 @@ func inspect_alternates(id: int, form: String) -> void:
     game.submit_combat.rpc_id(1,Vector2(0,1),not released if bow else not seen_pose,input_id if bow else 0)
    var actor: Dictionary=game.stage.avatar_models.get(id,{})
    if not actor.is_empty() and str(actor.field_rig.player.current_animation)==clip:seen_pose=true
+   if form=="ring" and not actor.is_empty() and game.players[id].get("attack_anim",{}).get("disc_away",false):
+    away_seen=away_seen or (actor.visual_weapon.has_node("AwayDisc") and not actor.visual_weapon.get_node("BriarDiscModel").visible)
    for entry in game.guest_replication.received_events():
     var event: Dictionary=entry.event
     if previously_seen.has(event.id) or event.get("clip","")!=clip:continue
@@ -287,6 +290,9 @@ func inspect_alternates(id: int, form: String) -> void:
    await process_frame
   game.submit_combat.rpc_id(1,Vector2(0,1),false)
   check(seen_pose and seen_event,"guest sees host-selected pose and contact for "+clip)
+  if form=="ring":
+   if not away_seen:away_seen=await until(func():return game.players[id].get("attack_anim",{}).get("disc_away",false) and not game.stage.avatar_models[id].visual_weapon.get_node("BriarDiscModel").visible)
+   check(away_seen and await until(func():return not game.players[id].get("attack_anim",{}).get("disc_away",false) and game.stage.avatar_models[id].visual_weapon.get_node("BriarDiscModel").visible and not game.stage.avatar_models[id].visual_weapon.get_node("AwayDisc").visible),"one replicated disc departs and returns to held state")
   if bow and step==1:await create_timer(float(game.weapon_stats(game.players[id]).interval)/1000.0).timeout
 
 func inspect_focus_casts(id: int) -> void:

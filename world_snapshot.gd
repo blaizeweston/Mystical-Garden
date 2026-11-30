@@ -138,7 +138,8 @@ static func _encode_player(bytes: PackedByteArray, offset: int, id: int, p: Dict
 	# vector slot. The receiver derives aim from that point and actor position.
 	if attack.get("maintaining",false) and attack.get("delivery","")=="tether" and attack.get("tether_point") is Vector3:
 		direction=attack.tether_point
-	bytes[offset + 96] = int(attack.active) | (int(cast) << 1) | (4 if direction is Vector3 else 0) | (8 if attack.get("aim_live", false) else 0) | (16 if attack.get("charging",false) else 0) | (32 if attack.get("maintaining",false) else 0) | (64 if attack.get("tether_pulsed",false) else 0)
+	var disc:bool=bool(attack.get("disc_away",false)) and attack.get("disc_point") is Vector3 and p.frame==2 and p.weapon_kind==2 and attack.disc_point.is_finite()
+	bytes[offset + 96] = int(attack.active) | (int(cast) << 1) | (4 if direction is Vector3 else 0) | (8 if attack.get("aim_live", false) else 0) | (16 if attack.get("charging",false) else 0) | (32 if attack.get("maintaining",false) else 0) | (64 if attack.get("tether_pulsed",false) else 0) | (128 if disc else 0)
 	bytes.encode_float(offset + 97, p.skill_cooldowns[0])
 	bytes.encode_float(offset + 101, p.skill_cooldowns[1])
 	bytes[offset + 105] = maxi(0, CLIPS.find(attack.clip))
@@ -149,7 +150,12 @@ static func _encode_player(bytes: PackedByteArray, offset: int, id: int, p: Dict
 	if direction is Vector3:
 		_encode_vector(bytes, offset + 117, direction)
 	bytes.encode_float(offset + 129, attack.get("reach", 0.0))
-	bytes.encode_float(offset + 133, attack.get("span", 0.0))
+	# The disc's projectile poses have no angular span. Reuse that 4-byte
+	# slot for centimetre-planar coordinates, preserving aim and MTU budget.
+	if disc:
+		bytes.encode_s16(offset+133,clampi(roundi(attack.disc_point.x*100.0),-32768,32767))
+		bytes.encode_s16(offset+135,clampi(roundi(attack.disc_point.z*100.0),-32768,32767))
+	else:bytes.encode_float(offset + 133, attack.get("span", 0.0))
 
 
 static func _decode_player(bytes: PackedByteArray, offset: int, campaign: PackedInt32Array, enemy_max_hp: int) -> Dictionary:
@@ -170,6 +176,10 @@ static func _decode_player(bytes: PackedByteArray, offset: int, campaign: Packed
 		attack.tether_point=attack.direction
 		attack.direction=_decode_vector(bytes,offset+4).direction_to(attack.tether_point)
 		attack.tether_pulsed=(attack_flags & 64)!=0
+	if attack_flags & 128 and bytes[offset+86]==2 and bytes[offset+87]==2:
+		attack.disc_away=true
+		attack.disc_point=Vector3(bytes.decode_s16(offset+133)/100.0,0,bytes.decode_s16(offset+135)/100.0)
+		if not cast:attack.span=0.0
 	var player := {"pos": _decode_vector(bytes, offset + 4), "velocity": _decode_vector(bytes, offset + 16),
 		"motion_radius": bytes.decode_float(offset + 28), "motion_scale": bytes.decode_float(offset + 32),
 		"motion_epoch": str([campaign[0], campaign[9], campaign[8], wild, fallen]),

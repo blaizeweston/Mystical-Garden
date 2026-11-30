@@ -2282,6 +2282,7 @@
       }
     },
     "weapon_visuals.gd": {
+        "wr_disc_away_visual": {"match":" if form==\"ring\":preload(\"res://briar_disc_visuals.gd\").attach(root)\n","baseline":""},
         "wr_arbalest_projectile": {"match":"const BARK_BOLT=preload(\"res://assets/weapons/bark_bolt_redesign.glb\")\n","baseline":""},
         "wr_arbalest_materials": {"match":" var form: String=Classes.DEFINITIONS[class_id].weapons[weapon_id].visual\n var handle:=Vector3.ZERO\n","baseline":" var form: String=Classes.DEFINITIONS[class_id].weapons[weapon_id].visual\n var wood:=Color(\"#684c2d\")\n var steel:=Color(\"#d7dfc8\")\n var handle:=Vector3.ZERO\n"},
         "wr_arbalest_nocked_model": {"match":"   var ammo:Node3D=(VINE_ARROW if bow else BARK_BOLT).instantiate();arrow.add_child(ammo);ammo.position=nock\n","baseline":"   var tip:=Vector3(0,.2,.65) if bow else Models.ARBALEST_TRACK\n   if bow:\n    var ammo:Node3D=VINE_ARROW.instantiate();arrow.add_child(ammo);ammo.position=nock\n   else:\n    rod(arrow,nock,tip,.009,wood)\n    rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)\n"},
@@ -2755,10 +2756,6 @@
       "weapon_roll_3_0": {
         "match": "    \"id\": \"3_0\",\n    \"name\": \"Graft Knives\",\n    \"reach\": 1.7,\n    \"strike_ms\": 320,\n    \"damage\": 1,\n    \"roll_spread_hp\": 1,\n",
         "baseline": "    \"id\": \"3_0\",\n    \"name\": \"Graft Knives\",\n    \"reach\": 1.7,\n    \"strike_ms\": 320,\n    \"damage\": 1,\n"
-      },
-      "weapon_roll_2_2": {
-        "match": "    \"id\": \"2_2\",\n    \"name\": \"Thorn Ring\",\n    \"reach\": 3.6,\n    \"strike_ms\": 700,\n    \"damage\": 1,\n    \"roll_spread_hp\": 2,\n",
-        "baseline": "    \"id\": \"2_2\",\n    \"name\": \"Thorn Ring\",\n    \"reach\": 3.6,\n    \"strike_ms\": 700,\n    \"damage\": 1,\n"
       },
       "weapon_roll_2_1": {
         "match": "    \"id\": \"2_1\",\n    \"name\": \"Bark Arbalest\",\n    \"reach\": 4.8,\n    \"strike_ms\": 1150,\n    \"damage\": 2,\n    \"roll_spread_hp\": 4,\n",

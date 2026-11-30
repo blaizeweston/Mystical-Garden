@@ -3254,13 +3254,18 @@ func death_events_snapshot() -> Array:
 
 func attack_animation_snapshot(player: Dictionary, at_ms: int=-1) -> Dictionary:
 	var now:=CombatClock.now() if at_ms<0 else at_ms
+	var peer:=Session.peer_for(player)
+	var result:Dictionary={}
 	if int(player.get("cast_until",0))>now:
 		var cast_pose: Dictionary = preload("res://subclass_combat.gd").pose_state(player,now)
-		return {"active":true,"phase":clampf(1.0-(int(player.cast_until)-now)/550.0,0,1),"combo":int(player.get("skill_fx_seq",0)),"duration":550,"form":"cast","clip":cast_pose.get("clip",""),"direction":cast_pose.get("direction",null)}
-	var charge:=weapon_attacks.held_projection(weapon_attack_world,Session.peer_for(player),now)
-	if not charge.is_empty():return charge
-	var attack: WeaponActions.State = player[WeaponActions.STATE]
-	return attack.animation(now,player.facing,bool(player.get("mouse_aim",false)),player.get("aim_direction",Vector3.INF),WeaponMotion.profile(WeaponMotion.form(player)).clip)
+		result={"active":true,"phase":clampf(1.0-(int(player.cast_until)-now)/550.0,0,1),"combo":int(player.get("skill_fx_seq",0)),"duration":550,"form":"cast","clip":cast_pose.get("clip",""),"direction":cast_pose.get("direction",null)}
+	else:
+		result=weapon_attacks.held_projection(weapon_attack_world,peer,now)
+		if result.is_empty():
+			var attack: WeaponActions.State = player[WeaponActions.STATE]
+			result=attack.animation(now,player.facing,bool(player.get("mouse_aim",false)),player.get("aim_direction",Vector3.INF),WeaponMotion.profile(WeaponMotion.form(player)).clip)
+	if WeaponMotion.form(player)=="ring" and Life.alive(player) and preload("res://expedition_participation.gd").is_wild(player):result.merge(weapon_attacks.disc_projection(peer),true)
+	return result
 
 func weapon_effect_color(player: Dictionary) -> Color:
 	var part:=int(player.get("weapon",0))

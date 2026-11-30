@@ -85,6 +85,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
   seen[event.id]=true
   if event.kind in ["status","status_end"]:statuses.consume(event);continue
   if event.kind=="windup":continue
+  if event.kind=="projectile" and event.shape=="briar_disc_primary":continue # The bounded moving sprite follows the authoritative world projection.
   # Field hints own these visuals. A spent charge already has its resolved discharge.
   if (event.kind=="field" and event.shape=="gravity_well") or (event.kind=="link" and event.shape=="storm_charge"):continue
   if event.kind=="projectile_end":
@@ -268,6 +269,9 @@ func mount_projectile_glyph(effect: Dictionary,event: Dictionary) -> void:
  elif event.shape=="bolt" and event.get("form","")=="crossbow":
   var bolt:=preload("res://assets/weapons/bark_bolt_redesign.glb").instantiate()
   effect.root.add_child(bolt);effect.glyph=bolt;effect.ammo_length=.44
+ elif event.shape=="briar_disc":
+  var disc:=preload("res://plant_weapon_models.gd").in_flight("ring",float(event.projectile_radius))
+  effect.root.add_child(disc);effect.glyph=disc
  elif event.get("form","")==event.shape and event.shape in ["orb","ring"]:
   var held_scale := preload("res://plant_polearms.gd").SCALE if event.has("weapon_release") else 0.0
   var model:=preload("res://plant_weapon_models.gd").in_flight(event.shape,float(event.projectile_radius),held_scale)
