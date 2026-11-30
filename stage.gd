@@ -4,6 +4,7 @@ const WeaponMotion=preload("res://weapon_motion.gd")
 const GardenScenery=preload("res://garden_scenery.gd")
 const Frames = preload("res://weapon_frames.gd")
 const Battlefield = preload("res://battlefield.gd")
+const WildsLandmarks = preload("res://assets/structures/wilds_landmark_art.gd")
 const EncounterConfig=preload("res://encounter_config.gd")
 const PACK_STRIDE := EncounterConfig.PACK_STRIDE
 
@@ -56,8 +57,10 @@ var terrain_key := Vector3i(-1, -1, -1)
 var support_hit_until: Array[int] = []
 var last_foe_hp := 0
 var foe_hit_until := 0
-var _root_mesh: MeshInstance3D
+var _root_mesh: Node3D
 var _root_identity := ""
+var _root_confirmed := -1
+var _root_pulse_until := 0
 var _specimen_light: OmniLight3D
 var _wild_specimen: Node3D
 var _wild_specimen_id := ""
@@ -319,12 +322,8 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		set_meta("rendered_lair",rendered_lair)
 	if is_instance_valid(experimental_exit) and is_instance_valid(wild_portal):
 		preload("res://assets/structures/structure_art.gd").set_gate(experimental_exit,wild_portal.visible)
-	seed_cache.visible = visual_field.has_seed_cache()
 	var claimed: bool = players.get(local_id, {}).get("cache_claimed", false)
-	for kernel in cache_kernels:
-		kernel.visible = not claimed
-	cache_label.text = "SEARCHED POD" if claimed else "ABANDONED SEED POD"
-	seed_cache.position = WILD_OFFSET + visual_field.cache
+	show_seed_cache(visual_field.has_seed_cache() and bool(players.get(camera_id, {}).get("wild",false)), claimed)
 
 	if bool(players.get(camera_id, {}).get("wild",false)) and not visual_field.generated.is_empty():
 		var climate: Dictionary=visual_field.generated.climate
@@ -425,33 +424,49 @@ func show_wild_flora(view: Dictionary, observer: Vector3, wild: bool) -> void:
 		_wild_specimen.visible = nearby
 		_specimen_light.visible = nearby and preload("res://wild_flora.gd").aware(view,observer,visual_field.clear_line)
 
+func landmark_climate() -> Vector3:
+	return visual_field.generated.get("climate", {}).get("weights", Vector3.RIGHT)
+
+
+func show_seed_cache(present: bool, claimed: bool, pending_seeds: int = 1) -> void:
+	seed_cache.visible = present
+	if not present: return
+	WildsLandmarks.tint(seed_cache, landmark_climate())
+	# Existing cache settlement awards exactly one seed. A future quantity
+	# roll must supply an authoritative count; never roll it in this view.
+	for i in cache_kernels.size():
+		cache_kernels[i].visible = not claimed and i < clampi(pending_seeds,0,cache_kernels.size())
+	cache_label.text = "SEARCHED POD" if claimed else "ABANDONED SEED POD"
+	seed_cache.position = WILD_OFFSET + visual_field.cache
+
+
 func show_returning_root(view: Dictionary, observer: Vector3, wild: bool) -> void:
 	var identity := str(view.get("identity","")) if wild else ""
-	if _root_mesh != null and identity != _root_identity:
-		_root_mesh.free()
-		_root_mesh = null
+	if identity != _root_identity:
+		if _root_mesh != null:
+			_root_mesh.free()
+			_root_mesh = null
+		_root_identity = identity
+		_root_confirmed = -1
+		_root_pulse_until = 0
 	if identity.is_empty(): return
 	var nearby := observer.distance_squared_to(view.position) <= preload("res://exploration.gd").SIGHT ** 2
+	var confirmed := int(view.get("confirmed", 0))
+	var now := Time.get_ticks_msec()
+	if nearby and _root_mesh != null and _root_mesh.visible and _root_confirmed >= 0 and confirmed > _root_confirmed:
+		_root_pulse_until = now + 650
+	_root_confirmed = confirmed
 	if _root_mesh == null and nearby:
-		var bark := ShaderMaterial.new()
-		bark.shader = preload("res://assets/terrain_m02/heart_bark.gdshader")
-		var surface := SurfaceTool.new()
-		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		surface.set_material(bark)
-		var vertices := 0
-		for i in 3:
-			var angle := TAU * i / 3.0
-			var path: Array[Vector3] = []
-			for point: Vector3 in [Vector3(0.76,-0.05,0.1),Vector3(0.53,0.18,0.08),Vector3(0.26,0.57,0),Vector3(0.14,0.72,0.11),Vector3(-0.14,0.49,0.2)]:
-				path.append(point.rotated(Vector3.UP,angle))
-			vertices = preload("res://assets/terrain_m02/garden_heart_roots.gd").append_root(surface,{"main":path,"radius":0.19,"branches":[]},vertices)
-		_root_mesh = MeshInstance3D.new()
+		_root_mesh = Node3D.new()
 		_root_mesh.name = "ReturningRoot"
-		_root_mesh.mesh = surface.commit()
 		_root_mesh.position = WILD_OFFSET + view.position
 		add_child(_root_mesh)
-		_root_identity = identity
-	if _root_mesh != null: _root_mesh.visible = nearby
+		WildsLandmarks.mount(_root_mesh, "returning_root")
+		WildsLandmarks.tint(_root_mesh, landmark_climate())
+	if _root_mesh != null:
+		_root_mesh.visible = nearby
+		if not nearby: _root_pulse_until = 0
+		WildsLandmarks.root_feedback(_root_mesh, view.remaining > 0, clampf((_root_pulse_until-now)/650.0, 0.0, 1.0))
 
 
 func build_actor(parent: Node3D, scene: PackedScene, leg_prefix: String, count: int) -> Dictionary:
@@ -1065,20 +1080,18 @@ func build_seed_model() -> Node3D:
 func build_cache_model() -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
-	plant_blob(root, Vector3(0,0.16,0), Vector3(0.52,0.19,0.43), Color("#45331e"))
+	var art := WildsLandmarks.mount(root, "abandoned_seed_pod")
 	for i in 4:
-		var angle := TAU * i / 4.0
-		var husk := plant_blob(root, Vector3(cos(angle)*0.28,0.42,sin(angle)*0.28),
-			Vector3(0.18,0.38,0.20), Color("#695332"))
-		husk.rotation.z = cos(angle) * -0.28
-		husk.rotation.x = sin(angle) * 0.28
 		var seedling := build_seed_model()
 		seedling.reparent(root, false)
-		seedling.position = Vector3(cos(angle)*0.12,0.53,sin(angle)*0.12)
+		seedling.position = WildsLandmarks.socket(art, "Seed%d" % (i+1)) + Vector3(3.3,14,14).normalized() * 0.034
+		seedling.scale = Vector3.ONE * 0.78
+		seedling.rotation.z = -0.32
+		seedling.hide()
 		cache_kernels.append(seedling)
 	cache_label = Label3D.new()
 	root.add_child(cache_label)
-	cache_label.position = Vector3.UP * 1.08
+	cache_label.position = Vector3.UP * 1.34
 	cache_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	cache_label.font_size = 36
 	cache_label.pixel_size = 0.008

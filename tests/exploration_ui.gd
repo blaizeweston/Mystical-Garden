@@ -87,12 +87,33 @@ func run():
 	stage.show_wild_flora(specimen,Vector3.ZERO,true)
 	stage.show_wild_flora(specimen,Vector3.ZERO,false)
 	check(not stage.has_node("WildSpecimen"), "returning to the Garden clears the local specimen")
-	var returning := {"identity":"root-floor","position":Vector3(2,0,2),"remaining":2}
+	stage.show_seed_cache(true,false)
+	check(stage.seed_cache.has_node("StructureArt") and stage.cache_kernels.size()==4, "pod uses the authored shell and four sockets")
+	check(stage.cache_kernels.filter(func(kernel): return kernel.visible).size()==1,"exactly one kernel represents the current one-seed reward")
+	stage.show_seed_cache(true,false,4)
+	check(stage.cache_kernels.filter(func(kernel): return kernel.visible).size()==4,"the four chambers are independently populated by the supplied count")
+	stage.show_seed_cache(true,true)
+	check(stage.cache_kernels.filter(func(kernel): return kernel.visible).is_empty(),"claimed pod retains its shell but no kernel")
+	stage.show_seed_cache(false,false)
+	check(not stage.seed_cache.visible,"pod is hidden outside its floor")
+	var returning := {"identity":"root-floor","position":Vector3(2,0,2),"remaining":2,"confirmed":0}
 	stage.show_returning_root(returning,Vector3(25,0,25),true)
 	check(not stage.has_node("ReturningRoot"),"distant roots do not allocate geometry")
 	stage.show_returning_root(returning,returning.position,true)
-	var root_mesh: MeshInstance3D=stage.get_node("ReturningRoot")
-	check(root_mesh.mesh.get_surface_count()==1 and root_mesh.find_children("*","CollisionObject3D",true,false).is_empty(),"one local nonblocking Heart root mesh")
+	var root_mesh: Node3D=stage.get_node("ReturningRoot")
+	check(root_mesh.has_node("StructureArt") and root_mesh.find_children("*","MeshInstance3D",true,false).size()==1 and root_mesh.find_children("*","CollisionObject3D",true,false).is_empty(),"one local nonblocking authored Heart root mesh")
+	var skin: ShaderMaterial=root_mesh.get_meta("landmark_skin")
+	returning.remaining=1
+	stage.show_returning_root(returning,returning.position,true)
+	check(skin.get_shader_parameter("deposit_pulse")==0.0,"an unconfirmed allowance change does not pulse")
+	returning.confirmed=1
+	stage.show_returning_root(returning,returning.position,true)
+	check(skin.get_shader_parameter("deposit_pulse")>0.0,"a newly confirmed deposit lights the fissure")
+	returning.remaining=0
+	stage.show_returning_root(returning,Vector3(25,0,25),true)
+	check(not root_mesh.visible and skin.get_shader_parameter("deposit_pulse")==0.0,"sight loss suppresses deposit feedback")
+	stage.show_returning_root(returning,returning.position,true)
+	check(root_mesh.visible and skin.get_shader_parameter("available")==0.0 and skin.get_shader_parameter("deposit_pulse")==0.0,"an exhausted root is dim and rediscovery does not replay feedback")
 	stage.show_returning_root({},Vector3.ZERO,false)
 	check(not stage.has_node("ReturningRoot"),"floor discard removes root model")
 	await process_frame

@@ -67,6 +67,7 @@ static func deposit(game, peer: int, actor: Dictionary, command: String) -> void
 		game.record_character(peer,actor)
 		return true)
 	if Transactions.committed(saved.persistence) and saved.value == true:
+		game.wild_flora.confirm_deposit(character, root.identity, root.used+1)
 		if peer != game.HOST and game.persistence_session.is_guarded(): game.send_committed_profile(peer)
 		preload("res://diagnostic_journal.gd").event("expedition","returning_root_deposit",{"character":character,"root":root.identity,"unit":root.used+1,"item":item})
 		game.tell(peer,Transactions.feedback_text(game,"Secured 1 %s in Garden storage."%Items.get_item(item).name))

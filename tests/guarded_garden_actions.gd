@@ -464,6 +464,7 @@ func terminal_wilds_faults() -> void:
  check(actor.carried_parts[1]==0 and not world.can_use_returning_root(actor) and world.persistence_session.pending_notice().contains("uncertain")
   and not world.status.begins_with("Banked") and disk()[garden_path+".transaction"]!="absent",
   "courier uncertainty retains tentative cargo and withholds success")
+ check(world.ReturningRoot.view(world,1,actor).get("confirmed",0)==0,"uncertain deposit does not authorize root feedback")
  var unresolved := disk()
  world.garden_action(1,bank)
  check(disk()==unresolved,"courier replay is blocked")
@@ -487,6 +488,7 @@ func terminal_wilds_faults() -> void:
  world.remove_meta(&"guarded_gameplay_test_fault")
  var secured:=disk()
  check(actor.carried_parts[1]==1 and world.seed_reserve(actor).parts[1]==secured_before+1 and not world.can_use_returning_root(actor) and world.persistence_session.is_blocked(),"confirmed deposit retains its spent allowance during cleanup: "+world.status)
+ check(world.ReturningRoot.view(world,1,actor).get("confirmed",0)==1,"committed cleanup-pending authorizes root feedback once")
  world.garden_action(1,bank)
  check(secured==disk() and Ops.recover(PackedStringArray([garden_path])).value.verified and disk()[garden_path]==secured[garden_path],"recovery preserves committed unit without replay")
  close_world()

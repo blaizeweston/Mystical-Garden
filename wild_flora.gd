@@ -11,6 +11,9 @@ var _collected := {}
 var _root_position := Vector3.INF
 var _root_generated := false
 var _deposits := {}
+# Ephemeral, viewer-specific presentation receipts. Not part of savepoints,
+# inventory, reward accounting or eligibility.
+var _confirmed_deposits := {}
 
 const BONUS_SEED := 0.25
 const REFINED_MATERIAL := 0.15
@@ -30,10 +33,14 @@ func generate_root(key: String, generate: Callable) -> void:
 func root_view(character: String, capacity: int) -> Dictionary:
 	if character.is_empty() or not _root_position.is_finite() or capacity <= 0: return {}
 	var used := int(_deposits.get(character, 0))
-	return {"identity":_floor_key, "position":_root_position, "used":used, "remaining":maxi(0,capacity-used)}
+	return {"identity":_floor_key, "position":_root_position, "used":used, "remaining":maxi(0,capacity-used), "confirmed":mini(used,int(_confirmed_deposits.get(character,0)))}
 
 func record_deposit(character: String) -> void:
 	_deposits[character] = int(_deposits.get(character,0)) + 1
+
+func confirm_deposit(character: String, identity: String, unit: int) -> void:
+	if identity == _floor_key and int(_deposits.get(character,0)) == unit:
+		_confirmed_deposits[character] = unit
 
 static func aware(specimen: Dictionary, observer: Vector3, clear_line: Callable) -> bool:
 	return specimen.get("awareness",false) and not specimen.get("claimed",true) and observer.is_finite() \
@@ -46,6 +53,7 @@ func clear() -> void:
 	_root_position = Vector3.INF
 	_root_generated = false
 	_deposits = {}
+	_confirmed_deposits = {}
 
 func begin(key: String, generate: Callable) -> void:
 	if key == _floor_key:
@@ -88,6 +96,8 @@ func savepoint() -> Dictionary:
 		"root_position":_root_position, "root_generated":_root_generated, "deposits":_deposits.duplicate()}
 
 func restore(state: Dictionary) -> void:
+	if state.floor != _floor_key:
+		_confirmed_deposits = {}
 	_floor_key = state.floor
 	_specimen = state.specimen.duplicate()
 	_collected = state.collected.duplicate()

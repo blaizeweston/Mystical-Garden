@@ -741,6 +741,9 @@
   },
   "asset_rules": {
     "assets/heart/**": ["garden_heart_view"],
+    "assets/structures/abandoned_seed_pod/**": ["wild_flora","expeditions"],
+    "assets/structures/returning_root/**": ["wild_flora","expeditions"],
+    "assets/structures/wilds_landmark*": ["wild_flora","presentation"],
     "assets/structures/**": ["garden_development","garden_heart_view","garden_stations","hex_terrain","developer_live_tuning"],
     "assets/garden/canopy/**": ["garden_canopy"],
     "assets/terrain_m02/**": ["hex_terrain"],
