@@ -38,11 +38,11 @@ func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, 
 	var duration: int = port.start_timeline(peer, stats, form, now)
 	if duration < 0: return false
 	var target := -2
-	if not facts.mouse and not Motion.is_tether(form): target = port.aim_at_target(peer, origin, float(stats.reach), form)
+	if not facts.mouse and not Motion.is_tether(form) and not Motion.is_autonomous(form): target = port.aim_at_target(peer, origin, float(stats.reach), form)
 	var queued:=schedule(port, peer, origin, stats, now, form, duration, target)
 	if queued==0:return false
 	if port.has_method("release_mirrors"):port.release_mirrors(peer,stats,form,now,duration)
-	if not facts.mouse and target == -2 and not Motion.is_tether(form): port.no_target(peer)
+	if not facts.mouse and target == -2 and not Motion.is_tether(form) and not Motion.is_autonomous(form): port.no_target(peer)
 	# A maintained pulse is admitted and delivered at one simulation instant.
 	# It must not leave a future primary hit behind after the button is released.
 	if maintained_pulse:
@@ -160,7 +160,10 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 	var shot := {"queue_id":_serial, "hit_group":_serial, "player":peer, "epoch":pose.epoch, "life":pose.life,
 		"binding":pose.binding, "sequence":pose.get("sequence",-1), "replica":not replica_pose.is_empty(),"replica_position":origin, "release":release, "due":release, "form":form, "origin":origin, "aim":end,
 		"stats":_freeze(stats.duplicate(true)), "hits":[], "remaining":int(stats.targets)}
-	if Motion.is_projectile(form):
+	if Motion.is_autonomous(form):
+		shot.merge({"autonomous":true,"direction":direction,"emitted":false,"projectile":false},true)
+		if pose.mouse:shot.aim_combo=pose.sequence
+	elif Motion.is_projectile(form):
 		var path: Dictionary = port.projectile_path(origin, direction, form, float(stats.reach))
 		shot.merge({"direction":direction, "mouse_ray":true, "emitted":false, "projectile":true,
 			"origin":path.from, "aim":path.to, "previous":path.from, "muzzle_blocked":path.muzzle_blocked}, true)
@@ -185,7 +188,13 @@ func advance(port, now: int) -> void:
 	for shot in _pending.duplicate():
 		if revision != _revision: return # A callback reset/restored the world.
 		if not _current(port, shot):
+			if shot.get("autonomous",false) and shot.get("emitted",false):port.retire_area(shot)
 			_pending.erase(shot)
+			continue
+		if shot.get("autonomous",false):
+			if not _pending.has(shot):continue
+			_advance_area(port,shot,now,revision)
+			if revision!=_revision:return
 			continue
 		if shot.get("melee_shape", false):
 			if now >= int(shot.due):
@@ -232,6 +241,37 @@ func _resolve_spatial(port,shot:Dictionary,now:int,revision:int)->void:
 	if revision!=_revision:return
 	port.finish_spirit(shot.player,shot.stats)
 	_pending.erase(shot)
+
+## Bounded released weapon areas use the ordinary attack queue, captured
+## action and rollback/suspension records. Presentation never drives ticks.
+func _advance_area(port,shot:Dictionary,now:int,revision:int)->void:
+	if now<int(shot.release):return
+	var profile:=Motion.autonomous_profile(str(shot.form))
+	if not shot.emitted:
+		if not shot.replica:
+			var active:Array=_pending.filter(func(row):return not is_same(row,shot) and row.get("autonomous",false) and row.emitted and not row.replica and row.player==shot.player and row.form==shot.form)
+			while active.size()>=int(profile.get("max_active",2)):
+				var old:Dictionary=active.pop_front();port.retire_area(old);port.finish_spirit(old.player,old.stats);_pending.erase(old)
+		var facts:Dictionary={"position":shot.replica_position,"direction":shot.direction} if shot.replica else port.release_facts(shot.player,shot.direction,int(shot.get("aim_combo",-1)))
+		var path:Dictionary=port.area_path(facts,shot.stats,profile)
+		if path.is_empty():_pending.erase(shot);return
+		var life_ms:=mini(int(profile.lifetime_ms),int(profile.pulse_ms)) if shot.replica else int(profile.lifetime_ms)
+		shot.merge({"emitted":true,"origin":path.from,"aim":path.to,"direction":facts.direction,"launch_position":facts.position,"began":now,"due":now+life_ms,"next":now},true)
+		port.sound(shot.player,shot.form,shot.origin,false)
+		port.claim_spirit(shot.player,shot.stats,1)
+		shot.visual_event_id=port.show_area(shot,profile)
+	if now>=int(shot.due):
+		port.retire_area(shot);port.finish_spirit(shot.player,shot.stats);_pending.erase(shot);return
+	if now<int(shot.next):return
+	shot.next=now+int(profile.pulse_ms)
+	var center:=Vector3(shot.origin).move_toward(shot.aim,float(profile.speed)*(now-int(shot.began))/1000.0)
+	for entry in port.area_contacts(center,float(profile.radius)):
+		if revision!=_revision or not _current(port,shot):return
+		var first:bool=not shot.hits.has(entry.token)
+		if first:shot.hits.append(entry.token)
+		port.area_hit(shot,entry,center,first,now)
+		if revision!=_revision:return
+	port.finish_encounter(shot.player,center)
 
 func _release(port, shot: Dictionary) -> void:
 	var facts: Dictionary = {"position":shot.replica_position,"direction":shot.direction} if shot.get("replica",false) else port.release_facts(shot.player, shot.direction, int(shot.get("aim_combo", -1)))

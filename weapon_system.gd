@@ -31,6 +31,9 @@ static func describe(stats: Dictionary) -> String:
 		text+="\nAim at an enemy and hold attack to maintain a damaging tether. Release or break clear range to sever it."
 	elif not held.is_empty():
 		text+="\nHold attack to maintain a moving root front. Release to stop."
+	elif preload("res://weapon_motion.gd").is_autonomous(str(stats.get("visual",""))):
+		var area:=preload("res://weapon_motion.gd").autonomous_profile(str(stats.visual))
+		text+="\nLaunches a moving area; pulses every %.1f s for %.1f s. Up to %d active."%[float(area.pulse_ms)/1000.0,float(area.lifetime_ms)/1000.0,int(area.max_active)]
 	if not charge.is_empty():
 		text+="\nHold for %.1f s: +%d HP, +%.1f m reach; release to strike." % [int(charge.max_ms)/1000.0,Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)]
 	for key in ["recovery","pull","knockback","stagger","heal_on_kill","windup_damage","skill_heal","skill_cooldown","skill_duration","dodge_cooldown"]:

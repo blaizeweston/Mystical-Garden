@@ -24,10 +24,9 @@ func _initialize() -> void:call_deferred("run")
 func record_casts() -> void:
 	for received in game.guest_replication.received_events():
 		var event: Dictionary=received.event
-		if event.kind=="projectile" and event.get("form","")=="staff":
+		if event.kind=="field" and event.shape=="spore_staff_cloud":
 			if not cast_clips.has(event.clip):cast_clips.append(event.clip)
-			check(event.pattern=="projectile" and event.has("weapon_release"),"reliable event carries staff-tip release facts")
-			check(game.stage.weapon_release_point(event).is_finite(),"guest can resolve source tip")
+			check(is_equal_approx(float(event.reach),1.25) and is_equal_approx(float(event.duration),1.4) and event.from!=event.to,"reliable event carries actual traveling area")
 
 func run() -> void:
 	role=OS.get_cmdline_user_args()[0]

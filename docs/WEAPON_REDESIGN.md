@@ -2,14 +2,14 @@
 
 Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not the complete arsenal or a final balance acceptance.
 
-All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models`. The prepared files and prior visual fit evidence remain outside the production checkout. The three Warden props and Threadbloom are currently activated on this branch; original assets and stable equipment slots remain intact.
+All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models`. The prepared files and prior visual fit evidence remain outside the production checkout. The three Warden props, Threadbloom and Spore Staff are currently activated on this branch; original assets and stable equipment slots remain intact.
 
 | Slot | Intended weapon | Source / preparation | Gameplay and acceptance status |
 |---|---|---|---|
 | 0_0 | Living Bulwark | Prepared and integrated | Maintained root-front prototype verified; in-game review pending |
 | 0_1 | Briar Spear | Prepared and integrated | Thrust/sweep prototype verified; in-game review pending |
 | 0_2 | Heartwood Maul | Prepared and integrated | Charge prototype verified; in-game review pending |
-| 1_0 | Spore Staff | Prepared | Traveling cloud pending |
+| 1_0 | Spore Staff | Prepared and integrated | Traveling cloud prototype verified; in-game review pending |
 | 1_1 | Threadbloom | Prepared and integrated | Single-target tether prototype; in-game review pending |
 | 1_2 | Seed Focus | Prepared | Flight/germination pending |
 | 2_0 | Vine Bow | Prepared (strand/arrow included) | Charge and release timing pending |
@@ -80,3 +80,9 @@ Verification: 18 distinct focused suites passed across the corrected checkpoint 
 Rendered actual Testing Arena captures at 1100 × 720 (RTX 5080, GL Compatibility) are in `.godot/wr-preview-297a4dd5`: equipped, active, redirected and released on both bodies. The final capture finished without in-run engine errors. Artistic timing and damage balance remain provisional; no performance or separate-PC claim is made. The inactive Thorn Wand projectile fixtures were retired, retaining the reviewed animation resources and original model in Git.
 
 The regenerated validation map and `.godot/threadbloom-final-plan.log` show the same four pre-existing unmatched Garden layout anchors as Phase B3; all changed weapon-related anchors are classified. Those Garden mismatches remain outstanding. No release export or full historical test campaign was performed.
+
+## Phase C2 — Spore Staff
+
+The released cloud travels through up to 4 m of clear space, begins 0.65 m ahead of the caster and moves at 2.6 m/s. Its 1.25 m radius is sampled at release and at 500 ms intervals for 1.4 seconds. The provisional 720 ms attack interval and 3–5 HP per pulse permit pursuit and area control; at most two ordinary clouds coexist per caster. First contact with each actual enemy admits the ordinary direct attack and affinity response. Repeat cloud contacts use secondary damage without fresh direct-hit procs. Spirit copies resolve one pulse, and do not acquire new ordinary casts. Cover and current sight are checked using the combat owners. The model uses the existing reviewed cast pose, and the presentation uses a bounded set of reusable soft motes with a subdued ground boundary.
+
+Seven focused suites passed (eight peer/unit verdicts): `staff_attacks`, `weapon_actions`, `weapon_balance_preview`, `ce04_spirit`, `threadbloom`, `content_validation`, and independent `staff_attacks_coop`. Verified six-target contact, changing occupants, bounded clouds, released presentation on both playable rigs, and ordinary Spirit compatibility. Evidence: `.godot/redesign-verification/spore-staff-1c653a0d` and rendered actual Arena captures at `.godot/wr-preview-80df0d49`. Values and artistic polish remain provisional.

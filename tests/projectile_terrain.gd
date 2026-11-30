@@ -183,7 +183,7 @@ func weapon_checks() -> void:
 	var bow := finish_shots()
 	check(not bow.is_empty() and bow.get("locked_target") == -1 and game.enemy_health() < 100,
 		"the actual Vine Bow selects and hits an enemy across water and rubble")
-	for form in ["crossbow", "ring", "staff", "orb", "fan"]:
+	for form in ["crossbow", "ring", "orb", "fan"]:
 		var path := Mouse.projectile_path(field, BANK, Vector3.RIGHT, Motion.profile(form), 4.5)
 		check(path.to.x > .65 and not path.muzzle_blocked, "open-water path for " + form)
 

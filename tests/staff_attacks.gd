@@ -113,7 +113,6 @@ func inspect_body(body: int,height: float) -> void:
 	Avatar.animate(actor,true,.3,"staff",{"ability":true,"clip":"Attack_staff"},.01)
 	check(not actor.field_rig.staff_active and not actor.field_rig.staff.has("last_attack"),"class/Core clears cosmetic recovery")
 	parent.free();stage.free()
-
 func inspect_combat() -> void:
 	var world: Node=load("res://world.tscn").instantiate()
 	var path:="user://staff-"+str(OS.get_process_id())
@@ -121,31 +120,70 @@ func inspect_combat() -> void:
 	root.add_child(world);world.set_process(false);world.set_physics_process(false)
 	var actor: Dictionary=world.players[1]
 	Expedition.set_membership(world,actor,true)
-	actor.frame=1;actor.weapon_kind=0;actor.weapon=0;actor.secondary=0;actor.catalyst=0
+	actor.frame=1;actor.weapon_kind=0;actor.weapon=0;actor.secondary=world.Parts.index_of("plant:ember_fern");actor.catalyst=0
 	actor.pos=Vector3.ZERO;actor.facing=Vector3.BACK;actor.mouse_aim=true;actor.aim_direction=Vector3.BACK
 	actor[Actions.STATE]=Actions.State.new()
-	Terrain.walls(world.battlefield,[]);world.encounter.clear_scouts();world.encounter.set_hp(-1,1000);world.tactics.position=Vector3(0,0,3)
+	Terrain.walls(world.battlefield,[]);world.encounter.clear_scouts();world.encounter.set_hp(-1,1000);world.tactics.position=Vector3(20,0,20)
+	var targets:Array[int]=[]
+	for i in 6:
+		var id:int=world.encounter.register_scout(world.make_scout(0,Vector3((i-2.5)*.18,0,1.1),i+1))
+		world.encounter.set_hp(id,1000);targets.append(id)
+	var entering:int=world.encounter.register_scout(world.make_scout(0,Vector3(0,0,3.0),7));world.encounter.set_hp(entering,1000)
+	var receipts:Array=[]
+	var events=preload("res://combat_action_events.gd")
+	world.set_meta(events.RECORD,func(row):
+		if row.kind=="weapon_contact":receipts.append(row))
 	var now:=preload("res://combat_clock.gd").now()
-	var stats:={"damage":1.0,"reach":4.0,"targets":1,"pattern":"single","weapon_variant":"Attack_staff_forward"}
-	var id:=Case.schedule(world,1,actor.pos,stats,now,"staff",450)
-	var shot: Dictionary=world.weapon_attacks.inspect(id)
-	Case.advance(world,int(shot.release)-1)
-	check(world.enemy_health()==1000,"no damage before original release")
-	Case.advance(world,int(shot.release))
-	var events: Array=world.combat_events.filter(func(e):return e.kind=="projectile")
-	check(events.size()==1 and events[0].has("weapon_release") and events[0].clip=="Attack_staff_forward","one authoritative staff-tip event")
-	var emitted: Dictionary=world.weapon_attacks.inspect(id)
-	check(emitted.origin==Vector3(0,0,1.05) and emitted.aim==Vector3(0,0,4),"physics path and range unchanged")
-	Case.advance(world,int(emitted.due)+1)
-	check(world.enemy_health()==990 and world.weapon_attacks.is_empty(),"one actual host hit")
-	Case.advance(world,int(emitted.due)+1);check(world.enemy_health()==990,"no replay damage")
-	var before: int=world.combat_events.size()
-	stats.spirit_replica=true
-	world.weapon_attack_world.show_projectile(1,"staff",Vector3(5,0,0),Vector3(5,0,4),.2,stats,false,2)
-	check(world.combat_events.size()==before+1 and not world.combat_events.back().has("weapon_release"),"phantom retains its own source, never real character tip")
-	stats.erase("spirit_replica")
-	Case.schedule(world,1,actor.pos,stats,now,"staff",450)
+	check(world.weapon_attacks.try_start(world.weapon_attack_world,1,actor.pos,now),"accepted autonomous cast")
+	var shot:Dictionary=world.weapon_attacks.views()[0]
+	var id:=int(shot.queue_id)
+	var release:=int(shot.release)
+	Case.advance(world,release-1)
+	check(targets.all(func(t):return world.encounter.hp(t)==1000),"no damage before authored release")
+	Case.advance(world,release)
+	var visual:Array=world.combat_events.filter(func(e):return e.kind=="field" and e.shape=="spore_staff_cloud")
+	check(visual.size()==1 and visual[0].clip=="Attack_staff_forward","one authoritative traveling cloud event")
+	var emitted:Dictionary=world.weapon_attacks.inspect(id)
+	check(emitted.origin.is_equal_approx(Vector3(0,0,.65)) and emitted.aim.is_equal_approx(Vector3(0,0,4)),"captured clear travel path")
+	var first:Array=targets.map(func(t):return world.encounter.hp(t))
+	check(first.all(func(h):return h>=995 and h<=997) and receipts.size()==6,"all six bodies hit without projectile stop or target cap")
+	check(world.encounter.hp(entering)==1000,"distant body outside first pulse")
+	actor.pos=Vector3(7,0,0)
+	world.encounter.scout(targets[0]).pos=Vector3(5,0,1.1)
+	Case.advance(world,release+499)
+	check(targets.map(func(t):return world.encounter.hp(t))==first,"no premature second pulse")
+	Case.advance(world,release+500)
+	check(world.encounter.hp(targets[0])==first[0] and world.encounter.hp(targets[1])<first[1] and world.encounter.hp(entering)<1000,"moving area follows captured path and entering/leaving bodies")
+	check(receipts.size()==7,"one ordinary Form receipt per target per cloud despite repeated damage")
+	var hp:int=world.encounter.hp(entering)
+	Case.advance(world,release+501);check(world.encounter.hp(entering)==hp,"no duplicate same-pulse hit")
+	Case.advance(world,release+1000)
+	Case.advance(world,release+1400)
+	check(world.weapon_attacks.is_empty(),"lifetime ends cleanly")
+	world.remove_meta(events.RECORD)
+	# Fast legal admissions cannot accumulate more than two primary clouds.
+	actor.pos=Vector3.ZERO;actor.secondary=0
+	var stats:Dictionary=world.weapon_stats(actor)
+	stats.weapon_variant="Attack_staff_forward"
+	for index in 3:
+		var at:=release+2000+index*230
+		Case.schedule(world,1,actor.pos,stats,at,"staff",180)
+		Case.advance(world,at+76)
+	check(world.weapon_attacks.pending_count()==2,"two-cloud cap retires oldest")
+	var save:Dictionary=world.weapon_attacks.savepoint();world.weapon_attacks.clear();world.weapon_attacks.restore_savepoint(save)
+	check(world.weapon_attacks.pending_count()==2 and world.weapon_attacks.views()[0].emitted,"rollback/suspension record retains released fields")
 	actor[preload("res://player_lifecycle.gd").STATE]=preload("res://player_lifecycle.gd").start_life()
-	Case.advance(world,now+2000)
-	check(world.weapon_attacks.is_empty() and world.enemy_health()==990,"stale previous-life staff cannot release")
+	Case.advance(world,release+3000)
+	check(world.weapon_attacks.is_empty(),"old life cancels fields")
+	# Solid cover clips the path and prevents hits through the wall.
+	Terrain.add_wall(world.battlefield,Rect2(-.7,1.1,1.4,.25))
+	world.encounter.set_hp(entering,1000)
+	actor[Actions.STATE]=Actions.State.new()
+	var blocked_id:=Case.schedule(world,1,actor.pos,stats,release+4000,"staff",180)
+	var blocked:Dictionary=world.weapon_attacks.inspect(blocked_id)
+	Case.advance(world,int(blocked.release))
+	blocked=world.weapon_attacks.inspect(blocked_id)
+	check(blocked.aim.z<1.1,"solid cover stops cloud center")
+	Case.advance(world,int(blocked.began)+1000)
+	check(world.encounter.hp(entering)==1000,"no pulse through cover")
 	world.free()

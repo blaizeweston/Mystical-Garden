@@ -115,7 +115,9 @@ func run():
     else:
      WeaponCase.advance(game,int(shot.due)-1);check(game.enemy_health()==100,"melee waits for authored contact "+form)
      WeaponCase.advance(game,int(shot.due)+1);check(game.enemy_health()<100,"authored contact reaches foe "+form)
-     if form=="threadbloom":
+     if Motion.is_autonomous(form):
+      check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="spore_staff_cloud") and game.weapon_attacks.pending_count()==1,"one released autonomous area")
+     elif form=="threadbloom":
       check(game.combat_events.any(func(e):return e.kind=="link" and e.shape=="threadbloom") and not game.combat_events.any(func(e):return e.kind=="swing"),"selected tether uses no sweeping area indicator")
      else:
       var event: Dictionary=game.combat_events.filter(func(e):return e.kind=="swing")[0]

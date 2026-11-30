@@ -97,6 +97,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
    continue
   if event.kind=="field_end":
    var ended:=int(event.shape)
+   seen[ended]=true
    if active.has(ended): active[ended].root.queue_free();active.erase(ended)
    continue
   if event.kind=="impact" and event.shape=="hit" and int(event.get("amount",0))<=0: continue
@@ -198,7 +199,11 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
     if family=="rupture":feedback.labels.back().rupture_at=at
   if event.kind=="subclass_release" and visible_hit and not str(event.get("label","")).is_empty():
    feedback.text_at(event.label,point(event.to),Color(event.color),int(event.id),true)
-  if event.kind=="field" and event.shape not in [Ranger.CORRIDOR,Ranger.ESCAPE]:
+  if event.kind=="field" and event.shape=="spore_staff_cloud":
+   effect.root.free()
+   effect=preload("res://weapon_area_visuals.gd").create(self,event,stage.WILD_OFFSET)
+   effect.event=event;effect.age=age
+  elif event.kind=="field" and event.shape not in [Ranger.CORRIDOR,Ranger.ESCAPE]:
    var species: String={"growth_zone":"whispervine","tide_zone":"tide_lily","decoy_zone":"dream_poppy","luring_snare_zone":"dream_poppy"}.get(str(event.shape),"whispervine")
    var plant_index: int=preload("res://seed_catalog.gd").index_of(species)
    if plant_index>=0:
@@ -275,6 +280,9 @@ func circle(mesh: ImmediateMesh,center: Vector3,radius: float,width: float=.06) 
   var first:=i*TAU/40.0;var second:=(i+1)*TAU/40.0
   ribbon(mesh,center+Vector3(cos(first),0,sin(first))*radius,center+Vector3(cos(second),0,sin(second))*radius,width)
 func pose(effect: Dictionary) -> void:
+ if effect.has("weapon_area"):
+  preload("res://weapon_area_visuals.gd").pose(effect,observer,sight)
+  return
  var event: Dictionary=effect.event
  if effect.has("fire_payoff"):
   var start:=point(event.from)

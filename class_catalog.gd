@@ -329,8 +329,8 @@ const DEFINITIONS := [
     "name": "Spore Staff",
     "reach": 4.0,
     "strike_ms": 720,
-    "damage": 1,
-    "roll_spread_hp": 2,
+    "damage": 0.4,
+    "roll_spread_hp": 1,
     "targets": 1,
     "pattern": "single",
     "visual": "staff"

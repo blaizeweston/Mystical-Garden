@@ -156,7 +156,7 @@ func prepare_pose(peer: int, form: String, stats: Dictionary, release: int) -> D
 	var shape := Contact.describe(form, stats)
 	actor[Actions.STATE] = actor[Actions.STATE].with_pose(direction, shape.clip, shape.pattern, float(shape.span))
 	var sequence: int = actor[Actions.STATE].sequence()
-	if mouse and Motion.is_projectile(form): actor[Actions.STATE] = actor[Actions.STATE].follow_cursor_until(release)
+	if mouse and (Motion.is_projectile(form) or Motion.is_autonomous(form)): actor[Actions.STATE] = actor[Actions.STATE].follow_cursor_until(release)
 	return {"direction":direction, "mouse":mouse, "sequence":sequence,
 		"epoch":_world.participation.epoch(), "life":Lifecycle.generation(actor), "binding":_world.network_session.binding(peer)}
 
@@ -207,6 +207,43 @@ func show_projectile(peer: int, form: String, origin: Vector3, end: Vector3, fli
 
 func end_projectile(event_id: int, origin: Vector3, end: Vector3) -> void:
 	_world.emit_combat_event("projectile_end", str(event_id), origin, end, .15, Color.WHITE, 0, 0)
+
+func area_path(facts:Dictionary,stats:Dictionary,profile:Dictionary)->Dictionary:
+	var pos:Vector3=facts.position;var forward:Vector3=facts.direction
+	var end:=projectile_endpoint(pos,pos+forward*float(stats.reach),.12)
+	var start:=pos.move_toward(end,float(profile.get("start_offset",0.0)))
+	return {"from":start,"to":end}
+
+func show_area(shot:Dictionary,profile:Dictionary)->int:
+	var color:=Color("#dbc5ef")
+	var form_part:int=_world.players[shot.player].get("secondary",0)
+	if _world.Parts.is_plant(form_part):color=color.lerp(Color(_world.Seeds.DEFINITIONS[_world.Parts.plant_source(form_part)].color),.28)
+	_world.emit_combat_event("field","spore_staff_cloud",shot.origin,shot.aim,float(shot.due-shot.began)/1000.0,color,float(profile.radius),shot.queue_id,{"form":shot.form,"owner":shot.player,"width":profile.speed,"contact":float(profile.pulse_ms)/1000.0,"clip":shot.stats.get("weapon_variant","")})
+	return _world.combat_event_serial
+
+func retire_area(shot:Dictionary)->void:
+	if shot.has("visual_event_id"):_world.emit_combat_event("field_end",str(shot.visual_event_id),shot.origin,shot.aim,.18,Color.WHITE,0,0)
+
+func area_contacts(center:Vector3,radius:float)->Array:
+	var result:Array=[]
+	for target in range(-1,_world.encounter.scout_count()):
+		if not _world.encounter.alive(target):continue
+		var point:Vector3=_world.enemy_position(target)
+		if center.distance_to(point)<=radius+Hurt.radius(_world,target) and _world.battlefield.combat_sight(center,point):
+			result.append({"id":target,"token":_world.encounter.spawn_identity(target),"point":point})
+	return result
+
+func area_hit(shot:Dictionary,entry:Dictionary,center:Vector3,first:bool,now:int)->void:
+	var stats:Dictionary=shot.stats
+	var target:int=entry.id
+	if not _world.encounter.alive(target,int(entry.token)):return
+	var hit:Dictionary=stats.duplicate(true) if first else {"damage":0.0,"affinity_hp":int(stats.get("affinity_hp",stats.get("preview_strike_hp",Life.Preview.effect_hp(float(stats.damage))))),"trait_secondary":true,"core_hit":true,"card_secondary":true}
+	hit.knockback=float(hit.get("knockback",0.0))-Outgoing.NATIVE_PUSH_METRES
+	hit.shot_distance=Vector3(shot.launch_position).distance_to(entry.point)
+	var point:=Hurt.contact(_world,target,center,true)
+	Outgoing.hit_world(_world,shot.player,target,center,hit,now,int(entry.token),point)
+	if first and stats.has(Events.CONTEXT) and _world.encounter.spawn_identity(target)==int(entry.token):
+		Events.contact(_world,stats,target,now,false,point,shot.direction)
 
 func claim_spirit(peer: int, stats: Dictionary, lanes: int) -> void:
 	var actor: Dictionary = _world.players[peer]

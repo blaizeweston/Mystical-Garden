@@ -19,6 +19,7 @@ static func describe(form: String,stats: Dictionary) -> Dictionary:
   pattern=str(variant.get("delivery",pattern));span=float(variant.get("span",span));clip=variant.clip
  if p.delivery=="crescent":pattern="crescent"
  if Motion.is_tether(form):pattern="tether"
+ if Motion.is_autonomous(form):pattern=str(p.autonomous.kind)
  return {"form":form,"pattern":pattern,"span":span,"yaw_offset":float(variant.get("yaw_offset",0.0)),"width":p.width,"reach":float(stats.reach),"contact":float(p.release),"projectile_radius":p.projectile_radius,"height":p.height,"clip":clip}
 static func outline(shape: Dictionary,origin: Vector3,aim: Vector3) -> PackedVector3Array:
  var path:=lash_path(shape,origin,aim)

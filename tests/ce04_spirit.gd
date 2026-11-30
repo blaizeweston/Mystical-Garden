@@ -211,6 +211,7 @@ func run():
     var shots:Array=g.weapon_attacks.views()
     check(shots.size()==2 and shots[0].stats.tether_target==shots[1].stats.tether_target and shots[0].stats.tether_target.id==-1,"Mirrorstep copies the same captured occupant as a one-shot tether contact")
    g.weapon_attacks.advance(g.weapon_attack_world,now+3000)
+   if g.WeaponMotion.is_autonomous(g.WeaponMotion.form(p)):g.weapon_attacks.advance(g.weapon_attack_world,now+5000)
    check(g.weapon_attacks.is_empty(),"melee/projectile/volley copy completes "+str(frame)+"/"+str(weapon))
  check(c.Catalog.contribution(c.Catalog.DEFINITIONS.stored_momentum,2)=="+2 dash charges","stored capacity is labeled as dash charges rather than chain targets")
  # Four players, no phantom actor instances or gameplay-count ceiling.

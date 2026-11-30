@@ -2397,7 +2397,7 @@
         "baseline": "extends Node3D\nconst CoreVisuals = preload(\"res://core_skill_visuals.gd\")\nconst EnemyFeedback = preload(\"res://enemy_move_feedback.gd\")\nvar stage: Node3D\n"
       },
       "ct03_ranger_2": {
-        "match": "  if event.kind==\"subclass_release\" and visible_hit and not str(event.get(\"label\",\"\")).is_empty():\n   feedback.text_at(event.label,point(event.to),Color(event.color),int(event.id),true)\n  if event.kind==\"field\" and event.shape not in [Ranger.CORRIDOR,Ranger.ESCAPE]:\n   var species: String={\"growth_zone\":\"whispervine\",\"tide_zone\":\"tide_lily\",\"decoy_zone\":\"dream_poppy\",\"luring_snare_zone\":\"dream_poppy\"}.get(str(event.shape),\"whispervine\")\n   var plant_index: int=preload(\"res://seed_catalog.gd\").index_of(species)\n   if plant_index>=0:\n",
+        "match": "  if event.kind==\"subclass_release\" and visible_hit and not str(event.get(\"label\",\"\")).is_empty():\n   feedback.text_at(event.label,point(event.to),Color(event.color),int(event.id),true)\n",
         "baseline": "  if event.kind==\"subclass_release\" and visible_hit and not str(event.get(\"label\",\"\")).is_empty():\n   feedback.text_at(event.label,point(event.to),Color(event.color),int(event.id),true)\n  if event.kind==\"field\":\n   var species: String={\"growth_zone\":\"whispervine\",\"tide_zone\":\"tide_lily\",\"decoy_zone\":\"dream_poppy\"}.get(str(event.shape),\"whispervine\")\n   var plant_index: int=preload(\"res://seed_catalog.gd\").index_of(species)\n   if plant_index>=0:\n"
       },
       "ct03_ranger_3": {
@@ -2429,7 +2429,7 @@
         "baseline": "  if warning.role==\"memory_growth\":continue"
       },
       "remove_legacy_decoy": {
-        "match": "  if event.kind==\"field\":",
+        "match": "  elif event.kind==\"field\" and event.shape not in [Ranger.CORRIDOR,Ranger.ESCAPE]:",
         "baseline": "  if event.kind==\"field\" and event.shape==\"enemy_decoy\":\n   var silhouette: Node3D=load(\"res://assets/enemies/glasscap.glb\").instantiate();effect.root.add_child(silhouette);silhouette.position=point(event.to)\n   effect.growth=silhouette\n  elif event.kind==\"field\":"
       },
       "centralized_combat_playback": {
@@ -2767,10 +2767,6 @@
       "weapon_roll_1_1": {
         "match": "    \"id\": \"1_1\",\n    \"name\": \"Threadbloom\",\n    \"reach\": 3.3,\n    \"strike_ms\": 480,\n    \"damage\": 1,\n    \"roll_spread_hp\": 1,\n",
         "baseline": "    \"id\": \"1_1\",\n    \"name\": \"Threadbloom\",\n    \"reach\": 3.3,\n    \"strike_ms\": 480,\n    \"damage\": 1,\n"
-      },
-      "weapon_roll_1_0": {
-        "match": "    \"id\": \"1_0\",\n    \"name\": \"Spore Staff\",\n    \"reach\": 4.0,\n    \"strike_ms\": 720,\n    \"damage\": 1,\n    \"roll_spread_hp\": 2,\n",
-        "baseline": "    \"id\": \"1_0\",\n    \"name\": \"Spore Staff\",\n    \"reach\": 4.0,\n    \"strike_ms\": 720,\n    \"damage\": 1,\n"
       },
       "weapon_roll_0_1": {
         "match": "    \"id\": \"0_1\",\n    \"name\": \"Briar Spear\",\n    \"reach\": 3.1,\n    \"strike_ms\": 650,\n    \"damage\": 1,\n    \"roll_spread_hp\": 2,\n",

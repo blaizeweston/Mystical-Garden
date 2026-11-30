@@ -9,7 +9,7 @@ const ExpeditionCase = preload("res://tests/support/expedition_case.gd")
 const PlayerVitals = preload("res://player_vitals.gd")
 
 const Preview = preload("res://combat_balance_preview.gd")
-const SPREADS := [2,2,3, 2,1,3, 2,4,2, 1,3,2, 2,3,1]
+const SPREADS := [2,2,3, 1,1,3, 2,4,2, 1,3,2, 2,3,1]
 
 var failed := false
 

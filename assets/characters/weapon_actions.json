@@ -79,13 +79,14 @@
   },
   "staff": {
 	"duration": 0.45,
-	"shape": "spell",
+	"shape": "spore_staff_cloud",
 	"release": 0.42,
-	"delivery": "projectile",
+	"delivery": "cloud",
+	"core_delivery": "projectile",
 	"span": 0,
 	"width": 0.11,
 	"projectile_radius": 0.11,
-	"projectile": true,
+	"projectile": false,
 	"clip": "Attack_staff",
 	"ready": "Ready_staff",
 	"grip": "right",
@@ -94,6 +95,7 @@
 	"muzzle_side": 0,
 	"speed": 23,
 	"variants": {},
+	"autonomous": {"kind": "cloud", "radius": 1.25, "speed": 2.6, "start_offset": 0.65, "lifetime_ms": 1400, "pulse_ms": 500, "max_active": 2, "minimum_damage": 0.1},
 	"basic_variants": [{"clip": "Attack_staff_forward"}, {"clip": "Attack_staff_side"}]
   },
   "threadbloom": {
