@@ -7057,6 +7057,10 @@
     "weapon_visuals.gd": {
       "newline": "crlf",
       "regions": {
+          "wr_arbalest_projectile": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
+          "wr_arbalest_materials": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
+          "wr_arbalest_nocked_model": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
+          "wr_arbalest_markers": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
           "wr_bow_assets": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
           "wr_bow_ammunition": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
           "wr_bow_limb_markers": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},

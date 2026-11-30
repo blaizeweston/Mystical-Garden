@@ -2,7 +2,7 @@
 
 Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not the complete arsenal or a final balance acceptance.
 
-All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models`. The prepared files and prior visual fit evidence remain outside the production checkout. All six Warden and Weaver props plus Vine Bow are currently activated on this branch; original assets and stable equipment slots remain intact.
+All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models`. The prepared files and prior visual fit evidence remain outside the production checkout. All six Warden and Weaver props plus Vine Bow and Bark Arbalest are currently activated on this branch; original assets and stable equipment slots remain intact.
 
 | Slot | Intended weapon | Source / preparation | Gameplay and acceptance status |
 |---|---|---|---|
@@ -13,7 +13,7 @@ All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/M
 | 1_1 | Threadbloom | Prepared and integrated | Single-target tether prototype; in-game review pending |
 | 1_2 | Seed Focus | Prepared and integrated | Aimed delayed eruption verified; in-game review pending |
 | 2_0 | Vine Bow | Prepared and integrated (animated strand and separate arrow) | Tap/charge/timed release verified; in-game review pending |
-| 2_1 | Bark Arbalest | Prepared (strand/bolt included) | Piercing integration pending |
+| 2_1 | Bark Arbalest | Prepared and integrated (animated strand and separate bolt) | Ordered piercing verified; in-game review pending |
 | 2_2 | Briar Disc | Prepared (2D flight counterpart included) | Returning projectile pending |
 | 3_0 | Graft Talons | Prepared mirrored plates and spectral claws | Mark payoff pending |
 | 3_1 | Harvest Scythe | Prepared | Delayed echo pending |
@@ -98,3 +98,9 @@ Six focused unit suites passed (`seed_focus_attacks`, `weapon_actions`, `weapon_
 Slot `2_0` is now a deliberate press/release weapon. Its provisional 8–12 HP and 6.0 m reach gain up to 6 HP and 0.8 m over 600 ms of drawing. Release during 540–730 ms yields a further 2 HP, with a short strand glow; overholding keeps full charge but loses that bonus. The ordinary 850 ms recovery begins at accepted release. This one primary arrow stops at the first eligible body or terrain; damage/charge cannot enlarge its budget. Existing separately resolved Ranger follow-up and Spirit actions retain their own owners. The press/release edge uses live aim at release and retains captured direction through flight; position and authored release point use the existing motion owner. The prepared Antlerroot model has its actual two attachment markers, flex shape, reviewed draw hand and separate 152-triangle authored arrow, which follows the admitted flight. The original animation clips remain.
 
 Eight focused unit suites passed (`vine_bow_attacks`, `reviewed_weapon_attacks`, `weapon_actions`, `weapon_balance_preview`, `ct03_ranger`, `ce04_spirit`, `maul_attacks`, `content_validation`), including quick/timed/overheld releases, captured aim after redirect, duplicate/cancel refusal, single target and both playable rigs. The first pair passed the actual charged redirect but failed the two later legacy held-only alternate requests; the next revised fixture attempt had an explicit integer typing error. Both independent processes passed after the alternate requests used real reliable edges and the real recovery interval. Evidence folders: `vine-bow-initial-1bcbd78e`, `vine-bow-pair-corrected-18adb2f3`, `vine-bow-pair-final-ae2b3cd5`. Actual Arena render samples for both bodies, ready/draw/release and decay: `.godot/wr-preview-7146a3c9`. The timing accent remains an artistic review item, not a claim of final readability.
+
+## Phase D2 — Bark Arbalest
+
+Slot `2_1` uses the prepared Ironbark body at the original reviewed scale and rig grips. The two actual mesh endpoints are used for its separate strand; the 152-triangle bolt is a distinct visual, anchored to the measured nock 0.02 m above the former placeholder and released along the accepted ray. Existing reviewed raised and low poses and cached remote release origins remain. The basic shot is deliberately not a charge weapon. The 1150 ms interval, 4.8 m reach and 16–24 HP range are retained. Its finite base penetration rises from two to three, preserving the normal resolved stat cap and the ordinary ray's sorted contacts. No fourth base contact or off-lane wound; terrain stops the ray.
+
+Eight focused unit suites and the independent two-player fixture passed: `reviewed_weapon_attacks`, `weapon_actions`, `weapon_balance_preview`, `ct03_ranger`, `projectile_terrain`, `ce04_spirit`, `vine_bow_attacks`, `content_validation`, and `weapon_actions_coop`. The direct model markers are checked on both rigs; the ordered three-target, fourth-excluded, off-path and cover assertions use actual host outcomes. Evidence folder `.godot/redesign-verification/bark-arbalest-initial-86066e02`, rendered Arena comparison `.godot/wr-preview-b4135a60`. Values and art remain provisional.

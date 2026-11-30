@@ -1363,6 +1363,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `garden_growth_service.gd` | guarded_gameplay_writer_2 | persistence_operations |
 | `garden_growth_service.gd` | guarded_gameplay_writer_3 | persistence_operations |
 | `garden_growth_service.gd` | register_title_join | garden_cinematics, menus |
+| `weapon_visuals.gd` | wr_arbalest_projectile | weapons, presentation, ranged_release, avatar_motion_view |
+| `weapon_visuals.gd` | wr_arbalest_materials | weapons, presentation, ranged_release, avatar_motion_view |
+| `weapon_visuals.gd` | wr_arbalest_nocked_model | weapons, presentation, ranged_release, avatar_motion_view |
+| `weapon_visuals.gd` | wr_arbalest_markers | weapons, presentation, ranged_release, avatar_motion_view |
 | `weapon_visuals.gd` | wr_bow_assets | weapons, presentation, ranged_release, avatar_motion_view |
 | `weapon_visuals.gd` | wr_bow_ammunition | weapons, presentation, ranged_release, avatar_motion_view |
 | `weapon_visuals.gd` | wr_bow_limb_markers | weapons, presentation, ranged_release, avatar_motion_view |

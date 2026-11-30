@@ -2,7 +2,7 @@ extends RefCounted
 
 const MODELS := {
 	"bulwark": {"scene":preload("res://assets/weapons/living_bulwark_redesign.glb"), "name":"LivingBulwarkModel", "grip":Vector3.ZERO},
-	"crossbow": {"scene":preload("res://assets/weapons/bark_arbalest.glb"), "name":"BarkArbalestModel", "grip":Vector3(0,.2,0)},
+	"crossbow": {"scene":preload("res://assets/weapons/bark_arbalest_redesign.glb"), "name":"BarkArbalestModel", "grip":Vector3(-.036191,.213061,-.225516)},
 	"knives": {"scene":preload("res://assets/weapons/graft_knives.glb"), "name":"GraftKnifeModel", "grip":Vector3.ZERO},
 	"staff": {"scene":preload("res://assets/weapons/spore_staff_redesign.glb"), "name":"SporeStaffModel", "grip":Vector3.ZERO},
 	"wand": {"scene":preload("res://assets/weapons/thorn_wand.glb"), "name":"ThornWandModel", "grip":Vector3.ZERO},
@@ -15,10 +15,11 @@ const MODELS := {
 	"whip": {"scene":preload("res://assets/weapons/root_lash.glb"), "name":"RootLashModel", "grip":Vector3.ZERO},
 }
 const LASH_SEGMENT := preload("res://assets/weapons/root_lash_segment.glb")
-const ARBALEST_SUPPORT := Vector3(.045,-.04,.267)
-const ARBALEST_NOCK := Vector3(0,.23,.30)
-const ARBALEST_TIP := Vector3(.493,.209,.385)
-const ARBALEST_TRACK := Vector3(0,.23,.655)
+const ARBALEST_SUPPORT := Vector3(-.010562,-.044793,.308699)
+const ARBALEST_NOCK := Vector3(0,.25,.30)
+const ARBALEST_LOWER := Vector3(-.49248749,.20815337,.38515919)
+const ARBALEST_UPPER := Vector3(.49107844,.20683424,.38402104)
+const ARBALEST_TRACK := Vector3(0,.25,.57)
 const SPELL_TIPS := {"staff":Vector3(.015,.68,.1128944612), "wand":Vector3(.037,.604,.021), "threadbloom":Vector3(.056,.285,.0024509988)}
 
 

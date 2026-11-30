@@ -49,6 +49,14 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 				max_grip_error=maxf(max_grip_error,grip.distance_to(Field.hand(actor,form=="bow")))
 			if form in ["crossbow","scythe"]:
 				max_support_error=maxf(max_support_error,weapon.to_global(weapon.get_meta("support_grip")).distance_to(Field.hand(actor,true)))
+			if form=="crossbow":
+				var model:Node3D=weapon.get_node("BarkArbalestModel")
+				var primary:Node3D=model.find_child("GripPrimary",true,false)
+				var support:Node3D=model.find_child("GripSupport",true,false)
+				check(is_instance_valid(primary) and is_instance_valid(support),"prepared arbalest has actual hand attachment markers")
+				if is_instance_valid(primary) and is_instance_valid(support):
+					max_grip_error=maxf(max_grip_error,primary.global_position.distance_to(Field.hand(actor,false)))
+					max_support_error=maxf(max_support_error,support.global_position.distance_to(Field.hand(actor,true)))
 			if form=="knives":
 				max_support_error=maxf(max_support_error,actor.secondary_weapon.global_position.distance_to(Field.hand(actor,true)))
 			if form=="bow" and phase>=contact*.85 and phase<contact:
@@ -68,7 +76,7 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 				check(rim.z>.35 and rim.x>last_x,"three separate forward petal origins in volley order")
 				last_x=rim.x
 		elif Motion.is_projectile(form):
-			var center := weapon.to_global(Vector3(0,.282,0)) if form=="ring" else weapon.to_global(Reviewed.sampled_point(actor.field_rig.reviewed,13))
+			var center := weapon.to_global(Vector3(0,.282,0)) if form=="ring" else weapon.to_global(Reviewed.sampled_point(actor.field_rig.reviewed,13)+(Vector3.UP*.02 if form=="crossbow" else Vector3.ZERO))
 			var offset := Reviewed.release_offset(body,clip,actor.model.scale.y)
 			max_release_error=maxf(max_release_error,center.distance_to(actor.model.get_parent_node_3d().global_position+offset))
 			if form=="bow":

@@ -650,7 +650,7 @@ const DEFINITIONS := [
     "strike_ms": 1150,
     "damage": 2,
     "roll_spread_hp": 4,
-    "targets": 2,
+    "targets": 3,
     "pattern": "line",
     "visual": "crossbow"
    },

@@ -2282,6 +2282,10 @@
       }
     },
     "weapon_visuals.gd": {
+        "wr_arbalest_projectile": {"match":"const BARK_BOLT=preload(\"res://assets/weapons/bark_bolt_redesign.glb\")\n","baseline":""},
+        "wr_arbalest_materials": {"match":" var form: String=Classes.DEFINITIONS[class_id].weapons[weapon_id].visual\n var handle:=Vector3.ZERO\n","baseline":" var form: String=Classes.DEFINITIONS[class_id].weapons[weapon_id].visual\n var wood:=Color(\"#684c2d\")\n var steel:=Color(\"#d7dfc8\")\n var handle:=Vector3.ZERO\n"},
+        "wr_arbalest_nocked_model": {"match":"   var ammo:Node3D=(VINE_ARROW if bow else BARK_BOLT).instantiate();arrow.add_child(ammo);ammo.position=nock\n","baseline":"   var tip:=Vector3(0,.2,.65) if bow else Models.ARBALEST_TRACK\n   if bow:\n    var ammo:Node3D=VINE_ARROW.instantiate();arrow.add_child(ammo);ammo.position=nock\n   else:\n    rod(arrow,nock,tip,.009,wood)\n    rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)\n"},
+        "wr_arbalest_markers": {"match":" return Models.ARBALEST_LOWER if side<0 else Models.ARBALEST_UPPER\n","baseline":" return Models.ARBALEST_TIP*Vector3(side,1,1)\n"},
         "wr_bow_assets": {"match":"const VINE_BOW=preload(\"res://assets/weapons/vine_bow_redesign.glb\")\nconst VINE_ARROW=preload(\"res://assets/weapons/vine_arrow_redesign.glb\")\nconst BOW_LOWER:=Vector3(-.0002347168,-.29884368,-.10656916)\nconst BOW_UPPER:=Vector3(.0002495772,.69877541,-.10970947)\n","baseline":"const VINE_BOW=preload(\"res://assets/weapons/vine_bow.glb\")\n"},
         "wr_bow_ammunition": {"match":"   if bow:\n    var ammo:Node3D=VINE_ARROW.instantiate();arrow.add_child(ammo);ammo.position=nock\n   else:\n    rod(arrow,nock,tip,.009,wood)\n    rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)\n","baseline":"   rod(arrow,nock,tip,.009,wood)\n   rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)\n"},
         "wr_bow_limb_markers": {"match":"  return BOW_LOWER if side<0 else BOW_UPPER\n","baseline":"  return Vector3(0,.2+side*.5,-.10)\n"},

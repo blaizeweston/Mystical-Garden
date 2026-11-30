@@ -265,6 +265,9 @@ func mount_projectile_glyph(effect: Dictionary,event: Dictionary) -> void:
  if event.shape=="arrow" and event.get("form","")=="bow":
   var arrow:=preload("res://assets/weapons/vine_arrow_redesign.glb").instantiate()
   effect.root.add_child(arrow);effect.glyph=arrow;effect.ammo_length=.785
+ elif event.shape=="bolt" and event.get("form","")=="crossbow":
+  var bolt:=preload("res://assets/weapons/bark_bolt_redesign.glb").instantiate()
+  effect.root.add_child(bolt);effect.glyph=bolt;effect.ammo_length=.44
  elif event.get("form","")==event.shape and event.shape in ["orb","ring"]:
   var held_scale := preload("res://plant_polearms.gd").SCALE if event.has("weapon_release") else 0.0
   var model:=preload("res://plant_weapon_models.gd").in_flight(event.shape,float(event.projectile_radius),held_scale)

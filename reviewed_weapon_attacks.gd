@@ -146,6 +146,7 @@ static func cache_releases(field: Dictionary, body: int) -> void:
 				continue
 			var scale_factor := BOW_SCALE if form=="bow" else HELD_SCALE
 			var local := Vector3(0,.282,0) if form=="ring" else point(key,NOCK)-Vector3.UP*.2
+			if form=="crossbow":local+=Vector3.UP*.02
 			center += Basis(rotation(key,3)) * (local*scale_factor)
 			cache[clip] = center
 	releases[body] = cache
@@ -164,5 +165,8 @@ static func release_offset(body: int, clip: String, height: float, rim_index := 
 		for form in ["bow","crossbow","ring"]:
 			if grips[form].release_centers.has(clip):
 				offset = point(grips[form].release_centers[clip],0)
+				if form=="crossbow":
+					var key:Array=grips[form].clips[clip][roundi(float(grips[form].impact_seconds)*FPS)]
+					offset+=Basis(rotation(key,3))*(Vector3.UP*.02*HELD_SCALE)
 				break
 	return offset*Vector3(1,height,1)

@@ -134,6 +134,23 @@ func verify_delivery(game: Node,p: Dictionary) -> void:
 	var roll: int=shot.stats.preview_strike_hp
 	WeaponCase.advance(game,int(shot.due)+500)
 	check(game.enemy_health()==600-roll and game.encounter.hp(0)==maxi(0,scout_before-roll),"piercing contacts share one roll")
+	# A basic Arbalest shot retains its distinct bounded ordered travel: it hits
+	# the first three overlapping bodies, not a fourth or an off-lane target.
+	equip(p,2,1);clear_targets(game,Vector3(0,0,1.5))
+	for point in [Vector3(0,0,2.35),Vector3(0,0,3.15),Vector3(0,0,4.05),Vector3(1.6,0,2.4)]:
+		var id:int=game.encounter.register_scout(game.make_scout(0,point,game.encounter.scout_count()+1))
+		game.encounter.set_hp(id,600)
+	WeaponCase.start(game,1,p.pos);shot=game.weapon_attacks.views()[0];roll=int(shot.stats.preview_strike_hp)
+	check(int(shot.stats.targets)==3,"unmodified Arbalest has three finite contacts")
+	WeaponCase.advance(game,int(shot.due)+500)
+	check(game.enemy_health()==600-roll and game.encounter.hp(0)==600-roll and game.encounter.hp(1)==600-roll and game.encounter.hp(2)==600 and game.encounter.hp(3)==600,"ordered three-contact piercing, fourth and off-path excluded")
+	equip(p,2,1);clear_targets(game,Vector3(0,0,1.5))
+	var covered:int=game.encounter.register_scout(game.make_scout(0,Vector3(0,0,3.5),1));game.encounter.set_hp(covered,600)
+	preload("res://tests/support/terrain_case.gd").add_wall(game.battlefield,Rect2(-.8,2.5,1.6,.3))
+	WeaponCase.start(game,1,p.pos);shot=game.weapon_attacks.views()[0];roll=int(shot.stats.preview_strike_hp)
+	WeaponCase.advance(game,int(shot.due)+500)
+	check(game.enemy_health()==600-roll and game.encounter.hp(covered)==600,"piercing shot ends at solid cover")
+	preload("res://tests/support/terrain_case.gd").walls(game.battlefield,[])
 	equip(p,2,2)
 	clear_targets(game,Vector3(0,0,2))
 	game.encounter.register_scout(game.make_scout(0,Vector3(1.6,0,2.1),1))
