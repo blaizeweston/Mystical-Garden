@@ -78,6 +78,7 @@ func run() -> void:
 
 func pose(actor: Dictionary, form: String, phase: float, active: bool, combo := 0, delta := 1.0) -> void:
 	var action := {"equipped":true,"aim_yaw":0.0,"contact":Motion.profile(form).release,"combo":combo}
+	if form=="threadbloom":action.merge({"maintaining":active,"delivery":"tether","clip":"Attack_wand_forward"},true)
 	actor.model.rotation.y=0.0
 	Avatar.animate(actor,active,phase,form,action,delta)
 	Weapons.animate(actor,form,phase,active,0.0,3.0,action)
@@ -212,7 +213,7 @@ func inspect_attack(actor: Dictionary, form: String) -> void:
 	if form=="bow":
 		pose(actor,form,contact-.001,true)
 		check(actor.visual_weapon.get_node("NockedArrow").to_global(Vector3(0,.2,-.2)).distance_to(Field.hand(actor,false))<.035,"attack draw stays on the nock")
-	if form=="wand":
+	if form in ["wand","threadbloom"]:
 		check(actor.visual_weapon.global_basis.y.normalized().y>.8 and actor.visual_weapon.global_basis.y.normalized().z>.15,"approved wand points up and forward")
 		check(absf(Field.hand(actor,false).x)<.5,"wand hand stays drawn in beside the torso")
 	var primary: Node3D=actor.visual_weapon
@@ -222,7 +223,7 @@ func inspect_attack(actor: Dictionary, form: String) -> void:
 	pose(actor,form,0.0,false,0,.50)
 	if form=="bulwark":
 		check(is_zero_approx(float(actor.field_rig.get("bulwark_present",1.0))) and primary.global_transform.is_equal_approx(preload("res://living_bulwark_visuals.gd").forearm_transform(actor)),"released shield returns to the relaxed forearm without residual raised pose")
-	elif form not in ["wand","blade"]:
+	elif form not in ["wand","blade","threadbloom"]:
 		check(ready.angle_to(primary.global_basis.get_rotation_quaternion())<.001,"action and its recovery return to the follow-up ready orientation: "+form)
 
 func inspect_continuity(actor: Dictionary, form: String) -> void:
@@ -238,6 +239,7 @@ func inspect_continuity(actor: Dictionary, form: String) -> void:
 		for step in 121:
 			var phase := step/120.0
 			var action := {"equipped":true,"aim_yaw":0.0,"combo":combo}
+			if form=="threadbloom":action.merge({"maintaining":true,"delivery":"tether","clip":"Attack_wand_forward"},true)
 			Avatar.animate(actor,true,phase,form,action,1.0/120.0)
 			for index in joints.size():
 				var rotation := skeleton.get_bone_pose_rotation(joints[index])

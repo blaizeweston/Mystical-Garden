@@ -2282,6 +2282,7 @@
       }
     },
     "weapon_visuals.gd": {
+        "threadbloom_emission_marker": {"match":"  \"threadbloom\":\n   marker(root,\"WeaponTip\",Models.SPELL_TIPS[form])\n","baseline":""},
         "bulwark_forearm_mount": {"match":" if form==\"bulwark\":\n  preload(\"res://living_bulwark_visuals.gd\").mount(actor)\n  return\n","baseline":""},
         "bulwark_model_scale": {"match":" if form==\"bulwark\":return 1.0\n","baseline":""},
         "vfx05c_98": {"match":" node.basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))\n return node\n","baseline":" node.basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))\n node.reparent(root,false)\n return node\n"},
@@ -2764,8 +2765,8 @@
         "baseline": "    \"id\": \"1_2\",\n    \"name\": \"Seed Focus\",\n    \"reach\": 3.4,\n    \"strike_ms\": 950,\n    \"damage\": 1,\n"
       },
       "weapon_roll_1_1": {
-        "match": "    \"id\": \"1_1\",\n    \"name\": \"Thorn Wand\",\n    \"reach\": 3.3,\n    \"strike_ms\": 480,\n    \"damage\": 1,\n    \"roll_spread_hp\": 1,\n",
-        "baseline": "    \"id\": \"1_1\",\n    \"name\": \"Thorn Wand\",\n    \"reach\": 3.3,\n    \"strike_ms\": 480,\n    \"damage\": 1,\n"
+        "match": "    \"id\": \"1_1\",\n    \"name\": \"Threadbloom\",\n    \"reach\": 3.3,\n    \"strike_ms\": 480,\n    \"damage\": 1,\n    \"roll_spread_hp\": 1,\n",
+        "baseline": "    \"id\": \"1_1\",\n    \"name\": \"Threadbloom\",\n    \"reach\": 3.3,\n    \"strike_ms\": 480,\n    \"damage\": 1,\n"
       },
       "weapon_roll_1_0": {
         "match": "    \"id\": \"1_0\",\n    \"name\": \"Spore Staff\",\n    \"reach\": 4.0,\n    \"strike_ms\": 720,\n    \"damage\": 1,\n    \"roll_spread_hp\": 2,\n",

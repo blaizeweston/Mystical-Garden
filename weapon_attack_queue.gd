@@ -14,14 +14,18 @@ var _revision := 0
 func try_start(port, peer: int, origin: Vector3, now: int, charge_fraction := 0.0) -> bool:
 	return _admit(port,peer,origin,now,charge_fraction,false)
 
-func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, maintained_pulse: bool) -> bool:
+func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, maintained_pulse: bool, tether:Dictionary={}) -> bool:
 	if _charges.has(peer) or (_maintained.has(peer) and not maintained_pulse): return false
 	var facts: Dictionary = port.start_facts(peer, now)
 	if facts.is_empty(): return false
+	var form: String = facts.form
+	if Motion.is_tether(form):
+		if tether.is_empty():tether=port.tether_connection(peer,port.held_reach(peer))
+		if tether.is_empty():return false
 	var stats: Dictionary = port.capture_attack(peer, now)
 	if stats.is_empty(): return false
-	var form: String = facts.form
 	if maintained_pulse:stats.maintained_pulse=true
+	if Motion.is_tether(form):stats.tether_target=tether.duplicate();stats.targets=1
 	var charge := Motion.charge_profile(form)
 	if not charge.is_empty():
 		var fraction := clampf(charge_fraction,0.0,1.0)
@@ -34,11 +38,11 @@ func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, 
 	var duration: int = port.start_timeline(peer, stats, form, now)
 	if duration < 0: return false
 	var target := -2
-	if not facts.mouse: target = port.aim_at_target(peer, origin, float(stats.reach), form)
+	if not facts.mouse and not Motion.is_tether(form): target = port.aim_at_target(peer, origin, float(stats.reach), form)
 	var queued:=schedule(port, peer, origin, stats, now, form, duration, target)
 	if queued==0:return false
 	if port.has_method("release_mirrors"):port.release_mirrors(peer,stats,form,now,duration)
-	if not facts.mouse and target == -2: port.no_target(peer)
+	if not facts.mouse and target == -2 and not Motion.is_tether(form): port.no_target(peer)
 	# A maintained pulse is admitted and delivered at one simulation instant.
 	# It must not leave a future primary hit behind after the button is released.
 	if maintained_pulse:
@@ -55,6 +59,11 @@ func begin_held(port,peer:int,now:int,input_id:int)->bool:
 	if Motion.maintained_profile(str(facts.form)).is_empty():return begin_charge(port,peer,now,input_id)
 	if _maintained.has(peer) or _charges.has(peer):return false
 	_maintained[peer]=facts.merged({"input_id":input_id,"started":now,"last_pulse":-1,"next":int(facts.ready_at)})
+	if Motion.is_tether(str(facts.form)):
+		var target:Dictionary=port.tether_connection(peer,float(facts.reach))
+		if target.is_empty():_maintained.erase(peer);return false
+		_maintained[peer].tether=target
+		port.tether_event(peer,"connected",target)
 	_advance_maintained(port,peer,now)
 	return _maintained.has(peer)
 
@@ -86,9 +95,18 @@ func _advance_maintained(port,peer:int,now:int)->void:
 	if not port.maintained_current(peer,row,now):
 		_maintained.erase(peer)
 		return
+	if Motion.is_tether(str(row.form)):
+		var target:Dictionary=port.tether_connection(peer,float(row.reach),row.tether)
+		if target.is_empty():
+			port.tether_event(peer,"broken",row.tether)
+			_maintained.erase(peer);return
+		if target!=row.tether:
+			row.tether=target
+			row.last_pulse=-1 # A new link is unpowered until the existing deadline.
+			port.tether_event(peer,"redirected",target)
 	if now<int(row.next):return
 	var revision:=_revision
-	if not _admit(port,peer,port.charge_origin(peer),now,0.0,true):
+	if not _admit(port,peer,port.charge_origin(peer),now,0.0,true,row.get("tether",{})):
 		_maintained.erase(peer)
 		return
 	if revision!=_revision or not _maintained.has(peer):return
@@ -152,7 +170,7 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 			shot.locked_target = locked_target
 			shot.locked_token = port.target_token(locked_target)
 	else:
-		if not stats.get("maintained_pulse",false):port.telegraph(peer, origin, end, stats, now)
+		if not stats.get("maintained_pulse",false) and not Motion.is_tether(form):port.telegraph(peer, origin, end, stats, now)
 		shot.merge({"melee_shape":true, "emitted":true, "projectile":false})
 	_pending.append(shot)
 	return _serial

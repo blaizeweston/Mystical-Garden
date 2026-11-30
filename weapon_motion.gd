@@ -3,7 +3,7 @@ const Classes=preload("res://class_catalog.gd")
 # Ordinary attack pose limits, in milliseconds. Actual attack frequency still
 # comes from the resolved weapon interval; authored clips are in weapon_actions.json.
 const DEFAULT_POSE_MS := 240
-const ACTION_VERSION := 3
+const ACTION_VERSION := 4
 const MIN_BASIC_POSE_MS := 180
 const BASIC_INTERVAL_POSE_FRACTION := 0.9
 
@@ -31,7 +31,7 @@ static func is_projectile(name: String) -> bool:
 ## legacy non-radial secondary splash and chain budgets separate until their
 ## corresponding weapon redesigns replace them.
 static func all_target_spatial(name: String, pattern: String) -> bool:
- return not is_projectile(name) and pattern!="chain" and (pattern!="splash" or profile(name).delivery=="radial")
+ return not is_projectile(name) and not is_tether(name) and pattern!="chain" and (pattern!="splash" or profile(name).delivery=="radial")
 
 static func variant_reach(reach: float, variant: Dictionary) -> float:
  return maxf(.25,reach+float(variant.get("reach_adjustment",0.0)))
@@ -41,6 +41,9 @@ static func charge_profile(name: String) -> Dictionary:
 
 static func maintained_profile(name: String) -> Dictionary:
  return profile(name).get("maintained",{})
+
+static func is_tether(name:String)->bool:
+ return bool(maintained_profile(name).get("tether",false))
 
 static func uses_held_input(name: String) -> bool:
  return not charge_profile(name).is_empty() or not maintained_profile(name).is_empty()

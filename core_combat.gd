@@ -77,7 +77,7 @@ static func command(game: Node, id: int, player: Dictionary, action: String) -> 
 	var ground: bool = step or skill.delivery == "ground" or skill.get("footprint") == "wave" or skill.get("affinity_family") in ["water","vital","wood"]
 	var blade_cast: bool = skill.weapon_form in ["blade","bulwark"]
 	var duration := 550 if blade_cast else roundi(float(weapon.duration) * 1000.0)
-	var release_ms := 245 if blade_cast else roundi(float(weapon.release) * duration)
+	var release_ms := 245 if blade_cast else roundi(float(weapon.get("core_release",weapon.release)) * duration)
 	var origin: Vector3 = player.pos
 	if not ground:
 		origin += forward * float(weapon.muzzle_forward) + forward.cross(Vector3.UP) * float(weapon.muzzle_side)
@@ -105,7 +105,7 @@ static func command(game: Node, id: int, player: Dictionary, action: String) -> 
 	player.core_ready_at = now + int(skill.cooldown_ms)
 	player.core_cast_until = now + duration
 	player.facing = forward
-	player[WeaponActions.STATE] = player[WeaponActions.STATE].core_pose(now,duration,line.center.distance_to(player.pos),forward,weapon.clip,weapon.delivery,float(weapon.span),not blade_cast)
+	player[WeaponActions.STATE] = player[WeaponActions.STATE].core_pose(now,duration,line.center.distance_to(player.pos),forward,weapon.clip,weapon.get("core_delivery",weapon.delivery),float(weapon.span),not blade_cast)
 	player.skill_fx_seq = int(player.get("skill_fx_seq", 0)) + 1
 	player.cast_until = now + duration if blade_cast else 0
 	if step:

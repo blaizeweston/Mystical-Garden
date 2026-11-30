@@ -6,6 +6,7 @@ const MODELS := {
 	"knives": {"scene":preload("res://assets/weapons/graft_knives.glb"), "name":"GraftKnifeModel", "grip":Vector3.ZERO},
 	"staff": {"scene":preload("res://assets/weapons/spore_staff.glb"), "name":"SporeStaffModel", "grip":Vector3.ZERO},
 	"wand": {"scene":preload("res://assets/weapons/thorn_wand.glb"), "name":"ThornWandModel", "grip":Vector3.ZERO},
+	"threadbloom": {"scene":preload("res://assets/weapons/threadbloom_redesign.glb"), "name":"ThreadbloomModel", "grip":Vector3.ZERO},
 	"ring": {"scene":preload("res://assets/weapons/thorn_ring.glb"), "name":"ThornRingModel", "grip":Vector3.ZERO},
 	"orb": {"scene":preload("res://assets/weapons/seed_focus.glb"), "name":"SeedFocusModel", "grip":Vector3(0,.3,0)},
 	"bell": {"scene":preload("res://assets/weapons/bloom_bell.glb"), "name":"BloomBellModel", "grip":Vector3(0,.57,0)},
@@ -18,7 +19,7 @@ const ARBALEST_SUPPORT := Vector3(.045,-.04,.267)
 const ARBALEST_NOCK := Vector3(0,.23,.30)
 const ARBALEST_TIP := Vector3(.493,.209,.385)
 const ARBALEST_TRACK := Vector3(0,.23,.655)
-const SPELL_TIPS := {"staff":Vector3(.014,.845,.032), "wand":Vector3(.037,.604,.021)}
+const SPELL_TIPS := {"staff":Vector3(.014,.845,.032), "wand":Vector3(.037,.604,.021), "threadbloom":Vector3(.056,.285,.0024509988)}
 
 
 static func attach(root: Node3D, form: String) -> void:

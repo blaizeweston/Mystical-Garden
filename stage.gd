@@ -582,6 +582,9 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 		var bulwark=preload("res://living_bulwark_visuals.gd")
 		var front_direction:Vector3=animation.direction if animation.get("direction") is Vector3 else forward
 		bulwark.update_front(actor,root.global_position,front_direction,float(motion.reach),attack_phase,active and motion.maintaining and not fallen and motion.equipped,visual_field,WILD_OFFSET)
+	if str(player.weapon_form)=="threadbloom":
+		var point:Vector3=animation.get("tether_point",Vector3.INF)
+		preload("res://threadbloom_visuals.gd").update(actor.visual_weapon,WILD_OFFSET+point,attack_phase,active and motion.maintaining and not fallen and motion.equipped,bool(animation.get("tether_pulsed",false)))
 	if str(player.weapon_form)=="hammer":preload("res://plant_polearms.gd").charge_glow(actor.visual_weapon,active and motion.charging,attack_phase)
 	motion.interrupt=fallen or not motion.equipped or motion.ability or teleport or actor.get("trail_floor_changed",false)
 	preload("res://weapon_motion_trail.gd").sample_actor(actor,str(player.weapon_form),attack_phase,active and not animation.is_empty(),motion,delta,weapon_vfx_values)
@@ -882,6 +885,9 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 	if not wild:
 		return
 	var observer := WILD_OFFSET + world_position
+	for actor:Dictionary in avatar_models.values():
+		if is_instance_valid(actor.get("visual_weapon")):
+			preload("res://threadbloom_visuals.gd").apply_sight(actor.visual_weapon,observer,radius)
 	if is_instance_valid(wilds_air): wilds_air.observe(Vector2(observer.x, observer.z),radius)
 	if is_instance_valid(experimental_exit):
 		experimental_exit.visible = gate_seen

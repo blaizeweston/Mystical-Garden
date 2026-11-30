@@ -18,7 +18,7 @@ At a discovered Wilds grafting shrine, **V** selects a carried monster trophy an
 | Class | Basic weapons | Q skill |
 |---|---|---|
 | Warden | Rootblade; Briar Spear; Heartwood Maul | Guard: blocks one hit |
-| Weaver (legacy Caster ID) | Spore Staff; Thorn Wand; Seed Focus | Rootbind: immobilizes a target |
+| Weaver (legacy Caster ID) | Spore Staff; Threadbloom; Seed Focus | Rootbind: immobilizes a target |
 | Ranger | Vine Bow; Bark Arbalest; Thorn Ring | Gale Volley: empowered strike and brief faster multi-target focus |
 | Reaper | Graft Knives; Harvest Scythe; Root Lash | Reaping Step: safe approach, empowered strike and brief guard |
 | Oracle | Bloom Bell; Spore Censer; Petal Fan | Renewal: heals nearby allies and grants brief regrowth |

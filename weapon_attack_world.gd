@@ -14,6 +14,7 @@ const Spirit = preload("res://spirit_affinity.gd")
 const Outgoing = preload("res://outgoing_hits.gd")
 const Frames = preload("res://weapon_frames.gd")
 const Classes = preload("res://class_catalog.gd")
+const Tether=preload("res://threadbloom_targeting.gd")
 var _world: Node
 
 func _init(world: Node) -> void:
@@ -54,11 +55,30 @@ func maintained_deadline(peer:int)->Dictionary:
 	var state=actor[Actions.STATE]
 	return {"sequence":state.sequence(),"ready_at":state.ready_at_ms(),"reach":_world.combat_build(actor).basic_stats().reach}
 
+func held_reach(peer:int)->float:
+	return float(_world.combat_build(_world.players[peer]).basic_stats().reach)
+
+func tether_connection(peer:int,reach:float,previous:Dictionary={}) -> Dictionary:
+	var actor:Dictionary=_world.players[peer]
+	var input:Dictionary=_world.mouse_controls.states.get(peer,{})
+	var aim:Vector3=actor.get("aim_direction",actor.facing) if actor.get("mouse_aim",false) else actor.facing
+	return Tether.choose(_world,actor.pos,aim,float(input.get("cursor_distance",-1.0)),reach,previous)
+
+func tether_event(peer:int,kind:String,target:Dictionary)->void:
+	preload("res://diagnostic_journal.gd").event("combat","threadbloom_connection",{"actor":peer,"transition":kind,"target":target.id,"spawn":target.token,"epoch":_world.participation.epoch()})
+
 func maintained_pose(peer:int,row:Dictionary,now:int)->Dictionary:
 	var actor:Dictionary=_world.players[peer]
 	var profile:=Motion.profile(row.form)
 	var interval:=maxi(1,int(row.next)-maxi(int(row.last_pulse),int(row.started)))
-	return {"active":true,"maintaining":true,"phase":clampf(float(now-maxi(int(row.last_pulse),int(row.started)))/interval,0.0,1.0),"combo":int(row.sequence),"duration":interval,"reach":float(row.reach),"direction":actor.get("aim_direction",actor.facing),"aim_live":true,"clip":row.clip,"delivery":profile.delivery,"span":profile.span,"form":"weapon"}
+	var result:Dictionary={"active":true,"maintaining":true,"phase":clampf(float(now-maxi(int(row.last_pulse),int(row.started)))/interval,0.0,1.0),"combo":int(row.sequence),"duration":interval,"reach":float(row.reach),"direction":actor.get("aim_direction",actor.facing),"aim_live":true,"clip":row.clip,"delivery":profile.delivery,"span":profile.span,"form":"weapon"}
+	if Motion.is_tether(str(row.form)):
+		if not Tether.valid(_world,actor.pos,float(row.reach),row.tether):return {}
+		result.tether_point=_world.enemy_position(int(row.tether.id))
+		result.direction=Vector3(actor.pos).direction_to(result.tether_point)
+		result.aim_live=false
+		result.tether_pulsed=int(row.last_pulse)>=0
+	return result
 
 func charge_pose(peer: int, row: Dictionary, fraction: float) -> Dictionary:
 	var actor: Dictionary=_world.players[peer]

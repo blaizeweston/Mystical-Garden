@@ -22,7 +22,7 @@ const CLIPS := ["", "Attack_bell", "Attack_blade", "Attack_bow", "Attack_censer"
 	"Attack_rootblade_forehand", "Attack_rootblade_backhand", "Attack_staff_forward", "Attack_staff_side",
 	"Attack_whip_forehand", "Attack_whip_backhand", "Attack_scythe_crossing", "Attack_scythe_return",
 	"Attack_bell_lift", "Attack_bell_outward", "Attack_censer_forward", "Attack_censer_diagonal", "Attack_fan_forehand", "Attack_fan_backhand"]
-const DELIVERIES := ["sweep", "line", "projectile", "radial", "sector", "crescent"]
+const DELIVERIES := ["sweep", "line", "projectile", "radial", "sector", "crescent", "tether"]
 
 
 static func encode(sequence: int, people: Dictionary, campaign: PackedInt32Array, scouts: PackedFloat32Array,
@@ -134,7 +134,11 @@ static func _encode_player(bytes: PackedByteArray, offset: int, id: int, p: Dict
 	var attack: Dictionary = p.attack_anim
 	var cast: bool = attack.form == "cast"
 	var direction: Variant = attack.direction
-	bytes[offset + 96] = int(attack.active) | (int(cast) << 1) | (4 if direction is Vector3 else 0) | (8 if attack.get("aim_live", false) else 0) | (16 if attack.get("charging",false) else 0) | (32 if attack.get("maintaining",false) else 0)
+	# A maintained tether transmits its current endpoint in the existing
+	# vector slot. The receiver derives aim from that point and actor position.
+	if attack.get("maintaining",false) and attack.get("delivery","")=="tether" and attack.get("tether_point") is Vector3:
+		direction=attack.tether_point
+	bytes[offset + 96] = int(attack.active) | (int(cast) << 1) | (4 if direction is Vector3 else 0) | (8 if attack.get("aim_live", false) else 0) | (16 if attack.get("charging",false) else 0) | (32 if attack.get("maintaining",false) else 0) | (64 if attack.get("tether_pulsed",false) else 0)
 	bytes.encode_float(offset + 97, p.skill_cooldowns[0])
 	bytes.encode_float(offset + 101, p.skill_cooldowns[1])
 	bytes[offset + 105] = maxi(0, CLIPS.find(attack.clip))
@@ -162,6 +166,10 @@ static func _decode_player(bytes: PackedByteArray, offset: int, campaign: Packed
 	if not cast:
 		attack.merge({"aim_live": (attack_flags & 8) != 0, "charging": (attack_flags & 16)!=0, "maintaining": (attack_flags & 32)!=0, "delivery": DELIVERIES[bytes[offset + 106]],
 			"reach": bytes.decode_float(offset + 129), "span": bytes.decode_float(offset + 133)})
+	if attack.get("maintaining",false) and attack.get("delivery","")=="tether" and attack.direction is Vector3:
+		attack.tether_point=attack.direction
+		attack.direction=_decode_vector(bytes,offset+4).direction_to(attack.tether_point)
+		attack.tether_pulsed=(attack_flags & 64)!=0
 	var player := {"pos": _decode_vector(bytes, offset + 4), "velocity": _decode_vector(bytes, offset + 16),
 		"motion_radius": bytes.decode_float(offset + 28), "motion_scale": bytes.decode_float(offset + 32),
 		"motion_epoch": str([campaign[0], campaign[9], campaign[8], wild, fallen]),

@@ -106,7 +106,7 @@ static func hand(actor: Dictionary, left: bool) -> Vector3:
 
 
 static func weapon_orientation(actor: Dictionary, form: String, phase: float, active: bool, yaw: float, motion: Dictionary) -> Basis:
-	if form=="wand" and actor.field_rig.get("wand_active",false):
+	if form in ["wand","threadbloom"] and actor.field_rig.get("wand_active",false):
 		var field: Dictionary=actor.field_rig
 		var skeleton: Skeleton3D=field.skeleton
 		return (skeleton.global_basis*skeleton.get_bone_global_pose(field.wand.right.bone).basis*Basis(field.wand.mount)).orthonormalized()
@@ -120,7 +120,7 @@ static func weapon_orientation(actor: Dictionary, form: String, phase: float, ac
 		var field: Dictionary=actor.field_rig
 		var skeleton: Skeleton3D=field.skeleton
 		return (skeleton.global_basis*skeleton.get_bone_global_pose(field.rootblade.right.bone).basis*Basis(field.rootblade.mount)).orthonormalized()
-	return WeaponPoses.orientation(form,phase,active,yaw,motion)
+	return WeaponPoses.orientation("wand" if form=="threadbloom" else form,phase,active,yaw,motion)
 
 
 static func animate(actor: Dictionary, active: bool, phase: float, form: String, motion: Dictionary, delta: float) -> void:
@@ -133,7 +133,7 @@ static func animate(actor: Dictionary, active: bool, phase: float, form: String,
 		carry.clear()
 	else:
 		field.ready_elapsed = minf(READY_HOLD_SECONDS,field.ready_elapsed+maxf(0.0,delta))
-	var lower_weapon: bool = not active and WeaponPoses.DEFINITIONS.has(form) and field.ready_elapsed >= READY_HOLD_SECONDS
+	var lower_weapon: bool = not active and (WeaponPoses.DEFINITIONS.has(form) or form=="threadbloom") and field.ready_elapsed >= READY_HOLD_SECONDS
 	# Sample the final ready grip once. After that, locomotion owns the arms and
 	# torso. The holding wrist and fingers keep the reviewed grip on the prop.
 	field.at_ease = lower_weapon and carry.has("grip_rotations")
@@ -176,7 +176,7 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 	var staff_basic := form=="staff" and not bool(motion.get("ability",false))
 	field.staff_active=staff_basic
 	if not staff_basic:Staff.clear(field)
-	var wand_basic := form=="wand" and not bool(motion.get("ability",false))
+	var wand_basic := form in ["wand","threadbloom"] and not bool(motion.get("ability",false))
 	field.wand_active=wand_basic
 	if not wand_basic:Wand.clear(field)
 	var reviewed_basic: bool = form in Reviewed.FORMS and not bool(motion.get("ability",false)) and motion.get("clip","") not in ["Attack_knives_line","Attack_whip_sweep","Attack_scythe_line","Attack_bell_line","Attack_bell_sweep","Attack_censer_line"]
@@ -200,7 +200,16 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		native_action = SeedFocus.sample(field, motion, phase, active, delta)
 	var wand_pose: Dictionary={}
 	if wand_basic:
-		wand_pose=Wand.pose(field,motion,phase,active,delta)
+		var tethering:bool=form=="threadbloom" and motion.get("maintaining",false)
+		var wand_phase:=phase
+		var wand_attacking:=active
+		if tethering:
+			field.threadbloom_lift=move_toward(float(field.get("threadbloom_lift",0.0)),float(Wand.Motion.profile("wand").release),maxf(0.0,delta)*3.0)
+			wand_phase=float(field.threadbloom_lift)
+		else:
+			field.erase("threadbloom_lift")
+			if form=="threadbloom" and motion.has("maintaining") and motion.get("delivery","")=="tether":wand_attacking=false
+		wand_pose=Wand.pose(field,motion,wand_phase,wand_attacking,delta)
 		native_action=wand_pose.rotations
 		body_pose=Vector2.ZERO
 	var rootblade_pose: Dictionary={}
@@ -263,7 +272,7 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 			rotation=(parent_basis.inverse()*(field.staff if staff_basic else field.maul).pelvis_basis*Basis(rotation)).orthonormalized().get_rotation_quaternion()
 		if wand_basic and WeaponAnimation.upper_body(bone_name) and bone_name.ends_with("_r"):
 			var target: Quaternion=field.wand.ready[index].slerp(native_action[index],action_weight)
-			rotation=old_pose[index].slerp(target,lerpf(pose_blend,1.0,action_weight)).normalized()
+			rotation=old_pose[index].slerp(target,pose_blend if form=="threadbloom" else lerpf(pose_blend,1.0,action_weight)).normalized()
 		if (focus_basic or reviewed_basic) and WeaponAnimation.upper_body(bone_name):
 			rotation = native_action[index]
 		if (wand_basic or focus_basic or reviewed_basic) and bone_name=="spine_01":

@@ -101,6 +101,7 @@ static func native_stats(build: Dictionary) -> Dictionary:
 	if stats.targets > 1 and stats.pattern == "single" and not preload("res://weapon_motion.gd").all_target_spatial(str(stats.visual),str(stats.pattern)):
 		stats.pattern = "sweep" if build.class_id in ["warden", "reaper"] else "chain"
 	var held:=preload("res://weapon_motion.gd").maintained_profile(str(stats.visual))
+	if held.get("tether",false):stats.pattern="single";stats.targets=1
 	stats.damage = maxf(float(held.get("minimum_damage",1.0)), float(stats.damage))
 	stats.heal_on_kill = Preview.capped_amount(float(stats.get("heal_on_kill", 0)), 2)
 	stats.skill_heal = Preview.capped_amount(float(stats.get("skill_heal", 0)), 3)

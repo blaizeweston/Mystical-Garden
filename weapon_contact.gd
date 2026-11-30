@@ -5,6 +5,7 @@ const HitSession = preload("res://network_session.gd")
 const Motion=preload("res://weapon_motion.gd")
 const Hurt=preload("res://enemy_hurtbox.gd")
 const Geometry=preload("res://attack_geometry.gd")
+const Tether=preload("res://threadbloom_targeting.gd")
 static func describe(form: String,stats: Dictionary) -> Dictionary:
  var p:=Motion.profile(form)
  var pattern: String="projectile" if p.projectile else "radial" if p.delivery=="radial" else "line" if p.delivery=="line" else "sweep"
@@ -17,6 +18,7 @@ static func describe(form: String,stats: Dictionary) -> Dictionary:
  if not variant.is_empty():
   pattern=str(variant.get("delivery",pattern));span=float(variant.get("span",span));clip=variant.clip
  if p.delivery=="crescent":pattern="crescent"
+ if Motion.is_tether(form):pattern="tether"
  return {"form":form,"pattern":pattern,"span":span,"yaw_offset":float(variant.get("yaw_offset",0.0)),"width":p.width,"reach":float(stats.reach),"contact":float(p.release),"projectile_radius":p.projectile_radius,"height":p.height,"clip":clip}
 static func outline(shape: Dictionary,origin: Vector3,aim: Vector3) -> PackedVector3Array:
  var path:=lash_path(shape,origin,aim)
@@ -26,6 +28,7 @@ static func outline(shape: Dictionary,origin: Vector3,aim: Vector3) -> PackedVec
  if direction.is_zero_approx():direction=Vector3.FORWARD
  direction=direction.rotated(Vector3.UP,float(shape.get("yaw_offset",0.0)))
  var side:=direction.cross(Vector3.UP).normalized()
+ if str(shape.pattern)=="tether":return PackedVector3Array([origin,aim])
  if str(shape.pattern)=="crescent":
   var inner:=reach*float(Motion.maintained_profile(str(shape.form)).get("inner_fraction",.5))
   for i in 33:result.append(origin+direction.rotated(Vector3.UP,-float(shape.span)*.5+i*float(shape.span)/32.)*reach)
@@ -93,6 +96,9 @@ static func path_outline(path: PackedVector3Array, width: float) -> PackedVector
   left.append(path[0]-(first.cross(Vector3.UP)*cos(angle)+first*sin(angle))*width)
  return left
 static func accepts(game: Node,target: int,origin: Vector3,aim: Vector3,form: String,stats: Dictionary) -> bool:
+ if Motion.is_tether(form):
+  var connection:Dictionary=stats.get("tether_target",{})
+  return int(connection.get("id",-2))==target and Tether.valid(game,origin,float(stats.reach),connection)
  var profile:=describe(form,stats);var center: Vector3=game.enemy_position(target)
  var edge:=Hurt.contact(game,target,origin);var radius:=Hurt.radius(game,target)
  if not game.battlefield.clear_line(origin,edge):return false
@@ -144,6 +150,9 @@ static func secondary(game: Node,player: Dictionary,stats: Dictionary,point: Vec
   if stats.pattern=="chain":cursor=next
  return remaining
 static func melee(game: Node,shot: Dictionary,now: int) -> void:
+ if Motion.is_tether(str(shot.form)):
+  tether_contact(game,shot,now)
+  return
  var player: Dictionary=game.players[shot.player];var remaining:=int(shot.stats.targets);var hits: Array=[]
  var spatial:=Motion.all_target_spatial(str(shot.form),str(shot.stats.pattern))
  var direction: Vector3=(shot.aim-shot.origin).normalized()
@@ -167,3 +176,19 @@ static func melee(game: Node,shot: Dictionary,now: int) -> void:
   if shot.stats.pattern=="chain" or (shot.stats.pattern=="splash" and Motion.profile(str(shot.form)).delivery!="radial"):
    remaining=secondary(game,player,shot.stats,point,hits,remaining);break
  if not hits.is_empty() and game.encounter_cleared():game.finish_combat(int(shot.player),shot.origin)
+
+## One captured occupant, revalidated at the accepted pulse, never line sweep.
+static func tether_contact(game:Node,shot:Dictionary,now:int)->void:
+ var player:Dictionary=game.players[shot.player]
+ var connection:Dictionary=shot.stats.get("tether_target",{})
+ var origin:Vector3=shot.origin if shot.stats.get("spirit_replica",false) else player.pos
+ if not Tether.valid(game,origin,float(shot.stats.reach),connection):return
+ var target:=int(connection.id)
+ var center:Vector3=game.enemy_position(target)
+ var point:=Hurt.contact(game,target,origin,true)
+ if not shot.stats.get("maintained_pulse",false):
+  game.emit_combat_event("link","threadbloom",origin,center,.16,Color("#ead2f4"),0,0)
+ OutgoingHits.hit_world(game,int(shot.player),target,origin,shot.stats,now,-1,point)
+ if shot.stats.has("cr02_action"):
+  preload("res://combat_action_events.gd").contact(game,shot.stats,target,now,false,point,origin.direction_to(center))
+ if game.encounter_cleared():game.finish_combat(int(shot.player),origin)

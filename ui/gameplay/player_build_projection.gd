@@ -49,10 +49,14 @@ static func summary(facts: Dictionary) -> Dictionary:
 		"Maximum attack speed is %s attacks/sec." % Preview.attack_speed(Cards.STRIKE_MIN_MS)])
 	if preload("res://weapon_motion.gd").all_target_spatial(str(base.visual),str(stats.pattern)):
 		rows.append(["Weapon targets", "All intersecting enemies"])
+	elif preload("res://weapon_motion.gd").is_tether(str(base.visual)):
+		rows.append(["Weapon targets", "One selected enemy"])
 	else:
 		rows.append(["Weapon targets", compared(stats.targets, base.targets)])
 	var charge:=preload("res://weapon_motion.gd").charge_profile(str(base.visual))
-	if not preload("res://weapon_motion.gd").maintained_profile(str(base.visual)).is_empty():rows.append(["Attack style","Maintained root front","Hold attack while moving and aiming. Damage pulses stop on release."])
+	var held:=preload("res://weapon_motion.gd").maintained_profile(str(base.visual))
+	if held.get("tether",false):rows.append(["Attack style","Maintained tether","Aim at an enemy and hold. Damage stops on release or when the connection breaks."])
+	elif not held.is_empty():rows.append(["Attack style","Maintained root front","Hold attack while moving and aiming. Damage pulses stop on release."])
 	if not charge.is_empty():rows.append(["Full charge","+%d HP · +%.1f m"%[Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)],"Hold %.1f s and release. Recovery starts at release."%(int(charge.max_ms)/1000.0)])
 	var base_hp: int=int(facts.base_hp)
 	rows.append(["Max HP", compared(int(facts.max_hp), base_hp, " HP")])

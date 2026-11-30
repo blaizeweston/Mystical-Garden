@@ -8,6 +8,7 @@ const WEAPON_DELIVERY := {
 	"hammer":   {"kind": "ground", "range": 2.2, "lance_range": 4.8},
 	"staff":    {"kind": "seed",   "range": 5.2, "lance_range": 6.6},
 	"wand":     {"kind": "seed",   "range": 4.4, "lance_range": 5.5},
+	"threadbloom": {"kind": "seed", "range": 4.4, "lance_range": 5.5},
 	"orb":      {"kind": "seed",   "range": 5.7, "lance_range": 7.0},
 	"bow":      {"kind": "arrow",  "range": 5.8, "lance_range": 7.6},
 	"crossbow": {"kind": "bolt",   "range": 5.4, "lance_range": 7.0},

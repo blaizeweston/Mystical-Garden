@@ -41,7 +41,7 @@ func run():
     var form:=Motion.form(p);var profile:=Motion.profile(form)
     for variant in profile.basic_variants:
      check(actor.field_rig.player.has_animation(variant.clip),"reviewed basic clip on the visible rig: "+str(variant.clip))
-    Avatar.animate(actor,true,float(profile.release),form,{"equipped":true},1.0)
+    Avatar.animate(actor,true,float(profile.release),form,{"equipped":true,"maintaining":true,"delivery":"tether","clip":"Attack_wand_forward"} if form=="threadbloom" else {"equipped":true},1.0)
     var hand: int=actor.field_rig.skeleton.find_bone("hand_r")
     var left: int=actor.field_rig.skeleton.find_bone("hand_l")
     var signature:=str([actor.field_rig.skeleton.get_bone_global_pose(hand),actor.field_rig.skeleton.get_bone_global_pose(left)])
@@ -82,7 +82,7 @@ func run():
     var stats: Dictionary=game.weapon_stats(p);var description:=Contact.describe(form,stats)
     check(float(description.contact)==float(profile.release),"shared contact marker "+form)
     var outline:=Contact.outline(description,p.pos,p.pos+p.facing*float(stats.reach))
-    check(outline.size()>16,"visible delivery footprint "+form)
+    check(outline.size()==2 if form=="threadbloom" else outline.size()>16,"visible delivery footprint "+form)
     game.weapon_attacks.clear();game.combat_events.clear();game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(0,0,1.4)
     WeaponCase.start(game,1,p.pos)
     check(not game.combat_events.any(func(e):return e.kind=="windup"),"no generic circle at weapon wind-up "+form)
@@ -115,8 +115,11 @@ func run():
     else:
      WeaponCase.advance(game,int(shot.due)-1);check(game.enemy_health()==100,"melee waits for authored contact "+form)
      WeaponCase.advance(game,int(shot.due)+1);check(game.enemy_health()<100,"authored contact reaches foe "+form)
-     var event: Dictionary=game.combat_events.filter(func(e):return e.kind=="swing")[0]
-     check(str(event.pattern)==str(description.pattern) and float(event.width)==float(description.width),"effect and hit geometry share dimensions "+form)
+     if form=="threadbloom":
+      check(game.combat_events.any(func(e):return e.kind=="link" and e.shape=="threadbloom") and not game.combat_events.any(func(e):return e.kind=="swing"),"selected tether uses no sweeping area indicator")
+     else:
+      var event: Dictionary=game.combat_events.filter(func(e):return e.kind=="swing")[0]
+      check(str(event.pattern)==str(description.pattern) and float(event.width)==float(description.width),"effect and hit geometry share dimensions "+form)
   check(poses.size()==15,"fifteen genuinely distinct two-hand poses on model "+str(sex)+", got "+str(poses.size()))
  p.frame=0;p.weapon_kind=0;var altered: Dictionary=game.weapon_stats(p);altered.pattern="line"
  var front:=Contact.describe("bulwark",altered)

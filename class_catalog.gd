@@ -337,14 +337,14 @@ const DEFINITIONS := [
    },
    {
     "id": "1_1",
-    "name": "Thorn Wand",
+    "name": "Threadbloom",
     "reach": 3.3,
     "strike_ms": 480,
     "damage": 1,
     "roll_spread_hp": 1,
     "targets": 1,
     "pattern": "single",
-    "visual": "wand"
+    "visual": "threadbloom"
    },
    {
     "id": "1_2",

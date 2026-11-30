@@ -16,7 +16,7 @@ const WEAPON_FAMILIES := {
 	"bulwark":"heavy",
 	"blade":"blade", "knives":"blade", "scythe":"blade", "whip":"blade", "spear":"thrust",
 	"hammer":"heavy", "bow":"bow", "crossbow":"bow", "fan":"bow", "bell":"chime",
-	"censer":"magic", "orb":"magic", "wand":"magic", "staff":"magic", "ring":"magic",
+	"censer":"magic", "orb":"magic", "wand":"magic", "threadbloom":"magic", "staff":"magic", "ring":"magic",
 }
 const PROC_CUES := {
 	"mark_break":"combat_mark", "core_mark_burst":"combat_mark", "shatter":"combat_shatter",

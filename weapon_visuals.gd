@@ -32,6 +32,8 @@ static func build(parent: Node3D,class_id: int,weapon_id: int) -> Node3D:
    root.set_meta("support_grip",Vector3(0,definition.support,0))
   "staff","wand":
    marker(root,"WeaponTip",Models.SPELL_TIPS[form])
+  "threadbloom":
+   marker(root,"WeaponTip",Models.SPELL_TIPS[form])
   "bow","crossbow":
    var bow:=form=="bow"
    if bow:
