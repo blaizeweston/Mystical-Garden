@@ -98,7 +98,26 @@ const MAIN_REVEAL := 0.89 # Last fraction is reserved for the fine twigs.
 const CONTACTS = preload("res://assets/heart/root_sockets.json")
 const BARK_ATLAS = preload("res://assets/heart/root_bark.png")
 
+# Horizontal clearance around the living Heart in metres. The first six sculpts
+# share a clearing. The two broadest trunks have wider basal roots of their own.
+const SOIL_RADII := [2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 3.0, 4.1]
+
+static func soil_radius(stage: int) -> float:
+	return SOIL_RADII[clampi(stage, 0, SOIL_RADII.size() - 1)]
+
+static func _under_soil(point: Vector3, radius: float) -> Vector3:
+	var distance := Vector2(point.x, point.z).length()
+	# A height ceiling retains deeper water, footprint and access crossings.
+	# It also catches a path that bends back toward the tree.
+	var rise := smoothstep(radius - .30, radius + .85, distance)
+	var ceiling := lerpf(-.62, .18, rise)
+	# Round off the shoulder at soil level before releasing the original route.
+	ceiling += .52 * smoothstep(radius + .80, radius + 1.15, distance)
+	point.y = minf(point.y, ceiling)
+	return point
+
 static func bark_stage(material: ShaderMaterial, stage: int) -> void:
+	material.set_shader_parameter("soil_radius", soil_radius(stage))
 	material.set_shader_parameter("bark_atlas",BARK_ATLAS)
 	material.set_shader_parameter("bark_normals",preload("res://assets/heart/root_bark_normal.png"))
 	material.set_shader_parameter("bark_stage",clampi(stage,0,CONTACTS.data.size()-1))
@@ -110,30 +129,33 @@ static func attached(saved: Dictionary, stage: int, parents: Array[Dictionary] =
 	var axis: Array = contact.axis
 	var start := Vector3(xyz[0],xyz[1],xyz[2])
 	var heading := Vector3(axis[0],axis[1],axis[2])
+	var radius := soil_radius(stage)
 	var original: Array[Vector3] = saved.main
 	var junction: Dictionary = saved.get("connection",{})
 	result.bark_u = contact.bark_u
 	result.flow_start = start.length()
 	result.bark_distance = 0.
 	result.buttress = junction.is_empty()
+	var fit := junction.is_empty()
 	if not junction.is_empty():
-		# Older serializers only checked that connection was a dictionary.
+		# Retain the saved route if a historical junction has no usable parent.
 		var parent_id: int = junction.get("parent",-1) if junction.get("parent") is int else -1
 		var index: int = junction.get("index",-1) if junction.get("index") is int else -1
-		if parent_id < 0 or parent_id >= parents.size() or index < 1 or index >= parents[parent_id].main.size():
-			result.flow_start=saved.get("flow_start",0.)
-			return result
-		var parent: Dictionary = parents[parent_id]
-		var stem: Array[Vector3] = parent.main
-		start = stem[index]
-		heading = (stem[index]-stem[maxi(0,index-1)]).normalized()
-		var distance := _arc_length(stem,index)
-		result.flow_start = parent.flow_start + distance
-		result.bark_distance = parent.get("bark_distance",0.) + distance
-		result.bark_u = parent.bark_u
+		if parent_id >= 0 and parent_id < parents.size() and index >= 1 and index < parents[parent_id].main.size():
+			var parent: Dictionary = parents[parent_id]
+			var stem: Array[Vector3] = parent.main
+			start = stem[index]
+			heading = (stem[index]-stem[index-1]).normalized()
+			var distance := _arc_length(stem,index)
+			result.flow_start = parent.flow_start + distance
+			result.bark_distance = parent.get("bark_distance",0.) + distance
+			result.bark_u = parent.bark_u
+			fit = not start.is_equal_approx(original[0])
+		else:
+			result.flow_start = saved.get("flow_start",0.)
 	var points: Array[Vector3] = original.duplicate()
 	# Ease the emerging limb back onto its saved route beyond the buttress.
-	if junction.is_empty() or not start.is_equal_approx(original[0]):
+	if fit:
 		var end := mini(9,points.size()-1)
 		while end<points.size()-1 and (points[end]-start).dot(heading)<0.25:
 			end+=1
@@ -141,6 +163,9 @@ static func attached(saved: Dictionary, stage: int, parents: Array[Dictionary] =
 		var arrival := (original[end]-original[end-1]).normalized()
 		for i in end:
 			points[i]=start.bezier_interpolate(start+heading*reach,points[end]-arrival*reach,points[end],float(i)/end)
+	var routed: Array[Vector3] = points.duplicate()
+	for i in points.size():
+		points[i] = _under_soil(points[i], radius)
 	result.main=points
 	# Secondary roots and their forks keep their own shape at the moved join.
 	result.branches=[]
@@ -148,9 +173,10 @@ static func attached(saved: Dictionary, stage: int, parents: Array[Dictionary] =
 		var branch:=source.duplicate()
 		var join:=clampi(int(source.join),0,points.size()-1)
 		var base:=join if original[join].is_equal_approx(source.points[0]) else maxi(0,join-4)
-		var displacement:=points[base]-original[base]
+		var displacement:=routed[base]-original[base]
 		var limb: Array[Vector3]=source.points.duplicate()
-		for i in limb.size(): limb[i]+=displacement
+		for i in limb.size():
+			limb[i] = _under_soil(limb[i] + displacement, radius)
 		branch.points=limb
 		branch.flow_start=result.flow_start+_arc_length(points,base)+(float(source.get("flow_start",_arc_length(original,base)))-float(saved.get("flow_start",0.))-_arc_length(original,base))
 		result.branches.append(branch)

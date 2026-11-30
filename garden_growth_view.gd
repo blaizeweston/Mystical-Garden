@@ -129,7 +129,7 @@ func begin(value: Dictionary) -> void:
   for point in route:_expansion_route.add_point(point)
  _event=value.duplicate(true);_elapsed=0;target=destination(_event);tip=Stage.HEART;_source_context=context()
  prepare_growth_root()
- curtain.show();root_mesh.hide();glow.show()
+ curtain.show();root_mesh.hide();glow.hide()
  requested.emit("research_audio",value.duplicate(true))
  if _expansion_route!=null:
   target=_expansion_route.get_point_position(_expansion_route.point_count-1)
@@ -163,7 +163,8 @@ func animate(time: float) -> void:
   var player_position: Vector3=_facts.get("player_position",Stage.SPAWN)
   _stage.set_meta("garden_growth_camera",{"target":tip.lerp(player_position,return_fraction),"size":lerpf(10,16.5,return_fraction)})
   caption.text=str(_event.name)+" · "+("Roots reach outward" if travel_fraction<1 else "New ground takes shape")
-  glow.position=Vector3(tip.x,maxf(0,tip.y)+0.16,tip.z);glow.visible=return_fraction<.5
+  glow.position=tip+Vector3.UP*.16
+  glow.visible=return_fraction<.5 and tip_above_soil(_stage.experimental_garden.heart.stage) and _stage.experimental_garden.heart.trunk_opacity>.001
   return
  var travel:=clampf((time-1.5)/4.0,0,1);var form:=clampf((time-FORM_START_SECONDS)/FORM_DURATION_SECONDS,0,1);var returning:=smoothstep(7.2,DURATION,time)
  tip=Stage.HEART
@@ -185,12 +186,14 @@ func animate(time: float) -> void:
  var garden=_stage.experimental_garden
  var opacity: float=garden.heart.trunk_opacity if garden!=null else 1.
  root_mesh.material_override.set_shader_parameter("heart_opacity",opacity)
- glow.visible=root_mesh.visible and opacity>.001 and form<1
+ glow.visible=root_mesh.visible and opacity>.001 and form<1 and tip_above_soil(_event.get("to_phase",_stage.heart_phase))
  glow.position=tip+Vector3.UP*.09;glow.scale=Vector3.ONE*(1.0+sin(time*7)*.12)
  conceal(_facts.get("pending",[]),form)
  for label in _stage.find_children("*","Label3D",true,false):
   if not world_labels.has(label):world_labels[label]=label.visible
   label.hide()
+func tip_above_soil(phase: int) -> bool:
+ return tip.y>-.08 and Vector2(tip.x,tip.z).length()>RootArt.soil_radius(phase)
 func restore_interface() -> void:
  for hud in hud_layers:
   if is_instance_valid(hud):hud.visible=hud_layers[hud]

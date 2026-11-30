@@ -9,9 +9,9 @@ func check_root_attachment(garden: Node) -> void:
 	var attached := false
 	for contact: Dictionary in preload("res://assets/heart/root_sockets.json").data[garden.heart.stage]:
 		var xyz: Array=contact.start
-		if start.is_equal_approx(Vector3(xyz[0],xyz[1],xyz[2])): attached=true
+		if Vector2(start.x,start.z).is_equal_approx(Vector2(xyz[0],xyz[2])): attached=true
 	check(view._bark.get_shader_parameter("bark_atlas")==view.HeartRoots.BARK_ATLAS and view._bark.get_shader_parameter("bark_stage")==garden.heart.stage,"structure roots use the current trunk bark samples")
-	check(attached, "the first structure limb starts inside an authored Heart buttress")
+	check(attached and start.y < -0.5, "the starter connection runs below the soil at its authored buttress")
 	check(view.mesh.get_surface_count() == 1 and view.mesh.surface_get_material(0).shader == garden.heart.sculpt_bark.shader, "established roots wear the Heart sculpt's bark")
 
 func run() -> void:

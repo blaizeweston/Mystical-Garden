@@ -70,6 +70,12 @@ func test_buttresses(garden: Node) -> void:
 	for phase in 8:
 		garden.heart.show_stage(phase,false)
 		var faces: PackedVector3Array=garden.heart.sculpt_models[phase].mesh.get_faces()
+		var radius: float = art.soil_radius(phase)
+		var basal_extent := 0.
+		for vertex in faces:
+			if vertex.y <= .4:
+				basal_extent = maxf(basal_extent, Vector2(vertex.x,vertex.z).length())
+		check(radius >= basal_extent + .30, "the soil gap clears the sculpted basal roots at stage %d" % phase)
 		for contact: Dictionary in art.CONTACTS.data[phase]:
 			var xyz: Array=contact.start
 			var start:=Vector3(xyz[0],xyz[1],xyz[2])
@@ -80,7 +86,32 @@ func test_buttresses(garden: Node) -> void:
 				var hit=Geometry3D.segment_intersects_triangle(start+outward*.42,start,faces[i],faces[i+1],faces[i+2])
 				if hit!=null:
 					joined=true;break
-			check(joined,"root contact emerges through the actual stage %d trunk"%(phase+1))
+			check(joined,"the buried socket is aligned beneath the stage %d buttress"%(phase+1))
+		var route := preload("res://garden_infrastructure_view.gd")._route(Vector2(10,1),1)
+		var saved: Dictionary = art.plan(route,phase,garden.state,[],true)
+		var original: Dictionary = saved.duplicate(true)
+		var display: Dictionary = art.attached(saved,phase)
+		var verts: PackedVector3Array = art.mesh(display).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var tallest_inside := -INF
+		var tallest_outside := -INF
+		for vertex in verts:
+			if Vector2(vertex.x,vertex.z).length() <= radius:
+				tallest_inside = maxf(tallest_inside,vertex.y)
+			else:
+				tallest_outside = maxf(tallest_outside,vertex.y)
+		check(tallest_inside < -.04 and tallest_inside > -INF and tallest_outside > .02,
+			"root geometry is buried inside the ring and emerges on its route at stage %d" % phase)
+		check(display.main[-1] == saved.main[-1] and saved == original, "render fitting preserves the saved route and receiver")
+		# A returning path and its twig can enter the clearing again.
+		var inward: Array[Vector3] = []
+		for step in 15:
+			inward.append(Vector3(.5 * step,.1,0))
+		inward.append(Vector3(1,.1,-.1))
+		var twig: Array[Vector3] = [inward[14],Vector3(1.5,.1,.3)]
+		var reentry: Dictionary = art.attached({"socket":2,"main":inward,"radius":.2,
+			"branches":[{"join":14,"points":twig,"radius":.08}]},phase)
+		check(reentry.main[-1].y < -.5 and reentry.branches[0].points[-1].y < -.5,
+			"inward routes and twigs submerge beneath the clearing")
 	garden.heart.show_stage(1,false)
 
 func test_progression() -> void:

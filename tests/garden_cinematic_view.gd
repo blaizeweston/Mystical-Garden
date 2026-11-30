@@ -67,6 +67,9 @@ func run() -> void:
 	var inspected: Dictionary=view.event
 	inspected.sequence=999
 	check(view.event.sequence==7,"inspection cannot mutate the owned cinematic event")
+	check(not view.glow.visible,"the buried root starts without a surface glow")
+	view.animate(1.55)
+	check(not view.glow.visible and view.tip.y < 0., "no tracking light appears over the underground connection")
 	view.animate(2.0)
 	var first: Vector3=stage.get_meta("garden_growth_camera").target
 	view.animate(4.8)

@@ -5,6 +5,8 @@ shader_type spatial;
 uniform sampler2D bark_atlas : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D bark_normals : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform int bark_stage = -1;
+uniform float soil_radius = 0.;
+varying vec2 garden_position;
 uniform float heart_opacity = 1.;
 uniform bool living = false;
 uniform float sample_time = -1.;
@@ -17,7 +19,13 @@ uniform bool growing_root = false;
 uniform float root_progress = 1.0;
 uniform float reclaim_pulse = 0.0;
 
+void vertex() {
+	garden_position = VERTEX.xz;
+}
+
 void fragment() {
+	// Protect the soil gap even where a wide triangle cuts across a curved path.
+	if (soil_radius > 0. && dot(garden_position, garden_position) < soil_radius * soil_radius) discard;
 	if (heart_opacity < 1. && (heart_opacity <= 0. || fract(dot(floor(FRAGCOORD.xy), vec2(.75487767,.56984029))) >= heart_opacity)) discard;
 	if (growing_root && COLOR.a > root_progress) {
 		discard;
@@ -36,7 +44,7 @@ void fragment() {
 		float seam = smoothstep(0.96, 0.997, sin(grain.x * TAU * 5.0 + grain.y * 0.82 + bend));
 		float gaps = smoothstep(0.14, 0.65, sin(grain.y * 4.1 + grain.x * 10.0));
 		float near_heart = exp(-grain.y * 0.62) * (1.0 - smoothstep(0.12, 0.38, COLOR.a));
-		EMISSION = vec3(0.38, 0.012, 0.015) * seam * gaps * near_heart * (0.34 + reclaim_pulse);
+		EMISSION = vec3(0.38, 0.012, 0.015) * seam * gaps * near_heart * ((bark_stage < 0 ? 0.34 : 0.) + reclaim_pulse);
 	}
 	if (living) {
 		float t = sample_time < 0. ? TIME : sample_time;
@@ -49,12 +57,20 @@ void fragment() {
 	ROUGHNESS = 0.91 - 0.09 * grooves;
 	if (bark_stage >= 0) {
 		float along = grain.y;
-		float across = UV2.y + grain.x - .25 + .006 * sin(along * 1.7);
+		// Sample a limb-sized strip of the buttress. Wrapping a whole tree
+		// circumference around a thin limb drew the bark into narrow stripes.
+		float across = UV2.y + .18 * sin(TAU * (grain.x - .25)) + .006 * sin(along * 1.7);
 		float rise = 1. - abs(2. * fract(along * .37) - 1.);
 		float row = (float(bark_stage) + (4.5 + rise * 191.) / 200.) / 8.;
 		vec4 bark = texture(bark_atlas, vec2(across, row));
-		ALBEDO = bark.rgb * vec3(.79,.78,.75);
+		// Low trunk creases already carry baked shade. Lift the half-tones
+		// on the exposed grain where the root receives another ground shadow.
+		float wood_value = dot(bark.rgb, vec3(.30,.59,.11));
+		vec3 wood = mix(bark.rgb, vec3(wood_value), .16);
+		float olive = smoothstep(.80, 1.05, bark.g / max(.001,bark.r)) * smoothstep(.12,.70,1.-bark.b/max(.001,bark.g));
+		ALBEDO = pow(wood, vec3(.87)) * mix(vec3(.79,.78,.75),vec3(.48,.57,.54),olive);
 		vec3 detail = texture(bark_normals, vec2(across,row)).rgb;
+		detail.r = .5 + (detail.r - .5) * cos(TAU * (grain.x - .25));
 		if (fract(along * .37) > .5) detail.g = 1. - detail.g;
 		NORMAL_MAP = detail;
 		NORMAL_MAP_DEPTH = .65;
