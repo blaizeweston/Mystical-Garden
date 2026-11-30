@@ -298,9 +298,17 @@ func _advance_area(port,shot:Dictionary,now:int,revision:int)->void:
 			shot.germinating=false
 			shot.visual_event_id=port.show_projectile(shot.player,shot.form,shot.origin,shot.aim,float(flight_ms)/1000.0,shot.stats,false,int(shot.sequence))
 			return
-		var life_ms:=mini(int(profile.lifetime_ms),int(profile.pulse_ms)) if shot.replica else int(profile.lifetime_ms)
-		shot.due=now+life_ms;shot.next=now
-		shot.visual_event_id=port.show_area(shot,profile)
+		if profile.kind=="wave":
+			shot.due=now+int(profile.lifetime_ms)
+			shot.wave_front=0.0;shot.wave_previous={}
+			shot.visual_event_id=port.show_area(shot,profile)
+		else:
+			var life_ms:=mini(int(profile.lifetime_ms),int(profile.pulse_ms)) if shot.replica else int(profile.lifetime_ms)
+			shot.due=now+life_ms;shot.next=now
+			shot.visual_event_id=port.show_area(shot,profile)
+	if profile.kind=="wave":
+		_advance_wave(port,shot,profile,now,revision)
+		return
 	if profile.kind=="seed":
 		if now<int(shot.arrival):return
 		if not shot.germinating:
@@ -320,6 +328,20 @@ func _advance_area(port,shot:Dictionary,now:int,revision:int)->void:
 	shot.next=now+int(profile.pulse_ms)
 	var center:=Vector3(shot.origin).move_toward(shot.aim,float(profile.speed)*(now-int(shot.began))/1000.0)
 	_area_contacts(port,shot,center,float(profile.radius),now,revision)
+
+func _advance_wave(port,shot:Dictionary,profile:Dictionary,now:int,revision:int)->void:
+	var front:=float(shot.stats.reach)*clampf(float(now-int(shot.began))/float(profile.lifetime_ms),0.,1.)
+	var contact:Dictionary=port.wave_contacts(shot.origin,float(shot.wave_front),front,float(profile.width),shot.wave_previous)
+	shot.wave_front=front;shot.wave_previous=contact.samples
+	for entry in contact.entries:
+		if revision!=_revision or not _current(port,shot):return
+		if shot.hits.has(entry.token):continue
+		shot.hits.append(entry.token);port.area_hit(shot,entry,shot.origin,true,now)
+		if revision!=_revision:return
+	port.finish_encounter(shot.player,shot.origin)
+	if revision!=_revision:return
+	if now>=int(shot.due):
+		port.retire_area(shot);port.finish_spirit(shot.player,shot.stats);_pending.erase(shot)
 
 func _area_contacts(port,shot:Dictionary,center:Vector3,radius:float,now:int,revision:int)->void:
 	for entry in port.area_contacts(center,radius):

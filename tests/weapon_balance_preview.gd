@@ -121,6 +121,9 @@ func verify_roster(game: Node, p: Dictionary) -> void:
 			if base.visual=="orb":
 				var seed:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
 				WeaponCase.advance(game,int(seed.due))
+			elif base.visual=="bell":
+				var wave:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
+				WeaponCase.advance(game,int(wave.due))
 			check(game.enemy_health()==600-roll,"actual hit uses the committed roll for "+base.name)
 
 

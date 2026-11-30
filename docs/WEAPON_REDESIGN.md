@@ -18,7 +18,7 @@ All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/M
 | 3_0 | Graft Talons | Prepared and integrated mirrored plates and spectral claws | Per-target mark payoff verified; in-game review pending |
 | 3_1 | Harvest Scythe | Prepared and integrated | Captured delayed echo; in-game review pending |
 | 3_2 | Grave Grasp | Prepared and integrated hovering prop | Ground path and eligible pull; in-game review pending |
-| 4_0 | Bloom Bell | Source GLB received | Model fitting and expanding wave pending |
+| 4_0 | Bloom Bell | Prepared and integrated | Expanding timed wave; in-game review pending |
 | 4_1 | Omen Lantern | Source currently duplicates Bloom Bell | Distinct model pending; projected omen pending |
 | 4_2 | Chorus Lyre | Source GLB received | Model fitting, strings and chain pending |
 
@@ -134,3 +134,11 @@ The dedicated real-contact and both-body reviewed model checks passed in `scythe
 Slot `3_2` retains the runtime `whip` identity and reviewed arm clips but uses the prepared Hollow Seed as floating equipment, with no physical lash segments. It hovers near the right shoulder, moves forward during the cast, then recovers; an independent small central seed accent brightens during release. The same equipment owner follows variants, both bodies and replicas. The actual 3.4 m ground path has a 0.40 m half-width and retains the 720 ms attack interval and 8–12 HP roll. On release the host samples the recognized all-target line footprint; eligible targets are drawn toward the caster by up to 0.85 m before existing additional class pull. Resistance, guardian/boss/wind-up, body clearance, terrain and standoff can reduce or prevent movement without suppressing legitimate damage. The root presentation uses the captured path; the gathering cue comes from actual displacement. No summon, tether or persistent field.
 
 The initial run revealed an explicit geometry-variable type inference error; it was stopped and corrected. Dedicated actual contacts/resistance and both-body reviewed rig and attachment checks passed in `grave-compiled-3ad7d071`. Six additional unit regressions (including Spirit, Void and expedition statistics) and the independent two-player lifecycle passed in `grave-regression-40b1a5ee`. Actual rendered frames are in `.godot/wr-preview-a9df113a`; the process again reported the separately documented shutdown resource warnings after successful capture.
+
+## Phase F1 — Bloom Bell
+
+Slot `4_0` uses the prepared Aurora Chime with the measured handle marker seated in the original reviewed handbell motion. The existing 850 ms interval, 2.7 m reach and 8–12 HP roll remain. Each release establishes a fixed world centre, with a 450 ms expanding radial front and a 0.20 m trailing contact band. On each host step the owner sweeps the newly elapsed band and checks movement of the same target occupant across it. Only currently valid and visible bodies can be contacted; each token is struck at most once per wave. The final interval is processed before expiry. No ordinary basic heal, Ward or extra class cast is added. Form and native contact accounting still occur at real contacts rather than visual release.
+
+Dedicated temporal/terrain/rollback, both-body rig and ordinary weapon checks passed in `bell-initial-4373685e`. The aggregate sweep, actual contacts and rendering are not coupled to graphics quality. Rendered samples: `.godot/wr-preview-10559ed3` (the already documented renderer shutdown warning followed the pass marker).
+
+Five other unit suites and the independent two-player lifecycle passed in `bell-regression-50323194`. The class regression initially assumed the previous instantaneous area contact; it was updated to assert no Portent consumption at release, then verify the same native recovery/Ritual benefits on actual wave contact. `bell-oracle-timing-56371c7a` passed without reducing those mechanical assertions.

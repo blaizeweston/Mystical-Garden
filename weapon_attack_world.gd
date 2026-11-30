@@ -217,6 +217,7 @@ func end_projectile(event_id: int, origin: Vector3, end: Vector3) -> void:
 
 func area_path(facts:Dictionary,stats:Dictionary,profile:Dictionary)->Dictionary:
 	var pos:Vector3=facts.position;var forward:Vector3=facts.direction
+	if profile.kind=="wave":return {"from":pos,"to":pos}
 	var reach:=float(stats.reach)
 	if profile.kind=="seed" and float(facts.get("cursor_distance",-1.0))>=0.0:reach=clampf(float(facts.cursor_distance),0.0,reach)
 	var end:=projectile_endpoint(pos,pos+forward*reach,.12)
@@ -227,6 +228,9 @@ func area_path(facts:Dictionary,stats:Dictionary,profile:Dictionary)->Dictionary
 	return {"from":start,"to":end}
 
 func show_area(shot:Dictionary,profile:Dictionary)->int:
+	if profile.kind=="wave":
+		_world.emit_combat_event("field","bloom_bell_wave",shot.origin,shot.origin,float(shot.due-shot.began)/1000.0,Color("#e4e7bb"),float(shot.stats.reach),shot.queue_id,{"form":shot.form,"owner":shot.player,"width":profile.width,"clip":shot.stats.get("weapon_variant","")})
+		return _world.combat_event_serial
 	var color:=Color("#dbc5ef")
 	var form_part:int=_world.players[shot.player].get("secondary",0)
 	if _world.Parts.is_plant(form_part):color=color.lerp(Color(_world.Seeds.DEFINITIONS[_world.Parts.plant_source(form_part)].color),.28)
@@ -258,6 +262,24 @@ func area_contacts(center:Vector3,radius:float)->Array:
 		if center.distance_to(point)<=radius+Hurt.radius(_world,target) and _world.battlefield.combat_sight(center,point):
 			result.append({"id":target,"token":_world.encounter.spawn_identity(target),"point":point})
 	return result
+
+## Sweep the radial band across both elapsed time and sampled body movement.
+## Tokens prevent replacement actors from inheriting a previous sample.
+func wave_contacts(center:Vector3,inner_front:float,outer_front:float,width:float,previous:Dictionary)->Dictionary:
+	var entries:Array=[];var samples:Dictionary={}
+	for target in range(-1,_world.encounter.scout_count()):
+		if not _world.encounter.alive(target):continue
+		var point:Vector3=_world.enemy_position(target)
+		var distance:=center.distance_to(point)
+		var token:int=_world.encounter.spawn_identity(target)
+		samples[token]=distance
+		var signed:=distance-outer_front
+		var prior:=float(previous.get(token,distance))-inner_front if previous.has(token) else signed
+		var radius:=Hurt.radius(_world,target)
+		if minf(prior,signed)>radius or maxf(prior,signed)<-width-radius:continue
+		if not _world.battlefield.combat_sight(center,point):continue
+		entries.append({"id":target,"token":token,"point":point})
+	return {"entries":entries,"samples":samples}
 
 func area_hit(shot:Dictionary,entry:Dictionary,center:Vector3,first:bool,now:int)->void:
 	var stats:Dictionary=shot.stats

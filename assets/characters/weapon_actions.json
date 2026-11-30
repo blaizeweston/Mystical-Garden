@@ -281,7 +281,8 @@
   },
   "bell": {
 	"duration": 0.48,
-	"shape": "pulse",
+	"shape": "bloom_bell_wave",
+	"autonomous": {"kind":"wave","lifetime_ms":450,"width":0.20,"max_active":3},
 	"release": 0.48,
 	"delivery": "radial",
 	"span": 0,

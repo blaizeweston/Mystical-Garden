@@ -1550,6 +1550,7 @@
     "graft_talon_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","expedition_continuation"],"package":false},
     "scythe_echo_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","expedition_continuation"],"package":false},
     "grave_grasp_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","combat_affinity_contracts"],"package":false},
+    "bloom_bell_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","oracle_progression","expedition_continuation"],"package":false},
     "threadbloom": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","world_snapshot","combat_affinity_contracts","core_combat","expedition_continuation"],"profile":"standard","package":false},
     "threadbloom_coop": {"kind":"pair","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","network_session","guest_replication","world_snapshot","expedition_continuation","garden_returns"],"profile":"standard","package":false},
     "spear_attacks": {"kind":"unit", "systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain"], "package":false},
@@ -7198,6 +7199,9 @@
     "combat_effects.gd": {
       "newline": "crlf",
       "regions": {
+          "wr_bell_effect_1": {"systems":["presentation","weapon_attacks","oracle_progression"]},
+          "wr_bell_effect_2": {"systems":["presentation","weapon_attacks","oracle_progression"]},
+          "wr_bell_effect_3": {"systems":["presentation","weapon_attacks","oracle_progression"]},
           "wr_scythe_echo_creation": {"systems":["presentation","weapon_attacks","reaper_progression"]},
           "wr_scythe_echo_mesh": {"systems":["presentation","weapon_attacks","reaper_progression"]},
           "vfx06_165": {"systems":["presentation"]},

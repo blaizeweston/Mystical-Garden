@@ -72,6 +72,9 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 				var reference:=Weapons.grave_mount(actor,phase,true,Time.get_ticks_msec()/1000.0)
 				max_grip_error=maxf(max_grip_error,weapon.global_position.distance_to(reference.origin))
 				check(weapon.get_node("GraveGraspModel").find_child("HoverCenter",true,false).global_position.distance_to(weapon.global_position)<.002,"floating equipment follows its actual centre marker")
+			if form=="bell":
+				var grip:Node3D=weapon.get_node("BloomBellModel").find_child("GripPrimary",true,false)
+				check(is_instance_valid(grip) and grip.global_position.distance_to(Field.hand(actor,false))<.003,"prepared Bell grip remains attached to the reviewed hand")
 			if form=="bow" and phase>=contact*.85 and phase<contact:
 				var nock: Vector3=weapon.get_node("NockedArrow").to_global(Vector3(0,.2,-.2))
 				max_support_error=maxf(max_support_error,nock.distance_to(Field.hand(actor,false)))

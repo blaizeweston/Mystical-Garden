@@ -37,6 +37,8 @@ static func describe(stats: Dictionary) -> String:
 			text+="\nLaunches a moving area; pulses every %.1f s for %.1f s. Up to %d active."%[float(area.pulse_ms)/1000.0,float(area.lifetime_ms)/1000.0,int(area.max_active)]
 		elif area.kind=="seed":
 			text+="\nLaunches a seed that erupts after landing and %.2f s of growth, striking all enemies within %.1f m."%[float(area.grow_ms)/1000.0,float(area.radius)]
+		elif area.kind=="wave":
+			text+="\nRing the bell to send out an expanding resonance over %.2f s. Each enemy contacted by the wave takes damage once." % (float(area.lifetime_ms)/1000.0)
 	if not charge.is_empty():
 		text+="\nHold for %.1f s: +%d HP, +%.1f m reach; release to strike." % [int(charge.max_ms)/1000.0,Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)]
 		if charge.has("timed_min_ms"):text+="\nRelease as the draw glows for an extra +%d HP."%Preview.effect_hp(float(charge.timed_bonus_damage))

@@ -278,7 +278,7 @@ func inspect_alternates(id: int, form: String) -> void:
    for entry in game.guest_replication.received_events():
     var event: Dictionary=entry.event
     if previously_seen.has(event.id) or event.get("clip","")!=clip:continue
-    if event.kind==("projectile" if Motion.is_projectile(form) else "swing"):
+    if event.kind==("projectile" if Motion.is_projectile(form) else "field" if form=="bell" else "swing"):
      seen_event=true
      if Motion.is_projectile(form):check(game.stage.weapon_release_point(event).is_finite(),"guest locates "+clip+" release")
      if form=="scythe":
@@ -286,6 +286,8 @@ func inspect_alternates(id: int, form: String) -> void:
       check(event.pattern=="sweep" and is_equal_approx(float(event.span),float(variant.span)) and is_equal_approx(float(event.yaw_offset),float(variant.yaw_offset)),"guest receives the matching Scythe footprint")
      if form=="whip":
       check(event.shape=="grave_root_path" and event.pattern=="line" and is_equal_approx(float(event.width),.4),"guest receives the actual Grave Grasp path footprint")
+     if form=="bell":
+      check(event.shape=="bloom_bell_wave" and event.from==event.to and is_equal_approx(float(event.duration),.45),"guest receives expanding Bell wave with captured centre and lifetime")
    await process_frame
   game.submit_combat.rpc_id(1,Vector2(0,1),false)
   check(seen_pose and seen_event,"guest sees host-selected pose and contact for "+clip)

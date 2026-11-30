@@ -9,7 +9,7 @@ const MODELS := {
 	"threadbloom": {"scene":preload("res://assets/weapons/threadbloom_redesign.glb"), "name":"ThreadbloomModel", "grip":Vector3.ZERO},
 	"ring": {"scene":preload("res://assets/weapons/briar_disc_redesign.glb"), "name":"BriarDiscModel", "grip":Vector3.ZERO},
 	"orb": {"scene":preload("res://assets/weapons/seed_focus_redesign.glb"), "name":"SeedFocusModel", "grip":Vector3(0,.3,0)},
-	"bell": {"scene":preload("res://assets/weapons/bloom_bell.glb"), "name":"BloomBellModel", "grip":Vector3(0,.57,0)},
+	"bell": {"scene":preload("res://assets/weapons/bloom_bell_redesign.glb"), "name":"BloomBellModel", "grip":Vector3(-.000187,.570164,.008403)},
 	"censer": {"scene":preload("res://assets/weapons/spore_censer.glb"), "name":"SporeCenserModel", "grip":Vector3(0,.77,0)},
 	"fan": {"scene":preload("res://assets/weapons/petal_fan.glb"), "name":"PetalFanModel", "grip":Vector3.ZERO},
 	"whip": {"scene":preload("res://assets/weapons/grave_grasp_redesign.glb"), "name":"GraveGraspModel", "grip":Vector3.ZERO},

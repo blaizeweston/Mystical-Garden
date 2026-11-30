@@ -204,7 +204,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
    effect.root.free()
    effect=preload("res://weapon_area_visuals.gd").create(self,event,stage.WILD_OFFSET)
    effect.event=event;effect.age=age
-  elif event.kind=="field" and str(event.shape).begins_with("scythe_echo_"):
+  elif event.kind=="field" and (str(event.shape).begins_with("scythe_echo_") or event.shape=="bloom_bell_wave"):
    pass # Existing mesh projection uses the captured sector, not a crop model.
   elif event.kind=="field" and event.shape not in [Ranger.CORRIDOR,Ranger.ESCAPE]:
    var species: String={"growth_zone":"whispervine","tide_zone":"tide_lily","decoy_zone":"dream_poppy","luring_snare_zone":"dream_poppy"}.get(str(event.shape),"whispervine")
@@ -403,6 +403,16 @@ func pose(effect: Dictionary) -> void:
   Delivery.projectile(self,mesh,effect,from,to,t,motion_overrides.get("projectile.tail",Delivery.CONTROLS["projectile.tail"][0]))
  elif event.kind=="dodge":
   Delivery.foot_scuff(mesh,from,to,t,motion_overrides.get("dodge.dust",Delivery.CONTROLS["dodge.dust"][0]))
+ elif event.kind=="field" and event.shape=="bloom_bell_wave":
+  var outer:=maxf(.025,float(event.reach)*t)
+  var width:=minf(outer,float(event.width))
+  circle(mesh,from+Vector3.UP*.075,outer-width*.5,width)
+  mesh.surface_set_color(Color(1,1,.90,.65))
+  circle(mesh,from+Vector3.UP*.17,outer,.035)
+  for i in 18:
+   var angle:=i*TAU/18.0;var ray:=Vector3(cos(angle),0,sin(angle))
+   var at:=from+ray*maxf(.01,outer-width*.65)+Vector3.UP*.14
+   ribbon(mesh,at-ray*.04,at+ray*.05+Vector3.UP*.07,.022)
  elif event.kind=="field" and str(event.shape).begins_with("scythe_echo_"):
   var burst:bool=event.shape=="scythe_echo_burst"
   var outline:=preload("res://weapon_contact.gd").outline(event,from,to)
@@ -580,6 +590,7 @@ func pose(effect: Dictionary) -> void:
  mesh.surface_end()
  var surface:=effect.mesh.material_override as StandardMaterial3D
  var color:=Color(event.color);color.a=.95 if event.kind=="projectile" else (1.0-t)*.9
+ if event.shape=="bloom_bell_wave":color.a=.83*(1.0-smoothstep(.87,1.0,t))
  if event.kind=="dodge":color.a=1.
  if event.kind=="impact":
   color=Color("#fff2ce") if event.shape!="hurt" else Color("#ff957d")

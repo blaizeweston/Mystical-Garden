@@ -124,9 +124,14 @@ func run():
       var released:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
       WeaponCase.advance(game,int(released.arrival));check(game.enemy_health()==100,"germination never deals early damage")
       WeaponCase.advance(game,int(released.due))
+     elif form=="bell":
+      var wave:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
+      check(game.enemy_health()==100,"expanding wave has not instantly damaged distant foe")
+      WeaponCase.advance(game,int(wave.due))
      check(game.enemy_health()<100,"authored contact reaches foe "+form)
      if Motion.is_autonomous(form):
       if form=="orb":check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="seed_focus_burst") and game.weapon_attacks.is_empty(),"one resolved seed eruption")
+      elif form=="bell":check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="bloom_bell_wave") and game.weapon_attacks.is_empty(),"one completed expanding Bell wave")
       else:check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="spore_staff_cloud") and game.weapon_attacks.pending_count()==1,"one released autonomous area")
      elif form=="threadbloom":
       check(game.combat_events.any(func(e):return e.kind=="link" and e.shape=="threadbloom") and not game.combat_events.any(func(e):return e.kind=="swing"),"selected tether uses no sweeping area indicator")
