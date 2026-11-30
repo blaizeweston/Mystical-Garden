@@ -86,7 +86,9 @@ static func fit_intake(owner:Node3D,shore:Vector2)->void:
 	var rotation:=0.0
 	if shore.is_finite():
 		var lip:=anchor("intake","Mouth")
-		var q:=art.to_local(Vector3(shore.x,0.0,shore.y))
+		# Resolve against the placed base, not the imported art's temporary
+		# growth scale. The mouth must never stretch as formation progresses.
+		var q:=owner.to_local(Vector3(shore.x,0.0,shore.y))
 		rotation=atan2(q.x,q.z)-atan2(lip.x,lip.z)
 		correction=q-lip.rotated(Vector3.UP,rotation)
 	for body in art.find_children("*","MeshInstance3D",true,false):

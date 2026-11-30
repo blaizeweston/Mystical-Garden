@@ -64,6 +64,25 @@ func run()->void:
 				if mat!=null and mat.next_pass is ShaderMaterial and mat.next_pass.shader==Art.Receiver:matched=true
 		check(matched,kind+" receives the shared pulse on its wood")
 	check(kinds.size()==13,"all thirteen Garden models present")
+	var intake_id:int=Placement.stored_id(garden,"intake")
+	for id:int in garden.construction.records:
+		if garden.construction.records[id].kind=="intake":intake_id=id
+	check(intake_id>0,"placed intake exists for deformation verification")
+	if intake_id>0:
+		var record:Dictionary=garden.construction.records[intake_id]
+		var model:Node3D=garden.structure_nodes[str(intake_id)]
+		var imported:Node3D=model.get_node("StructureArt")
+		var shore:=Water.intake_shore(garden.state.layout.water,record.at)
+		var body:MeshInstance3D=imported.find_children("*","MeshInstance3D",true,false)[0]
+		var names=["ReachRight","ReachUp","ReachForward","SwivelCos","SwivelSin"]
+		Art.fit_intake(model,shore)
+		var offsets:Array=[]
+		for name in names:offsets.append(body.get_blend_shape_value(body.find_blend_shape_by_name(name)))
+		imported.scale=Vector3.ONE*.001
+		Art.fit_intake(model,shore)
+		for i in names.size():
+			check(is_equal_approx(body.get_blend_shape_value(body.find_blend_shape_by_name(names[i])),offsets[i]),"mouth deformation independent of temporary formation scale")
+		imported.scale=Vector3.ONE
 	for i in 24:check(is_equal_approx(garden._resolve_yaw(float(i)*PI/12.),float(i)*PI/12.),"orientation "+str(i))
 	check(is_zero_approx(garden._resolve_yaw(TAU)) and is_equal_approx(garden._resolve_yaw(-PI/12.),23.*PI/12.),"orientation wrap")
 	garden.heart.set_opacity(1.,.45)
