@@ -219,9 +219,18 @@ func area_path(facts:Dictionary,stats:Dictionary,profile:Dictionary)->Dictionary
 	var pos:Vector3=facts.position;var forward:Vector3=facts.direction
 	if profile.kind=="wave":return {"from":pos,"to":pos}
 	var reach:=float(stats.reach)
-	if profile.kind=="seed" and float(facts.get("cursor_distance",-1.0))>=0.0:reach=clampf(float(facts.cursor_distance),0.0,reach)
+	if profile.kind in ["seed","omen"] and float(facts.get("cursor_distance",-1.0))>=0.0:
+		reach=clampf(float(facts.cursor_distance),0.0,reach)
+	elif profile.kind=="omen":
+		# A directional/controller input without a ground cursor centres on
+		# the nearest clear aimed enemy, or the range endpoint when no foe qualifies.
+		for target in Contact.candidates(_world,pos):
+			var at:Vector3=_world.enemy_position(target)
+			var delta:=at-pos
+			if delta.length()>reach or delta.normalized().dot(forward)<.85 or not _world.battlefield.combat_sight(pos,at):continue
+			reach=delta.length();forward=delta.normalized();break
 	var end:=projectile_endpoint(pos,pos+forward*reach,.12)
-	if profile.kind=="seed" and _world.battlefield.occupied(end,.10):
+	if profile.kind in ["seed","omen"] and _world.battlefield.occupied(end,.10):
 		end=_world.battlefield.dash(pos,end)
 		if _world.battlefield.occupied(end,.10):return {}
 	var start:=pos.move_toward(end,float(profile.get("start_offset",0.0)))
@@ -243,6 +252,13 @@ func retire_area(shot:Dictionary)->void:
 func show_seed_growth(shot:Dictionary,profile:Dictionary,duration:float,burst:bool)->int:
 	_world.emit_combat_event("field","seed_focus_burst" if burst else "seed_focus_growth",shot.aim,shot.aim,duration,Color("#dbe99c"),float(profile.radius),shot.queue_id,{"form":shot.form,"owner":shot.player,"clip":shot.stats.get("weapon_variant","")})
 	return _world.combat_event_serial
+
+func show_omen(shot:Dictionary,profile:Dictionary,duration:float,burst:bool)->int:
+	_world.emit_combat_event("field","omen_bloom" if burst else "omen_sigil",shot.aim,shot.aim,duration,Color("#c7eddf"),float(profile.radius),shot.queue_id,{"form":shot.form,"owner":shot.player,"clip":shot.stats.get("weapon_variant","")})
+	return _world.combat_event_serial
+
+func omen_ground_valid(center:Vector3)->bool:
+	return not _world.battlefield.occupied(center,.10)
 
 func show_scythe_echo(shot:Dictionary,duration:float,burst:bool)->int:
 	var description:=Contact.describe("scythe",shot.stats)

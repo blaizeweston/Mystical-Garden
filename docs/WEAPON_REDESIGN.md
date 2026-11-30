@@ -19,7 +19,7 @@ All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/M
 | 3_1 | Harvest Scythe | Prepared and integrated | Captured delayed echo; in-game review pending |
 | 3_2 | Grave Grasp | Prepared and integrated hovering prop | Ground path and eligible pull; in-game review pending |
 | 4_0 | Bloom Bell | Prepared and integrated | Expanding timed wave; in-game review pending |
-| 4_1 | Omen Lantern | Source currently duplicates Bloom Bell | Distinct model pending; projected omen pending |
+| 4_1 | Omen Lantern | Source currently duplicates Bloom Bell; existing Censer retained temporarily | Projected omen verified; distinct art pending |
 | 4_2 | Chorus Lyre | Source GLB received | Model fitting, strings and chain pending |
 
 ## First vertical slice
@@ -142,3 +142,11 @@ Slot `4_0` uses the prepared Aurora Chime with the measured handle marker seated
 Dedicated temporal/terrain/rollback, both-body rig and ordinary weapon checks passed in `bell-initial-4373685e`. The aggregate sweep, actual contacts and rendering are not coupled to graphics quality. Rendered samples: `.godot/wr-preview-10559ed3` (the already documented renderer shutdown warning followed the pass marker).
 
 Five other unit suites and the independent two-player lifecycle passed in `bell-regression-50323194`. The class regression initially assumed the previous instantaneous area contact; it was updated to assert no Portent consumption at release, then verify the same native recovery/Ritual benefits on actual wave contact. `bell-oracle-timing-56371c7a` passed without reducing those mechanical assertions.
+
+## Phase F2 — Omen Lantern
+
+Slot `4_1` retains the serialized `censer` alias, reviewed cast/recovery motion, 3.2 m reach, 1050 ms interval and 7–13 HP roll. The new basic projects a fixed ground sigil directly on admitted release (no projectile) and resolves once after 650 ms, damaging all eligible intersecting bodies within a 1.60 m radius. The requested cursor distance is clamped against reach and cover; direction-only input prefers the nearest aligned clear foe or the maximum endpoint. A ground point that becomes invalid cancels rather than replaying or moving the field. Once placed, the omen is independent of caster movement. Native class abilities and Core delivery remain separate.
+
+**Incomplete art dependency:** the supplied `Omen_Lantern.glb` still has the identical SHA-256 `4bd48996f1ea741b12464e6d00bfdcf71042710ef42a544f5998c8941bb5b83d` and length as `Bloom_Bell.glb`. The user was notified; the existing Censer prop is deliberately retained rather than installing the wrong model. Only the distinct Lantern's fit and panel glow remain pending. This does not prevent testing the new basic.
+
+Dedicated, general weapon, balance and Spirit checks passed in `omen-initial-09131114`. Oracle, Storm, ER01, content validation and independent two-player lifecycle passed in `omen-regressions-360e3b9b`. The real ground warning and burst are rendered on both bodies in `.godot/wr-preview-7ea8e058`, with the existing documented renderer teardown diagnostics.

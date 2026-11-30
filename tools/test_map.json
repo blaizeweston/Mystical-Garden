@@ -1551,6 +1551,7 @@
     "scythe_echo_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","expedition_continuation"],"package":false},
     "grave_grasp_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","combat_affinity_contracts"],"package":false},
     "bloom_bell_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","oracle_progression","expedition_continuation"],"package":false},
+    "omen_lantern_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","oracle_progression","expedition_continuation"],"package":false},
     "threadbloom": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","world_snapshot","combat_affinity_contracts","core_combat","expedition_continuation"],"profile":"standard","package":false},
     "threadbloom_coop": {"kind":"pair","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","network_session","guest_replication","world_snapshot","expedition_continuation","garden_returns"],"profile":"standard","package":false},
     "spear_attacks": {"kind":"unit", "systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain"], "package":false},
@@ -7199,6 +7200,9 @@
     "combat_effects.gd": {
       "newline": "crlf",
       "regions": {
+          "wr_omen_effect_1": {"systems":["presentation","weapon_attacks","oracle_progression"]},
+          "wr_omen_effect_2": {"systems":["presentation","weapon_attacks","oracle_progression"]},
+          "wr_omen_effect_3": {"systems":["presentation","weapon_attacks","oracle_progression"]},
           "wr_bell_effect_1": {"systems":["presentation","weapon_attacks","oracle_progression"]},
           "wr_bell_effect_2": {"systems":["presentation","weapon_attacks","oracle_progression"]},
           "wr_bell_effect_3": {"systems":["presentation","weapon_attacks","oracle_progression"]},
@@ -7595,6 +7599,7 @@
     "class_catalog.gd": {
       "newline": "crlf",
       "regions": {
+        "wr_omen_name": {"systems":["weapons","oracle_progression","presentation"]},
         "wr_grave_name": {"systems":["weapons","reaper_progression","presentation"]},
         "ec01_speed_modifier_text": {"systems": ["ui_copy", "classes", "weapons"]},
         "ct05_oracle_1": {"systems": ["oracle_progression", "class_tree_access"]},

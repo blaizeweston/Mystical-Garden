@@ -204,7 +204,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
    effect.root.free()
    effect=preload("res://weapon_area_visuals.gd").create(self,event,stage.WILD_OFFSET)
    effect.event=event;effect.age=age
-  elif event.kind=="field" and (str(event.shape).begins_with("scythe_echo_") or event.shape=="bloom_bell_wave"):
+  elif event.kind=="field" and (str(event.shape).begins_with("scythe_echo_") or event.shape in ["bloom_bell_wave","omen_sigil","omen_bloom"]):
    pass # Existing mesh projection uses the captured sector, not a crop model.
   elif event.kind=="field" and event.shape not in [Ranger.CORRIDOR,Ranger.ESCAPE]:
    var species: String={"growth_zone":"whispervine","tide_zone":"tide_lily","decoy_zone":"dream_poppy","luring_snare_zone":"dream_poppy"}.get(str(event.shape),"whispervine")
@@ -403,6 +403,26 @@ func pose(effect: Dictionary) -> void:
   Delivery.projectile(self,mesh,effect,from,to,t,motion_overrides.get("projectile.tail",Delivery.CONTROLS["projectile.tail"][0]))
  elif event.kind=="dodge":
   Delivery.foot_scuff(mesh,from,to,t,motion_overrides.get("dodge.dust",Delivery.CONTROLS["dodge.dust"][0]))
+ elif event.kind=="field" and event.shape in ["omen_sigil","omen_bloom"]:
+  var radius:=float(event.reach)
+  var burst:bool=event.shape=="omen_bloom"
+  circle(mesh,to+Vector3.UP*.065,radius,.044 if not burst else .09)
+  mesh.surface_set_color(Color(.92,.95,1.0,.60))
+  circle(mesh,to+Vector3.UP*.075,radius*.31,.025)
+  for i in 8:
+   var ray:=Vector3.BACK.rotated(Vector3.UP,i*TAU/8.0)
+   var lateral:=ray.cross(Vector3.UP)
+   for j in 2:
+    var sign_value:=1. if j==0 else -1.
+    var previous:=to+ray*radius*.30+Vector3.UP*.08
+    for k in range(1,9):
+     var u:=k/8.0
+     var p:=to+ray*radius*lerpf(.30,.94,u)+lateral*sign_value*sin(u*PI)*radius*.14+Vector3.UP*(.08+(.33*sin(u*PI)*sin(t*PI) if burst else .0))
+     ribbon(mesh,previous,p,.032 if burst else .019)
+     previous=p
+  if burst:
+   var rim:=radius*(.25+.72*sqrt(t))
+   circle(mesh,to+Vector3.UP*(.09+.22*sin(t*PI)),rim,.10*(1.-t)+.02)
  elif event.kind=="field" and event.shape=="bloom_bell_wave":
   var outer:=maxf(.025,float(event.reach)*t)
   var width:=minf(outer,float(event.width))
@@ -591,6 +611,8 @@ func pose(effect: Dictionary) -> void:
  var surface:=effect.mesh.material_override as StandardMaterial3D
  var color:=Color(event.color);color.a=.95 if event.kind=="projectile" else (1.0-t)*.9
  if event.shape=="bloom_bell_wave":color.a=.83*(1.0-smoothstep(.87,1.0,t))
+ if event.shape=="omen_sigil":color.a=.42+.40*t
+ if event.shape=="omen_bloom":color.a=.90*(1.-t)
  if event.kind=="dodge":color.a=1.
  if event.kind=="impact":
   color=Color("#fff2ce") if event.shape!="hurt" else Color("#ff957d")

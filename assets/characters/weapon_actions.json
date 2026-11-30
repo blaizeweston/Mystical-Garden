@@ -307,7 +307,8 @@
   },
   "censer": {
 	"duration": 0.6,
-	"shape": "smoke",
+	"shape": "omen_sigil",
+	"autonomous": {"kind":"omen","grow_ms":650,"radius":1.60,"max_active":4},
 	"release": 0.5,
 	"delivery": "sector",
 	"span": 2.25,

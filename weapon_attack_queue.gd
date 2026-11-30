@@ -298,6 +298,10 @@ func _advance_area(port,shot:Dictionary,now:int,revision:int)->void:
 			shot.germinating=false
 			shot.visual_event_id=port.show_projectile(shot.player,shot.form,shot.origin,shot.aim,float(flight_ms)/1000.0,shot.stats,false,int(shot.sequence))
 			return
+		if profile.kind=="omen":
+			shot.due=now+int(profile.grow_ms)
+			shot.visual_event_id=port.show_omen(shot,profile,float(profile.grow_ms)/1000.0,false)
+			return
 		if profile.kind=="wave":
 			shot.due=now+int(profile.lifetime_ms)
 			shot.wave_front=0.0;shot.wave_previous={}
@@ -308,6 +312,15 @@ func _advance_area(port,shot:Dictionary,now:int,revision:int)->void:
 			shot.visual_event_id=port.show_area(shot,profile)
 	if profile.kind=="wave":
 		_advance_wave(port,shot,profile,now,revision)
+		return
+	if profile.kind=="omen":
+		if now<int(shot.due):return
+		port.retire_area(shot)
+		if port.omen_ground_valid(shot.aim):
+			port.show_omen(shot,profile,.36,true)
+			_area_contacts(port,shot,shot.aim,float(profile.radius),now,revision)
+		if revision!=_revision:return
+		port.finish_spirit(shot.player,shot.stats);_pending.erase(shot)
 		return
 	if profile.kind=="seed":
 		if now<int(shot.arrival):return

@@ -1268,7 +1268,7 @@ const DEFINITIONS := [
    },
    {
     "id": "4_1",
-    "name": "Spore Censer",
+    "name": "Omen Lantern",
     "reach": 3.2,
     "strike_ms": 1050,
     "damage": 1,

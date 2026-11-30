@@ -84,7 +84,7 @@ func run():
     var outline:=Contact.outline(description,p.pos,p.pos+p.facing*float(stats.reach))
     check(outline.size()==2 if form=="threadbloom" else outline.size()>16,"visible delivery footprint "+form)
     game.weapon_attacks.clear();game.combat_events.clear();game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(0,0,1.4)
-    if form=="orb":game.mouse_controls.receive(game,1,Vector2(0,3.4),false,Time.get_ticks_msec())
+    if form in ["orb","censer"]:game.mouse_controls.receive(game,1,Vector2(0,3.4),false,Time.get_ticks_msec())
     else:game.mouse_controls.states.erase(1)
     WeaponCase.start(game,1,p.pos)
     check(not game.combat_events.any(func(e):return e.kind=="windup"),"no generic circle at weapon wind-up "+form)
@@ -128,10 +128,15 @@ func run():
       var wave:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
       check(game.enemy_health()==100,"expanding wave has not instantly damaged distant foe")
       WeaponCase.advance(game,int(wave.due))
+     elif form=="censer":
+      var omen:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
+      check(game.enemy_health()==100 and not game.combat_events.any(func(e):return e.kind=="projectile"),"projected omen waits and has no physical flight")
+      WeaponCase.advance(game,int(omen.due))
      check(game.enemy_health()<100,"authored contact reaches foe "+form)
      if Motion.is_autonomous(form):
       if form=="orb":check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="seed_focus_burst") and game.weapon_attacks.is_empty(),"one resolved seed eruption")
       elif form=="bell":check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="bloom_bell_wave") and game.weapon_attacks.is_empty(),"one completed expanding Bell wave")
+      elif form=="censer":check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="omen_bloom") and game.weapon_attacks.is_empty(),"one completed Omen burst")
       else:check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="spore_staff_cloud") and game.weapon_attacks.pending_count()==1,"one released autonomous area")
      elif form=="threadbloom":
       check(game.combat_events.any(func(e):return e.kind=="link" and e.shape=="threadbloom") and not game.combat_events.any(func(e):return e.kind=="swing"),"selected tether uses no sweeping area indicator")
@@ -152,7 +157,7 @@ func run():
  p.frame=4;p.weapon_kind=0;stats=game.weapon_stats(p);game.tactics.position=Vector3(0,0,-1.5)
  check(Contact.accepts(game,-1,p.pos,Vector3(0,0,3),"bell",stats),"bell pulse surrounds the caster")
  p.weapon_kind=1;stats=game.weapon_stats(p)
- check(not Contact.accepts(game,-1,p.pos,Vector3(0,0,3),"censer",stats),"censer sweep leaves rear foes untouched")
+ check(not Contact.accepts(game,-1,p.pos,Vector3(0,0,3),"censer",stats),"retained forward Core contact geometry excludes rear foes")
  p.weapon_kind=2;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0);p.cast_until=0;game.combat_events.clear();game.weapon_attacks.clear()
  game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(0,0,3)
  var outer: Dictionary=game.make_scout(0,Vector3(.96,0,3.1),1)

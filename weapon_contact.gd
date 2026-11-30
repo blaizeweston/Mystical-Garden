@@ -20,7 +20,10 @@ static func describe(form: String,stats: Dictionary) -> Dictionary:
  if p.delivery=="crescent":pattern="crescent"
  if form=="whip":pattern="line"
  if Motion.is_tether(form):pattern="tether"
- if Motion.is_autonomous(form):pattern="radial" if p.autonomous.kind=="wave" else str(p.autonomous.kind)
+ if Motion.is_autonomous(form):
+  if p.autonomous.kind=="wave":pattern="radial"
+  elif p.autonomous.kind=="omen":pattern="sweep" # Retain the reviewed pose and legacy Core targeting geometry.
+  else:pattern=str(p.autonomous.kind)
  return {"form":form,"pattern":pattern,"span":span,"yaw_offset":float(variant.get("yaw_offset",0.0)),"width":p.width,"reach":float(stats.reach),"contact":float(p.release),"projectile_radius":p.projectile_radius,"height":p.height,"clip":clip}
 static func outline(shape: Dictionary,origin: Vector3,aim: Vector3) -> PackedVector3Array:
  var path:=lash_path(shape,origin,aim)
