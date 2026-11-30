@@ -75,12 +75,25 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 			if form=="bell":
 				var grip:Node3D=weapon.get_node("BloomBellModel").find_child("GripPrimary",true,false)
 				check(is_instance_valid(grip) and grip.global_position.distance_to(Field.hand(actor,false))<.003,"prepared Bell grip remains attached to the reviewed hand")
+			if form=="censer":
+				var grip:Node3D=weapon.get_node("OmenLanternModel").find_child("GripPrimary",true,false)
+				check(is_instance_valid(grip) and grip.global_position.distance_to(Field.hand(actor,false))<.003,"prepared Lantern loop remains attached to the reviewed hand")
 			if form=="bow" and phase>=contact*.85 and phase<contact:
 				var nock: Vector3=weapon.get_node("NockedArrow").to_global(Vector3(0,.2,-.2))
 				max_support_error=maxf(max_support_error,nock.distance_to(Field.hand(actor,false)))
 			if frame==12: poses.append(rig.get_bone_pose_rotation(rig.find_bone("upperarm_r")))
 		if form=="scythe":inspect_scythe_arc(actor,step,clip)
 		pose(actor,form,clip,contact,true,step)
+		if form=="censer":
+			var panels:Array=weapon.get_meta("omen_panels")
+			check(not panels.is_empty(),"actual Lantern emission texture is imported")
+			if not panels.is_empty():
+				var row:Dictionary=panels[0];var material:=row.mesh.get_active_material(row.slot) as StandardMaterial3D
+				var other:=Weapons.build(stage,4,1)
+				var second:Dictionary=other.get_meta("omen_panels")[0]
+				var independent:=second.mesh.get_active_material(second.slot) as StandardMaterial3D
+				check(material!=independent and material.emission_energy_multiplier>1.0 and is_equal_approx(independent.emission_energy_multiplier,.28),"casting pulses only this Lantern, not another actor's material")
+				other.free()
 		if form=="fan":
 			check(weapon.global_basis.get_scale().is_equal_approx(Vector3.ONE*.54),"Lyre keeps its reviewed size on tall and short travellers")
 			var model:Node3D=weapon.get_node("ChorusLyreModel")

@@ -447,7 +447,7 @@ static func affinity_replay(world:Node,lab:Control,tune:RefCounted,presets:RefCo
 	# ribbon weapon and the new Talon, bobbing focus and vibrating strings.
 	var player:Dictionary=world.players[1]
 	var old_frame:int=player.frame;var old_weapon:int=player.weapon_kind
-	for gear in [[0,1],[2,0],[3,0],[3,2],[4,2]]:
+	for gear in [[0,1],[2,0],[3,0],[3,2],[4,1],[4,2]]:
 		player.frame=gear[0];player.weapon_kind=gear[1]
 		var spectral_error:=spectral_repeat(lab,tune,world)
 		if not spectral_error.is_empty():return spectral_error+" / "+str(gear)

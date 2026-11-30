@@ -219,11 +219,16 @@ func inspect_attack(actor: Dictionary, form: String) -> void:
 		check(hand.y>windup.y+.15,"the Bell rises in the holding hand")
 	if form=="censer":
 		var weapon: Node3D=actor.visual_weapon
-		var rig: Skeleton3D=weapon.get_meta("suspension_rig")
-		var joint: int=weapon.get_meta("suspension_joint")
-		var skin:=rig.get_bone_global_pose(joint)*rig.get_bone_global_rest(joint).affine_inverse()
-		var bowl:=rig.to_global(skin*Vector3(0,.15,0))
-		check(bowl.z>hand.z+.12,"the suspended bowl swings ahead of the gripping hand: "+str(bowl-hand))
+		var model:Node3D=weapon.get_node("OmenLanternModel")
+		var source:Node3D=model.find_child("EffectOrigin",true,false)
+		check(source.global_position.y<hand.y-.30 and weapon.global_basis.y.normalized().y>.85,"the rigid Lantern hangs below the actual carrying loop")
+		var panels:Array=weapon.get_meta("omen_panels")
+		check(not panels.is_empty(),"the Lantern has a source-derived panel emission mask")
+		if not panels.is_empty():
+			var row:Dictionary=panels[0];var mask:=row.mesh.get_active_material(row.slot) as StandardMaterial3D
+			check(mask.emission_texture!=null and mask.emission_energy_multiplier>1.0,"the real pane brightens at the cast release")
+			pose(actor,form,0.0,false,0,.50)
+			check(is_equal_approx(mask.emission_energy_multiplier,.28),"the panel pulse returns to its idle baseline")
 	if form=="bow":
 		pose(actor,form,contact-.001,true)
 		check(actor.visual_weapon.get_node("NockedArrow").to_global(Vector3(0,.2,-.2)).distance_to(Field.hand(actor,false))<.035,"attack draw stays on the nock")

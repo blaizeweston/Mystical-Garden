@@ -10,7 +10,7 @@ const MODELS := {
 	"ring": {"scene":preload("res://assets/weapons/briar_disc_redesign.glb"), "name":"BriarDiscModel", "grip":Vector3.ZERO},
 	"orb": {"scene":preload("res://assets/weapons/seed_focus_redesign.glb"), "name":"SeedFocusModel", "grip":Vector3(0,.3,0)},
 	"bell": {"scene":preload("res://assets/weapons/bloom_bell_redesign.glb"), "name":"BloomBellModel", "grip":Vector3(-.000187,.570164,.008403)},
-	"censer": {"scene":preload("res://assets/weapons/spore_censer.glb"), "name":"SporeCenserModel", "grip":Vector3(0,.77,0)},
+	"censer": {"scene":preload("res://assets/weapons/omen_lantern_redesign.glb"), "name":"OmenLanternModel", "grip":Vector3(-.000187,.723164,.008403)},
 	"fan": {"scene":preload("res://assets/weapons/chorus_lyre_redesign.glb"), "name":"ChorusLyreModel", "grip":Vector3(.005587,.060007,.004151)},
 	"whip": {"scene":preload("res://assets/weapons/grave_grasp_redesign.glb"), "name":"GraveGraspModel", "grip":Vector3.ZERO},
 }

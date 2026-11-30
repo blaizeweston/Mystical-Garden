@@ -7066,6 +7066,11 @@
     "weapon_visuals.gd": {
       "newline": "crlf",
       "regions": {
+          "wr_lantern_model_1": {"systems":["presentation","avatar_motion_view","weapons","oracle_progression","spirit_affinity"]},
+          "wr_lantern_model_2": {"systems":["presentation","avatar_motion_view","weapons","oracle_progression","spirit_affinity"]},
+          "wr_lantern_model_3": {"systems":["presentation","avatar_motion_view","weapons","oracle_progression","spirit_affinity"]},
+          "wr_lantern_model_4": {"systems":["presentation","avatar_motion_view","weapons","oracle_progression","spirit_affinity"]},
+          "wr_lantern_model_5": {"systems":["presentation","avatar_motion_view","weapons","oracle_progression","spirit_affinity"]},
           "wr_spectral_bow_material": {"systems":["presentation","avatar_motion_view","ranged_release","spirit_affinity"]},
           "wr_lyre_visual_1": {"systems":["presentation","avatar_motion_view","ranged_release","weapons"]},
           "wr_lyre_visual_2": {"systems":["presentation","avatar_motion_view","ranged_release","weapons"]},

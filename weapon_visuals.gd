@@ -67,6 +67,7 @@ static func build(parent: Node3D,class_id: int,weapon_id: int,left_talon:=false)
   glow.mesh=sphere;glow.material_override=material;root.add_child(glow);glow.position=Vector3(0,0,.055)
  if form=="ring":preload("res://briar_disc_visuals.gd").attach(root)
  if form=="fan":build_lyre_strings(root)
+ if form=="censer":prepare_omen_lantern(root)
  if form in preload("res://weapon_motion_trail.gd").FORMS:
   preload("res://weapon_motion_trail.gd").attach_to(root)
  root.set_meta("handle",handle)
@@ -124,9 +125,11 @@ static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw
    actor.secondary_weapon.global_transform=wrist_frame(field,true)*Transform3D(carry.secondary_mount)
   if form in ["bow","crossbow"]:actor.visual_weapon.get_node("NockedArrow").hide()
   if form=="fan":pose_lyre_strings(actor.visual_weapon,0.0,false)
+  if form=="censer":pose_omen_lantern(actor.visual_weapon,0.0,false)
   return
  draw_equipped(actor,form,phase,active,yaw,reach,action)
  if form=="fan":pose_lyre_strings(actor.visual_weapon,phase,active and not action.get("ability",false))
+ if form=="censer":pose_omen_lantern(actor.visual_weapon,phase,active and not action.get("ability",false))
  if carry.has("grip_rotations") and not carry.has("primary_mount") and field.carry_form==form:
   # Store the reviewed grip in wrist space, including each knife's own grip.
   carry.primary_mount=wrist_frame(field,form=="bow").affine_inverse()*actor.visual_weapon.global_transform
@@ -206,7 +209,6 @@ static func draw_equipped(actor: Dictionary,form: String,phase: float,active: bo
   return
  if form in ["bell","censer","fan"]:
   primary.set_meta("handle",Models.MODELS[form].grip)
-  if form=="censer":pose_censer(primary,Quaternion.IDENTITY)
  if form=="whip":primary.set_meta("handle",Models.MODELS.whip.grip)
  if form=="crossbow":
   primary.set_meta("handle",Models.MODELS.crossbow.grip)
@@ -284,8 +286,6 @@ static func draw_reviewed(actor: Dictionary, form: String, phase: float, active:
  weapon.global_transform=Transform3D(mount.basis,mount.origin-mount.basis*handle)
  if form in ["bell","censer","fan"]:
   weapon.set_meta("handle",Reviewed.sampled_point(state,Reviewed.ORACLE_GRIP))
-  if form=="censer":
-   pose_censer(weapon,Reviewed.rotation(state.a,Reviewed.CENSER_SUSPENSION).slerp(Reviewed.rotation(state.b,Reviewed.CENSER_SUSPENSION),state.fraction))
   return
  if form=="scythe":
   weapon.set_meta("handle",Reviewed.sampled_point(state,Reviewed.SCYTHE_MAIN))
@@ -333,17 +333,31 @@ static func draw_reviewed(actor: Dictionary, form: String, phase: float, active:
  if form=="bow":
   var mesh: MeshInstance3D=weapon.get_meta("flex_mesh")
   mesh.set_blend_shape_value(0,Reviewed.scalar(state,Reviewed.FLEX))
-## The grip stays rigid while the weighted cord and bowl swing about the reviewed hinge.
-static func pose_censer(weapon: Node3D, swing: Quaternion) -> void:
- if not weapon.has_meta("suspension_rig"):
-  var suspension: Skeleton3D=weapon.find_children("*","Skeleton3D",true,false)[0]
-  weapon.set_meta("suspension_rig",suspension)
-  weapon.set_meta("suspension_joint",suspension.find_bone("Suspension"))
- var rig: Skeleton3D=weapon.get_meta("suspension_rig")
- var joint: int=weapon.get_meta("suspension_joint")
- var rest:=rig.get_bone_global_rest(joint).basis
- var parent:=rig.get_bone_global_rest(rig.get_bone_parent(joint)).basis
- rig.set_bone_pose_rotation(joint,(parent.inverse()*Basis(swing)*rest).get_rotation_quaternion())
+## The replacement is a rigid loop-held prop, with no Censer suspension rig.
+## Only its source-derived panel mask emits. Each actor owns its material.
+static func prepare_omen_lantern(weapon:Node3D)->void:
+ var panels:Array=[]
+ var model:Node3D=weapon.get_node("OmenLanternModel")
+ for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+  for slot in mesh.mesh.get_surface_count():
+   var material:=mesh.get_active_material(slot) as StandardMaterial3D
+   if material==null or material.emission_texture==null:continue
+   var local:=material.duplicate() as StandardMaterial3D
+   local.emission_enabled=true;local.emission=Color("#81d6c7");local.emission_energy_multiplier=.28
+   # This prepared model has one surface. A mesh-wide instance override
+   # also follows the existing spectral material replacement boundary.
+   if mesh.mesh.get_surface_count()==1:mesh.material_override=local
+   else:mesh.set_surface_override_material(slot,local)
+   panels.append({"mesh":mesh,"slot":slot})
+ weapon.set_meta("omen_panels",panels)
+
+static func pose_omen_lantern(weapon:Node3D,phase:float,active:bool)->void:
+ var contact:=float(preload("res://weapon_motion.gd").profile("censer").release)
+ var pulse:=smoothstep(0.0,contact,phase)*(1.0-smoothstep(contact,1.0,phase)) if active else 0.0
+ for row in weapon.get_meta("omen_panels",[]):
+  # Spectral copies intentionally retain their own appearance shader.
+  var material:=row.mesh.get_active_material(row.slot) as StandardMaterial3D
+  if material!=null:material.emission_energy_multiplier=.28+.82*pulse
 
 ## Each link inherits the reviewed rotation in grip space. Reach upgrades lengthen the released vine.
 static func draw_reviewed_lash(weapon: Node3D,state: Dictionary,reach: float,phase: float,active: bool) -> void:

@@ -1364,6 +1364,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `garden_growth_service.gd` | guarded_gameplay_writer_2 | persistence_operations |
 | `garden_growth_service.gd` | guarded_gameplay_writer_3 | persistence_operations |
 | `garden_growth_service.gd` | register_title_join | garden_cinematics, menus |
+| `weapon_visuals.gd` | wr_lantern_model_1 | presentation, avatar_motion_view, weapons, oracle_progression, spirit_affinity |
+| `weapon_visuals.gd` | wr_lantern_model_2 | presentation, avatar_motion_view, weapons, oracle_progression, spirit_affinity |
+| `weapon_visuals.gd` | wr_lantern_model_3 | presentation, avatar_motion_view, weapons, oracle_progression, spirit_affinity |
+| `weapon_visuals.gd` | wr_lantern_model_4 | presentation, avatar_motion_view, weapons, oracle_progression, spirit_affinity |
+| `weapon_visuals.gd` | wr_lantern_model_5 | presentation, avatar_motion_view, weapons, oracle_progression, spirit_affinity |
 | `weapon_visuals.gd` | wr_spectral_bow_material | presentation, avatar_motion_view, ranged_release, spirit_affinity |
 | `weapon_visuals.gd` | wr_lyre_visual_1 | presentation, avatar_motion_view, ranged_release, weapons |
 | `weapon_visuals.gd` | wr_lyre_visual_2 | presentation, avatar_motion_view, ranged_release, weapons |
