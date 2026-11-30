@@ -199,7 +199,7 @@ func advance(port, now: int) -> void:
 	for shot in _pending.duplicate():
 		if revision != _revision: return # A callback reset/restored the world.
 		if not _current(port, shot):
-			if shot.get("autonomous",false) and shot.get("emitted",false):port.retire_area(shot)
+			if (shot.get("autonomous",false) or shot.get("weapon_echo",false)) and shot.get("emitted",false):port.retire_area(shot)
 			_pending.erase(shot)
 			continue
 		if shot.get("autonomous",false):
@@ -207,6 +207,8 @@ func advance(port, now: int) -> void:
 			_advance_area(port,shot,now,revision)
 			if revision!=_revision:return
 			continue
+		if shot.get("weapon_echo",false) and not port.scythe_current(shot.player):
+			port.retire_area(shot);_pending.erase(shot);continue
 		if shot.get("melee_shape", false):
 			if now >= int(shot.due):
 				_resolve_spatial(port,shot,now,revision)
@@ -246,12 +248,29 @@ func _resolve_spatial(port,shot:Dictionary,now:int,revision:int)->void:
 	if not _current(port,shot):
 		_pending.erase(shot)
 		return
+	if shot.get("weapon_echo",false):
+		port.retire_area(shot);port.show_scythe_echo(shot,.28,true)
+		port.melee(shot.player,shot.origin,shot.aim,shot.form,shot.stats,now)
+		if revision==_revision:_pending.erase(shot)
+		return
+	var echo_origin:Vector3=shot.origin;var echo_aim:Vector3=shot.aim
+	if str(shot.form)=="scythe" and not shot.replica:
+		echo_origin=port.charge_origin(shot.player)
+		echo_aim=echo_origin+Vector3(shot.origin).direction_to(shot.aim)*float(shot.stats.reach)
 	port.sound(shot.player,shot.form,shot.origin,true)
 	port.claim_spirit(shot.player,shot.stats,1)
 	port.melee(shot.player,shot.origin,shot.aim,shot.form,shot.stats,now)
 	if revision!=_revision:return
 	port.finish_spirit(shot.player,shot.stats)
 	_pending.erase(shot)
+	if str(shot.form)=="scythe" and not shot.replica:
+		var config:Dictionary=Motion.profile("scythe").echo
+		var hit:=maxi(1,roundi(float(shot.stats.get("preview_strike_hp",Life.Preview.effect_hp(float(shot.stats.damage))))*float(config.damage_fraction)))
+		var stats:Dictionary={"damage":0.0,"affinity_hp":hit,"trait_secondary":true,"core_hit":true,"card_secondary":true,"fixed_origin":true,"pattern":shot.stats.pattern,"targets":shot.stats.targets,"reach":shot.stats.reach,"weapon_variant":shot.stats.get("weapon_variant",""),"knockback":-.35}
+		_serial+=1
+		var echo:Dictionary=shot.merged({"queue_id":_serial,"hit_group":_serial,"weapon_echo":true,"release":now+int(config.delay_ms),"due":now+int(config.delay_ms),"origin":echo_origin,"aim":echo_aim,"hits":[],"stats":_freeze(stats)},true)
+		echo.visual_event_id=port.show_scythe_echo(echo,float(config.delay_ms)/1000.0,false)
+		_pending.append(echo)
 
 ## Bounded released weapon areas use the ordinary attack queue, captured
 ## action and rollback/suspension records. Presentation never drives ticks.

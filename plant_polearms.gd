@@ -20,9 +20,9 @@ const WEAPONS := {
 		"pitch": Vector4(.33,-.57,1.63,1.96), "extension": .13,
 	},
 	"scythe": {
-		"scene": preload("res://assets/weapons/harvest_scythe.glb"),
+		"scene": preload("res://assets/weapons/harvest_scythe_redesign.glb"),
 		"name": "HarvestScytheModel", "support": .24,
-		"tip": Vector3(.765,.90,0),
+		"tip": Vector3(.63947332,.74039125,.00151529),
 		"stance": Vector3(-.22,-.25,.26),
 		"pitch": Vector4(.57,.93,1.40,1.70), "extension": .02, "visual_arc_scale": .2,
 	},

@@ -240,6 +240,11 @@ func show_seed_growth(shot:Dictionary,profile:Dictionary,duration:float,burst:bo
 	_world.emit_combat_event("field","seed_focus_burst" if burst else "seed_focus_growth",shot.aim,shot.aim,duration,Color("#dbe99c"),float(profile.radius),shot.queue_id,{"form":shot.form,"owner":shot.player,"clip":shot.stats.get("weapon_variant","")})
 	return _world.combat_event_serial
 
+func show_scythe_echo(shot:Dictionary,duration:float,burst:bool)->int:
+	var description:=Contact.describe("scythe",shot.stats)
+	_world.emit_combat_event("field","scythe_echo_burst" if burst else "scythe_echo_warning",shot.origin,shot.aim,duration,Color("#dfc1ff") if burst else Color("#c2a0f3"),float(shot.stats.reach),shot.queue_id,description)
+	return _world.combat_event_serial
+
 func area_contacts(center:Vector3,radius:float)->Array:
 	var result:Array=[]
 	for target in range(-1,_world.encounter.scout_count()):
@@ -298,6 +303,10 @@ func disc_owner_position(peer:int)->Vector3:
 func disc_current(peer:int)->bool:
 	var actor:Dictionary=_world.players.get(peer,{})
 	return Life.alive(actor) and Motion.form(actor)=="ring" and preload("res://expedition_participation.gd").is_wild(actor)
+
+func scythe_current(peer:int)->bool:
+	var actor:Dictionary=_world.players.get(peer,{})
+	return Life.alive(actor) and Motion.form(actor)=="scythe" and preload("res://expedition_participation.gd").is_wild(actor)
 
 func talon_identity(peer:int)->Dictionary:
 	var actor:Dictionary=_world.players.get(peer,{})

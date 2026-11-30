@@ -204,6 +204,8 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
    effect.root.free()
    effect=preload("res://weapon_area_visuals.gd").create(self,event,stage.WILD_OFFSET)
    effect.event=event;effect.age=age
+  elif event.kind=="field" and str(event.shape).begins_with("scythe_echo_"):
+   pass # Existing mesh projection uses the captured sector, not a crop model.
   elif event.kind=="field" and event.shape not in [Ranger.CORRIDOR,Ranger.ESCAPE]:
    var species: String={"growth_zone":"whispervine","tide_zone":"tide_lily","decoy_zone":"dream_poppy","luring_snare_zone":"dream_poppy"}.get(str(event.shape),"whispervine")
    var plant_index: int=preload("res://seed_catalog.gd").index_of(species)
@@ -401,6 +403,24 @@ func pose(effect: Dictionary) -> void:
   Delivery.projectile(self,mesh,effect,from,to,t,motion_overrides.get("projectile.tail",Delivery.CONTROLS["projectile.tail"][0]))
  elif event.kind=="dodge":
   Delivery.foot_scuff(mesh,from,to,t,motion_overrides.get("dodge.dust",Delivery.CONTROLS["dodge.dust"][0]))
+ elif event.kind=="field" and str(event.shape).begins_with("scythe_echo_"):
+  var burst:bool=event.shape=="scythe_echo_burst"
+  var outline:=preload("res://weapon_contact.gd").outline(event,from,to)
+  var strength:=1.0-t if burst else .34+.55*t
+  var polygon:=PackedVector2Array()
+  for vertex in outline:polygon.append(Vector2(vertex.x,vertex.z))
+  mesh.surface_set_color(Color(1,1,1,.16*strength))
+  for index in Geometry2D.triangulate_polygon(polygon):mesh.surface_add_vertex(outline[index]+Vector3.UP*.08)
+  mesh.surface_set_color(Color(1,1,1,.55*strength))
+  for i in outline.size():ribbon(mesh,outline[i]+Vector3.UP*.095,outline[(i+1)%outline.size()]+Vector3.UP*.095,.045)
+  if event.pattern=="sweep":
+   var angle:=float(event.get("yaw_offset",0.0));var span:=float(event.span);var radius:=float(event.reach)
+   for band in [.74,.88,.98]:
+    for i in 32:
+     var a:=direction.rotated(Vector3.UP,angle-span*.5+span*i/32.)
+     var b:=direction.rotated(Vector3.UP,angle-span*.5+span*(i+1)/32.)
+     var y:=.16+.20*sin(float(i)*PI/32.)+(t*.2 if burst else 0.0)
+     ribbon(mesh,from+a*radius*float(band)+Vector3.UP*y,from+b*radius*float(band)+Vector3.UP*y,.085*strength)
  elif event.kind=="field" and event.shape in [Ranger.CORRIDOR,Ranger.ESCAPE]:
   var width := float(event.reach)
   var lane_from := from+Vector3.UP*.055

@@ -157,7 +157,7 @@ static func melee(game: Node,shot: Dictionary,now: int) -> void:
  var player: Dictionary=game.players[shot.player];var remaining:=int(shot.stats.targets);var hits: Array=[]
  var spatial:=Motion.all_target_spatial(str(shot.form),str(shot.stats.pattern))
  var direction: Vector3=(shot.aim-shot.origin).normalized()
- if not shot.stats.get("spirit_replica",false):shot.origin=player.pos
+ if not shot.stats.get("spirit_replica",false) and not shot.stats.get("fixed_origin",false):shot.origin=player.pos
  shot.aim=shot.origin+direction*float(shot.stats.reach)
  var epoch: int=game.participation.epoch()
  var scout_tokens: PackedInt64Array=game.encounter.scout_tokens()

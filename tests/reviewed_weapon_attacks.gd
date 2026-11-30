@@ -58,6 +58,12 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 				if is_instance_valid(primary) and is_instance_valid(support):
 					max_grip_error=maxf(max_grip_error,primary.global_position.distance_to(Field.hand(actor,false)))
 					max_support_error=maxf(max_support_error,support.global_position.distance_to(Field.hand(actor,true)))
+			if form=="scythe":
+				var model:Node3D=weapon.get_node("HarvestScytheModel")
+				var main:Node3D=model.find_child("GripPrimary",true,false);var support:Node3D=model.find_child("GripSupport",true,false);var tip:Node3D=model.find_child("WeaponTip",true,false)
+				check(is_instance_valid(main) and is_instance_valid(support) and is_instance_valid(tip),"prepared Scythe includes the actual three attachment markers")
+				if is_instance_valid(main) and is_instance_valid(support) and is_instance_valid(tip):
+					check(main.global_position.distance_to(Field.hand(actor,false))<.024 and support.global_position.distance_to(Field.hand(actor,true))<.024 and tip.global_position.distance_to(weapon.get_node("WeaponTip").global_position)<.001,"prepared blade and grip markers remain aligned with the reviewed poses")
 			if form=="knives":
 				max_grip_error=maxf(max_grip_error,weapon.global_position.distance_to(Talons.mount(actor,false).origin))
 				max_support_error=maxf(max_support_error,actor.secondary_weapon.global_position.distance_to(Talons.mount(actor,true).origin))
@@ -118,6 +124,15 @@ func inspect_scythe_arc(actor: Dictionary, step: int, clip: String) -> void:
 	var start := 16 if step==1 else 17
 	var weapon: Node3D=actor.visual_weapon
 	var origin: Vector3=actor.model.global_position
+	var crown:=Vector3(0,-INF,0);var outer:=Vector3(-INF,0,0)
+	for mesh:MeshInstance3D in weapon.get_node("HarvestScytheModel").find_children("*","MeshInstance3D",true,false):
+		for surface in mesh.mesh.get_surface_count():
+			var vertices:PackedVector3Array=mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				var local:=weapon.to_local(mesh.to_global(vertex))
+				if local.y>crown.y:crown=local
+				if local.y>.6 and local.x>outer.x:outer=local
+	check(crown.is_finite() and outer.is_finite(),"actual new blade geometry is sampled")
 	var previous := Vector3.ZERO
 	var previous_tip := Vector3.ZERO
 	var minimum := 180.0
@@ -136,7 +151,7 @@ func inspect_scythe_arc(actor: Dictionary, step: int, clip: String) -> void:
 			check(absf(travel.dot(weapon.global_basis.z.normalized()))<.25,"cut follows the blade plane")
 		previous=ray
 		previous_tip=tip.global_position
-		for blade_point in [tip.global_position,weapon.to_global(Vector3(0,1.20,0)),weapon.to_global(Vector3(.492,1.10,0))]:
+		for blade_point in [tip.global_position,weapon.to_global(crown),weapon.to_global(outer)]:
 			var point: Vector3=blade_point-origin
 			var angle := atan2(point.x,point.z)
 			minimum=minf(minimum,rad_to_deg(angle))

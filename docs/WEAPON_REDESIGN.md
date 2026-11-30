@@ -2,7 +2,7 @@
 
 Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not the complete arsenal or a final balance acceptance.
 
-All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models` (the Omen Lantern file initially duplicates the Bell; distinct source pending). The prepared files and prior visual fit evidence remain outside the production checkout. All nine Warden, Weaver and Ranger props plus Graft Talons are currently activated on this branch; original assets and stable equipment slots remain intact.
+All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models` (the Omen Lantern file initially duplicates the Bell; distinct source pending). The prepared files and prior visual fit evidence remain outside the production checkout. All nine Warden, Weaver and Ranger props plus Graft Talons and Harvest Scythe are currently activated on this branch; original assets and stable equipment slots remain intact.
 
 | Slot | Intended weapon | Source / preparation | Gameplay and acceptance status |
 |---|---|---|---|
@@ -16,7 +16,7 @@ All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/M
 | 2_1 | Bark Arbalest | Prepared and integrated (animated strand and separate bolt) | Ordered piercing verified; in-game review pending |
 | 2_2 | Briar Disc | Prepared and integrated (two-triangle flight counterpart) | Outbound/return and catch verified; in-game review pending |
 | 3_0 | Graft Talons | Prepared and integrated mirrored plates and spectral claws | Per-target mark payoff verified; in-game review pending |
-| 3_1 | Harvest Scythe | Prepared | Delayed echo pending |
+| 3_1 | Harvest Scythe | Prepared and integrated | Captured delayed echo; in-game review pending |
 | 3_2 | Grave Grasp | Prepared hovering prop | Root path and pull pending |
 | 4_0 | Bloom Bell | Source GLB received | Model fitting and expanding wave pending |
 | 4_1 | Omen Lantern | Source currently duplicates Bloom Bell | Distinct model pending; projected omen pending |
@@ -122,3 +122,9 @@ Both V4 mirrored plate props use the calibrated forearm bone mounts with body-sp
 Dedicated `graft-talons-first-c2bec492` passed actual six-target marks, independent target transitions, misses, duplicate exclusion, exact payoff and expiry/savepoint/unequip; both avatar bodies and bracer choices passed the phase-local claw and marker checks. Eight unit regressions (`reviewed_weapon_attacks`, `weapon_presentation`, `weapon_actions`, `weapon_balance_preview`, `ct04_reaper`, `ce04_spirit`, `expedition_statistics`, `content_validation`) and the independent two-player lifecycle passed in `graft-talons-regression-4e49c139`. Rendered samples for both bodies: `.godot/wr-preview-cc3b2a72`.
 
 The executable rendered fixture captures completed successfully, including contact frames in `.godot/wr-preview-9a085027`, but GL Compatibility emitted renderer resource-shutdown diagnostics **after** the pass marker. The same instrumented exit with Spore Staff (no active claw/wake shaders) in `.godot/wr-preview-35fd0d35` also reports 920 resources still in use (18 scene shaders versus 20 for Talons, one canvas shader in both). Full process output is retained in those folders. This distinguishes a broad rendered-fixture teardown issue from a demonstrated Talon-only live effect accumulation; its cause and pre-change baseline are not established. No headless assertion or ongoing gameplay error was bypassed.
+
+## Phase E2 — Harvest Scythe
+
+Slot `3_1` retains its reviewed two-handed swing, 900 ms interval, 2.7 m reach and 7–13 HP roll. Each ordinary direct sweep captures its actual release location and variant; a single echo resolves 450 ms later in that same world footprint for 40% of the captured roll, rounded to HP. Both contact phases include every valid intersecting enemy, with the second phase explicitly native secondary. The caster can move independently; a later contact uses the actual occupancy and clearance at echo time. The prepared Withering Crescent model uses its calibrated grip and measured blade extremity, with a separate transparent crescent warning and brief release effect.
+
+The dedicated real-contact and both-body reviewed model checks passed in `scythe-first-66c66d2f`. Seven other unit suites and the independent two-player lifecycle passed in `scythe-regression-453b788d`; the Spirit fixture initially had an indentation error in its new delayed-queue check, then passed after that fixture-only correction in `scythe-spirit-6f08ec94`. Actual Arena render frames of both models and the echo are in `.godot/wr-preview-0da69e23`; the preview again reported renderer teardown diagnostics after capture completion, not a gameplay assertion. The balance and art are provisional.

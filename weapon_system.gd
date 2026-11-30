@@ -44,6 +44,9 @@ static func describe(stats: Dictionary) -> String:
 	if str(stats.visual)=="knives":
 		var mark:Dictionary=preload("res://weapon_motion.gd").profile("knives").mark
 		text+="\nConsecutive hits on an enemy build its own mark for %.1f s; every %d strikes release %d bonus damage."%[float(mark.duration_ms)/1000.0,int(mark.threshold),int(mark.payoff_hp)]
+	if str(stats.visual)=="scythe":
+		var echo:Dictionary=preload("res://weapon_motion.gd").profile("scythe").echo
+		text+="\nLeaves a spectral crescent that repeats the captured footprint after %.2f s for %d%% of its damage."%[float(echo.delay_ms)/1000.0,roundi(float(echo.damage_fraction)*100)]
 	for key in ["recovery","pull","knockback","stagger","heal_on_kill","windup_damage","skill_heal","skill_cooldown","skill_duration","dodge_cooldown"]:
 		if float(stats.get(key,0))!=0:
 			var amount=stats[key]

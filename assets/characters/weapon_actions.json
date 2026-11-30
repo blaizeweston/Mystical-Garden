@@ -229,6 +229,7 @@
 	  "basic_variants": [{"clip": "Attack_knives_right"}, {"clip": "Attack_knives_left"}]
   },
   "scythe": {
+	"echo": {"delay_ms":450,"damage_fraction":0.4},
 	"duration": 0.58,
 	"shape": "wide_arc",
 	"release": 0.48,
