@@ -1,5 +1,5 @@
 {
-	"about": "Settings for ai/training. run_dir empty means Documents/Godot/mob-training/run. The trainer may override 'episodes' values through the policy manifest (curriculum). mob_ratio_mix picks fights by mobs per player: [share, from, to) bands (ai/training_env.gd _fight_size). party_hunt makes the stand-in party hunt mobs it lost sight of (ai/stand_in_party.gd). connected_spawns starts the party and mobs only where the mobs' route grid connects (ai/training_env.gd _connected). difficulty is the stand-in party's skill (ai/stand_in_party.gd); training draws 0.3-1.0 since policy 91k, where skilled parties held the brain's edge lowest, while both benchmarks keep their frozen 0.2-0.8. trainer.entropy_weight_behaviour adds an entropy bonus on the behaviour head alone, on top of entropy_weight_fight (ai/training/train.py behaviour_bonus; 0.01 since policy 95k, to widen the few behaviours mobs had settled on). The benchmark plays its own frozen mixes, benchmark_episodes.json and benchmark_connected_episodes.json.",
+	"about": "Settings for ai/training. run_dir empty means Documents/Godot/mob-training/run. The trainer may override 'episodes' values through the policy manifest (curriculum). mob_ratio_mix picks fights by mobs per player: [share, from, to) bands (ai/training_env.gd _fight_size). party_hunt makes the stand-in party hunt mobs it lost sight of (ai/stand_in_party.gd). connected_spawns starts the party and mobs only where the mobs' route grid connects (ai/training_env.gd _connected). difficulty is the stand-in party's skill (ai/stand_in_party.gd); training draws 0.3-1.0 since policy 91k, where skilled parties held the brain's edge lowest, while both benchmarks keep their frozen 0.2-0.8. trainer.entropy_weight_behaviour adds an entropy bonus on the behaviour head alone, on top of entropy_weight_fight (ai/training/train.py behaviour_bonus; 0.01 from policy 95k to widen the few behaviours mobs had settled on, halved to 0.005 at policy 96k when fighting entropy kept climbing past 1.0). The benchmark plays its own frozen mixes, benchmark_episodes.json and benchmark_connected_episodes.json.",
 	"run_dir": "",
 	"workers": 12,
 	"godot": "C:/Users/Josiah/Documents/Godot/Godot_v4.7.2-stable_win64_console.exe",
@@ -51,7 +51,7 @@
 		"value_clip": 0.2,
 		"value_weight": 0.5,
 		"entropy_weight_fight": 0.003,
-		"entropy_weight_behaviour": 0.01,
+		"entropy_weight_behaviour": 0.005,
 		"entropy_weight_messages": 0.001,
 		"max_grad_norm": 0.5,
 		"max_policy_lag": 3,
