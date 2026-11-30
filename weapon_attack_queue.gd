@@ -8,6 +8,7 @@ const Events = preload("res://combat_action_events.gd")
 var _pending: Array[Dictionary] = []
 var _charges: Dictionary = {}
 var _maintained: Dictionary = {}
+var _talon_marks: Dictionary = {}
 var _serial := 0
 var _revision := 0
 
@@ -188,6 +189,7 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 	return _serial
 
 func advance(port, now: int) -> void:
+	_prune_talons(port,now)
 	for peer in _charges.keys():
 		if not port.charge_current(peer,_charges[peer],now):_charges.erase(peer)
 	var revision := _revision
@@ -405,6 +407,32 @@ func disc_projection(peer:int)->Dictionary:
 			return {"disc_away":true,"disc_point":Vector3(row.previous)}
 	return {}
 
+## These are action-lifecycle records only. Targets are keyed by the actual
+## occupant identity, not a shared player stack or the reusable encounter slot.
+func talon_contact(port,peer:int,target:int,receipt:Dictionary,now:int)->int:
+	if int(receipt.get("applied_hp",0))<=0 or not port.target_current(target,int(receipt.get("token",-1))):return 0
+	var identity:Dictionary=port.talon_identity(peer)
+	if identity.is_empty():return 0
+	var owner:Dictionary=_talon_marks.get(peer,{})
+	if owner.get("identity",{})!=identity:owner={"identity":identity,"targets":{}}
+	_talon_marks[peer]=owner
+	var key:String=port.target_token(target)
+	var row:Dictionary=owner.targets.get(key,{})
+	var profile:Dictionary=Motion.profile("knives").mark
+	var count:=1+int(row.get("count",0)) if int(row.get("until",0))>now else 1
+	if count>=int(profile.threshold):owner.targets.erase(key)
+	else:owner.targets[key]={"count":count,"until":now+int(profile.duration_ms),"target":target,"token":int(receipt.token)}
+	return count
+
+func _prune_talons(port,now:int)->void:
+	for peer in _talon_marks.keys():
+		var owner:Dictionary=_talon_marks[peer]
+		if port.talon_identity(peer)!=owner.identity:_talon_marks.erase(peer);continue
+		for key in owner.targets.keys():
+			var row:Dictionary=owner.targets[key]
+			if now>=int(row.until) or not port.target_current(int(row.target),int(row.token)):owner.targets.erase(key)
+		if owner.targets.is_empty():_talon_marks.erase(peer)
+
 func _current(port, shot: Dictionary) -> bool:
 	return port.current(int(shot.player), int(shot.epoch), int(shot.life), int(shot.binding))
 
@@ -418,6 +446,7 @@ func clear() -> void:
 	_pending.clear()
 	_charges.clear()
 	_maintained.clear()
+	_talon_marks.clear()
 	_revision += 1
 
 ## Detached presentation/debug data. Event objects remain owned by their event
@@ -434,7 +463,7 @@ func inspect(queue_id: int) -> Dictionary:
 	return {}
 
 func savepoint() -> Dictionary:
-	return {"serial":_serial, "pending":_pending.duplicate(true), "charges":_charges.duplicate(true), "maintained":_maintained.duplicate(true)}
+	return {"serial":_serial, "pending":_pending.duplicate(true), "charges":_charges.duplicate(true), "maintained":_maintained.duplicate(true),"talon_marks":_talon_marks.duplicate(true)}
 
 ## A pressed physical button cannot be restored after a process restart.
 ## Admitted releases remain in the queue, but uncommitted holds are omitted.
@@ -449,6 +478,7 @@ func restore_savepoint(saved: Dictionary) -> void:
 	_serial = maxi(_serial, int(saved.serial))
 	_charges = saved.get("charges",{}).duplicate(true)
 	_maintained = saved.get("maintained",{}).duplicate(true)
+	_talon_marks = saved.get("talon_marks",{}).duplicate(true)
 	var groups := {}
 	for source in saved.pending:
 		var shot: Dictionary = source.duplicate(true)

@@ -947,7 +947,7 @@ const DEFINITIONS := [
   "weapons": [
    {
     "id": "3_0",
-    "name": "Graft Knives",
+    "name": "Graft Talons",
     "reach": 1.7,
     "strike_ms": 320,
     "damage": 1,

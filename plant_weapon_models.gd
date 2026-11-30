@@ -3,7 +3,7 @@ extends RefCounted
 const MODELS := {
 	"bulwark": {"scene":preload("res://assets/weapons/living_bulwark_redesign.glb"), "name":"LivingBulwarkModel", "grip":Vector3.ZERO},
 	"crossbow": {"scene":preload("res://assets/weapons/bark_arbalest_redesign.glb"), "name":"BarkArbalestModel", "grip":Vector3(-.036191,.213061,-.225516)},
-	"knives": {"scene":preload("res://assets/weapons/graft_knives.glb"), "name":"GraftKnifeModel", "grip":Vector3.ZERO},
+	"knives": {"scene":preload("res://assets/weapons/graft_talon_right_redesign.glb"), "name":"GraftTalonModel", "grip":Vector3.ZERO},
 	"staff": {"scene":preload("res://assets/weapons/spore_staff_redesign.glb"), "name":"SporeStaffModel", "grip":Vector3.ZERO},
 	"wand": {"scene":preload("res://assets/weapons/thorn_wand.glb"), "name":"ThornWandModel", "grip":Vector3.ZERO},
 	"threadbloom": {"scene":preload("res://assets/weapons/threadbloom_redesign.glb"), "name":"ThreadbloomModel", "grip":Vector3.ZERO},
@@ -16,6 +16,7 @@ const MODELS := {
 }
 const LASH_SEGMENT := preload("res://assets/weapons/root_lash_segment.glb")
 const DISC_SPRITE := preload("res://assets/weapons/briar_disc_sprite_redesign.glb")
+const TALON_LEFT := preload("res://assets/weapons/graft_talon_left_redesign.glb")
 const ARBALEST_SUPPORT := Vector3(-.010562,-.044793,.308699)
 const ARBALEST_NOCK := Vector3(0,.25,.30)
 const ARBALEST_LOWER := Vector3(-.49248749,.20815337,.38515919)
@@ -24,9 +25,9 @@ const ARBALEST_TRACK := Vector3(0,.25,.57)
 const SPELL_TIPS := {"staff":Vector3(.015,.68,.1128944612), "wand":Vector3(.037,.604,.021), "threadbloom":Vector3(.056,.285,.0024509988)}
 
 
-static func attach(root: Node3D, form: String) -> void:
+static func attach(root: Node3D, form: String, left_talon:=false) -> void:
 	var definition: Dictionary = MODELS[form]
-	var model: Node3D = definition.scene.instantiate()
+	var model: Node3D = (TALON_LEFT if form=="knives" and left_talon else definition.scene).instantiate()
 	model.name = definition.name
 	root.add_child(model)
 

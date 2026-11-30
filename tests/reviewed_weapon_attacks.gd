@@ -4,6 +4,7 @@ const Weapons := preload("res://weapon_visuals.gd")
 const Motion := preload("res://weapon_motion.gd")
 const Field := preload("res://field_traveller.gd")
 const Reviewed := preload("res://reviewed_weapon_attacks.gd")
+const Talons := preload("res://graft_talon_visuals.gd")
 const Snapshot := preload("res://world_snapshot.gd")
 var failed := false
 
@@ -26,7 +27,7 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 	actor.visual_weapon=weapon
 	weapon.reparent(actor.model,false)
 	if form=="knives":
-		actor.secondary_weapon=Weapons.build(stage,class_id,weapon_id)
+		actor.secondary_weapon=Weapons.build(stage,class_id,weapon_id,true)
 		actor.secondary_weapon.reparent(actor.model,false)
 	var rig: Skeleton3D=actor.field_rig.skeleton
 	var contact := float(Motion.profile(form).release)
@@ -44,7 +45,7 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 			var phase := frame/50.0
 			pose(actor,form,clip,phase,true,step)
 			check(actor.field_rig.player.current_animation==clip,"visible rig plays "+clip)
-			if form!="ring" or phase<contact*.55:
+			if form!="knives" and (form!="ring" or phase<contact*.55):
 				var grip: Vector3=weapon.to_global(weapon.get_meta("handle"))
 				max_grip_error=maxf(max_grip_error,grip.distance_to(Field.hand(actor,form=="bow")))
 			if form in ["crossbow","scythe"]:
@@ -58,7 +59,9 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 					max_grip_error=maxf(max_grip_error,primary.global_position.distance_to(Field.hand(actor,false)))
 					max_support_error=maxf(max_support_error,support.global_position.distance_to(Field.hand(actor,true)))
 			if form=="knives":
-				max_support_error=maxf(max_support_error,actor.secondary_weapon.global_position.distance_to(Field.hand(actor,true)))
+				max_grip_error=maxf(max_grip_error,weapon.global_position.distance_to(Talons.mount(actor,false).origin))
+				max_support_error=maxf(max_support_error,actor.secondary_weapon.global_position.distance_to(Talons.mount(actor,true).origin))
+				check(weapon.global_transform.is_equal_approx(Talons.mount(actor,false)) and actor.secondary_weapon.global_transform.is_equal_approx(Talons.mount(actor,true)),"both plates follow forearm transforms")
 			if form=="bow" and phase>=contact*.85 and phase<contact:
 				var nock: Vector3=weapon.get_node("NockedArrow").to_global(Vector3(0,.2,-.2))
 				max_support_error=maxf(max_support_error,nock.distance_to(Field.hand(actor,false)))

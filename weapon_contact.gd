@@ -171,7 +171,15 @@ static func melee(game: Node,shot: Dictionary,now: int) -> void:
   var reaper = preload("res://reaper_combat.gd")
   if hit.has(reaper.STRIKE):
    reaper.melee_contact(game,player,hit,target,now)
-  OutgoingHits.hit_world(game, HitSession.peer_for(player), target, shot.origin, hit, now)
+  var receipt:=OutgoingHits.hit_world(game, HitSession.peer_for(player), target, shot.origin, hit, now)
+  if shot.form=="knives" and not shot.stats.get("spirit_replica",false):
+   var count:int=game.weapon_attacks.talon_contact(game.weapon_attack_world,int(shot.player),target,receipt,now)
+   if count>0:
+    var profile:Dictionary=Motion.profile("knives").mark
+    var payoff:bool=count>=int(profile.threshold)
+    var color:=Color("#e2b9ff") if payoff else Color("#bca1ef")
+    game.emit_combat_event("proc","talon_payoff" if payoff else "talon_mark",point,point,.32 if payoff else .20,color,.56 if payoff else .22,count)
+    if payoff:OutgoingHits.affinity_world(game,int(shot.player),target,int(profile.payoff_hp),now,color,true)
   if shot.stats.has("cr02_action"):
    preload("res://combat_action_events.gd").contact(game,shot.stats,target,now,false,point,direction)
   if shot.stats.pattern=="chain" or (shot.stats.pattern=="splash" and Motion.profile(str(shot.form)).delivery!="radial"):

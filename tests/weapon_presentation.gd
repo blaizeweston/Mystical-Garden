@@ -44,7 +44,7 @@ func run() -> void:
 					check(actor.visual_weapon.scale.is_equal_approx(Vector3.ONE*.54),"Fan has its reviewed size on equip")
 				actor.visual_weapon.reparent(actor.model,false)
 				if form=="knives":
-					actor.secondary_weapon=Weapons.build(stage,class_id,weapon_id)
+					actor.secondary_weapon=Weapons.build(stage,class_id,weapon_id,true)
 					actor.secondary_weapon.reparent(actor.model,false)
 					check(not actor.secondary_weapon.has_node("CoreSeed"),"off-hand knife has no decorative Core marker")
 				for moving in [false,true]:
@@ -115,9 +115,9 @@ func inspect_relaxed_locomotion(actor: Dictionary, form: String) -> void:
 		Weapons.animate(actor,form,0,false,0,3.0,action)
 	check(field.at_ease and field.player.current_animation=="Idle","standing lowers the weapon after the last attack: "+form)
 	var left: bool=form in ["bow","bulwark"]
-	var mount:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor).affine_inverse()*weapon.global_transform if form=="bulwark" else Weapons.wrist_frame(field,left).affine_inverse()*weapon.global_transform
+	var mount:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor).affine_inverse()*weapon.global_transform if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false).affine_inverse()*weapon.global_transform if form=="knives" else Weapons.wrist_frame(field,left).affine_inverse()*weapon.global_transform
 	var offhand_mount:=Transform3D.IDENTITY
-	if form=="knives":offhand_mount=Weapons.wrist_frame(field,true).affine_inverse()*actor.secondary_weapon.global_transform
+	if form=="knives":offhand_mount=preload("res://graft_talon_visuals.gd").mount(actor,true).affine_inverse()*actor.secondary_weapon.global_transform
 	var rig: Skeleton3D=field.skeleton
 	var shoulder:=rig.find_bone("upperarm_l" if left else "upperarm_r")
 	for speed: float in [2.0,6.0]:
@@ -132,9 +132,9 @@ func inspect_relaxed_locomotion(actor: Dictionary, form: String) -> void:
 			actor.gait_phase=step/12.0
 			Avatar.animate(actor,false,0,form,action,.09)
 			Weapons.animate(actor,form,0,false,0,3.0,action)
-			var wrist:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor) if form=="bulwark" else Weapons.wrist_frame(field,left)
+			var wrist:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor) if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false) if form=="knives" else Weapons.wrist_frame(field,left)
 			shoulder_swing=maxf(shoulder_swing,shoulder_start.angle_to(rig.get_bone_pose_rotation(shoulder)))
-			if form=="knives":check((Weapons.wrist_frame(field,true)*offhand_mount).is_equal_approx(actor.secondary_weapon.global_transform),"left knife follows its own hand")
+			if form=="knives":check((preload("res://graft_talon_visuals.gd").mount(actor,true)*offhand_mount).is_equal_approx(actor.secondary_weapon.global_transform),"left plate follows its own forearm")
 			check((wrist*mount).is_equal_approx(weapon.global_transform),"carried weapon follows the gripping hand: "+form)
 			max_swing=maxf(max_swing,start.origin.distance_to(weapon.global_position))
 			max_turn=maxf(max_turn,start.basis.orthonormalized().get_rotation_quaternion().angle_to(weapon.global_basis.orthonormalized().get_rotation_quaternion()))
@@ -163,15 +163,15 @@ func inspect_carry(actor: Dictionary, form: String) -> void:
 	var weapon: Node3D=actor.visual_weapon
 	var right := Field.hand(actor,false)
 	var left := Field.hand(actor,true)
-	var expected := preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else left if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right
+	var expected := preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false).origin if form=="knives" else left if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right
 	check(weapon.to_global(weapon.get_meta("handle",Vector3.ZERO)).distance_to(expected)<(.022 if form in ["knives","ring"] else .001),"carry stays in actual palms: "+form)
 	if form=="orb":
 		var rig: Skeleton3D=actor.field_rig.skeleton
 		var pelvis := rig.to_global(rig.get_bone_global_pose(actor.field_rig.pelvis).origin)
 		check(weapon.to_global(weapon.get_meta("handle")).y>pelvis.y+.15,"focus is above the pelvis while standing and moving")
-	if form in ["blade","knives"]:
+	if form=="blade":
 		check(weapon.global_basis.y.normalized().z>.30,"carry leans forward: "+form)
-	if form in ["blade","knives","hammer"]:
+	if form in ["blade","hammer"]:
 		var correction := Poses.orientation(form,0.0,false,0.0,{})
 		check(absf(correction.z.dot(Vector3.BACK))<.001,"authored broad-face plane corrected by 90 degrees: "+form)
 	if form=="bow":

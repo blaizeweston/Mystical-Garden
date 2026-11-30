@@ -299,6 +299,11 @@ func disc_current(peer:int)->bool:
 	var actor:Dictionary=_world.players.get(peer,{})
 	return Life.alive(actor) and Motion.form(actor)=="ring" and preload("res://expedition_participation.gd").is_wild(actor)
 
+func talon_identity(peer:int)->Dictionary:
+	var actor:Dictionary=_world.players.get(peer,{})
+	if not Life.alive(actor) or Motion.form(actor)!="knives" or not preload("res://expedition_participation.gd").is_wild(actor):return {}
+	return {"epoch":_world.participation.epoch(),"life":Lifecycle.generation(actor),"binding":_world.network_session.binding(peer)}
+
 func pierce(previous: Vector3, point: Vector3, target: int) -> void:
 	preload("res://combat_status.gd").proc(_world, "pierce", previous, point, target)
 

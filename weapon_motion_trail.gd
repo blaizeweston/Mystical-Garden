@@ -1,7 +1,7 @@
 extends MeshInstance3D
 ## Samples the mounted prop *after* its reviewed pose. World-space samples never feed combat.
 const Motion = preload("res://weapon_motion.gd")
-const FORMS := ["blade","spear","hammer","scythe","knives","whip"]
+const FORMS := ["blade","spear","hammer","scythe","whip"]
 const CONTROLS = preload("res://weapon_delivery_visuals.gd").CONTROLS
 const PROGRAM = preload("res://assets/shaders/weapon_edge.gdshader")
 const MAX_SAMPLES := 24
@@ -29,13 +29,9 @@ static func attach_to(prop: Node3D) -> void:
 
 static func sample_actor(actor: Dictionary, form: String, phase: float, running: bool, action: Dictionary, delta: float, values: Dictionary) -> void:
 	if form not in FORMS: return
-	var left := str(action.get("clip","")).ends_with("_left")
 	var primary: Node3D=actor.visual_weapon
 	var trail=primary.get_node("MotionTrail")
-	trail.sample(primary,form,phase,running and not left,action,delta,values)
-	if form=="knives" and actor.has("secondary_weapon"):
-		var secondary: Node3D=actor.secondary_weapon
-		secondary.get_node("MotionTrail").sample(secondary,form,phase,running and left,action,delta,values)
+	trail.sample(primary,form,phase,running,action,delta,values)
 
 func erase_history() -> void:
 	if times.is_empty(): return

@@ -572,7 +572,7 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 		effect_visual.position=Vector3(.47,.79,.1)
 		if actor.has("secondary_weapon"):actor.secondary_weapon.free();actor.erase("secondary_weapon")
 		if str(player.weapon_form)=="knives":
-			var other:=preload("res://weapon_visuals.gd").build(self,class_id,weapon_id);other.reparent(actor.model,false);actor.secondary_weapon=other
+			var other:=preload("res://weapon_visuals.gd").build(self,class_id,weapon_id,true);other.reparent(actor.model,false);actor.secondary_weapon=other
 		actor.visual_weapon=effect_visual
 		actor.weapon_key=visual_key
 		actor.spectral_frame=class_id

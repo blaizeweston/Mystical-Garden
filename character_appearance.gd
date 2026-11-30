@@ -36,6 +36,7 @@ static func cycle_option(value: Array, option: int) -> Array:
 
 static func apply(actor: Dictionary, values: Array, tint_materials := true) -> void:
  var look=normalize(values)
+ actor.talon_bracers=bool(look[BRACERS])
  if actor.get("look_key","")==str(look): return
  if actor.has("rig_kind") and actor.rig_kind!=look[5]: preload("res://traveller_avatar.gd").swap(actor,look[5])
  actor.look_key=str(look)

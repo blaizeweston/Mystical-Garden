@@ -41,6 +41,9 @@ static func describe(stats: Dictionary) -> String:
 		text+="\nHold for %.1f s: +%d HP, +%.1f m reach; release to strike." % [int(charge.max_ms)/1000.0,Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)]
 		if charge.has("timed_min_ms"):text+="\nRelease as the draw glows for an extra +%d HP."%Preview.effect_hp(float(charge.timed_bonus_damage))
 	if str(stats.visual)=="ring":text+="\nReturns toward you after outbound travel. Each leg can strike a target once; catch the disc before throwing again."
+	if str(stats.visual)=="knives":
+		var mark:Dictionary=preload("res://weapon_motion.gd").profile("knives").mark
+		text+="\nConsecutive hits on an enemy build its own mark for %.1f s; every %d strikes release %d bonus damage."%[float(mark.duration_ms)/1000.0,int(mark.threshold),int(mark.payoff_hp)]
 	for key in ["recovery","pull","knockback","stagger","heal_on_kill","windup_damage","skill_heal","skill_cooldown","skill_duration","dodge_cooldown"]:
 		if float(stats.get(key,0))!=0:
 			var amount=stats[key]

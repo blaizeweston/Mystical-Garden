@@ -12,13 +12,13 @@ const BARK_BOLT=preload("res://assets/weapons/bark_bolt_redesign.glb")
 const BOW_LOWER:=Vector3(-.0002347168,-.29884368,-.10656916)
 const BOW_UPPER:=Vector3(.0002495772,.69877541,-.10970947)
 const Models=preload("res://plant_weapon_models.gd")
-static func build(parent: Node3D,class_id: int,weapon_id: int) -> Node3D:
+static func build(parent: Node3D,class_id: int,weapon_id: int,left_talon:=false) -> Node3D:
  var root:=Node3D.new()
  parent.add_child(root)
  var form: String=Classes.DEFINITIONS[class_id].weapons[weapon_id].visual
  var handle:=Vector3.ZERO
  if Models.MODELS.has(form):
-  Models.attach(root,form)
+  Models.attach(root,form,left_talon)
   handle=Models.MODELS[form].grip
  match form:
   "blade":
@@ -66,7 +66,7 @@ static func build(parent: Node3D,class_id: int,weapon_id: int) -> Node3D:
    root.set_meta("vine_segments",segments)
  # Tips in the imported meshes' grip coordinates.
  if form=="blade": marker(root,"WeaponTip",Vector3(0,.822,0))
- if form=="knives": marker(root,"WeaponTip",Vector3(.066,.593,0))
+ if form=="knives":preload("res://graft_talon_visuals.gd").attach(root,left_talon)
  if form=="ring":preload("res://briar_disc_visuals.gd").attach(root)
  if form in preload("res://weapon_motion_trail.gd").FORMS:
   preload("res://weapon_motion_trail.gd").attach_to(root)
@@ -108,6 +108,9 @@ static func segment(node: Node3D,a: Vector3,b: Vector3,rest_length: float=0.0,th
  node.position=(a+b)*.5
  node.basis=Basis(Quaternion(Vector3.UP,direction.normalized())).scaled_local(Vector3(thickness,direction.length()/maxf(.001,rest_length),thickness))
 static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw: float,reach: float,action: Dictionary={}) -> void:
+ if form=="knives":
+  preload("res://graft_talon_visuals.gd").present(actor,phase,active,reach,action)
+  return
  if form=="bulwark":
   preload("res://living_bulwark_visuals.gd").mount(actor)
   return

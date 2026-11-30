@@ -308,7 +308,7 @@
     },
     "presentation": {
       "label": "HUD, world drawing, animation and effects",
-      "files": ["traveller_avatar.gd", "root_ui.gd", "stage.gd", "combat_effects.gd", "contact_particles.gd", "contact_particles.gd.uid", "affinity_glyphs.gd", "affinity_glyphs.gd.uid", "astral_visuals.gd", "astral_visuals.gd.uid", "build_payoff_visuals.gd", "build_payoff_visuals.gd.uid", "assets/shaders/build_payoff.gdshader", "assets/shaders/build_payoff.gdshader.uid", "class_release_visuals.gd", "class_release_visuals.gd.uid", "assets/shaders/class_release.gdshader", "assets/shaders/class_release.gdshader.uid", "assets/shaders/astral_currents.gdshader", "assets/shaders/astral_currents.gdshader.uid", "assets/shaders/spectral_skin.gdshader", "assets/shaders/spectral_skin.gdshader.uid", "shelter_visuals.gd", "shelter_visuals.gd.uid", "assets/shaders/shelter_affinities.gdshader", "assets/shaders/shelter_affinities.gdshader.uid", "assets/shaders/affinity_growth.gdshader", "assets/shaders/affinity_growth.gdshader.uid", "assets/shaders/affinity_masks.svg", "assets/shaders/affinity_masks.svg.import", "briar_disc_visuals.gd","briar_disc_visuals.gd.uid","weapon_area_visuals.gd","weapon_area_visuals.gd.uid","threadbloom_visuals.gd","threadbloom_visuals.gd.uid", "living_bulwark_visuals.gd", "living_bulwark_visuals.gd.uid", "weapon_delivery_visuals.gd", "weapon_delivery_visuals.gd.uid", "weapon_motion_trail.gd", "weapon_motion_trail.gd.uid", "assets/shaders/weapon_edge.gdshader", "assets/shaders/weapon_edge.gdshader.uid", "assets/shaders/contact_fragments.gdshader", "assets/shaders/contact_fragments.gdshader.uid", "enemy_death_effects.gd", "boss_lair_visuals.gd", "weapon_visuals.gd", "game_metrics.gd", "network_movement.gd", "network_movement.gd.uid", "combat_feedback.gd", "combat_feedback.gd.uid", "assets/characters/weapon_actions.json", "status_feedback.gd", "status_feedback.gd.uid"]
+      "files": ["traveller_avatar.gd", "root_ui.gd", "stage.gd", "combat_effects.gd", "contact_particles.gd", "contact_particles.gd.uid", "affinity_glyphs.gd", "affinity_glyphs.gd.uid", "astral_visuals.gd", "astral_visuals.gd.uid", "build_payoff_visuals.gd", "build_payoff_visuals.gd.uid", "assets/shaders/build_payoff.gdshader", "assets/shaders/build_payoff.gdshader.uid", "class_release_visuals.gd", "class_release_visuals.gd.uid", "assets/shaders/class_release.gdshader", "assets/shaders/class_release.gdshader.uid", "assets/shaders/astral_currents.gdshader", "assets/shaders/astral_currents.gdshader.uid", "assets/shaders/spectral_skin.gdshader", "assets/shaders/spectral_skin.gdshader.uid", "shelter_visuals.gd", "shelter_visuals.gd.uid", "assets/shaders/shelter_affinities.gdshader", "assets/shaders/shelter_affinities.gdshader.uid", "assets/shaders/affinity_growth.gdshader", "assets/shaders/affinity_growth.gdshader.uid", "assets/shaders/affinity_masks.svg", "assets/shaders/affinity_masks.svg.import", "graft_talon_visuals.gd","graft_talon_visuals.gd.uid","assets/shaders/talon_claw.gdshader","assets/shaders/talon_claw.gdshader.uid","assets/shaders/talon_sweep.gdshader","assets/shaders/talon_sweep.gdshader.uid","briar_disc_visuals.gd","briar_disc_visuals.gd.uid","weapon_area_visuals.gd","weapon_area_visuals.gd.uid","threadbloom_visuals.gd","threadbloom_visuals.gd.uid", "living_bulwark_visuals.gd", "living_bulwark_visuals.gd.uid", "weapon_delivery_visuals.gd", "weapon_delivery_visuals.gd.uid", "weapon_motion_trail.gd", "weapon_motion_trail.gd.uid", "assets/shaders/weapon_edge.gdshader", "assets/shaders/weapon_edge.gdshader.uid", "assets/shaders/contact_fragments.gdshader", "assets/shaders/contact_fragments.gdshader.uid", "enemy_death_effects.gd", "boss_lair_visuals.gd", "weapon_visuals.gd", "game_metrics.gd", "network_movement.gd", "network_movement.gd.uid", "combat_feedback.gd", "combat_feedback.gd.uid", "assets/characters/weapon_actions.json", "status_feedback.gd", "status_feedback.gd.uid"]
     },
     "diagnostics": {
       "label": "Saved diagnostic logs and report export",
@@ -1547,6 +1547,7 @@
     "seed_focus_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","world_snapshot","hex_terrain"],"package":false},
     "vine_bow_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","ranged_release","presentation","combat","world_snapshot","hex_terrain","ranger_progression","network_session"],"package":false},
     "briar_disc_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","ranged_release","presentation","combat","world_snapshot","hex_terrain","ranger_progression","network_session","expedition_continuation"],"package":false},
+    "graft_talon_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","expedition_continuation"],"package":false},
     "threadbloom": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","world_snapshot","combat_affinity_contracts","core_combat","expedition_continuation"],"profile":"standard","package":false},
     "threadbloom_coop": {"kind":"pair","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","network_session","guest_replication","world_snapshot","expedition_continuation","garden_returns"],"profile":"standard","package":false},
     "spear_attacks": {"kind":"unit", "systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain"], "package":false},
@@ -6047,6 +6048,7 @@
     "weapon_contact.gd": {
       "newline": "lf",
       "regions": {
+        "wr_talon_mark_receipt": {"systems":["combat","weapons","weapon_attacks","reaper_progression"]},
         "ct04_reaper_1": {"systems": ["combat", "reaper_progression"]},
         "ct03_ranger_1": {"systems": ["combat", "ranger_progression"]},
         "cr05_grafts_1": {
@@ -7058,6 +7060,10 @@
     "weapon_visuals.gd": {
       "newline": "crlf",
       "regions": {
+          "wr_talon_build_side": {"systems":["weapons","presentation","avatar_motion_view"]},
+          "wr_talon_attach_side": {"systems":["weapons","presentation","avatar_motion_view"]},
+          "wr_talon_visual_attach": {"systems":["weapons","presentation","avatar_motion_view"]},
+          "wr_talon_forearm_pose": {"systems":["weapons","presentation","avatar_motion_view"]},
           "wr_disc_away_visual": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
           "wr_arbalest_projectile": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
           "wr_arbalest_materials": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
@@ -7619,11 +7625,6 @@
           ]
         },
         "weapon_roll_3_1": {
-          "systems": [
-            "weapon_balance"
-          ]
-        },
-        "weapon_roll_3_0": {
           "systems": [
             "weapon_balance"
           ]

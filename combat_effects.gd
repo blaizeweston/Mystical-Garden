@@ -182,8 +182,8 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
     effect.payoff=Affinities.create(effect.root,event.shape,at+Vector3.UP*.35,Vector2.ONE*.56,0.,int(event.id),affinity_overrides)
   effect.event=event
   effect.age=age
-  if event.kind=="proc" and visible_hit:
-   var display_name: String={"mark_break":"Mark triggered","core_mark_burst":"Core Mark burst","shatter":"Shatter!","suppress":"Interrupted","echo":"Echo","link":"Linked hit","chorus":"Chorus","counter":"Counter!","brace":"Braced","momentum":"Death charge","pierce":"Pierced","punish":"Wind-up punished","siphon":"Life restored"}.get(str(event.shape),str(event.shape).capitalize())
+  if event.kind=="proc" and visible_hit and (event.shape!="talon_mark" or motion_overrides.get("text.detail",0)>0):
+   var display_name: String={"talon_mark":"Graft mark","talon_payoff":"Graft eruption","mark_break":"Mark triggered","core_mark_burst":"Core Mark burst","shatter":"Shatter!","suppress":"Interrupted","echo":"Echo","link":"Linked hit","chorus":"Chorus","counter":"Counter!","brace":"Braced","momentum":"Death charge","pierce":"Pierced","punish":"Wind-up punished","siphon":"Life restored"}.get(str(event.shape),str(event.shape).capitalize())
    feedback.proc_caption(display_name,at,Color(event.color),int(event.id),motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])>0)
   if event.kind=="enemy_release" and visible_hit:
    if event.shape=="pulled":feedback.text_at("Pulled",point(event.to),Color(event.color),int(event.id),true,3.45)
@@ -380,6 +380,14 @@ func pose(effect: Dictionary) -> void:
    for i in 18:
     var u:=i/18.;var v:=(i+1)/18.
     ribbon(mesh,from.lerp(to,u)+Vector3.UP*(.85+sin(u*PI)*.35)+side*sin(u*TAU*2+t*TAU)*.08,from.lerp(to,v)+Vector3.UP*(.85+sin(v*PI)*.35)+side*sin(v*TAU*2+t*TAU)*.08,.05*(1-t)+.015)
+  elif event.shape in ["talon_mark","talon_payoff"]:
+   var burst:bool=event.shape=="talon_payoff"
+   var count:=7 if burst else clampi(int(event.combo),1,2)
+   for index in count:
+    var angle:=index*TAU/float(count)+float(event.id)*.47
+    var direction_out:=Vector3(cos(angle),0,sin(angle))
+    var base:=center+direction_out*(.15+(.32 if burst else .08)*t)
+    ribbon(mesh,base,base+direction_out*(.20 if burst else .06)+Vector3.UP*(.22 if burst else .14),.055*(1-t)+.012)
   elif event.shape in ["mark_break","core_mark_burst","shatter"]:
    for i in 8:
     var a:=i*TAU/8.;var direction_out:=Vector3(cos(a),sin(a),0)

@@ -105,7 +105,7 @@ static func mount_body(glyph:MeshInstance3D,kind:String,body:Dictionary,skin:Sha
 	var form:String=Classes.DEFINITIONS[class_id].weapons[weapon_id].visual
 	actor.visual_weapon=Weapons.build(actor.model,class_id,weapon_id)
 	if form=="knives":
-		actor.secondary_weapon=Weapons.build(actor.model,class_id,weapon_id)
+		actor.secondary_weapon=Weapons.build(actor.model,class_id,weapon_id,true)
 	var yaw:=float(body.get("yaw",0.))
 	actor.model.rotation.y=yaw
 	var action:=Motion.variant_by_clip(form,body.get("clip","")).duplicate()
@@ -120,7 +120,7 @@ static func mount_body(glyph:MeshInstance3D,kind:String,body:Dictionary,skin:Sha
 		skin.set_shader_parameter("ground_y",glyph.global_position.y)
 	for piece:MeshInstance3D in actor.model.find_children("*","MeshInstance3D",true,false):
 		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if piece.name=="MotionTrail" or piece.mesh==null:continue
+		if piece.name=="MotionTrail" or piece.has_meta("talon_effect") or piece.mesh==null:continue
 		if piece.material_override!=null:
 			piece.material_override=skin
 		else:

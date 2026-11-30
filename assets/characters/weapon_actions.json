@@ -207,6 +207,7 @@
 	  "basic_variants": [{"clip": "Attack_ring_sidearm"}, {"clip": "Attack_ring_rising"}]
   },
   "knives": {
+	"mark": {"threshold":3,"duration_ms":3000,"payoff_hp":6},
 	"duration": 0.22,
 	"shape": "knife_arc",
 	"release": 0.36,

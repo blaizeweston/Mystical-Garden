@@ -32,7 +32,7 @@ func build(stage: Node, class_id: int, weapon_id: int, variant: int, settings: D
 	actor.visual_weapon=Weapons.build(factory,class_id,weapon_id)
 	actor.visual_weapon.reparent(actor.model,false)
 	if form=="knives":
-		actor.secondary_weapon=Weapons.build(factory,class_id,weapon_id)
+		actor.secondary_weapon=Weapons.build(factory,class_id,weapon_id,true)
 		actor.secondary_weapon.reparent(actor.model,false)
 	if Motion.is_projectile(form):
 		var event:={"form":form,"shape":profile.shape,"clip":action.clip,"projectile_radius":profile.projectile_radius,"duration":3./float(profile.speed),

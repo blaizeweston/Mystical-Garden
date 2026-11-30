@@ -53,7 +53,7 @@ func run():
      preload("res://weapon_visuals.gd").animate(actor,form,0,false,0,3)
     var left_palm:=Field.hand(actor,true)
     var right_palm:=Field.hand(actor,false)
-    var anchor:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else left_palm if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right_palm
+    var anchor:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false).origin if form=="knives" else left_palm if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right_palm
     var handle: Vector3=actor.visual_weapon.to_global(actor.visual_weapon.get_meta("handle",Vector3.ZERO))
     check(actor.visual_weapon.is_visible_in_tree() and handle.distance_to(anchor)<(.022 if form in ["knives","ring"] else .001),"visible weapon follows its field grip: "+form)
     check(actor.has("secondary_weapon")== (form=="knives"),"no residual off-hand weapon "+form)
@@ -62,7 +62,7 @@ func run():
      check(is_instance_valid(mesh) and (mesh is MeshInstance3D or not mesh.find_children("*","MeshInstance3D",true,false).is_empty()),"the authored model is built through the normal equipment path "+form)
     if form=="knives":
      var offhand: Node3D=actor.secondary_weapon
-     check(offhand.has_node("GraftKnifeModel") and offhand.global_position.distance_to(left_palm)<.022,"the matching knife follows the left grip")
+     check(offhand.has_node("GraftTalonModel") and offhand.global_transform.is_equal_approx(preload("res://graft_talon_visuals.gd").mount(actor,true)),"the mirrored plate follows the left forearm")
     if form=="crossbow":
      arbalest_pose(actor,sex,profile)
     if form=="whip":
