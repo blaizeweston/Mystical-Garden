@@ -262,7 +262,10 @@ func ribbon(mesh: ImmediateMesh,a: Vector3,b: Vector3,width: float) -> void:
  if side.length_squared()<.00001: side=Vector3.RIGHT*width*.5
  for vertex in [a-side,a+side,b+side,a-side,b+side,b-side]: mesh.surface_add_vertex(vertex)
 func mount_projectile_glyph(effect: Dictionary,event: Dictionary) -> void:
- if event.get("form","")==event.shape and event.shape in ["orb","ring"]:
+ if event.shape=="arrow" and event.get("form","")=="bow":
+  var arrow:=preload("res://assets/weapons/vine_arrow_redesign.glb").instantiate()
+  effect.root.add_child(arrow);effect.glyph=arrow;effect.ammo_length=.785
+ elif event.get("form","")==event.shape and event.shape in ["orb","ring"]:
   var held_scale := preload("res://plant_polearms.gd").SCALE if event.has("weapon_release") else 0.0
   var model:=preload("res://plant_weapon_models.gd").in_flight(event.shape,float(event.projectile_radius),held_scale)
   effect.root.add_child(model)

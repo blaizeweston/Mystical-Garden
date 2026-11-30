@@ -11,10 +11,10 @@ var _maintained: Dictionary = {}
 var _serial := 0
 var _revision := 0
 
-func try_start(port, peer: int, origin: Vector3, now: int, charge_fraction := 0.0) -> bool:
-	return _admit(port,peer,origin,now,charge_fraction,false)
+func try_start(port, peer: int, origin: Vector3, now: int, charge_fraction := 0.0, timed_release := false) -> bool:
+	return _admit(port,peer,origin,now,charge_fraction,false,{},timed_release)
 
-func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, maintained_pulse: bool, tether:Dictionary={}) -> bool:
+func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, maintained_pulse: bool, tether:Dictionary={},timed_release:=false) -> bool:
 	if _charges.has(peer) or (_maintained.has(peer) and not maintained_pulse): return false
 	var facts: Dictionary = port.start_facts(peer, now)
 	if facts.is_empty(): return false
@@ -34,6 +34,11 @@ func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, 
 		stats.stagger = int(stats.get("stagger",0)) + roundi(float(charge.bonus_stagger_ms)*fraction)
 		stats.charge_fraction = fraction
 		stats.charge_start_phase = float(charge.hold_phase)*fraction
+		if form=="bow":
+			stats.timed_release=timed_release
+			stats.damage+=float(charge.get("timed_bonus_damage",0.0)) if timed_release else 0.0
+			stats.freeze_aim=true
+			stats.targets=1;stats.pattern="line"
 	Life.Preview.lock_strike(stats, 0)
 	var duration: int = port.start_timeline(peer, stats, form, now)
 	if duration < 0: return false
@@ -131,8 +136,11 @@ func release_charge(port, peer: int, now: int, input_id: int) -> bool:
 	if row.is_empty() or row.input_id!=input_id: return false
 	_charges.erase(peer)
 	if not port.charge_current(peer,row,now): return false
-	var fraction:=clampf(float(now-int(row.started))/float(Motion.charge_profile(row.form).max_ms),0.0,1.0)
-	return try_start(port,peer,port.charge_origin(peer),now,fraction)
+	var profile:=Motion.charge_profile(row.form)
+	var elapsed:=now-int(row.started)
+	var fraction:=clampf(float(elapsed)/float(profile.max_ms),0.0,1.0)
+	var timed:=profile.has("timed_min_ms") and elapsed>=int(profile.get("timed_min_ms",0)) and elapsed<=int(profile.get("timed_max_ms",0))
+	return try_start(port,peer,port.charge_origin(peer),now,fraction,timed)
 
 func cancel_charge(peer: int, input_id := -1) -> void:
 	if _charges.has(peer) and (input_id<0 or _charges[peer].input_id==input_id):_charges.erase(peer)
@@ -145,7 +153,7 @@ func charge_projection(port, peer: int, now: int) -> Dictionary:
 	if row.is_empty() or not port.charge_current(peer,row,now):return {}
 	var profile:=Motion.charge_profile(row.form)
 	var fraction:=clampf(float(now-int(row.started))/float(profile.max_ms),0.0,1.0)
-	return port.charge_pose(peer,row,fraction)
+	return port.charge_pose(peer,row.merged({"elapsed_ms":now-int(row.started)}),fraction)
 
 ## Also used by explicit delivery fixtures. Stats are captured once at admission;
 ## callers cannot edit the queued attack by later changing their input dictionary.
@@ -168,7 +176,7 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 		shot.merge({"direction":direction, "mouse_ray":true, "emitted":false, "projectile":true,
 			"origin":path.from, "aim":path.to, "previous":path.from, "muzzle_blocked":path.muzzle_blocked}, true)
 		shot.due = release + _flight_ms(path.from, path.to, profile)
-		if pose.mouse: shot.aim_combo = pose.sequence
+		if pose.mouse and not stats.get("freeze_aim",false): shot.aim_combo = pose.sequence
 		if locked_target >= -1:
 			shot.locked_target = locked_target
 			shot.locked_token = port.target_token(locked_target)

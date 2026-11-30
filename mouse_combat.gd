@@ -82,7 +82,9 @@ func receive_charge_edge(game:Node,id:int,aim:Vector2,edge:String,key:String,ser
  elif serial==int(receipt.serial) and receipt.open:
   receipt.open=false
   var fresh:bool=now-int(states.get(id,{}).get("at",-CHARGE_MAX_AGE-1))<=CHARGE_MAX_AGE
-  if edge=="release" and fresh:accepted=game.weapon_attacks.release_held(game.weapon_attack_world,id,now,serial)
+  if edge=="release" and fresh:
+   if Motion.form(p)=="bow":receive(game,id,aim,false,now,serial)
+   accepted=game.weapon_attacks.release_held(game.weapon_attack_world,id,now,serial)
   else:game.weapon_attacks.cancel_held(id,serial)
   receive(game,id,aim,false,now,serial)
  else:return

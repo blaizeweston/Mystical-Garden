@@ -148,6 +148,7 @@
 	"basic_variants": [{"clip":"Attack_focus_push"},{"clip":"Attack_focus_gather"}]
   },
   "bow": {
+	"charge": {"max_ms":600,"bonus_damage":0.6,"bonus_reach":0.8,"bonus_stagger_ms":0,"hold_phase":0.53,"timed_min_ms":540,"timed_max_ms":730,"timed_bonus_damage":0.2},
 	"duration": 0.48,
 	"shape": "arrow",
 	"release": 0.55,

@@ -1545,6 +1545,7 @@
     "maul_attacks_coop": {"kind":"pair", "systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","world_snapshot","network_session","guest_replication","expedition_continuation","garden_returns"], "profile":"standard", "package":false},
     "reviewed_weapon_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","world_snapshot"],"package":false},
     "seed_focus_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","world_snapshot","hex_terrain"],"package":false},
+    "vine_bow_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","ranged_release","presentation","combat","world_snapshot","hex_terrain","ranger_progression","network_session"],"package":false},
     "threadbloom": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","world_snapshot","combat_affinity_contracts","core_combat","expedition_continuation"],"profile":"standard","package":false},
     "threadbloom_coop": {"kind":"pair","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","network_session","guest_replication","world_snapshot","expedition_continuation","garden_returns"],"profile":"standard","package":false},
     "spear_attacks": {"kind":"unit", "systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain"], "package":false},
@@ -7056,6 +7057,10 @@
     "weapon_visuals.gd": {
       "newline": "crlf",
       "regions": {
+          "wr_bow_assets": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
+          "wr_bow_ammunition": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
+          "wr_bow_limb_markers": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
+          "wr_reviewed_charge_projection": {"systems":["weapons","presentation","ranged_release","avatar_motion_view"]},
           "threadbloom_emission_marker": {"systems":["weapons","avatar_motion_view","presentation"]},
           "bulwark_forearm_mount": {"systems":["weapons","avatar_motion_view","presentation"]},
           "bulwark_model_scale": {"systems":["weapons","avatar_motion_view","presentation"]},

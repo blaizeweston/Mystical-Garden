@@ -105,6 +105,10 @@ func guest_run():
  var saw_hit:=false
  var saw_windup:=false
  var encounter:=str([game.participation.route(),game.participation.floor(),game.participation.seed()])
+ var bow_stamp:=preload("res://network_action_identity.gd").current_stamp(game,game.players[id])
+ var drew_at:=Time.get_ticks_msec()
+ var released:=false
+ game.submit_charge_edge.rpc_id(1,aim,"press",bow_stamp,1)
  while Time.get_ticks_msec()<deadline:
   var actor: Dictionary=game.stage.avatar_models.get(id,{})
   if not actor.is_empty() and str(actor.field_rig.player.current_animation)=="Attack_bow_upright":
@@ -124,9 +128,11 @@ func guest_run():
   # Match MouseCombat.frame's input cadence. Keep advertising the new aim
   # while released, so a single lost unreliable packet cannot define the shot.
   var now:=Time.get_ticks_msec()
+  if not released and saw_draw and now-drew_at>=590:
+   game.submit_charge_edge.rpc_id(1,aim,"release",bow_stamp,1);released=true
   if now>=next_input:
    next_input=now+50
-   game.submit_combat.rpc_id(1,aim,aim.x>0)
+   game.submit_combat.rpc_id(1,aim,not released,1)
   # Capture the RPC-backed events while they are live, independently of
   # visual expiry and the relative arrival of the arrow and hit.
   for entry in game.guest_replication.received_events():
@@ -137,7 +143,7 @@ func guest_run():
    if event.kind=="impact" and event.shape=="hit" and event.get("form")=="bow" and event.target_id==-1:saw_hit=true
   if not projectile.is_empty() and saw_hit:break
   await process_frame
- game.submit_combat.rpc_id(1,aim,false)
+ game.submit_combat.rpc_id(1,aim,false,1)
  check(saw_clip and saw_draw,"guest plays the authored bow animation with the visible draw hand following the nock")
  var actor: Dictionary=game.stage.avatar_models[id]
  check(actor.rig_kind==1 and is_equal_approx(actor.model.scale.y,.92),"guest renders the customized rig at the saved height")
@@ -211,12 +217,12 @@ func guest_run():
  var stamp:String=game.ActionIdentity.current_stamp(game,game.players[id])
  var pulses:Array[int]=[]
  var front_seen:=false
- game.submit_charge_edge.rpc_id(1,Vector2(0,1),"press",stamp,1)
+ game.submit_charge_edge.rpc_id(1,Vector2(0,1),"press",stamp,2)
  ready_at=Time.get_ticks_msec()+1800;send_at=0
  while Time.get_ticks_msec()<ready_at and pulses.size()<3:
   var now:=Time.get_ticks_msec()
   if now>=send_at:
-   send_at=now+50;game.submit_combat.rpc_id(1,Vector2(0,1),true,1)
+   send_at=now+50;game.submit_combat.rpc_id(1,Vector2(0,1),true,2)
   var anim:Dictionary=game.players[id].get("attack_anim",{})
   if anim.get("maintaining",false):
    if not pulses.has(int(anim.combo)):pulses.append(int(anim.combo))
@@ -224,8 +230,8 @@ func guest_run():
    if not view.is_empty() and view.visual_weapon.has_node("MaintainedRootFront"):
     front_seen=front_seen or view.visual_weapon.get_node("MaintainedRootFront").visible
   await process_frame
- game.submit_charge_edge.rpc_id(1,Vector2(0,1),"release",stamp,1)
- game.submit_combat.rpc_id(1,Vector2(0,1),false,1)
+ game.submit_charge_edge.rpc_id(1,Vector2(0,1),"release",stamp,2)
+ game.submit_combat.rpc_id(1,Vector2(0,1),false,2)
  check(pulses.size()>=2 and front_seen,"guest sees multiple authoritative pulses and the maintained root front")
  check(await until(func():return not game.players[id].get("attack_anim",{}).get("maintaining",false) and not game.stage.avatar_models[id].visual_weapon.get_node("MaintainedRootFront").visible),"release clears the replicated front")
  var released_combo:int=game.players[id].get("attack_anim",{}).get("combo",0)
@@ -251,11 +257,19 @@ func inspect_alternates(id: int, form: String) -> void:
   var next_send:=0
   var seen_pose:=false
   var seen_event:=false
+  var bow:=form=="bow"
+  var input_id:=2+int(step)
+  var input_stamp:=preload("res://network_action_identity.gd").current_stamp(game,game.players[id]) if bow else ""
+  var began:=Time.get_ticks_msec()
+  var released:=false
+  if bow:game.submit_charge_edge.rpc_id(1,Vector2(0,1),"press",input_stamp,input_id)
   while Time.get_ticks_msec()<deadline and not (seen_pose and seen_event):
    var now:=Time.get_ticks_msec()
+   if bow and seen_pose and not released and now-began>=120:
+    game.submit_charge_edge.rpc_id(1,Vector2(0,1),"release",input_stamp,input_id);released=true
    if now>=next_send:
     next_send=now+50
-    game.submit_combat.rpc_id(1,Vector2(0,1),not seen_pose)
+    game.submit_combat.rpc_id(1,Vector2(0,1),not released if bow else not seen_pose,input_id if bow else 0)
    var actor: Dictionary=game.stage.avatar_models.get(id,{})
    if not actor.is_empty() and str(actor.field_rig.player.current_animation)==clip:seen_pose=true
    for entry in game.guest_replication.received_events():
@@ -273,6 +287,7 @@ func inspect_alternates(id: int, form: String) -> void:
    await process_frame
   game.submit_combat.rpc_id(1,Vector2(0,1),false)
   check(seen_pose and seen_event,"guest sees host-selected pose and contact for "+clip)
+  if bow and step==1:await create_timer(float(game.weapon_stats(game.players[id]).interval)/1000.0).timeout
 
 func inspect_focus_casts(id: int) -> void:
  var animations: Array[String]=[]

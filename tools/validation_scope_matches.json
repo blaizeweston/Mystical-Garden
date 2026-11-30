@@ -2282,6 +2282,10 @@
       }
     },
     "weapon_visuals.gd": {
+        "wr_bow_assets": {"match":"const VINE_BOW=preload(\"res://assets/weapons/vine_bow_redesign.glb\")\nconst VINE_ARROW=preload(\"res://assets/weapons/vine_arrow_redesign.glb\")\nconst BOW_LOWER:=Vector3(-.0002347168,-.29884368,-.10656916)\nconst BOW_UPPER:=Vector3(.0002495772,.69877541,-.10970947)\n","baseline":"const VINE_BOW=preload(\"res://assets/weapons/vine_bow.glb\")\n"},
+        "wr_bow_ammunition": {"match":"   if bow:\n    var ammo:Node3D=VINE_ARROW.instantiate();arrow.add_child(ammo);ammo.position=nock\n   else:\n    rod(arrow,nock,tip,.009,wood)\n    rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)\n","baseline":"   rod(arrow,nock,tip,.009,wood)\n   rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)\n"},
+        "wr_bow_limb_markers": {"match":"  return BOW_LOWER if side<0 else BOW_UPPER\n","baseline":"  return Vector3(0,.2+side*.5,-.10)\n"},
+        "wr_reviewed_charge_projection": {"match":"  draw_reviewed(actor,form,phase,active,reach,action)\n","baseline":"  draw_reviewed(actor,form,phase,active,reach)\n"},
         "threadbloom_emission_marker": {"match":"  \"threadbloom\":\n   marker(root,\"WeaponTip\",Models.SPELL_TIPS[form])\n","baseline":""},
         "bulwark_forearm_mount": {"match":" if form==\"bulwark\":\n  preload(\"res://living_bulwark_visuals.gd\").mount(actor)\n  return\n","baseline":""},
         "bulwark_model_scale": {"match":" if form==\"bulwark\":return 1.0\n","baseline":""},

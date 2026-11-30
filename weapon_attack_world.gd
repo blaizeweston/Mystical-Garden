@@ -84,7 +84,11 @@ func charge_pose(peer: int, row: Dictionary, fraction: float) -> Dictionary:
 	var actor: Dictionary=_world.players[peer]
 	var profile:=Motion.profile(row.form)
 	var settings:=Motion.charge_profile(row.form)
-	return {"active":true,"charging":true,"phase":float(settings.hold_phase)*fraction,"combo":int(row.sequence)+1,"duration":int(settings.max_ms),"reach":float(row.reach)+float(settings.bonus_reach)*fraction,"direction":actor.get("aim_direction",actor.facing),"aim_live":true,"clip":row.clip,"delivery":profile.delivery,"span":profile.span,"form":"weapon"}
+	var phase:=float(settings.hold_phase)*fraction
+	# Bow draw glows only in the timing window. Once overheld, the projected
+	# pose eases slightly out of the ready-highlight range, without losing charge.
+	if row.form=="bow" and int(row.get("elapsed_ms",0))>int(settings.get("timed_max_ms",2147483647)):phase=minf(phase,.44)
+	return {"active":true,"charging":true,"phase":phase,"combo":int(row.sequence)+1,"duration":int(settings.max_ms),"reach":float(row.reach)+float(settings.bonus_reach)*fraction,"direction":actor.get("aim_direction",actor.facing),"aim_live":true,"clip":row.clip,"delivery":profile.delivery,"span":profile.span,"form":"weapon"}
 
 func capture_attack(peer: int, now: int) -> Dictionary:
 	var actor: Dictionary = _world.players[peer]
@@ -156,7 +160,7 @@ func prepare_pose(peer: int, form: String, stats: Dictionary, release: int) -> D
 	var shape := Contact.describe(form, stats)
 	actor[Actions.STATE] = actor[Actions.STATE].with_pose(direction, shape.clip, shape.pattern, float(shape.span))
 	var sequence: int = actor[Actions.STATE].sequence()
-	if mouse and (Motion.is_projectile(form) or Motion.is_autonomous(form)): actor[Actions.STATE] = actor[Actions.STATE].follow_cursor_until(release)
+	if mouse and not stats.get("freeze_aim",false) and (Motion.is_projectile(form) or Motion.is_autonomous(form)): actor[Actions.STATE] = actor[Actions.STATE].follow_cursor_until(release)
 	return {"direction":direction, "mouse":mouse, "sequence":sequence,
 		"epoch":_world.participation.epoch(), "life":Lifecycle.generation(actor), "binding":_world.network_session.binding(peer)}
 

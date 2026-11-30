@@ -3,7 +3,7 @@ const Classes=preload("res://class_catalog.gd")
 # Ordinary attack pose limits, in milliseconds. Actual attack frequency still
 # comes from the resolved weapon interval; authored clips are in weapon_actions.json.
 const DEFAULT_POSE_MS := 240
-const ACTION_VERSION := 6
+const ACTION_VERSION := 7
 const MIN_BASIC_POSE_MS := 180
 const BASIC_INTERVAL_POSE_FRACTION := 0.9
 

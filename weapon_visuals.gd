@@ -6,7 +6,10 @@ const FieldRig=preload("res://field_traveller.gd")
 const WeaponPoses=preload("res://weapon_pose_catalog.gd")
 const Polearms=preload("res://plant_polearms.gd")
 const ROOTBLADE=preload("res://assets/weapons/rootblade.glb")
-const VINE_BOW=preload("res://assets/weapons/vine_bow.glb")
+const VINE_BOW=preload("res://assets/weapons/vine_bow_redesign.glb")
+const VINE_ARROW=preload("res://assets/weapons/vine_arrow_redesign.glb")
+const BOW_LOWER:=Vector3(-.0002347168,-.29884368,-.10656916)
+const BOW_UPPER:=Vector3(.0002495772,.69877541,-.10970947)
 const Models=preload("res://plant_weapon_models.gd")
 static func build(parent: Node3D,class_id: int,weapon_id: int) -> Node3D:
  var root:=Node3D.new()
@@ -55,8 +58,11 @@ static func build(parent: Node3D,class_id: int,weapon_id: int) -> Node3D:
    arrow.name="NockedArrow"
    root.add_child(arrow)
    var tip:=Vector3(0,.2,.65) if bow else Models.ARBALEST_TRACK
-   rod(arrow,nock,tip,.009,wood)
-   rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)
+   if bow:
+    var ammo:Node3D=VINE_ARROW.instantiate();arrow.add_child(ammo);ammo.position=nock
+   else:
+    rod(arrow,nock,tip,.009,wood)
+    rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)
   "whip":
    var segments: Array[Node3D]=[]
    for i in 18:
@@ -80,7 +86,7 @@ static func marker(root: Node3D, label: String, at: Vector3) -> void:
 
 static func limb_tip(form: String, side: float) -> Vector3:
  if form=="bow":
-  return Vector3(0,.2+side*.5,-.10)
+  return BOW_LOWER if side<0 else BOW_UPPER
  return Models.ARBALEST_TIP*Vector3(side,1,1)
 static func rod(root: Node3D,a: Vector3,b: Vector3,radius: float,color: Color) -> MeshInstance3D:
  var shape:=CylinderMesh.new()
@@ -135,7 +141,7 @@ static func draw_equipped(actor: Dictionary,form: String,phase: float,active: bo
  var contact:=float(profile.release)
  var primary: Node3D=actor.visual_weapon
  if actor.field_rig.reviewed.get("form","")==form:
-  draw_reviewed(actor,form,phase,active,reach)
+  draw_reviewed(actor,form,phase,active,reach,action)
   return
  if form in ["bell","censer","fan"]:
   primary.set_meta("handle",Models.MODELS[form].grip)
@@ -208,7 +214,7 @@ static func lash_point(along: float, extension: float, length: float) -> Vector3
 
 
 ## Reconstruct the reviewed grips from this frame's traveller wrists.
-static func draw_reviewed(actor: Dictionary, form: String, phase: float, active: bool, reach: float) -> void:
+static func draw_reviewed(actor: Dictionary, form: String, phase: float, active: bool, reach: float,action:Dictionary={}) -> void:
  var field: Dictionary=actor.field_rig
  var state: Dictionary=field.reviewed
  var weapon: Node3D=actor.visual_weapon
@@ -240,14 +246,23 @@ static func draw_reviewed(actor: Dictionary, form: String, phase: float, active:
   weapon.basis=weapon.basis.scaled_local(Vector3.ONE*maxf(ring_size,.001))
  if form not in ["bow","crossbow"]:return
  var nock:=Reviewed.sampled_point(state,Reviewed.NOCK)
- segment(weapon.get_node("StringLower"),Reviewed.sampled_point(state,Reviewed.LOWER_TIP),nock)
- segment(weapon.get_node("StringUpper"),Reviewed.sampled_point(state,Reviewed.UPPER_TIP),nock)
+ if form=="bow":
+  var flex:=Reviewed.scalar(state,Reviewed.FLEX)
+  segment(weapon.get_node("StringLower"),BOW_LOWER+Vector3(0,.021975,-.049944)*flex,nock)
+  segment(weapon.get_node("StringUpper"),BOW_UPPER+Vector3(0,-.021974,-.049942)*flex,nock)
+  var charged:bool=bool(action.get("charging",false)) and phase>=.477 and phase<=.53
+  for side in ["StringLower","StringUpper"]:
+   var mat:StandardMaterial3D=weapon.get_node(side).material_override
+   mat.emission_enabled=charged;mat.emission=Color("#dbeea1");mat.emission_energy_multiplier=.7
+ else:
+  segment(weapon.get_node("StringLower"),Reviewed.sampled_point(state,Reviewed.LOWER_TIP),nock)
+  segment(weapon.get_node("StringUpper"),Reviewed.sampled_point(state,Reviewed.UPPER_TIP),nock)
  var arrow: Node3D=weapon.get_node("NockedArrow")
  var rest:=Vector3(0,.2,-.20) if form=="bow" else Models.ARBALEST_NOCK
  var size:=Reviewed.scalar(state,Reviewed.AMMO_SCALE)
  arrow.visible=size>.001 and not (active and phase>=float(preload("res://weapon_motion.gd").profile(form).release))
  # Size the ammunition independently of the 1.5x bow, keeping its tail on the string.
- var length_factor:=.785/(.85*1.35) if form=="bow" else .44/((Models.ARBALEST_TRACK-Models.ARBALEST_NOCK).length()*.9)
+ var length_factor:=1.0/Reviewed.BOW_SCALE if form=="bow" else .44/((Models.ARBALEST_TRACK-Models.ARBALEST_NOCK).length()*.9)
  arrow.scale=Vector3.ONE*maxf(size,.001)*length_factor
  arrow.position=nock-arrow.basis*rest
  if form=="bow":

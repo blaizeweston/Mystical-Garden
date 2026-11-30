@@ -51,7 +51,7 @@ static func projectile(painter: Node, mesh: ImmediateMesh, effect: Dictionary, f
 	mesh.surface_set_color(Color(.86,.87,.71,opacity))
 	mesh.surface_add_vertex(head-side*.045)
 	mesh.surface_add_vertex(head+side*.045)
-	if event.shape in ["arrow","bolt"]:
+	if event.shape in ["arrow","bolt"] and not effect.has("ammo_length"):
 		var length:=.60 if event.shape=="arrow" else .42
 		mesh.surface_set_color(Color(.64,.53,.34,1))
 		painter.ribbon(mesh,head-line*length,head-line*.075,.027 if event.shape=="arrow" else .047)
@@ -71,8 +71,12 @@ static func projectile(painter: Node, mesh: ImmediateMesh, effect: Dictionary, f
 			triangle(mesh,head,rim,spine)
 			triangle(mesh,rim,head-line*.31,spine)
 	if effect.has("glyph"):
-		effect.glyph.position=head
-		effect.glyph.rotation.y=t*TAU*3
+		if effect.has("ammo_length"):
+			effect.glyph.basis=Basis.looking_at(line,Vector3.UP,true)
+			effect.glyph.position=head-line*float(effect.ammo_length)*smoothstep(0.,.23,t)
+		else:
+			effect.glyph.position=head
+			effect.glyph.rotation.y=t*TAU*3
 	mesh.surface_set_color(Color.WHITE)
 
 static func foot_scuff(mesh: ImmediateMesh, start: Vector3, end: Vector3, phase: float, opacity: float) -> void:
