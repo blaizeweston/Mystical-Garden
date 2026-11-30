@@ -301,11 +301,11 @@ func area_hit(shot:Dictionary,entry:Dictionary,center:Vector3,first:bool,now:int
 	var stats:Dictionary=shot.stats
 	var target:int=entry.id
 	if not _world.encounter.alive(target,int(entry.token)):return
-	var hit:Dictionary=stats.duplicate(true) if first else {"damage":0.0,"affinity_hp":int(stats.get("affinity_hp",stats.get("preview_strike_hp",Life.Preview.effect_hp(float(stats.damage))))),"trait_secondary":true,"core_hit":true,"card_secondary":true}
-	hit.knockback=float(hit.get("knockback",0.0))-Outgoing.NATIVE_PUSH_METRES
-	hit.shot_distance=Vector3(shot.launch_position).distance_to(entry.point)
+	var area_stats:Dictionary=stats.duplicate(true) if first else {"damage":0.0,"affinity_hp":int(stats.get("affinity_hp",stats.get("preview_strike_hp",Life.Preview.effect_hp(float(stats.damage))))),"trait_secondary":true,"core_hit":true,"card_secondary":true}
+	area_stats.knockback=float(area_stats.get("knockback",0.0))-Outgoing.NATIVE_PUSH_METRES
+	area_stats.shot_distance=Vector3(shot.launch_position).distance_to(entry.point)
 	var point:=Hurt.contact(_world,target,center,true)
-	Outgoing.hit_world(_world,shot.player,target,center,hit,now,int(entry.token),point)
+	Outgoing.hit_world(_world,shot.player,target,center,area_stats,now,int(entry.token),point)
 	if first and stats.has(Events.CONTEXT) and _world.encounter.spawn_identity(target)==int(entry.token):
 		Events.contact(_world,stats,target,now,false,point,shot.direction)
 

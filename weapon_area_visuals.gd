@@ -38,8 +38,8 @@ static func create(parent:Node3D,event:Dictionary,offset:Vector3)->Dictionary:
 	var rim:=MeshInstance3D.new();rim.mesh=rim_mesh;rim.material_override=_material(Color(tint,.27),false)
 	rim.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;cloud.add_child(rim);rim.name="AreaEdge"
 	if event.shape!="spore_staff_cloud":
-		var seed:=MeshInstance3D.new();seed.mesh=seed_mesh;seed.material_override=_material(Color("#f3eab2"),false)
-		seed.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;cloud.add_child(seed);seed.name="GrowingSeed"
+		var seed_visual:=MeshInstance3D.new();seed_visual.mesh=seed_mesh;seed_visual.material_override=_material(Color("#f3eab2"),false)
+		seed_visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;cloud.add_child(seed_visual);seed_visual.name="GrowingSeed"
 	return {"root":root,"weapon_area":cloud,"area_mist":mist,"area_accent":accent}
 
 static func pose(effect:Dictionary,observer:Vector3,sight:float)->void:
@@ -85,5 +85,5 @@ static func _pose_seed(effect:Dictionary,center:Vector3,radius:float,observer:Ve
 	var rim:MeshInstance3D=cloud.get_node("AreaEdge")
 	rim.scale=Vector3(radius,.12,radius);rim.position.y=.04
 	(rim.material_override as StandardMaterial3D).albedo_color=Color(Color(event.color),.30*fade)
-	var seed:MeshInstance3D=cloud.get_node("GrowingSeed")
-	seed.position.y=.06+.15*phase;seed.scale=Vector3.ONE*(1.0+phase) if not burst else Vector3.ONE*fade
+	var seed_visual:MeshInstance3D=cloud.get_node("GrowingSeed")
+	seed_visual.position.y=.06+.15*phase;seed_visual.scale=Vector3.ONE*(1.0+phase) if not burst else Vector3.ONE*fade

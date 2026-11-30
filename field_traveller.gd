@@ -331,11 +331,11 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		var right_socket:=skeleton.get_bone_global_pose(right).affine_inverse()*Reviewed.grip_center(field,form,false)
 		pose_hand(skeleton,{"bone":right,"point":right_socket},Reviewed.lyre_grip_target(skeleton),Vector3.ZERO,amount,true)
 		var wrist:int=field.left.bone
-		var socket:=skeleton.get_bone_global_pose(wrist).affine_inverse()*Reviewed.grip_center(field,form,true)
+		var left_socket:=skeleton.get_bone_global_pose(wrist).affine_inverse()*Reviewed.grip_center(field,form,true)
 		var mount:=Reviewed.mount(field,false)
 		var strum:=smoothstep(.23,.52,phase)
 		var target:=mount*WeaponModels.LYRE_STRUM_FIRST.lerp(WeaponModels.LYRE_STRUM_LAST,strum)
-		pose_hand(skeleton,{"bone":wrist,"point":socket},target,Vector3.ZERO,amount,true)
+		pose_hand(skeleton,{"bone":wrist,"point":left_socket},target,Vector3.ZERO,amount,true)
 	if wand_basic or focus_basic or reviewed_basic:return
 	pose_weapon_hands(actor,skeleton,field,form,phase,active,motion,action_weight)
 

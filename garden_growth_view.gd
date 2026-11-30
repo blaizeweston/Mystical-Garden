@@ -148,12 +148,12 @@ func animate(time: float) -> void:
  if _event.get("kind")=="awakening":
   root_mesh.hide();glow.hide()
   _stage.experimental_garden.opening_frame(time)
-  var home:=Stage.garden_camera_target(_facts.get("player_position",Stage.SPAWN),_stage.garden_extent)
+  var awakening_home:=Stage.garden_camera_target(_facts.get("player_position",Stage.SPAWN),_stage.garden_extent)
   var close:=smoothstep(0.,1.3,time)
   var wide:=smoothstep(2.,5.6,time)
   var settle:=smoothstep(7.5,DURATION,time)
-  var look:=home.lerp(Vector3(0,1.,0),close).lerp(Vector3(0,0,3.6),wide)
-  _stage.set_meta("garden_growth_camera",{"target":look.lerp(home,settle),"size":lerpf(lerpf(lerpf(16.5,8.5,close),20.,wide),16.5,settle)})
+  var look:=awakening_home.lerp(Vector3(0,1.,0),close).lerp(Vector3(0,0,3.6),wide)
+  _stage.set_meta("garden_growth_camera",{"target":look.lerp(awakening_home,settle),"size":lerpf(lerpf(lerpf(16.5,8.5,close),20.,wide),16.5,settle)})
   caption.text="A heartbeat beneath the bark" if time<2. else "Roots reach into the clearing" if time<6.6 else "First Awakening"
   return
  if _expansion_route!=null:

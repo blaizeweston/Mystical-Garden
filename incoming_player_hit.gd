@@ -134,10 +134,10 @@ class Recipient extends RefCounted:
 		if _world.persistence_session.is_guarded() and hp >= int(Vitals.current_hp(_actor)):
 			return _guarded_loss(func(effects) -> Dictionary:
 				_prepare_contact(contact, bark, effects)
-				var resolution := _install_loss(hp, effects)
+				var guarded_resolution := _install_loss(hp, effects)
 				if not bark.is_empty():
 					effects.append(Wood.after_hit.bind(_world, _peer, epoch, bark, contact.now))
-				return resolution)
+				return guarded_resolution)
 		_prepare_contact(contact, bark, null)
 		var before_hp := Vitals.current_hp(_actor)
 		var resolution := apply_health_loss(hp)
