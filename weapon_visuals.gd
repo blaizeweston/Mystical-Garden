@@ -57,16 +57,14 @@ static func build(parent: Node3D,class_id: int,weapon_id: int,left_talon:=false)
    arrow.name="NockedArrow"
    root.add_child(arrow)
    var ammo:Node3D=(VINE_ARROW if bow else BARK_BOLT).instantiate();arrow.add_child(ammo);ammo.position=nock
-  "whip":
-   var segments: Array[Node3D]=[]
-   for i in 18:
-    var piece: Node3D=Models.LASH_SEGMENT.instantiate()
-    root.add_child(piece)
-    segments.append(piece)
-   root.set_meta("vine_segments",segments)
  # Tips in the imported meshes' grip coordinates.
  if form=="blade": marker(root,"WeaponTip",Vector3(0,.822,0))
  if form=="knives":preload("res://graft_talon_visuals.gd").attach(root,left_talon)
+ if form=="whip":
+  var glow:=MeshInstance3D.new();glow.name="GraveSeedGlow"
+  var sphere:=SphereMesh.new();sphere.radius=.055;sphere.height=.11;sphere.radial_segments=12;sphere.rings=6
+  var material:=StandardMaterial3D.new();material.albedo_color=Color("#b69be6");material.emission_enabled=true;material.emission=Color("#ae87ff");material.emission_energy_multiplier=.45
+  glow.mesh=sphere;glow.material_override=material;root.add_child(glow);glow.position=Vector3(0,0,.055)
  if form=="ring":preload("res://briar_disc_visuals.gd").attach(root)
  if form in preload("res://weapon_motion_trail.gd").FORMS:
   preload("res://weapon_motion_trail.gd").attach_to(root)
@@ -114,6 +112,9 @@ static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw
  if form=="bulwark":
   preload("res://living_bulwark_visuals.gd").mount(actor)
   return
+ if form=="whip":
+  present_grave(actor,phase,active)
+  return
  var field: Dictionary=actor.field_rig
  var carry: Dictionary=field.carry
  if field.at_ease and carry.has("primary_mount") and field.carry_form==form:
@@ -128,6 +129,28 @@ static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw
   carry.primary_mount=wrist_frame(field,form=="bow").affine_inverse()*actor.visual_weapon.global_transform
   if actor.has("secondary_weapon"):
    carry.secondary_mount=wrist_frame(field,true).affine_inverse()*actor.secondary_weapon.global_transform
+
+## The hovering equipment is presentation only; damage starts at the actor's ground position.
+static func grave_mount(actor:Dictionary,phase:float,active:bool,clock:float)->Transform3D:
+ var rig:Skeleton3D=actor.field_rig.skeleton
+ var shoulder:=rig.to_global(rig.get_bone_global_pose(rig.find_bone("upperarm_r")).origin)
+ var forward:Vector3=actor.model.global_basis.z
+ forward.y=0;forward=forward.normalized()
+ var outward:=forward.cross(Vector3.UP).normalized()
+ var ready:=shoulder+outward*.19+forward*.22+Vector3.UP*(.38+.028*sin(clock*TAU*.6))
+ var cast_center:=shoulder-outward*.13+forward*.50+Vector3.UP*.15
+ var contact:=float(preload("res://weapon_motion.gd").profile("whip").release)
+ var amount:=smoothstep(0.0,contact,phase)*(1.0-smoothstep(contact,1.0,phase)) if active else 0.0
+ return Transform3D(Basis(Vector3.UP,atan2(forward.x,forward.z)+sin(clock*TAU*.4)*.12*(1.0-amount)),ready.lerp(cast_center,amount))
+
+static func present_grave(actor:Dictionary,phase:float,active:bool)->void:
+ var weapon:Node3D=actor.visual_weapon
+ weapon.global_transform=grave_mount(actor,phase,active,Time.get_ticks_msec()/1000.0)
+ var glow:MeshInstance3D=weapon.get_node("GraveSeedGlow")
+ var contact:=float(preload("res://weapon_motion.gd").profile("whip").release)
+ var envelope:=smoothstep(0.,contact,phase)*(1.0-smoothstep(contact,1.0,phase)) if active else 0.0
+ glow.material_override.emission_energy_multiplier=.45+envelope*.8
+ weapon.show()
 
 static func wrist_frame(field: Dictionary, left: bool) -> Transform3D:
  var skeleton: Skeleton3D=field.skeleton

@@ -1,7 +1,7 @@
 extends MeshInstance3D
 ## Samples the mounted prop *after* its reviewed pose. World-space samples never feed combat.
 const Motion = preload("res://weapon_motion.gd")
-const FORMS := ["blade","spear","hammer","scythe","whip"]
+const FORMS := ["blade","spear","hammer","scythe"]
 const CONTROLS = preload("res://weapon_delivery_visuals.gd").CONTROLS
 const PROGRAM = preload("res://assets/shaders/weapon_edge.gdshader")
 const MAX_SAMPLES := 24

@@ -2,7 +2,7 @@
 
 Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not the complete arsenal or a final balance acceptance.
 
-All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models` (the Omen Lantern file initially duplicates the Bell; distinct source pending). The prepared files and prior visual fit evidence remain outside the production checkout. All nine Warden, Weaver and Ranger props plus Graft Talons and Harvest Scythe are currently activated on this branch; original assets and stable equipment slots remain intact.
+All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models` (the Omen Lantern file initially duplicates the Bell; distinct source pending). The prepared files and prior visual fit evidence remain outside the production checkout. The Warden, Weaver, Ranger and Reaper collections are currently activated on this branch; original assets and stable equipment slots remain intact.
 
 | Slot | Intended weapon | Source / preparation | Gameplay and acceptance status |
 |---|---|---|---|
@@ -17,7 +17,7 @@ All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/M
 | 2_2 | Briar Disc | Prepared and integrated (two-triangle flight counterpart) | Outbound/return and catch verified; in-game review pending |
 | 3_0 | Graft Talons | Prepared and integrated mirrored plates and spectral claws | Per-target mark payoff verified; in-game review pending |
 | 3_1 | Harvest Scythe | Prepared and integrated | Captured delayed echo; in-game review pending |
-| 3_2 | Grave Grasp | Prepared hovering prop | Root path and pull pending |
+| 3_2 | Grave Grasp | Prepared and integrated hovering prop | Ground path and eligible pull; in-game review pending |
 | 4_0 | Bloom Bell | Source GLB received | Model fitting and expanding wave pending |
 | 4_1 | Omen Lantern | Source currently duplicates Bloom Bell | Distinct model pending; projected omen pending |
 | 4_2 | Chorus Lyre | Source GLB received | Model fitting, strings and chain pending |
@@ -128,3 +128,9 @@ The executable rendered fixture captures completed successfully, including conta
 Slot `3_1` retains its reviewed two-handed swing, 900 ms interval, 2.7 m reach and 7–13 HP roll. Each ordinary direct sweep captures its actual release location and variant; a single echo resolves 450 ms later in that same world footprint for 40% of the captured roll, rounded to HP. Both contact phases include every valid intersecting enemy, with the second phase explicitly native secondary. The caster can move independently; a later contact uses the actual occupancy and clearance at echo time. The prepared Withering Crescent model uses its calibrated grip and measured blade extremity, with a separate transparent crescent warning and brief release effect.
 
 The dedicated real-contact and both-body reviewed model checks passed in `scythe-first-66c66d2f`. Seven other unit suites and the independent two-player lifecycle passed in `scythe-regression-453b788d`; the Spirit fixture initially had an indentation error in its new delayed-queue check, then passed after that fixture-only correction in `scythe-spirit-6f08ec94`. Actual Arena render frames of both models and the echo are in `.godot/wr-preview-0da69e23`; the preview again reported renderer teardown diagnostics after capture completion, not a gameplay assertion. The balance and art are provisional.
+
+## Phase E3 — Grave Grasp
+
+Slot `3_2` retains the runtime `whip` identity and reviewed arm clips but uses the prepared Hollow Seed as floating equipment, with no physical lash segments. It hovers near the right shoulder, moves forward during the cast, then recovers; an independent small central seed accent brightens during release. The same equipment owner follows variants, both bodies and replicas. The actual 3.4 m ground path has a 0.40 m half-width and retains the 720 ms attack interval and 8–12 HP roll. On release the host samples the recognized all-target line footprint; eligible targets are drawn toward the caster by up to 0.85 m before existing additional class pull. Resistance, guardian/boss/wind-up, body clearance, terrain and standoff can reduce or prevent movement without suppressing legitimate damage. The root presentation uses the captured path; the gathering cue comes from actual displacement. No summon, tether or persistent field.
+
+The initial run revealed an explicit geometry-variable type inference error; it was stopped and corrected. Dedicated actual contacts/resistance and both-body reviewed rig and attachment checks passed in `grave-compiled-3ad7d071`. Six additional unit regressions (including Spirit, Void and expedition statistics) and the independent two-player lifecycle passed in `grave-regression-40b1a5ee`. Actual rendered frames are in `.godot/wr-preview-a9df113a`; the process again reported the separately documented shutdown resource warnings after successful capture.

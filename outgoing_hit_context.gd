@@ -135,6 +135,18 @@ func movement_endpoint(from: Vector3, to: Vector3) -> Vector3:
 	return _world.battlefield.dash(from, to)
 
 
+func grave_endpoint(target:int,point:Vector3,origin:Vector3,strength:float,now:int,facts:Dictionary)->Vector3:
+	var void_motion=load("res://void_affinity.gd")
+	if facts.boss or facts.guardian or facts.winding or void_motion.resisted(_world,target,now):return point
+	var standoff:=maxf(.9,preload("res://enemy_hurtbox.gd").radius(_world,target)+.50)
+	var distance:=minf(strength* (.60 if facts.bark else 1.0),maxf(0.0,point.distance_to(origin)-standoff))
+	return void_motion.safe_motion(_world,target,point,point.move_toward(origin,distance))
+
+func grave_draw(from:Vector3,to:Vector3)->void:
+	if from.distance_to(to)>.01:
+		_world.emit_combat_event("link","grave_draw",from,to,.22,Color("#c7a7f4"),0,0)
+
+
 func enemy_hp(target: int) -> int:
 	return _roster.hp(target)
 

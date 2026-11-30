@@ -285,8 +285,7 @@ func inspect_alternates(id: int, form: String) -> void:
       var variant:=Motion.basic_variant(form,step)
       check(event.pattern=="sweep" and is_equal_approx(float(event.span),float(variant.span)) and is_equal_approx(float(event.yaw_offset),float(variant.yaw_offset)),"guest receives the matching Scythe footprint")
      if form=="whip":
-      var path:=preload("res://weapon_contact.gd").lash_path(event,Vector3.ZERO,Vector3.BACK)
-      check(path.size()>=3 and absf(path[-1].z-float(event.reach))<.15,"guest receives the matching lash footprint")
+      check(event.shape=="grave_root_path" and event.pattern=="line" and is_equal_approx(float(event.width),.4),"guest receives the actual Grave Grasp path footprint")
    await process_frame
   game.submit_combat.rpc_id(1,Vector2(0,1),false)
   check(seen_pose and seen_event,"guest sees host-selected pose and contact for "+clip)

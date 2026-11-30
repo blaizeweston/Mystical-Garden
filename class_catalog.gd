@@ -969,7 +969,7 @@ const DEFINITIONS := [
    },
    {
     "id": "3_2",
-    "name": "Root Lash",
+    "name": "Grave Grasp",
     "reach": 3.4,
     "strike_ms": 720,
     "damage": 1,

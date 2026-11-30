@@ -183,7 +183,7 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 			shot.locked_target = locked_target
 			shot.locked_token = port.target_token(locked_target)
 	else:
-		if not stats.get("maintained_pulse",false) and not Motion.is_tether(form):port.telegraph(peer, origin, end, stats, now)
+		if not stats.get("maintained_pulse",false) and not Motion.is_tether(form) and form!="whip":port.telegraph(peer, origin, end, stats, now)
 		shot.merge({"melee_shape":true, "emitted":true, "projectile":false})
 	_pending.append(shot)
 	return _serial
@@ -257,6 +257,9 @@ func _resolve_spatial(port,shot:Dictionary,now:int,revision:int)->void:
 	if str(shot.form)=="scythe" and not shot.replica:
 		echo_origin=port.charge_origin(shot.player)
 		echo_aim=echo_origin+Vector3(shot.origin).direction_to(shot.aim)*float(shot.stats.reach)
+	if shot.form=="whip":
+		var origin:Vector3=shot.origin if shot.replica else port.charge_origin(shot.player)
+		port.show_grave_path(origin,origin+Vector3(shot.origin).direction_to(shot.aim)*float(shot.stats.reach),shot.stats)
 	port.sound(shot.player,shot.form,shot.origin,true)
 	port.claim_spirit(shot.player,shot.stats,1)
 	port.melee(shot.player,shot.origin,shot.aim,shot.form,shot.stats,now)

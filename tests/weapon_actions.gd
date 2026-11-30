@@ -53,9 +53,9 @@ func run():
      preload("res://weapon_visuals.gd").animate(actor,form,0,false,0,3)
     var left_palm:=Field.hand(actor,true)
     var right_palm:=Field.hand(actor,false)
-    var anchor:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false).origin if form=="knives" else left_palm if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right_palm
+    var anchor:=Visuals.grave_mount(actor,0.0,false,Time.get_ticks_msec()/1000.0).origin if form=="whip" else preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false).origin if form=="knives" else left_palm if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right_palm
     var handle: Vector3=actor.visual_weapon.to_global(actor.visual_weapon.get_meta("handle",Vector3.ZERO))
-    check(actor.visual_weapon.is_visible_in_tree() and handle.distance_to(anchor)<(.022 if form in ["knives","ring"] else .001),"visible weapon follows its field grip: "+form)
+    check(actor.visual_weapon.is_visible_in_tree() and handle.distance_to(anchor)<(.025 if form in ["knives","ring","whip"] else .001),"visible weapon follows its field attachment: "+form)
     check(actor.has("secondary_weapon")== (form=="knives"),"no residual off-hand weapon "+form)
     if Models.MODELS.has(form):
      var mesh: Node3D=actor.visual_weapon.get_node_or_null(Models.MODELS[form].name)
@@ -190,65 +190,44 @@ func arbalest_pose(actor: Dictionary, sex: int, profile: Dictionary) -> void:
 
 
 func lash_pose(actor: Dictionary, sex: int) -> void:
- var weapon: Node3D=actor.visual_weapon
- var links: Array=weapon.get_meta("vine_segments")
- var model: Node3D=actor.model
+ var weapon:Node3D=actor.visual_weapon
+ var model:Node3D=actor.model
  var old_yaw:=model.rotation.y
- var contact:=float(Motion.profile("whip").release)
- for reach in [3.4,4.4]:
-  for step in [1,2]:
-   var clip: String=Motion.basic_variant("whip",step).clip
-   var yaw:=0.73 if step==2 else -0.35
-   model.rotation.y=yaw
-   var action:={"equipped":true,"clip":clip,"aim_yaw":yaw,"combo":step}
-   var direction:=Vector3.BACK.rotated(Vector3.UP,yaw)
-   var shape:=Contact.describe("whip",{"weapon_variant":clip,"reach":reach,"pattern":"line"})
-   var origin:=model.global_position
-   var outline:=Contact.outline(shape,origin,origin+direction)
-   var polygon:=PackedVector2Array()
-   for point in outline:polygon.append(Vector2(point.x,point.z))
-   check(not Geometry2D.triangulate_polygon(polygon).is_empty(),"lash indicator has a drawable interior")
-   Avatar.animate(actor,true,contact*.45,"whip",action,.016)
-   Visuals.animate(actor,"whip",contact*.45,true,yaw,reach,action)
-   var coil: Vector3=links[-1].to_global(Vector3.UP*.5)
-   Avatar.animate(actor,true,contact,"whip",action,.016)
-   Visuals.animate(actor,"whip",contact,true,yaw,reach,action)
-   var tip: Vector3=links[-1].to_global(Vector3.UP*.5)
-   var path:=Contact.lash_path(shape,origin,origin+direction)
-   var max_error:=0.0
-   check(coil.distance_to(tip)>1.5 and absf((tip-origin).dot(direction)-reach)<.2,"coil extends to resolved reach: "+str([sex,clip,reach,tip-origin]))
-   for i in links.size():
-    var end: Vector3=links[i].to_global(Vector3.UP*.5)
-    check(Geometry2D.is_point_in_polygon(Vector2(end.x,end.z),polygon),"contact link within indicator: "+str([sex,clip,i,model.to_local(end)]))
-    var ground:=Vector3(end.x,origin.y,end.z)
-    var distance:=INF
-    for j in range(1,path.size()):
-     distance=minf(distance,ground.distance_to(Geometry3D.get_closest_point_to_segment(ground,path[j-1],path[j])))
-    max_error=maxf(max_error,distance)
-    if i>0:check(links[i].to_global(Vector3.DOWN*.5).distance_to(links[i-1].to_global(Vector3.UP*.5))<.001,"continuous vine")
-   if step==2:
-    var root_point: Vector3=links[0].to_global(Vector3.DOWN*.5)
-    check(root_point.direction_to(tip).dot(direction)>.999,"backhand reaches directly forward")
-   print("LASH CONTACT body=",sex," clip=",clip," reach=",reach," max centreline error (m)=",max_error)
-   Avatar.animate(actor,true,1,"whip",action,.016)
-   Avatar.animate(actor,false,0,"whip",action,.01)
-   check(actor.field_rig.player.current_animation==clip.replace("Attack_","Recover_"),"individual lash recovery")
-   Avatar.animate(actor,false,0,"whip",action,1)
-   check(actor.field_rig.player.current_animation=="Ready_whip_review","lash returns to ready")
+ var release:=float(Motion.profile("whip").release)
+ check(not weapon.has_meta("vine_segments") and weapon.has_node("GraveGraspModel"),"Grave Grasp is the prepared floating equipment, not a lash")
+ for step in [1,2]:
+  var clip:String=Motion.basic_variant("whip",step).clip
+  var yaw:=.73 if step==2 else -.35
+  model.rotation.y=yaw
+  var action:={"equipped":true,"clip":clip,"aim_yaw":yaw,"combo":step}
+  Avatar.animate(actor,false,0,"whip",action,1.)
+  Visuals.animate(actor,"whip",0.,false,yaw,3.4,action)
+  var shoulder:Vector3=weapon.global_position
+  Avatar.animate(actor,true,release,"whip",action,.016)
+  Visuals.animate(actor,"whip",release,true,yaw,3.4,action)
+  var forward:Vector3=model.global_basis.z.normalized()
+  check((weapon.global_position-shoulder).dot(forward)>.15 and weapon.global_position.distance_to(Visuals.grave_mount(actor,release,true,Time.get_ticks_msec()/1000.).origin)<.002,"focus moves forward at cast on body "+str(sex))
+  Avatar.animate(actor,true,1.,"whip",action,.016)
+  Avatar.animate(actor,false,0.,"whip",action,1.)
+  Visuals.animate(actor,"whip",0.,false,yaw,3.4,action)
+  check(weapon.global_position.distance_to(shoulder)<.09,"focus recovers its hovering shoulder position")
  model.rotation.y=old_yaw
 
+
 func lash_contacts(game: Node) -> void:
- var previous: Vector3=game.tactics.position
+ var previous:Vector3=game.tactics.position
  var stats:={"pattern":"line","reach":3.4,"weapon_variant":"Attack_whip_forehand"}
  var radius:=preload("res://enemy_hurtbox.gd").radius(game,-1)
- game.tactics.position=Vector3(-.41-radius-.13,0,.82)
- check(Contact.accepts(game,-1,Vector3.ZERO,Vector3.BACK,"whip",stats),"forehand connects at its visible bend")
- stats.weapon_variant="Attack_whip_backhand"
- check(not Contact.accepts(game,-1,Vector3.ZERO,Vector3.BACK,"whip",stats),"straight backhand misses the forehand-only target")
- game.tactics.position=Vector3(.05,0,3.4)
- check(Contact.accepts(game,-1,Vector3.ZERO,Vector3.BACK,"whip",stats),"straight backhand hits at its tip")
- stats.pattern="sweep"
- check(Contact.describe("whip",stats).clip=="Attack_whip_sweep","crafted sweep keeps its own delivery")
+ for step in [1,2]:
+  stats.weapon_variant=Motion.basic_variant("whip",step).clip
+  var shape:=Contact.describe("whip",stats)
+  check(shape.pattern=="line" and is_equal_approx(float(shape.width),.4),"one directional ground footprint")
+  game.tactics.position=Vector3(.3+radius,0,1.8)
+  check(Contact.accepts(game,-1,Vector3.ZERO,Vector3.BACK,"whip",stats),"path includes intersecting body")
+  game.tactics.position=Vector3(.5+radius,0,1.8)
+  check(not Contact.accepts(game,-1,Vector3.ZERO,Vector3.BACK,"whip",stats),"path excludes off-lane body")
+  game.tactics.position=Vector3(0,0,3.4)
+  check(Contact.accepts(game,-1,Vector3.ZERO,Vector3.BACK,"whip",stats),"path reaches the intended endpoint")
  game.tactics.position=previous
 
 func scythe_contacts(game: Node) -> void:

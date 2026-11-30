@@ -245,6 +245,11 @@ func show_scythe_echo(shot:Dictionary,duration:float,burst:bool)->int:
 	_world.emit_combat_event("field","scythe_echo_burst" if burst else "scythe_echo_warning",shot.origin,shot.aim,duration,Color("#dfc1ff") if burst else Color("#c2a0f3"),float(shot.stats.reach),shot.queue_id,description)
 	return _world.combat_event_serial
 
+func show_grave_path(origin:Vector3,end:Vector3,stats:Dictionary)->void:
+	var description:=Contact.describe("whip",stats)
+	description.contact=.02
+	_world.emit_combat_event("swing","grave_root_path",origin,end,.38,Color("#c4a5e6"),float(stats.reach),0,description)
+
 func area_contacts(center:Vector3,radius:float)->Array:
 	var result:Array=[]
 	for target in range(-1,_world.encounter.scout_count()):

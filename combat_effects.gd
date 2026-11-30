@@ -529,7 +529,16 @@ func pose(effect: Dictionary) -> void:
     for vertex in [center,outline[i],outline[(i+1)%outline.size()]]:mesh.surface_add_vertex(vertex+Vector3.UP*.09)
   mesh.surface_set_color(Color(1,1,1,.53))
   for i in outline.size():ribbon(mesh,outline[i]+Vector3.UP*.10,outline[(i+1)%outline.size()]+Vector3.UP*.10,.045)
-  if not lash.is_empty():
+  if event.shape=="grave_root_path":
+   # Root filaments remain inside the admitted ground corridor. They are not independent attacks.
+   var growth:=smoothstep(0.0,.23,t)
+   for offset in [-.22,0.,.22]:
+    for i in 18:
+     var a:=i/18.0;var b:=(i+1)/18.0
+     var p:Vector3=from.lerp(to,a*growth)+side*(offset+sin(a*TAU*2.1+offset*10.)*.08)+Vector3.UP*(.10+sin(a*PI)*.12)
+     var q:Vector3=from.lerp(to,b*growth)+side*(offset+sin(b*TAU*2.1+offset*10.)*.08)+Vector3.UP*(.10+sin(b*PI)*.12)
+     ribbon(mesh,p,q,.035*(1.0-a)+.012)
+  elif not lash.is_empty():
    for i in range(1,lash.size()):ribbon(mesh,lash[i-1]+Vector3.UP*.10,lash[i]+Vector3.UP*.10,.035)
   elif event.shape=="smoke" and event.pattern=="sweep":
    var reach:=float(event.reach)
@@ -580,7 +589,7 @@ func pose(effect: Dictionary) -> void:
    var intensity: float=(1.0+surface.emission_energy_multiplier)/(1.0+IMPACT_EMISSION)
    color=Color(color.r*intensity,color.g*intensity,color.b*intensity)
   color.a=(1-clampf(float(effect.age)/.2,0,1))*.95
- if event.kind=="swing" and event.has("pattern"):
+ if event.kind=="swing" and event.has("pattern") and event.shape!="grave_root_path":
   var contact:=float(event.get("contact",.42));var band:=.12
   color.a*=smoothstep(contact-band,contact,t)*(1-smoothstep(contact,contact+.26,t))
  surface.albedo_color=color

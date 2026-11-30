@@ -1549,6 +1549,7 @@
     "briar_disc_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","ranged_release","presentation","combat","world_snapshot","hex_terrain","ranger_progression","network_session","expedition_continuation"],"package":false},
     "graft_talon_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","expedition_continuation"],"package":false},
     "scythe_echo_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","expedition_continuation"],"package":false},
+    "grave_grasp_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","combat_affinity_contracts"],"package":false},
     "threadbloom": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","world_snapshot","combat_affinity_contracts","core_combat","expedition_continuation"],"profile":"standard","package":false},
     "threadbloom_coop": {"kind":"pair","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","network_session","guest_replication","world_snapshot","expedition_continuation","garden_returns"],"profile":"standard","package":false},
     "spear_attacks": {"kind":"unit", "systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain"], "package":false},
@@ -7061,6 +7062,9 @@
     "weapon_visuals.gd": {
       "newline": "crlf",
       "regions": {
+          "wr_grave_visual_1": {"systems":["weapons","presentation","avatar_motion_view"]},
+          "wr_grave_visual_2": {"systems":["weapons","presentation","avatar_motion_view"]},
+          "wr_grave_visual_3": {"systems":["weapons","presentation","avatar_motion_view"]},
           "wr_talon_build_side": {"systems":["weapons","presentation","avatar_motion_view"]},
           "wr_talon_attach_side": {"systems":["weapons","presentation","avatar_motion_view"]},
           "wr_talon_visual_attach": {"systems":["weapons","presentation","avatar_motion_view"]},
@@ -7587,6 +7591,7 @@
     "class_catalog.gd": {
       "newline": "crlf",
       "regions": {
+        "wr_grave_name": {"systems":["weapons","reaper_progression","presentation"]},
         "ec01_speed_modifier_text": {"systems": ["ui_copy", "classes", "weapons"]},
         "ct05_oracle_1": {"systems": ["oracle_progression", "class_tree_access"]},
         "ct05_oracle_2": {"systems": ["oracle_progression", "class_tree_access"]},

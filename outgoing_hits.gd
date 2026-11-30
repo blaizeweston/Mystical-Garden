@@ -60,7 +60,9 @@ static func hit(source: Context, target: int, origin: Vector3, stats: Dictionary
 	var distance := origin.distance_to(point)
 	var winding: bool = facts.winding
 	var pull := float(stats.get("pull", 0))
-	if pull > 0 and not winding:
+	if stats.get("grave_grasp",false) and pull>0:
+		point=source.grave_endpoint(target,point,origin,pull,now,facts)
+	elif pull > 0 and not winding:
 		point = source.movement_endpoint(point, point.move_toward(origin, clampf(distance - PULL_STANDOFF_METRES, 0, pull)))
 	var authored := Preview.authored_amount(float(stats.damage))
 	if not graft.is_empty(): authored += source.graft_bonus(graft, now)
@@ -94,6 +96,7 @@ static func hit(source: Context, target: int, origin: Vector3, stats: Dictionary
 	source.record_pressure(point, damage, before, applied)
 	point = source.install_hit(target, token, point, applied, int(stats.get("recovery", 0)),
 		now + NATIVE_STAGGER_MS + int(stats.get("stagger", 0)), winding, stats, now, INTERRUPT_THRESHOLD_MS)
+	if stats.get("grave_grasp",false):source.grave_draw(contact_point,point)
 	source.finish_contact(target, token, origin, point, contact_point, stats, graft, now, before, applied, visual_contact)
 	source.record_damage(applied, float(stats.get("shot_distance", distance)))
 	return {"target":target, "token":token, "damage":damage, "applied_hp":applied,
