@@ -170,7 +170,8 @@ func release_facts(peer: int, direction: Vector3, sequence: int) -> Dictionary:
 	if sequence >= 0 and actor.get("mouse_aim", false):
 		direction = actor.get("aim_direction", direction)
 		actor[Actions.STATE] = actor[Actions.STATE].sample_release(sequence, direction)
-	return {"position":Vector3(actor.pos), "direction":direction}
+	var input:Dictionary=_world.mouse_controls.states.get(peer,{})
+	return {"position":Vector3(actor.pos), "direction":direction,"cursor_distance":float(input.get("cursor_distance",-1.0)) if sequence>=0 and actor.get("mouse_aim",false) else -1.0}
 
 func projectile_path(origin: Vector3, direction: Vector3, form: String, reach: float) -> Dictionary:
 	return Mouse.projectile_path(_world.battlefield, origin, direction, Motion.profile(form), reach)
@@ -210,7 +211,12 @@ func end_projectile(event_id: int, origin: Vector3, end: Vector3) -> void:
 
 func area_path(facts:Dictionary,stats:Dictionary,profile:Dictionary)->Dictionary:
 	var pos:Vector3=facts.position;var forward:Vector3=facts.direction
-	var end:=projectile_endpoint(pos,pos+forward*float(stats.reach),.12)
+	var reach:=float(stats.reach)
+	if profile.kind=="seed" and float(facts.get("cursor_distance",-1.0))>=0.0:reach=clampf(float(facts.cursor_distance),0.0,reach)
+	var end:=projectile_endpoint(pos,pos+forward*reach,.12)
+	if profile.kind=="seed" and _world.battlefield.occupied(end,.10):
+		end=_world.battlefield.dash(pos,end)
+		if _world.battlefield.occupied(end,.10):return {}
 	var start:=pos.move_toward(end,float(profile.get("start_offset",0.0)))
 	return {"from":start,"to":end}
 
@@ -223,6 +229,10 @@ func show_area(shot:Dictionary,profile:Dictionary)->int:
 
 func retire_area(shot:Dictionary)->void:
 	if shot.has("visual_event_id"):_world.emit_combat_event("field_end",str(shot.visual_event_id),shot.origin,shot.aim,.18,Color.WHITE,0,0)
+
+func show_seed_growth(shot:Dictionary,profile:Dictionary,duration:float,burst:bool)->int:
+	_world.emit_combat_event("field","seed_focus_burst" if burst else "seed_focus_growth",shot.aim,shot.aim,duration,Color("#dbe99c"),float(profile.radius),shot.queue_id,{"form":shot.form,"owner":shot.player,"clip":shot.stats.get("weapon_variant","")})
+	return _world.combat_event_serial
 
 func area_contacts(center:Vector3,radius:float)->Array:
 	var result:Array=[]

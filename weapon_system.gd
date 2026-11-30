@@ -33,7 +33,10 @@ static func describe(stats: Dictionary) -> String:
 		text+="\nHold attack to maintain a moving root front. Release to stop."
 	elif preload("res://weapon_motion.gd").is_autonomous(str(stats.get("visual",""))):
 		var area:=preload("res://weapon_motion.gd").autonomous_profile(str(stats.visual))
-		text+="\nLaunches a moving area; pulses every %.1f s for %.1f s. Up to %d active."%[float(area.pulse_ms)/1000.0,float(area.lifetime_ms)/1000.0,int(area.max_active)]
+		if area.kind=="cloud":
+			text+="\nLaunches a moving area; pulses every %.1f s for %.1f s. Up to %d active."%[float(area.pulse_ms)/1000.0,float(area.lifetime_ms)/1000.0,int(area.max_active)]
+		elif area.kind=="seed":
+			text+="\nLaunches a seed that erupts after landing and %.2f s of growth, striking all enemies within %.1f m."%[float(area.grow_ms)/1000.0,float(area.radius)]
 	if not charge.is_empty():
 		text+="\nHold for %.1f s: +%d HP, +%.1f m reach; release to strike." % [int(charge.max_ms)/1000.0,Preview.effect_hp(float(charge.bonus_damage)),float(charge.bonus_reach)]
 	for key in ["recovery","pull","knockback","stagger","heal_on_kill","windup_damage","skill_heal","skill_cooldown","skill_duration","dodge_cooldown"]:

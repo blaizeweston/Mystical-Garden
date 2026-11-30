@@ -351,10 +351,10 @@ const DEFINITIONS := [
     "name": "Seed Focus",
     "reach": 3.4,
     "strike_ms": 950,
-    "damage": 1,
+    "damage": 1.2,
     "roll_spread_hp": 3,
-    "targets": 3,
-    "pattern": "splash",
+    "targets": 1,
+    "pattern": "single",
     "visual": "orb"
    }
   ],

@@ -1499,7 +1499,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `class_catalog.gd` | weapon_roll_2_2 | weapon_balance |
 | `class_catalog.gd` | weapon_roll_2_1 | weapon_balance |
 | `class_catalog.gd` | weapon_roll_2_0 | weapon_balance |
-| `class_catalog.gd` | weapon_roll_1_2 | weapon_balance |
 | `class_catalog.gd` | weapon_roll_1_1 | weapon_balance |
 | `class_catalog.gd` | weapon_roll_0_1 | weapon_balance |
 | `class_catalog.gd` | ground_snare_description_0 | classes, ability_aim, ui_copy |

@@ -51,9 +51,8 @@ static func sample(field: Dictionary, action: Dictionary, phase: float, active: 
 	var a: Array = keys[index]
 	var b: Array = keys[mini(index + 1, keys.size() - 1)]
 	state.offset = Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), cursor-index)
-	state.held_scale = lerpf(float(a[3]), float(b[3]), cursor-index)
-	if active and phase < float(Motion.profile("orb").release):
-		state.held_scale = 1.0
+	# The equipped instrument creates a separate magical seed; it is never thrown.
+	state.held_scale = 1.0
 	return Locomotion.sample_clip(field.skeleton, player.get_animation(clip), field.pelvis, time).rotations
 
 static func held_center(field: Dictionary) -> Vector3:

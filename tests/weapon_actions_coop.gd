@@ -48,7 +48,9 @@ func host_run():
  game.encounter.set_hp(-1,1000)
  mark("focus-ready")
  check(await until(func():return marked("focus-checked")),"guest confirms the focus carry pose")
- check(p[WeaponActions.STATE].basic_step()==2 and game.enemy_health()<1000,"host resolves exactly two guest Seed Focus casts")
+ var finished:=await until(func():return game.weapon_attacks.views().filter(func(row):return row.form=="orb").is_empty())
+ print("FOCUS host casts=",p[WeaponActions.STATE].basic_step()," complete=",finished," hp=",game.enemy_health()," actor=",p.pos," target=",game.tactics.position)
+ check(p[WeaponActions.STATE].basic_step()==2 and finished and game.enemy_health()<1000,"host resolves exactly two guest Seed Focus casts through eruption")
  p.frame=3;p.weapon_kind=1;p[WeaponActions.STATE]=WeaponActions.State.new()
  game.tactics.position=Vector3(0,0,1.45)
  var before: int=game.enemy_health()
@@ -275,22 +277,34 @@ func inspect_alternates(id: int, form: String) -> void:
 func inspect_focus_casts(id: int) -> void:
  var animations: Array[String]=[]
  var releases: Array[String]=[]
+ var bursts: Array[int]=[]
  var deadline:=Time.get_ticks_msec()+6000
  var next_send:=0
  while Time.get_ticks_msec()<deadline and releases.size()<2:
   var now:=Time.get_ticks_msec()
   if now>=next_send:
    next_send=now+50
-   game.submit_combat.rpc_id(1,Vector2(0,1),true)
+   # The target can move during the two delayed ground casts. Use the actual
+   # replicated ground aim, not the legacy direction-only maximum-range shot.
+   var offset:Vector3=game.enemy_position(-1)-Vector3(game.players[id].pos)
+   var ground:=Vector2(offset.x,offset.z)
+   var direction:=ground.normalized() if ground.length()>.01 else Vector2(0,1)
+   game.submit_combat.rpc_id(1,direction*(ground.length()+2.0),true)
   var actor: Dictionary=game.stage.avatar_models[id]
   var clip:=str(actor.field_rig.player.current_animation)
   if clip in ["Attack_focus_push","Attack_focus_gather"] and not animations.has(clip):animations.append(clip)
   for received in game.guest_replication.received_events():
    var event: Dictionary=received.event
-   if event.kind!="projectile" or event.get("form","")!="orb" or releases.has(event.clip):continue
+   if event.shape=="seed_focus_burst" and event.get("owner",0)==id and not bursts.has(int(event.id)):bursts.append(int(event.id))
+   if event.kind!="projectile" or event.shape!="seed_focus_seed" or event.get("form","")!="orb" or releases.has(event.clip):continue
    releases.append(event.clip)
    check(event.get("owner",0)==id and event.has("weapon_release") and game.stage.weapon_release_point(event).is_finite(),"guest resolves the cast's hand origin")
   await process_frame
  game.submit_combat.rpc_id(1,Vector2(0,1),false)
  check(animations==["Attack_focus_push","Attack_focus_gather"] and releases==animations,"both rendered casts match the host projectile order")
+ check(await until(func():
+  for received in game.guest_replication.received_events():
+   var event:Dictionary=received.event
+   if event.shape=="seed_focus_burst" and event.get("owner",0)==id and not bursts.has(int(event.id)):bursts.append(int(event.id))
+  return bursts.size()==2),"both separately landed seeds erupt on the guest")
  check(await until(func():return game.stage.avatar_models[id].field_rig.player.current_animation=="Ready_focus"),"guest returns to the shared cradle")

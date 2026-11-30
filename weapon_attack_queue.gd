@@ -255,17 +255,41 @@ func _advance_area(port,shot:Dictionary,now:int,revision:int)->void:
 		var facts:Dictionary={"position":shot.replica_position,"direction":shot.direction} if shot.replica else port.release_facts(shot.player,shot.direction,int(shot.get("aim_combo",-1)))
 		var path:Dictionary=port.area_path(facts,shot.stats,profile)
 		if path.is_empty():_pending.erase(shot);return
-		var life_ms:=mini(int(profile.lifetime_ms),int(profile.pulse_ms)) if shot.replica else int(profile.lifetime_ms)
-		shot.merge({"emitted":true,"origin":path.from,"aim":path.to,"direction":facts.direction,"launch_position":facts.position,"began":now,"due":now+life_ms,"next":now},true)
+		shot.merge({"emitted":true,"origin":path.from,"aim":path.to,"direction":facts.direction,"launch_position":facts.position,"began":now},true)
 		port.sound(shot.player,shot.form,shot.origin,false)
 		port.claim_spirit(shot.player,shot.stats,1)
+		if profile.kind=="seed":
+			var flight_ms:=maxi(100,roundi(Vector3(path.from).distance_to(path.to)/float(profile.flight_speed)*1000.0))
+			shot.arrival=now+flight_ms
+			shot.due=shot.arrival+int(profile.grow_ms)
+			shot.germinating=false
+			shot.visual_event_id=port.show_projectile(shot.player,shot.form,shot.origin,shot.aim,float(flight_ms)/1000.0,shot.stats,false,int(shot.sequence))
+			return
+		var life_ms:=mini(int(profile.lifetime_ms),int(profile.pulse_ms)) if shot.replica else int(profile.lifetime_ms)
+		shot.due=now+life_ms;shot.next=now
 		shot.visual_event_id=port.show_area(shot,profile)
+	if profile.kind=="seed":
+		if now<int(shot.arrival):return
+		if not shot.germinating:
+			port.retire_area(shot)
+			shot.germinating=true
+			if now<int(shot.due):shot.visual_event_id=port.show_seed_growth(shot,profile,float(shot.due-now)/1000.0,false)
+		if now<int(shot.due):return
+		port.retire_area(shot)
+		port.show_seed_growth(shot,profile,.34,true)
+		_area_contacts(port,shot,shot.aim,float(profile.radius),now,revision)
+		if revision!=_revision:return
+		port.finish_spirit(shot.player,shot.stats);_pending.erase(shot)
+		return
 	if now>=int(shot.due):
 		port.retire_area(shot);port.finish_spirit(shot.player,shot.stats);_pending.erase(shot);return
 	if now<int(shot.next):return
 	shot.next=now+int(profile.pulse_ms)
 	var center:=Vector3(shot.origin).move_toward(shot.aim,float(profile.speed)*(now-int(shot.began))/1000.0)
-	for entry in port.area_contacts(center,float(profile.radius)):
+	_area_contacts(port,shot,center,float(profile.radius),now,revision)
+
+func _area_contacts(port,shot:Dictionary,center:Vector3,radius:float,now:int,revision:int)->void:
+	for entry in port.area_contacts(center,radius):
 		if revision!=_revision or not _current(port,shot):return
 		var first:bool=not shot.hits.has(entry.token)
 		if first:shot.hits.append(entry.token)

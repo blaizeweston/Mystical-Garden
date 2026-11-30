@@ -170,7 +170,7 @@ static func draw_equipped(actor: Dictionary,form: String,phase: float,active: bo
  var carry_scale := Reviewed.BOW_SCALE if form=="bow" else model_scale(form)
  var basis:=pose.scaled(Vector3.ONE*carry_scale*maxf(.001,held_size))
  primary.global_transform=Transform3D(basis,anchor-basis*Vector3(primary.get_meta("handle",Vector3.ZERO)))
- primary.visible=held_size>.001 if focus_cast else not (form in ["ring","orb"] and active and phase>contact and phase<.82)
+ primary.visible=held_size>.001 if focus_cast else not (form=="ring" and active and phase>contact and phase<.82)
  if actor.has("secondary_weapon"):
   var other: Node3D=actor.secondary_weapon
   other.global_transform=Transform3D(WeaponPoses.orientation(form,phase,active,yaw,action,true).scaled(Vector3.ONE*.9),left)

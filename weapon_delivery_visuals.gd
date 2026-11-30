@@ -31,6 +31,7 @@ static func projectile(painter: Node, mesh: ImmediateMesh, effect: Dictionary, f
 	# the captured path and flight time. Height alone eases out of the hand.
 	var head:=from.lerp(to,t)+height
 	head.y+= (release.y-from.y-height.y)*(1.-smoothstep(0.,.32,t))
+	if event.shape=="seed_focus_seed":head=release.lerp(to+Vector3.UP*.06,t)+Vector3.UP*sin(t*PI)*.28
 	if t==0.: head=release
 	# Brief paired flicks at the measured release socket keep the nock / muzzle
 	# legible even when a guest's first visible flight frame arrives late.

@@ -2,7 +2,7 @@
 
 Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not the complete arsenal or a final balance acceptance.
 
-All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models`. The prepared files and prior visual fit evidence remain outside the production checkout. The three Warden props, Threadbloom and Spore Staff are currently activated on this branch; original assets and stable equipment slots remain intact.
+All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models`. The prepared files and prior visual fit evidence remain outside the production checkout. All six Warden and Weaver props are currently activated on this branch; original assets and stable equipment slots remain intact.
 
 | Slot | Intended weapon | Source / preparation | Gameplay and acceptance status |
 |---|---|---|---|
@@ -11,7 +11,7 @@ All fifteen source GLBs are now received under `C:/Users/sutte/Documents/Codex/M
 | 0_2 | Heartwood Maul | Prepared and integrated | Charge prototype verified; in-game review pending |
 | 1_0 | Spore Staff | Prepared and integrated | Traveling cloud prototype verified; in-game review pending |
 | 1_1 | Threadbloom | Prepared and integrated | Single-target tether prototype; in-game review pending |
-| 1_2 | Seed Focus | Prepared | Flight/germination pending |
+| 1_2 | Seed Focus | Prepared and integrated | Aimed delayed eruption verified; in-game review pending |
 | 2_0 | Vine Bow | Prepared (strand/arrow included) | Charge and release timing pending |
 | 2_1 | Bark Arbalest | Prepared (strand/bolt included) | Piercing integration pending |
 | 2_2 | Briar Disc | Prepared (2D flight counterpart included) | Returning projectile pending |
@@ -85,4 +85,10 @@ The regenerated validation map and `.godot/threadbloom-final-plan.log` show the 
 
 The released cloud travels through up to 4 m of clear space, begins 0.65 m ahead of the caster and moves at 2.6 m/s. Its 1.25 m radius is sampled at release and at 500 ms intervals for 1.4 seconds. The provisional 720 ms attack interval and 3–5 HP per pulse permit pursuit and area control; at most two ordinary clouds coexist per caster. First contact with each actual enemy admits the ordinary direct attack and affinity response. Repeat cloud contacts use secondary damage without fresh direct-hit procs. Spirit copies resolve one pulse, and do not acquire new ordinary casts. Cover and current sight are checked using the combat owners. The model uses the existing reviewed cast pose, and the presentation uses a bounded set of reusable soft motes with a subdued ground boundary.
 
-Seven focused suites passed (eight peer/unit verdicts): `staff_attacks`, `weapon_actions`, `weapon_balance_preview`, `ce04_spirit`, `threadbloom`, `content_validation`, and independent `staff_attacks_coop`. Verified six-target contact, changing occupants, bounded clouds, released presentation on both playable rigs, and ordinary Spirit compatibility. Evidence: `.godot/redesign-verification/spore-staff-1c653a0d` and rendered actual Arena captures at `.godot/wr-preview-80df0d49`. Values and artistic polish remain provisional.
+Seven focused suites passed (eight peer/unit verdicts): `staff_attacks`, `weapon_actions`, `weapon_balance_preview`, `ce04_spirit`, `threadbloom`, `content_validation`, and independent `staff_attacks_coop`. Verified six-target contact, changing occupants, bounded clouds, released presentation on both playable rigs, and ordinary Spirit compatibility. Evidence: `.godot/redesign-verification/spore-staff-1c653a0d` and rendered actual Arena captures at `.godot/wr-preview-80df0d49`. Values and artistic polish remain provisional. The final validation plan retains only the four pre-existing Garden anchors.
+
+## Phase C3 — Seed Focus
+
+Slot `1_2` keeps the compact focus equipped throughout both reviewed cast sequences. It creates a separate small seed. The host samples the ground aim at the authored release, clamps it to 3.4 m, clips through the existing projectile clearance and, for invalid landing terrain, falls back to reachable valid ground or refuses the flight. The captured seed travels at 8 m/s with a 100 ms minimum, germinates for 460 ms and erupts once within 1.5 m. The provisional attack interval is 950 ms; captured damage is 9–15 HP. Two primary fields may coexist. There is no enemy contact during flight or germination, and no three-target splash or repeated damage. Every eligible overlapping body at eruption is processed once. The Core cast contract stays separate.
+
+Six focused unit suites passed (`seed_focus_attacks`, `weapon_actions`, `weapon_balance_preview`, `ce04_spirit`, `staff_attacks`, `content_validation`), including six overlapping targets, a leaving and entering target, wall-clipped landing, duplicate advances and held prop on both rigs. Two initial pair attempts failed because the old direction-only test aimed at maximum range while the enemy moved closer during germination (two accepted casts, both completed, no damage). The corrected fixture sends actual replicated ground aim and independently requires two burst events; both host and guest passed in `.godot/redesign-verification/seed-focus-coop-fixed-1f7a5c25`. The initial and diagnosis results remain under `seed-focus-initial-ff3c792d` and `seed-focus-coop-diagnose-894284ef`. Actual 1100 × 720 arena before/flight/growth/eruption/decay captures for both bodies: `.godot/wr-preview-f756de39`. No gameplay artistic approval is implied.

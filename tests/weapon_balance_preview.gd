@@ -108,6 +108,7 @@ func verify_roster(game: Node, p: Dictionary) -> void:
 			check(stats.damage_min==band.x and stats.damage_max==band.y,"authored spread for "+base.name)
 			check(game.Weapons.describe(stats).contains(label+" damage") and UIFixture.summary(game,p,stats).totals[0]==["Damage",label],"matching previews for "+base.name)
 			var reach:=3.0 if game.WeaponMotion.is_projectile(str(base.visual)) else 1.35
+			if base.visual=="orb":reach=3.0
 			clear_targets(game,Vector3(0,0,reach))
 			WeaponCase.start(game,1,p.pos)
 			if game.weapon_attacks.is_empty():
@@ -117,6 +118,9 @@ func verify_roster(game: Node, p: Dictionary) -> void:
 			var roll: int=shot.stats.preview_strike_hp
 			check(roll>=band.x and roll<=band.y,"committed roll for "+base.name)
 			WeaponCase.advance(game,int(shot.due)+500)
+			if base.visual=="orb":
+				var seed:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
+				WeaponCase.advance(game,int(seed.due))
 			check(game.enemy_health()==600-roll,"actual hit uses the committed roll for "+base.name)
 
 

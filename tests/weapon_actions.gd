@@ -84,6 +84,8 @@ func run():
     var outline:=Contact.outline(description,p.pos,p.pos+p.facing*float(stats.reach))
     check(outline.size()==2 if form=="threadbloom" else outline.size()>16,"visible delivery footprint "+form)
     game.weapon_attacks.clear();game.combat_events.clear();game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(0,0,1.4)
+    if form=="orb":game.mouse_controls.receive(game,1,Vector2(0,3.4),false,Time.get_ticks_msec())
+    else:game.mouse_controls.states.erase(1)
     WeaponCase.start(game,1,p.pos)
     check(not game.combat_events.any(func(e):return e.kind=="windup"),"no generic circle at weapon wind-up "+form)
     check(game.weapon_attacks.pending_count()==1,"one coherent attack record "+form)
@@ -114,9 +116,16 @@ func run():
       check(glyph.has_node(Models.MODELS[form].name),"the released projectile carries the held model "+form)
     else:
      WeaponCase.advance(game,int(shot.due)-1);check(game.enemy_health()==100,"melee waits for authored contact "+form)
-     WeaponCase.advance(game,int(shot.due)+1);check(game.enemy_health()<100,"authored contact reaches foe "+form)
+     WeaponCase.advance(game,int(shot.due)+1)
+     if form=="orb":
+      check(game.enemy_health()==100 and game.combat_events.any(func(e):return e.kind=="projectile" and e.shape=="seed_focus_seed"),"seed flies independently without hitting")
+      var released:Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
+      WeaponCase.advance(game,int(released.arrival));check(game.enemy_health()==100,"germination never deals early damage")
+      WeaponCase.advance(game,int(released.due))
+     check(game.enemy_health()<100,"authored contact reaches foe "+form)
      if Motion.is_autonomous(form):
-      check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="spore_staff_cloud") and game.weapon_attacks.pending_count()==1,"one released autonomous area")
+      if form=="orb":check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="seed_focus_burst") and game.weapon_attacks.is_empty(),"one resolved seed eruption")
+      else:check(game.combat_events.any(func(e):return e.kind=="field" and e.shape=="spore_staff_cloud") and game.weapon_attacks.pending_count()==1,"one released autonomous area")
      elif form=="threadbloom":
       check(game.combat_events.any(func(e):return e.kind=="link" and e.shape=="threadbloom") and not game.combat_events.any(func(e):return e.kind=="swing"),"selected tether uses no sweeping area indicator")
      else:

@@ -199,7 +199,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
     if family=="rupture":feedback.labels.back().rupture_at=at
   if event.kind=="subclass_release" and visible_hit and not str(event.get("label","")).is_empty():
    feedback.text_at(event.label,point(event.to),Color(event.color),int(event.id),true)
-  if event.kind=="field" and event.shape=="spore_staff_cloud":
+  if event.kind=="field" and event.shape in ["spore_staff_cloud","seed_focus_growth","seed_focus_burst"]:
    effect.root.free()
    effect=preload("res://weapon_area_visuals.gd").create(self,event,stage.WILD_OFFSET)
    effect.event=event;effect.age=age
@@ -267,12 +267,12 @@ func mount_projectile_glyph(effect: Dictionary,event: Dictionary) -> void:
   var model:=preload("res://plant_weapon_models.gd").in_flight(event.shape,float(event.projectile_radius),held_scale)
   effect.root.add_child(model)
   effect.glyph=model
- elif event.shape in ["spell","needle","orb","ring"]:
+ elif event.shape in ["spell","needle","orb","ring","seed_focus_seed"]:
   var glyph:=MeshInstance3D.new();effect.root.add_child(glyph)
   if event.shape=="ring":
    var ring:=TorusMesh.new();ring.inner_radius=.14;ring.outer_radius=.22;ring.rings=12;ring.ring_segments=8;glyph.mesh=ring
   else:
-   var sphere:=SphereMesh.new();sphere.radius=float(event.get("projectile_radius",.1));sphere.height=sphere.radius*2;sphere.radial_segments=8;sphere.rings=4;glyph.mesh=sphere
+   var sphere:=SphereMesh.new();sphere.radius=.095 if event.shape=="seed_focus_seed" else float(event.get("projectile_radius",.1));sphere.height=sphere.radius*2;sphere.radial_segments=8;sphere.rings=4;glyph.mesh=sphere
   glyph.material_override=material(Color(event.color));glyph.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;effect.glyph=glyph
 
 func circle(mesh: ImmediateMesh,center: Vector3,radius: float,width: float=.06) -> void:
@@ -345,7 +345,7 @@ func pose(effect: Dictionary) -> void:
   var origin: Vector3=stage.weapon_release_point(event)
   if not origin.is_finite():effect.root.visible=false;return
   effect.visual_from=origin-stage.WILD_OFFSET
-  effect.visual_to=point(event.to)+Vector3.UP*float(event.get("height",1.05))
+  effect.visual_to=point(event.to)+Vector3.UP*(.06 if event.shape=="seed_focus_seed" else float(event.get("height",1.05)))
  var mesh: ImmediateMesh=effect.mesh.mesh;mesh.clear_surfaces();mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
  var t:=clampf(float(effect.age)/float(event.duration),0,1)
  var from:=point(event.from);var to:=point(event.to)
