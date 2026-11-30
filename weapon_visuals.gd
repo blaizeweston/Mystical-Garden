@@ -66,6 +66,7 @@ static func build(parent: Node3D,class_id: int,weapon_id: int,left_talon:=false)
   var material:=StandardMaterial3D.new();material.albedo_color=Color("#b69be6");material.emission_enabled=true;material.emission=Color("#ae87ff");material.emission_energy_multiplier=.45
   glow.mesh=sphere;glow.material_override=material;root.add_child(glow);glow.position=Vector3(0,0,.055)
  if form=="ring":preload("res://briar_disc_visuals.gd").attach(root)
+ if form=="fan":build_lyre_strings(root)
  if form in preload("res://weapon_motion_trail.gd").FORMS:
   preload("res://weapon_motion_trail.gd").attach_to(root)
  root.set_meta("handle",handle)
@@ -113,7 +114,7 @@ static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw
   preload("res://living_bulwark_visuals.gd").mount(actor)
   return
  if form=="whip":
-  present_grave(actor,phase,active)
+  present_grave(actor,phase,active,float(action.get("preview_clock",Time.get_ticks_msec()/1000.0)))
   return
  var field: Dictionary=actor.field_rig
  var carry: Dictionary=field.carry
@@ -122,8 +123,10 @@ static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw
   if actor.has("secondary_weapon") and carry.has("secondary_mount"):
    actor.secondary_weapon.global_transform=wrist_frame(field,true)*Transform3D(carry.secondary_mount)
   if form in ["bow","crossbow"]:actor.visual_weapon.get_node("NockedArrow").hide()
+  if form=="fan":pose_lyre_strings(actor.visual_weapon,0.0,false)
   return
  draw_equipped(actor,form,phase,active,yaw,reach,action)
+ if form=="fan":pose_lyre_strings(actor.visual_weapon,phase,active and not action.get("ability",false))
  if carry.has("grip_rotations") and not carry.has("primary_mount") and field.carry_form==form:
   # Store the reviewed grip in wrist space, including each knife's own grip.
   carry.primary_mount=wrist_frame(field,form=="bow").affine_inverse()*actor.visual_weapon.global_transform
@@ -143,14 +146,51 @@ static func grave_mount(actor:Dictionary,phase:float,active:bool,clock:float)->T
  var amount:=smoothstep(0.0,contact,phase)*(1.0-smoothstep(contact,1.0,phase)) if active else 0.0
  return Transform3D(Basis(Vector3.UP,atan2(forward.x,forward.z)+sin(clock*TAU*.4)*.12*(1.0-amount)),ready.lerp(cast_center,amount))
 
-static func present_grave(actor:Dictionary,phase:float,active:bool)->void:
+static func present_grave(actor:Dictionary,phase:float,active:bool,clock:float)->void:
  var weapon:Node3D=actor.visual_weapon
- weapon.global_transform=grave_mount(actor,phase,active,Time.get_ticks_msec()/1000.0)
+ weapon.global_transform=grave_mount(actor,phase,active,clock)
  var glow:MeshInstance3D=weapon.get_node("GraveSeedGlow")
  var contact:=float(preload("res://weapon_motion.gd").profile("whip").release)
  var envelope:=smoothstep(0.,contact,phase)*(1.0-smoothstep(contact,1.0,phase)) if active else 0.0
- glow.material_override.emission_energy_multiplier=.45+envelope*.8
+ if glow.material_override is StandardMaterial3D:glow.material_override.emission_energy_multiplier=.45+envelope*.8
  weapon.show()
+
+static func build_lyre_strings(weapon:Node3D)->void:
+ var model:=weapon.get_node("ChorusLyreModel")
+ var strings:Array=[]
+ for index in range(1,8):
+  var top:Node3D=model.find_child("StringTop%d"%index,true,false)
+  var bottom:Node3D=model.find_child("StringBottom%d"%index,true,false)
+  assert(is_instance_valid(top) and is_instance_valid(bottom))
+  var a:=lyre_marker(weapon,top);var b:=lyre_marker(weapon,bottom)
+  var mid:Vector3=a.lerp(b,.5)
+  var upper:=rod(weapon,a,mid,.0035,Color("#e8dba8"))
+  var lower:=rod(weapon,mid,b,.0035,Color("#e8dba8"))
+  upper.name="LyreStringTop%d"%index;lower.name="LyreStringBottom%d"%index
+  if not strings.is_empty():
+   upper.material_override=strings[0].upper.material_override
+   lower.material_override=upper.material_override
+  strings.append({"a":a,"b":b,"upper":upper,"lower":lower})
+ weapon.set_meta("lyre_strings",strings)
+
+static func lyre_marker(weapon:Node3D,marker_node:Node3D)->Vector3:
+ var relative:=marker_node.transform
+ var ancestor:=marker_node.get_parent_node_3d()
+ while ancestor!=weapon:
+  relative=ancestor.transform*relative
+  ancestor=ancestor.get_parent_node_3d()
+ return relative.origin
+
+static func pose_lyre_strings(weapon:Node3D,phase:float,active:bool)->void:
+ var strings:Array=weapon.get_meta("lyre_strings")
+ for i in strings.size():
+  var row:Dictionary=strings[i]
+  var onset:=.23+.035*i
+  var elapsed:=maxf(phase-onset,0.0)
+  var offset:=.020*sin(elapsed*TAU*8.0)*exp(-elapsed*6.0) if active and phase>=onset else 0.0
+  var mid:=Vector3(row.a).lerp(row.b,.5)+Vector3.FORWARD*offset
+  segment(row.upper,row.a,mid)
+  segment(row.lower,mid,row.b)
 
 static func wrist_frame(field: Dictionary, left: bool) -> Transform3D:
  var skeleton: Skeleton3D=field.skeleton
@@ -277,8 +317,8 @@ static func draw_reviewed(actor: Dictionary, form: String, phase: float, active:
   segment(weapon.get_node("StringUpper"),BOW_UPPER+Vector3(0,-.021974,-.049942)*flex,nock)
   var charged:bool=bool(action.get("charging",false)) and phase>=.477 and phase<=.53
   for side in ["StringLower","StringUpper"]:
-   var mat:StandardMaterial3D=weapon.get_node(side).material_override
-   mat.emission_enabled=charged;mat.emission=Color("#dbeea1");mat.emission_energy_multiplier=.7
+   var mat:=weapon.get_node(side).material_override as StandardMaterial3D
+   if mat!=null:mat.emission_enabled=charged;mat.emission=Color("#dbeea1");mat.emission_energy_multiplier=.7
  else:
   segment(weapon.get_node("StringLower"),Models.ARBALEST_LOWER,nock)
   segment(weapon.get_node("StringUpper"),Models.ARBALEST_UPPER,nock)

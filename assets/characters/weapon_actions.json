@@ -333,7 +333,8 @@
   },
   "fan": {
 	"duration": 0.38,
-	"shape": "petal",
+	"shape": "chorus_note",
+	"resonance": {"hop_range":2.8,"hop_delay_ms":90,"damage_fraction":0.75,"max_contacts":5},
 	"release": 0.42,
 	"delivery": "projectile",
 	"span": 0,
@@ -348,8 +349,6 @@
 	"muzzle_side": 0,
 	"speed": 26,
 	"variants": {},
-	"spread": 0.3,
-	"projectiles": 3,
 	"basic_variants": [
 	  {"clip": "Attack_fan_forehand"},
 	  {"clip": "Attack_fan_backhand"}

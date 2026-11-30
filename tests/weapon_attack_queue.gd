@@ -67,20 +67,21 @@ func run() -> void:
 	# Freeze a real event, but never expose its mutable budget in queue views.
 	var event := Events.begin(world,1,"native_weapon",{}, {},["weapon_contact"],now+5000)
 	stats[Events.CONTEXT] = event
+	actor.frame=4;actor.weapon_kind=2;stats.targets=4
 	var fan := Case.schedule(world, 1, actor.pos, stats, now, "fan", 300)
 	check(world.weapon_attacks.inspect(fan).stats[Events.CONTEXT] is Dictionary, "views expose event identity rather than a mutable event object")
 	var release: int = world.weapon_attacks.inspect(fan).release
 	Case.advance(world, release)
 	var snapshot: Dictionary = world.weapon_attacks.savepoint()
 	var count: int = world.weapon_attacks.pending_count()
-	check(count == 3, "fan creates its authored three lanes")
+	check(count == 1, "Lyre releases one note, not a parallel volley")
 	var reserved := Case.schedule(world,1,actor.pos,stats,now,"bow",300)
 	world.weapon_attacks.restore_savepoint(snapshot)
 	check(world.weapon_attacks.pending_count() == count and world.weapon_attacks.inspect(reserved).is_empty(), "rollback removes only uncommitted queue records")
-	# The restored petals still share the same hit budget. A wide body is swept by
-	# multiple lanes; contact events and HP must show one hit, not one per copy.
+	# The restored primary can initiate a cascade, but cannot revisit its victim.
 	Case.advance(world, now + 2000)
-	check(world.enemy_health() == 980 and world.weapon_attacks.is_empty(), "rollback preserves shared fan-hit exclusion")
+	Case.advance(world, now + 2200)
+	check(world.enemy_health() == 980 and world.weapon_attacks.is_empty(), "rollback preserves Lyre one-hit exclusion")
 	var next := Case.schedule(world,1,actor.pos,stats,now,"bow",300)
 	check(next > reserved, "rollback never reuses a failed queue identity")
 	var runtime: Dictionary = world.snapshot_expedition_runtime()
@@ -114,5 +115,5 @@ func run() -> void:
 	check(not world.has_method("strike_enemy") and not world.has_method("update_projectiles")
 		and world.get("projectile_queue") == null, "old mutable Game queue and dispatch paths are retired")
 	world.free()
-	if not failed: print("PASS: private weapon queue, detached views, release/contact, stale life/floor, fan rollback, stable identity and runtime cleanup")
+	if not failed: print("PASS: private weapon queue, detached views, release/contact, stale life/floor, Lyre rollback, stable identity and runtime cleanup")
 	quit(1 if failed else 0)

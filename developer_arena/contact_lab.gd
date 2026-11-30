@@ -153,6 +153,14 @@ func frame_affinity() -> void:
 	if AFFINITY_KINDS[selection.selected-AFFINITY_START] in Payoffs.PREVIEWS or AFFINITY_KINDS[selection.selected-AFFINITY_START] in ClassArt.PREVIEWS or AFFINITY_KINDS[selection.selected-AFFINITY_START] in ["gravity_well","singularity","void_collapse","wildfire","flashover"]:
 		camera.size+=3.4
 
+func spectral_preview_body()->Dictionary:
+	# Practice builds are authoritative even before their avatar view is rebuilt.
+	var actor:Dictionary=world.players.get(1,{})
+	var view:Dictionary=world.stage.spectral_body(1)
+	if actor.is_empty():return view
+	var facing:Vector3=actor.get("facing",Vector3.BACK)
+	return {"frame":actor.get("frame",0),"weapon_kind":actor.get("weapon_kind",0),"appearance":actor.get("character",{}).get("appearance",view.get("appearance",[])),"yaw":view.get("yaw",atan2(facing.x,facing.z))}
+
 func duration() -> float:
 	if selection.selected>=AFFINITY_START:
 		if AFFINITY_KINDS[selection.selected-AFFINITY_START] in Payoffs.PREVIEWS:
@@ -165,7 +173,7 @@ func duration() -> float:
 			"storm_arc","rift_shear":return .25
 			"void_collapse":return .55
 			"mirrorstep_attack":
-				var body:Dictionary=world.stage.spectral_body(1)
+				var body:Dictionary=spectral_preview_body()
 				var weapon:Dictionary=Astral.Classes.DEFINITIONS[int(body.get("frame",0))].weapons[int(body.get("weapon_kind",0))]
 				return Astral.Motion.profile(weapon.visual).duration
 			"mirrorstep":return SpiritAffinity.Catalog.DEFINITIONS.mirrorstep.tuning.duration_ms*.001
@@ -310,7 +318,7 @@ func play(advance: bool) -> void:
 				var width:=.7 if kind=="rift_shear" else .4
 				if kind in ["gravity_well","void_collapse"]:width=VoidAffinity.CORE_RADIUS
 				if kind=="singularity":width=VoidAffinity.Catalog.DEFINITIONS.singularity.tuning.radius_m
-				var body:Dictionary=world.stage.spectral_body(1)
+				var body:Dictionary=spectral_preview_body()
 				if body.is_empty():body={"frame":0,"weapon_kind":0}
 				affinity_samples.append(Astral.create(scene,kind,point-path*.5,path,width,seed_value,captured_values,"",body))
 				continue

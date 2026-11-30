@@ -1552,6 +1552,7 @@
     "grave_grasp_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","reaper_progression","combat_affinity_contracts"],"package":false},
     "bloom_bell_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","oracle_progression","expedition_continuation"],"package":false},
     "omen_lantern_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","oracle_progression","expedition_continuation"],"package":false},
+    "chorus_lyre_attacks": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","ranged_release","presentation","combat","hex_terrain","oracle_progression","expedition_continuation"],"package":false},
     "threadbloom": {"kind":"unit","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain","world_snapshot","combat_affinity_contracts","core_combat","expedition_continuation"],"profile":"standard","package":false},
     "threadbloom_coop": {"kind":"pair","systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","network_session","guest_replication","world_snapshot","expedition_continuation","garden_returns"],"profile":"standard","package":false},
     "spear_attacks": {"kind":"unit", "systems":["weapons","weapon_attacks","player_weapon_actions","avatar_motion_view","presentation","combat","hex_terrain"], "package":false},
@@ -5690,9 +5691,10 @@
     "stage.gd": {"set_wilds_art": ["hex_terrain","developer_live_tuning"], "show_returning_root": ["wild_flora"], "show_wild_flora": ["wild_flora"], "update_heart_progress": ["garden", "garden_cinematics", "garden_development", "garden_heart_view", "heart_growth_visual", "hex_terrain", "persistence_operations", "terrain"], "update_plots": ["garden", "garden_cinematics", "garden_development"], "display_plot_water": ["garden_care", "garden_development"]}},
   "json_regions": {
     "assets/characters/weapon_actions.json": {
-      "fan_release_profile": {"fields": ["fan"], "systems": ["ranged_release", "ability_aim"]},
-      "censer_release_profile": {"fields": ["censer"], "systems": ["avatar_motion_view", "ranged_release"]},
-      "orb_release_profile": {"fields": ["orb"], "systems": ["ranged_release", "avatar_motion_view", "core_combat"]}
+      "fan_release_profile": {"fields": ["fan"], "systems": ["ranged_release", "ability_aim", "avatar_motion_view", "weapons", "weapon_attacks", "combat", "presentation", "oracle_progression", "hex_terrain", "expedition_continuation"]},
+      "censer_release_profile": {"fields": ["censer"], "systems": ["avatar_motion_view", "ranged_release", "ability_aim", "core_combat", "weapons", "weapon_attacks", "combat", "presentation", "oracle_progression", "hex_terrain", "expedition_continuation"]},
+      "bell_wave_profile": {"fields": ["bell"], "systems": ["avatar_motion_view", "weapons", "weapon_attacks", "combat", "presentation", "oracle_progression", "hex_terrain", "expedition_continuation", "core_combat"]},
+      "orb_release_profile": {"fields": ["orb"], "systems": ["ranged_release", "avatar_motion_view", "core_combat", "weapons", "weapon_attacks", "combat", "presentation", "hex_terrain", "expedition_continuation"]}
     },
     "assets/enemies/catalog.json": {
       "cb06_0": {"id": "nameless", "fields": ["preview_hp", "preview_hit_hp"], "systems": ["enemy_balance"]},
@@ -7064,6 +7066,11 @@
     "weapon_visuals.gd": {
       "newline": "crlf",
       "regions": {
+          "wr_spectral_bow_material": {"systems":["presentation","avatar_motion_view","ranged_release","spirit_affinity"]},
+          "wr_lyre_visual_1": {"systems":["presentation","avatar_motion_view","ranged_release","weapons"]},
+          "wr_lyre_visual_2": {"systems":["presentation","avatar_motion_view","ranged_release","weapons"]},
+          "wr_lyre_visual_3": {"systems":["presentation","avatar_motion_view","ranged_release","weapons"]},
+          "wr_lyre_visual_4": {"systems":["presentation","avatar_motion_view","ranged_release","weapons"]},
           "wr_grave_visual_1": {"systems":["weapons","presentation","avatar_motion_view"]},
           "wr_grave_visual_2": {"systems":["weapons","presentation","avatar_motion_view"]},
           "wr_grave_visual_3": {"systems":["weapons","presentation","avatar_motion_view"]},
@@ -7599,6 +7606,7 @@
     "class_catalog.gd": {
       "newline": "crlf",
       "regions": {
+        "wr_lyre_name": {"systems":["weapons","oracle_progression","presentation"]},
         "wr_omen_name": {"systems":["weapons","oracle_progression","presentation"]},
         "wr_grave_name": {"systems":["weapons","reaper_progression","presentation"]},
         "ec01_speed_modifier_text": {"systems": ["ui_copy", "classes", "weapons"]},

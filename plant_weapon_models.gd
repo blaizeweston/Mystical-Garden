@@ -11,7 +11,7 @@ const MODELS := {
 	"orb": {"scene":preload("res://assets/weapons/seed_focus_redesign.glb"), "name":"SeedFocusModel", "grip":Vector3(0,.3,0)},
 	"bell": {"scene":preload("res://assets/weapons/bloom_bell_redesign.glb"), "name":"BloomBellModel", "grip":Vector3(-.000187,.570164,.008403)},
 	"censer": {"scene":preload("res://assets/weapons/spore_censer.glb"), "name":"SporeCenserModel", "grip":Vector3(0,.77,0)},
-	"fan": {"scene":preload("res://assets/weapons/petal_fan.glb"), "name":"PetalFanModel", "grip":Vector3.ZERO},
+	"fan": {"scene":preload("res://assets/weapons/chorus_lyre_redesign.glb"), "name":"ChorusLyreModel", "grip":Vector3(.005587,.060007,.004151)},
 	"whip": {"scene":preload("res://assets/weapons/grave_grasp_redesign.glb"), "name":"GraveGraspModel", "grip":Vector3.ZERO},
 }
 const LASH_SEGMENT := preload("res://assets/weapons/root_lash_segment.glb")
@@ -22,6 +22,9 @@ const ARBALEST_NOCK := Vector3(0,.25,.30)
 const ARBALEST_LOWER := Vector3(-.49248749,.20815337,.38515919)
 const ARBALEST_UPPER := Vector3(.49107844,.20683424,.38402104)
 const ARBALEST_TRACK := Vector3(0,.25,.57)
+const LYRE_EFFECT_ORIGIN := Vector3(.28658345,.34342605,.03497563)
+const LYRE_STRUM_FIRST := Vector3(.1743311,.3953251,.0218259)
+const LYRE_STRUM_LAST := Vector3(.4209103,.4098849,.0253193)
 const SPELL_TIPS := {"staff":Vector3(.015,.68,.1128944612), "wand":Vector3(.037,.604,.021), "threadbloom":Vector3(.056,.285,.0024509988)}
 
 

@@ -359,10 +359,32 @@ func talon_identity(peer:int)->Dictionary:
 func pierce(previous: Vector3, point: Vector3, target: int) -> void:
 	preload("res://combat_status.gd").proc(_world, "pierce", previous, point, target)
 
-func hit(peer: int, target: int, origin: Vector3, point: Vector3, forward: Vector3, stats: Dictionary, now: int) -> void:
-	Outgoing.hit_world(_world, peer, target, origin, stats, now, -1, point)
+func hit(peer: int, target: int, origin: Vector3, point: Vector3, forward: Vector3, stats: Dictionary, now: int) -> Dictionary:
+	var receipt:=Outgoing.hit_world(_world, peer, target, origin, stats, now, -1, point)
 	if stats.has(Events.CONTEXT):
 		Events.contact(_world, stats, target, now, false, point, forward)
+	return receipt
+
+func lyre_current(peer:int)->bool:
+	var actor:Dictionary=_world.players.get(peer,{})
+	return Life.alive(actor) and Motion.form(actor)=="fan" and preload("res://expedition_participation.gd").is_wild(actor)
+
+func resonance_next(origin:Vector3,hits:Array,reach:float)->Dictionary:
+	var best:Dictionary={};var distance:=INF
+	for target in range(-1,_world.encounter.scout_count()):
+		if not _world.encounter.alive(target) or hits.has(target_token(target)):continue
+		var point:=Hurt.contact(_world,target,origin,true)
+		var gap:=origin.distance_to(point)
+		if gap>reach or gap>=distance or not _world.battlefield.projectile_clear(origin,point):continue
+		best={"id":target,"token":_world.encounter.spawn_identity(target),"token_key":target_token(target),"point":point,"center":_world.enemy_position(target)}
+		distance=gap
+	return best
+
+func resonance_hit(peer:int,entry:Dictionary,origin:Vector3,stats:Dictionary,now:int)->Dictionary:
+	var receipt:=Outgoing.hit_world(_world,peer,int(entry.id),origin,stats,now,int(entry.token),entry.point)
+	if int(receipt.get("applied_hp",0))>0:
+		_world.emit_combat_event("link","chorus_arc",origin,entry.center,.20,Color("#d8ebc3"),0,0)
+	return receipt
 
 func secondary(peer: int, stats: Dictionary, point: Vector3, hits: Array, budget: int) -> Array:
 	# The queue supplies a detached contact list, not its authoritative shared set.

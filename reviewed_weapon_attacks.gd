@@ -21,6 +21,14 @@ const SCYTHE_SUPPORT := 7
 const SCYTHE_MAIN := 10
 const ORACLE_GRIP := 7
 const CENSER_SUSPENSION := 10
+const LYRE_GRIP_OFFSET := Vector3(-.24,-.09,.36)
+
+static func lyre_basis()->Basis:
+	return Basis(Vector3.UP,-.12)*Basis(Vector3.RIGHT,.18)
+
+static func lyre_grip_target(rig:Skeleton3D)->Vector3:
+	var torso:=rig.to_global(rig.get_bone_global_pose(rig.find_bone("spine_03")).origin)
+	return torso+rig.global_basis.orthonormalized()*LYRE_GRIP_OFFSET
 static var grips: Dictionary = load_grips()
 static var releases: Dictionary = {}
 
@@ -119,7 +127,7 @@ static func mount(field: Dictionary, left: bool, index := 0) -> Transform3D:
 	var scale_factor := BOW_SCALE if state.form=="bow" else float(grips[state.form].get("scale",HELD_SCALE))
 	if state.form in ["bell","censer","fan"]:
 		# Height changes the wrist position. The hand-held prop keeps its authored dimensions.
-		var basis := (rig.global_basis.orthonormalized()*Basis(q)).scaled(Vector3.ONE*scale_factor)
+		var basis := (rig.global_basis.orthonormalized()*(lyre_basis() if state.form=="fan" else Basis(q))).scaled(Vector3.ONE*scale_factor)
 		return Transform3D(basis,rig.to_global(palm)-basis*sampled_point(state,ORACLE_GRIP))
 	return rig.global_transform * Transform3D(Basis(q).scaled(Vector3.ONE*scale_factor),palm+sampled_point(state,index))
 
@@ -139,10 +147,10 @@ static func cache_releases(field: Dictionary, body: int) -> void:
 			for sole in field.soles: lift = maxf(lift,-(transforms[sole.bone]*Vector3(sole.point)).y)
 			center += Vector3.UP*lift
 			if form=="fan":
-				var rim: Array[Vector3]=[]
-				for socket: Array in grips.fan.rim_points[clip]:
-					rim.append(Basis(rotation(key,3)) * ((point(socket,0)-point(key,ORACLE_GRIP))*float(grips.fan.scale)))
-				cache[clip]={"palm":palm+Vector3.UP*lift,"rim":rim}
+				var origin:=preload("res://plant_weapon_models.gd").LYRE_EFFECT_ORIGIN
+				var note:=lyre_basis()*((origin-point(key,ORACLE_GRIP))*float(grips.fan.scale))
+				var torso:=transforms[field.skeleton.find_bone("spine_03")].origin as Vector3
+				cache[clip]={"torso":torso+Vector3.UP*lift,"note":note}
 				continue
 			var scale_factor := BOW_SCALE if form=="bow" else HELD_SCALE
 			var local := Vector3(0,.282,0) if form=="ring" else point(key,NOCK)-Vector3.UP*.2
@@ -153,12 +161,13 @@ static func cache_releases(field: Dictionary, body: int) -> void:
 
 static func release_offset(body: int, clip: String, height: float, rim_index := 1) -> Vector3:
 	if grips.fan.release_centers.has(clip):
-		if rim_index < 0 or rim_index > 2: return Vector3.INF
+		if rim_index!=1:return Vector3.INF
 		var hand: Dictionary=releases.get(body,{}).get(clip,{})
 		if not hand.is_empty():
-			return Vector3(hand.palm)*Vector3(1,height,1)+Vector3(hand.rim[rim_index])
-		var fallback := point(grips.fan.release_centers[clip][rim_index],0)
-		return fallback+Vector3.UP*(height-1.0)*float(grips.fan.release_palm_height[clip])
+			return Vector3(hand.torso)*Vector3(1,height,1)+LYRE_GRIP_OFFSET+Vector3(hand.note)
+		var key:Array=grips.fan.clips[clip][roundi(float(grips.fan.impact_seconds)*FPS)]
+		var note:=lyre_basis()*((preload("res://plant_weapon_models.gd").LYRE_EFFECT_ORIGIN-point(key,ORACLE_GRIP))*float(grips.fan.scale))
+		return Vector3(0.,(1.313 if body==0 else 1.293)*height,0.)+LYRE_GRIP_OFFSET+note
 	var offset: Vector3 = releases.get(body,{}).get(clip,Vector3.INF)
 	if not offset.is_finite():
 		# A remote release can arrive before an avatar with this body has been built.

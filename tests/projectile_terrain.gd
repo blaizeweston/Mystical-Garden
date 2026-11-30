@@ -166,6 +166,8 @@ func finish_shots() -> Dictionary:
 	game.outgoing_contact_requested.connect(observe)
 	WeaponCase.advance(game,int(shot.release))
 	WeaponCase.advance(game,int(shot.release) + 2000)
+	if shot.form=="fan":
+		for i in 5:WeaponCase.advance(game,int(shot.release)+2100+i*100)
 	game.outgoing_contact_requested.disconnect(observe)
 	return shot.merged({"contacts":contacts})
 
@@ -227,18 +229,17 @@ func weapon_checks() -> void:
 
 	prepare(Vector3(-3.2,0,-3.3), behind)
 	var overlap := scout(Vector3(-2.4,0,-3.3))
+	var previous_frame:int=player.frame;var previous_weapon:int=player.weapon_kind
+	player.frame=4;player.weapon_kind=2
 	var fan_stats: Dictionary = game.weapon_stats(player)
 	fan_stats.pattern = "line"
-	fan_stats.targets = 2
+	fan_stats.targets = 4
 	WeaponCase.schedule(game,game.HOST,player.pos,fan_stats,Time.get_ticks_msec(),"fan",300)
 	var fan := finish_shots()
 	var fan_events: Array = game.combat_events.filter(func(event): return event.kind == "projectile")
-	check(fan_events.size() == 3 and game.encounter.hp_for(overlap) < 100 and fan.get("contacts", []).count(str(game.encounter.token_for(overlap))) == 1
-		and game.enemy_health() == 100, "fan rays clip independently and share one hit token")
-	if fan_events.size() == 3:
-		# One petal meets the boulder while the center ray passes below it.
-		check(event_point(fan_events[0]).x > event_point(fan_events[1]).x
-			or event_point(fan_events[0]).x > event_point(fan_events[2]).x, "at least one spread ray has an independently shortened endpoint")
+	check(fan_events.size()==1 and game.encounter.hp_for(overlap)<100 and fan.get("contacts",[]).count(str(game.encounter.token_for(overlap)))==1
+		and game.enemy_health()==100, "one Lyre note hits once; cascade cannot jump obstructed or distant target")
+	player.frame=previous_frame;player.weapon_kind=previous_weapon
 
 func class_checks() -> void:
 	for far_side in [true, false]:

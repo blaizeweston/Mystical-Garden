@@ -110,7 +110,7 @@ static func mount_body(glyph:MeshInstance3D,kind:String,body:Dictionary,skin:Sha
 	actor.model.rotation.y=yaw
 	var action:=Motion.variant_by_clip(form,body.get("clip","")).duplicate()
 	if action.is_empty():action=Motion.basic_variant(form,1)
-	action.merge({"equipped":true,"aim_yaw":yaw,"contact":Motion.profile(form).release,"delivery":Motion.profile(form).delivery,"reach":float(body.get("reach",Classes.DEFINITIONS[class_id].weapons[weapon_id].reach))})
+	action.merge({"equipped":true,"aim_yaw":yaw,"contact":Motion.profile(form).release,"delivery":Motion.profile(form).delivery,"reach":float(body.get("reach",Classes.DEFINITIONS[class_id].weapons[weapon_id].reach)),"preview_clock":0.0})
 	var casting:=kind=="wraithcast"
 	if casting:action.ability=true
 	if skin==null:
@@ -146,6 +146,7 @@ static func seek(glyph:MeshInstance3D,elapsed:float,lifetime:float) -> void:
 				b=glyph.get_meta("spectral_body")
 			for index in range(int(b.last_frame)+1,frame+1):
 				var pose:=clampf(index/(60.*lifetime),0.,1.)
+				b.action.preview_clock=index/60.0
 				Avatar.animate(b.actor,true,pose,b.form,b.action,1./60.)
 				Weapons.animate(b.actor,b.form,pose,true,b.yaw,b.action.reach,b.action)
 				if b.attack:

@@ -170,6 +170,7 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 	var shot := {"queue_id":_serial, "hit_group":_serial, "player":peer, "epoch":pose.epoch, "life":pose.life,
 		"binding":pose.binding, "sequence":pose.get("sequence",-1), "replica":not replica_pose.is_empty(),"replica_position":origin, "release":release, "due":release, "form":form, "origin":origin, "aim":end,
 		"stats":_freeze(stats.duplicate(true)), "hits":[], "remaining":int(stats.targets)}
+	if form=="fan":shot.remaining=1 # One initial note; the resolved budget is for the complete cascade.
 	if Motion.is_autonomous(form):
 		shot.merge({"autonomous":true,"direction":direction,"emitted":false,"projectile":false},true)
 		if pose.mouse:shot.aim_combo=pose.sequence
@@ -205,6 +206,10 @@ func advance(port, now: int) -> void:
 		if shot.get("autonomous",false):
 			if not _pending.has(shot):continue
 			_advance_area(port,shot,now,revision)
+			if revision!=_revision:return
+			continue
+		if shot.get("resonance_hop",false):
+			_advance_resonance(port,shot,now,revision)
 			if revision!=_revision:return
 			continue
 		if shot.get("weapon_echo",false) and not port.scythe_current(shot.player):
@@ -432,9 +437,11 @@ func _advance_ray(port, shot: Dictionary, now: int, revision: int) -> bool:
 			if shot.has("ranger_follow_hp"):
 				hit.native_bonus_hp = int(shot.ranger_follow_hp)
 				shot.erase("ranger_follow_hp")
-		port.hit(shot.player, target, previous if returning else shot.origin, point, previous.direction_to(at) if returning else Vector3(shot.origin).direction_to(shot.aim), hit, now)
+		var receipt:Dictionary=port.hit(shot.player, target, previous if returning else shot.origin, point, previous.direction_to(at) if returning else Vector3(shot.origin).direction_to(shot.aim), hit, now)
 		if revision != _revision: return false
-		if not disc and shot.stats.pattern in ["chain", "splash"]:
+		if shot.form=="fan" and not shot.replica and int(receipt.get("applied_hp",0))>0:
+			_begin_resonance(shot,receipt.point,now)
+		elif not disc and shot.form!="fan" and shot.stats.pattern in ["chain", "splash"]:
 			var budget := maxi(0, int(shot.stats.targets) - shot.hits.size()) if shot.form == "fan" else int(shot.remaining)
 			var hits: Array = port.secondary(shot.player, shot.stats, point, shot.hits.duplicate(), budget)
 			if revision != _revision: return false
@@ -454,6 +461,34 @@ func _advance_ray(port, shot: Dictionary, now: int, revision: int) -> bool:
 			shot.return_leg=true;shot.return_tick=now;shot.hits=[];shot.remaining=int(shot.stats.targets)
 		return false
 	return now >= int(shot.due) or int(shot.remaining) <= 0
+
+## The initial projectile is one ordinary action. Further actual contacts are
+## scheduled native secondary receipts, never an additional Form/graft/shot.
+func _begin_resonance(shot:Dictionary,point:Vector3,now:int)->void:
+	var config:Dictionary=Motion.profile("fan").resonance
+	var budget:=clampi(int(shot.stats.targets),1,int(config.max_contacts))-1
+	if budget<=0:return
+	_serial+=1
+	var amount:=maxi(1,roundi(float(shot.stats.get("preview_strike_hp",Life.Preview.effect_hp(float(shot.stats.damage))))*float(config.damage_fraction)))
+	var hop:Dictionary=shot.merged({"queue_id":_serial,"hit_group":_serial,"resonance_hop":true,"projectile":false,"due":now+int(config.hop_delay_ms),"origin":point,"hits":shot.hits.duplicate(),"remaining":budget,"hop_hp":amount},true)
+	hop.erase("visual_event_id")
+	hop.stats=_freeze({"damage":0.0,"affinity_hp":amount,"core_hit":true,"trait_secondary":true,"card_secondary":true,"knockback":-.35})
+	_pending.append(hop)
+
+func _advance_resonance(port,shot:Dictionary,now:int,revision:int)->void:
+	if now<int(shot.due):return
+	if not port.lyre_current(shot.player):_pending.erase(shot);return
+	var config:Dictionary=Motion.profile("fan").resonance
+	var next:Dictionary=port.resonance_next(shot.origin,shot.hits,float(config.hop_range))
+	if next.is_empty():_pending.erase(shot);return
+	var receipt:Dictionary=port.resonance_hit(shot.player,next,shot.origin,shot.stats,now)
+	if revision!=_revision:return
+	if int(receipt.get("applied_hp",0))<=0:_pending.erase(shot);return
+	shot.hits.append(next.token_key);shot.remaining-=1
+	shot.origin=receipt.point;shot.due=now+int(config.hop_delay_ms)
+	port.finish_encounter(shot.player,shot.origin)
+	if revision!=_revision:return
+	if int(shot.remaining)<=0:_pending.erase(shot)
 
 func disc_pending(peer:int)->bool:
 	return _pending.any(func(row):return row.player==peer and not row.get("replica",false) and not row.get("ranger_secondary",false) and not Motion.returning_profile(str(row.form)).is_empty())

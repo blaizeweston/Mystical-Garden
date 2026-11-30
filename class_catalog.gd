@@ -1279,13 +1279,13 @@ const DEFINITIONS := [
    },
    {
     "id": "4_2",
-    "name": "Petal Fan",
+    "name": "Chorus Lyre",
     "reach": 3.6,
     "strike_ms": 700,
     "damage": 1,
     "roll_spread_hp": 1,
-    "targets": 2,
-    "pattern": "sweep",
+    "targets": 4,
+    "pattern": "chain",
     "visual": "fan"
    }
   ],

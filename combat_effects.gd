@@ -264,6 +264,22 @@ func ribbon(mesh: ImmediateMesh,a: Vector3,b: Vector3,width: float) -> void:
  var side: Vector3=(b-a).cross(Vector3.UP).normalized()*width*.5
  if side.length_squared()<.00001: side=Vector3.RIGHT*width*.5
  for vertex in [a-side,a+side,b+side,a-side,b+side,b-side]: mesh.surface_add_vertex(vertex)
+
+## Restrict new target-linked ribbons to a local observer's current sight.
+## Clipping never supplies contact sparks or a new gameplay endpoint.
+func sight_ribbon(mesh:ImmediateMesh,a:Vector3,b:Vector3,width:float)->void:
+ var start:=Vector2(a.x-observer.x,a.z-observer.z)
+ var delta:=Vector2(b.x-a.x,b.z-a.z)
+ var limit:=maxf(0.001,sight-width*.5)
+ var qa:=delta.length_squared();var qc:=start.length_squared()-limit*limit
+ if qa<.0000001:
+  if qc<=0.0:ribbon(mesh,a,b,width)
+  return
+ var qb:=2.0*start.dot(delta);var discriminant:=qb*qb-4.0*qa*qc
+ if discriminant<0.0:return
+ var root_value:=sqrt(discriminant)
+ var low:=maxf(0.0,(-qb-root_value)/(2.0*qa));var high:=minf(1.0,(-qb+root_value)/(2.0*qa))
+ if high>low:ribbon(mesh,a.lerp(b,low),a.lerp(b,high),width)
 func mount_projectile_glyph(effect: Dictionary,event: Dictionary) -> void:
  if event.shape=="arrow" and event.get("form","")=="bow":
   var arrow:=preload("res://assets/weapons/vine_arrow_redesign.glb").instantiate()
@@ -540,6 +556,12 @@ func pose(effect: Dictionary) -> void:
   for i in 3:
    var node:=front-direction*i*.16+Vector3.UP*(.09+i*.07)
    ribbon(mesh,node-side*.08,node+side*.08,.1)
+ elif event.kind=="link" and event.shape=="chorus_arc":
+  # Each arc names a real resolved hop, with no decorative extra endpoints.
+  for i in 18:
+   var a:=i/18.0;var b:=(i+1)/18.0
+   sight_ribbon(mesh,from.lerp(to,a)+Vector3.UP*(.74+.28*sin(a*PI)),from.lerp(to,b)+Vector3.UP*(.74+.28*sin(b*PI)),.048)
+   sight_ribbon(mesh,from.lerp(to,a)+Vector3.UP*(.70+.22*sin(a*PI))+side*.035,from.lerp(to,b)+Vector3.UP*(.70+.22*sin(b*PI))+side*.035,.019)
  elif event.kind=="link":
   for i in 12:
    var u:=i/12.;var v:=(i+1)/12.

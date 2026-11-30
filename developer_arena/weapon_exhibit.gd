@@ -52,6 +52,7 @@ func pose_frame(frame: int) -> void:
 	var elapsed:=frame/FPS
 	var phase:=clampf(elapsed/duration,0.,1.)
 	var active:=phase<1.
+	action.preview_clock=elapsed
 	Avatar.animate(actor,active,phase,form,action,1./FPS)
 	Weapons.animate(actor,form,phase,active,0.,action.reach,action)
 	Trail.sample_actor(actor,form,phase,active,action,1./FPS,values)

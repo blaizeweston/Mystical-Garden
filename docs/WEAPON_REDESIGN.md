@@ -1,8 +1,8 @@
 # Fifteen-weapon redesign — staged implementation
 
-Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not the complete arsenal or a final balance acceptance.
+Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not a final balance acceptance or production integration.
 
-All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models` (the Omen Lantern file initially duplicates the Bell; distinct source pending). The prepared files and prior visual fit evidence remain outside the production checkout. The Warden, Weaver, Ranger and Reaper collections are currently activated on this branch; original assets and stable equipment slots remain intact.
+All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/MysticalGarden_AssetReview/Incoming_Models` (the Omen Lantern file initially duplicates the Bell; distinct source pending). The prepared files and prior visual fit evidence remain outside the production checkout. All fifteen redesigned basic deliveries and fourteen distinct replacement model sets are staged on this branch; original assets and stable equipment slots remain intact.
 
 | Slot | Intended weapon | Source / preparation | Gameplay and acceptance status |
 |---|---|---|---|
@@ -20,7 +20,7 @@ All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/M
 | 3_2 | Grave Grasp | Prepared and integrated hovering prop | Ground path and eligible pull; in-game review pending |
 | 4_0 | Bloom Bell | Prepared and integrated | Expanding timed wave; in-game review pending |
 | 4_1 | Omen Lantern | Source currently duplicates Bloom Bell; existing Censer retained temporarily | Projected omen verified; distinct art pending |
-| 4_2 | Chorus Lyre | Source GLB received | Model fitting, strings and chain pending |
+| 4_2 | Chorus Lyre | Prepared and integrated with seven individually animated strings | Single note and bounded cascade; in-game review pending |
 
 ## First vertical slice
 
@@ -33,7 +33,7 @@ All fifteen source GLB paths are present under `C:/Users/sutte/Documents/Codex/M
 
 Open the isolated branch project in Godot, enable Developer Garden in Settings, enter the Testing Arena, select Warden and either weapon in Build, and spawn stationary or ordinary enemy groups. Use the normal attack input: repeated Spear strikes alternate their footprint; tap or hold/release the Maul. Test movement, charge cancellation, both bodies, and ordinary/refined Forms at the normal camera. No Neural Arena or real save is required.
 
-The third Warden delivery, Living Bulwark, is now available in the same Build selector. Hold attack while moving and steering the front; release to stop. After the Warden collection is reviewed, proceed with Weaver, Ranger, Reaper and Oracle in the approved handoff order. Initial damage values remain provisional until representative live balance and artistic acceptance.
+All five collections are available in the same Build selector. Hold attack to maintain Living Bulwark or Threadbloom; tap/hold and release Heartwood Maul or Vine Bow; position a ground aim for Seed Focus and Omen Lantern. The remaining weapons use the ordinary attack input. A consolidated in-game review can examine the entire arsenal without individual checkpoint approval gates. Initial values and presentation remain provisional until representative live balance and artistic acceptance.
 
 ## Focused verification
 
@@ -150,3 +150,21 @@ Slot `4_1` retains the serialized `censer` alias, reviewed cast/recovery motion,
 **Incomplete art dependency:** the supplied `Omen_Lantern.glb` still has the identical SHA-256 `4bd48996f1ea741b12464e6d00bfdcf71042710ef42a544f5998c8941bb5b83d` and length as `Bloom_Bell.glb`. The user was notified; the existing Censer prop is deliberately retained rather than installing the wrong model. Only the distinct Lantern's fit and panel glow remain pending. This does not prevent testing the new basic.
 
 Dedicated, general weapon, balance and Spirit checks passed in `omen-initial-09131114`. Oracle, Storm, ER01, content validation and independent two-player lifecycle passed in `omen-regressions-360e3b9b`. The real ground warning and burst are rendered on both bodies in `.godot/wr-preview-7ea8e058`, with the existing documented renderer teardown diagnostics.
+
+## Phase F3 — Chorus Lyre
+
+Slot `4_2` retains its saved identity and internal `fan` alias, 3.6 m initial reach, 700 ms basic interval and 9–11 HP roll. The old spread volley is replaced by one magical note. The first applied hit can initiate three additional contacts by default (four total, up to the existing five-target stat ceiling). Every 90 ms the existing queue selects the nearest eligible unvisited occupant within a 2.8 m hop from the previous resolved body position to the new target edge, with actual projectile clearance. Each hop uses 75% of the captured primary roll rounded to HP, not a second ordinary action or new Form/graft opportunity. The action's recipient history and countdown share the existing savepoint and suspension owner. A miss cannot start a cascade. Mirrorstep can release its existing single replica note but does not start another cascade. Each rendered link names one actually resolved jump; partial links are clipped to the observer's local sight.
+
+The prepared stringless Songbloom model preserves the reviewed size and actual handle marker. Seven separate strings join the measured upper and lower studs, with sequential vibration from the accepted presentation phase. The supporting hand and free strumming hand are retargeted within the existing reviewed arm pose and IK owner. The old Fan swing's initial calibration crossed the torso; it was corrected to an upright forward instrument mount, without changing combat timing. Both bodies passed the conservative torso-clearance check and <3 mm release-offset check. The actual launch marker is the centre of the string row. The normal cache and a bounded pre-avatar fallback retain remote event presentation.
+
+Dedicated chain, ordinary weapon, and both-body animation regressions passed in `lyre-initial-15aacd24` and `lyre-strum-fit-be80df54` after the initial fit and fixture typing corrections. The later focused campaign `lyre-combat-regressions-e7adf309` passed the chain, captured damage/balance, queue rollback, event audio, Vital Harvest and Spirit checks. Its terrain fixture initially failed unrelated class tests because the new Lyre test had not restored the previous test actor's class; `arsenal-focus-final-d60b953d` passed the corrected full terrain fixture and new sight clipping check. The final Oracle/Storm, ER01, networking, suspend and content tests, independent two-player weapon lifecycle and four-player Oracle party with overflow rejection passed in `arsenal-final-regressions-baa4088f` (the Workbench follow-up is recorded below).
+
+Rendered actual controlled-step Arena samples: `.godot/wr-preview-42e31a11`. Three real stationary targets, one note and two resolved hops per body, with 23 applied HP in each pass. The first capture attempts had no confirmed contact because the controlled aim selected an inactive practice leader; the corrected fixture aims at a registered living target and retains live cursor direction during stepping. The complete render log and the previously documented shutdown diagnostics are retained. These are artistic test captures, not measured combat frame-time performance.
+
+### Consolidated Workbench and integration boundary
+
+The original Spirit rewind fixture assumed every spectral weapon had the old blade ribbon, and the spear-tuning fixture assumed both variants used the same reach. The tests now sample the actual ribbon, paired Talon claws and wake, Bow string/ammunition, Grave focus and Lyre strings; they preserve fresh-versus-backward-seek comparisons, six repeat loops, frame stepping, forward-rig reuse, tuned skin opacity and node-count checks. The current practice actor, not an absent or stale render avatar, supplies the preview equipment. An actual replay error exposed the charged Bow string's attempt to treat a spectral shader as a standard material; the charge accent is now limited to an actual ordinary string material. Grave focus bobbing uses the sampled presentation clock and likewise leaves spectral materials alone. The tuned Spear test still requires an accepted attack's captured reach to remain unchanged and the next attack to use its correct variant-specific reach.
+
+The final Workbench isolation, active previews, tuning/presets/scenario behavior, actual build rebuild, and Spirit replay fixture, both-body attachment and Spirit gameplay passed in `arsenal-replay-clean-139f8409`. Earlier failed attempts (including the stale view and fixture typing issues) remain in the verification folders. No failed historical assertion was silently omitted.
+
+The official focused plan remains blocked only by the same four pre-existing Garden layout scope anchors listed above (see `.godot/arsenal-final-plan.log`). No broad release campaign or export was performed. The staged branch leaves main at `29ebddd9801a78dc7cb0d5580554a6efd56f5357`, with both pre-existing modified import metadata files still present. The full fifteen-weapon mechanical review, distinct Lantern model fitting, live balance, art approval and any later production integration remain separate decisions.

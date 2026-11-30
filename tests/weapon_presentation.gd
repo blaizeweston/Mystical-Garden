@@ -114,6 +114,17 @@ func inspect_relaxed_locomotion(actor: Dictionary, form: String) -> void:
 		Avatar.animate(actor,false,0,form,action,frame_time)
 		Weapons.animate(actor,form,0,false,0,3.0,action)
 	check(field.at_ease and field.player.current_animation=="Idle","standing lowers the weapon after the last attack: "+form)
+	if form=="whip":
+		for speed:float in [2.0,6.0]:
+			actor.pace=1.0;actor.speed=speed
+			for step in 12:
+				actor.gait_phase=step/12.0
+				pose(actor,form,0.,false,0,.09)
+				check(weapon.global_position.distance_to(Weapons.grave_mount(actor,0.,false,Time.get_ticks_msec()/1000.).origin)<.004,"Grave focus follows the actual shoulder through relaxed locomotion")
+		pose(actor,form,combat_phase,true)
+		check(not field.at_ease,"Grave focus raises for the next cast")
+		actor.speed=0.0;actor.pace=0.0
+		return
 	var left: bool=form in ["bow","bulwark"]
 	var mount:=preload("res://living_bulwark_visuals.gd").forearm_transform(actor).affine_inverse()*weapon.global_transform if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false).affine_inverse()*weapon.global_transform if form=="knives" else Weapons.wrist_frame(field,left).affine_inverse()*weapon.global_transform
 	var offhand_mount:=Transform3D.IDENTITY
@@ -163,8 +174,8 @@ func inspect_carry(actor: Dictionary, form: String) -> void:
 	var weapon: Node3D=actor.visual_weapon
 	var right := Field.hand(actor,false)
 	var left := Field.hand(actor,true)
-	var expected := preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false).origin if form=="knives" else left if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right
-	check(weapon.to_global(weapon.get_meta("handle",Vector3.ZERO)).distance_to(expected)<(.022 if form in ["knives","ring"] else .001),"carry stays in actual palms: "+form)
+	var expected := Weapons.grave_mount(actor,0.,false,Time.get_ticks_msec()/1000.).origin if form=="whip" else preload("res://living_bulwark_visuals.gd").forearm_transform(actor).origin if form=="bulwark" else preload("res://graft_talon_visuals.gd").mount(actor,false).origin if form=="knives" else left if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right
+	check(weapon.to_global(weapon.get_meta("handle",Vector3.ZERO)).distance_to(expected)<(.022 if form in ["knives","ring","whip"] else .001),"carry follows its actual equipment mount: "+form)
 	if form=="orb":
 		var rig: Skeleton3D=actor.field_rig.skeleton
 		var pelvis := rig.to_global(rig.get_bone_global_pose(actor.field_rig.pelvis).origin)
@@ -179,7 +190,7 @@ func inspect_carry(actor: Dictionary, form: String) -> void:
 	if form=="ring":
 		check(weapon.to_global(Vector3(0,.282,0)).y<right.y,"ring hangs below the relaxed hand rather than in the face")
 	if form=="scythe":
-		var tip := weapon.to_global(Vector3(.765,.90,0))
+		var tip:Vector3=weapon.get_node("WeaponTip").global_position
 		var blade_root := weapon.to_global(Vector3(0,1.20,0))
 		check(tip.y<blade_root.y-.2,"the scythe blade points down from its head")
 		check(weapon.to_global(weapon.get_meta("support_grip")).distance_to(left)<.003,"the rear hand stays on the scythe shaft")
@@ -193,8 +204,11 @@ func inspect_attack(actor: Dictionary, form: String) -> void:
 	var windup := Field.hand(actor,false)
 	pose(actor,form,contact,true)
 	var hand := Field.hand(actor,false)
-	if form in ["censer","fan"]:
+	if form=="censer":
 		check(hand.distance_to(windup)>.24,"utility attack travels forward rather than shrugging: "+form)
+	if form=="fan":
+		var strum:=WeaponModelStrum(actor,contact)
+		check(Field.hand(actor,true).distance_to(strum)<.075 and hand.distance_to(Field.Reviewed.lyre_grip_target(actor.field_rig.skeleton))<.025,"the Lyre has separate supporting and strumming hands")
 	if form=="spear":
 		pose(actor,form,0.0,false)
 		var start := Field.hand(actor,false)
@@ -263,6 +277,10 @@ func inspect_body_clearance(actor: Dictionary, form: String) -> void:
 			var closest := Geometry3D.get_closest_points_between_segments(bone_point(skeleton,"lowerarm_"+side),bone_point(skeleton,"hand_"+side),bone_point(skeleton,"spine_01"),bone_point(skeleton,"spine_03"))
 			nearest=minf(nearest,closest[0].distance_to(closest[1]))
 	check(nearest>.14,"forearms remain outside the conservative torso capsule throughout the attack: "+str([form,nearest]))
+
+func WeaponModelStrum(actor:Dictionary,phase:float)->Vector3:
+	var models=preload("res://plant_weapon_models.gd")
+	return Field.Reviewed.mount(actor.field_rig,false)*models.LYRE_STRUM_FIRST.lerp(models.LYRE_STRUM_LAST,smoothstep(.23,.52,phase))
 
 func inspect_sampling_independence(actor: Dictionary) -> void:
 	var field: Dictionary=actor.field_rig

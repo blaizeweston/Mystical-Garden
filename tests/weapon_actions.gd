@@ -98,10 +98,9 @@ func run():
      var flight: Array=game.combat_events.filter(func(e):return e.kind=="projectile")
      check(flight.size()==int(profile.get("projectiles",1)) and str(flight[0].form)==form,"matching projectiles "+form)
      if form=="fan":
-      var rims: Array=flight.map(func(e):return e.weapon_release.rim)
-      check(rims==[1,2,0] and is_equal_approx(flight[0].weapon_release.yaw,flight[1].weapon_release.yaw) and is_equal_approx(flight[0].weapon_release.yaw,flight[2].weapon_release.yaw),"three petal sockets share the original cast direction")
+      check(flight.size()==1 and flight[0].shape=="chorus_note" and flight[0].weapon_release.rim==1,"one note leaves the actual instrument")
       WeaponCase.advance(game,int(shot.due)+300)
-      check(game.enemy_health()==100-int(shot.stats.preview_strike_hp) and float(flight[1].to[0])*float(flight[2].to[0])<0,"petals spread on both sides and only hit a shared target once")
+      check(game.enemy_health()==100-int(shot.stats.preview_strike_hp) and game.weapon_attacks.is_empty(),"one direct note cannot repeat a lone target")
      if form=="orb":
       Avatar.animate(actor,true,float(profile.release),form,{"equipped":true,"aim_yaw":0.0},1.0)
       Visuals.animate(actor,form,float(profile.release),true,0.0,float(stats.reach))
@@ -162,12 +161,14 @@ func run():
  game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(0,0,3)
  var outer: Dictionary=game.make_scout(0,Vector3(.96,0,3.1),1)
  var outside: Dictionary=game.make_scout(0,Vector3(2,0,3.1),2)
- game.encounter.clear_scouts();game.encounter.register_scout(outer);game.encounter.register_scout(outside)
+ var distant:Dictionary=game.make_scout(0,Vector3(9,0,9),3)
+ game.encounter.clear_scouts();game.encounter.register_scout(outer);game.encounter.register_scout(outside);game.encounter.register_scout(distant)
  WeaponCase.start(game,1,p.pos)
  var fan: Dictionary=game.weapon_attacks.views()[0]
  WeaponCase.advance(game,int(fan.release))
  WeaponCase.advance(game,int(fan.due)+350)
- check(game.enemy_health()<100 and game.encounter.hp_for(outer)<outer.max_hp and game.encounter.hp_for(outside)==outside.max_hp,"independent petals hit visible lanes and leave the space outside them clear")
+ for step in 4:WeaponCase.advance(game,int(fan.due)+500+step*100)
+ check(game.enemy_health()<100 and game.encounter.hp_for(outer)<outer.max_hp and game.encounter.hp_for(outside)<outside.max_hp and game.encounter.hp_for(distant)==distant.max_hp,"one note cascades to real nearby targets but not a distant body")
  game.encounter.clear_scouts()
  p.frame=2;p.weapon_kind=0;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0);p.cast_until=0;game.combat_events.clear();game.weapon_attacks.clear();game.tactics.position=Vector3(0,0,2)
  WeaponCase.start(game,1,p.pos);var bow: Dictionary=game.weapon_attacks.views()[0]

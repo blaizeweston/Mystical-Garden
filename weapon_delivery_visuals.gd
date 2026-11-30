@@ -63,6 +63,12 @@ static func projectile(painter: Node, mesh: ImmediateMesh, effect: Dictionary, f
 		mesh.surface_set_color(Color(.84,.81,.61,1))
 		for sign_value: float in [-1.,1.]:
 			triangle(mesh,head-line*(length-.14),head-line*length,head-line*(length-.025)+(side*sign_value+up*.42)*half*1.35)
+	elif event.shape=="chorus_note":
+		mesh.surface_set_color(Color(.87,1.,.91,1.))
+		var center:=head-line*.045
+		for axis:Vector3 in [side,up]:
+			triangle(mesh,head+line*.065,center-axis*.065,head-line*.15)
+			triangle(mesh,head+line*.065,head-line*.15,center+axis*.065)
 	elif event.shape=="petal":
 		mesh.surface_set_color(Color(1,.89,.78,1))
 		var spine:=head-line*.14+up*.035

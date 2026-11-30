@@ -82,15 +82,27 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 		if form=="scythe":inspect_scythe_arc(actor,step,clip)
 		pose(actor,form,clip,contact,true,step)
 		if form=="fan":
-			check(weapon.global_basis.get_scale().is_equal_approx(Vector3.ONE*.54),"Fan keeps its reviewed size on tall and short travellers")
-			var points: Array=Reviewed.grips.fan.rim_points[clip]
-			var last_x := -INF
-			for index in 3:
-				var rim := weapon.to_global(Reviewed.point(points[index],0))
-				var offset := Reviewed.release_offset(body,clip,actor.model.scale.y,index)
-				max_release_error=maxf(max_release_error,rim.distance_to(actor.model.get_parent_node_3d().global_position+offset))
-				check(rim.z>.35 and rim.x>last_x,"three separate forward petal origins in volley order")
-				last_x=rim.x
+			check(weapon.global_basis.get_scale().is_equal_approx(Vector3.ONE*.54),"Lyre keeps its reviewed size on tall and short travellers")
+			var model:Node3D=weapon.get_node("ChorusLyreModel")
+			var origin:Node3D=model.find_child("EffectOrigin",true,false)
+			var offset:=Reviewed.release_offset(body,clip,actor.model.scale.y,1)
+			max_release_error=maxf(max_release_error,origin.global_position.distance_to(actor.model.get_parent_node_3d().global_position+offset))
+			var strings:Array=weapon.get_meta("lyre_strings")
+			check(strings.size()==7 and not Reviewed.release_offset(body,clip,1.,0).is_finite(),"seven strings and a single release socket")
+			var max_vibration:=0.0
+			for i in strings.size():
+				var row:Dictionary=strings[i]
+				var upper:MeshInstance3D=row.upper;var lower:MeshInstance3D=row.lower
+				var a:=upper.to_global(Vector3.DOWN*float(upper.mesh.height)*.5)
+				var midpoint:=upper.to_global(Vector3.UP*float(upper.mesh.height)*.5)
+				var b:=lower.to_global(Vector3.UP*float(lower.mesh.height)*.5)
+				check(a.distance_to(model.find_child("StringTop%d"%(i+1),true,false).global_position)<.001 and b.distance_to(model.find_child("StringBottom%d"%(i+1),true,false).global_position)<.001,"both ends stay on the actual Lyre studs")
+				check(midpoint.distance_to(lower.to_global(Vector3.DOWN*float(lower.mesh.height)*.5))<.001,"no string discontinuity during vibration")
+				max_vibration=maxf(max_vibration,midpoint.distance_to(a.lerp(b,.5)))
+			check(max_vibration>.001,"the imported strings visibly vibrate during the strum")
+			const Models=preload("res://plant_weapon_models.gd")
+			var strum:Vector3=Reviewed.mount(actor.field_rig,false)*Models.LYRE_STRUM_FIRST.lerp(Models.LYRE_STRUM_LAST,smoothstep(.23,.52,contact))
+			check(Field.hand(actor,true).distance_to(strum)<.075,"free hand reaches the measured string row during the cast")
 		elif Motion.is_projectile(form):
 			var center := weapon.to_global(Vector3(0,.282,0)) if form=="ring" else weapon.to_global(Reviewed.sampled_point(actor.field_rig.reviewed,13)+(Vector3.UP*.02 if form=="crossbow" else Vector3.ZERO))
 			var offset := Reviewed.release_offset(body,clip,actor.model.scale.y)

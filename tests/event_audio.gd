@@ -164,7 +164,7 @@ func verify_combat(game: Node) -> void:
 	game.combat_events.clear()
 	WeaponCase.schedule(game,1,p.pos,stats,now+650,"fan",500)
 	WeaponCase.advance(game,now+1150)
-	check(audio_ids(game)==["weapon_bow_release"],"a multi-projectile attack releases one sound")
+	check(audio_ids(game)==["weapon_bow_release"],"one magical note releases one sound")
 	check(Cues.Combat.presentation({"kind":"impact","shape":"hit","form":"bow"})=="weapon_bow_hit"
 		and Cues.Combat.presentation({"kind":"impact","shape":"block"})=="combat_block"
 		and Cues.Combat.presentation({"kind":"proc","shape":"core_mark_burst"})=="combat_mark","confirmed hit, block and mark map to distinct cues")

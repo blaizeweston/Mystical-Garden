@@ -286,14 +286,18 @@ static func arena(world: Node) -> String:
 	var reach: float=base_stats.reach
 	world.encounter.scout(0).pos=actor.pos+Vector3.RIGHT*(reach+1.2)
 	if not queue.try_start(port,1,actor.pos,now): return "first actual spear attack"
+	var first_spear:Dictionary=queue.savepoint().pending[0]
+	var motion=preload("res://weapon_motion.gd")
+	var first_reach:float=motion.variant_reach(reach,motion.variant_by_clip("spear",first_spear.stats.weapon_variant))
 	tune.request(world,Tune.SPEAR,6.1)
 	tune.apply(world,[Tune.SPEAR])
-	if not is_equal_approx(queue.savepoint().pending[0].stats.reach,reach): return "accepted attack changed"
+	if not is_equal_approx(queue.savepoint().pending[0].stats.reach,first_reach): return "accepted attack changed"
 	queue.advance(port,now+900)
 	if world.round_stats().party.damage!=before.damage: return "short spear reached distant target"
 	if not queue.try_start(port,1,actor.pos,now+2000): return "second actual spear attack"
 	var shot: Dictionary=queue.savepoint().pending[0]
-	if not is_equal_approx(shot.stats.reach,reach+3.0) or not is_equal_approx(shot.origin.distance_to(shot.aim),shot.stats.reach): return "indicator and contact reach"
+	var expected:float=motion.variant_reach(reach+3.0,motion.variant_by_clip("spear",shot.stats.weapon_variant))
+	if not is_equal_approx(shot.stats.reach,expected) or not is_equal_approx(shot.origin.distance_to(shot.aim),shot.stats.reach): return "indicator and contact reach"
 	queue.advance(port,now+3000)
 	if world.round_stats().party.damage<=before.damage: return "extended spear did not hit"
 	actor.weapon_kind=0
@@ -308,10 +312,29 @@ static func spectral_pose(glyph:MeshInstance3D) -> Dictionary:
 	var skeleton:Skeleton3D=body.field_rig.skeleton
 	var transforms:Array[Transform3D]=[body.visual_weapon.global_transform]
 	for index in skeleton.get_bone_count(): transforms.append(skeleton.get_bone_pose(index))
-	var trail=body.visual_weapon.get_node("MotionTrail")
+	var trail=body.visual_weapon.get_node_or_null("MotionTrail")
+	var attachments:Array=[]
+	for prop_name in ["visual_weapon","secondary_weapon"]:
+		if not body.has(prop_name):continue
+		var prop:Node3D=body[prop_name]
+		if prop_name=="secondary_weapon":transforms.append(prop.global_transform)
+		for card in prop.get_meta("talon_cards",[]):
+			transforms.append(card.node.global_transform)
+			attachments.append([card.node.visible,card.mat.get_shader_parameter("extension"),card.mat.get_shader_parameter("effect_time"),card.mat.get_shader_parameter("opacity")])
+		for strand in prop.get_meta("lyre_strings",[]):
+			transforms.append(strand.upper.global_transform);transforms.append(strand.lower.global_transform)
+			attachments.append([strand.upper.visible,strand.lower.visible])
+		for node_name in ["StringLower","StringUpper","NockedArrow"]:
+			var part:Node3D=prop.get_node_or_null(node_name)
+			if is_instance_valid(part):
+				transforms.append(part.global_transform);attachments.append([part.visible])
+		var wake:MeshInstance3D=prop.get_node_or_null("TalonWake")
+		if is_instance_valid(wake):
+			transforms.append(wake.global_transform)
+			attachments.append([wake.visible,wake.material_override.get_shader_parameter("sweep_progress"),wake.material_override.get_shader_parameter("fade")])
 	var player:AnimationPlayer=body.field_rig.player
 	return {"transforms":transforms,"clip":player.current_animation,"time":player.current_animation_position,
-		"tips":trail.tips.duplicate(),"edges":trail.edges.duplicate(),"samples":trail.times.duplicate(),"drawing":trail.visible}
+		"tips":trail.tips.duplicate() if trail!=null else [],"edges":trail.edges.duplicate() if trail!=null else [],"samples":trail.times.duplicate() if trail!=null else [],"drawing":trail.visible if trail!=null else false,"attachments":attachments}
 
 static func matching_pose(expected:Dictionary,actual:Dictionary) -> bool:
 	if expected.transforms.size()!=actual.transforms.size():return false
@@ -319,7 +342,7 @@ static func matching_pose(expected:Dictionary,actual:Dictionary) -> bool:
 		if not expected.transforms[i].is_equal_approx(actual.transforms[i]): return false
 	return expected.clip==actual.clip and is_equal_approx(expected.time,actual.time) \
 		and expected.tips==actual.tips and expected.edges==actual.edges \
-		and expected.samples==actual.samples and expected.drawing==actual.drawing
+		and expected.samples==actual.samples and expected.drawing==actual.drawing and expected.attachments==actual.attachments
 
 static func spectral_repeat(lab:Control,tune:RefCounted,world:Node) -> String:
 	lab.formation.select(0)
@@ -420,8 +443,15 @@ static func affinity_replay(world:Node,lab:Control,tune:RefCounted,presets:RefCo
 	fx.clear()
 	var combat_before:Dictionary=world.round_stats().party.duplicate(true)
 	var events_before:Array=world.combat_events.duplicate(true)
-	var spectral_error:=spectral_repeat(lab,tune,world)
-	if not spectral_error.is_empty(): return spectral_error
+	# Exercise the original rewind/loop/forward-rig invariants for a real
+	# ribbon weapon and the new Talon, bobbing focus and vibrating strings.
+	var player:Dictionary=world.players[1]
+	var old_frame:int=player.frame;var old_weapon:int=player.weapon_kind
+	for gear in [[0,1],[2,0],[3,0],[3,2],[4,2]]:
+		player.frame=gear[0];player.weapon_kind=gear[1]
+		var spectral_error:=spectral_repeat(lab,tune,world)
+		if not spectral_error.is_empty():return spectral_error+" / "+str(gear)
+	player.frame=old_frame;player.weapon_kind=old_weapon
 	lab.formation.select(2)
 	lab.arrange_targets()
 	for i in lab.AFFINITY_KINDS.size():

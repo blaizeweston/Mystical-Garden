@@ -323,6 +323,19 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 			local = Reviewed.sampled_point(field.reviewed,Reviewed.SUPPORT_HAND)/prop_scale
 		var target := mount * local
 		pose_hand(skeleton,{"bone":wrist,"point":socket_point},target,Vector3.ZERO,1.0,true)
+	if reviewed_basic and form=="fan" and active:
+		# Retarget the reviewed arm motion to a forward, upright instrument
+		# so the free hand can sweep the strings without crossing the torso.
+		var amount:=smoothstep(.08,.28,phase)*(1.0-smoothstep(.54,.94,phase))
+		var right:int=field.right.bone
+		var right_socket:=skeleton.get_bone_global_pose(right).affine_inverse()*Reviewed.grip_center(field,form,false)
+		pose_hand(skeleton,{"bone":right,"point":right_socket},Reviewed.lyre_grip_target(skeleton),Vector3.ZERO,amount,true)
+		var wrist:int=field.left.bone
+		var socket:=skeleton.get_bone_global_pose(wrist).affine_inverse()*Reviewed.grip_center(field,form,true)
+		var mount:=Reviewed.mount(field,false)
+		var strum:=smoothstep(.23,.52,phase)
+		var target:=mount*WeaponModels.LYRE_STRUM_FIRST.lerp(WeaponModels.LYRE_STRUM_LAST,strum)
+		pose_hand(skeleton,{"bone":wrist,"point":socket},target,Vector3.ZERO,amount,true)
 	if wand_basic or focus_basic or reviewed_basic:return
 	pose_weapon_hands(actor,skeleton,field,form,phase,active,motion,action_weight)
 

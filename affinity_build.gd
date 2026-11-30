@@ -105,6 +105,7 @@ static func native_stats(build: Dictionary) -> Dictionary:
 	if stats.visual=="bow":stats.pattern="line";stats.targets=1
 	if stats.visual=="ring":stats.pattern="line"
 	if stats.visual=="knives":stats.pattern="sweep"
+	if stats.visual=="fan":stats.pattern="chain"
 	if stats.visual=="whip":
 		stats.pattern="line"
 		stats.grave_grasp=true
