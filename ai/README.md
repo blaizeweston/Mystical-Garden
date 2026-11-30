@@ -22,6 +22,7 @@ The initial neural net for mob decisions. It targets the architecture in [`mob_s
 | `training/convert_checkpoint.py` | Carries a run's checkpoint over to a changed schema |
 | `training/export_view.py` | Writes the newest checkpoint for a model viewer such as Netron |
 | `training/start_training.ps1`, `stop_training.ps1`, `training_status.ps1` | Start, stop and check on training (double-click the `.cmd` files beside them) |
+| `training/training_schedule.ps1` | Daily pause: stops training in set hours and resumes it after (Windows scheduled tasks) |
 | `training/mob_net.py` | PyTorch policy, training-only critic and weight export |
 | `training/rewards.json` | Reward weights (rewards v2) |
 | `tests/run_checks.ps1` | Runs the Python, Godot and cross-language checks |
@@ -48,6 +49,8 @@ Training runs in the background and resumes where it left off. Double-click `tra
 ```
 
 Watch it with `training/Training Dashboard.cmd`, or from another computer on the same network with `Training Dashboard (LAN).cmd` (Windows asks once whether to let Python through its firewall). Progress lives in `Documents\Godot\mob-training\run` (change `run_dir` in `training/training.json`). Stopping saves a checkpoint; a crash or power loss loses at most the last 10 minutes. `ai/tests/run_training_smoke.ps1` checks the controls in a throwaway folder.
+
+To pause training every day, set `schedule` in `training/training.json` (by default 08:00 to 14:00 New York time) and run `./ai/training/training_schedule.ps1 -Action Install` once on the training computer. It registers two scheduled tasks for your user: one checks every 15 minutes, stopping training in paused hours and resuming it after, and one resumes it at the end of the pause and may wake the computer. A manual stop (Stop Training) holds the schedule until Start Training runs. `-Action Status` shows what it will do, `-Action Check` tests it, and `-Action Uninstall` removes the tasks.
 
 To train on another computer: clone the repository at the same commit, copy `mob_sim/bin/mob_nav.dll` (not in git) and the run folder, install Python with `training/requirements.txt`, and put that computer's own `godot`, `python` and `workers` in `training/training.local.json` (not committed; it overrides `training.json`). Then run `training/check_setup.ps1`, which checks everything, plays two episodes as a test and says what is missing. Run training on only one computer at a time, and copy the run folder back when you move it.
 

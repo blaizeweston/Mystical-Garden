@@ -24,8 +24,9 @@ foreach ($tool in @($settings.python, $settings.godot)) {
     if (-not (Test-Path $tool)) { throw "Not found: $tool (set it in ai\training\training.json)." }
 }
 
-# Clear the stop request and anything a power loss left half written.
+# Clear the stop request, a manual stop's hold on the schedule, and anything a power loss left half written.
 Remove-Item (Join-Path $RunDir 'STOP') -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $RunDir 'HOLD') -ErrorAction SilentlyContinue
 Get-ChildItem $shards -Filter '*.tmp' -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -47,3 +48,6 @@ $record = [pscustomobject]@{ started = (Get-Date).ToString('o'); processes = $st
 $record | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 (Join-Path $RunDir 'processes.json')
 "Training started in $RunDir with $Workers workers. Logs: $logs"
 "Stop it any time with stop_training.ps1; it resumes from where it left off."
+if ($settings.schedule -and [bool]$settings.schedule.enabled -and (Test-SchedulePaused $settings.schedule ([datetime]::UtcNow))) {
+    "Note: these are the schedule's paused hours ($($settings.schedule.pause_from)-$($settings.schedule.pause_until) $($settings.schedule.timezone)). Where training_schedule.ps1 is installed, it stops this run at its next check."
+}

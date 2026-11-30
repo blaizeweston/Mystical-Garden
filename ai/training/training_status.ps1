@@ -13,6 +13,7 @@ $workers = @($running | Where-Object { $_.Role -like 'worker*' }).Count
 $trainerUp = @($running | Where-Object { $_.Role -eq 'trainer' }).Count -gt 0
 "Run folder: $RunDir"
 "Running: trainer $(if ($trainerUp) { 'yes' } else { 'no' }), $workers workers$(if (Test-Path (Join-Path $RunDir 'STOP')) { ' (stop requested)' })"
+try { Get-ScheduleSummary $settings.schedule $RunDir } catch { "Schedule: unreadable ($($_.Exception.Message))" }
 
 $trainer = Join-Path $RunDir 'trainer.json'
 if (Test-Path $trainer) {
