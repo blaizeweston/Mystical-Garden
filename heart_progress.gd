@@ -1,14 +1,16 @@
 extends RefCounted
 const Catalog = preload("res://heart_catalog.gd")
-const VERSION := 6
+const VERSION := 7
 const RETIRED_COSTS := {"clearing_2":5, "clearing_3":8, "spore_bench":5, "living_archive":8}
 const REMEMBRANCES := ["memory_grove", "memory_mire", "memory_hollow"]
 # Prices recorded by versions 1–2. Repricing the live catalog cannot change old debits.
 const EARLY_COSTS := {"heart":0,"flowering":0,"irrigation":4,"nursery":6,"seed_archive":5,
 	"monster_studies":4,"checkpoint_deposit":8,"clearing_1":3,"living_conduit":6}
-const STAGE_THRESHOLDS := [0, 4, 12, 24, 40]
+const LEGACY_THRESHOLDS := [0, 4, 12, 24, 40]
 const Structures = preload("res://garden_structure_inventory.gd")
 var unlocked: Array = ["heart"]
+var awakened := true
+var achieved_stage := 1 # Zero-based. Only explicit new Garden creation begins dormant.
 var spent := 0
 var offered: Array = []
 var frontier_discount_steps := 0
@@ -20,7 +22,7 @@ func has(id: String) -> bool:
 	return unlocked.has(id)
 
 func serialize() -> Dictionary:
-	return {"version": VERSION, "unlocked": unlocked.duplicate(), "spent": spent, "offered": offered.duplicate(),
+	return {"version": VERSION, "awakened":awakened, "achieved_stage":achieved_stage, "unlocked": unlocked.duplicate(), "spent": spent, "offered": offered.duplicate(),
 		"frontier_discount_steps":frontier_discount_steps,"decoded":decoded.duplicate(),
 		"historical_stage":historical_stage,"historical_scale":historical_scale}
 
@@ -31,6 +33,8 @@ func restore(data: Dictionary) -> void:
 	_load_heritage(data)
 
 func _load_heritage(data: Dictionary) -> void:
+	awakened = data.awakened if data.get("version")==VERSION else true
+	achieved_stage = data.achieved_stage if data.get("version")==VERSION else 1
 	frontier_discount_steps = clampi(int(data.get("frontier_discount_steps",0)),0,2)
 	historical_stage = clampi(int(data.get("historical_stage",0)),0,4)
 	historical_scale = clampi(int(data.get("historical_scale",0)),0,38)
@@ -86,7 +90,7 @@ func load_state(file: ConfigFile, owner: RefCounted) -> bool:
 		if "living_conduit" in data.get("unlocked", []) or (data.get("version") in [1,2] and "living_conduit" in data.get("paid", [])):
 			unlock_direct("bud_sanctuary")
 			unlock_direct("bud_sanctuary_effectiveness")
-	if int(data.get("version",0)) < VERSION:
+	if int(data.get("version",0)) < 6:
 		_migrate_heritage(owner, historical)
 	sync_memories(owner)
 	return legacy
@@ -124,6 +128,7 @@ func available_insight(owner: RefCounted) -> int:
 	return maxi(0,int(owner.knowledge)-spent)
 
 func requirements(owner: RefCounted,id: String) -> String:
+	if not awakened: return "Awaken the Heart first."
 	var node:=Catalog.get_node(id)
 	if node.is_empty(): return "Unknown memory."
 	if has(id): return "Already restored."
@@ -153,21 +158,36 @@ func clearing_bonus() -> int:
 	return 1 + frontier_discount_steps if has("clearing_1") else 0
 
 func development(owner: RefCounted) -> int:
-	var additions := maxi(0,owner.structures.instances.size() - 4)
-	return unlocked.size() - 1 + additions + 2 * int(owner.garden_development.get("revision",0))
+	return unlocked.size() - 1 + 2 * int(owner.garden_development.get("revision",0))
+
+func migrate_stage(owner: RefCounted) -> void:
+	var old_score := development(owner) + maxi(0,owner.structures.instances.size()-4)
+	var previous := historical_stage
+	for i in LEGACY_THRESHOLDS.size():
+		if old_score >= LEGACY_THRESHOLDS[i]: previous = maxi(previous,i)
+	achieved_stage = [1,2,3,5,7][previous]
+	phase(owner)
 
 func phase(owner: RefCounted) -> int:
-	var points := development(owner)
-	var stage := historical_stage
-	for i in STAGE_THRESHOLDS.size():
-		if points >= STAGE_THRESHOLDS[i]: stage = maxi(stage,i)
-	return stage
+	if not awakened: return 0
+	var score := development(owner)
+	var frontiers := int(owner.garden_development.get("revision",0))
+	var eligible := 1
+	if unlocked.size() == Catalog.DEFINITIONS.size() and frontiers >= 5: eligible = 7
+	elif score >= 34 and frontiers >= 4: eligible = 6
+	elif score >= 26 and frontiers >= 2: eligible = 5
+	elif score >= 18: eligible = 4
+	elif score >= 10: eligible = 3
+	elif score >= 4: eligible = 2
+	achieved_stage = maxi(achieved_stage,eligible)
+	return achieved_stage
 
 func snapshot(owner: RefCounted) -> Dictionary:
 	sync_legacy(owner)
+	var current := phase(owner)
 	var result:=serialize()
-	result["phase"]=phase(owner)
-	result["development"]=maxi(historical_scale,development(owner))
+	result["phase"]=current
+	result["development"]=development(owner)
 	result["insight"]=available_insight(owner)
 	result["knowledge_available"]=available_insight(owner)
 	result["clearing"]=clearing_bonus()

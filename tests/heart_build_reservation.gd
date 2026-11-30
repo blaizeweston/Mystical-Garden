@@ -84,6 +84,13 @@ func check_starting_garden(canopy_outline: PackedVector2Array) -> void:
 	game.app_settings.values.garden_cinematics = false
 	game.players[1].pos = Vector3(0,0,1.5)
 	var garden = game.stage.experimental_garden
+	game.act(1,false)
+	var pending: Array=preload("res://garden_growth_service.gd").projection(game,1).pending
+	if pending.is_empty():
+		check(false,"deliberate awakening establishes the starting test layout")
+		game.free()
+		return
+	game.garden_action(1,"growth_ack:"+str(pending[0].sequence))
 	var crop_records: Array = game.progress.plots.duplicate(true)
 	for slot in 3:
 		var id: int = garden.bed_ids[slot]

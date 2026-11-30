@@ -6,13 +6,9 @@ func check_root_attachment(garden: Node) -> void:
 	var view = garden.infrastructure
 	var first: int = view.paths.keys().min()
 	var start: Vector3 = view.paths[first][0]
-	var width: float = 0.77 + garden.heart.stage * 0.112
 	var attached := false
-	for socket: Array in view.HeartRoots.SOCKETS:
-		var a: Vector3 = socket[0]
-		var b: Vector3 = socket[1]
-		if start.is_equal_approx(a.lerp(b, 0.30) * Vector3(width, 1, width)):
-			attached = true
+	for xyz: Array in preload("res://assets/heart/root_sockets.json").data[garden.heart.stage]:
+		if start.is_equal_approx(Vector3(xyz[0],xyz[1],xyz[2])): attached=true
 	check(attached, "the first structure limb starts inside an authored Heart buttress")
 	check(view.mesh.get_surface_count() == 1 and view.mesh.surface_get_material(0).shader == garden.heart.sculpt_bark.shader, "established roots wear the Heart sculpt's bark")
 
@@ -31,7 +27,7 @@ func run() -> void:
 	var sprinkler := Placement.stored_id(garden,"sprinkler")
 	check(intake>0 and sprinkler>0 and g.structures.instances.size()==6 and g.structures.instances[intake].paid.is_empty() and g.structures.instances[sprinkler].paid.is_empty(),"irrigation grants exactly two free stored structures")
 	check(not garden.construct("intake",g.structures.revision) and not garden.retire_structure(intake,g.structures.revision,true),"intake is unique and unrefundable")
-	check(garden.infrastructure.paths.size()==4 and not g.irrigation.supplied,"every starting bed and the altar are already connected")
+	check(garden.infrastructure.paths.size()==6 and not g.irrigation.supplied,"every starting bed and the altar are already connected")
 	check_root_attachment(garden)
 	check(not garden.place("intake",Vector2.ZERO,0,intake),"inland intake rejected")
 	var bank: Vector2=garden.planar(Water.anchor(game.stage))
@@ -72,7 +68,7 @@ func run() -> void:
 	if Placement.deploy_irrigation(garden,"sprinkler",origin)==0:
 		check(false,"sprinkler placed near starting bed");game.free();quit(1);return
 	var pos: Vector2=g.structures.instances[sprinkler].at
-	check(g.irrigation.watered_slots.has(0) and garden.infrastructure.paths.size()==6 and garden.infrastructure.spray.mesh!=null,"placed intake supplies the bed and visual spray")
+	check(g.irrigation.watered_slots.has(0) and garden.infrastructure.paths.size()==8 and garden.infrastructure.spray.mesh!=null,"placed intake supplies the bed and visual spray")
 	var wood: ArrayMesh = garden.infrastructure.mesh
 	check(wood.get_surface_count() == 2, "a new limb grows separately from the established bark")
 	if wood.get_surface_count() == 2:
@@ -98,10 +94,10 @@ func run() -> void:
 	garden._apply_ambient()
 	var mask: Dictionary=g.irrigation.watered_slots.duplicate()
 	var paths: Dictionary=garden.infrastructure.paths.duplicate(true)
-	garden.infrastructure.rebuild(garden.construction.records,garden.state,garden.heart.stage,garden.network,garden.game.progress.irrigation.supplied)
+	garden.infrastructure.rebuild(garden.connection_sites(),garden.state,garden.heart.stage,garden.network,garden.game.progress.irrigation.supplied)
 	var spray_material: Material=garden.infrastructure.spray.material_override
 	for refresh in 6:
-		garden.infrastructure.rebuild(garden.construction.records,garden.state,garden.heart.stage,garden.network,true)
+		garden.infrastructure.rebuild(garden.connection_sites(),garden.state,garden.heart.stage,garden.network,true)
 	check(garden.infrastructure.get_child_count()==3 and garden.infrastructure.spray.material_override==spray_material,"layout refreshes reuse the three emitters and spray material")
 	check(paths==garden.infrastructure.paths and paths.values().any(func(path):return Vector2(path[0].x,path[0].z).length()>0.1),"deterministic branching paths")
 	check(garden.infrastructure.find_children("*","CollisionObject3D",true,false).is_empty(),"roots and spray add no collision")

@@ -94,6 +94,19 @@ static func plan(path: PackedVector2Array, stage: int, garden, network: Array[Di
 	return {"socket": socket, "main": points, "branches": branches, "radius": root_radius,
 		"connection": connection, "flow_start": flow_start}
 
+# Only the trunk-side join changes. The saved route, junctions and endpoint stay fixed.
+static func attached(saved: Dictionary, stage: int) -> Dictionary:
+	if not saved.get("connection",{}).is_empty(): return saved
+	var result := saved.duplicate()
+	var points: Array = saved.main.duplicate()
+	var anchors: Array = preload("res://assets/heart/root_sockets.json").data
+	var xyz: Array=anchors[clampi(stage,0,anchors.size()-1)][saved.socket]
+	var offset := Vector3(xyz[0],xyz[1],xyz[2])-Vector3(points[0])
+	var count := mini(6,points.size()-1)
+	for i in count: points[i] += offset*(1.-smoothstep(0.,float(count),float(i)))
+	result.main=points
+	return result
+
 static func _arc_length(path: Array[Vector3], end: int) -> float:
 	var distance := 0.0
 	for i in range(1,end+1): distance += path[i-1].distance_to(path[i])

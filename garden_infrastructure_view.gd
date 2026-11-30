@@ -5,6 +5,7 @@ const Bark = preload("res://assets/terrain_m02/heart_bark.gdshader")
 const Water = preload("res://garden_water.gd")
 const Irrigation = preload("res://garden_irrigation.gd")
 
+var starter_plans := {} # Shared with the one-time cinematic while those six sites exist.
 var paths := {} # stable structure ID -> ground path, for inspection
 const Ambient = preload("res://assets/terrain_m02/garden_ambient.gd")
 var spray := Ambient.batch("spray")
@@ -44,6 +45,9 @@ func _init() -> void:
 	for effect in [spray,pollen,intake]: add_child(effect)
 	apply_ambient({})
 
+func set_root_opacity(amount: float) -> void:
+	for material: ShaderMaterial in [_bark,_growing_bark]: material.set_shader_parameter("heart_opacity",amount)
+
 func apply_ambient(values: Dictionary, moving := true) -> void:
 	for bark: ShaderMaterial in [_bark,_growing_bark]:
 		bark.set_shader_parameter("living",moving)
@@ -55,6 +59,7 @@ func apply_ambient(values: Dictionary, moving := true) -> void:
 
 func rebuild(records: Dictionary, garden, stage: int, frontiers: Array[Dictionary], supplied: bool, new_limbs := {}) -> void:
 	paths.clear()
+	starter_plans.clear()
 	if _growth != null:
 		_growth.kill()
 		_growth = null
@@ -88,7 +93,8 @@ func rebuild(records: Dictionary, garden, stage: int, frontiers: Array[Dictionar
 		for other: Dictionary in records.values():
 			if corridor.intersects(other.footprint.bounds):
 				footprints.append(other.footprint)
-		var plan := HeartRoots.plan(route, stage, garden, network, true, footprints)
+		var plan := HeartRoots.attached(HeartRoots.plan(route, stage, garden, network, true, footprints),stage)
+		if id in [-2,-1,1,2,3,4]: starter_plans[id]=plan
 		var main: Array[Vector3] = plan.main
 		paths[id] = PackedVector3Array(main)
 		network.append(plan)

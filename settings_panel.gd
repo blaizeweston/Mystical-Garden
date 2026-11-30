@@ -15,6 +15,8 @@ var display_hint: Label
 var master: HSlider
 var effects: HSlider
 var music: HSlider
+var heart_opacity: HSlider
+var canopy_opacity: HSlider
 var ambience: HSlider
 var developer_context: Node
 var developer_title := false
@@ -43,6 +45,8 @@ func _ready() -> void:
  indicator=check(gameplay,"Show aim direction indicator")
  set_meta("garden_motion_toggle",check(gameplay,"Animate Garden wind, water and fauna"))
  set_meta("garden_cinematic_toggle",check(gameplay,"Play Garden growth scenes"))
+ heart_opacity=slider(gameplay,"Heart, trunk and roots opacity")
+ canopy_opacity=slider(gameplay,"Worldheart canopy opacity")
  developer_controls = preload("res://developer_settings.gd").new()
  developer_controls.context = developer_context
  developer_controls.settings = self
@@ -188,6 +192,8 @@ func fit_to_viewport() -> void:
 func refresh() -> void:
  refresh_graphics()
  developer_controls.setup(draft.get("developer_mode",false))
+ heart_opacity.value=draft.heart_opacity*100.
+ canopy_opacity.value=draft.canopy_opacity*100.
  get_meta("garden_motion_toggle").button_pressed=draft.get("ambient_motion",true)
  get_meta("garden_cinematic_toggle").button_pressed=draft.get("garden_cinematics",true)
  fullscreen.button_pressed=draft.fullscreen;vsync.button_pressed=draft.vsync;indicator.button_pressed=draft.aim_indicator;fps.select(fps.get_item_index(int(draft.fps)));master.value=float(draft.master)*100;effects.value=float(draft.effects)*100
@@ -228,6 +234,8 @@ func _input(event: InputEvent) -> void:
  elif event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:cancel();get_viewport().set_input_as_handled()
 func save() -> void:
  draft.developer_mode = developer_controls.toggle.button_pressed
+ draft.heart_opacity=heart_opacity.value/100.
+ draft.canopy_opacity=canopy_opacity.value/100.
  draft.ambient_motion=get_meta("garden_motion_toggle").button_pressed
  draft.garden_cinematics=get_meta("garden_cinematic_toggle").button_pressed
  if not pending_action.is_empty():notice.text="Finish or cancel the current binding first.";return

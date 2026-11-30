@@ -103,6 +103,7 @@ func conceal(pending: Array,forming: float=0.0) -> void:
  _stage.set_meta("garden_growth_hidden_zones",hidden_zones)
 func begin(value: Dictionary) -> void:
  if value.get("kind","")=="return":return
+ if value.get("kind")=="awakening" and (_stage.experimental_garden==null or _stage.experimental_garden.infrastructure.starter_plans.size()!=6):return
  refresh_requested.emit()
  if value.get("kind")=="expansion":
   var garden=_stage.experimental_garden
@@ -124,10 +125,21 @@ func begin(value: Dictionary) -> void:
   if is_instance_valid(child):hud_layers[child]=child.visible;child.hide()
  for label in _stage.find_children("*","Label3D",true,false):
   world_labels[label]=label.visible;label.hide()
- if _expansion_route!=null:animate(0)
+ if _expansion_route!=null or value.get("kind")=="awakening":animate(0)
  preload("res://diagnostic_journal.gd").event("garden","growth_scene_started",{"technology":_event.get("technology",""),"sequence":_event.sequence,"kind":_event.kind})
 func animate(time: float) -> void:
  _elapsed=time
+ if _event.get("kind")=="awakening":
+  root_mesh.hide();glow.hide()
+  _stage.experimental_garden.opening_frame(time)
+  var home:=Stage.garden_camera_target(_facts.get("player_position",Stage.SPAWN),_stage.garden_extent)
+  var close:=smoothstep(0.,1.3,time)
+  var wide:=smoothstep(2.,5.6,time)
+  var settle:=smoothstep(7.5,DURATION,time)
+  var look:=home.lerp(Vector3(0,1.,0),close).lerp(Vector3(0,0,3.6),wide)
+  _stage.set_meta("garden_growth_camera",{"target":look.lerp(home,settle),"size":lerpf(lerpf(lerpf(16.5,8.5,close),20.,wide),16.5,settle)})
+  caption.text="A heartbeat beneath the bark" if time<2. else "Roots reach into the clearing" if time<6.6 else "First Awakening"
+  return
  if _expansion_route!=null:
   var travel_fraction:=clampf(time/_stage.experimental_garden.RECLAIM_SECONDS,0,1)
   tip=_expansion_route.sample_baked(_expansion_route.get_baked_length()*travel_fraction)
@@ -175,7 +187,9 @@ func restore_interface() -> void:
 func finish(acknowledge: bool) -> void:
  if _event.is_empty():return
  refresh_requested.emit()
- if _expansion_route==null:
+ if _event.get("kind")=="awakening":
+  _stage.experimental_garden.finish_opening()
+ elif _expansion_route==null:
   var growth_model=preload("res://heart_growth_visuals.gd")
   var settled: int=growth_model.counts(_event,_facts.get("pending",[]),_stage.heart_unlocked).y
   growth_model.hold(_stage,settled)
@@ -214,13 +228,14 @@ func _process(delta: float) -> void:
  if pending[0].has("technology") or bool(_facts.get("skip_playback",false)):
   requested.emit("research_audio",pending[0].duplicate(true))
   _waiting_sequence=int(pending[0].sequence);_retry=ACK_RETRY_SECONDS;requested.emit("garden_action",{"action":"growth_ack:"+str(_waiting_sequence)});return
- if pending[0].get("kind")=="expansion":
+ if pending[0].get("kind") in ["expansion","awakening"]:
   if bool(_facts.get("can_start",false)):begin(pending[0])
   return
  preload("res://heart_growth_visuals.gd").hold(_stage,preload("res://heart_growth_visuals.gd").counts(pending[0],pending,_stage.heart_unlocked).x)
  _stage.set_meta("garden_growth_phase",int(pending[0].get("from_phase",0)));conceal(pending)
  if bool(_facts.get("can_start",false)):begin(pending[0])
 func _exit_tree() -> void:
+ if _event.get("kind")=="awakening" and is_instance_valid(_stage) and is_instance_valid(_stage.experimental_garden):_stage.experimental_garden.finish_opening()
  restore_visuals();restore_interface()
  _event.clear()
  if is_instance_valid(_stage):

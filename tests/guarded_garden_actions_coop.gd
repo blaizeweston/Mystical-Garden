@@ -105,6 +105,11 @@ func prepare_crop(player: Dictionary, key: String) -> void:
  player.pos=game.Stage.PLOTS[0]
 
 func host_run() -> void:
+ game.players[1].pos=game.Stage.HEART
+ game.act(1,false)
+ var pending: Array=preload("res://garden_growth_service.gd").projection(game,1).pending
+ if pending.is_empty():check(false,"guarded Garden awakens before cooperative cultivation");return
+ game.garden_action(1,"growth_ack:"+str(pending[0].sequence))
  check(game.session_world.host()==OK,"guarded host opens")
  mark("host")
  if not await until(func():return game.players.size()==2 and game.players.values().any(func(p):return p.get("projection_delivery",{}).get("state")=="committed")):

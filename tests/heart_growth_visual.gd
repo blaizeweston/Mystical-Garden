@@ -28,20 +28,16 @@ func run() -> void:
   check(float(game.stage.heart_tree.get_meta("rendered_growth"))==previous,"scene begins at previous Heart size")
   var heart=game.stage.experimental_garden.heart
   var current: MeshInstance3D=heart.sculpt_models[heart.stage]
-  var start_scale:=current.scale.y
-  check(game.stage.heart_tree==heart and heart.sculpt_only and heart.models.is_empty(),"only the imported Heart owns Garden growth")
-  check(game.stage.find_children("HeartForm","Node3D",true,false).is_empty(),"old organic Heart is absent, not hidden beneath the sculpt")
+  check(game.stage.heart_tree==heart and heart.sculpt_only and heart.models.is_empty(),"the imported stages own Garden growth")
+  check(current.has_node("Fissure"),"the visible stage has a localized core")
   view.animate(.75)
-  check(is_equal_approx(float(heart.get_meta("rendered_growth")),(previous+target)*.5),"camera shot animates actual intermediate growth")
-  var middle_scale:=current.scale.y
-  check(is_equal_approx(middle_scale,heart.research_scale((previous+target)*.5).y) and middle_scale>=start_scale-0.00001,"research animates the sculpt within its mature reservation")
+  check(is_equal_approx(float(heart.get_meta("rendered_growth")),(previous+target)*.5),"legacy scene retains intermediate research progression")
   view.animate(1.5);completed+=1
-  check(float(heart.get_meta("rendered_growth"))==target and is_equal_approx(current.scale.y,heart.research_scale(target).y),"research growth completes on the same imported mesh")
-  check(heart.sculpt_models.filter(func(model):return model.is_visible_in_tree()).size()==1,"one authored stage is visible during every research transition")
-  check(current.position.is_zero_approx(),"the sculpt and its roots retain their grounded origin")
+  check(float(heart.get_meta("rendered_growth"))==target and current.scale==Vector3.ONE,"research preserves the authored proportions")
+  check(current.position.is_zero_approx(),"the sculpt remains grounded")
   view.finish(true);game._process(.016)
   check(int(game.stage.heart_tree.get_meta("heart_visual_count"))==target and Scenes.projection(game,1).pending.is_empty(),"completion retains growth without replay or reward")
- check(completed==ids.size() and game.stage.experimental_garden.heart._growth_scale().y>1.0,"all available Knowledge contributes to the imported Heart")
+ check(completed==ids.size() and game.progress.heart.phase(g)==4,"all available Knowledge contributes to the imported Heart")
  check(game.rng.state==rng_state,"tree construction and scenes consume no gameplay RNG")
  var model: Node3D=game.stage.heart_tree;Growth.sync(game.stage,{"unlocked":g.heart.unlocked});check(game.stage.heart_tree==model,"steady frames do not rebuild tree geometry")
  # Legacy queued events without new fields still play one old growth step.
@@ -53,7 +49,7 @@ func run() -> void:
  game.free()
  var fresh=load("res://world.tscn").instantiate();fresh.progress.path=saved_path;fresh.local_character.path=base+"/reload-character";fresh.guest_character.path=base+"/reload-guest";root.add_child(fresh);fresh.set_process(false);fresh.set_physics_process(false);fresh.get_node("GardenInteractions/GrowthScenes").set_process(false);fresh._process(.016)
  check(fresh.progress.heart.unlocked==saved_unlocked,"reloading retains every earned research investment")
- check(fresh.stage.experimental_garden.heart.stage==mini(int(fresh.heart_state().phase),4),"reload reconstructs the current generated Heart's authored stage")
+ check(fresh.stage.experimental_garden.heart.stage==int(fresh.heart_state().phase),"reload reconstructs the current generated Heart's authored stage")
  fresh.free();await process_frame
  if not failed:print("PASS: imported-only Heart growth, no organic overlay after scene updates, legacy queues, reload, bounded updates and deferred-ending safety")
  quit(1 if failed else 0)

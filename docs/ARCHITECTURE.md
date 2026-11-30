@@ -1945,7 +1945,30 @@ The starting Living Archive displays decoded flags and campaign guardian counts.
 
 Heart save v6 keeps the actual spent balance. Importing v1/v2 deducts verified retired purchase costs from spending, limited to spending above other recorded purchases at their historical prices. Refunds leave lifetime earnings intact. Saves that retain only an aggregate debit preserve that debit. Previously earned 10% or 20% frontier discounts, prior decoded memories and the pre-conversion visual floor survive. Conversion uses the existing writer and captures the original bytes at the first save in the pre-heart-economy-v6 backup. Previously owned structures stay in their inventory. Existing recipe receipts and component-specific equipment craft receipts prevent retroactive first rewards.
 
-Heart development counts one point per active research purchased, one per currently owned structure beyond the three initial beds and altar, and two per paid frontier. Storage and relocation preserve the count. Deconstruction removes the corresponding point. Stage thresholds 0, 4, 12, 24 and 40 select the five existing sculpts, ending at Living Sanctuary. Historical Gardens retain a minimum old stage and scale. Each point adds 1.8% height and 0.8% width through 22 points, preserving the mature ground-level reservation. The root mesh follows the placed layout. Land-purchase cutscenes follow the actual purchased frontier.
+### Heart awakening and eight-stage development
+
+A newly created Garden starts with the Dormant Heart, empty cultivation slots and an empty structure inventory. Interacting with the stump within 1.7 m asks the host to awaken the Garden. The Garden transaction commits the awakened flag, the original free starter inventory and a bounded growth event together. Starter ownership is independent of camera playback. Only the initiating character's current peer binding receives the 8.8-second opening. Skip, reduced motion, disconnect and reload converge on the settled layout. The host validates Garden interactions while the affected participant is watching the opening.
+
+The canonical layout uses three empty beds at X/Z (3.6, −1.6), (3.6, 2.6) and (−3.6, 2.6), followed in the inventory by the Altar at (−3.5, −2). IDs 1–4 have zero yaw and no construction payment. The Living Archive and Wilds gate are fixed landmarks. All six receivers participate in the staggered root reveal. Research remains independently accessible once the Garden is awake.
+
+One completed active research contributes one development point and each purchased frontier contributes two. The highest earned stage is retained. Construction, relocation, storage and balances contribute zero.
+
+| Stage | Earliest requirement |
+|---|---|
+| Dormant Heart | Fresh Garden |
+| First Awakening | First deliberate interaction |
+| Rejuvenation | 4 points |
+| Verdant Heart | 10 points |
+| Lifegiver | 18 points |
+| Great Canopy | 26 points and 2 frontiers |
+| Verdant Cathedral | 34 points and 4 frontiers |
+| Worldheart | All 31 research and at least 5 frontiers |
+
+Heart save version 7 stores `awakened` and `achieved_stage`. Existing Gardens are already awake. The previous five visible stages guarantee new stages 2, 3, 4, 6 and 8 respectively. Permanent progress can qualify a Garden for a higher stage immediately. Migration uses the old scoring and historical floor before selecting the new stage. Reload selects the final stage directly. No starter grants are replayed, and earlier refunds retain their original migration boundary.
+
+The eight models live in `assets/heart/`. The derivation tool `tools/art/prepare_heart_stages.py` grounds and uniformly scales each supplied mesh, fits its separate emissive fissure, and samples six root attachment directions. The active Garden prepares the next model in the background and briefly overlaps the outgoing and incoming models during a stage change. The Worldheart has separate trunk and canopy surfaces. Its complete model spans approximately 23.2 × 21.8 m horizontally and stands 10.1 m tall. Cosmetic roots follow actual structure receivers and saved frontier paths. Construction clearance continues to use the established ground-level reservation. The Settings → Gameplay controls are saved locally. Heart, trunk and roots opacity also controls the local fissure and light. Worldheart canopy opacity controls the crown independently. Both controls use a coordinated dither to keep layered leaves readable at intermediate values.
+
+For visual review, run `tools/art/capture_heart_review.gd` with a rendered 1100 × 720 viewport and an isolated Godot user-data directory beneath this checkout’s `.godot/heart-verification/`. Its `heart-review/` output contains all stages, the awakening sequence, three overhead crown comparisons and the developed Garden at three canopy settings.
 
 ### HG06B pacing sensitivity
 

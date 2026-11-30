@@ -13,7 +13,7 @@ func check(ok: bool, message: String) -> void:
 		failed = true
 		printerr("FAIL Garden layout: ", message)
 
-func world(fresh: bool = true) -> Node:
+func world(fresh: bool = true, establish := true) -> Node:
 	var menu = preload("res://main_menu.tscn").instantiate()
 	root.add_child(menu)
 	current_scene = menu
@@ -35,6 +35,15 @@ func world(fresh: bool = true) -> Node:
 	game.set_physics_process(false)
 	game.app_settings.values.garden_cinematics = false
 	game.players[1].pos = Vector3(0, 0, 1.5)
+	if establish and not game.progress.heart.awakened:
+		game.act(1,false)
+		var growth=preload("res://garden_growth_service.gd")
+		var pending: Array=growth.projection(game,1).get("pending",[])
+		check(not pending.is_empty() and pending[0].kind=="awakening","first deliberate Heart interaction establishes the test Garden")
+		if not pending.is_empty():game.garden_action(1,"growth_ack:"+str(pending[0].sequence))
+		game.stage.experimental_garden.sync_inventory()
+		game.stage.update_heart_progress(game.heart_state())
+	game._process(.016)
 	return game
 
 func relocation(garden: Node, kind: String, id: int) -> Vector2:

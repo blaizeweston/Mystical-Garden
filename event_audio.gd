@@ -46,7 +46,7 @@ static func weapon(game: Node, form: String, at: Vector3) -> void:
 
 
 static func play_research(game: Node, reveal: Dictionary) -> void:
-	if str(reveal.get("technology","")).is_empty():
+	if str(reveal.get("technology","")).is_empty() and reveal.get("kind")!="awakening":
 		return
 	var audio := game.get_node_or_null("EventAudio")
 	if audio != null:

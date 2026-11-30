@@ -16,8 +16,9 @@ func until(predicate: Callable) -> bool:
  while not predicate.call() and Time.get_ticks_msec()<deadline:await process_frame
  return predicate.call()
 func _initialize() -> void:call_deferred("run")
+func storage_prefix() -> String:return "growth-net-"
 func run() -> void:
- role=OS.get_cmdline_user_args()[0];base="res://.godot/growth-net-"+OS.get_cmdline_user_args()[1]
+ role=OS.get_cmdline_user_args()[0];base="res://.godot/"+storage_prefix()+OS.get_cmdline_user_args()[1]
  game=load("res://world.tscn").instantiate();game.progress.path=base+role+".cfg";game.local_character.path=base+role+".character";game.guest_character.path=base+role+".guest";root.add_child(game)
  if role=="host":await host_run()
  else:await guest_run()
@@ -30,6 +31,8 @@ func run() -> void:
   game.queue_free()
   check(await until(func():return not is_instance_valid(game)),"world is removed after network shutdown")
  if not failed:print("PASS: Garden growth co-op ",role," private queues, shared unlocks, independent skip and reconnect")
+ finish_fixture()
+func finish_fixture() -> void:
  quit(1 if failed else 0)
 func host_run() -> void:
  check(game.session_world.host()==OK,"host opens")
@@ -55,7 +58,7 @@ func guest_run() -> void:
  if not await until(func():return game.network_session.role()=="Guest" and marked("first") and Service.projection(game,game.local_player_id()).get("pending",[]).size()==1 and game.heart_state().unlocked.has("cultivation_grounds")):check(false,"private pending scene arrives");return
  var data:=Service.projection(game,game.local_player_id())
  check(data.pending[0].kind=="heart" and not game.progress.heart.has("cultivation_grounds"),"guest sees host event without changing local world research")
- check(data.pending[0].from_growth==0 and data.pending[0].to_growth==2 and game.heart_state().unlocked.has("cultivation_grounds"),"guest sees one development point for research and one for its granted bed")
+ check(data.pending[0].from_growth==0 and data.pending[0].to_growth==1 and game.heart_state().unlocked.has("cultivation_grounds"),"guest sees one permanent development point for research and no extra point for the free bed")
  game.send_garden_action("growth_ack:"+str(data.pending[0].sequence));mark("skipped")
  if not await until(func():return marked("second") and Service.projection(game,game.local_player_id()).get("pending",[]).any(func(e):return e.technology=="seed_archive")):check(false,"second event arrives");return
  game.send_garden_action("growth_ack:999999")
@@ -77,5 +80,5 @@ func guest_run() -> void:
   if reveals.is_empty():check(false,"guest receives building reveal: "+technology);continue
   scene.begin(reveals[0]);scene.animate(0);scene.animate(scene.DURATION);scene.finish(false)
   check(not game.stage.station_position(technology).is_finite(),"a guest cinematic cannot construct "+technology)
-  check(game.stage.experimental_garden.heart.stage==mini(int(game.heart_state().phase),4),"guest presentation uses the current generated Heart stage")
+  check(game.stage.experimental_garden.heart.stage==int(game.heart_state().phase),"guest presentation uses the current generated Heart stage")
  mark("stations_seen");check(await until(func():return marked("done")),"host completes")

@@ -1,11 +1,11 @@
 extends RefCounted
 const Catalog=preload("res://garden_growth_catalog.gd")
 ## Replicated event kinds and acknowledgements. Version 2 adds frontier expansion playback.
-const NETWORK_VERSION := 2
+const NETWORK_VERSION := 3
 const LIMIT:=64
 const RETIRED_TECH := ["rift_hook","infusion","flowering","living_conduit","clearing_2","clearing_3","spore_bench","living_archive","memory_grove","memory_mire","memory_hollow"]
 static func snapshot(owner: RefCounted) -> Dictionary:
- return {"tech":owner.heart.unlocked.duplicate(),"development":maxi(owner.heart.historical_scale,owner.heart.development(owner)),"phase":owner.heart.phase(owner),"level":Catalog.level(owner.knowledge,int(owner.veilcap_discovered)+owner.heart.clearing_bonus())}
+ return {"tech":owner.heart.unlocked.duplicate(),"development":owner.heart.development(owner),"phase":owner.heart.phase(owner),"level":Catalog.level(owner.knowledge,int(owner.veilcap_discovered)+owner.heart.clearing_bonus())}
 static func load_history(data: Dictionary,owner: RefCounted) -> Dictionary:
  var result:=initialize(data,snapshot(owner))
  if result.get("version",1)!=1 or not result.get("growth") is Dictionary or result.growth.get("version")!=1:return result
@@ -16,6 +16,16 @@ static func load_history(data: Dictionary,owner: RefCounted) -> Dictionary:
   # Keep sequence numbers and per-viewer acknowledgements for surviving events.
   growth.events=growth.events.filter(func(event):return not (event is Dictionary and event.get("technology") in RETIRED_TECH))
  return result
+# Keep legacy history and receipt numbers while closing the replaced visual milestones.
+static func settle_legacy_heart(growth: Dictionary, phase: int, development: int) -> void:
+ growth.baseline.phase=phase
+ growth.baseline.development=development
+ for event in growth.get("events",[]):
+  if not event is Dictionary:continue
+  if event.get("kind")=="heart":event.legacy_heart_settled=true
+  if event.has("from_phase"):event.from_phase=phase
+  if event.has("to_phase"):event.to_phase=phase
+
 static func initialize(data: Dictionary,current: Dictionary) -> Dictionary:
  var result:=data.duplicate(true)
  if int(result.get("version",1))!=1:return result

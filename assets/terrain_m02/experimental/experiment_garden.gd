@@ -38,6 +38,10 @@ var barrier: Forest
 var forest: Canopy
 var _features: Node3D
 var _shown_props: Array = []
+var gate_art := Node3D.new()
+var facilities_visible := false
+var has_starter_inventory := false
+var opening_roots: Dictionary = {}
 var heart: Heart
 var roots: Node3D
 var network: Array[Dictionary] = []
@@ -211,11 +215,12 @@ func configure(world_node: Node, presentation: Node3D) -> void:
 	growth_preview.material_override = highlight
 	add_child(growth_preview)
 	var gate := stage.mesh(GateMesh.gate(), landmark("wilds_entrance"), Color.WHITE) as MeshInstance3D
-	gate.reparent(self, false)
+	add_child(gate_art)
+	gate.reparent(gate_art, false)
 	var colors := StandardMaterial3D.new()
 	colors.vertex_color_use_as_albedo = true
 	gate.material_override = colors
-	stage.build_gate_swirl(self, landmark("wilds_entrance"))
+	stage.build_gate_swirl(gate_art, landmark("wilds_entrance"))
 	add_child(infrastructure)
 	add_child(coverage_preview)
 	add_child(placement_overlay)
@@ -228,6 +233,7 @@ func configure(world_node: Node, presentation: Node3D) -> void:
 	_initialize_controls()
 	if not game.progress.garden_development.is_empty():
 		_restore_development(game.progress.garden_development)
+	show_heart_stage(game.progress.heart.phase(game.progress) if game.multiplayer.is_server() else 0,false)
 	_refresh_structure_views()
 	_refresh_root_views()
 	game.settings_dialog.applied.connect(_apply_ambient)
@@ -239,14 +245,80 @@ func configure(world_node: Node, presentation: Node3D) -> void:
 		game.progress.garden_development = _capture_development()
 
 
-func show_heart_stage(index: int) -> void:
+func show_heart_stage(index: int, animate := true) -> void:
 	var id := "living_archive"
-	if not stage.heart_stations.has(id):
-		stage.heart_stations[id]=preload("res://heart_visuals.gd").station(stage,id,stage.HEART_STATIONS[id])
-	stage.heart_stations[id].visible=true
-	if heart.stage != mini(index, 4):
-		heart.show_stage(mini(index, 4))
+	# Construction and Heart details arrive independently on guests.
+	var established: bool = index > 0 and game.heart_awakened()
+	if established != facilities_visible or not gate_art.has_meta("initialized"):
+		gate_art.set_meta("initialized",true)
+		facilities_visible = established
+		gate_art.visible = established
+		if established and not stage.heart_stations.has(id):
+			stage.heart_stations[id]=preload("res://heart_visuals.gd").station(stage,id,stage.HEART_STATIONS[id])
+		if stage.heart_stations.has(id): stage.heart_stations[id].visible=established
+	if heart.stage != index:
+		heart.show_stage(index,animate)
 		_refresh_connections()
+		for i in mini(network.size(),roots.get_child_count()):
+			roots.get_child(i).mesh = Roots.mesh(Roots.attached(network[i],index))
+
+# Only the initiating viewer stages the already committed canonical layout.
+const OPENING_ORDER := [1,4,2,3,-1,-2]
+
+func opening_model(id: int) -> Node3D:
+	if id == -2: return gate_art
+	if id == -1: return stage.heart_stations.get("living_archive")
+	if id == 4: return structure_nodes.get("4")
+	return stage.rendered_beds.get(id-1,{}).get("node")
+
+func opening_frame(seconds: float) -> void:
+	var phase := 0 if seconds<1.65 else 1
+	stage.set_meta("garden_growth_phase",phase)
+	show_heart_stage(phase)
+	if opening_roots.is_empty():
+		for id: int in OPENING_ORDER:
+			if not infrastructure.starter_plans.has(id):continue
+			var limb := MeshInstance3D.new()
+			limb.mesh=Roots.mesh(infrastructure.starter_plans[id])
+			var bark:=ShaderMaterial.new()
+			bark.shader=Bark
+			bark.set_shader_parameter("growing_root",true)
+			bark.set_shader_parameter("living",true)
+			Ambient.configure(bark,"root",ambient_values)
+			limb.material_override=bark
+			add_child(limb)
+			opening_roots[id]=limb
+	infrastructure.layers=0
+	infrastructure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in OPENING_ORDER.size():
+		var id: int=OPENING_ORDER[i]
+		var start:=2.1+i*.70
+		var growth:=clampf((seconds-start)/1.40,0.,1.)
+		var formation:=smoothstep(start+1.36,start+1.95,seconds)
+		var limb: MeshInstance3D=opening_roots.get(id)
+		if limb!=null:
+			limb.visible=growth>0.
+			limb.material_override.set_shader_parameter("root_progress",growth)
+			limb.material_override.set_shader_parameter("heart_opacity",heart.trunk_opacity)
+		var model:=opening_model(id)
+		if is_instance_valid(model):
+			model.visible=formation>.001
+			model.scale=Vector3.ONE*maxf(.001,formation)
+	heart.reclaim_light(exp(-pow((seconds-1.68)/.47,2.))*1.4)
+
+func finish_opening() -> void:
+	stage.remove_meta("garden_growth_phase")
+	show_heart_stage(1,false)
+	for id: int in OPENING_ORDER:
+		var model:=opening_model(id)
+		if is_instance_valid(model):
+			model.visible=true
+			model.scale=Vector3.ONE
+	for limb: MeshInstance3D in opening_roots.values(): limb.free()
+	opening_roots.clear()
+	infrastructure.layers=1
+	infrastructure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	heart.reclaim_light(0.)
 
 func planar(at: Vector3) -> Vector2:
 	return Vector2(at.x, at.z)
@@ -265,7 +337,7 @@ func return_position() -> Vector3:
 	return landmark("wilds_entrance")
 
 func station_position(id: String) -> Vector3:
-	if id=="living_archive":return stage.HEART_STATIONS[id]
+	if id=="living_archive":return stage.HEART_STATIONS[id] if game.heart_awakened() else Vector3.INF
 	return world(construction.records[station_ids[id]].at) if station_ids.has(id) else Vector3.INF
 
 func bed_position(index: int) -> Vector3:
@@ -551,7 +623,7 @@ func _may_place() -> bool:
 	if not game.players.has(game.HOST) or not game.multiplayer.is_server() or not game.slot_claimed:
 		return false
 	var player: Dictionary = game.players[game.HOST]
-	return not Participation.is_wild(player) and not PlayerLifecycle.fallen(player) and game.participation.travel_kind().is_empty() and reveal == null and game.persistence_session.can_simulate() and game.progress.garden_development_error.is_empty()
+	return game.progress.heart.awakened and not preload("res://garden_growth_service.gd").awakening_active(game,game.HOST) and not Participation.is_wild(player) and not PlayerLifecycle.fallen(player) and game.participation.travel_kind().is_empty() and reveal == null and game.persistence_session.can_simulate() and game.progress.garden_development_error.is_empty()
 
 func sync_inventory() -> void:
 	if not game.multiplayer.is_server() or not game.persistence_session.can_simulate(): return
@@ -571,6 +643,10 @@ func _project_inventory(inventory: Dictionary, remote_research: Array = []) -> v
 			"footprint":construction.footprint(entry.kind,entry.at,entry.yaw)}
 		if entry.kind=="bed": bed_ids[entry.slot]=id
 		elif STATIONS.has(entry.kind): station_ids[STATIONS[entry.kind]]=id
+	var blocker: Dictionary = state.landmarks["native_station_living_archive"]
+	barrier.buildings.erase(blocker)
+	has_starter_inventory = not inventory.instances.is_empty()
+	if has_starter_inventory: barrier.buildings.append(blocker)
 	construction._sync_obstacles()
 	if game.multiplayer.is_server(): game.progress.irrigation.resolve(inventory,game.progress.heart.unlocked)
 	else: remote_irrigation.resolve(inventory,remote_research)
@@ -1264,8 +1340,16 @@ func _commit_development(change: Callable, progress_change := Callable()) -> boo
 func _irrigation() -> RefCounted:
 	return game.progress.irrigation if game.multiplayer.is_server() else remote_irrigation
 
+func connection_sites() -> Dictionary:
+	var sites := construction.records.duplicate()
+	if has_starter_inventory:
+		for site in [[-1,stage.HEART_STATIONS.living_archive],[-2,landmark("wilds_entrance")]]:
+			var target := planar(site[1])
+			sites[site[0]]={"kind":"landmark","at":target,"yaw":0.,"footprint":Shapes.disk("site","station",target,.55)}
+	return sites
+
 func _refresh_connections() -> void:
-	infrastructure.sync_layout(construction.records,state,heart.stage,network,_irrigation().supplied,game.multiplayer.is_server() or remote_revision>=0)
+	infrastructure.sync_layout(connection_sites(),state,heart.stage,network,_irrigation().supplied,game.multiplayer.is_server() or remote_revision>=0)
 
 func _effect_text(kind: String) -> String:
 	var value: float = _irrigation().strength(kind)
@@ -1318,9 +1402,10 @@ func _refresh_root_views() -> void:
 
 func _add_root(plan: Dictionary) -> MeshInstance3D:
 	var root := MeshInstance3D.new()
-	root.mesh = Roots.mesh(plan)
+	root.mesh = Roots.mesh(Roots.attached(plan,heart.stage))
 	var shader := ShaderMaterial.new()
 	shader.shader = Bark
+	shader.set_shader_parameter("heart_opacity",heart.trunk_opacity)
 	shader.set_shader_parameter("living",game.app_settings.values.get("ambient_motion",true))
 	Ambient.configure(shader,"root",ambient_values)
 	root.material_override = shader
@@ -1335,10 +1420,13 @@ func set_ambient_tuning(values: Dictionary) -> void:
 
 func _apply_ambient() -> void:
 	var moving: bool=game.app_settings.values.get("ambient_motion",true)
+	heart.set_opacity(game.app_settings.values.get("heart_opacity",1.),game.app_settings.values.get("canopy_opacity",1.))
+	infrastructure.set_root_opacity(heart.trunk_opacity)
 	Ambient.configure(heart.ambient_fissure,"heart",ambient_values)
 	if not moving: heart.ambient_fissure.set_shader_parameter("intensity",0.)
 	flower_material.set_shader_parameter("sample_time",-1. if moving else 0.)
 	infrastructure.apply_ambient(ambient_values,moving)
 	for root in roots.get_children():
+		root.material_override.set_shader_parameter("heart_opacity",heart.trunk_opacity)
 		root.material_override.set_shader_parameter("living",moving)
 		Ambient.configure(root.material_override,"root",ambient_values)

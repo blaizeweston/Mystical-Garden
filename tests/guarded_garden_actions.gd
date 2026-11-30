@@ -59,6 +59,19 @@ func open_world(fresh := false) -> bool:
  world.set_process(false)
  world.set_physics_process(false)
  var actor: Dictionary=world.players[1]
+ if not world.progress.heart.awakened:
+  var previous: Vector3=actor.pos
+  actor.pos=world.Stage.HEART
+  var original_bytes:=disk()
+  world.set_meta(&"guarded_gameplay_test_fault",fail_stage)
+  world.act(1,false)
+  world.remove_meta(&"guarded_gameplay_test_fault")
+  check(not world.progress.heart.awakened and world.progress.structures.instances.is_empty() and disk()==original_bytes,"guarded awakening rollback restores the durable dormant state")
+  world.act(1,false)
+  var pending: Array=preload("res://garden_growth_service.gd").projection(world,1).pending
+  if pending.is_empty():check(false,"retry commits the canonical awakening");return false
+  world.garden_action(1,"growth_ack:"+str(pending[0].sequence))
+  actor.pos=previous
  var tree=world.Classes.connected_tree(int(actor.frame))
  if tree.focus(actor.character).is_empty():
   var prior_position: Vector3=actor.pos

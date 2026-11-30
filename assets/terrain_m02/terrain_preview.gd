@@ -422,6 +422,13 @@ func _set_render_mode(index: int) -> void:
 	$GardenExterior.visible = garden_growth
 	legacy_heart.visible = not modern
 	botanical_heart.visible = modern and not continuity
+	var names: Array = HeartPreview.STAGES if index >= M06C else ["Dormant","Early restoration","Mid restoration","Mature canopy","Living Sanctuary"]
+	if heart_stage.item_count != names.size():
+		var selected := clampi(heart_stage.selected,0,names.size()-1)
+		heart_stage.clear()
+		for title: String in names: heart_stage.add_item(title)
+		heart_stage.select(selected)
+		growing_heart.show_stage(selected,false)
 	growing_heart.set_sculpt(index >= M06C and scene_garden)
 	floor_choice.hide()
 	growing_heart.visible = continuity

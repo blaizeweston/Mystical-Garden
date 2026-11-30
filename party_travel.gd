@@ -52,7 +52,7 @@ static func request(game: Node,id: int,kind: String) -> void:
  if kind!="depart" and game.persistence_session.is_guarded() and not game.encounter_rewarded: return
  var p: Dictionary=game.players[id]
  if kind=="depart":
-  if game.participation.active() or Participation.is_wild(p): return
+  if not game.heart_awakened() or game.participation.active() or Participation.is_wild(p): return
   for peer in game.players.values():
    if not Session.ready_for(peer) or Session.rejecting_for(peer): game.tell(id,"Waiting for the connecting player before departure.");return
   var refusal := preload("res://affinity_build.gd").departure_refusal(p)

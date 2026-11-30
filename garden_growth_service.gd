@@ -25,6 +25,36 @@ static func register_receipt(game: Node,who: String) -> bool:
  if not data.growth.seen.has(who): data.growth.seen[who]=int(data.growth.sequence)
  game.progress.garden_interactions=data
  return true
+# The durable grant is independent of viewing. Only the initiating live peer binding
+# receives the short opening scene. A restart or a new binding sees the settled layout.
+static func awakening_active(game: Node,id: int) -> bool:
+ var cue: Dictionary=game.get_meta("heart_awakening_view",{})
+ return cue.get("peer",0)==id and cue.get("binding") == game.network_session.binding(id) and Time.get_ticks_msec()<int(cue.get("until",0))
+
+static func awaken(game: Node,id: int) -> bool:
+ if not game.multiplayer.is_server() or game.progress.heart.awakened or not game.players.has(id):return false
+ var actor: Dictionary=game.players[id]
+ if not Session.ready_for(actor) or Participation.is_wild(actor) or game.PlayerLifecycle.fallen(actor) or game.participation.active() or actor.pos.distance_to(game.Stage.HEART)>1.7 or not game.persistence_session.can_write():return false
+ var result:=Tx.run_gameplay(game,Tx.Scope.GARDEN,func():
+  var history:=State.initialize(game.progress.garden_interactions,State.snapshot(game.progress))
+  if not history.get("growth") is Dictionary or not history.growth.get("events") is Array:return false
+  if not game.progress.awaken():return false
+  history.growth.baseline=State.snapshot(game.progress)
+  history.growth.seen[identity(game,id)]=int(history.growth.sequence)
+  State._append_event(history.growth,{"kind":"awakening","name":"First Awakening"})
+  if history.growth.events.size()>State.LIMIT:history.growth.events.pop_front()
+  game.progress.garden_interactions=history
+  return true)
+ if not (result.completed or Tx.committed(result.persistence)) or result.value!=true:
+  if not result.notice.is_empty():game.tell(id,result.notice)
+  return false
+ game.set_meta("heart_awakening_view",{"peer":id,"binding":game.network_session.binding(id),"until":Time.get_ticks_msec()+15000})
+ game.stage.experimental_garden.sync_inventory()
+ game.stage.update_heart_progress(game.heart_state())
+ game.tell(id,Tx.feedback_text(game,"The Heart awakens. Its roots lead to the Garden beds, Altar, Archive and Wilds gate."))
+ preload("res://diagnostic_journal.gd").event("garden","heart_awakened",{"actor":id,"sequence":game.progress.garden_interactions.growth.sequence})
+ return true
+
 static func projection(game: Node,id: int) -> Dictionary:
  if not game.multiplayer.is_server():return game.players.get(id,{}).get("garden_interactions",{}).get("growth",{})
  if game.progress.garden_interactions.get("version",1)!=1:return {}
@@ -35,6 +65,8 @@ static func projection(game: Node,id: int) -> Dictionary:
  for event in data.get("events",[]):
   # Historical return scenes are inert. Keep their original sequence/history
   # and allow later eligible events to advance the viewer watermark normally.
+  if event is Dictionary and event.get("legacy_heart_settled",false):continue
+  if event is Dictionary and event.get("kind")=="awakening" and not awakening_active(game,id):continue
   if event is Dictionary and event.get("kind","")!="return" and int(event.get("sequence",0))>seen:pending.append(event.duplicate(true))
  return {"version":1,"pending":pending,"history":data.get("events",[]).duplicate(true),"seen":seen,"ready":not game.participation.active() and game.participation.travel_kind().is_empty()}
 static func acknowledge(game: Node,id: int,payload: String) -> bool:
@@ -45,6 +77,7 @@ static func acknowledge(game: Node,id: int,payload: String) -> bool:
  var result:=Tx.run_gameplay(game,Tx.Scope.PAIR,func():
   game.progress.garden_interactions.growth.seen[identity(game,id)]=sequence
   return true)
+ if (result.completed or Tx.committed(result.persistence)) and result.value==true and projection_data.pending[0].get("kind")=="awakening":game.remove_meta("heart_awakening_view")
  if result.completed and result.value==true:
   preload("res://diagnostic_journal.gd").event("garden","growth_acknowledged",{"actor":id,"sequence":sequence})
  elif not result.notice.is_empty():

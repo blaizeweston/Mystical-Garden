@@ -13,7 +13,7 @@ static func defaults() -> Dictionary:
   bindings[action]=[]
   for code in KEYS[action]:bindings[action].append({"kind":"key","code":int(code)})
  bindings.attack.append({"kind":"mouse","code":MOUSE_BUTTON_LEFT})
- return {"graphics":Visuals.normalize({}),"bindings":bindings,"fullscreen":false,"vsync":true,"fps":120,"master":.5,"effects":.5,"music":.5,"ambience":.5,"aim_indicator":true,"ambient_motion":true,"garden_cinematics":true,"developer_mode":false}
+ return {"graphics":Visuals.normalize({}),"bindings":bindings,"fullscreen":false,"vsync":true,"fps":120,"master":.5,"effects":.5,"music":.5,"ambience":.5,"aim_indicator":true,"ambient_motion":true,"heart_opacity":1.0,"canopy_opacity":1.0,"garden_cinematics":true,"developer_mode":false}
 static func binding(value) -> Dictionary:
  if not value is Dictionary:return {}
  var code=value.get("code",0)
@@ -28,7 +28,7 @@ static func normalize(value) -> Dictionary:
  for key in ["fullscreen","vsync","aim_indicator","ambient_motion","garden_cinematics","developer_mode"]:
   if value.get(key) is bool:result[key]=value[key]
  if value.get("fps") is int and FPS.has(int(value.fps)):result.fps=int(value.fps)
- for key in ["master","effects","music","ambience"]:
+ for key in ["master","effects","music","ambience","heart_opacity","canopy_opacity"]:
   if (value.get(key) is int or value.get(key) is float) and is_finite(float(value[key])):result[key]=clampf(float(value[key]),0,1)
  var source=value.get("bindings",{})
  if source is Dictionary:

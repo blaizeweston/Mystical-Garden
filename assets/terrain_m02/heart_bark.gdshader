@@ -1,5 +1,6 @@
 shader_type spatial;
 
+uniform float heart_opacity = 1.;
 uniform bool living = false;
 uniform float sample_time = -1.;
 uniform float frequency;
@@ -12,6 +13,7 @@ uniform float root_progress = 1.0;
 uniform float reclaim_pulse = 0.0;
 
 void fragment() {
+	if (heart_opacity < 1. && (heart_opacity <= 0. || fract(dot(floor(FRAGCOORD.xy), vec2(.75487767,.56984029))) >= heart_opacity)) discard;
 	if (growing_root && COLOR.a > root_progress) {
 		discard;
 	}

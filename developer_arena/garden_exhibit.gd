@@ -77,6 +77,8 @@ func create(group: String, supplied: bool, age: int) -> void:
 func frame_heart(camera: Camera3D, age: int) -> void:
 	var mesh: MeshInstance3D=get_child(0).sculpt_models[age]
 	var bounds:=mesh.mesh.get_aabb()
+	var canopy := mesh.get_node_or_null("Canopy") as MeshInstance3D
+	if canopy != null: bounds=bounds.merge(canopy.get_aabb())
 	var points:=PackedVector2Array()
 	for i in 8:
 		var corner:=camera.to_local(mesh.to_global(bounds.get_endpoint(i)))

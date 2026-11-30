@@ -120,6 +120,7 @@ func _legacy_new_game(slot: int, replace_confirmed: bool = false) -> Error:
 				error = DirAccess.copy_absolute(location[field], archive.path_join(field+".cfg"))
 				if error != OK: return error
 	var fresh := Progress.new()
+	fresh.initialize_dormant()
 	fresh.path = location.garden
 	var profile := Character.new()
 	profile.path = location.character
@@ -285,7 +286,8 @@ func _legacy_new_world(slot: int,confirmed: bool=false) -> Error:
 		error=Legacy.create_archive(backup, location.garden)
 		if error==OK: error=DirAccess.copy_absolute(location.garden,backup.path_join("garden.cfg"))
 		if error!=OK: return error
-	var world:=Progress.new();world.path=location.garden
+	var world:=Progress.new()
+	world.initialize_dormant();world.path=location.garden
 	return world.save_garden()
 
 func delete_world(slot: int,confirmed: bool=false) -> Error:
@@ -376,6 +378,7 @@ func _initialize_guarded(slot: int, pair: bool, confirmed: bool, character_only 
 	if ready.error != OK:
 		return ready
 	var garden := Progress.new()
+	garden.initialize_dormant()
 	garden.path = location.garden
 	var profile := Character.new()
 	profile.path = location.character

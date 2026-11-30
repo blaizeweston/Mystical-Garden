@@ -750,6 +750,7 @@ func redraw_terrain(site: int, depth: int, map_seed: int, boss: int = -1, phase:
 
 
 func gate_position() -> Vector3:
+	if experimental_garden != null and not experimental_garden.game.heart_awakened(): return Vector3.INF
 	return GATE if experimental_garden == null else experimental_garden.landmark("wilds_entrance")
 
 func altar_position() -> Vector3:
@@ -967,7 +968,7 @@ func update_heart_progress(state: Dictionary) -> void:
 	if heart_unlocked != unlocked:
 		garden_tier = -1
 		heart_unlocked = unlocked.duplicate()
-	heart_phase = clampi(int(get_meta("garden_growth_phase", state.get("phase", 0))), 0, 4)
+	heart_phase = clampi(int(get_meta("garden_growth_phase", state.get("phase", 0))), 0, preload("res://heart_catalog.gd").STAGES.size()-1)
 	heart_development = int(state.get("development",unlocked.size()-1))
 	experimental_garden.show_heart_stage(heart_phase)
 	preload("res://heart_growth_visuals.gd").sync(self, state)

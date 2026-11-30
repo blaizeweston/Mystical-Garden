@@ -4,7 +4,18 @@ const BARK_SHADER = preload("res://assets/terrain_m02/heart_bark.gdshader")
 const SCULPT = preload("res://assets/terrain_m02/garden_heart.glb")
 const Meshes = preload("res://assets/terrain_m02/terrain_root_mesh.gd")
 const Shape = preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
-const STAGES := ["Dormant Heart", "Early restoration", "Mid restoration", "Mature canopy", "Living Sanctuary"]
+const STAGES = preload("res://heart_catalog.gd").STAGES
+const ASSETS := ["dormant","awakening","rejuvenation","verdant","lifegiver","great_canopy","cathedral","worldheart"]
+const COLORS := ["651528","a82c2d","bf442e","ca562f","da7130","e5923c","efab4e","ffbf56"]
+var trunk_opacity := 1.0
+var canopy_opacity := 1.0
+# Hold at most the next imported scene in advance of a milestone.
+var _loading_stage := -1
+var _prepared_stage := -1
+var _prepared: PackedScene
+var _displayed := -1
+var _outgoing := -1
+var _mix := 1.0
 const HEIGHTS := [1.67, 2.24, 3.07, 4.12, 4.75]
 const ROOT_REACH := [2.1, 2.45, 2.86, 3.16, 3.40]
 const CROWNS := [0, 0, 3, 7, 10]
@@ -26,7 +37,7 @@ var models: Array[MeshInstance3D] = []
 var sculpted: Node3D
 var sculpt_models: Array[MeshInstance3D] = []
 var ambient_fissure := ShaderMaterial.new()
-var sculpt_bark: ShaderMaterial
+var sculpt_bark: ShaderMaterial # Shared bark shader for the modular root network.
 var use_sculpt := false
 var pulse: OmniLight3D
 var transition: Tween
@@ -46,10 +57,10 @@ func _ready() -> void:
 	crystal.emission_enabled = true
 	crystal.emission = Color("#b81e31")
 	crystal.emission_energy_multiplier = 0.29
-	for index in (0 if sculpt_only else STAGES.size()):
+	for index in (0 if sculpt_only else HEIGHTS.size()):
 		var model := MeshInstance3D.new()
 		model.name = "HeartStage%d" % index
-		model.mesh = _form(index)
+		model.mesh = _form(mini(index,4))
 		model.set_surface_override_material(0, material)
 		model.set_surface_override_material(1, crystal)
 		add_child(model)
@@ -68,15 +79,6 @@ func set_research_growth(completed: float) -> void:
 	if is_equal_approx(_research_growth, completed):
 		return
 	_research_growth = maxf(0.0, completed)
-	if transition != null:
-		transition.kill()
-		transition = null
-	for model in sculpt_models:
-		model.position = Vector3.ZERO
-		model.scale = _growth_scale()
-
-func _growth_scale() -> Vector3:
-	return research_scale(_research_growth)
 
 static func research_scale(completed: float) -> Vector3:
 	completed = clampf(completed,0.0,MATURE_SCULPT_GROWTH)
@@ -88,7 +90,7 @@ static func maximum_base_outline() -> PackedVector2Array:
 	# geometry and the canopy. Cache once; placement previews only copy the outline.
 	if _maximum_base_outline.is_empty():
 		var source := SCULPT.instantiate() as Node3D
-		var model := source.get_node("HeartStage%d" % STAGES.size()) as MeshInstance3D
+		var model := source.get_node("HeartStage5") as MeshInstance3D
 		model.position = Vector3.ZERO
 		model.scale = research_scale(MATURE_SCULPT_GROWTH)
 		var pose := source.transform * model.transform
@@ -108,60 +110,160 @@ func set_sculpt(enabled: bool) -> void:
 		preload("res://assets/terrain_m02/garden_ambient.gd").configure(ambient_fissure,"heart",{})
 		sculpt_bark = ShaderMaterial.new()
 		sculpt_bark.shader = BARK_SHADER
-		sculpted = SCULPT.instantiate() as Node3D
+		sculpted = Node3D.new()
 		add_child(sculpted)
 		for index in STAGES.size():
-			var model := sculpted.get_node("HeartStage%d" % (index + 1)) as MeshInstance3D
-			_apply_sculpt_pigment(model)
-			sculpt_models.append(model)
+			var holder := MeshInstance3D.new()
+			holder.name = "HeartStage%d" % (index+1)
+			sculpted.add_child(holder)
+			holder.hide()
+			sculpt_models.append(holder)
 	use_sculpt = enabled
+	sculpted.visible = enabled
 	show_stage(stage, false)
 
-func _apply_sculpt_pigment(model: MeshInstance3D) -> void:
-	# Preserve the imported pigment and shade bark grain along the sculpt's flow UVs.
-	for surface in model.mesh.get_surface_count():
-		var material := model.mesh.surface_get_material(surface) as StandardMaterial3D
-		if material.resource_name.begins_with("Bark"):
-			model.set_surface_override_material(surface, sculpt_bark)
-		elif material.emission_enabled:
-			var vein := material.duplicate() as StandardMaterial3D
-			vein.next_pass = ambient_fissure
-			vein.set_meta("rest_energy", vein.emission_energy_multiplier)
-			model.set_surface_override_material(surface, vein)
-			fissures.append(vein)
+func _asset_path(index: int) -> String:
+	return "res://assets/heart/%s.glb" % ASSETS[index]
+
+func _process(_delta: float) -> void:
+	if not use_sculpt:
+		set_process(false)
+		return
+	if _loading_stage >= 0:
+		var path := _asset_path(_loading_stage)
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			var scene := ResourceLoader.load_threaded_get(path) as PackedScene
+			if _loading_stage == stage + 1:
+				_prepared = scene
+				_prepared_stage = _loading_stage
+		_loading_stage = -1
+	var next := stage + 1
+	if next < ASSETS.size() and _prepared_stage != next:
+		_prepared = null
+		_prepared_stage = -1
+		if ResourceLoader.load_threaded_request(_asset_path(next),"PackedScene") == OK:
+			_loading_stage = next
+			return
+	set_process(false)
+
+func _exit_tree() -> void:
+	if _loading_stage >= 0:
+		ResourceLoader.load_threaded_get(_asset_path(_loading_stage))
+
+func _load_stage(index: int) -> void:
+	var holder := sculpt_models[index]
+	if holder.mesh != null: return
+	var scene: PackedScene
+	if index == _prepared_stage:
+		scene = _prepared
+	elif index == _loading_stage:
+		scene = ResourceLoader.load_threaded_get(_asset_path(index)) as PackedScene
+		_loading_stage = -1
+	else:
+		scene = load(_asset_path(index)) as PackedScene
+	_prepared = null
+	_prepared_stage = -1
+	set_process(true)
+	var imported := scene.instantiate()
+	for source: MeshInstance3D in imported.find_children("*","MeshInstance3D",true,false):
+		var target := holder if source.name == &"Trunk" else MeshInstance3D.new()
+		if target != holder:
+			target.name = source.name
+			holder.add_child(target)
+		target.mesh = source.mesh
+		var mat: StandardMaterial3D
+		if source.name == &"Fissure":
+			mat = StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.albedo_color = Color(COLORS[index]).darkened(.22)
+			mat.emission_enabled = true
+			mat.emission = Color(COLORS[index])
+			mat.emission_energy_multiplier = .30 + index*.075
+			mat.next_pass = ambient_fissure
+			target.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			var imported_mat := source.mesh.surface_get_material(0) as StandardMaterial3D
+			var bark_leaf := ShaderMaterial.new()
+			bark_leaf.shader=preload("res://assets/heart/heart_surface.gdshader")
+			bark_leaf.set_shader_parameter("pigment",imported_mat.albedo_texture)
+			bark_leaf.set_shader_parameter("normal_map",imported_mat.normal_texture)
+			bark_leaf.set_shader_parameter("roughness_map",imported_mat.roughness_texture)
+			target.material_override=bark_leaf
+			continue
+		target.material_override = mat
+	imported.free()
+
+func _retire(index: int) -> void:
+	if index < 0: return
+	var holder := sculpt_models[index]
+	holder.hide()
+	holder.mesh = null
+	holder.material_override = null
+	for child in holder.get_children(): child.free()
+
+func set_opacity(trunk: float, canopy: float) -> void:
+	trunk_opacity = clampf(trunk,0,1)
+	canopy_opacity = clampf(canopy,0,1)
+	_blend(_mix)
+
+func _paint(holder: MeshInstance3D, amount: float) -> void:
+	var mat := holder.material_override as StandardMaterial3D
+	holder.layers = 1 if amount > .001 else 0
+	if holder.name != &"Fissure":
+		holder.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if amount > .001 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if holder.material_override is ShaderMaterial:
+		holder.material_override.set_shader_parameter("visibility",amount)
+		return
+	if mat == null: return
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH if amount < .999 else BaseMaterial3D.TRANSPARENCY_DISABLED
+	mat.albedo_color.a = amount
+
+func _stage_alpha(index: int, weight: float) -> void:
+	if index < 0: return
+	var holder := sculpt_models[index]
+	_paint(holder,weight*trunk_opacity)
+	for child: MeshInstance3D in holder.get_children():
+		_paint(child,weight*(canopy_opacity if child.name==&"Canopy" else trunk_opacity))
+		# The additive pulse belongs to the incoming seam only.
+		if child.name==&"Fissure":
+			child.material_override.next_pass = ambient_fissure if index==_displayed and weight>.5 and trunk_opacity>.001 else null
+
+func _blend(amount: float) -> void:
+	_mix = amount
+	_stage_alpha(_displayed,amount)
+	_stage_alpha(_outgoing,1.0-amount)
+	ambient_fissure.set_shader_parameter("visibility",trunk_opacity*amount)
+	reclaim_light(sin(PI*amount)*.65)
 
 func reclaim_light(amount: float) -> void:
-	pulse.light_energy = 0.36 + stage * 0.06 + amount * 1.15
-	for material in fissures:
-		material.emission_energy_multiplier = float(material.get_meta("rest_energy")) * (1.0 + amount * 1.20)
+	pulse.visible = trunk_opacity>.001
+	pulse.light_energy = trunk_opacity*(.16 + stage*.045 + amount*.8)
 
 func show_stage(index: int, animated: bool = true) -> void:
-	stage = clampi(index, 0, STAGES.size() - 1)
-	if transition != null:
-		transition.kill()
-	for i in models.size():
-		models[i].visible = not use_sculpt and i == stage
-		models[i].position = Vector3.ZERO
-		models[i].scale = Vector3.ONE
-	if sculpted != null:
-		sculpted.visible = use_sculpt
-		for i in sculpt_models.size():
-			sculpt_models[i].visible = i == stage
-			sculpt_models[i].position = Vector3.ZERO
-			sculpt_models[i].scale = _growth_scale()
-	var model := sculpt_models[stage] if use_sculpt else models[stage]
-	if use_sculpt:
-		pulse.position = Vector3(-0.43, 1.05 + stage * 0.14, 1.14)
-		pulse.light_energy = 0.36 + stage * 0.06
-	else:
-		pulse.position = Vector3(0.29, 0.96 + stage * 0.10, 0.84)
-		pulse.light_energy = 0.68 + stage * 0.18
-	if animated:
-		model.position.y = -0.16
-		model.scale = _growth_scale() * Vector3(1.015, 0.94, 1.015)
-		transition = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC)
-		transition.tween_property(model, "position:y", 0.0, 0.36)
-		transition.tween_property(model, "scale", _growth_scale(), 0.36)
+	stage = clampi(index,0,STAGES.size()-1)
+	for i in models.size(): models[i].visible = not use_sculpt and i == mini(stage,models.size()-1)
+	if not use_sculpt: return
+	if transition != null: transition.kill()
+	if _outgoing != -1: _retire(_outgoing)
+	_outgoing = _displayed if animated and _displayed != stage else -1
+	if _displayed != stage and _outgoing == -1: _retire(_displayed)
+	_displayed = stage
+	_load_stage(stage)
+	sculpt_models[stage].show()
+	var seam: MeshInstance3D = sculpt_models[stage].get_node("Fissure")
+	pulse.position = seam.get_aabb().get_center()+Vector3.FORWARD*-.12
+	pulse.light_color = Color(COLORS[stage])
+	ambient_fissure.set_shader_parameter("stage_color",Color(COLORS[stage]))
+	if _outgoing < 0:
+		_blend(1.)
+		return
+	_blend(0.)
+	transition = create_tween().set_trans(Tween.TRANS_SINE)
+	transition.tween_method(_blend,0.,1.,.58)
+	transition.tween_callback(func(): _retire(_outgoing); _outgoing=-1)
 
 func _form(index: int) -> ArrayMesh:
 	var random := RandomNumberGenerator.new()

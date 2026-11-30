@@ -282,6 +282,7 @@ func _ready() -> void:
 	var garden_terrain = preload("res://assets/terrain_m02/experimental/experiment_garden.gd").new()
 	stage.add_child(garden_terrain)
 	garden_terrain.configure(self,stage)
+	if not progress.heart.awakened: status = "A faint heartbeat comes from the stump in the clearing."
 	network_compatibility=preload("res://network_compatibility.gd").new()
 	add_child(network_compatibility)
 	multiplayer.peer_connected.connect(add_player)
@@ -659,6 +660,7 @@ func _garden_action(id: int, action: String) -> void:
 	if not players.has(id):
 		return
 	var player: Dictionary = players[id]
+	if preload("res://garden_growth_service.gd").awakening_active(self,id) and not action.begins_with("growth_ack:"):return
 	if action=="spring_fill":
 		cultivation.fill_water(id);return
 	if action.begins_with("growth_ack:"):
@@ -757,7 +759,7 @@ func _garden_action(id: int, action: String) -> void:
 			elif at_weapon_gate(player):
 				cycle_slot(id, player, "prepared_secondary", player.prepared)
 		"frame":
-			if not Participation.is_wild(player) and not participation.active() and Stage.HEART.distance_to(player.pos) <= 1.7:
+			if not participation.active() and at_heart(player):
 				select_class(id,player,(int(player.frame)+1)%Classes.DEFINITIONS.size())
 		"class_skill_two":
 			ClassActions.cast_world(self,id,1)
@@ -769,7 +771,7 @@ func _garden_action(id: int, action: String) -> void:
 		"research":
 			if Participation.is_wild(player):
 				ClassActions.cast_world(self,id,1)
-			elif not Participation.is_wild(player) and not participation.active() and Stage.HEART.distance_to(player.pos) <= 1.7:
+			elif not participation.active() and at_heart(player):
 				use_heart_research(id)
 		"catalyst":
 			if at_weapon_gate(player):
@@ -823,8 +825,13 @@ func campaign_snapshot() -> PackedInt32Array:
 	return result
 
 
+func heart_awakened() -> bool:
+	if multiplayer.is_server(): return progress.heart.awakened
+	var garden := guest_replication.garden_progress()
+	return garden.size()>16 and garden[16] is Dictionary and garden[16].get("awakened",false)
+
 func at_heart(player: Dictionary) -> bool:
-	return not player.is_empty() and not Participation.is_wild(player) and Stage.HEART.distance_to(player.get("pos",Vector3.INF)) <= 1.7
+	return heart_awakened() and not player.is_empty() and not Participation.is_wild(player) and Stage.HEART.distance_to(player.get("pos",Vector3.INF)) <= 1.7
 
 
 func selected_donation(player: Dictionary) -> int:
@@ -1774,6 +1781,12 @@ func _act(id: int, strike: bool) -> void:
 	var p: Dictionary = players[id]
 	if Participation.is_wild(p) and not Life.alive(p): return
 	var pos: Vector3 = p.pos
+	if not strike and not Participation.is_wild(p):
+		var growth = preload("res://garden_growth_service.gd")
+		if growth.awakening_active(self,id):return
+		if not progress.heart.awakened and pos.distance_to(Stage.HEART)<=1.7:
+			growth.awaken(self,id)
+			return
 	var rescue:=Life.nearest(self,p)
 	if not strike and rescue!=0:
 		revive_player(id,rescue)
@@ -2233,6 +2246,7 @@ func _process(_delta: float) -> void:
 		garden_facts={"bed":beds[slot].duplicate(true) if slot>=0 and slot<beds.size() else {},
 			"flowering_unlocked":bool(garden[2]),"near_altar":stage.altar_position().distance_to(p.get("pos",Vector3.ZERO))<=1.65,
 			"near_gate":stage.gate_position().distance_to(p.get("pos",Vector3.ZERO))<=preload("res://gate_interaction.gd").RANGE,
+			"dormant_near":not heart_awakened() and p.pos.distance_to(Stage.HEART)<=1.7,
 			"near_heart":at_heart(p),"development":stage.experimental_garden!=null,
 			"deepest_clear":campaign_state[12],"best_extraction":campaign_state[13]}
 	var garden_prompt: String=get_node("GardenInteractions").context_prompt()
@@ -2670,6 +2684,7 @@ func monster_cargo_limit() -> int:
 	return Weapons.MONSTER_CARGO_LIMIT
 
 func at_garden_station(player: Dictionary,id: String) -> bool:
+	if not heart_awakened(): return false
 	if player.is_empty() or Participation.is_wild(player) or PlayerLifecycle.fallen(player) or participation.active() or not participation.travel_kind().is_empty():
 		return false
 	return Stage.HEART_STATIONS.has(id) and (id == "living_archive" or heart_state().get("unlocked",[]).has(id)) and stage.station_position(id).distance_to(player.get("pos",Vector3.INF))<=1.8
@@ -2789,6 +2804,7 @@ func open_deposit_menu() -> void:
 	ui.show_deposit(ReturningRoot.choices(bag,root,stamp),root.remaining)
 
 func at_weapon_gate(player: Dictionary) -> bool:
+	if not heart_awakened(): return false
 	return not player.is_empty() and not Participation.is_wild(player) and not PlayerLifecycle.fallen(player) and stage.gate_position().distance_to(player.get("pos",Vector3.INF))<=preload("res://gate_interaction.gd").RANGE
 
 func local_player_id() -> int:

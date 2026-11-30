@@ -4,6 +4,10 @@ Updated: 2026-11-21 · Owner: shared between the user and development assistant.
 
 Architecture and overlap decisions: [Garden development map](GARDEN_DEVELOPMENT_MAP.md). Implemented test ownership: [mechanics/test map](MECHANICS_TEST_MAP.md). Existing product intent: [design brief](../DESIGN_BRIEF.md). This document holds the Garden work queue and the [Wilds enemy](#wilds-enemy-design-milestones), [Core combat](#core-combat-milestones), [sound design](#sound-design-milestones), and [combat balance and vitals](COMBAT_BALANCE_MILESTONES.md) milestones.
 
+## Heart redesign
+
+New Gardens begin with the Dormant Heart. A deliberate first interaction reveals the three original beds, Altar, Living Archive and Wilds gate. The Worldheart grows at its natural proportions over the central Garden. Players can adjust the trunk and canopy independently under **Settings → Gameplay**. The [progression table and save migration](ARCHITECTURE.md#heart-awakening-and-eight-stage-development) give the current thresholds and historical stage mapping. The original milestone tables below record the earlier design.
+
 ## Current handoff
 
 **INV01:** Portable personal inventory is implemented on the isolated custody branch, using the guarded title/profile and Garden settlement owners. Review [the custody architecture](ARCHITECTURE.md#portable-character-inventory-inv01) and its recovery limitations before integration; shared resources and UI01 ownership policies remain unchanged.

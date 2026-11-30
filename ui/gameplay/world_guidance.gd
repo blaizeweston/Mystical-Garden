@@ -51,6 +51,9 @@ static func _wild(facts: Dictionary, result: Dictionary) -> void:
 
 static func _garden(garden: Dictionary, result: Dictionary) -> void:
 	var bed: Dictionary=garden.bed
+	if garden.get("dormant_near",false):
+		result.prompt="E  Awaken the Dormant Heart"
+		return
 	if not bed.is_empty():
 		if bed.species>=0:
 			result.prompt="E  Harvest %s"%("seed" if bed.flowering else "crafting parts") if bed.stage==3 else "%s · %s"%[Seeds.NAMES[bed.species],["Seed","Sprout","Young","Mature"][bed.stage]]

@@ -42,7 +42,7 @@
           "assets/terrain_m02/garden_motes.svg", "assets/terrain_m02/garden_motes.svg.import"
         ]
       },
-    "garden_heart_view": {"label": "Imported-only Garden Heart, authored stages and research growth", "files": ["assets/terrain_m02/terrain_heart_preview.gd", "assets/terrain_m02/terrain_heart_preview.gd.uid"]},
+    "garden_heart_view": {"label": "Garden Heart stages, canopy, root sockets and source preparation", "files": ["tools/art/prepare_heart_stages.py", "tools/art/capture_heart_review.gd", "assets/terrain_m02/terrain_heart_preview.gd", "assets/terrain_m02/terrain_heart_preview.gd.uid"]},
     "garden_canopy": {"label":"Foliage-only Garden canopy, spatial visibility and rounded reclamation joins", "files":["garden_canopy.gd", "garden_canopy.gd.uid", "garden_canopy_catalog.gd", "garden_canopy_catalog.gd.uid", "garden_boundary.gd", "garden_boundary.gd.uid"]},
     "combat_effects": {"label":"Owned Core/native effect timelines, lifecycle, bounded execution and rollback", "files":["combat_effect_timeline.gd", "combat_effect_timeline.gd.uid", "native_effects_world.gd", "native_effects_world.gd.uid"]},
     "actor_presentation": {"label":"Detached avatar, spectator and dropped-item presentation", "files":["actor_presentation_world.gd","actor_presentation_world.gd.uid","spectator_view.gd","spectator_view.gd.uid","inventory_drop_visuals.gd","inventory_drop_visuals.gd.uid"]},
@@ -740,6 +740,7 @@
     "network_session": {"label": "Peer authorization, session lifecycle, explicit RPC contract and action identity", "files": ["network_session.gd", "network_session.gd.uid", "session_world.gd", "session_world.gd.uid", "network_contract.gd", "network_contract.gd.uid", "network_action_identity.gd", "network_action_identity.gd.uid"]}
   },
   "asset_rules": {
+    "assets/heart/**": ["garden_heart_view"],
     "assets/garden/canopy/**": ["garden_canopy"],
     "assets/terrain_m02/**": ["hex_terrain"],
     "assets/characters/field_*": [
@@ -1069,6 +1070,7 @@
     "campaign_snapshot": [
       "foundation"
     ],
+    "heart_awakened": ["knowledge","garden_development","network_session","expeditions"],
     "at_heart": [
       "knowledge"
     ],
@@ -3144,6 +3146,8 @@
       ],
       "package": false
     },
+    "heart_awakening": {"kind":"unit","profile":"terrain","systems":["garden_heart_view","garden_development","garden_cinematics","knowledge","settings","persistence_operations"],"package":false},
+    "heart_awakening_coop": {"kind":"pair","systems":["garden_heart_view","garden_development","garden_cinematics","network_session","knowledge"],"package":false},
     "heart_growth_visual": {
       "kind": "unit",
       "systems": ["garden_heart_view",
@@ -5854,6 +5858,10 @@
         },"rounded_join_import": {"systems": ["garden_canopy"]}, "rounded_join_proposal": {"systems": ["garden_canopy"]}}},
     "affinity_cards.gd": {"newline": "lf", "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle"]}, "ar08_lifecycle_2": {"systems": ["player_lifecycle"]}}},
     "assets/terrain_m02/experimental/experiment_garden.gd": {"newline": "lf", "regions": {
+        "heart_awake_configure_2": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
+        "heart_awake_may_place_6": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
+        "heart_awake_project_inventory_7": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
+        "heart_awake_irrigation_8": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
       "build_stack_placement_state": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
       "build_stack_inventory_control": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
       "build_stack_guest_review": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
@@ -6261,6 +6269,14 @@
     "progress.gd": {
       "newline": "lf",
       "regions": {
+        "heart_awake_fields_1": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
+        "heart_awake_read_garden_4": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
+        "heart_awake_read_garden_5": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
+        "heart_awake_read_garden_6": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
+        "heart_awake_read_garden_7": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
+        "heart_awake_save_garden_guarded_8": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
+        "heart_awake_serialize_save_9": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
+        "heart_awake_serialize_save_10": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
         "suspended_expedition_1": {"systems": ["expedition_continuation"]},
         "suspended_expedition_2": {"systems": ["expedition_continuation"]},
         "suspended_expedition_3": {"systems": ["expedition_continuation"]},
@@ -6640,6 +6656,8 @@
     "app_settings.gd": {
       "newline": "crlf",
       "regions": {
+        "heart_awake_defaults_1": {"systems": ["settings", "garden_heart_view"]},
+        "heart_awake_normalize_2": {"systems": ["settings", "garden_heart_view"]},
           "local_graphics_16": {"systems":["settings"]},
         "guarded_lifecycle_1": {
           "systems": [
@@ -6722,6 +6740,10 @@
     "settings_panel.gd": {
       "newline": "crlf",
       "regions": {
+        "heart_awake_fields_1": {"systems": ["settings", "garden_heart_view"]},
+        "heart_awake_ready_2": {"systems": ["settings", "garden_heart_view"]},
+        "heart_awake_refresh_3": {"systems": ["settings", "garden_heart_view"]},
+        "heart_awake_save_4": {"systems": ["settings", "garden_heart_view"]},
           "local_graphics_189": {"systems":["settings"]},
           "local_graphics_106": {"systems":["settings"]},
           "local_graphics_60": {"systems":["settings"]},
@@ -6866,6 +6888,8 @@
     "network_compatibility.gd": {
       "newline": "crlf",
       "regions": {
+        "heart_awake_begin_check_1": {"systems": ["network_session", "knowledge"]},
+        "heart_awake_receive_compatibility_2": {"systems": ["network_session", "knowledge"]},
         "cr02_begin_check": {"systems": ["combat_affinity_contracts"]},
         "cr02_receive_compatibility": {"systems": ["combat_affinity_contracts"]},
         "experimental_coop_1": {
@@ -7009,6 +7033,8 @@
     "garden_growth_service.gd": {
       "newline": "lf",
       "regions": {
+        "heart_awake_register_receipt_1": {"systems": ["garden_cinematics", "knowledge", "network_session", "persistence_operations"]},
+        "heart_awake_acknowledge_3": {"systems": ["garden_cinematics", "knowledge", "network_session", "persistence_operations"]},
         "guarded_lifecycle_1": {
           "systems": [
             "persistence_operations",

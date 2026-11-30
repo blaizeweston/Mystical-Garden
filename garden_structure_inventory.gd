@@ -4,8 +4,11 @@ const Catalog = preload("res://garden_structure_catalog.gd")
 const Items = preload("res://item_catalog.gd")
 const OLD_PRICES := {"plot_4":2,"plot_5":3,"plot_6":4,"plot_7":5,"plot_8":6,"plot_9":7}
 
+static func dormant() -> Dictionary:
+	return {"version":2,"revision":0,"next_id":1,"instances":{}, "legacy_clearing":false}
+
 static func new_garden(beds := 3) -> Dictionary:
-	var inventory := {"version":2,"revision":0,"next_id":1,"instances":{}, "legacy_clearing":false}
+	var inventory := dormant()
 	for slot in beds:
 		var id := add(inventory,"bed",{})
 		var at: Vector3 = Catalog.ORIGINAL_BEDS[slot]
@@ -64,7 +67,8 @@ static func valid_payment(payment: Dictionary) -> bool:
 		if part < 0 or Items.part_id(part) != item: return false
 	return payment.energy > 0 or not payment.materials.is_empty()
 
-static func valid(data: Variant, crops: Array) -> bool:
+static func valid(data: Variant, crops: Array, awakened := true) -> bool:
+	if not awakened: return crops.is_empty() and data is Dictionary and data == dormant()
 	if not data is Dictionary or data.get("version")!=2 or not data.get("instances") is Dictionary:
 		return false
 	if not data.get("next_id") is int or data.next_id < 1 or not data.get("revision") is int or data.revision < 0:

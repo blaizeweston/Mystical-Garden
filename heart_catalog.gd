@@ -60,8 +60,10 @@ static func get_node(id: String) -> Dictionary:
 	return _by_id.get(id,{})
 static func required_core() -> Array:
 	return ["irrigation","nursery","seed_archive","monster_studies","checkpoint_deposit","clearing_1"]
+const STAGES := ["Dormant Heart","First Awakening","Rejuvenation","Verdant Heart","Lifegiver","Great Canopy","Verdant Cathedral","Worldheart"]
+
 static func phase_name(phase: int) -> String:
-	return ["Sheltered Fragment","First Awakening","Rooted Heart","Living Nexus","Living Sanctuary"][clampi(phase,0,4)]
+	return STAGES[clampi(phase,0,STAGES.size()-1)]
 
 static func enabled(id: String) -> bool:
 	return _by_id.has(id)

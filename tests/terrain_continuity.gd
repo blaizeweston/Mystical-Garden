@@ -188,65 +188,22 @@ func _sculpt(scene: Node3D) -> void:
 	var stages: OptionButton = scene.heart_stage
 	var layout := Layout.digest(scene.continuity_layout)
 	var height := 0.0
-	var span := 0.0
-	var triangles := 0
+	_check(stages.item_count==8,"all eight imported stages")
 	for i in stages.item_count:
 		stages.select(i)
 		stages.item_selected.emit(i)
-		var model: MeshInstance3D = heart.sculpt_models[i]
-		for j in stages.item_count:
-			_check(heart.sculpt_models[j].is_visible_in_tree() == (i == j)
-				and not heart.models[j].is_visible_in_tree(), "only the selected sculpt is visible")
-		var box := model.mesh.get_aabb()
-		_check(box.size.y > height and box.size.x > span, "the Heart grows taller and wider across the five art stages")
-		height = box.size.y
-		span = box.size.x
-		var bark_surface := -1
-		var emitters := 0
-		var leaves_surface := -1
-		for surface in model.mesh.get_surface_count():
-			var mat := model.mesh.surface_get_material(surface) as StandardMaterial3D
-			if mat.resource_name.begins_with("Bark"):
-				bark_surface = surface
-			if mat.resource_name.begins_with("Leaves"):
-				leaves_surface = surface
-			if mat.emission_enabled:
-				emitters += 1
-		_check(emitters == 2 and bark_surface >= 0, "two emissive tissue materials sit within the bark")
-		var bark := model.get_active_material(bark_surface) as ShaderMaterial
-		var arrays: Array = model.mesh.surface_get_arrays(bark_surface)
-		var wood: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		_check(bark != null and bark.shader == Bark and arrays[Mesh.ARRAY_COLOR].size() == wood.size()
-			and arrays[Mesh.ARRAY_TEX_UV].size() == wood.size(), "bark uses the authored pigment and curve-following UVs")
-		var front := false
-		var buried := false
-		for point in wood:
-			if point.y < -0.08 and Vector2(point.x, point.z).length() > 1.5:
-				buried = true
-			if point.y >= -0.05 and point.y <= 1.0 and point.z > 1.15:
-				front = true
-		_check(buried and front, "the root buttresses are visible above grade and sink into the soil")
-		_check((leaves_surface >= 0) == (i >= 2), "leaf sprays first appear during mid restoration")
-		if i >= 3:
-			var leaves: PackedVector3Array = model.mesh.surface_get_arrays(leaves_surface)[Mesh.ARRAY_VERTEX]
-			var min_y := INF
-			var min_x := INF
-			var max_x := -INF
-			var max_z := -INF
-			for point in leaves:
-				min_y = minf(min_y, point.y)
-				min_x = minf(min_x, point.x)
-				max_x = maxf(max_x, point.x)
-				max_z = maxf(max_z, point.z)
-			_check(max_x - min_x > 9.0 and min_y > 3.0 and max_z < 3.8,
-				"the wide canopy is raised and pulled back from the foreground")
-		triangles = 0
-		for surface in model.mesh.get_surface_count():
-			triangles += model.mesh.surface_get_array_index_len(surface) / 3
-		print("M06C_HEART ", i + 1, " ", box, " triangles=", triangles)
-	await create_timer(0.40).timeout
-	_check(heart.sculpt_models[4].scale.is_equal_approx(Vector3.ONE)
-		and heart.sculpt_models[4].position.is_zero_approx(), "stage animation finishes at the authored transform")
+		heart.show_stage(i,false)
+		var model: MeshInstance3D=heart.sculpt_models[i]
+		var bounds:=model.get_aabb()
+		var canopy:=model.get_node_or_null("Canopy") as MeshInstance3D
+		if canopy!=null: bounds=bounds.merge(canopy.get_aabb())
+		_check(model.is_visible_in_tree() and bounds.size.y>height,"progressively taller imported stage")
+		height=bounds.size.y
+		_check(model.mesh.get_surface_count()>0 and model.has_node("Fissure") and model.get_node("Fissure").material_override.emission_enabled,"textured bark and fitted emissive core")
+		_check((canopy!=null)==(i==7),"only Worldheart separates the overhead crown")
+		_check(model.scale==Vector3.ONE and model.position==Vector3.ZERO,"common grounded origin with uniform import scale")
+	stages.select(4)
+	stages.item_selected.emit(4)
 	var modes: OptionButton = scene.render_mode
 	var ground: Mesh = scene.ground.mesh
 	for mode in [5, 6]:

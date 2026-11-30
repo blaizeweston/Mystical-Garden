@@ -29,7 +29,7 @@ func run():
   for parent in n.parents: check(seen.has(parent),"each prerequisite precedes its dependent (acyclic graph)")
   seen.append(n.id)
  g.knowledge=400;g.parts.fill(500)
- check(h.phase(g)==0,"unspent lifetime Knowledge alone does not grow the Heart")
+ check(h.phase(g)==1,"unspent lifetime Knowledge alone does not grow the Heart")
  var research_progress=Progress.new()
  research_progress.knowledge=200
  var tree=research_progress.heart
@@ -144,9 +144,9 @@ func run():
  game.garden_action(1,ExpeditionCase.deposit_request(game,p,game.Items.part_id(trophy)))
  check(p.carried_parts[trophy]==1 and game.can_use_returning_root(p),"trophy provenance is mixed; refusal preserves allowance")
  ExpeditionCase.set_membership(game, p, false);ExpeditionCase.set_world(game, {"depth": 0});ExpeditionCase.set_world(game, {"destination": game.Campaign.GROVE})
- for phase in 5:
+ for phase in 8:
   game.stage.update_heart_progress({"phase":phase,"unlocked":h.unlocked})
-  check(game.stage.experimental_garden.heart.sculpt_models[mini(phase,4)].is_visible_in_tree(),"phase %d uses the imported Heart without an organic overlay"%phase)
+  check(game.stage.experimental_garden.heart.sculpt_models[phase].is_visible_in_tree(),"phase %d uses the imported Heart without an organic overlay"%phase)
  check(["seed_archive","monster_studies","living_archive"].all(func(id):return game.stage.station_position(id).is_finite()),"three restored services use current Garden stations")
  p.pos=game.Stage.HEART;ExpeditionCase.set_membership(game, p, false)
  UIFixture.control(game,"progression_view").tabs.current_tab=1
@@ -238,6 +238,6 @@ func check_heart_economy_migration(source: String) -> void:
   check(file.save(g.path)==OK and g.load_garden()==OK,"migrate historical investment")
   var balance:int=g.heart.available_insight(g)
   check(balance==(72 if version==2 else 46) and g.knowledge==75,"explicit receipts refunded once, aggregate-only debits retained")
-  check(g.heart.decoded[1] and g.heart.phase(g)==4 and g.heart.clearing_bonus()==3,"preserve guardian flags, highest historical sculpt and 20% discount")
+  check(g.heart.decoded[1] and g.heart.phase(g)==7 and g.heart.clearing_bonus()==3,"preserve guardian flags, highest historical sculpt and 20% discount")
   check(g.save_garden()==OK and g.load_garden()==OK and g.heart.available_insight(g)==balance,"repeat loading cannot credit another refund")
   check(FileAccess.file_exists(g.path+".pre-heart-economy-v6.bak"),"retain original economy save")
