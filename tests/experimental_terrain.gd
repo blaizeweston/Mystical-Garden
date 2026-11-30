@@ -70,6 +70,19 @@ func run() -> void:
 	game.set_physics_process(false) # Step the existing gameplay clock deterministically in this fixture.
 	var garden = game.stage.experimental_garden
 	var player: Dictionary = game.players[game.HOST]
+	# Fresh Gardens now require a real first Heart interaction. Establish
+	# the canonical layout through the same acknowledged action as gameplay.
+	game.app_settings.values.garden_cinematics=false
+	player.pos=Vector3(0,0,1.5)
+	game.act(game.HOST,false)
+	var growth=preload("res://garden_growth_service.gd")
+	var pending:Array=growth.projection(game,game.HOST).get("pending",[])
+	check(not pending.is_empty() and pending[0].kind=="awakening","first interaction awakens the real Garden")
+	if not pending.is_empty():game.garden_action(game.HOST,"growth_ack:"+str(pending[0].sequence))
+	garden.sync_inventory()
+	game.stage.update_heart_progress(game.heart_state())
+	game.stage.update_plots(game.progress.plots)
+	game._process(.016)
 	check(garden != null and game.slot_claimed and game.character_slot_claimed and game.persistence_session.owns_leases(),
 		"real world shows terrain with the native owner")
 	check(UIFixture.control(game,"host_button").visible and game.session_world.join() == ERR_UNAUTHORIZED, "co-op uses title-owned guest admission")
@@ -97,8 +110,8 @@ func run() -> void:
 	game.stage.update_plots(game.progress.plots)
 	check(game.stage.garden_beds.get_child_count() == 3, "starter beds rendered")
 	for bed in game.stage.garden_beds.get_children():
-		check(bed is MeshInstance3D and bed.mesh == garden.bed_mesh and bed.get_child_count() == 1
-			and bed.get_child(0) is Label3D, "empty starter bed uses the rooted mesh with no crop decoration")
+		check(bed is Node3D and bed.has_node("StructureArt") and bed.get_child_count() == 2
+			and bed.get_child(1) is Label3D, "empty starter bed uses the prepared rooted model with no crop decoration")
 	await _capture("garden")
 	# Seed only this disposable profile. Research uses the real catalog, timer and serializers.
 	var garden_scope: int = game.Transactions.Scope.GARDEN
@@ -168,7 +181,7 @@ func run() -> void:
 	view._process(0.0)
 	check(view.points[scar.id].visible and game.garden_commands.allowed(scar),
 		"Reaching Roots reveals the original journal observation")
-	var place := Placement.find(garden.construction, "bed", Vector2(2.34, -4.58), 0.37, garden.planar(game.players[1].pos))
+	var place := Placement.find(garden.construction, "bed", Vector2(2.34, -4.58), PI/12., garden.planar(game.players[1].pos))
 	check(place.is_finite(), "new bed fits beyond the fully grown Heart")
 	for cancel_with_mouse: bool in [false, true]:
 		garden.open_development()
@@ -297,11 +310,11 @@ func run() -> void:
 	check(game.progress.plots[3].stage == 3 and game.cultivation.harvest(game.HOST, 3), "real crop matures and returns plant parts")
 	check(game.cultivation.plant_seed(game.HOST, 3), "replant for preservation checks")
 	game.stage.update_plots(game.progress.plots)
-	var plot: MeshInstance3D = game.stage.garden_beds.get_child(3)
-	check(plot.mesh == garden.bed_mesh and plot.position.is_equal_approx(game.stage.bed_position(3))
-		and is_equal_approx(plot.rotation.y, -0.37) and plot.get_child_count() == 2,
+	var plot: Node3D = game.stage.garden_beds.get_child(3)
+	check(plot.has_node("StructureArt") and plot.position.is_equal_approx(game.stage.bed_position(3))
+		and is_equal_approx(plot.rotation.y, -PI/12.) and plot.get_child_count() == 3,
 		"planted bed uses the starter mesh at the selected orientation")
-	check(plot.get_child(0).position.is_equal_approx(Vector3.UP * garden.Stations.BED_SOIL_HEIGHT),
+	check(plot.get_child(1).position.is_equal_approx(Vector3.UP * garden.Stations.BED_SOIL_HEIGHT),
 		"real crop is attached at the model's soil height")
 	await _capture("cultivation")
 	player.pos = Vector3(0, 0, 1.5)
@@ -335,7 +348,7 @@ func run() -> void:
 	var planted: int = game.progress.plots[3].species
 	var relocation := Vector2.INF
 	for offset: Vector2 in [Vector2(0.25, 0), Vector2(-0.25, 0), Vector2(0, 0.3), Vector2(0, -0.4)]:
-		if garden._build_refusal("bed", place + offset, 0.37, stable_id).is_empty():
+		if garden._build_refusal("bed", place + offset, PI/12., stable_id).is_empty():
 			relocation = place + offset
 			break
 	garden.open_development()
@@ -355,8 +368,8 @@ func run() -> void:
 	garden.development_dialog.hide()
 	game.stage.update_plots(game.progress.plots)
 	plot = game.stage.garden_beds.get_child(3)
-	check(plot.mesh == garden.bed_mesh and plot.position.is_equal_approx(game.stage.bed_position(3))
-		and plot.get_child_count() == 2, "bed and crop render together after relocation")
+	check(plot.has_node("StructureArt") and plot.position.is_equal_approx(game.stage.bed_position(3))
+		and plot.get_child_count() == 3, "bed and crop render together after relocation")
 	await _capture("garden-after-growth")
 
 	check(game.progress.heart.requirements(game.progress,"flowering")=="Unknown memory.", "propagation has no purchasable Flowering node")

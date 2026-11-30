@@ -16,13 +16,13 @@ const Roots = preload("res://assets/terrain_m02/garden_heart_roots.gd")
 const Build = preload("res://assets/terrain_m02/garden_construction.gd")
 const Surface = preload("res://assets/terrain_m02/experimental/experiment_terrain_view.gd")
 const Stations = preload("res://assets/terrain_m02/garden_station_art.gd")
+const StructureArt=preload("res://assets/structures/structure_art.gd")
 const Offerings = preload("res://assets/terrain_m02/garden_offerings.gd")
 const OfferView = preload("res://assets/terrain_m02/garden_offerings_view.gd")
 const Journal = preload("res://diagnostic_journal.gd")
 const Tx = preload("res://game_transaction.gd")
 const Catalog = preload("res://heart_catalog.gd")
 const Shapes = preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
-const GateMesh = preload("res://assets/terrain_m02/wilds_massing_mesh.gd")
 const Bark = preload("res://assets/terrain_m02/heart_bark.gdshader")
 const SavedGarden = preload("res://garden_development_state.gd")
 const Spacing := SavedGarden.SPACING
@@ -50,16 +50,12 @@ var material: ShaderMaterial
 var base_rim: PackedFloat32Array
 const Ambient = preload("res://assets/terrain_m02/garden_ambient.gd")
 var ambient_values := {}
-var flower_material := Ambient.bloom_material()
 var infrastructure := preload("res://garden_infrastructure_view.gd").new()
 var remote_irrigation := preload("res://garden_irrigation.gd").new()
 var coverage_preview := MeshInstance3D.new()
 var placed_info := Label.new()
 var construction: Build
 var bed_ids := {}
-var bed_mesh: ArrayMesh
-var wet_bed_mesh: ArrayMesh
-var bed_material: StandardMaterial3D
 var station_ids := {}
 var structure_nodes := {}
 var funds := Offerings.new()
@@ -73,7 +69,8 @@ var plans := {}
 var construction_kind: OptionButton
 var build_button: Button
 var building_picker: OptionButton
-var ghost: MeshInstance3D
+var ghost: Node3D
+var ghost_tint: StandardMaterial3D
 var placement_overlay := preload("res://assets/terrain_m02/garden_placement_overlay.gd").new()
 var build_kind := ""
 var build_moving := 0
@@ -109,7 +106,7 @@ var dismantle_button: Button
 var refund_dialog: ConfirmationDialog
 var refund_request := {}
 var preview_viewport: SubViewport
-var preview_model: MeshInstance3D
+var preview_model: Node3D
 var construct_info: Label
 var construct_button: Button
 var geometry := {}
@@ -215,13 +212,10 @@ func configure(world_node: Node, presentation: Node3D) -> void:
 	highlight.albedo_color = Color("#dfbd5860")
 	growth_preview.material_override = highlight
 	add_child(growth_preview)
-	var gate := stage.mesh(GateMesh.gate(), landmark("wilds_entrance"), Color.WHITE) as MeshInstance3D
 	add_child(gate_art)
-	gate.reparent(gate_art, false)
-	var colors := StandardMaterial3D.new()
-	colors.vertex_color_use_as_albedo = true
-	gate.material_override = colors
-	stage.build_gate_swirl(gate_art, landmark("wilds_entrance"))
+	gate_art.position=landmark("wilds_entrance")
+	StructureArt.mount(gate_art,"garden_gate")
+	stage.build_gate_swirl(gate_art,Vector3.ZERO)
 	add_child(infrastructure)
 	add_child(coverage_preview)
 	add_child(placement_overlay)
@@ -365,44 +359,37 @@ func bed_position(index: int) -> Vector3:
 func bed_yaw(index: int) -> float:
 	return -float(construction.records[bed_ids[index]].yaw) if bed_ids.has(index) else 0.0
 
-func make_bed(index: int) -> MeshInstance3D:
-	if bed_mesh == null:
-		bed_mesh = Stations.build(Build.CATALOG.bed.art, false)
-		bed_material = StandardMaterial3D.new()
-		bed_material.vertex_color_use_as_albedo = true
-	var bed := MeshInstance3D.new()
+func make_bed(index: int) -> Node3D:
+	var bed := Node3D.new()
 	bed.name = "CultivationBed"
-	bed.mesh = bed_mesh
-	bed.material_override = bed_material
+	StructureArt.mount(bed,"bed")
 	bed.position = bed_position(index)
 	bed.rotation.y = bed_yaw(index)
+	_bind_receiver(bed,"bed",bed_ids[index])
+	_formation(bed,bed_ids[index])
 	return bed
 
-func display_bed_water(bed: MeshInstance3D, wet: bool) -> void:
-	if wet and wet_bed_mesh == null:
-		wet_bed_mesh = Stations.build(Build.CATALOG.bed.art, false, true)
-	var soil_mesh: ArrayMesh = wet_bed_mesh if wet else bed_mesh
-	if bed.mesh != soil_mesh:
-		bed.mesh = soil_mesh
+func display_bed_water(bed: Node3D, wet: bool) -> void:
+	if bed.get_meta("wet_soil",false)==wet:return
+	bed.set_meta("wet_soil",wet)
+	StructureArt.set_wet(bed,wet)
 
 func slide(from: Vector3, to: Vector3) -> Vector3:
 	return world(barrier.move(planar(from), planar(to - from)))
 
 func _make_station(id: String, art: String, world_position: Vector3, yaw: float) -> void:
-	var instance := structure_nodes.get(id) as MeshInstance3D
+	var instance := structure_nodes.get(id) as Node3D
 	if instance == null:
-		instance = MeshInstance3D.new()
-		instance.mesh = Stations.build(art)
-		var colors := StandardMaterial3D.new()
-		colors.vertex_color_use_as_albedo = true
-		if art=="pollination_bloom":
-			instance.material_override = flower_material
-		else:
-			instance.material_override = colors
+		instance = Node3D.new()
+		StructureArt.mount(instance,art)
 		add_child(instance)
 		structure_nodes[id] = instance
 	instance.position = world_position
 	instance.rotation.y = -yaw
+	if art=="intake":
+		StructureArt.fit_intake(instance,preload("res://garden_water.gd").intake_shore(state.layout.water,planar(world_position)))
+	_bind_receiver(instance,StructureArt.key(art),int(id))
+	_formation(instance,int(id))
 
 func _refresh_revealed_props() -> void:
 	# Covered scenery keeps its gameplay footprint in state.layout/occupied.
@@ -646,7 +633,9 @@ func _may_place() -> bool:
 
 func sync_inventory() -> void:
 	if not game.multiplayer.is_server() or not game.persistence_session.can_simulate(): return
-	if inventory_revision == int(game.progress.structures.revision): return
+	if inventory_revision == int(game.progress.structures.revision):
+		if infrastructure._vital_radius!=_irrigation().radius("vital_roots"):_refresh_connections()
+		return
 	_project_inventory(game.progress.structures)
 	_refresh_structure_views()
 	stage.plot_key = ""
@@ -715,6 +704,8 @@ func _price(cost: Dictionary) -> String:
 
 func place(kind: String, target: Vector2, yaw: float, id: int = 0, expected := -1) -> bool:
 	sync_inventory()
+	if not is_finite(yaw):return false
+	yaw=_resolve_yaw(yaw)
 	var refusal := _build_refusal(kind,target,yaw,id)
 	if not refusal.is_empty():
 		if game.multiplayer.is_server(): game.tell(game.HOST,refusal)
@@ -857,11 +848,17 @@ func _add_recipe_preview(row: Control) -> void:
 	camera.look_at(Vector3.ZERO)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 1.9
-	preview_model = MeshInstance3D.new()
-	var tint := StandardMaterial3D.new()
-	tint.vertex_color_use_as_albedo = true
-	tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	preview_model.material_override = tint
+	preview_model = Node3D.new()
+	var light:=DirectionalLight3D.new()
+	light.rotation_degrees=Vector3(-50,-30,0)
+	light.light_energy=1.25
+	preview_viewport.add_child(light)
+	var environment:=WorldEnvironment.new()
+	environment.environment=Environment.new()
+	environment.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	environment.environment.ambient_light_color=Color("#d1d2bc")
+	environment.environment.ambient_light_energy=.8
+	preview_viewport.add_child(environment)
 	preview_viewport.add_child(preview_model)
 
 func _tab(title: String) -> VBoxContainer:
@@ -914,12 +911,13 @@ func _confirm_refund(picker: OptionButton) -> void:
 func _show_cost(buy: Button) -> void:
 	buy.disabled = construction_kind.selected<0
 	if buy.disabled:
-		preview_model.mesh = null
+		var old=preview_model.get_node_or_null("StructureArt")
+		if old!=null:old.free()
 		preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		construct_info.text = "Research Cultivation Grounds for beds or Living Sprinklers for irrigation."
 		return
 	var kind: String = construction_kind.get_selected_metadata()
-	preview_model.mesh = Stations.build(Build.CATALOG[kind].art,false)
+	StructureArt.replace(preview_model,kind)
 	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var cost: Dictionary = Build.CATALOG[kind].cost
 	buy.disabled = not _affordable(cost)
@@ -1082,6 +1080,7 @@ func begin_placement(kind: String, moving: int = 0) -> void:
 	build_remaining = _stored_ids(kind).size() if build_repeat else 0
 	build_revision = inventory_revision
 	build_yaw = float(game.progress.structures.instances[moving].yaw)
+	build_yaw = _resolve_yaw(build_yaw)
 	build_camera_bounds = Shapes.shape("garden", "edge", barrier.visible_outline).bounds
 	build_camera_center = build_camera_bounds.get_center()
 	build_zoom = 1.0
@@ -1161,6 +1160,7 @@ func _placement_players() -> Dictionary:
 
 func _confirm_placement() -> void:
 	if not build_target.is_finite(): return
+	build_yaw=_resolve_yaw(build_yaw)
 	if not place(build_kind,build_target,build_yaw,build_moving,build_revision):
 		if not _may_place() or not game.persistence_session.can_write():_cancel_placement()
 		else:_show_ghost()
@@ -1251,17 +1251,19 @@ func placement_input(event: InputEvent) -> bool:
 	return false
 
 func _show_ghost() -> void:
-	if not build_target.is_finite():
+	if build_kind.is_empty() or not build_target.is_finite():
 		return
 	if ghost == null:
-		ghost = MeshInstance3D.new()
-		ghost.mesh = Stations.build(Build.CATALOG[build_kind].art)
+		ghost = Node3D.new()
+		StructureArt.mount(ghost,build_kind)
 		add_child(ghost)
-		var tint := StandardMaterial3D.new()
-		tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		ghost.material_override = tint
+		ghost_tint = StandardMaterial3D.new()
+		ghost_tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		StructureArt.tint_preview(ghost,ghost_tint)
+	build_yaw=_resolve_yaw(build_yaw)
 	ghost.position = world(build_target) + Vector3.UP * 0.05
 	ghost.rotation.y = -build_yaw
+	if build_kind=="intake":StructureArt.fit_intake(ghost,preload("res://garden_water.gd").intake_shore(state.layout.water,build_target))
 	if build_overlay_revision != inventory_revision:
 		placement_overlay.begin(construction,build_moving)
 		build_overlay_revision = inventory_revision
@@ -1271,7 +1273,7 @@ func _show_ghost() -> void:
 	build_preview_players = _placement_players()
 	var refusal: String = issue.get("message", "")
 	placement_overlay.preview(construction,build_kind,build_target,build_yaw,issue)
-	ghost.material_override.albedo_color = Color("#74e2b299") if refusal.is_empty() else Color("#ec8a78bb")
+	ghost_tint.albedo_color = Color("#74e2b299") if refusal.is_empty() else Color("#ec8a78bb")
 	var instruction := "Click or Accept to place · Q/E or bumpers rotate" if refusal.is_empty() else refusal
 	if Build.CATALOG[build_kind].has("effect"):
 		var irrigation := _irrigation()
@@ -1368,7 +1370,43 @@ func connection_sites() -> Dictionary:
 	return sites
 
 func _refresh_connections() -> void:
-	infrastructure.sync_layout(connection_sites(),state,heart.stage,fitted_frontiers,_irrigation().supplied,game.multiplayer.is_server() or remote_revision>=0)
+	var irrigation=_irrigation()
+	infrastructure.sync_layout(connection_sites(),state,heart.stage,fitted_frontiers,irrigation.supplied,game.multiplayer.is_server() or remote_revision>=0,irrigation.radius("vital_roots"))
+	_refresh_receivers()
+
+static func _resolve_yaw(yaw:float)->float:
+	return posmod(roundi(yaw/(PI/12.)),24)*PI/12.
+
+func _bind_receiver(model:Node3D,kind:String,id:int)->void:
+	StructureArt.receiver(model,kind,infrastructure.receivers.get(id,{}),ambient_values,game.app_settings.values.get("ambient_motion",true),heart.trunk_opacity)
+
+func _formation(model:Node3D,id:int)->void:
+	if heart.stage==0 or stage.has_meta("garden_growth_phase") or not infrastructure.growing_ids.has(id):return
+	if infrastructure._growth==null or not infrastructure._growth.is_running():return
+	var art:Node3D=model.get_node_or_null("StructureArt")
+	if art==null or art.get_meta("formation_revision",-1)==infrastructure.growth_revision:return
+	if not art.is_inside_tree():
+		model.tree_entered.connect(func():_formation.call_deferred(model,id),CONNECT_ONE_SHOT)
+		return
+	art.set_meta("formation_revision",infrastructure.growth_revision)
+	var previous:Tween=art.get_meta("formation_tween") if art.has_meta("formation_tween") else null
+	if previous!=null:previous.kill()
+	art.scale=Vector3.ONE*.001
+	var tween:=art.create_tween()
+	art.set_meta("formation_tween",tween)
+	tween.tween_interval(.67)
+	tween.tween_property(art,"scale",Vector3.ONE,.24)
+
+func _refresh_receivers()->void:
+	for id in structure_nodes:
+		var record:Dictionary=construction.records.get(int(id),{})
+		if not record.is_empty():_bind_receiver(structure_nodes[id],record.kind,int(id))
+	for slot in bed_ids:
+		var model:Node3D=stage.rendered_beds.get(slot,{}).get("node")
+		if is_instance_valid(model):_bind_receiver(model,"bed",bed_ids[slot])
+	if gate_art.is_inside_tree():_bind_receiver(gate_art,"garden_gate",-2)
+	var archive:Node3D=stage.heart_stations.get("living_archive")
+	if is_instance_valid(archive):_bind_receiver(archive,"living_archive",-1)
 
 func _effect_text(kind: String) -> String:
 	var value: float = _irrigation().strength(kind)
@@ -1410,6 +1448,7 @@ func _refresh_structure_views() -> void:
 		_make_station(str(id), Build.CATALOG[record.kind].art, world(record.at), record.yaw)
 	for id: String in structure_nodes.keys():
 		if not present.has(id):
+			StructureArt.release_receivers(structure_nodes[id])
 			structure_nodes[id].free()
 			structure_nodes.erase(id)
 
@@ -1445,11 +1484,10 @@ func _apply_ambient() -> void:
 	var moving: bool=game.app_settings.values.get("ambient_motion",true)
 	heart.set_opacity(game.app_settings.values.get("heart_opacity",1.),game.app_settings.values.get("canopy_opacity",1.))
 	infrastructure.set_root_opacity(heart.trunk_opacity)
-	Ambient.configure(heart.ambient_fissure,"heart",ambient_values)
-	if not moving: heart.ambient_fissure.set_shader_parameter("intensity",0.)
-	flower_material.set_shader_parameter("sample_time",-1. if moving else 0.)
+	heart.apply_scar_ambient(ambient_values,moving)
 	infrastructure.apply_ambient(ambient_values,moving)
+	_refresh_receivers()
 	for root in roots.get_children():
 		root.material_override.set_shader_parameter("heart_opacity",heart.trunk_opacity)
-		root.material_override.set_shader_parameter("living",moving)
+		root.material_override.set_shader_parameter("living",moving and ambient_values.get("heart.intensity",Ambient.CONTROLS["heart.intensity"][0])>0.)
 		Ambient.configure(root.material_override,"root",ambient_values)

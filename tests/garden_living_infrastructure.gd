@@ -1,6 +1,7 @@
 extends "res://tests/garden_layout_persistence.gd"
 const Growth = preload("res://cultivation_growth.gd")
 const Coverage = preload("res://garden_irrigation.gd")
+const Art=preload("res://assets/structures/structure_art.gd")
 
 func check_root_attachment(garden: Node) -> void:
 	var view = garden.infrastructure
@@ -12,7 +13,9 @@ func check_root_attachment(garden: Node) -> void:
 		if Vector2(start.x,start.z).is_equal_approx(Vector2(xyz[0],xyz[2])): attached=true
 	check(view._bark.get_shader_parameter("bark_atlas")==view.HeartRoots.BARK_ATLAS and view._bark.get_shader_parameter("bark_stage")==garden.heart.stage,"structure roots use the current trunk bark samples")
 	check(attached and start.y < -0.5, "the starter connection runs below the soil at its authored buttress")
-	check(view.mesh.get_surface_count() == 1 and view.mesh.surface_get_material(0).shader == garden.heart.sculpt_bark.shader, "established roots wear the Heart sculpt's bark")
+	check(view.mesh.get_surface_count()==view.paths.size(),"each established route has its fitted contact")
+	for i in view.mesh.get_surface_count():
+		check(view.mesh.surface_get_material(i).shader==garden.heart.sculpt_bark.shader and view.mesh.surface_get_material(i).get_shader_parameter("joint_enabled"),"established roots wear the Heart sculpt's bark and contact pigment")
 
 func run() -> void:
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"):
@@ -72,9 +75,13 @@ func run() -> void:
 	var pos: Vector2=g.structures.instances[sprinkler].at
 	check(g.irrigation.watered_slots.has(0) and garden.infrastructure.paths.size()==8 and garden.infrastructure.spray.mesh!=null,"placed intake supplies the bed and visual spray")
 	var wood: ArrayMesh = garden.infrastructure.mesh
-	check(wood.get_surface_count() == 2, "a new limb grows separately from the established bark")
-	if wood.get_surface_count() == 2:
-		var bark: ShaderMaterial = wood.surface_get_material(1)
+	var growing:Array=[]
+	for i in wood.get_surface_count():
+		var bark:ShaderMaterial=wood.surface_get_material(i)
+		if bark.get_shader_parameter("growing_root"):growing.append(bark)
+	check(growing.size()==1 and wood.get_surface_count()==garden.infrastructure.paths.size(), "a new limb grows separately from the established bark")
+	if growing.size()==1:
+		var bark: ShaderMaterial = growing[0]
 		check(bark.shader == garden.heart.sculpt_bark.shader and bark.get_shader_parameter("growing_root") and is_zero_approx(bark.get_shader_parameter("root_progress")), "placement starts the frontier bark reveal")
 		garden.infrastructure._growth.custom_step(1.0)
 		check(is_equal_approx(bark.get_shader_parameter("root_progress"), 1.0), "the new limb finishes growing")
@@ -134,11 +141,15 @@ func run() -> void:
 	check(not refused.changed and refused.get("error","").contains("already watered") and game.players[1].spring_water and bed.care==before_care,"host rejects manual watering of a supplied crop without spending the vessel or care revision")
 	game.stage.update_plots(g.plots)
 	game.stage.display_plot_water(0,true)
-	var plot: MeshInstance3D=game.stage.rendered_beds[0].node
-	check(plot.mesh==garden.wet_bed_mesh and plot.mesh!=garden.bed_mesh,"watered soil uses a shared wet mesh, not a water ring")
-	var dry_arrays: Array=garden.bed_mesh.surface_get_arrays(0)
-	var wet_arrays: Array=garden.wet_bed_mesh.surface_get_arrays(0)
-	check(dry_arrays[Mesh.ARRAY_VERTEX]==wet_arrays[Mesh.ARRAY_VERTEX] and wet_arrays[Mesh.ARRAY_COLOR][0].v<dry_arrays[Mesh.ARRAY_COLOR][0].v and wet_arrays[Mesh.ARRAY_COLOR][100]==dry_arrays[Mesh.ARRAY_COLOR][100],"wet soil darkens only the soil while retaining bed geometry and bark")
+	var plot: Node3D=game.stage.rendered_beds[0].node
+	check(Art.is_wet(plot),"watered soil uses the approved shared wet material")
+	var soil:=Art.soil_surface(plot)
+	check(not soil.is_empty(),"prepared bed exposes independent soil")
+	var mesh_before:Mesh=soil.body.mesh
+	garden.display_bed_water(plot,false)
+	check(Art.soil_surface(plot).current==soil.dry and soil.body.mesh==mesh_before,"dry soil restores material without replacing the mesh")
+	garden.display_bed_water(plot,true)
+	check(Art.is_wet(plot) and soil.body.mesh==mesh_before,"wet soil changes only the soil surface")
 	var captions: Array=plot.find_children("*","Label3D",false,false)
 	check(captions.size()==1 and captions[0].text=="SEED","world crop label shows only its growth stage")
 	game.players[1].pos=Vector3(0,0,1.5)
@@ -157,7 +168,7 @@ func run() -> void:
 	check(not uncovered.sprinkler and uncovered.water_available,"losing sprinkler coverage permits manual watering again")
 	game.stage.update_plots(g.plots)
 	game.stage.display_plot_water(0,false)
-	check(game.stage.rendered_beds[0].node.mesh==garden.bed_mesh,"uncovered soil restores the dry mesh")
+	check(not Art.is_wet(game.stage.rendered_beds[0].node),"uncovered soil restores the dry material")
 	game.players[1].pos=game.stage.bed_position(0)
 	request=preload("res://garden_crop_view.gd").request(uncovered,"water_crop")
 	check(game.cultivation.command(1,request).changed and Growth.watered(bed) and not game.players[1].spring_water,"manual water outside coverage uses the vessel and persists until harvest")
@@ -189,7 +200,9 @@ func run() -> void:
 	if game==null:quit(1);return
 	g=game.progress;garden=game.stage.experimental_garden
 	game.stage.update_heart_progress(game.heart_state())
-	check(garden.infrastructure.mesh.get_surface_count() == 1, "reloaded branches are fully grown")
+	check(garden.infrastructure.mesh.get_surface_count()==garden.infrastructure.paths.size(),"reloaded branches retain each fitted surface")
+	for i in garden.infrastructure.mesh.get_surface_count():
+		check(not garden.infrastructure.mesh.surface_get_material(i).get_shader_parameter("growing_root"),"reloaded branches are fully grown")
 	check(saved_stage == garden.heart.stage,"restore the rendered Heart stage")
 	check(equivalent(saved_paths,garden.infrastructure.paths) and g.irrigation.watered_slots==mask and Growth.watered(g.plots[0]),"reopen reconstructs roots and coverage, retaining manual care")
 	var legacy:=ConfigFile.new()

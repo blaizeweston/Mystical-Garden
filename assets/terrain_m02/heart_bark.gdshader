@@ -4,6 +4,7 @@ shader_type spatial;
 // parent buttress angle. The ordinary Wilds Returning Root retains its own bark.
 uniform sampler2D bark_atlas : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D bark_normals : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D trunk_grain : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform int bark_stage = -1;
 uniform float soil_radius = 0.;
 varying vec2 garden_position;
@@ -11,6 +12,7 @@ uniform float heart_opacity = 1.;
 uniform bool living = false;
 uniform float sample_time = -1.;
 uniform float frequency;
+uniform float beat_duration = 2.2;
 uniform float intensity;
 uniform float speed;
 uniform float width;
@@ -18,9 +20,18 @@ uniform vec4 tint : source_color;
 uniform bool growing_root = false;
 uniform float root_progress = 1.0;
 uniform float reclaim_pulse = 0.0;
+uniform bool joint_enabled = false;
+uniform sampler2D joint_pigment : source_color, filter_linear, repeat_disable;
+uniform sampler2D joint_relief : filter_linear, repeat_disable;
+uniform mat4 joint_to_bed;
+uniform mat4 joint_to_world;
+varying vec3 joint_local;
+
+#include "res://assets/structures/sap_wave.gdshaderinc"
 
 void vertex() {
 	garden_position = VERTEX.xz;
+	joint_local = (joint_to_bed * MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 }
 
 void fragment() {
@@ -46,14 +57,7 @@ void fragment() {
 		float near_heart = exp(-grain.y * 0.62) * (1.0 - smoothstep(0.12, 0.38, COLOR.a));
 		EMISSION = vec3(0.38, 0.012, 0.015) * seam * gaps * near_heart * ((bark_stage < 0 ? 0.34 : 0.) + reclaim_pulse);
 	}
-	if (living) {
-		float t = sample_time < 0. ? TIME : sample_time;
-		float period = speed/frequency;
-		float distance_from_crest = abs(mod((t+.11*sin(t*1.37))*speed-UV2.x+period*.5,period)-period*.5);
-		float band = 1.-smoothstep(0.,width,distance_from_crest);
-		float threads = smoothstep(.42,.97,sin(grain.x*TAU*5.+grain.y*.84+bend));
-		EMISSION += tint.rgb*(intensity*band*threads*(.38+.62*grain_break));
-	}
+	#include "res://assets/structures/root_pulse.gdshaderinc"
 	ROUGHNESS = 0.91 - 0.09 * grooves;
 	if (bark_stage >= 0) {
 		float along = grain.y;
@@ -65,16 +69,17 @@ void fragment() {
 		vec4 bark = texture(bark_atlas, vec2(across, row));
 		// Low trunk creases already carry baked shade. Lift the half-tones
 		// on the exposed grain where the root receives another ground shadow.
-		float wood_value = dot(bark.rgb, vec3(.30,.59,.11));
-		vec3 wood = mix(bark.rgb, vec3(wood_value), .16);
-		float olive = smoothstep(.80, 1.05, bark.g / max(.001,bark.r)) * smoothstep(.12,.70,1.-bark.b/max(.001,bark.g));
-		ALBEDO = pow(wood, vec3(.87)) * mix(vec3(.79,.78,.75),vec3(.48,.57,.54),olive);
+		#include "res://assets/structures/root_finish.gdshaderinc"
 		vec3 detail = texture(bark_normals, vec2(across,row)).rgb;
+		detail=mix(detail,texture(bark_normals,vec2(across,shared_row)).rgb,unifying);
 		detail.r = .5 + (detail.r - .5) * cos(TAU * (grain.x - .25));
 		if (fract(along * .37) > .5) detail.g = 1. - detail.g;
 		NORMAL_MAP = detail;
 		NORMAL_MAP_DEPTH = .65;
-		ROUGHNESS = mix(.72,.97,bark.a);
+		ROUGHNESS = mix(.72,.97,shared_sample.a);
 		SPECULAR = .18;
+	}
+	if (joint_enabled) {
+		#include "res://assets/structures/contact.gdshaderinc"
 	}
 }

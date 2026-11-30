@@ -120,6 +120,7 @@ static func bark_stage(material: ShaderMaterial, stage: int) -> void:
 	material.set_shader_parameter("soil_radius", soil_radius(stage))
 	material.set_shader_parameter("bark_atlas",BARK_ATLAS)
 	material.set_shader_parameter("bark_normals",preload("res://assets/heart/root_bark_normal.png"))
+	material.set_shader_parameter("trunk_grain",preload("res://assets/structures/trunk-grain.png"))
 	material.set_shader_parameter("bark_stage",clampi(stage,0,CONTACTS.data.size()-1))
 
 static func attached(saved: Dictionary, stage: int, parents: Array[Dictionary] = []) -> Dictionary:

@@ -177,20 +177,11 @@ func _ready() -> void:
 	deeper_gate = build_wild_gateway(DEEPER_GATE, "GO DEEPER", Color("#ef9690"))
 	wild_portal=build_gate_swirl(deeper_gate,WILD_OFFSET+DEEPER_GATE)
 	build_tactical_cover()
-	graft_altar = preload("res://assets/altar.glb").instantiate() as Node3D
+	graft_altar = Node3D.new()
 	add_child(graft_altar)
+	preload("res://assets/structures/structure_art.gd").mount(graft_altar,"graft")
 	graft_altar.position = WILD_OFFSET + GRAFT_ALTAR
 	marker(Vector3.UP * 2.2, "GRAFTING SHRINE", graft_altar)
-	var shrine_ring := TorusMesh.new()
-	shrine_ring.inner_radius = 0.95
-	shrine_ring.outer_radius = 1.08
-	var shrine_base := mesh(shrine_ring, Vector3.ZERO, Color("#a3c4ba"))
-	shrine_base.reparent(graft_altar,false)
-	shrine_base.position.y = 0.06
-	var shrine_material := shrine_base.material_override as StandardMaterial3D
-	shrine_material.emission_enabled = true
-	shrine_material.emission = Color("#52786b")
-	shrine_material.emission_energy_multiplier = 0.35
 	graft_altar.hide()
 	seed_cache = build_cache_model()
 	seed_cache.hide()
@@ -326,6 +317,8 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		terrain_key = map_key
 		redraw_terrain(site, depth, campaign[8],boss,phase)
 		set_meta("rendered_lair",rendered_lair)
+	if is_instance_valid(experimental_exit) and is_instance_valid(wild_portal):
+		preload("res://assets/structures/structure_art.gd").set_gate(experimental_exit,wild_portal.visible)
 	seed_cache.visible = visual_field.has_seed_cache()
 	var claimed: bool = players.get(local_id, {}).get("cache_claimed", false)
 	for kernel in cache_kernels:
@@ -740,6 +733,7 @@ func redraw_terrain(site: int, depth: int, map_seed: int, boss: int = -1, phase:
 	for detail: Node3D in deeper_gate.get_children():
 		if detail!=wild_portal and not detail is Label3D:detail.hide()
 	experimental_exit=preload("res://assets/terrain_m02/experimental/experiment_terrain_view.gd").draw_wilds(terrain,WILD_OFFSET,visual_field.generated,map_seed)
+	wild_portal.global_transform=experimental_exit.global_transform
 	wilds_air = terrain.get_node("Wilds/Features").atmosphere
 	set_wilds_art(wilds_art_values)
 	if boss>=0:preload("res://boss_lair_visuals.gd").build(self,terrain,visual_field)
@@ -928,11 +922,11 @@ func apply_appearance(actor: Dictionary,look: Array) -> void:
 	preload("res://character_appearance.gd").apply(actor,look)
 
 func build_gate_swirl(parent: Node3D,at: Vector3) -> Node3D:
-	var root:=Node3D.new();root.name="GateSwirl";parent.add_child(root);root.position=at+Vector3.UP*1.25
-	var plane:=QuadMesh.new();plane.size=Vector2(1.9,2.6)
+	var root:=Node3D.new();root.name="GateSwirl";parent.add_child(root);root.position=at
+	var plane:Mesh=preload("res://assets/structures/portal.res")
 	var portal:=MeshInstance3D.new();root.add_child(portal);portal.mesh=plane;portal.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material:=ShaderMaterial.new();material.shader=preload("res://assets/shaders/gate_swirl.gdshader");portal.material_override=material
-	var light:=OmniLight3D.new();root.add_child(light);light.light_color=Color("#68b5e6");light.light_energy=.28;light.omni_range=3.0
+	var light:=OmniLight3D.new();root.add_child(light);light.position.y=1.25;light.light_color=Color("#68b5e6");light.light_energy=.28;light.omni_range=3.0
 	return root
 
 
@@ -987,7 +981,9 @@ func update_plots(beds: Array) -> void:
 	active_plots = beds.size()
 	for i: int in rendered_beds.keys():
 		if i < beds.size() and bed_position(i).is_finite(): continue
-		if is_instance_valid(rendered_beds[i].node): rendered_beds[i].node.free()
+		if is_instance_valid(rendered_beds[i].node):
+			preload("res://assets/structures/structure_art.gd").release_receivers(rendered_beds[i].node)
+			rendered_beds[i].node.free()
 		rendered_beds.erase(i)
 	for i in beds.size():
 		var p := bed_position(i)
@@ -998,6 +994,7 @@ func update_plots(beds: Array) -> void:
 		var cached: Dictionary = rendered_beds.get(i,{})
 		if not cached.is_empty() and is_instance_valid(cached.node):
 			if cached.signature == signature: continue
+			preload("res://assets/structures/structure_art.gd").release_receivers(cached.node)
 			cached.node.free()
 		var bed_group: Node3D
 		if experimental_garden == null:

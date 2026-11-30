@@ -8,6 +8,8 @@ Architecture and overlap decisions: [Garden development map](GARDEN_DEVELOPMENT_
 
 New Gardens begin with the Dormant Heart. A deliberate first interaction reveals the three original beds, Altar, Living Archive and Wilds gate. The Worldheart grows at its natural proportions over the central Garden. Players can adjust the trunk and canopy independently under **Settings → Gameplay**. The [progression table and save migration](ARCHITECTURE.md#heart-awakening-and-eight-stage-development) give the current thresholds and historical stage mapping. The original milestone tables below record the earlier design.
 
+The prepared Garden and Wilds structures now use fitted model sockets, chestnut bark, wet soil materials and authored irrigation emitters. The eight Heart scars stay visibly open and the shared pulse travels from the exposed heartwood into the network. [Structure and scar ownership](ARCHITECTURE.md#reviewed-structure-artwork-and-exposed-heart-scar). The Wilds Abandoned Seed Pod, Returning Root and new ground/scenery review remain separate deferred art work.
+
 ## Current handoff
 
 **INV01:** Portable personal inventory is implemented on the isolated custody branch, using the guarded title/profile and Garden settlement owners. Review [the custody architecture](ARCHITECTURE.md#portable-character-inventory-inv01) and its recovery limitations before integration; shared resources and UI01 ownership policies remain unchanged.

@@ -6,6 +6,9 @@ const Meshes = preload("res://assets/terrain_m02/terrain_root_mesh.gd")
 const Shape = preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
 const STAGES = preload("res://heart_catalog.gd").STAGES
 const ASSETS := ["dormant","awakening","rejuvenation","verdant","lifegiver","great_canopy","cathedral","worldheart"]
+const Scar=preload("res://assets/heart/scar/scar_art.gd")
+var ambient_values := {}
+var ambient_motion := true
 const COLORS := ["651528","a82c2d","bf442e","ca562f","da7130","e5923c","efab4e","ffbf56"]
 var trunk_opacity := 1.0
 var canopy_opacity := 1.0
@@ -106,7 +109,7 @@ func set_sculpt(enabled: bool) -> void:
 	if use_sculpt == enabled:
 		return
 	if enabled and sculpted == null:
-		ambient_fissure.shader = preload("res://assets/shaders/garden_fissure.gdshader")
+		ambient_fissure.shader = Scar.CREST
 		preload("res://assets/terrain_m02/garden_ambient.gd").configure(ambient_fissure,"heart",{})
 		sculpt_bark = ShaderMaterial.new()
 		sculpt_bark.shader = BARK_SHADER
@@ -195,6 +198,7 @@ func _load_stage(index: int) -> void:
 			continue
 		target.material_override = mat
 	imported.free()
+	Scar.install(index,ASSETS[index],holder,holder.get_node("Fissure"))
 
 func _retire(index: int) -> void:
 	if index < 0: return
@@ -253,6 +257,7 @@ func show_stage(index: int, animated: bool = true) -> void:
 	_displayed = stage
 	_load_stage(stage)
 	sculpt_models[stage].show()
+	apply_scar_ambient(ambient_values,ambient_motion)
 	var seam: MeshInstance3D = sculpt_models[stage].get_node("Fissure")
 	pulse.position = seam.get_aabb().get_center()+Vector3.FORWARD*-.12
 	pulse.light_color = Color(COLORS[stage])
@@ -264,6 +269,12 @@ func show_stage(index: int, animated: bool = true) -> void:
 	transition = create_tween().set_trans(Tween.TRANS_SINE)
 	transition.tween_method(_blend,0.,1.,.58)
 	transition.tween_callback(func(): _retire(_outgoing); _outgoing=-1)
+
+func apply_scar_ambient(values:Dictionary,moving:bool)->void:
+	ambient_values=values.duplicate()
+	ambient_motion=moving
+	if use_sculpt and _displayed>=0 and sculpt_models[_displayed].mesh!=null:
+		Scar.configure(_displayed,sculpt_models[_displayed],ambient_fissure,ambient_values,moving)
 
 func _form(index: int) -> ArrayMesh:
 	var random := RandomNumberGenerator.new()

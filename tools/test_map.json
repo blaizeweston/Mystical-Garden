@@ -741,6 +741,7 @@
   },
   "asset_rules": {
     "assets/heart/**": ["garden_heart_view"],
+    "assets/structures/**": ["garden_development","garden_heart_view","garden_stations","hex_terrain","developer_live_tuning"],
     "assets/garden/canopy/**": ["garden_canopy"],
     "assets/terrain_m02/**": ["hex_terrain"],
     "assets/characters/field_*": [
@@ -1584,6 +1585,7 @@
         "package": true
       },
       "garden_living_infrastructure": {"kind":"unit","systems":["garden_development","garden","cultivation_growth","knowledge","persistence_operations","actor_collision"],"package":true},
+      "structure_heart_art": {"kind":"unit","systems":["garden_development","garden_heart_view","garden_stations","cultivation_growth","hex_terrain","developer_live_tuning"],"package":false},
       "garden_construction_inventory": {"kind":"unit","systems":["living_archive","garden_development","garden","knowledge","cultivation_growth","persistence_operations","actor_collision"],"package":true},
       "garden_layout_persistence": {
         "kind": "unit",

@@ -26,7 +26,7 @@ func run() -> void:
 	var revision: int=g.structures.revision
 	garden.open_development()
 	garden.management_tabs.current_tab = 1
-	check(garden.management_tabs.get_tab_title(0)=="Inventory" and garden.management_tabs.get_tab_title(1)=="Construct" and garden.management_tabs.get_tab_title(2)=="Placed" and garden.preview_model.mesh!=null and garden.construct_info.text.contains("12 Growth Energy"),"Build tabs show the actual structure and price")
+	check(garden.management_tabs.get_tab_title(0)=="Inventory" and garden.management_tabs.get_tab_title(1)=="Construct" and garden.management_tabs.get_tab_title(2)=="Placed" and garden.preview_model.has_node("StructureArt") and garden.construct_info.text.contains("12 Growth Energy"),"Build tabs show the actual structure and price")
 	garden.construct_button.pressed.emit()
 	garden.development_dialog.hide()
 	check(g.structures.revision==revision+1 and not garden.construct("bed",revision) and garden.funds.energy==9988,"one purchase per reviewed revision")
@@ -136,11 +136,11 @@ func check_stack_placement(game: Node,garden: Node,granted: int) -> void:
 	check(garden.build_remaining==3 and g.structures.revision==revision and not g.structures.instances[ids[0]].placed,"invalid placement consumes no member or revision")
 	garden.build_zoom=0.72;garden.build_camera_center+=Vector2(0.5,0.5)
 	var center: Vector2=garden.build_camera_center
-	var point:=Placement.find(garden.construction,"bed",Vector2(2.34,-4.58),0.2,Vector2(0,1.5))
+	var point:=Placement.find(garden.construction,"bed",Vector2(2.34,-4.58),PI/12.,Vector2(0,1.5))
 	garden.build_target=point;garden.build_yaw=0.2;garden.placement_input(accept)
 	check(point.is_finite() and g.structures.instances[ids[0]].placed and garden.build_moving==ids[1] and garden.build_remaining==2 and not garden.development_dialog.visible,
 		"valid placement consumes one real instance and keeps the next ready")
-	check(garden.build_yaw==0.2 and garden.build_zoom==0.72 and garden.build_camera_center==center and garden.build_revision==g.structures.revision,"batch preserves orientation, view and the new committed revision")
+	check(is_equal_approx(garden.build_yaw,PI/12.) and garden.build_zoom==0.72 and garden.build_camera_center==center and garden.build_revision==g.structures.revision,"batch preserves resolved orientation, view and the new committed revision")
 	var after_first: int=g.structures.revision
 	garden.placement_input(accept)
 	check(g.structures.revision==after_first and garden.build_remaining==2,"a repeated click on the occupied footprint cannot spend another member")

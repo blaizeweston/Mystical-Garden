@@ -4,6 +4,7 @@ const SessionCase = preload("res://tests/support/session_case.gd")
 const Garden=preload("res://garden_interaction_service.gd")
 const View=preload("res://garden_crop_view.gd")
 const Placement=preload("res://tests/support/garden_placement_case.gd")
+const Art=preload("res://assets/structures/structure_art.gd")
 var game: Node
 var role: String
 var base: String
@@ -126,13 +127,13 @@ func guest_run() -> void:
  game.ui.set_prompt(crops.context_prompt())
  check(not crops.quick_water.visible,"guest cannot manually water a supplied plant")
  var garden=game.stage.experimental_garden
- check(await until(func():return garden.wet_bed_mesh!=null and game.stage.rendered_beds.get(0,{}).get("node")!=null and game.stage.rendered_beds[0].node.mesh==garden.wet_bed_mesh),"guest renders sprinkler watering as wet soil")
+ check(await until(func():return game.stage.rendered_beds.get(0,{}).get("node")!=null and Art.is_wet(game.stage.rendered_beds[0].node)),"guest renders sprinkler watering as wet soil")
  send(water_request)
  if not await until(func():return game.status.contains("already watered")):check(false,"host rejects the previously valid water request after coverage changes");return
  check(game.cultivation.projection(id).spring_water and not bed().watered,"guest retains the vessel and receives no manual care flag")
  mark("water_refused")
  if not await until(func():return marked("uncovered") and bed().get("water_available",false) and not bed().get("sprinkler",true)):check(false,"manual watering becomes available again");return
- check(await until(func():return game.stage.rendered_beds[0].node.mesh==garden.bed_mesh),"guest dry soil follows removal of coverage")
+ check(await until(func():return not Art.is_wet(game.stage.rendered_beds[0].node)),"guest dry soil follows removal of coverage")
  water_request=View.request(bed(),"water_crop")
  game.ui.set_prompt(crops.context_prompt())
  crops.quick_water.pressed.emit();send(water_request);mark("water_sent")

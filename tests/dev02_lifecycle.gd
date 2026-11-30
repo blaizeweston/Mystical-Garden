@@ -59,6 +59,19 @@ func run() -> void:
 	var garden := current_scene
 	var actor: Dictionary = garden.players[1]
 	if args[1]=="write":
+		# The Heart redesign starts even a fresh developer Garden dormant.
+		# Establish its legal starter inventory before testing crop coverage.
+		if not garden.progress.heart.awakened:
+			garden.app_settings.values.garden_cinematics=false
+			actor.pos=Vector3(0,0,1.5)
+			garden.act(1,false)
+			var growth=preload("res://garden_growth_service.gd")
+			var pending:Array=growth.projection(garden,1).get("pending",[])
+			if not check(not pending.is_empty() and pending[0].kind=="awakening","developer fixture awakens the Heart"):return
+			garden.garden_action(1,"growth_ack:"+str(pending[0].sequence))
+			garden.stage.experimental_garden.sync_inventory()
+			garden.stage.update_heart_progress(garden.heart_state())
+			garden.stage.update_plots(garden.progress.plots)
 		var setup: String=TuningCase.garden(garden)
 		if not check(setup.is_empty(),setup): return
 		setup=TuningCase.coverage(garden)

@@ -5,6 +5,10 @@ static func station(stage: Node3D,id: String,at: Vector3) -> Node3D:
 	var root:=Node3D.new()
 	stage.add_child(root)
 	root.position=at
+	if id=="living_archive":
+		preload("res://assets/structures/structure_art.gd").mount(root,id)
+		stage.marker(Vector3(0,1.85,0),"LIVING ARCHIVE",root)
+		return root
 	var colors: Dictionary={"seed_archive":Color("#c7bb79"),"monster_studies":Color("#b092b4"),"living_archive":Color("#91c5b5")}
 	var color: Color=colors[id]
 	var stone:=CylinderMesh.new()

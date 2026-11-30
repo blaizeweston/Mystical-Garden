@@ -1970,6 +1970,18 @@ The eight models live in `assets/heart/`. The derivation tool `tools/art/prepare
 
 For visual review, run `tools/art/capture_heart_review.gd` with a rendered 1100 × 720 viewport and an isolated Godot user-data directory beneath this checkout’s `.godot/heart-verification/`. Its `heart-review/` output contains all stages, the awakening sequence, three overhead crown comparisons and the developed Garden at three canopy settings.
 
+### Reviewed structure artwork and exposed Heart scar
+
+The live Garden mounts the fifteen prepared meshes through `assets/structures/structure_art.gd`, retaining the existing construction, access and cultivation owners. The two undelivered Wilds cache and Returning Root slots retain their existing visuals. Structure assets are shared PackedScenes with per-instance surface overrides. The Root Cradle keeps separate dry and wet soil on the same mesh. The Water Intake mouth deforms toward the authoritative shore, and the sprinkler/pollen batches emit from the five and three authored sockets respectively. The Build preview and authoritative placement resolve new yaw to 24 discrete 15-degree orientations. Previously saved yaw loads unchanged.
+
+The infrastructure view uses the established branch planner and fitted frontier parents, then shapes the terminal rings into the receiving model's socket, applying the matching bark pigment and relief on each route surface. Each eligible bed can receive a visual support branch from its nearest covering Vital Roots structure. Support coverage, growth, benefits, inventory and collision remain authoritative at their existing owners. A newly deployed structure's art follows its root reveal; the canonical starter cinematic still owns initial facility formation and loaded structures are fully formed. One batch owns the infrastructure surfaces and three existing particle meshes.
+
+The Heart's eight fitted pockets open the front bark with stage-local depth masks. The core lies behind the rim, persists when ambient motion is disabled, and follows trunk opacity independently of canopy opacity. The common shader beat releases root and receiver energy according to cumulative path distance. Heart and root cadence use the same clock and settings; the historical root-frequency control is a shared-cadence alias, with an explicit Heart override taking precedence. The Developer Laboratory uses the same prepared models, scar and socket emitter paths for replay.
+
+The generated Wilds exit retains its original gate pose and access checks. The weathered and restored meshes share one local transform, and the fitted portal uses that transform. The existing cleared-encounter presentation selects the restored art; a state change produces a brief restoration light. New loads and late joins resolve directly to the current visual state. The gate swap does not write gameplay, save or expedition state.
+
+Focused checks: `tests/structure_heart_art.gd`, `tests/garden_living_infrastructure.gd`, construction inventory and crop-care network fixtures. Ground texture experiments remain separate from this asset integration.
+
 ### HG06B pacing sensitivity
 
 Rerunning the HG06A quarter-hour model with the implemented prices, rarity payments and undiscounted new frontiers gives the following counts of research purchases. Rows describe online Garden time. Fractional completion times express the model step size.

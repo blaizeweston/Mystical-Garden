@@ -25,6 +25,7 @@ void vertex() {
 	vec3 offset = vec3(0.);
 	vec2 extent = vec2(size);
 	bool horizontal = false;
+	bool fitted = COLOR.a < .75;
 	bool strand = family==0 && i>=35.;
 	fade = 1.;
 	tile = 0.;
@@ -37,14 +38,14 @@ void vertex() {
 		float throw_length = spread*(.9+.1*sin(floor(cycle)*1.6+arm));
 		vec2 dir = vec2(cos(angle),sin(angle));
 		float u = landing ? 1. : age;
-		offset.xz = dir*(.28+u*throw_length);
-		offset.y = mix(.83,.08,u)+4.*height*u*(1.-u);
+		offset.xz = dir*((fitted ? 0. : .28)+u*throw_length);
+		offset.y = (fitted ? mix(0.,.08-origin.y,u) : mix(.83,.08,u))+4.*height*u*(1.-u);
 		// Different spouts breathe in short, overlapping phrases.
 		fade = smoothstep(-.7,.25,sin(t*1.7+arm+seed));
 		if (strand) {
 			u = UV.x*.76;
-			offset.xz = dir*(.28+u*spread) + vec2(-dir.y,dir.x)*(UV.y-.5)*size*.64;
-			offset.y = mix(.83,.08,u)+4.*height*u*(1.-u);
+			offset.xz = dir*((fitted ? 0. : .28)+u*spread) + vec2(-dir.y,dir.x)*(UV.y-.5)*size*.64;
+			offset.y = (fitted ? mix(0.,.08-origin.y,u) : mix(.83,.08,u))+4.*height*u*(1.-u);
 			extent = vec2(0.);
 			fade *= (.28+.72*smoothstep(-.4,.7,cos(TAU*(u-t*speed/lifetime+arm*.19))))
 				*(1.-smoothstep(.35,.76,u))*.90;
@@ -64,7 +65,7 @@ void vertex() {
 		float angle = i*2.40 + sin(t*.8+seed)*.22;
 		offset.xz = vec2(cos(angle),sin(angle))*spread*(.15+age*.85)
 			+ vec2(.13*sin(age*5.+angle),.07*sin(age*4.+angle))*age;
-		offset.y = 1.14+speed*age*life;
+		offset.y = (fitted ? 0. : 1.14)+speed*age*life;
 		extent *= mix(.62,1.15,random);
 		fade = step(i+.5,density)*smoothstep(0.,.18,age)*(1.-smoothstep(.56,1.,age));
 	} else {

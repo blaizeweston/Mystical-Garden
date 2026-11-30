@@ -141,18 +141,12 @@ func _scenic_grove_tree(variant: int) -> Dictionary:
 	return botanical_variants[key]
 
 func _gate(at: Vector2, yaw: float) -> void:
-	if landmark_material == null:
-		landmark_material = StandardMaterial3D.new()
-		landmark_material.vertex_color_use_as_albedo = true
-		landmark_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		landmark_material.roughness = 0.82
-	var view := MeshInstance3D.new()
-	view.mesh = MassMesh.gate()
-	view.material_override = landmark_material
+	var view := Node3D.new()
 	view.position = Vector3(at.x, 0.0, at.y)
 	view.rotation.y = yaw
 	view.name = "ExitGate"
 	massing.add_child(view)
+	preload("res://assets/structures/structure_art.gd").gate(view)
 
 func _wilds_assets(family: int) -> Dictionary:
 	if not wilds_meshes.has(family):
