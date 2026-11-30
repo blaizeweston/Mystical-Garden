@@ -5,6 +5,7 @@ const Bark = preload("res://assets/terrain_m02/heart_bark.gdshader")
 const Water = preload("res://garden_water.gd")
 const Irrigation = preload("res://garden_irrigation.gd")
 
+const STARTER_ORDER := [1,4,2,3,-1,-2]
 var starter_plans := {} # Shared with the one-time cinematic while those six sites exist.
 var paths := {} # stable structure ID -> ground path, for inspection
 const Ambient = preload("res://assets/terrain_m02/garden_ambient.gd")
@@ -13,6 +14,7 @@ var pollen := Ambient.batch("pollen")
 var intake := Ambient.batch("intake")
 var _supplied := false
 var _sites := {}
+var _frontier_count := -1
 var _terrain_revision := -1
 var _stage := -1
 var _water: Array = []
@@ -28,10 +30,11 @@ func sync_layout(records: Dictionary, garden, stage: int, frontiers: Array[Dicti
 		sites[id] = Vector3(at.x, at.y, records[id].yaw)
 		if live and _stage >= 0 and (not _sites.has(id) or Vector2(_sites[id].x, _sites[id].y) != at):
 			new_limbs[id] = true
-	if stage == _stage and garden.revision == _terrain_revision and is_same(garden.layout.water, _water) and supplied == _supplied and sites == _sites:
+	if frontiers.size() == _frontier_count and stage == _stage and garden.revision == _terrain_revision and is_same(garden.layout.water, _water) and supplied == _supplied and sites == _sites:
 		return
 	_supplied = supplied
 	_sites = sites
+	_frontier_count = frontiers.size()
 	_stage = stage
 	_terrain_revision = garden.revision
 	_water = garden.layout.water
@@ -58,6 +61,8 @@ func apply_ambient(values: Dictionary, moving := true) -> void:
 
 
 func rebuild(records: Dictionary, garden, stage: int, frontiers: Array[Dictionary], supplied: bool, new_limbs := {}) -> void:
+	HeartRoots.bark_stage(_bark,stage)
+	HeartRoots.bark_stage(_growing_bark,stage)
 	paths.clear()
 	starter_plans.clear()
 	if _growth != null:
@@ -83,6 +88,12 @@ func rebuild(records: Dictionary, garden, stage: int, frontiers: Array[Dictionar
 	var network: Array[Dictionary] = frontiers.duplicate()
 	var ids := records.keys()
 	ids.sort()
+	# In the opening, every parent must be present before its offshoot can emerge.
+	for index in range(STARTER_ORDER.size()-1,-1,-1):
+		var starter: int=STARTER_ORDER[index]
+		if ids.has(starter):
+			ids.erase(starter)
+			ids.push_front(starter)
 	for id: int in ids:
 		var entry: Dictionary = records[id]
 		var target: Vector2 = entry.at
@@ -93,7 +104,7 @@ func rebuild(records: Dictionary, garden, stage: int, frontiers: Array[Dictionar
 		for other: Dictionary in records.values():
 			if corridor.intersects(other.footprint.bounds):
 				footprints.append(other.footprint)
-		var plan := HeartRoots.attached(HeartRoots.plan(route, stage, garden, network, true, footprints),stage)
+		var plan := HeartRoots.attached(HeartRoots.plan(route, stage, garden, network, true, footprints),stage,network)
 		if id in [-2,-1,1,2,3,4]: starter_plans[id]=plan
 		var main: Array[Vector3] = plan.main
 		paths[id] = PackedVector3Array(main)
@@ -107,7 +118,8 @@ func rebuild(records: Dictionary, garden, stage: int, frontiers: Array[Dictionar
 				var tip := shore + (shore-target).normalized()*0.26
 				var mid := target.lerp(shore,0.54)
 				var inlet: Array[Vector3] = [Vector3(target.x,0.23,target.y),Vector3(mid.x,0.13,mid.y),Vector3(shore.x,0.06,shore.y),Vector3(tip.x,-0.02,tip.y)]
-				next = HeartRoots.append_root(surface,{"main":inlet,"radius":0.15,"branches":[],
+				next = HeartRoots.append_root(surface,{"main":inlet,"radius":0.15,"branches":[],"bark_u":plan.bark_u,
+					"bark_distance":plan.bark_distance+HeartRoots._arc_length(main,main.size()-1),
 					"flow_start":plan.flow_start+HeartRoots._arc_length(main,main.size()-1)},next)
 				if supplied:
 					Ambient.emitter(ripples,"intake",Vector3(tip.x,.065,tip.y),entry.yaw)

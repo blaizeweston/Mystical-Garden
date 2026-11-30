@@ -45,6 +45,7 @@ var opening_roots: Dictionary = {}
 var heart: Heart
 var roots: Node3D
 var network: Array[Dictionary] = []
+var fitted_frontiers: Array[Dictionary] = [] # Display paths in saved parent order.
 var material: ShaderMaterial
 var base_rim: PackedFloat32Array
 const Ambient = preload("res://assets/terrain_m02/garden_ambient.gd")
@@ -234,8 +235,8 @@ func configure(world_node: Node, presentation: Node3D) -> void:
 	if not game.progress.garden_development.is_empty():
 		_restore_development(game.progress.garden_development)
 	show_heart_stage(game.progress.heart.phase(game.progress) if game.multiplayer.is_server() else 0,false)
-	_refresh_structure_views()
 	_refresh_root_views()
+	_refresh_structure_views()
 	game.settings_dialog.applied.connect(_apply_ambient)
 	_apply_ambient()
 	barrier.begin_shape(state.outline, state.outline)
@@ -258,12 +259,17 @@ func show_heart_stage(index: int, animate := true) -> void:
 		if stage.heart_stations.has(id): stage.heart_stations[id].visible=established
 	if heart.stage != index:
 		heart.show_stage(index,animate)
-		_refresh_connections()
+		fitted_frontiers.clear()
 		for i in mini(network.size(),roots.get_child_count()):
-			roots.get_child(i).mesh = Roots.mesh(Roots.attached(network[i],index))
+			var plan:=Roots.attached(network[i],index,fitted_frontiers)
+			fitted_frontiers.append(plan)
+			var root: MeshInstance3D=roots.get_child(i)
+			root.mesh=Roots.mesh(plan)
+			Roots.bark_stage(root.material_override,index)
+		_refresh_connections()
 
 # Only the initiating viewer stages the already committed canonical layout.
-const OPENING_ORDER := [1,4,2,3,-1,-2]
+const OPENING_ORDER = preload("res://garden_infrastructure_view.gd").STARTER_ORDER
 
 func opening_model(id: int) -> Node3D:
 	if id == -2: return gate_art
@@ -274,25 +280,38 @@ func opening_model(id: int) -> Node3D:
 func opening_frame(seconds: float) -> void:
 	var phase := 0 if seconds<1.65 else 1
 	stage.set_meta("garden_growth_phase",phase)
+	var changed := heart.stage != phase
 	show_heart_stage(phase)
-	if opening_roots.is_empty():
+	if opening_roots.is_empty() or changed:
 		for id: int in OPENING_ORDER:
 			if not infrastructure.starter_plans.has(id):continue
-			var limb := MeshInstance3D.new()
+			var limb: MeshInstance3D=opening_roots.get(id)
+			if limb==null:
+				limb=MeshInstance3D.new()
+				var bark:=ShaderMaterial.new()
+				bark.shader=Bark
+				bark.set_shader_parameter("growing_root",true)
+				bark.set_shader_parameter("living",true)
+				Ambient.configure(bark,"root",ambient_values)
+				limb.material_override=bark
+				add_child(limb)
+				opening_roots[id]=limb
 			limb.mesh=Roots.mesh(infrastructure.starter_plans[id])
-			var bark:=ShaderMaterial.new()
-			bark.shader=Bark
-			bark.set_shader_parameter("growing_root",true)
-			bark.set_shader_parameter("living",true)
-			Ambient.configure(bark,"root",ambient_values)
-			limb.material_override=bark
-			add_child(limb)
-			opening_roots[id]=limb
+			Roots.bark_stage(limb.material_override,phase)
 	infrastructure.layers=0
 	infrastructure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var start_times: Array[float]=[]
 	for i in OPENING_ORDER.size():
 		var id: int=OPENING_ORDER[i]
 		var start:=2.1+i*.70
+		var plan: Dictionary=infrastructure.starter_plans.get(id,{})
+		var junction: Dictionary=plan.get("connection",{})
+		if fitted_frontiers.is_empty() and not junction.is_empty() and junction.parent>=0 and junction.parent<start_times.size():
+			var parent: Dictionary=infrastructure.starter_plans[OPENING_ORDER[junction.parent]]
+			var parent_length:=Roots._arc_length(parent.main,parent.main.size()-1)
+			var arrival:=Roots.MAIN_REVEAL*Roots._arc_length(parent.main,junction.index)/maxf(.001,parent_length)
+			start=maxf(start,start_times[junction.parent]+1.40*arrival)
+		start_times.append(start)
 		var growth:=clampf((seconds-start)/1.40,0.,1.)
 		var formation:=smoothstep(start+1.36,start+1.95,seconds)
 		var limb: MeshInstance3D=opening_roots.get(id)
@@ -486,14 +505,14 @@ func expand(sector: int) -> bool:
 		return false
 	Journal.event("interaction", "garden_expanded", {"sector": sector, "revision": state.revision, "energy_spent": cost})
 	plans.clear()
-	_refresh_connections()
 	_animate_expansion(outline, _add_root(network[-1]))
+	_refresh_connections()
 	return true
 
 func expansion_route(number: int) -> PackedVector3Array:
-	if number < 1 or number > network.size():
+	if number < 1 or number > fitted_frontiers.size():
 		return PackedVector3Array()
-	return PackedVector3Array(network[number - 1].main)
+	return PackedVector3Array(fitted_frontiers[number - 1].main)
 
 func _animate_expansion(previous_outline: PackedVector2Array, root: MeshInstance3D) -> void:
 	barrier.begin_shape(previous_outline, state.outline)
@@ -1349,7 +1368,7 @@ func connection_sites() -> Dictionary:
 	return sites
 
 func _refresh_connections() -> void:
-	infrastructure.sync_layout(connection_sites(),state,heart.stage,network,_irrigation().supplied,game.multiplayer.is_server() or remote_revision>=0)
+	infrastructure.sync_layout(connection_sites(),state,heart.stage,fitted_frontiers,_irrigation().supplied,game.multiplayer.is_server() or remote_revision>=0)
 
 func _effect_text(kind: String) -> String:
 	var value: float = _irrigation().strength(kind)
@@ -1395,6 +1414,7 @@ func _refresh_structure_views() -> void:
 			structure_nodes.erase(id)
 
 func _refresh_root_views() -> void:
+	fitted_frontiers.clear()
 	for child in roots.get_children():
 		child.free()
 	for plan: Dictionary in network:
@@ -1402,9 +1422,12 @@ func _refresh_root_views() -> void:
 
 func _add_root(plan: Dictionary) -> MeshInstance3D:
 	var root := MeshInstance3D.new()
-	root.mesh = Roots.mesh(Roots.attached(plan,heart.stage))
+	var fitted := Roots.attached(plan,heart.stage,fitted_frontiers)
+	fitted_frontiers.append(fitted)
+	root.mesh = Roots.mesh(fitted)
 	var shader := ShaderMaterial.new()
 	shader.shader = Bark
+	Roots.bark_stage(shader,heart.stage)
 	shader.set_shader_parameter("heart_opacity",heart.trunk_opacity)
 	shader.set_shader_parameter("living",game.app_settings.values.get("ambient_motion",true))
 	Ambient.configure(shader,"root",ambient_values)

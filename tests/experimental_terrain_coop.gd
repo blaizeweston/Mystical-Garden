@@ -197,6 +197,11 @@ func host_run(menu: Node) -> void:
 	var garden = game.stage.experimental_garden
 	var keeper: Dictionary = game.players[game.HOST]
 	keeper.pos = Vector3(0, 0, 1.5)
+	game.act(game.HOST,false)
+	var growth=preload("res://garden_growth_service.gd")
+	var opening: Array=growth.projection(game,game.HOST).pending
+	if not check(game.heart_awakened() and opening.size()==1 and opening[0].kind=="awakening","host establishes the dormant Garden before contributing"):return
+	game.garden_action(game.HOST,"growth_ack:"+str(opening[0].sequence))
 	var part: int = game.Parts.THORN
 	var offering: String = Items.part_id(part)
 	game.run_heart_save(func():

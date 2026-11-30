@@ -409,11 +409,17 @@ func change_heart_stage(index: int) -> void:
 
 func _set_root(node: MeshInstance3D, path: PackedVector2Array) -> void:
 	var plan := RootArt.plan(path, root_stage, state, network)
+	var visible_plan := plan
+	if heart.use_sculpt:
+		var parents: Array[Dictionary]=[]
+		for i in network.size(): parents.append(roots.get_child(i).get_meta("root_plan"))
+		visible_plan=RootArt.attached(plan,root_stage,parents)
 	network.append(plan)
-	node.mesh = RootArt.mesh(plan)
-	node.set_meta("root_plan", plan)
+	node.mesh = RootArt.mesh(visible_plan)
+	node.set_meta("root_plan", visible_plan)
 	var bark := ShaderMaterial.new()
 	bark.shader = BARK_SHADER
+	if heart.use_sculpt:RootArt.bark_stage(bark,root_stage)
 	bark.set_shader_parameter("growing_root", true)
 	node.material_override = bark
 

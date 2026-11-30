@@ -38,6 +38,7 @@ func run() -> void:
 	check(garden.heart.stage==1 and garden.opening_model(1).visible and not garden.gate_art.visible,"first bed forms before the distant gate")
 	view.finish(true)
 	check(garden.gate_art.visible and garden.opening_roots.is_empty() and not game.stage.has_meta("garden_growth_camera") and not Growth.awakening_active(game,1),"skip restores facilities, camera and access")
+	test_buttresses(garden)
 	test_progression()
 	test_migration(g.path)
 	garden.heart.show_stage(7,false)
@@ -63,6 +64,24 @@ func run() -> void:
 	game.free()
 	if not failed: print("PASS: dormant slot, authoritative activation, staggered root reveals, skip, reload, eight stages, five historic floors and independent opacity")
 	quit(1 if failed else 0)
+
+func test_buttresses(garden: Node) -> void:
+	var art=preload("res://assets/terrain_m02/garden_heart_roots.gd")
+	for phase in 8:
+		garden.heart.show_stage(phase,false)
+		var faces: PackedVector3Array=garden.heart.sculpt_models[phase].mesh.get_faces()
+		for contact: Dictionary in art.CONTACTS.data[phase]:
+			var xyz: Array=contact.start
+			var start:=Vector3(xyz[0],xyz[1],xyz[2])
+			var outward:=Vector3(start.x,0,start.z).normalized()
+			var joined:=false
+			for i in range(0,faces.size(),3):
+				if minf(faces[i].y,minf(faces[i+1].y,faces[i+2].y))>start.y or maxf(faces[i].y,maxf(faces[i+1].y,faces[i+2].y))<start.y:continue
+				var hit=Geometry3D.segment_intersects_triangle(start+outward*.42,start,faces[i],faces[i+1],faces[i+2])
+				if hit!=null:
+					joined=true;break
+			check(joined,"root contact emerges through the actual stage %d trunk"%(phase+1))
+	garden.heart.show_stage(1,false)
 
 func test_progression() -> void:
 	for row in [[0,0,1],[4,0,2],[10,0,3],[18,0,4],[26,0,4],[22,2,5],[26,4,6],[30,6,6],[31,4,6],[31,5,7]]:

@@ -1,5 +1,10 @@
 shader_type spatial;
 
+// The atlas unwraps the lower trunk of each production sculpt. UV2.y is the
+// parent buttress angle. The ordinary Wilds Returning Root retains its own bark.
+uniform sampler2D bark_atlas : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D bark_normals : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform int bark_stage = -1;
 uniform float heart_opacity = 1.;
 uniform bool living = false;
 uniform float sample_time = -1.;
@@ -42,4 +47,18 @@ void fragment() {
 		EMISSION += tint.rgb*(intensity*band*threads*(.38+.62*grain_break));
 	}
 	ROUGHNESS = 0.91 - 0.09 * grooves;
+	if (bark_stage >= 0) {
+		float along = grain.y;
+		float across = UV2.y + grain.x - .25 + .006 * sin(along * 1.7);
+		float rise = 1. - abs(2. * fract(along * .37) - 1.);
+		float row = (float(bark_stage) + (4.5 + rise * 191.) / 200.) / 8.;
+		vec4 bark = texture(bark_atlas, vec2(across, row));
+		ALBEDO = bark.rgb * vec3(.79,.78,.75);
+		vec3 detail = texture(bark_normals, vec2(across,row)).rgb;
+		if (fract(along * .37) > .5) detail.g = 1. - detail.g;
+		NORMAL_MAP = detail;
+		NORMAL_MAP_DEPTH = .65;
+		ROUGHNESS = mix(.72,.97,bark.a);
+		SPECULAR = .18;
+	}
 }

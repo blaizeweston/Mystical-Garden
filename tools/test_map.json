@@ -42,7 +42,7 @@
           "assets/terrain_m02/garden_motes.svg", "assets/terrain_m02/garden_motes.svg.import"
         ]
       },
-    "garden_heart_view": {"label": "Garden Heart stages, canopy, root sockets and source preparation", "files": ["tools/art/prepare_heart_stages.py", "tools/art/capture_heart_review.gd", "assets/terrain_m02/terrain_heart_preview.gd", "assets/terrain_m02/terrain_heart_preview.gd.uid"]},
+    "garden_heart_view": {"label": "Garden Heart stages, canopy, root sockets and source preparation", "files": ["tools/art/prepare_heart_stages.py", "tools/art/prepare_heart_roots.py", "tools/art/capture_heart_review.gd", "assets/terrain_m02/terrain_heart_preview.gd", "assets/terrain_m02/terrain_heart_preview.gd.uid"]},
     "garden_canopy": {"label":"Foliage-only Garden canopy, spatial visibility and rounded reclamation joins", "files":["garden_canopy.gd", "garden_canopy.gd.uid", "garden_canopy_catalog.gd", "garden_canopy_catalog.gd.uid", "garden_boundary.gd", "garden_boundary.gd.uid"]},
     "combat_effects": {"label":"Owned Core/native effect timelines, lifecycle, bounded execution and rollback", "files":["combat_effect_timeline.gd", "combat_effect_timeline.gd.uid", "native_effects_world.gd", "native_effects_world.gd.uid"]},
     "actor_presentation": {"label":"Detached avatar, spectator and dropped-item presentation", "files":["actor_presentation_world.gd","actor_presentation_world.gd.uid","spectator_view.gd","spectator_view.gd.uid","inventory_drop_visuals.gd","inventory_drop_visuals.gd.uid"]},
@@ -5858,6 +5858,8 @@
         },"rounded_join_import": {"systems": ["garden_canopy"]}, "rounded_join_proposal": {"systems": ["garden_canopy"]}}},
     "affinity_cards.gd": {"newline": "lf", "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle"]}, "ar08_lifecycle_2": {"systems": ["player_lifecycle"]}}},
     "assets/terrain_m02/experimental/experiment_garden.gd": {"newline": "lf", "regions": {
+        "root_attachment_expand_5": {"systems": ["garden_heart_view", "garden_development", "garden_cinematics"]},
+        "root_attachment_connection_sites_6": {"systems": ["garden_heart_view", "garden_development", "garden_cinematics"]},
         "heart_awake_configure_2": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
         "heart_awake_may_place_6": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
         "heart_awake_project_inventory_7": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},

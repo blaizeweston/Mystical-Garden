@@ -1,6 +1,6 @@
 extends RefCounted
-## Sockets are the third and fourth controls of the authored M06C buttresses,
-## in Godot's X/Y/Z axes. The authored stage multiplier applies to X and Z.
+## The six legacy routing sectors stay stable in saved frontier plans.
+## Fitting maps those sectors and their branch junctions onto the visible Heart.
 
 const Shape = preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
 const SOCKETS := [
@@ -94,17 +94,66 @@ static func plan(path: PackedVector2Array, stage: int, garden, network: Array[Di
 	return {"socket": socket, "main": points, "branches": branches, "radius": root_radius,
 		"connection": connection, "flow_start": flow_start}
 
-# Only the trunk-side join changes. The saved route, junctions and endpoint stay fixed.
-static func attached(saved: Dictionary, stage: int) -> Dictionary:
-	if not saved.get("connection",{}).is_empty(): return saved
+const MAIN_REVEAL := 0.89 # Last fraction is reserved for the fine twigs.
+const CONTACTS = preload("res://assets/heart/root_sockets.json")
+const BARK_ATLAS = preload("res://assets/heart/root_bark.png")
+
+static func bark_stage(material: ShaderMaterial, stage: int) -> void:
+	material.set_shader_parameter("bark_atlas",BARK_ATLAS)
+	material.set_shader_parameter("bark_normals",preload("res://assets/heart/root_bark_normal.png"))
+	material.set_shader_parameter("bark_stage",clampi(stage,0,CONTACTS.data.size()-1))
+
+static func attached(saved: Dictionary, stage: int, parents: Array[Dictionary] = []) -> Dictionary:
 	var result := saved.duplicate()
-	var points: Array = saved.main.duplicate()
-	var anchors: Array = preload("res://assets/heart/root_sockets.json").data
-	var xyz: Array=anchors[clampi(stage,0,anchors.size()-1)][saved.socket]
-	var offset := Vector3(xyz[0],xyz[1],xyz[2])-Vector3(points[0])
-	var count := mini(6,points.size()-1)
-	for i in count: points[i] += offset*(1.-smoothstep(0.,float(count),float(i)))
+	var contact: Dictionary = CONTACTS.data[clampi(stage,0,CONTACTS.data.size()-1)][saved.socket]
+	var xyz: Array = contact.start
+	var axis: Array = contact.axis
+	var start := Vector3(xyz[0],xyz[1],xyz[2])
+	var heading := Vector3(axis[0],axis[1],axis[2])
+	var original: Array[Vector3] = saved.main
+	var junction: Dictionary = saved.get("connection",{})
+	result.bark_u = contact.bark_u
+	result.flow_start = start.length()
+	result.bark_distance = 0.
+	result.buttress = junction.is_empty()
+	if not junction.is_empty():
+		# Older serializers only checked that connection was a dictionary.
+		var parent_id: int = junction.get("parent",-1) if junction.get("parent") is int else -1
+		var index: int = junction.get("index",-1) if junction.get("index") is int else -1
+		if parent_id < 0 or parent_id >= parents.size() or index < 1 or index >= parents[parent_id].main.size():
+			result.flow_start=saved.get("flow_start",0.)
+			return result
+		var parent: Dictionary = parents[parent_id]
+		var stem: Array[Vector3] = parent.main
+		start = stem[index]
+		heading = (stem[index]-stem[maxi(0,index-1)]).normalized()
+		var distance := _arc_length(stem,index)
+		result.flow_start = parent.flow_start + distance
+		result.bark_distance = parent.get("bark_distance",0.) + distance
+		result.bark_u = parent.bark_u
+	var points: Array[Vector3] = original.duplicate()
+	# Ease the emerging limb back onto its saved route beyond the buttress.
+	if junction.is_empty() or not start.is_equal_approx(original[0]):
+		var end := mini(9,points.size()-1)
+		while end<points.size()-1 and (points[end]-start).dot(heading)<0.25:
+			end+=1
+		var reach := minf(start.distance_to(points[end])*.4,.85)
+		var arrival := (original[end]-original[end-1]).normalized()
+		for i in end:
+			points[i]=start.bezier_interpolate(start+heading*reach,points[end]-arrival*reach,points[end],float(i)/end)
 	result.main=points
+	# Secondary roots and their forks keep their own shape at the moved join.
+	result.branches=[]
+	for source: Dictionary in saved.branches:
+		var branch:=source.duplicate()
+		var join:=clampi(int(source.join),0,points.size()-1)
+		var base:=join if original[join].is_equal_approx(source.points[0]) else maxi(0,join-4)
+		var displacement:=points[base]-original[base]
+		var limb: Array[Vector3]=source.points.duplicate()
+		for i in limb.size(): limb[i]+=displacement
+		branch.points=limb
+		branch.flow_start=result.flow_start+_arc_length(points,base)+(float(source.get("flow_start",_arc_length(original,base)))-float(saved.get("flow_start",0.))-_arc_length(original,base))
+		result.branches.append(branch)
 	return result
 
 static func _arc_length(path: Array[Vector3], end: int) -> float:
@@ -181,14 +230,19 @@ static func mesh(root_plan: Dictionary) -> ArrayMesh:
 ## The growth shader reads longitudinal bark UVs and per-vertex reveal progress.
 static func append_root(tool: SurfaceTool, root_plan: Dictionary, first_vertex := 0) -> int:
 	var main: Array[Vector3] = root_plan.main
-	var next := _sweep(tool, main, root_plan.radius, 0.0, 0.89, 15, first_vertex, root_plan.get("flow_start",0.0))
+	var bark_u: float = root_plan.get("bark_u",0.)
+	var bark_distance: float = root_plan.get("bark_distance",0.)
+	var span := maxf(.001,_arc_length(main,main.size()-1))
+	var next := _sweep(tool, main, root_plan.radius, 0.0, MAIN_REVEAL, 15, first_vertex, root_plan.get("flow_start",0.0),bark_u,bark_distance,root_plan.get("buttress",false))
 	for branch: Dictionary in root_plan.branches:
-		var start: float = branch.join * 0.89 / (main.size() - 1)
-		next = _sweep(tool, branch.points, branch.radius, start, minf(start + 0.095, 1.0), 8, next, branch.get("flow_start",0.0))
+		var join := clampi(branch.join,0,main.size()-1)
+		var start := MAIN_REVEAL * _arc_length(main,join) / span
+		next = _sweep(tool, branch.points, branch.radius, start, minf(start + 0.095, 1.0), 8, next, branch.get("flow_start",0.0),bark_u,bark_distance+branch.get("flow_start",0.)-root_plan.get("flow_start",0.))
 	return next
 
-static func _sweep(tool: SurfaceTool, path: Array[Vector3], width: float, from: float, to: float, sides: int, first_vertex: int, flow_start: float) -> int:
+static func _sweep(tool: SurfaceTool, path: Array[Vector3], width: float, from: float, to: float, sides: int, first_vertex: int, flow_start: float, bark_u: float, bark_distance: float, buttress := false) -> int:
 	var length := 0.0
+	var span := maxf(.001,_arc_length(path,path.size()-1))
 	var stride := sides + 1 # The bark UV wraps at this seam.
 	for i in path.size():
 		if i > 0:
@@ -198,6 +252,8 @@ static func _sweep(tool: SurfaceTool, path: Array[Vector3], width: float, from: 
 		var side := tangent.cross(Vector3.UP).normalized()
 		var up := side.cross(tangent).normalized()
 		var taper := width * maxf(0.025, pow(1.0 - t, 0.86))
+		# The end ring stays inside the bark. Its shoulders emerge gradually.
+		if buttress: taper *= lerpf(.18,1.,smoothstep(0.,width*1.8,length))
 		for j in stride:
 			var around := float(j) / sides
 			var angle := TAU * (j % sides) / sides
@@ -205,11 +261,14 @@ static func _sweep(tool: SurfaceTool, path: Array[Vector3], width: float, from: 
 			var radial := side * cos(angle) + up * sin(angle) * 0.76
 			var shade := 0.26 + 0.17 * sin(around * TAU * 5.0 + length * 0.9)
 			var pigment := Color("#382923").lerp(Color("#77543e"), shade).srgb_to_linear()
-			pigment.a = lerpf(from, to, t)
+			pigment.a = lerpf(from, to, length/span)
 			tool.set_color(pigment)
-			tool.set_uv(Vector2(around, length))
-			tool.set_uv2(Vector2(flow_start+length,0.0))
-			tool.set_normal(radial.normalized())
+			tool.set_uv(Vector2(around, bark_distance+length))
+			tool.set_uv2(Vector2(flow_start+length,bark_u))
+			var surface_normal:=radial.normalized()
+			var around_tangent:=(-side*sin(angle)+up*cos(angle)*.76).slide(surface_normal).normalized()
+			tool.set_tangent(Plane(around_tangent,-1.))
+			tool.set_normal(surface_normal)
 			tool.add_vertex(path[i] + radial * taper * rib)
 			if i > 0 and j < sides:
 				var prev := first_vertex + (i - 1) * stride + j

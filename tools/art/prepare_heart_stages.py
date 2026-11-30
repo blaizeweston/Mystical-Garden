@@ -117,25 +117,14 @@ def derive(source, dest, stage):
     js+=b" "*(-len(js)%4)
     out=struct.pack("<4sIIII",b"glTF",2,28+len(js)+len(buf),len(js),0x4e4f534a)+js+struct.pack("<II",len(buf),0x004e4942)+buf
     (dest / (NAMES[stage]+".glb")).write_bytes(out)
-    # Sample the low buttress in each of the six saved logical socket directions.
-    ground = p[(p[:, 1] >= .025) & (p[:, 1] <= .34)]
-    anchors = []
-    for dx, dz in [(-1.69,.98),(1.37,1.28),(1.83,-.35),(-1.84,-.4),(-1.04,-1.89),(.36,-1.89)]:
-        direction=np.array([dx,dz])/np.hypot(dx,dz)
-        xz=ground[:,[0,2]]
-        radii=np.linalg.norm(xz,axis=1)
-        near=(xz @ direction) > .95*radii
-        reach=float(np.percentile(radii[near],80))*.83 if near.any() else .65
-        anchors.append([round(float(direction[0]*reach),3),.08,round(float(direction[1]*reach),3)])
     print(NAMES[stage], "metres", np.round(np.ptp(p, axis=0),2), "triangles", len(tri))
-    return anchors
 
 
 if __name__ == "__main__":
     root, dest = map(Path, sys.argv[1:])
     dest.mkdir(parents=True, exist_ok=True)
-    sockets=[]
+    from prepare_heart_roots import bake
     for i in range(8):
         source, = root.glob(f"Stage {i+1}*/*.glb")
-        sockets.append(derive(source, dest, i))
-    (dest / "root_sockets.json").write_text(json.dumps(sockets,indent=2)+"\n",encoding="utf-8")
+        derive(source, dest, i)
+    bake(dest,NAMES)

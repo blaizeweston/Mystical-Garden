@@ -20,12 +20,13 @@ func create(group: String, supplied: bool, age: int) -> void:
 			var links: Array[Dictionary] = []
 			var terrain := {"layout":{"water":[]}}
 			for at: Vector2 in [Vector2(7.1,.65),Vector2(6.2,3.35)]:
-				var plan := Roots.plan(Links._route(at,links.size()+1),age,terrain,links,true)
+				var plan := Roots.attached(Roots.plan(Links._route(at,links.size()+1),age,terrain,links,true),age,links)
 				links.append(plan)
 				var root := MeshInstance3D.new()
 				root.mesh = Roots.mesh(plan)
 				var bark := ShaderMaterial.new()
 				bark.shader = Links.Bark
+				Roots.bark_stage(bark,age)
 				bark.set_shader_parameter("living",true)
 				root.material_override = bark
 				controlled.append(bark)

@@ -86,6 +86,20 @@ func run() -> void:
 		if garden.plans.is_empty():break
 		if not garden.expand(garden.plans.keys()[0]):break
 		expanded+=1
+		if expanded==1 and garden.reveal!=null:
+			garden.reveal.pause()
+			garden.development_dialog.hide()
+			garden.heart.set_opacity(1.,0.)
+			var path: PackedVector3Array=garden.expansion_route(expanded)
+			var center: Vector3=(path[0]+path[-1])*.5
+			stage.camera.position=center+Vector3(3.3,14,14)
+			stage.camera.look_at(center,Vector3.UP)
+			stage.camera.size=maxf(14.,path[0].distance_to(path[-1])*1.35)
+			for mark in ["emerging","extending","settled"]:
+				var fraction: float=.12 if mark=="emerging" else .33 if mark=="extending" else .55
+				garden.reveal.custom_step(garden.RECLAIM_SECONDS*fraction)
+				await shot("frontier-"+mark)
+			stage.focus(Vector3.ZERO,false,6)
 		if garden.reveal!=null:garden.reveal.custom_step(10.)
 	garden.development_dialog.hide()
 	var added:=0

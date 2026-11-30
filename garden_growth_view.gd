@@ -1,6 +1,7 @@
 extends Node
 
 # Presentation only. The host commits the expansion; each viewer acknowledges their own scene.
+const RootArt=preload("res://assets/terrain_m02/garden_heart_roots.gd")
 const Stage=preload("res://stage.gd")
 const Layout=preload("res://garden_layout.gd")
 const Water=preload("res://garden_water.gd")
@@ -33,7 +34,7 @@ var glow: MeshInstance3D
 var restored: Dictionary={}
 var _waiting_sequence:=-1
 var _retry:=0.0
-var mesh_step:=-1
+var _growth_path: Curve3D
 var hud_layers: Dictionary={}
 var world_labels: Dictionary={}
 var _source_context:=""
@@ -61,7 +62,10 @@ func _ready() -> void:
  caption=Label.new();curtain.add_child(caption);caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);caption.offset_top=-65;caption.offset_bottom=-15;caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;caption.add_theme_font_size_override("font_size",23);caption.modulate=Color("#e4dab5")
  var skip:=Button.new();curtain.add_child(skip);skip.text="Skip · Esc";skip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);skip.offset_left=-140;skip.offset_right=-18;skip.offset_top=7;skip.offset_bottom=39;skip.pressed.connect(func():finish(true))
  root_mesh=MeshInstance3D.new();root_mesh.name="GrowingGardenRoot";_stage.add_child(root_mesh);root_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- root_mesh.material_override=preload("res://garden_scenery.gd").root_material();root_mesh.hide()
+ var bark:=ShaderMaterial.new()
+ bark.shader=preload("res://assets/terrain_m02/heart_bark.gdshader")
+ bark.set_shader_parameter("growing_root",true)
+ root_mesh.material_override=bark;root_mesh.hide()
  glow=MeshInstance3D.new();_stage.add_child(glow);var glow_mesh:=SphereMesh.new();glow_mesh.radius=.11;glow_mesh.height=.22;glow.mesh=glow_mesh
  var light:=StandardMaterial3D.new();light.albedo_color=Color("#d7e7ae");light.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;light.no_depth_test=true;light.emission_enabled=true;light.emission=Color("#a4cd8e");light.emission_energy_multiplier=2.5;glow.material_override=light;glow.hide()
 func destination(value: Dictionary) -> Vector3:
@@ -72,9 +76,20 @@ func destination(value: Dictionary) -> Vector3:
   "station":return finite_destination(_stage.station_position(str(value.get("station",""))))
   "clearing":return Vector3(-_stage.garden_extent*.72,0,2.0)
  return Stage.HEART
-static func root_point(origin: Vector3,end: Vector3,t: float) -> Vector3:
- var point:=origin.lerp(end,t);point.x+=sin(t*TAU)*.23;point.y=.055
- return point
+func prepare_growth_root() -> void:
+ _growth_path=null
+ root_mesh.mesh=null
+ if _expansion_route!=null or _event.kind=="awakening" or target.distance_to(Stage.HEART)<.5:return
+ var garden=_stage.experimental_garden
+ var terrain= garden.state if garden!=null else {"layout":{"water":[]}}
+ var phase: int=_event.get("to_phase",_stage.heart_phase)
+ var route:=preload("res://garden_infrastructure_view.gd")._route(Vector2(target.x,target.z),0)
+ var plan: Dictionary=RootArt.attached(RootArt.plan(route,phase,terrain,[],true),phase)
+ _growth_path=Curve3D.new()
+ for point: Vector3 in plan.main:_growth_path.add_point(point)
+ root_mesh.mesh=RootArt.mesh(plan)
+ RootArt.bark_stage(root_mesh.material_override,phase)
+ root_mesh.material_override.set_shader_parameter("root_progress",0.)
 func remember(model: Node3D) -> void:
  if not restored.has(model):restored[model]={"visible":model.visible,"scale":model.scale}
 func restore_visuals() -> void:
@@ -112,8 +127,9 @@ func begin(value: Dictionary) -> void:
   if route.size()<2:return # Geometry and private viewer details can arrive separately.
   _expansion_route=Curve3D.new()
   for point in route:_expansion_route.add_point(point)
- _event=value.duplicate(true);_elapsed=0;mesh_step=-1;target=destination(_event);tip=Stage.HEART;_source_context=context()
- curtain.show();root_mesh.visible=_expansion_route==null;glow.show()
+ _event=value.duplicate(true);_elapsed=0;target=destination(_event);tip=Stage.HEART;_source_context=context()
+ prepare_growth_root()
+ curtain.show();root_mesh.hide();glow.show()
  requested.emit("research_audio",value.duplicate(true))
  if _expansion_route!=null:
   target=_expansion_route.get_point_position(_expansion_route.point_count-1)
@@ -141,7 +157,7 @@ func animate(time: float) -> void:
   caption.text="A heartbeat beneath the bark" if time<2. else "Roots reach into the clearing" if time<6.6 else "First Awakening"
   return
  if _expansion_route!=null:
-  var travel_fraction:=clampf(time/_stage.experimental_garden.RECLAIM_SECONDS,0,1)
+  var travel_fraction:=clampf(time/(_stage.experimental_garden.RECLAIM_SECONDS*RootArt.MAIN_REVEAL),0,1)
   tip=_expansion_route.sample_baked(_expansion_route.get_baked_length()*travel_fraction)
   var return_fraction:=smoothstep(3.4,EXPANSION_DURATION,time)
   var player_position: Vector3=_facts.get("player_position",Stage.SPAWN)
@@ -150,7 +166,8 @@ func animate(time: float) -> void:
   glow.position=Vector3(tip.x,maxf(0,tip.y)+0.16,tip.z);glow.visible=return_fraction<.5
   return
  var travel:=clampf((time-1.5)/4.0,0,1);var form:=clampf((time-FORM_START_SECONDS)/FORM_DURATION_SECONDS,0,1);var returning:=smoothstep(7.2,DURATION,time)
- tip=root_point(Stage.HEART,target,travel)
+ tip=Stage.HEART
+ if _growth_path!=null:tip=_growth_path.sample_baked(travel*_growth_path.get_baked_length())
  var home: Vector3=Stage.garden_camera_target(_facts.get("player_position",Stage.SPAWN),_stage.garden_extent)
  var growth_model=preload("res://heart_growth_visuals.gd")
  var growth_range: Vector2i=growth_model.counts(_event,_facts.get("pending",[]),_stage.heart_unlocked)
@@ -163,17 +180,13 @@ func animate(time: float) -> void:
   var beat:=sin(clampf(time/1.5,0,1)*PI)*.12
   _stage.heart_tree.scale=Vector3.ONE*_stage.heart_size*(1.0+beat)
  caption.text=str(_event.get("name","The Garden grows"))+" · "+("The Heart stirs" if time<1.5 else "Roots reach outward" if time<FORM_START_SECONDS else "New ground takes shape")
- root_mesh.visible=travel>0.001;glow.visible=travel>0.001 and form<1;glow.position=tip+Vector3.UP*.09;glow.scale=Vector3.ONE*(1.0+sin(time*7)*.12)
- var step:=int(travel*120)
- if travel>0.001 and step!=mesh_step:
-  mesh_step=step
-  var surface:=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-  for strand in 3:
-   var points: Array[Vector3]=[];var side: Vector3=(target-Stage.HEART).normalized().cross(Vector3.UP)
-   for index in 49:
-    var t:=travel*index/48.0;points.append(root_point(Stage.HEART,target,t)+side*sin(t*6.5+strand*2.1)*.06*(1-t))
-   _stage.root_tube(surface,points,.105-strand*.026,.007)
-  root_mesh.mesh=surface.commit()
+ root_mesh.visible=travel>0.001 and _growth_path!=null
+ root_mesh.material_override.set_shader_parameter("root_progress",travel*RootArt.MAIN_REVEAL)
+ var garden=_stage.experimental_garden
+ var opacity: float=garden.heart.trunk_opacity if garden!=null else 1.
+ root_mesh.material_override.set_shader_parameter("heart_opacity",opacity)
+ glow.visible=root_mesh.visible and opacity>.001 and form<1
+ glow.position=tip+Vector3.UP*.09;glow.scale=Vector3.ONE*(1.0+sin(time*7)*.12)
  conceal(_facts.get("pending",[]),form)
  for label in _stage.find_children("*","Label3D",true,false):
   if not world_labels.has(label):world_labels[label]=label.visible
@@ -194,6 +207,7 @@ func finish(acknowledge: bool) -> void:
   var settled: int=growth_model.counts(_event,_facts.get("pending",[]),_stage.heart_unlocked).y
   growth_model.hold(_stage,settled)
  _expansion_route=null
+ _growth_path=null;root_mesh.mesh=null
  var sequence:=int(_event.sequence);_event={};restore_visuals();restore_interface();curtain.hide();root_mesh.hide();glow.hide()
  for key in ["garden_growth_camera","garden_growth_phase","garden_growth_hidden_zones"]:_stage.remove_meta(key)
  if acknowledge:

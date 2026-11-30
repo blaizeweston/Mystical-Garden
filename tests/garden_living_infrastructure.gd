@@ -4,11 +4,13 @@ const Coverage = preload("res://garden_irrigation.gd")
 
 func check_root_attachment(garden: Node) -> void:
 	var view = garden.infrastructure
-	var first: int = view.paths.keys().min()
+	var first: int = view.STARTER_ORDER[0]
 	var start: Vector3 = view.paths[first][0]
 	var attached := false
-	for xyz: Array in preload("res://assets/heart/root_sockets.json").data[garden.heart.stage]:
+	for contact: Dictionary in preload("res://assets/heart/root_sockets.json").data[garden.heart.stage]:
+		var xyz: Array=contact.start
 		if start.is_equal_approx(Vector3(xyz[0],xyz[1],xyz[2])): attached=true
+	check(view._bark.get_shader_parameter("bark_atlas")==view.HeartRoots.BARK_ATLAS and view._bark.get_shader_parameter("bark_stage")==garden.heart.stage,"structure roots use the current trunk bark samples")
 	check(attached, "the first structure limb starts inside an authored Heart buttress")
 	check(view.mesh.get_surface_count() == 1 and view.mesh.surface_get_material(0).shader == garden.heart.sculpt_bark.shader, "established roots wear the Heart sculpt's bark")
 
@@ -87,6 +89,13 @@ func run() -> void:
 		var inherited: float=planned[0].flow_start+roots._arc_length(planned[0].main,junction.index)
 		var coordinates: PackedVector2Array=roots.mesh(planned[1]).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
 		check(is_equal_approx(coordinates[0].x,inherited) and coordinates[16].x>coordinates[0].x,"child pulse starts at parent arc length and advances along the limb")
+	for phase in [1,7]:
+		var fitted: Array[Dictionary]=[]
+		for shape in planned:
+			fitted.append(roots.attached(shape,phase,fitted))
+		check(fitted[1].main[0].is_equal_approx(fitted[0].main[junction.index]),"offspring joins its rendered parent on both small and mature Hearts")
+		check(fitted[0].main[-1]==planned[0].main[-1] and fitted[1].main[-1]==planned[1].main[-1],"fitting preserves frontier and structure destinations")
+		check(is_equal_approx(fitted[0].bark_u,fitted[1].bark_u),"child inherits the parent buttress bark")
 	game.app_settings.values.ambient_motion=false
 	garden._apply_ambient()
 	check(not garden.infrastructure.spray.visible and is_zero_approx(garden.heart.ambient_fissure.get_shader_parameter("intensity")) and g.irrigation.supplied,"motion preference only quiets the display")
