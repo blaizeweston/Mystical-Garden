@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dklm3subjjlvh"
-path="res://.godot/imported/briar_spear_redesign_Image_1.jpg-3de323316c1977375256de9a64bd6227.ctex"
+path.s3tc="res://.godot/imported/briar_spear_redesign_Image_1.jpg-3de323316c1977375256de9a64bd6227.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "491bb7559fc901ae2826d72ec5e5256a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/briar_spear_redesign_Image_1.jpg"
-dest_files=["res://.godot/imported/briar_spear_redesign_Image_1.jpg-3de323316c1977375256de9a64bd6227.ctex"]
+dest_files=["res://.godot/imported/briar_spear_redesign_Image_1.jpg-3de323316c1977375256de9a64bd6227.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

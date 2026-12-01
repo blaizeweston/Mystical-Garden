@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtiewiqgy3r6"
-path="res://.godot/imported/omen_lantern_redesign_Image_0.jpg-6cdc7b840a5fb583677282f598d5757a.ctex"
+path.s3tc="res://.godot/imported/omen_lantern_redesign_Image_0.jpg-6cdc7b840a5fb583677282f598d5757a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7be9da40eb0e30d32d0745792a736401"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/omen_lantern_redesign_Image_0.jpg"
-dest_files=["res://.godot/imported/omen_lantern_redesign_Image_0.jpg-6cdc7b840a5fb583677282f598d5757a.ctex"]
+dest_files=["res://.godot/imported/omen_lantern_redesign_Image_0.jpg-6cdc7b840a5fb583677282f598d5757a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

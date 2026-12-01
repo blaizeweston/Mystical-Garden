@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm7vydof0fmb8"
-path="res://.godot/imported/model_nursery_color.jpg-e27bded6f6701b9c515b50d816d139a1.ctex"
+path.s3tc="res://.godot/imported/model_nursery_color.jpg-e27bded6f6701b9c515b50d816d139a1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "96530a2ac38b707fa941d8801ab5f63f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/structures/nursery/model_nursery_color.jpg"
-dest_files=["res://.godot/imported/model_nursery_color.jpg-e27bded6f6701b9c515b50d816d139a1.ctex"]
+dest_files=["res://.godot/imported/model_nursery_color.jpg-e27bded6f6701b9c515b50d816d139a1.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://m0h36qhob8i2"
-path="res://.godot/imported/seed_focus_redesign_Image_0.jpg-1c06e07befd6b28aa77480e2c467c519.ctex"
+path.s3tc="res://.godot/imported/seed_focus_redesign_Image_0.jpg-1c06e07befd6b28aa77480e2c467c519.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5345c6b4192e952bd9d571ff09d79cf0"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/weapons/seed_focus_redesign_Image_0.jpg"
-dest_files=["res://.godot/imported/seed_focus_redesign_Image_0.jpg-1c06e07befd6b28aa77480e2c467c519.ctex"]
+dest_files=["res://.godot/imported/seed_focus_redesign_Image_0.jpg-1c06e07befd6b28aa77480e2c467c519.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
