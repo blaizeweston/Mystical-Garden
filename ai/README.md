@@ -23,6 +23,7 @@ The initial neural net for mob decisions. It targets the architecture in [`mob_s
 | `training/export_view.py` | Writes the newest checkpoint for a model viewer such as Netron |
 | `training/start_training.ps1`, `stop_training.ps1`, `training_status.ps1` | Start, stop and check on training (double-click the `.cmd` files beside them) |
 | `training/training_schedule.ps1` | Daily pause: stops training in set hours and resumes it after (Windows scheduled tasks) |
+| `defend_probe.gd`, `training/defend_probe.py` | Measures what defend_ally mobs do and what the reward pays them for it, on the connected benchmark's fights (read-only) |
 | `training/mob_net.py` | PyTorch policy, training-only critic and weight export |
 | `training/rewards.json` | Reward weights (rewards v2) |
 | `tests/run_checks.ps1` | Runs the Python, Godot and cross-language checks |
