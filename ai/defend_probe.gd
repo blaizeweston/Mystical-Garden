@@ -21,10 +21,16 @@ extends SceneTree
 ##   under threat (lost_attacked, lost_targeted, lost_near; THREATS);
 ## - defend: for defend_ally samples, the sum of metres to the guarded ally and to the nearest standing player
 ##   (player_samples counts the samples with one), samples standing between the ally and the player nearest it, and
-##   samples with the guarded support under each threat;
+##   samples with the guarded ally under each threat; the sum of the defender's health fraction, samples below the
+##   free-retreat health (hurt), seeing a standing player (sees), with the ally retreating (ally_retreating), with
+##   the ally under no threat (unthreatened), and of those, with the defender healthy and not attacked in the guard
+##   window (idle_healthy);
 ## - windows: guard windows answered and unanswered by an attack, by bucket (block_enemy included);
 ## - supports: support mob-seconds, health lost (in health bars) and deaths, by whether a defend_ally mob guarded
-##   it at the last sample and whether a standing player was within NEAR_METRES.
+##   it at the last sample and whether a standing player was within NEAR_METRES;
+## - kinds: reward credited by kind (rewards.totals' names; squad shares prefixed share_);
+## - reasons: squad share gained by why the mob was eligible (_share_reason);
+## - allies: defend_ally samples by the guarded ally's behaviour.
 
 const NavWorld = preload("res://mob_sim/mob_nav_world.gd")
 const Recorder = preload("res://ai/rollout_recorder.gd")
@@ -60,6 +66,9 @@ class ProbeRewards extends EvalEnv.TallyRewards:
 	var defend := {}
 	var windows := {}
 	var supports := {}
+	var kinds := {}
+	var reasons := {}
+	var ally_states := {}
 	## Per slot: the tick the guard last set the contribution mark, and the last tick of any other contribution.
 	var _guard_mark := PackedInt32Array()
 	var _real_helped := PackedInt32Array()
@@ -130,19 +139,36 @@ class ProbeRewards extends EvalEnv.TallyRewards:
 		if value != 0.0 and slot >= 0 and slot < pending.size():
 			var allies := _sharers(slot, value) if squad_mix > 0.0 else PackedInt32Array()
 			var own := value if allies.is_empty() else value * (1.0 - squad_mix)
-			_add(money, _bucket(slot), "own_gain" if own > 0.0 else "own_loss", own)
+			var bucket := _bucket(slot)
+			_add(money, bucket, "own_gain" if own > 0.0 else "own_loss", own)
+			_add(kinds, bucket, kind, own)
 			if not allies.is_empty():
 				var share := value * squad_mix / allies.size()
 				for other in allies:
-					_add(money, _bucket(other), "share_gain" if share > 0.0 else "share_loss", share)
+					var other_bucket := _bucket(other)
+					_add(money, other_bucket, "share_gain" if share > 0.0 else "share_loss", share)
+					_add(kinds, other_bucket, "share_" + kind, share)
 					if share > 0.0:
+						_add(reasons, other_bucket, _share_reason(other), share)
 						_loophole(other, share)
 		super(slot, value, kind)
 
 	func _keep(slot: int, value: float, kind: String) -> void:
 		if value != 0.0 and slot >= 0 and slot < pending.size():
-			_add(money, _bucket(slot), "kept_gain" if value > 0.0 else "kept_loss", value)
+			var bucket := _bucket(slot)
+			_add(money, bucket, "kept_gain" if value > 0.0 else "kept_loss", value)
+			_add(kinds, bucket, kind, value)
 		super(slot, value, kind)
+
+	## Why a mob receives a gain's squad share: "hurt" (below the free-retreat health), "contributed" within the
+	## window, "guard" (only guarding a support counted), or "any" when the share needs no contribution.
+	func _share_reason(slot: int) -> String:
+		if not bool(weights.get("squad_share_needs_contribution", false)):
+			return "any"
+		if sim.pool.hp[slot] < float(weights.get("retreat_free_below_hp_fraction", 0.0)) * sim.pool.max_hp[slot]:
+			return "hurt"
+		var real := _last_helped[slot] if _last_helped[slot] != _guard_mark[slot] else _real_helped[slot]
+		return "contributed" if sim.clock.tick - real <= _contribution_ticks else "guard"
 
 	## Records a squad share a mob earned only through guarding a support, and what each fix would remove.
 	func _loophole(slot: int, share: float) -> void:
@@ -185,12 +211,26 @@ class ProbeRewards extends EvalEnv.TallyRewards:
 			var threat_player := _nearest_player(ally_at)
 			if threat_player >= 0 and at.distance_to(party.position[threat_player]) < ally_at.distance_to(party.position[threat_player]):
 				row.between = float(row.get("between", 0.0)) + 1.0
-			if sim.species.support[pool.species[ally]] == 0:
-				continue
+			var health: float = pool.hp[slot] / maxf(1.0, pool.max_hp[slot])
+			row.health = float(row.get("health", 0.0)) + health
+			if health < float(weights.get("retreat_free_below_hp_fraction", 0.0)):
+				row.hurt = float(row.get("hurt", 0.0)) + 1.0
+			if _sees_any(slot):
+				row.sees = float(row.get("sees", 0.0)) + 1.0
+			var ally_behaviour := int(pool.behaviour[ally])
+			_add(ally_states, bucket, sim.contract.names[ally_behaviour] if ally_behaviour >= 0 and ally_behaviour < sim.contract.names.size() else "unknown", 1.0)
+			if _retreat_ids.has(ally_behaviour):
+				row.ally_retreating = float(row.get("ally_retreating", 0.0)) + 1.0
 			var flags := _threats(ally, now)
+			var support: bool = sim.species.support[pool.species[ally]] != 0
+			if not (flags[0] or flags[1] or flags[2]):
+				row.unthreatened = float(row.get("unthreatened", 0.0)) + 1.0
+				if health >= float(weights.get("retreat_free_below_hp_fraction", 0.0)) and _last_attacked[slot] < now - _guard_ticks:
+					row.idle_healthy = float(row.get("idle_healthy", 0.0)) + 1.0
 			for index in THREATS.size():
 				if flags[index]:
-					_threat_at[index][slot] = now
+					if support:
+						_threat_at[index][slot] = now
 					row["threat_" + THREATS[index]] = float(row.get("threat_" + THREATS[index], 0.0)) + 1.0
 		for slot in pool.active:
 			if sim.species.support[pool.species[slot]] == 0:
@@ -211,6 +251,12 @@ class ProbeRewards extends EvalEnv.TallyRewards:
 			targeted = targeted or party.target[player] == slot
 			near = near or at.distance_to(party.position[player]) <= NEAR_METRES
 		return [now - _last_attacked[slot] <= _guard_ticks, targeted, near]
+
+	func _sees_any(slot: int) -> bool:
+		for player in party.count:
+			if party.down[player] == 0 and sim.perception.sees(slot, player):
+				return true
+		return false
 
 	func _nearest_player(at: Vector2) -> int:
 		var best := -1
@@ -253,7 +299,8 @@ class ProbeRewards extends EvalEnv.TallyRewards:
 
 	func record() -> Dictionary:
 		var result := {}
-		for pair in [["time", time], ["money", money], ["loophole", loophole], ["defend", defend], ["windows", windows], ["supports", supports]]:
+		for pair in [["time", time], ["money", money], ["loophole", loophole], ["defend", defend], ["windows", windows], ["supports", supports],
+				["kinds", kinds], ["reasons", reasons], ["allies", ally_states]]:
 			var table: Dictionary = pair[1]
 			var rounded := {}
 			for bucket: String in table:

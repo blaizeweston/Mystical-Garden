@@ -143,7 +143,7 @@ def add_into(total: dict, table: dict) -> None:
 
 
 def aggregate(lines: list[dict]) -> dict:
-    tables = {name: {} for name in ["time", "money", "loophole", "defend", "windows", "supports"]}
+    tables = {name: {} for name in ["time", "money", "loophole", "defend", "windows", "supports", "kinds", "reasons", "allies"]}
     outcomes = {}
     for line in lines:
         outcomes[line["outcome"]] = outcomes.get(line["outcome"], 0) + 1
@@ -185,7 +185,17 @@ def brain_summary(tables: dict) -> dict:
             "player_metres": ratio(row.get("player_metres", 0.0), row.get("player_samples", 0.0)),
             "between": ratio(row.get("between", 0.0), samples),
             **{f"threat_{t}": ratio(row.get(f"threat_{t}", 0.0), samples) for t in ["attacked", "targeted", "near"]},
+            **{field: ratio(row.get(field, 0.0), samples) for field in ["health", "hurt", "sees", "ally_retreating", "unthreatened", "idle_healthy"]},
         }
+        ally_rows = tables["allies"].get(bucket, {})
+        guarded = sum(ally_rows.values())
+        defend[bucket]["ally_behaviours"] = {name: ratio(count, guarded) for name, count in sorted(ally_rows.items(), key=lambda item: -item[1])}
+    kinds = {bucket: {kind: ratio(value, time_by.get(bucket, 0.0)) for kind, value in sorted(row.items(), key=lambda item: -abs(item[1]))}
+             for bucket, row in tables["kinds"].items()}
+    reasons = {}
+    for bucket, row in tables["reasons"].items():
+        total = sum(row.values())
+        reasons[bucket] = {reason: ratio(value, total) for reason, value in row.items()}
     windows = {bucket: {"windows": row.get("answered", 0.0) + row.get("unanswered", 0.0),
                         "answered": ratio(row.get("answered", 0.0), row.get("answered", 0.0) + row.get("unanswered", 0.0))}
                for bucket, row in tables["windows"].items()}
@@ -201,7 +211,7 @@ def brain_summary(tables: dict) -> dict:
                 for state, row in tables["supports"].items()}
     return {"fights": tables["fights"], "outcomes": tables["outcomes"], "mob_seconds": total_time,
             "defend_share": ratio(defend_time, total_time), "buckets": buckets, "defend": defend, "windows": windows,
-            "loophole": loophole, "supports": supports}
+            "loophole": loophole, "supports": supports, "kinds_per_s": kinds, "share_reasons": reasons}
 
 
 def pct(value) -> str:
@@ -224,7 +234,7 @@ def report(labels: list[str], summaries: list[dict]) -> str:
                 continue
             lines.append(f"| {bucket} | {pct(b['time_share'])} | {num(b['own_per_s'])} | {num(b['share_gain_per_s'])} | {num(b['share_loss_per_s'])} | "
                          f"{num(b['kept_per_s'])} | {num(b['net_per_s'])} | {num(b['loophole_per_s'])} | {pct(b['loophole_of_share_gain'])} |")
-        lines += ["", "| Defending | Samples | m to ally | m to nearest player | Between | Support attacked | Support targeted | Player within 8 m |",
+        lines += ["", "| Defending | Samples | m to ally | m to nearest player | Between | Ally attacked | Ally targeted | Player within 8 m of ally |",
                   "|---|---|---|---|---|---|---|---|"]
         for bucket, d in sorted(s["defend"].items()):
             lines.append(f"| {bucket} | {d['samples']:.0f} | {num(d['ally_metres'], 1)} | {num(d['player_metres'], 1)} | {pct(d['between'])} | "
@@ -239,6 +249,21 @@ def report(labels: list[str], summaries: list[dict]) -> str:
         lines += ["| Supports | Mob-seconds | Health bars lost/s | Deaths/min |", "|---|---|---|---|"]
         for state, row in sorted(s["supports"].items()):
             lines.append(f"| {state} | {row['seconds']:.0f} | {num(row['hp_lost_per_s'])} | {num(row['deaths_per_min'])} |")
+        lines += ["", "| Defender | Health | Hurt | Sees a player | Ally retreating | Ally under no threat | Of all: healthy, idle, ally safe | Ally's behaviours |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for bucket, d in sorted(s["defend"].items()):
+            top = ", ".join(f"{name} {pct(share)}" for name, share in list(d["ally_behaviours"].items())[:4])
+            lines.append(f"| {bucket} | {pct(d['health'])} | {pct(d['hurt'])} | {pct(d['sees'])} | {pct(d['ally_retreating'])} | "
+                         f"{pct(d['unthreatened'])} | {pct(d['idle_healthy'])} | {top} |")
+        lines += ["", "| Why squad share was paid | Contributed | Hurt | Only the guard |", "|---|---|---|---|"]
+        for bucket, r in sorted(s["share_reasons"].items()):
+            if bucket in s["buckets"] and ((s["buckets"][bucket]["time_share"] or 0) >= 0.005 or bucket.startswith("defend_ally")):
+                lines.append(f"| {bucket} | {pct(r.get('contributed'))} | {pct(r.get('hurt'))} | {pct(r.get('guard'))} |")
+        lines += ["", "Reward by kind per mob-second (largest six; share_ marks squad shares):", ""]
+        for bucket in ["defend_ally:other", "defend_ally:support", "block_enemy", "take_cover", "ability_1", "approach"]:
+            row = s["kinds_per_s"].get(bucket)
+            if row:
+                lines.append(f"- {bucket}: " + ", ".join(f"{kind} {num(value)}" for kind, value in list(row.items())[:6]))
         lines.append("")
     return "\n".join(lines)
 
