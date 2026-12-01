@@ -29,7 +29,7 @@ A fantasy expedition game about nurturing, discovery and sacrifice. A peaceful, 
 
 ## Art, developer tools and scope
 
-Keep the reviewed weapon, Heart/structure and terrain designs, normal gameplay camera, procedural topology and collision/visibility contracts. The user has selected awakened, corrupted natural flora as the future enemy identity, replacing animal-inspired organisms. A simple scripted controller and a future neural policy should drive the same authoritative enemy shell. This is the next design priority, not the current implemented roster; the collaborator's unintegrated work must be reviewed before agreeing the interface. See [enemy redesign direction](docs/ENEMY_REDESIGN_DIRECTION.md).
+Keep the reviewed weapon, Heart/structure and terrain designs, normal gameplay camera, procedural topology and collision/visibility contracts. The user has selected awakened, corrupted natural flora as the future enemy identity, replacing animal-inspired organisms. A simple scripted controller and a future neural policy should drive the same authoritative enemy shell. The received collaborator interface specifies a four-slot ability kit and legal intents; reuse his framework after review of the exact integration checkpoint rather than create a new decision or execution framework. This is the next design priority, not the current implemented roster. See [enemy redesign direction and interface](docs/ENEMY_REDESIGN_DIRECTION.md).
 
 The authorized solo Developer Garden and Testing Arena, scenario/preset and VFX tools enable experiments without contaminating player saves or permanent rewards. They do not depend on the collaborator-owned Neural Arena or change its training. Cooperative practice and a player-facing Arena are not delivered features.
 
