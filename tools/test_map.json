@@ -9,10 +9,28 @@
   "full_after_days": 7,
   "systems": {
     "developer_scenarios": {"label":"Reproducible developer practice scenarios","files":["developer_arena/scenarios.gd","tools/render_benchmark.gd","tools/render_benchmark.py","developer_arena/scenarios.gd.uid","developer_arena/scenario_editor.gd","developer_arena/scenario_editor.gd.uid","tests/support/dev04_scenario_case.gd"]},
-    "developer_live_tuning": {"label":"Developer Workbench property tuning and presets","files":["developer_arena/named_files.gd","developer_arena/named_files.gd.uid","developer_arena/tuning.gd","developer_arena/tuning.gd.uid","developer_arena/tuning_editor.gd","developer_arena/tuning_editor.gd.uid","developer_arena/contact_lab.gd","developer_arena/contact_lab.gd.uid","developer_arena/weapon_exhibit.gd","developer_arena/weapon_exhibit.gd.uid","developer_arena/garden_exhibit.gd","developer_arena/garden_exhibit.gd.uid","developer_arena/tuning_presets.gd","developer_arena/tuning_presets.gd.uid","tests/support/dev03_tuning_case.gd"]},
+    "developer_live_tuning": {"label":"Developer Workbench property tuning and presets","files":[
+        "developer_arena/named_files.gd",
+        "developer_arena/named_files.gd.uid",
+        "developer_arena/tuning.gd",
+        "developer_arena/tuning.gd.uid",
+        "developer_arena/tuning_editor.gd",
+        "developer_arena/tuning_editor.gd.uid",
+        "developer_arena/contact_lab.gd",
+        "developer_arena/contact_lab.gd.uid",
+        "developer_arena/weapon_exhibit.gd",
+        "developer_arena/weapon_exhibit.gd.uid",
+        "developer_arena/garden_exhibit.gd",
+        "developer_arena/garden_exhibit.gd.uid",
+        "developer_arena/tuning_presets.gd",
+        "developer_arena/tuning_presets.gd.uid",
+        "tests/support/dev03_tuning_case.gd",
+        "stage.gd",
+        "combat_effects.gd"
+      ]},
     "developer_testing_arena": {"label":"Isolated Developer Testing Arena","files":["developer_arena/session.gd","developer_arena/practice_world.gd","developer_arena/practice_encounter.gd","developer_arena/workbench.gd","developer_arena/build_editor.gd","developer_arena/build_plan.gd","developer_arena/session.gd.uid","developer_arena/practice_world.gd.uid","developer_arena/practice_encounter.gd.uid","developer_arena/workbench.gd.uid","developer_arena/build_editor.gd.uid","developer_arena/build_plan.gd.uid","tools/dev02_release_probe.py","tests/support/dev02_combat_case.gd","tests/support/dev02_build_case.gd","tests/support/dev02_release_boundary.gd"]},
-    "living_archive": {"label":"Living Archive records and character copies","files":["living_archive.gd","living_archive.gd.uid","living_archive_view.gd","living_archive_view.gd.uid"]},
-    "wild_flora": {"label":"Natural Wilds specimens, deterministic selection, party-wide harvest and individual Returning Roots","files":["returning_root.gd","returning_root.gd.uid","wild_flora.gd","wild_flora.gd.uid","wild_flora_generation.gd","wild_flora_generation.gd.uid"]},
+    "living_archive": {"label":"Living Archive records and character copies","files":["living_archive.gd", "living_archive.gd.uid", "living_archive_view.gd", "living_archive_view.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd", "altar_service.gd"]},
+    "wild_flora": {"label":"Natural Wilds specimens, deterministic selection, party-wide harvest and individual Returning Roots","files":["returning_root.gd", "returning_root.gd.uid", "wild_flora.gd", "wild_flora.gd.uid", "wild_flora_generation.gd", "wild_flora_generation.gd.uid", "stage.gd"]},
     "expedition_statistics": {"label":"Host expedition statistics, committed results and summary tabs","files":["expedition_statistics.gd","expedition_statistics.gd.uid","ui/gameplay/expedition_summary.gd","ui/gameplay/expedition_summary.gd.uid"]},
       "actor_collision": {
         "label": "Shared tangent sliding, mesh-fitted walking bodies and low-stone step-over",
@@ -20,7 +38,8 @@
           "assets/terrain_m02/terrain_actor_motion.gd",
           "assets/terrain_m02/terrain_actor_motion.gd.uid",
           "assets/terrain_m02/terrain_prop_geometry.gd",
-          "assets/terrain_m02/terrain_prop_geometry.gd.uid"
+          "assets/terrain_m02/terrain_prop_geometry.gd.uid",
+          "assets/terrain_m02/experimental/experiment_garden.gd"
         ]
       },
       "garden_development": {
@@ -32,50 +51,101 @@
           "garden_structure_inventory.gd.uid",
           "garden_structure_catalog.gd",
           "garden_structure_catalog.gd.uid",
-          "assets/terrain_m02/garden_placement_overlay.gd", "assets/terrain_m02/garden_placement_overlay.gd.uid",
-          "garden_irrigation.gd", "garden_irrigation.gd.uid",
-          "garden_infrastructure_view.gd", "garden_infrastructure_view.gd.uid",
-          "assets/terrain_m02/garden_ambient.gd", "assets/terrain_m02/garden_ambient.gd.uid",
-          "assets/shaders/garden_fissure.gdshader", "assets/shaders/garden_fissure.gdshader.uid",
-          "assets/shaders/garden_flower.gdshader", "assets/shaders/garden_flower.gdshader.uid",
-          "assets/shaders/garden_motes.gdshader", "assets/shaders/garden_motes.gdshader.uid",
-          "assets/terrain_m02/garden_motes.svg", "assets/terrain_m02/garden_motes.svg.import"
+          "assets/terrain_m02/garden_placement_overlay.gd",
+          "assets/terrain_m02/garden_placement_overlay.gd.uid",
+          "garden_irrigation.gd",
+          "garden_irrigation.gd.uid",
+          "garden_infrastructure_view.gd",
+          "garden_infrastructure_view.gd.uid",
+          "assets/terrain_m02/garden_ambient.gd",
+          "assets/terrain_m02/garden_ambient.gd.uid",
+          "assets/shaders/garden_fissure.gdshader",
+          "assets/shaders/garden_fissure.gdshader.uid",
+          "assets/shaders/garden_flower.gdshader",
+          "assets/shaders/garden_flower.gdshader.uid",
+          "assets/shaders/garden_motes.gdshader",
+          "assets/shaders/garden_motes.gdshader.uid",
+          "assets/terrain_m02/garden_motes.svg",
+          "assets/terrain_m02/garden_motes.svg.import",
+          "assets/terrain_m02/experimental/experiment_garden.gd",
+          "stage.gd"
         ]
       },
-    "garden_heart_view": {"label": "Garden Heart stages, canopy, root sockets and source preparation", "files": ["tools/art/prepare_heart_stages.py", "tools/art/prepare_heart_roots.py", "tools/art/capture_heart_review.gd", "assets/terrain_m02/terrain_heart_preview.gd", "assets/terrain_m02/terrain_heart_preview.gd.uid"]},
-    "garden_canopy": {"label":"Foliage-only Garden canopy, spatial visibility and rounded reclamation joins", "files":["garden_canopy.gd", "garden_canopy.gd.uid", "garden_canopy_catalog.gd", "garden_canopy_catalog.gd.uid", "garden_boundary.gd", "garden_boundary.gd.uid"]},
+    "garden_heart_view": {"label": "Garden Heart stages, canopy, root sockets and source preparation", "files": ["tools/art/prepare_heart_stages.py", "tools/art/prepare_heart_roots.py", "tools/art/capture_heart_review.gd", "assets/terrain_m02/terrain_heart_preview.gd", "assets/terrain_m02/terrain_heart_preview.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd", "stage.gd"]},
+    "garden_canopy": {"label":"Foliage-only Garden canopy, spatial visibility and rounded reclamation joins", "files":["garden_canopy.gd", "garden_canopy.gd.uid", "garden_canopy_catalog.gd", "garden_canopy_catalog.gd.uid", "garden_boundary.gd", "garden_boundary.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd"]},
     "combat_effects": {"label":"Owned Core/native effect timelines, lifecycle, bounded execution and rollback", "files":["combat_effect_timeline.gd", "combat_effect_timeline.gd.uid", "native_effects_world.gd", "native_effects_world.gd.uid"]},
-    "actor_presentation": {"label":"Detached avatar, spectator and dropped-item presentation", "files":["actor_presentation_world.gd","actor_presentation_world.gd.uid","spectator_view.gd","spectator_view.gd.uid","inventory_drop_visuals.gd","inventory_drop_visuals.gd.uid"]},
-    "garden_view_ports": {"label":"Detached Garden observation, crop, station, return and ambience presentation ports", "files":["garden_presentation_world.gd"]},
-    "world_presentation": {"label":"Ordered effects, event audio, exploration and Garden scene presentation", "files":["world_presentation.gd","tools/render_network_case.gd"]},
+    "actor_presentation": {"label":"Detached avatar, spectator and dropped-item presentation", "files":["actor_presentation_world.gd", "actor_presentation_world.gd.uid", "spectator_view.gd", "spectator_view.gd.uid", "inventory_drop_visuals.gd", "inventory_drop_visuals.gd.uid", "stage.gd"]},
+    "garden_view_ports": {"label":"Detached Garden observation, crop, station, return and ambience presentation ports", "files":[
+        "garden_presentation_world.gd",
+        "assets/terrain_m02/experimental/experiment_garden.gd"
+      ]},
+    "world_presentation": {"label":"Ordered effects, event audio, exploration and Garden scene presentation", "files":[
+        "world_presentation.gd",
+        "tools/render_network_case.gd",
+        "assets/terrain_m02/experimental/experiment_garden.gd",
+        "stage.gd",
+        "combat_effects.gd"
+      ]},
     "world_guidance": {"label":"Pure world interaction guidance, warnings and session labels", "files":["ui/gameplay/world_guidance.gd"]},
-    "guest_replication": {"label":"Accepted guest state, health reconciliation, owner details and transient events", "files":["guest_replication.gd","guest_replication_world.gd"]},
+    "guest_replication": {"label":"Accepted guest state, health reconciliation, owner details and transient events", "files":[
+        "guest_replication.gd",
+        "guest_replication_world.gd",
+        "stage.gd"
+      ]},
     "combat_builds": {"label":"Shared resolved native, basic, class and preview values", "files":["resolved_combat_build.gd"]},
-    "weapon_attacks": {"label":"Owned ordinary-attack launch, release, projectile/held lifecycle and rollback", "files":["weapon_attack_queue.gd","weapon_attack_world.gd","threadbloom_targeting.gd","threadbloom_targeting.gd.uid"]},
+    "weapon_attacks": {"label":"Owned ordinary-attack launch, release, projectile/held lifecycle and rollback", "files":[
+        "weapon_attack_queue.gd",
+        "weapon_attack_world.gd",
+        "threadbloom_targeting.gd",
+        "threadbloom_targeting.gd.uid",
+        "weapon_contact.gd",
+        "combat_effects.gd",
+        "stage.gd"
+      ]},
     "arena_combat_bridge": {"label":"Neural Arena outgoing-contact integration", "files":["neural_arena/arena_world.gd","neural_arena/arena_mob_bridge.gd"]},
     "progression_ui": {"label": "Detached seed, Heart research, connected-class and Garden-story views", "files": ["progression_panel.gd", "progression_panel.gd.uid", "garden_story_panel.gd", "garden_story_panel.gd.uid", "ui/gameplay/player_build_projection.gd", "ui/gameplay/player_build_projection.gd.uid"]},
     "player_build_ui": {"label": "Detached inventory, gate-loadout and Tab stat presentation", "files": ["inventory_panel.gd", "inventory_panel.gd.uid", "loadout_panel.gd", "loadout_panel.gd.uid", "run_summary_panel.gd", "run_summary_panel.gd.uid", "ui/gameplay/player_build_projection.gd", "ui/gameplay/player_build_projection.gd.uid"]},
     "garden_feature_ui": {"label": "Detached Altar, expedition graft and seed planting views", "files": ["affinity_grafting_panel.gd", "affinity_grafting_panel.gd.uid", "garden_altar_panel.gd", "garden_altar_panel.gd.uid", "planting_panel.gd", "planting_panel.gd.uid", "altar_input_slot.gd", "altar_input_slot.gd.uid"]},
-    "gameplay_ui": {"label": "Owned HUD, overlay lifecycle, checkpoint offers and travel presentation", "files": ["ui/gameplay/gameplay_ui.gd", "ui/gameplay/gameplay_ui.gd.uid", "ui/gameplay/gameplay_ui.tscn", "ui/gameplay/rooted_frame.gd", "ui/gameplay/rooted_frame.gd.uid", "inventory_drop_surface.gd", "inventory_drop_surface.gd.uid"]},
+    "gameplay_ui": {"label": "Owned HUD, overlay lifecycle, checkpoint offers and travel presentation", "files": ["ui/gameplay/gameplay_ui.gd", "ui/gameplay/gameplay_ui.gd.uid", "ui/gameplay/gameplay_ui.tscn", "ui/gameplay/rooted_frame.gd", "ui/gameplay/rooted_frame.gd.uid", "inventory_drop_surface.gd", "inventory_drop_surface.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd"]},
     "player_hit_conditions": {"label": "Owned ordinary Slow, incoming-hit grace and cleansing", "files": ["player_hit_conditions.gd", "player_hit_conditions.gd.uid"]},
     "player_protection": {"label": "Owned native Guard/Ward claims, directional windows and counters", "files": ["player_protection.gd", "player_protection.gd.uid"]},
-    "player_weapon_actions": {"label": "Host weapon action recovery, sequence, aim and pose state", "files": ["player_weapon_actions.gd", "player_weapon_actions.gd.uid"]},
+    "player_weapon_actions": {"label": "Host weapon action recovery, sequence, aim and pose state", "files": [
+        "player_weapon_actions.gd",
+        "player_weapon_actions.gd.uid",
+        "stage.gd"
+      ]},
     "persistence_cutover": {"label": "Separate guarded save root and explicit offline copy migration", "files": ["persistence_root.gd", "persistence_root.gd.uid", "assets/content/save_cutover.json", "tools/save_cutover.py", "tools/tests/test_save_cutover.py"]},
     "encounter_roster": {"label":"Host encounter membership, HP, stable target identities and defeat","files":["encounter_roster.gd","encounter_roster.gd.uid", "scout_behavior.gd", "scout_behavior.gd.uid"]},
     "expedition_grafts": {"label": "Expedition graft ledgers, altar quotes and source-owned adaptations", "files": ["expedition_grafts.gd", "expedition_grafts.gd.uid", "affinity_grafting_panel.gd", "affinity_grafting_panel.gd.uid"]},
     "departure_settlement": {"label": "Detached profiles, protected cargo and guarded disconnect settlement", "files": ["departure_settlement.gd", "departure_settlement.gd.uid"]},
-    "player_lifecycle": {"label": "Host-owned player life generations and fallen phase", "files": ["player_lifecycle.gd", "player_lifecycle.gd.uid"]},
+    "player_lifecycle": {"label": "Host-owned player life generations and fallen phase", "files": [
+        "player_lifecycle.gd",
+        "player_lifecycle.gd.uid",
+        "assets/terrain_m02/experimental/experiment_garden.gd",
+        "weapon_contact.gd"
+      ]},
     "player_vitals": {"label": "Host-owned current HP, native capacity and temporary Vital capacity", "files": ["player_vitals.gd", "player_vitals.gd.uid"]},
     "player_cooldowns": {"label": "Host-owned native Q, R and dodge cooldown deadlines", "files": ["player_cooldowns.gd", "player_cooldowns.gd.uid"]},
     "expedition_wallet": {"label": "Run-only Essence sparks, floor grants and spending", "files": ["expedition_wallet.gd", "expedition_wallet.gd.uid"]},
     "affinity_cards": {"label": "Affinity expedition card ledger, rarity, Essence rerolls and owned effects", "files": ["affinity_cards.gd", "affinity_cards.gd.uid", "affinity_card_ledger.gd", "affinity_card_ledger.gd.uid", "affinity_card_catalog.gd", "affinity_card_catalog.gd.uid", "card_requirements.gd", "card_requirements.gd.uid", "card_eligibility.gd", "card_eligibility.gd.uid", "card_active_actions.gd", "card_active_actions.gd.uid"]},
-    "oracle_progression": {"label": "Connected Oracle, native Omens and first-run focus admission", "files": ["oracle_connected_tree.gd", "oracle_connected_tree.gd.uid", "oracle_combat.gd", "oracle_combat.gd.uid", "oracle_omens.gd", "oracle_omens.gd.uid", "leader_behavior.gd", "leader_behavior.gd.uid", "scout_behavior.gd", "scout_behavior.gd.uid", "combat_status.gd", "combat_status.gd.uid"]},
+    "oracle_progression": {"label": "Connected Oracle, native Omens and first-run focus admission", "files": ["oracle_connected_tree.gd", "oracle_connected_tree.gd.uid", "oracle_combat.gd", "oracle_combat.gd.uid", "oracle_omens.gd", "oracle_omens.gd.uid", "leader_behavior.gd", "leader_behavior.gd.uid", "scout_behavior.gd", "scout_behavior.gd.uid", "combat_status.gd", "combat_status.gd.uid", "combat_effects.gd"]},
     "void_affinity": {"label":"Void wells, compression and bounded displacement", "files":["void_affinity.gd","void_affinity.gd.uid"]},
     "spirit_affinity": {"label":"Spirit stride, traces and attack claims", "files":["spirit_replicas.gd", "spirit_replicas.gd.uid", "spirit_affinity.gd","spirit_affinity.gd.uid", "leader_behavior.gd", "leader_behavior.gd.uid", "scout_behavior.gd", "scout_behavior.gd.uid"]},
     "storm_affinity": {"label": "Storm discharge and source-owned charges", "files": ["basic_attack_timing.gd", "basic_attack_timing.gd.uid", "storm_affinity.gd", "storm_affinity.gd.uid"]},
     "world_snapshot": {
       "label": "Protocol 41 bounded unreliable world snapshots, roster metadata and receive convergence",
-      "files": ["world_snapshot.gd", "world_snapshot.gd.uid", "leader_behavior.gd", "leader_behavior.gd.uid", "scout_behavior.gd", "scout_behavior.gd.uid", "world_replication.gd", "world_replication_source.gd"]
+      "files": [
+        "world_snapshot.gd",
+        "world_snapshot.gd.uid",
+        "leader_behavior.gd",
+        "leader_behavior.gd.uid",
+        "scout_behavior.gd",
+        "scout_behavior.gd.uid",
+        "world_replication.gd",
+        "world_replication_source.gd",
+        "assets/terrain_m02/experimental/experiment_garden.gd",
+        "stage.gd"
+      ]
     },
     "wood_affinity": {
       "label": "CR04B Wood, finite Bark absorption and secondary splinters",
@@ -83,7 +153,7 @@
     },
     "thorn_affinity": {
       "label": "CR04B Thorn fields, Bleed cadence and stationary patches",
-      "files": ["thorn_affinity.gd", "thorn_affinity.gd.uid", "leader_behavior.gd", "leader_behavior.gd.uid"]
+      "files": ["thorn_affinity.gd", "thorn_affinity.gd.uid", "leader_behavior.gd", "leader_behavior.gd.uid", "weapon_contact.gd"]
     },
     "vital_affinity": {
       "label": "CR04A Vital, native capacity and expedition regeneration",
@@ -99,23 +169,32 @@
     },
     "frost_affinity": {
       "label": "CR03 Frost and native Ward response ownership",
-      "files": ["frost_balance.gd", "frost_balance.gd.uid", "frost_combat.gd", "frost_combat.gd.uid", "ward_responses.gd", "ward_responses.gd.uid", "leader_behavior.gd", "leader_behavior.gd.uid", "scout_behavior.gd", "scout_behavior.gd.uid"]
+      "files": ["frost_balance.gd", "frost_balance.gd.uid", "frost_combat.gd", "frost_combat.gd.uid", "ward_responses.gd", "ward_responses.gd.uid", "leader_behavior.gd", "leader_behavior.gd.uid", "scout_behavior.gd", "scout_behavior.gd.uid", "weapon_contact.gd"]
     },
     "combat_affinity_contracts": {
       "label": "CR02 development build resolution, Catalyst contracts and event provenance",
       "files": [
-        "affinity_build.gd", "affinity_build.gd.uid",
-        "catalyst_adapters.gd", "catalyst_adapters.gd.uid",
-        "combat_action_events.gd", "combat_action_events.gd.uid",
-        "affinity_status_source.gd", "affinity_status_source.gd.uid", "enemy_affinity_effects.gd", "enemy_affinity_effects.gd.uid",
-        "combat_ruleset.gd", "combat_ruleset.gd.uid",
-        "native_grafts.gd", "native_grafts.gd.uid",
+        "affinity_build.gd",
+        "affinity_build.gd.uid",
+        "catalyst_adapters.gd",
+        "catalyst_adapters.gd.uid",
+        "combat_action_events.gd",
+        "combat_action_events.gd.uid",
+        "affinity_status_source.gd",
+        "affinity_status_source.gd.uid",
+        "enemy_affinity_effects.gd",
+        "enemy_affinity_effects.gd.uid",
+        "combat_ruleset.gd",
+        "combat_ruleset.gd.uid",
+        "native_grafts.gd",
+        "native_grafts.gd.uid",
         "leader_behavior.gd",
         "leader_behavior.gd.uid",
         "scout_behavior.gd",
         "scout_behavior.gd.uid",
         "enemy_attack_hits.gd",
-        "enemy_attack_hits.gd.uid"
+        "enemy_attack_hits.gd.uid",
+        "weapon_contact.gd"
       ]
     },
     "plant_affinities": {
@@ -124,7 +203,17 @@
     },
     "hex_terrain": {
       "label": "Standalone M02 hex grid, terrain data, generator and welded surface",
-      "files": ["tools/art/wilds_surface_texture.py", "scout_behavior.gd", "scout_behavior.gd.uid", "enemy_attack_hits.gd", "enemy_attack_hits.gd.uid", "assets/terrain_m02/wilds_boss_layout.gd", "assets/terrain_m02/wilds_boss_layout.gd.uid"]
+      "files": [
+        "tools/art/wilds_surface_texture.py",
+        "scout_behavior.gd",
+        "scout_behavior.gd.uid",
+        "enemy_attack_hits.gd",
+        "enemy_attack_hits.gd.uid",
+        "assets/terrain_m02/wilds_boss_layout.gd",
+        "assets/terrain_m02/wilds_boss_layout.gd.uid",
+        "stage.gd",
+        "assets/terrain_m02/experimental/experiment_garden.gd"
+      ]
     },
     "persistence_operations": {
       "label": "Guarded release saves, session leases, recovery holds and migrated-save admission",
@@ -138,7 +227,10 @@
         "persistence_operations.gd",
         "persistence_operations.gd.uid",
         "persistence_writer_integration.gd",
-        "persistence_writer_integration.gd.uid"
+        "persistence_writer_integration.gd.uid",
+        "assets/terrain_m02/experimental/experiment_garden.gd",
+        "stage.gd",
+        "altar_service.gd"
       ]
     },
     "health_pool_hud": {"label": "Main health pool and floor map layout", "files": ["health_pool.gdshader", "health_pool.gdshader.uid"]},
@@ -205,19 +297,19 @@
     },
     "items": {
       "label": "Item definitions, stacks, stash and safe pouch",
-      "files": ["item_catalog.gd", "inventory_model.gd", "inventory_panel.gd", "inventory_slot.gd", "inventory_drop_surface.gd"]
+      "files": ["item_catalog.gd", "inventory_model.gd", "inventory_panel.gd", "inventory_slot.gd", "inventory_drop_surface.gd", "altar_service.gd"]
     },
     "inventory_custody": {
       "label": "Exclusive personal inventory custody, guarded checkout, return and recovery",
-      "files": ["inventory_custody.gd","inventory_custody.gd.uid","inventory_custody_world.gd","inventory_custody_world.gd.uid"]
+      "files": ["inventory_custody.gd", "inventory_custody.gd.uid", "inventory_custody_world.gd", "inventory_custody_world.gd.uid", "altar_service.gd"]
     },
     "weapons": {
       "label": "Crafting, grafting, part tags and weapon effects",
-      "files": ["weapon_parts.gd", "weapon_system.gd", "weapon_frames.gd", "loadout_materials.gd", "loadout_panel.gd"]
+      "files": ["weapon_parts.gd", "weapon_system.gd", "weapon_frames.gd", "loadout_materials.gd", "loadout_panel.gd", "weapon_contact.gd"]
     },
     "classes": {
       "label": "Class levels, choices and abilities",
-      "files": ["class_experience.gd", "class_experience.gd.uid", "class_catalog.gd", "skill_catalog.gd", "combat_traits.gd", "enemy_attack_hits.gd", "enemy_attack_hits.gd.uid", "native_class_actions.gd", "class_caster.gd"]
+      "files": ["class_experience.gd", "class_experience.gd.uid", "class_catalog.gd", "skill_catalog.gd", "combat_traits.gd", "enemy_attack_hits.gd", "enemy_attack_hits.gd.uid", "native_class_actions.gd", "class_caster.gd", "weapon_contact.gd"]
     },
     "combat": {
       "label": "Cursor aiming, hit shapes, cooldowns and damage",
@@ -244,17 +336,19 @@
     },
     "terrain": {
       "label": "Procedural paths, collision and floor exploration",
-      "files": ["battlefield.gd", "encounter_config.gd", "exploration.gd", "tests/support/terrain_case.gd"]
+      "files": ["battlefield.gd", "encounter_config.gd", "exploration.gd", "tests/support/terrain_case.gd", "assets/terrain_m02/experimental/experiment_garden.gd", "stage.gd"]
     },
     "garden": {
       "label": "Garden beds, care, scenery and Heart appearance",
-      "files": ["heart_visuals.gd", "tests/support/garden_case.gd"]
+      "files": ["heart_visuals.gd", "tests/support/garden_case.gd", "assets/terrain_m02/experimental/experiment_garden.gd", "stage.gd", "altar_service.gd"]
     },
     "knowledge": {
       "label": "Immediate Heart research, Knowledge accounting and Garden unlocks",
       "files": [
         "heart_catalog.gd",
-        "heart_progress.gd"
+        "heart_progress.gd",
+        "assets/terrain_m02/experimental/experiment_garden.gd",
+        "stage.gd"
       ]
     },
     "progression": {
@@ -271,12 +365,13 @@
     "loot": {
       "label": "Individual monster rewards and loot ownership",
       "files": [
-        "monster_rewards.gd"
+        "monster_rewards.gd",
+        "stage.gd"
       ]
     },
     "life": {
       "label": "Damage, fallen state, revival and spectating",
-      "files": ["expedition_life.gd", "combat_status.gd", "combat_status.gd.uid"]
+      "files": ["expedition_life.gd", "combat_status.gd", "combat_status.gd.uid", "weapon_contact.gd"]
     },
     "characters": {
       "label": "Character roster, models and customization",
@@ -303,7 +398,8 @@
         "preference_file.gd",
         "preference_file.gd.uid",
         "app_settings.gd",
-        "settings_panel.gd"
+        "settings_panel.gd",
+        "stage.gd"
       ]
     },
     "presentation": {
@@ -362,7 +458,8 @@
         "garden_ambience.gd",
         "garden_ambience.gd.uid",
         "garden_scenery.gd",
-        "garden_scenery.gd.uid"
+        "garden_scenery.gd.uid",
+        "stage.gd"
       ]
     },
     "garden_cinematics": {
@@ -375,37 +472,41 @@
         "garden_growth_service.gd",
         "garden_growth_service.gd.uid",
         "garden_growth_view.gd",
-        "garden_growth_view.gd.uid"
+        "garden_growth_view.gd.uid",
+        "assets/terrain_m02/experimental/experiment_garden.gd",
+        "stage.gd"
       ]
     },
     "garden_care": {
       "label": "Crop-cycle identity, optional care, delayed rare harvest and flowering exclusion",
-      "files": ["garden_crop_catalog.gd", "garden_crop_catalog.gd.uid", "garden_crop_state.gd", "garden_crop_state.gd.uid", "garden_cultivation.gd", "garden_cultivation.gd.uid", "garden_cultivation_world.gd", "garden_cultivation_world.gd.uid", "garden_crop_view.gd", "garden_crop_view.gd.uid", "garden_commands_world.gd", "garden_commands_world.gd.uid"]
+      "files": ["garden_crop_catalog.gd", "garden_crop_catalog.gd.uid", "garden_crop_state.gd", "garden_crop_state.gd.uid", "garden_cultivation.gd", "garden_cultivation.gd.uid", "garden_cultivation_world.gd", "garden_cultivation_world.gd.uid", "garden_crop_view.gd", "garden_crop_view.gd.uid", "garden_commands_world.gd", "garden_commands_world.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd", "stage.gd", "altar_service.gd"]
     },
     "cultivation_growth": {
       "label": "Tier growth times, Wilds/Knowledge rates, spring watering and seed harvest choice",
       "files": [
         "cultivation_growth.gd",
-        "cultivation_growth.gd.uid"
+        "cultivation_growth.gd.uid",
+        "assets/terrain_m02/experimental/experiment_garden.gd"
       ]
     },
     "avatar_motion_view": {
       "label": "Visible traveller gait, weapon poses and grips",
-      "files": ["traveller_avatar.gd", "character_appearance.gd", "assets/characters/field_skill_poses_male.res", "assets/characters/field_skill_poses_female.res", "avatar_motion_view.gd", "avatar_motion_view.gd.uid", "field_traveller.gd", "field_traveller.gd.uid", "plant_polearms.gd", "plant_polearms.gd.uid", "traveller_locomotion.gd", "traveller_locomotion.gd.uid", "plant_weapon_models.gd", "plant_weapon_models.gd.uid", "weapon_pose_catalog.gd", "weapon_pose_catalog.gd.uid", "traveller_weapon_animation.gd", "traveller_weapon_animation.gd.uid", "tools/build_weapon_combat_library.py", "assets/characters/weapon_combat.glb", "assets/characters/weapon_combat.glb.import", "assets/characters/weapon_combat_sources.json", "spear_animation.gd", "spear_animation.gd.uid", "assets/characters/spear_thrust.glb", "assets/characters/spear_thrust.glb.import", "assets/characters/spear_sweep.glb", "assets/characters/spear_sweep.glb.import", "assets/characters/spear_motion.json", "maul_animation.gd", "maul_animation.gd.uid", "tools/export_reviewed_maul.py", "assets/characters/maul_motion.json", "assets/characters/maul_overhead.glb", "assets/characters/maul_overhead.glb.import", "assets/characters/maul_sweep.glb", "assets/characters/maul_sweep.glb.import", "assets/characters/maul_recover_overhead.glb", "assets/characters/maul_recover_overhead.glb.import", "assets/characters/maul_recover_sweep.glb", "assets/characters/maul_recover_sweep.glb.import", "assets/characters/maul_ready.glb", "assets/characters/maul_ready.glb.import", "assets/characters/maul_sweep_ready.glb", "assets/characters/maul_sweep_ready.glb.import", "rootblade_animation.gd", "rootblade_animation.gd.uid", "assets/characters/rootblade_motion.json", "assets/characters/rootblade_forehand.glb", "assets/characters/rootblade_forehand.glb.import", "assets/characters/rootblade_backhand.glb", "assets/characters/rootblade_backhand.glb.import", "assets/characters/rootblade_recover_left.glb", "assets/characters/rootblade_recover_left.glb.import", "assets/characters/rootblade_recover_right.glb", "assets/characters/rootblade_recover_right.glb.import", "assets/characters/rootblade_ready.glb", "assets/characters/rootblade_ready.glb.import", "staff_animation.gd", "staff_animation.gd.uid", "tools/export_reviewed_staff.py", "assets/characters/staff_motion.json", "assets/characters/staff_forward.glb", "assets/characters/staff_forward.glb.import", "assets/characters/staff_side.glb", "assets/characters/staff_side.glb.import", "assets/characters/staff_recover_forward.glb", "assets/characters/staff_recover_forward.glb.import", "assets/characters/staff_recover_side.glb", "assets/characters/staff_recover_side.glb.import", "assets/characters/staff_ready.glb", "assets/characters/staff_ready.glb.import", "wand_animation.gd", "wand_animation.gd.uid", "tools/export_reviewed_wand.py", "assets/characters/wand_motion.json", "assets/characters/wand_forward.glb", "assets/characters/wand_forward.glb.import", "assets/characters/wand_sweep.glb", "assets/characters/wand_sweep.glb.import", "assets/characters/wand_recover_forward.glb", "assets/characters/wand_recover_forward.glb.import", "assets/characters/wand_recover_sweep.glb", "assets/characters/wand_recover_sweep.glb.import", "assets/characters/wand_ready.glb", "assets/characters/wand_ready.glb.import", "assets/characters/seed_focus_casts.glb", "assets/characters/seed_focus_casts.glb.import", "assets/characters/seed_focus_motion.json", "seed_focus_animation.gd", "seed_focus_animation.gd.uid", "tools/export_reviewed_seed_focus.py", "reviewed_weapon_attacks.gd", "reviewed_weapon_attacks.gd.uid", "assets/characters/ranger_and_knife_attacks.glb", "assets/characters/ranger_and_knife_attacks.glb.import", "assets/characters/ranger_and_knife_grips.json", "tools/export_reviewed_weapon_attacks.py", "tools/export_root_lash.py", "assets/characters/root_lash_attacks.glb", "assets/characters/root_lash_attacks.glb.import", "assets/characters/root_lash_grips.json", "assets/characters/scythe_attacks.glb", "assets/characters/scythe_attacks.glb.import", "assets/characters/scythe_grips.json", "tools/export_scythe.py", "tools/reviewed_rig_export.py", "tools/export_oracle_attacks.py", "assets/characters/bell_attacks.glb", "assets/characters/bell_attacks.glb.import", "assets/characters/bell_grips.json", "assets/characters/censer_attacks.glb", "assets/characters/censer_attacks.glb.import", "assets/characters/censer_grips.json", "assets/characters/fan_attacks.glb", "assets/characters/fan_attacks.glb.import", "assets/characters/fan_grips.json"]
+      "files": ["traveller_avatar.gd", "character_appearance.gd", "assets/characters/field_skill_poses_male.res", "assets/characters/field_skill_poses_female.res", "avatar_motion_view.gd", "avatar_motion_view.gd.uid", "field_traveller.gd", "field_traveller.gd.uid", "plant_polearms.gd", "plant_polearms.gd.uid", "traveller_locomotion.gd", "traveller_locomotion.gd.uid", "plant_weapon_models.gd", "plant_weapon_models.gd.uid", "weapon_pose_catalog.gd", "weapon_pose_catalog.gd.uid", "traveller_weapon_animation.gd", "traveller_weapon_animation.gd.uid", "tools/build_weapon_combat_library.py", "assets/characters/weapon_combat.glb", "assets/characters/weapon_combat.glb.import", "assets/characters/weapon_combat_sources.json", "spear_animation.gd", "spear_animation.gd.uid", "assets/characters/spear_thrust.glb", "assets/characters/spear_thrust.glb.import", "assets/characters/spear_sweep.glb", "assets/characters/spear_sweep.glb.import", "assets/characters/spear_motion.json", "maul_animation.gd", "maul_animation.gd.uid", "tools/export_reviewed_maul.py", "assets/characters/maul_motion.json", "assets/characters/maul_overhead.glb", "assets/characters/maul_overhead.glb.import", "assets/characters/maul_sweep.glb", "assets/characters/maul_sweep.glb.import", "assets/characters/maul_recover_overhead.glb", "assets/characters/maul_recover_overhead.glb.import", "assets/characters/maul_recover_sweep.glb", "assets/characters/maul_recover_sweep.glb.import", "assets/characters/maul_ready.glb", "assets/characters/maul_ready.glb.import", "assets/characters/maul_sweep_ready.glb", "assets/characters/maul_sweep_ready.glb.import", "rootblade_animation.gd", "rootblade_animation.gd.uid", "assets/characters/rootblade_motion.json", "assets/characters/rootblade_forehand.glb", "assets/characters/rootblade_forehand.glb.import", "assets/characters/rootblade_backhand.glb", "assets/characters/rootblade_backhand.glb.import", "assets/characters/rootblade_recover_left.glb", "assets/characters/rootblade_recover_left.glb.import", "assets/characters/rootblade_recover_right.glb", "assets/characters/rootblade_recover_right.glb.import", "assets/characters/rootblade_ready.glb", "assets/characters/rootblade_ready.glb.import", "staff_animation.gd", "staff_animation.gd.uid", "tools/export_reviewed_staff.py", "assets/characters/staff_motion.json", "assets/characters/staff_forward.glb", "assets/characters/staff_forward.glb.import", "assets/characters/staff_side.glb", "assets/characters/staff_side.glb.import", "assets/characters/staff_recover_forward.glb", "assets/characters/staff_recover_forward.glb.import", "assets/characters/staff_recover_side.glb", "assets/characters/staff_recover_side.glb.import", "assets/characters/staff_ready.glb", "assets/characters/staff_ready.glb.import", "wand_animation.gd", "wand_animation.gd.uid", "tools/export_reviewed_wand.py", "assets/characters/wand_motion.json", "assets/characters/wand_forward.glb", "assets/characters/wand_forward.glb.import", "assets/characters/wand_sweep.glb", "assets/characters/wand_sweep.glb.import", "assets/characters/wand_recover_forward.glb", "assets/characters/wand_recover_forward.glb.import", "assets/characters/wand_recover_sweep.glb", "assets/characters/wand_recover_sweep.glb.import", "assets/characters/wand_ready.glb", "assets/characters/wand_ready.glb.import", "assets/characters/seed_focus_casts.glb", "assets/characters/seed_focus_casts.glb.import", "assets/characters/seed_focus_motion.json", "seed_focus_animation.gd", "seed_focus_animation.gd.uid", "tools/export_reviewed_seed_focus.py", "reviewed_weapon_attacks.gd", "reviewed_weapon_attacks.gd.uid", "assets/characters/ranger_and_knife_attacks.glb", "assets/characters/ranger_and_knife_attacks.glb.import", "assets/characters/ranger_and_knife_grips.json", "tools/export_reviewed_weapon_attacks.py", "tools/export_root_lash.py", "assets/characters/root_lash_attacks.glb", "assets/characters/root_lash_attacks.glb.import", "assets/characters/root_lash_grips.json", "assets/characters/scythe_attacks.glb", "assets/characters/scythe_attacks.glb.import", "assets/characters/scythe_grips.json", "tools/export_scythe.py", "tools/reviewed_rig_export.py", "tools/export_oracle_attacks.py", "assets/characters/bell_attacks.glb", "assets/characters/bell_attacks.glb.import", "assets/characters/bell_grips.json", "assets/characters/censer_attacks.glb", "assets/characters/censer_attacks.glb.import", "assets/characters/censer_grips.json", "assets/characters/fan_attacks.glb", "assets/characters/fan_attacks.glb.import", "assets/characters/fan_grips.json", "stage.gd", "combat_effects.gd"]
     },
     "garden_returns": {
       "label": "Committed expedition banking/identification, homecoming discovery and reactive life",
-      "files": ["garden_return_catalog.gd", "garden_return_catalog.gd.uid", "garden_return_state.gd", "garden_return_state.gd.uid", "garden_return_service.gd", "garden_return_service.gd.uid", "garden_return_view.gd", "garden_return_view.gd.uid", "garden_story_panel.gd", "garden_story_panel.gd.uid", "garden_commands_world.gd", "garden_commands_world.gd.uid"]
+      "files": ["garden_return_catalog.gd", "garden_return_catalog.gd.uid", "garden_return_state.gd", "garden_return_state.gd.uid", "garden_return_service.gd", "garden_return_service.gd.uid", "garden_return_view.gd", "garden_return_view.gd.uid", "garden_story_panel.gd", "garden_story_panel.gd.uid", "garden_commands_world.gd", "garden_commands_world.gd.uid", "altar_service.gd"]
     },
     "garden_cultivation_structures": {
-      "files": ["garden_irrigation.gd", "garden_structure_catalog.gd", "garden_commands_world.gd", "garden_commands_world.gd.uid"],
+      "files": ["garden_irrigation.gd", "garden_structure_catalog.gd", "garden_commands_world.gd", "garden_commands_world.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd", "altar_service.gd"],
       "label": "Localized cultivation structures, harvest benefits and configured bud care"
     },
     "expedition_pressure": {
       "label": "Avoidable escalating reinforcement waves and replicated spawn warnings",
       "files": [
         "expedition_pressure.gd",
-        "expedition_pressure.gd.uid"
+        "expedition_pressure.gd.uid",
+        "combat_effects.gd"
       ]
     },
     "expedition_ui": {
@@ -419,13 +520,15 @@
       "label": "Per-technology Heart growth, sapling/tree model and local cinematic interpolation",
       "files": [
         "heart_growth_visuals.gd",
-        "heart_growth_visuals.gd.uid"
+        "heart_growth_visuals.gd.uid",
+        "stage.gd"
       ]
     },
     "garden_stations": {
       "label": "Physical Garden stations, trophy offerings, reclamation and spring-water pickup",
       "files": [
-        "garden_care_panel.gd"
+        "garden_care_panel.gd",
+        "assets/terrain_m02/experimental/experiment_garden.gd"
       ]
     },
     "menu_layout": {
@@ -439,7 +542,7 @@
     },
     "ui_copy": {
       "label": "Player-facing labels, prompts, help and upgrade descriptions",
-      "files": []
+      "files": ["altar_service.gd"]
     },
     "enemy_attack_plan": {
       "label": "Locked ordinary and elite attack geometry, pose cues and tactic pressure selection",
@@ -453,7 +556,9 @@
         "scout_behavior.gd",
         "scout_behavior.gd.uid",
         "enemy_formation.gd",
-        "enemy_formation.gd.uid"
+        "enemy_formation.gd.uid",
+        "stage.gd",
+        "combat_effects.gd"
       ]
     },
     "encounter_composition": {
@@ -473,7 +578,9 @@
         "boss_lair_routes.gd",
         "boss_lair_routes.gd.uid",
         "orchard_moves.gd",
-        "orchard_moves.gd.uid"
+        "orchard_moves.gd.uid",
+        "stage.gd",
+        "combat_effects.gd"
       ]
     },
     "boss_phase_fights": {
@@ -484,12 +591,14 @@
         "boss_phase_visuals.gd",
         "boss_phase_visuals.gd.uid",
         "boss_nest_layout.gd",
-        "boss_nest_layout.gd.uid"
+        "boss_nest_layout.gd.uid",
+        "stage.gd",
+        "combat_effects.gd"
       ]
     },
     "core_combat": {
       "label": "Slot-aware Core builds, aimed casts, thorn contact and owner cooldowns",
-      "files": ["core_skill_rules.gd", "core_combat.gd", "core_thorn_visual.gd", "core_skill_rules.gd.uid", "core_combat.gd.uid", "core_thorn_visual.gd.uid", "core_lance.gd", "core_lance.gd.uid", "assets/ui/core_skills/thorn_line.png", "assets/ui/core_skills/seed_lance.png", "assets/ui/core_skills/lantern_burst.png", "assets/ui/core_skills/whisper_mark.png", "assets/ui/core_skills/constellation.png", "assets/ui/core_skills/constellation.png.import", "assets/ui/core_skills/lantern_burst.png.import", "assets/ui/core_skills/seed_lance.png.import", "assets/ui/core_skills/thorn_line.png.import", "assets/ui/core_skills/whisper_mark.png.import", "core_footprint.gd", "core_footprint.gd.uid", "core_skill_visuals.gd", "core_skill_visuals.gd.uid"]
+      "files": ["core_skill_rules.gd", "core_combat.gd", "core_thorn_visual.gd", "core_skill_rules.gd.uid", "core_combat.gd.uid", "core_thorn_visual.gd.uid", "core_lance.gd", "core_lance.gd.uid", "assets/ui/core_skills/thorn_line.png", "assets/ui/core_skills/seed_lance.png", "assets/ui/core_skills/lantern_burst.png", "assets/ui/core_skills/whisper_mark.png", "assets/ui/core_skills/constellation.png", "assets/ui/core_skills/constellation.png.import", "assets/ui/core_skills/lantern_burst.png.import", "assets/ui/core_skills/seed_lance.png.import", "assets/ui/core_skills/thorn_line.png.import", "assets/ui/core_skills/whisper_mark.png.import", "core_footprint.gd", "core_footprint.gd.uid", "core_skill_visuals.gd", "core_skill_visuals.gd.uid", "combat_effects.gd"]
     },
     "ability_aim": {
       "label": "Hold-to-aim, release-to-cast previews and commands",
@@ -497,7 +606,8 @@
         "ability_aim.gd",
         "ability_aim.gd.uid",
         "class_ability_targeting.gd",
-        "class_ability_targeting.gd.uid"
+        "class_ability_targeting.gd.uid",
+        "combat_effects.gd"
       ]
     },
     "thorn_adaptation": {
@@ -523,7 +633,9 @@
         "enemy_move_feedback.gd",
         "enemy_move_feedback.gd.uid",
         "scout_behavior.gd",
-        "scout_behavior.gd.uid"
+        "scout_behavior.gd.uid",
+        "stage.gd",
+        "combat_effects.gd"
       ]
     },
     "warden_progression": {
@@ -547,7 +659,8 @@
         "subclass_visuals.gd",
         "subclass_visuals.gd.uid",
         "enemy_attack_hits.gd",
-        "enemy_attack_hits.gd.uid"
+        "enemy_attack_hits.gd.uid",
+        "combat_effects.gd"
       ]
     },
     "weaver_progression": {
@@ -565,7 +678,9 @@
         "ranger_connected_tree.gd",
         "ranger_connected_tree.gd.uid",
         "ranger_combat.gd",
-        "ranger_combat.gd.uid"
+        "ranger_combat.gd.uid",
+        "weapon_contact.gd",
+        "combat_effects.gd"
       ]
     },
     "reaper_progression": {
@@ -574,7 +689,9 @@
         "reaper_connected_tree.gd",
         "reaper_connected_tree.gd.uid",
         "reaper_combat.gd",
-        "reaper_combat.gd.uid"
+        "reaper_combat.gd.uid",
+        "weapon_contact.gd",
+        "combat_effects.gd"
       ]
     },
     "connection_flow": {
@@ -618,12 +735,17 @@
         "leader_behavior.gd",
         "leader_behavior.gd.uid",
         "scout_behavior.gd",
-        "scout_behavior.gd.uid"
+        "scout_behavior.gd.uid",
+        "combat_effects.gd"
       ]
     },
     "ranged_release": {
       "label": "Cursor tracking through ranged wind-up and committed projectile launch",
-      "files": []
+      "files": [
+        "stage.gd",
+        "combat_effects.gd",
+        "weapon_contact.gd"
+      ]
     },
     "class_tree_access": {
       "label": "Class tree purchases and crafting navigation at the Wilds Gate",
@@ -657,7 +779,9 @@
         "glasscap_visuals.gd",
         "glasscap_visuals.gd.uid",
         "scout_behavior.gd",
-        "scout_behavior.gd.uid"
+        "scout_behavior.gd.uid",
+        "stage.gd",
+        "combat_effects.gd"
       ]
     },
     "combat_vitals": {
@@ -673,7 +797,8 @@
         "combat_balance_preview.gd",
         "combat_balance_preview.gd.uid",
         "health_orb.gd",
-        "health_orb.gd.uid"
+        "health_orb.gd.uid",
+        "stage.gd"
       ]
     },
     "weapon_balance": {
@@ -713,7 +838,8 @@
       "label": "Expedition sustain, heal feedback and health transitions",
       "files": [
         "expedition_sustain.gd",
-        "expedition_sustain.gd.uid"
+        "expedition_sustain.gd.uid",
+        "combat_effects.gd"
       ]
     },
     "spectator_layout": {
@@ -5667,38 +5793,931 @@
       }
     }},
   "script_functions": {
-    "assets/terrain_m02/experimental/experiment_garden.gd": {"configure": ["garden_development", "garden_canopy", "garden_cinematics"], "_restore_development": ["garden_development", "garden_canopy", "garden_cinematics"], "_building_name": ["garden_development"], "display_bed_water": ["garden_care", "garden_development"]},
-    "progress.gd": {"_read_garden": ["garden_development", "garden_returns", "cultivation_growth", "garden_care", "garden_cinematics", "garden_observations", "inventory_custody", "persistence_operations", "living_archive"], "_serialize_save": ["foundation", "persistence_operations", "cultivation_growth", "garden_cinematics", "garden_observations", "inventory_custody", "living_archive"]},
-    "altar_service.gd": {"capture": ["living_archive", "garden_returns", "inventory_custody"], "restore": ["living_archive", "garden_returns", "inventory_custody"], "preview": ["seeds", "garden_cultivation_structures", "garden", "items", "ui_copy"], "combine": ["seeds", "garden_cultivation_structures", "garden", "items"], "identify": ["ui_copy", "seeds"], "identify_all": ["ui_copy", "seeds"]},
-    "garden_altar_panel.gd": {"render": ["ui_copy", "garden_feature_ui"]},
-    "inventory_slot.gd": {"setup": ["weapon_balance", "items"]},
-    "living_archive.gd": {"fresh": ["living_archive"], "valid_id": ["living_archive"], "valid_totals": ["living_archive"], "valid_visits": ["living_archive"], "valid": ["living_archive"], "add": ["living_archive"], "join_totals": ["living_archive"], "activity": ["living_archive"], "harvest": ["living_archive"], "set_slice": ["living_archive"], "personal": ["living_archive"], "settle": ["living_archive"], "station": ["living_archive"]},
-    "heart_catalog.gd": {
-      "garden_development": ["knowledge","garden_development"],
-      "cultivation": ["knowledge","garden_cultivation_structures","garden_development"],
-      "wilds_exploration": ["knowledge","wild_flora","garden_returns"]
+    "assets/terrain_m02/experimental/experiment_garden.gd": {
+      "configure": [
+        "actor_collision",
+        "cultivation_growth",
+        "garden",
+        "garden_canopy",
+        "garden_cinematics",
+        "garden_development",
+        "garden_heart_view",
+        "garden_stations",
+        "garden_view_ports",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_presentation",
+        "world_snapshot"
+      ],
+      "_restore_development": [
+        "garden_canopy",
+        "garden_cinematics",
+        "garden_development",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_building_name": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "display_bed_water": [
+        "garden_care",
+        "garden_development"
+      ],
+      "expand": [
+        "cultivation_growth",
+        "garden",
+        "garden_canopy",
+        "garden_cinematics",
+        "garden_development",
+        "garden_heart_view",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "expansion_route": [
+        "garden_canopy",
+        "garden_cinematics",
+        "garden_development",
+        "garden_heart_view"
+      ],
+      "connection_sites": [
+        "actor_collision",
+        "cultivation_growth",
+        "garden",
+        "garden_cinematics",
+        "garden_development",
+        "garden_heart_view",
+        "world_snapshot"
+      ],
+      "_refresh_connections": [
+        "actor_collision",
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cinematics",
+        "garden_cultivation_structures",
+        "garden_development",
+        "garden_heart_view",
+        "hex_terrain",
+        "world_snapshot"
+      ],
+      "_may_place": [
+        "actor_collision",
+        "garden_cinematics",
+        "garden_development",
+        "garden_heart_view",
+        "knowledge",
+        "persistence_operations",
+        "player_lifecycle",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_project_inventory": [
+        "actor_collision",
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cinematics",
+        "garden_cultivation_structures",
+        "garden_development",
+        "garden_heart_view",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_refresh_guest_review": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_initialize_controls": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_place_selected": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_confirm_refund": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_show_inventory_info": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_stored_groups": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_stored_ids": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_refundable_ids": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_stack_label": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_selected_kind": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_refresh_build_choices": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "begin_placement": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_placement_players": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_confirm_placement": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_return_to_build": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "build_input": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "placement_input": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_show_ghost": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "_cancel_placement": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_placed_name": [
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "persistence_operations",
+        "world_snapshot"
+      ],
+      "contribute": [
+        "garden_development",
+        "knowledge",
+        "living_archive",
+        "persistence_operations"
+      ],
+      "construct": [
+        "garden_development",
+        "knowledge",
+        "living_archive",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "open_development": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_show_placed_info": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cultivation_structures",
+        "garden_development",
+        "world_snapshot"
+      ],
+      "_effect_text": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "world_snapshot"
+      ],
+      "_coverage_info": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "world_snapshot"
+      ],
+      "_show_cost": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_structure_summary": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "world_snapshot"
+      ],
+      "configure_sanctuary": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "world_snapshot"
+      ],
+      "place": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_commit_structure": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden",
+        "garden_cultivation_structures",
+        "garden_development",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "sync_inventory": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_apply_layout": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_canopy",
+        "garden_cinematics",
+        "garden_cultivation_structures",
+        "garden_development",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "snapshot": [
+        "cultivation_growth",
+        "gameplay_ui",
+        "garden_cultivation_structures",
+        "garden_development",
+        "hex_terrain",
+        "world_snapshot"
+      ],
+      "_commit_development": [
+        "cultivation_growth",
+        "garden",
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_irrigation": [
+        "cultivation_growth",
+        "garden",
+        "garden_development",
+        "world_snapshot"
+      ],
+      "_refresh_structure_views": [
+        "cultivation_growth",
+        "garden",
+        "garden_development",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_capture_development": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_add_recipe_preview": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_tab": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_button": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_affordable": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_apply_payment": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_price": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "retire_structure": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_placement_refusal": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_build_refusal": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_build_issue": [
+        "garden_development",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "receive_snapshot": [
+        "garden_development",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_generate_habitat": [
+        "garden_development",
+        "hex_terrain",
+        "knowledge",
+        "persistence_operations",
+        "terrain",
+        "world_snapshot"
+      ],
+      "_animate_expansion": [
+        "garden_canopy",
+        "garden_cinematics",
+        "garden_development"
+      ],
+      "_refresh_revealed_props": [
+        "garden_canopy",
+        "hex_terrain"
+      ],
+      "_update_rim": [
+        "garden_canopy",
+        "hex_terrain"
+      ]
     },
-    "expedition_transitions.gd": {"extract_individually": ["knowledge","expeditions","departure_settlement","party_ui"]},
+    "progress.gd": {
+      "_read_garden": [
+        "garden_development",
+        "garden_returns",
+        "cultivation_growth",
+        "garden_care",
+        "garden_cinematics",
+        "garden_observations",
+        "inventory_custody",
+        "persistence_operations",
+        "living_archive"
+      ],
+      "_serialize_save": [
+        "foundation",
+        "persistence_operations",
+        "cultivation_growth",
+        "garden_cinematics",
+        "garden_observations",
+        "inventory_custody",
+        "living_archive"
+      ]
+    },
+    "altar_service.gd": {
+      "capture": [
+        "living_archive",
+        "garden_returns",
+        "inventory_custody"
+      ],
+      "restore": [
+        "living_archive",
+        "garden_returns",
+        "inventory_custody"
+      ],
+      "preview": [
+        "seeds",
+        "garden_cultivation_structures",
+        "garden",
+        "items",
+        "ui_copy"
+      ],
+      "combine": [
+        "garden",
+        "garden_care",
+        "garden_cultivation_structures",
+        "items",
+        "persistence_operations",
+        "seeds"
+      ],
+      "identify": [
+        "ui_copy",
+        "seeds"
+      ],
+      "identify_all": [
+        "ui_copy",
+        "seeds"
+      ]
+    },
+    "garden_altar_panel.gd": {
+      "render": [
+        "ui_copy",
+        "garden_feature_ui"
+      ]
+    },
+    "inventory_slot.gd": {
+      "setup": [
+        "weapon_balance",
+        "items"
+      ]
+    },
+    "living_archive.gd": {
+      "fresh": [
+        "living_archive"
+      ],
+      "valid_id": [
+        "living_archive"
+      ],
+      "valid_totals": [
+        "living_archive"
+      ],
+      "valid_visits": [
+        "living_archive"
+      ],
+      "valid": [
+        "living_archive"
+      ],
+      "add": [
+        "living_archive"
+      ],
+      "join_totals": [
+        "living_archive"
+      ],
+      "activity": [
+        "living_archive"
+      ],
+      "harvest": [
+        "living_archive"
+      ],
+      "set_slice": [
+        "living_archive"
+      ],
+      "personal": [
+        "living_archive"
+      ],
+      "settle": [
+        "living_archive"
+      ],
+      "station": [
+        "living_archive"
+      ]
+    },
+    "heart_catalog.gd": {
+      "garden_development": [
+        "knowledge",
+        "garden_development"
+      ],
+      "cultivation": [
+        "knowledge",
+        "garden_cultivation_structures",
+        "garden_development"
+      ],
+      "wilds_exploration": [
+        "knowledge",
+        "wild_flora",
+        "garden_returns"
+      ]
+    },
+    "expedition_transitions.gd": {
+      "extract_individually": [
+        "knowledge",
+        "expeditions",
+        "departure_settlement",
+        "party_ui"
+      ]
+    },
     "garden_return_service.gd": {
-      "extraction_reward": ["knowledge","departure_settlement","garden_returns"],
-      "settle_extraction": ["knowledge","departure_settlement","garden_returns"]
+      "extraction_reward": [
+        "knowledge",
+        "departure_settlement",
+        "garden_returns"
+      ],
+      "settle_extraction": [
+        "knowledge",
+        "departure_settlement",
+        "garden_returns"
+      ]
     },
     "battlefield.gd": {
-      "root_random": ["wild_flora"],
-      "generate_returning_root": ["wild_flora"],
-      "generate_flora": ["wild_flora"],
-      "_flora_position": ["wild_flora"],
-      "_starter_flora_position": ["wild_flora"],
-      "_flora_site_clear": ["wild_flora"]
+      "root_random": [
+        "wild_flora"
+      ],
+      "generate_returning_root": [
+        "wild_flora"
+      ],
+      "generate_flora": [
+        "wild_flora"
+      ],
+      "_flora_position": [
+        "wild_flora"
+      ],
+      "_starter_flora_position": [
+        "wild_flora"
+      ],
+      "_flora_site_clear": [
+        "wild_flora"
+      ]
     },
     "inventory_model.gd": {
-      "garden_or_party_has_seed": ["wild_flora"],
-      "_reserve_has_seed": ["wild_flora"],
-      "admit_wild_harvest": ["wild_flora"],
-      "carried_seed_count": ["wild_flora","items"],
-      "bank_recovered_stack": ["wild_flora","seeds","garden_returns","items"]
+      "garden_or_party_has_seed": [
+        "wild_flora"
+      ],
+      "_reserve_has_seed": [
+        "wild_flora"
+      ],
+      "admit_wild_harvest": [
+        "wild_flora"
+      ],
+      "carried_seed_count": [
+        "wild_flora",
+        "items"
+      ],
+      "bank_recovered_stack": [
+        "wild_flora",
+        "seeds",
+        "garden_returns",
+        "items"
+      ]
     },
-    "stage.gd": {"set_wilds_art": ["hex_terrain","developer_live_tuning"], "show_returning_root": ["wild_flora"], "show_wild_flora": ["wild_flora"], "update_heart_progress": ["garden", "garden_cinematics", "garden_development", "garden_heart_view", "heart_growth_visual", "hex_terrain", "persistence_operations", "terrain"], "update_plots": ["garden", "garden_cinematics", "garden_development"], "display_plot_water": ["garden_care", "garden_development"]}},
+    "stage.gd": {
+      "set_wilds_art": [
+        "hex_terrain",
+        "developer_live_tuning"
+      ],
+      "show_returning_root": [
+        "wild_flora"
+      ],
+      "show_wild_flora": [
+        "wild_flora"
+      ],
+      "update_heart_progress": [
+        "garden",
+        "garden_cinematics",
+        "garden_development",
+        "garden_heart_view",
+        "heart_growth_visual",
+        "hex_terrain",
+        "persistence_operations",
+        "terrain"
+      ],
+      "update_plots": [
+        "garden",
+        "garden_cinematics",
+        "garden_development",
+        "hex_terrain",
+        "persistence_operations",
+        "terrain"
+      ],
+      "display_plot_water": [
+        "garden_care",
+        "garden_development"
+      ],
+      "focus": [
+        "actor_presentation",
+        "garden",
+        "garden_cinematics",
+        "garden_development",
+        "hex_terrain",
+        "persistence_operations",
+        "presentation",
+        "settings",
+        "terrain"
+      ],
+      "bed_position": [
+        "garden_development",
+        "knowledge"
+      ],
+      "altar_position": [
+        "garden_development",
+        "knowledge"
+      ],
+      "show_seed_cache": [
+        "hex_terrain",
+        "loot",
+        "terrain"
+      ],
+      "redraw_terrain": [
+        "hex_terrain",
+        "loot",
+        "presentation",
+        "terrain",
+        "world_presentation"
+      ],
+      "draw_state": [
+        "actor_presentation",
+        "boss_lair_fights",
+        "boss_phase_fights",
+        "combat_balance_preview",
+        "enemy_attack_plan",
+        "enemy_move_feedback",
+        "garden",
+        "guest_replication",
+        "hex_terrain",
+        "loot",
+        "persistence_operations",
+        "presentation",
+        "terrain",
+        "world_presentation",
+        "world_snapshot"
+      ],
+      "animate_enemy": [
+        "boss_lair_fights",
+        "boss_phase_fights",
+        "enemy_attack_plan",
+        "enemy_move_feedback",
+        "glasscap_feints",
+        "presentation"
+      ],
+      "update_avatar": [
+        "actor_presentation",
+        "avatar_motion_view",
+        "player_weapon_actions",
+        "presentation",
+        "ranged_release",
+        "weapon_attacks"
+      ],
+      "build_garden_plot": [
+        "garden_cinematics"
+      ],
+      "garden_growth": [
+        "garden_cinematics"
+      ]
+    },
+    "weapon_contact.gd": {
+      "melee": [
+        "combat",
+        "combat_affinity_contracts",
+        "frost_affinity",
+        "player_lifecycle",
+        "ranged_release",
+        "ranger_progression",
+        "reaper_progression",
+        "thorn_affinity",
+        "weapon_attacks",
+        "weapons"
+      ],
+      "tether_contact": [
+        "combat",
+        "combat_affinity_contracts",
+        "frost_affinity",
+        "player_lifecycle",
+        "ranged_release",
+        "ranger_progression",
+        "reaper_progression",
+        "thorn_affinity",
+        "weapon_attacks",
+        "weapons"
+      ],
+      "secondary": [
+        "classes",
+        "combat",
+        "combat_affinity_contracts",
+        "life",
+        "player_lifecycle",
+        "ranged_release",
+        "weapon_attacks",
+        "weapons"
+      ]
+    },
+    "combat_effects.gd": {
+      "sync": [
+        "avatar_motion_view",
+        "boss_phase_fights",
+        "core_combat",
+        "developer_live_tuning",
+        "enemy_move_feedback",
+        "event_audio",
+        "expedition_sustain",
+        "glasscap_feints",
+        "oracle_progression",
+        "presentation",
+        "ranger_progression",
+        "reaper_progression",
+        "warden_progression",
+        "weapon_attacks",
+        "world_presentation"
+      ],
+      "pose": [
+        "ability_aim",
+        "core_combat",
+        "developer_live_tuning",
+        "enemy_move_feedback",
+        "oracle_progression",
+        "presentation",
+        "ranged_release",
+        "ranger_progression",
+        "reaper_progression",
+        "warden_progression",
+        "weapon_attacks",
+        "world_presentation"
+      ],
+      "mount_projectile_glyph": [
+        "avatar_motion_view",
+        "developer_live_tuning",
+        "presentation",
+        "world_presentation"
+      ],
+      "draw_hint": [
+        "boss_lair_fights",
+        "boss_phase_fights",
+        "core_combat",
+        "developer_live_tuning",
+        "enemy_attack_plan",
+        "enemy_move_feedback",
+        "expedition_pressure",
+        "presentation",
+        "world_presentation"
+      ],
+      "step": [
+        "developer_live_tuning",
+        "event_audio",
+        "presentation",
+        "world_presentation"
+      ],
+      "clear": [
+        "developer_live_tuning",
+        "event_audio",
+        "presentation",
+        "world_presentation"
+      ],
+      "_process": [
+        "developer_live_tuning",
+        "event_audio",
+        "presentation",
+        "world_presentation"
+      ],
+      "snare_roots": [
+        "ability_aim",
+        "core_combat",
+        "presentation"
+      ]
+    }
+  },
   "json_regions": {
     "assets/characters/weapon_actions.json": {
       "fan_release_profile": {"fields": ["fan"], "systems": ["ranged_release", "ability_aim", "avatar_motion_view", "weapons", "weapon_attacks", "combat", "presentation", "oracle_progression", "hex_terrain", "expedition_continuation"]},
@@ -5863,124 +6882,6 @@
           ]
         },"rounded_join_import": {"systems": ["garden_canopy"]}, "rounded_join_proposal": {"systems": ["garden_canopy"]}}},
     "affinity_cards.gd": {"newline": "lf", "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle"]}, "ar08_lifecycle_2": {"systems": ["player_lifecycle"]}}},
-    "assets/terrain_m02/experimental/experiment_garden.gd": {"newline": "lf", "regions": {
-        "root_attachment_expand_5": {"systems": ["garden_heart_view", "garden_development", "garden_cinematics"]},
-        "root_attachment_connection_sites_6": {"systems": ["garden_heart_view", "garden_development", "garden_cinematics"]},
-        "heart_awake_configure_2": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
-        "heart_awake_may_place_6": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
-        "heart_awake_project_inventory_7": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
-        "heart_awake_irrigation_8": {"systems": ["garden_development", "garden_heart_view", "garden_cinematics", "actor_collision"]},
-      "build_stack_placement_state": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "build_stack_inventory_control": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "build_stack_guest_review": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "build_stack_inventory_refund_action": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "build_stack_selection_and_refund": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "build_stack_stack_entries": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "build_stack_begin_placement": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "build_stack_repeat_and_cancel": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "build_stack_ghost_and_labels": {"systems": ["garden_development", "garden_cultivation_structures", "gameplay_ui", "world_snapshot", "persistence_operations"]},
-      "archive_contribute": {"systems": ["living_archive"]},
-      "archive_construct": {"systems": ["living_archive"]},
-        "hg04_construction_scrolling_1": {"systems": ["garden_development","gameplay_ui"]},
-        "hg04_construction_scrolling_2": {"systems": ["garden_development","gameplay_ui"]},
-        "hg04_construction_scrolling_3": {"systems": ["garden_development","gameplay_ui"]},
-        "hg04__show_placed_info_17": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__refresh_connections_16": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__show_ghost_15": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04_open_development_14": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__refresh_build_choices_13": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__show_cost_12": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__initialize_controls_11": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__initialize_controls_10": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__initialize_controls_9": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04_place_8": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__commit_structure_7": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__project_inventory_6": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04_sync_inventory_5": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__refresh_guest_review_4": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04__apply_layout_3": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04_snapshot_2": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg04_definitions_1": {"systems": ["garden_development", "garden_cultivation_structures", "cultivation_growth", "world_snapshot", "gameplay_ui"]},
-        "hg03__commit_development_10": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg03__refresh_build_choices_8": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg03__show_cost_7": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg03__show_cost_6": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg03__initialize_controls_5": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg03__project_inventory_4": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg03__refresh_guest_review_3": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg03_expand_2": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg03_configure_1": {"systems": ["garden_development", "cultivation_growth", "garden", "world_snapshot"]},
-        "hg02__refresh_structure_views_20": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02__commit_development_19": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02__restore_development_18": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02__restore_development_17": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02__cancel_placement_16": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02_open_development_11": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02__initialize_controls_9": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02__may_place_7": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02__apply_layout_6": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02_receive_snapshot_5": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02__generate_habitat_3": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "hg02_definitions_1": {"systems": ["garden_development", "knowledge", "persistence_operations", "terrain", "world_snapshot"]},
-        "saved_garden_layout_1": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "saved_garden_layout_2": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "saved_garden_layout_4": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "saved_garden_layout_5": {
-          "systems": ["garden_development", "knowledge", "persistence_operations"]
-        },
-        "saved_garden_layout_6": {
-          "systems": ["garden_development", "knowledge", "persistence_operations"]
-        },
-        "saved_garden_layout_8": {
-          "systems": [
-            "garden_cinematics", "garden_canopy", "garden_development"
-          ]
-        },
-        "saved_garden_layout_9": {
-          "systems": [
-            "garden_cinematics", "garden_canopy", "garden_development"
-          ]
-        },
-        "saved_garden_layout_10": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "saved_garden_layout_11": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "saved_garden_layout_12": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "saved_garden_layout_13": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "saved_garden_layout_14": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "retire_hidden_heart": {"systems": ["garden_heart_view"]},
-        "forest_query_boundary": {"systems": ["garden_canopy"]},
-        "imported_heart_binding": {"systems": ["garden_heart_view"]},"canopy_import": {"systems": ["garden_canopy"]}, "canopy_view_fields": {"systems": ["garden_canopy"]}, "canopy_configuration": {"systems": ["garden_canopy"]}, "canopy_initial_boundary": {"systems": ["garden_canopy"]}, "canopy_reveal": {"systems": ["garden_canopy"]}, "canopy_expand": {"systems": ["garden_canopy"]}, "canopy_apply_layout": {"systems": ["garden_canopy"]}, "playtest9_transaction_acceptance_4": {"systems": ["garden", "knowledge", "persistence_operations"]}, "playtest9_transaction_acceptance_3": {"systems": ["garden", "knowledge", "persistence_operations"]}, "playtest9_transaction_acceptance_1": {"systems": ["garden", "knowledge", "persistence_operations"]}, "ar08_lifecycle_1": {"systems": ["player_lifecycle"]}, "ar08_lifecycle_2": {"systems": ["player_lifecycle"]}}},
     "class_tree_access.gd": {"newline": "lf", "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle"]}, "ar08_lifecycle_2": {"systems": ["player_lifecycle"]}}},
     "fire_combat.gd": {"newline": "lf", "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle"]}}},
 
@@ -6066,26 +6967,6 @@
         }, "ct01_17": {
           "systems": ["warden_progression", "classes", "combat_affinity_contracts"]
         }}
-    },
-    "weapon_contact.gd": {
-      "newline": "lf",
-      "regions": {
-        "wr_talon_mark_receipt": {"systems":["combat","weapons","weapon_attacks","reaper_progression"]},
-        "ct04_reaper_1": {"systems": ["combat", "reaper_progression"]},
-        "ct03_ranger_1": {"systems": ["combat", "ranger_progression"]},
-        "cr05_grafts_1": {
-          "systems": ["combat_affinity_contracts", "weapons", "classes", "life"]
-        },
-        "cr05_grafts_2": {
-          "systems": ["combat_affinity_contracts", "weapons", "classes", "life"]
-        },
-        "cr04b_thorn_1": {
-          "systems": ["thorn_affinity", "combat_affinity_contracts"]
-        },
-        "cr03_melee": {"systems": ["frost_affinity"]},
-        "cr02_secondary": {"systems": ["combat_affinity_contracts"]},
-        "cr02_melee": {"systems": ["combat_affinity_contracts"]}
-      }
     },
     "network_movement.gd": {
       "newline": "crlf",
@@ -6421,14 +7302,6 @@
       "archive_retired_success": {"systems": ["living_archive"]},
       "archive_combine_receipt": {"systems": ["living_archive"]},
         "hg04_definitions_1": {"systems": ["seeds", "garden_cultivation_structures", "garden", "items"]},
-        "guarded_garden_actions_1": {
-          "systems": [
-            "persistence_operations",
-            "garden_care",
-            "seeds",
-            "items"
-          ]
-        },
         "guarded_garden_actions_2": {
           "systems": [
             "persistence_operations",
@@ -6492,171 +7365,6 @@
         "garden_catalog": {
           "systems": [
             "garden_observations"
-          ]
-        }
-      }
-    },
-    "stage.gd": {
-      "newline": "lf",
-      "regions": {
-        "build_camera_focus": {"systems": ["garden_development", "actor_presentation", "garden_cinematics"]},
-        "hg02_altar_position_3": {"systems": ["garden_development", "knowledge"]},
-        "saved_garden_layout_1": {
-          "systems": [
-            "garden_development"
-          ]
-        },
-        "saved_garden_layout_2": {
-          "systems": [
-            "garden_development"
-          ]
-        },     "experimental_seed_rewards_1": {
-          "systems": [
-            "hex_terrain",
-            "loot",
-            "terrain"
-          ]
-        },     "experimental_terrain_9": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "garden",
-            "persistence_operations"
-          ]
-        }, "experimental_terrain_11": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "garden",
-            "persistence_operations"
-          ]
-        }, "experimental_terrain_33": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "garden",
-            "persistence_operations"
-          ]
-        }, "experimental_terrain_35": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "garden",
-            "persistence_operations"
-          ]
-        }, "experimental_crop_soil_height": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "garden"
-          ]
-        }, "preview_fallen_caption": {
-          "systems": [
-            "combat_balance_preview"
-          ]
-        }, "snap_glasscap_swap": {
-          "systems": [
-            "glasscap_feints"
-          ]
-        }, "local_ranged_direction": {
-          "systems": [
-            "ranged_release"
-          ]
-        },  "gait_facing": {
-          "systems": [
-            "avatar_motion_view"
-          ]
-        }, "gait_velocity_hint": {
-          "systems": [
-            "avatar_motion_view"
-          ]
-        }, "field_secondary_weapon_tree": {
-          "systems": [
-            "avatar_motion_view"
-          ]
-        }, "field_primary_weapon_tree": {
-          "systems": [
-            "avatar_motion_view"
-          ]
-        }, "field_aim_yaw": {
-          "systems": [
-            "avatar_motion_view"
-          ]
-        }, "field_travel_sample": {
-          "systems": [
-            "avatar_motion_view"
-          ]
-        },       "garden_scenery_import": {
-          "systems": [
-            "garden_life"
-          ]
-        },  "canopy_shift_windup_pose": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        }, "suppress_duplicate_enemy_ring": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        },   "rendered_lair_key": {
-          "systems": [
-            "boss_phase_fights"
-          ]
-        }, "phase_actor_target": {
-          "systems": [
-            "boss_phase_fights"
-          ]
-        }, "phase_actor_pose": {
-          "systems": [
-            "boss_phase_fights"
-          ]
-        }, "lair_boss_pose": {
-          "systems": [
-            "boss_lair_fights"
-          ]
-        }, "lair_warning_ring": {
-          "systems": [
-            "boss_lair_fights"
-          ]
-        }, "heavy_support": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        }, "species_variants_2": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        }, "species_variants_1": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        }, "species_variants_0": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        }, "enemy_attack_plan_2": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        }, "enemy_attack_plan_1": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        }, "enemy_attack_plan_0": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        }, "build_garden_plot_growth": {
-          "systems": [
-            "garden_cinematics"
-          ]
-        }, "garden_growth_growth": {
-          "systems": [
-            "garden_cinematics"
-          ]
-        }, "focus_growth": {
-          "systems": [
-            "garden_cinematics"
           ]
         }
       }
@@ -7243,304 +7951,6 @@
         }
       }
     },
-    "combat_effects.gd": {
-      "newline": "crlf",
-      "regions": {
-          "wr_omen_effect_1": {"systems":["presentation","weapon_attacks","oracle_progression"]},
-          "wr_omen_effect_2": {"systems":["presentation","weapon_attacks","oracle_progression"]},
-          "wr_omen_effect_3": {"systems":["presentation","weapon_attacks","oracle_progression"]},
-          "wr_bell_effect_1": {"systems":["presentation","weapon_attacks","oracle_progression"]},
-          "wr_bell_effect_2": {"systems":["presentation","weapon_attacks","oracle_progression"]},
-          "wr_bell_effect_3": {"systems":["presentation","weapon_attacks","oracle_progression"]},
-          "wr_scythe_echo_creation": {"systems":["presentation","weapon_attacks","reaper_progression"]},
-          "wr_scythe_echo_mesh": {"systems":["presentation","weapon_attacks","reaper_progression"]},
-          "vfx06_165": {"systems":["presentation"]},
-          "vfx06_163": {"systems":["presentation"]},
-          "vfx05c_479": {"systems":["presentation"]},
-          "vfx05c_148": {"systems":["presentation"]},
-
-
-          "vfx05b_tide_captions": {"systems":["presentation"]},
-          "vfx05b_tide_color": {"systems":["presentation"]},
-          "vfx05b_tide_geometry": {"systems":["presentation"]},
-          "vfx05b_dewfall_mount": {"systems":["presentation"]},
-          "vfx05b_affinity_captions": {"systems":["presentation"]},
-          "vfx05b_healing_art": {"systems":["presentation"]},
-          "affinity_field_projection": {"systems":["presentation"]},
-          "affinity_phase_captions": {"systems":["presentation"]},
-          "vfx04_circular_warning": {"systems":["presentation"]},
-          "vfx04_sweep_warning": {"systems":["presentation"]},
-          "vfx04_flight_wake": {"systems":["presentation"]},
-          "vfx04_shared_flight_models": {"systems":["presentation"]},
-        "local_rupture_labels": {"additive":true,"systems":["presentation"]},
-        "ct03_ranger_1": {"systems": ["presentation", "ranger_progression"]},
-        "ct03_ranger_2": {"systems": ["presentation", "ranger_progression"]},
-        "ct03_ranger_3": {"systems": ["presentation", "ranger_progression"]},
-        "cb07_0": {
-          "systems": [
-            "expedition_sustain"
-          ]
-        },
-        "orchard_fruit_palette": {
-          "systems": [
-            "boss_lair_fights"
-          ]
-        },
-        "orchard_warning_label": {
-          "systems": [
-            "boss_lair_fights"
-          ]
-        },
-        "orchard_warning_countdown": {
-          "systems": [
-            "boss_lair_fights"
-          ]
-        },
-        "orchard_warning_geometry": {
-          "systems": [
-            "boss_lair_fights"
-          ]
-        },
-        "omit_decoy_from_warnings": {
-          "systems": [
-            "glasscap_feints"
-          ]
-        },
-        "remove_legacy_decoy": {
-          "systems": [
-            "glasscap_feints"
-          ]
-        },
-        "centralized_combat_playback": {
-          "systems": [
-            "event_audio"
-          ]
-        },
-        "centralized_voice_cleanup": {
-          "systems": [
-            "event_audio"
-          ]
-        },
-        "skip_visual_audio": {
-          "systems": [
-            "event_audio"
-          ]
-        },
-        "voice_budget_migration": {
-          "systems": [
-            "event_audio"
-          ]
-        },
-        "shape_field_renderer": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "anchor_star_guide": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "core_phase_feedback": {
-          "systems": [
-            "core_combat",
-            "combat_readability"
-          ]
-        },
-        "dream_lure_pursuit": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "blood_return": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "core_shape_animation": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "core_effects_renderer": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "wave_visibility": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "signature_release_shapes": {
-          "systems": [
-            "core_combat",
-            "combat_readability"
-          ]
-        },
-        "individual_petal": {
-          "systems": [
-            "combat_readability",
-            "ranged_release"
-          ]
-        },
-        "weapon_action_shapes": {
-          "systems": [
-            "combat_readability",
-            "ranged_release"
-          ]
-        },
-        "draw_snare_roots": {
-          "systems": [
-            "core_combat",
-            "ability_aim",
-            "combat_readability"
-          ]
-        },
-        "field_feedback": {
-          "systems": [
-            "ability_aim",
-            "warden_progression",
-            "combat_readability"
-          ]
-        },
-        "thrown_plant_models": {
-          "systems": [
-            "avatar_motion_view"
-          ]
-        },
-        "audio_has_own_player": {
-          "systems": [
-            "event_audio"
-          ]
-        },
-        "subclass_release_text": {
-          "systems": [
-            "warden_progression"
-          ]
-        },
-        "subclass_pose": {
-          "systems": [
-            "warden_progression"
-          ]
-        },
-        "regular_hazard_palette": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        },
-        "destination_warning_labels": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        },
-        "regular_hazard_shapes": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        },
-        "regular_hazard_lookup": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        },
-        "confirmed_enemy_move_shapes": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        },
-        "confirmed_enemy_move_callouts": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        },
-        "enemy_move_effects_renderer": {
-          "systems": [
-            "enemy_move_feedback"
-          ]
-        },
-        "expanded_core_field": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "core_star_marker": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "strike_mark_burst_visual": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "strike_mark_burst_label": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "core_footprint": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "growth_snapshot_skip": {
-          "systems": [
-            "boss_phase_fights"
-          ]
-        },
-        "phase_warnings": {
-          "systems": [
-            "boss_phase_fights"
-          ]
-        },
-        "boss_warnings": {
-          "systems": [
-            "boss_lair_fights"
-          ]
-        },
-        "heavy_support": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        },
-        "species_variants_3": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        },
-        "species_variants_2": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        },
-        "species_variants_1": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        },
-        "species_variants_0": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        },
-        "enemy_attack_plan_1": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        },
-        "enemy_attack_plan_0": {
-          "systems": [
-            "enemy_attack_plan"
-          ]
-        },
-        "reinforcement_warning": {
-          "systems": [
-            "expedition_pressure"
-          ]
-        }
-      }
-    },
     "exploration.gd": {
       "newline": "crlf",
       "regions": {
@@ -7728,7 +8138,7 @@
         },
         "censer_attack_pattern": {
           "systems": [
-            "combat_readability",
+            "presentation",
             "ranged_release",
             "weapons"
           ]
@@ -8984,12 +9394,30 @@
     "ability_aim.gd": {
       "newline": "lf",
       "regions": {"ar06_cooldown_1": {"systems": ["player_cooldowns"]}, "ar06_cooldown_2": {"systems": ["player_cooldowns"]},   "vital_aim_2": {
-          "systems": ["vital_affinity", "combat_affinity_contracts", "core_combat", "mouse_combat"]
-        }, "vital_aim_3": {
-          "systems": ["vital_affinity", "combat_affinity_contracts", "core_combat", "mouse_combat"]
-        }, "vital_aim_4": {
-          "systems": ["vital_affinity", "combat_affinity_contracts", "core_combat", "mouse_combat"]
-        }, "core_curved_and_link_guides": {
+        "systems": [
+          "vital_affinity",
+          "combat_affinity_contracts",
+          "core_combat",
+          "ability_aim",
+          "combat"
+        ]
+      }, "vital_aim_3": {
+        "systems": [
+          "vital_affinity",
+          "combat_affinity_contracts",
+          "core_combat",
+          "ability_aim",
+          "combat"
+        ]
+      }, "vital_aim_4": {
+        "systems": [
+          "vital_affinity",
+          "combat_affinity_contracts",
+          "core_combat",
+          "ability_aim",
+          "combat"
+        ]
+      }, "core_curved_and_link_guides": {
           "systems": [
             "core_combat"
           ]

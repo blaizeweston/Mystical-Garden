@@ -103,6 +103,36 @@ class WorkflowTests(unittest.TestCase):
   self.put('settings.gd','extends Node\nfunc draw(): return 1\nfunc next():\n return 2\n')
   with self.assertRaisesRegex(ValueError,'Inline scoped body'):self.new()
 
+ def test_legacy_fragment_cannot_hide_overlapping_method_declaration(self):
+  path='settings.gd'
+  source=('extends Node\nfunc habitat():\n return 1\n\n'
+          'func configure(\n world: Node,\n view: Node\n):\n return world\n\n'
+          'func other():\n return 3\n')
+  self.put(path,source)
+  self.m['systems']['seeds']['files'].append(path)
+  self.m['script_functions']={path:{'habitat':['seeds'],'configure':['seeds'],'other':['settings']}}
+  self.m['file_regions']={path:{'regions':{'hg02__generate_habitat_3':{
+   'match':' return 1\n\nfunc configure(\n world: Node,\n view: Node\n):',
+   'baseline':' return 2\n\nfunc obsolete():','systems':['seeds']}}}}
+  self.save_map()
+  with self.assertRaisesRegex(ValueError,'overlaps scoped method declaration.*configure'):
+   self.new()
+  del self.m['file_regions']
+  self.save_map();self.flow=self.new();self.seed_passes()
+  baseline=self.flow
+  cases=[('return world','return view','::#configure',{'seeds','weapons'}),
+         ('view: Node','view: Node3D','',{'seeds','weapons','settings','settings_coop'}),
+         ('return 3','return 4','::#other',{'settings','settings_coop'})]
+  for old,new,token,expected in cases:
+   with self.subTest(edit=old):
+    self.put(path,source.replace(old,new));changed=self.new()
+    self.assertEqual(expected,{n for n in changed.suites if changed.keys[n]!=baseline.keys[n]})
+    self.assertEqual(expected-{'settings_coop'},{n for n,r in baseline.plan(mode='focused',changed=[path+token])['selected'].items() if not r['cached']})
+    self.assertEqual(expected,{n for n,r in baseline.plan(mode='connected',changed=[path+token])['selected'].items() if not r['cached']})
+  self.put(path,source.replace('func configure','func removed'))
+  with self.assertRaisesRegex(ValueError,'Missing scoped method.*configure'):
+   self.new()
+
  def test_packaged_plan_resolves_and_hashes_the_template_actually_exported(self):
   root=self.p/'portable templates'
   root.mkdir();template=root/'windows_release_x86_64.exe';template.write_bytes(b'template A')

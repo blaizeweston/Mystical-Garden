@@ -131,6 +131,30 @@ def scope_functions(text, methods, path, include=()):
  if missing:raise ValueError('Missing scoped method in '+path+': '+', '.join(sorted(missing)))
  return ''.join(lines),values
 
+def scoped_method_signatures(text, methods):
+ """Return the actual, complete header of each named method before masking."""
+ lines=text.splitlines(keepends=True)
+ signatures={}
+ for start,line in enumerate(lines):
+  match=re.match(r'^(?:static )?func (\w+)\(',line)
+  if not match or match[1] not in methods:continue
+  end=start
+  while end<len(lines) and not re.search(r'\)\s*(?:->\s*[\w.\[\], ]+)?\s*:(.*)$',lines[end]):
+   end+=1
+  signatures.setdefault(match[1],[]).append(''.join(lines[start:end+1]))
+ return signatures
+
+def normalize_file_region(text, rule, methods, path, region):
+ """Legacy fragments must never replace a named method's shared signature."""
+ normalized=text.replace(rule['match'],rule['baseline'])
+ if methods and normalized!=text:
+  before=scoped_method_signatures(text,methods)
+  after=scoped_method_signatures(normalized,methods)
+  changed=sorted(name for name in methods if before.get(name)!=after.get(name))
+  if changed:
+   raise ValueError(f'File region overlaps scoped method declaration: {path}::#{region} ({", ".join(changed)})')
+ return normalized
+
 class Workflow:
  def __init__(self,project,engine):
   self.project=Path(project).resolve();self.engine=Path(engine).resolve();self.tools=self.project/'tools'
@@ -190,6 +214,14 @@ class Workflow:
    self.suites[name]={'kind':'pair' if name.endswith('_coop') else 'unit','systems':list(systems),'package':False,'all_runtime':True}
   for name,values in self.map['game_functions'].items():
    if not set(values)<=systems:raise ValueError('Unknown function ownership: '+name)
+  for path,spec in self.map.get('file_regions',{}).items():
+   for name,rule in spec['regions'].items():
+    if not rule.get('systems') or not set(rule['systems'])<=systems:
+     raise ValueError('Unknown file region ownership: '+path+'::#'+name)
+  for path,methods in self.map.get('script_functions',{}).items():
+   for name,owners in methods.items():
+    if not owners or not set(owners)<=systems:
+     raise ValueError('Unknown method ownership: '+path+'::#'+name)
   for path in self.owner:
    if not (self.project/path).is_file():raise ValueError('Mapped source is missing: '+path)
 
@@ -300,7 +332,7 @@ class Workflow:
       if not occurrences:
        reason='shadowed by an earlier scope' if rule['match'] in original else 'no match in the normalized file'
        self.warnings.append('Unmatched scope: '+token+' ('+reason+')')
-      normalized=normalized.replace(rule['match'],rule['baseline'])
+      normalized=normalize_file_region(normalized,rule,method_files.get(path,{}),path,region)
       tokens[token]=hashed({'rule':rule,'occurrences':occurrences});domains[token]=rule['systems']
      normalized=normalized.replace('\r\n','\n')
      if path in method_files:
@@ -359,9 +391,9 @@ class Workflow:
    if file.is_file() and file.suffix in TEXT_EXT:
     text=file.read_text(encoding='utf-8-sig',errors='replace')
     if systems is not None:
-     for rule in self.map.get('file_regions',{}).get(path,{}).get('regions',{}).values():
-      if not systems.intersection(rule['systems']):text=text.replace(rule['match'],rule['baseline'])
      methods=self.map.get('script_functions',{}).get(path,{})
+     for region,rule in self.map.get('file_regions',{}).get(path,{}).get('regions',{}).items():
+      if not systems.intersection(rule['systems']):text=normalize_file_region(text,rule,methods,path,region)
      if methods:
       include={name for name,owners in methods.items() if systems.intersection(owners)}
       text,_=scope_functions(text,methods,path,include)
