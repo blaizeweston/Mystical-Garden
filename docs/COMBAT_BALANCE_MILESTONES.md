@@ -522,7 +522,7 @@ Counts come from the loaded catalogues, including entries generated at runtime. 
 | **CB-05** | Complete | Convert the plant Core roster, interactions and checkpoint cards | CB-03, CB-04 | Review all 24 Core skills, 70 interactions and 166 cards. Verify pulses, traps, marks, links, healing, defensive effects, stacked card ranks and slot-qualified changes. Test resolved text and the Tab total. Confirm card eligibility and costs continue to use their existing inputs. |
 | **CB-06** | Complete | Rebalance regular enemies, elites, bosses and depth | CB-02, CB-05 | Review all 24 species, juvenile and hazard exceptions, enemy healing, elite formulas, loop boundaries and co-op packs. Compare early, biome-end and deep floors, including a floor where reinforcements activate. Confirm scaling leaves each boss's telegraphed response and vulnerability window meaningful. |
 | **CB-07** | Complete | Tune expedition sustain and finish health presentation | CB-04, CB-05, CB-06 | Balance floor recovery, regeneration, ally heals, pools, siphon and kill sustain with the larger packs. Test simultaneous heals and hits, lost-capacity clamping and revival after earning max HP. Verify orb and party readability in combat, including overheal and spectating. |
-| **CB-08** | Promotion verified | Verify compatibility, playtest and release | CB-07 | Load existing character/Garden fixtures, reject mismatched co-op builds, and verify host plus three guests through crafting, a heal, death, revive, checkpoint and extraction. Compare logged applied amounts and HP revisions, run the major-release suite, and update only the highest revision EXE after package verification. Record live balance evidence and any remaining tuning. |
+| **CB-08** | Historical complete (promotion verified) | Verify compatibility, playtest and release of the original combat balance | CB-07 | Original checkpoint verified; retain its logged applied-amount, health-revision, compatibility, source and packaged evidence. Current affinity/arsenal balance is a separate QA activity, not a reopened CB-08 milestone. |
 
 ```mermaid
 flowchart LR
@@ -661,7 +661,7 @@ Applied healing appears as a green number and uses the host's confirmed combat e
 
 ## CB-08 compatibility and release checks
 
-> This section preserves historical CB-08 promotion evidence, not certification of the December integrated source. The next CB-08 live balance acceptance is in [the current queue](CONTINUITY_QUEUE.md); it follows validation repair, material regression triage and approval of any changed tuning or release. [Release identity](RELEASE_IDENTITY.md) separates the actual numbered EXE and numbered playtests from main.
+> Historical completed promotion. CB-08 covered the older combat-vitals/balance transition and is superseded as a development goal by the modern affinity/class and fifteen-weapon redesigns. The test and package evidence below remains valid only for its original inputs. Further human balance feedback belongs to current-build QA in [the current queue](CONTINUITY_QUEUE.md), not reopening this milestone. [Release identity](RELEASE_IDENTITY.md) separates the actual numbered EXE and numbered playtests from main.
 
 The isolated compatibility check opens Garden and character saves through Continue with the new balance active. It covers both current-format files and pre-manifest files, including planted beds, inventory, character identity, class XP and loadout. An additional check writes a fixture with the installed Windows build and reads it with the candidate. Ordinary and preview saves stay in separate directories during playtesting.
 
@@ -671,9 +671,9 @@ The four-player fixture covers the shared crafting stock, travel votes, an actua
 
 The four-player run matched 39 of 39 comparable guest vitals revisions. The host recorded 35 HP damage, a 4 HP Renewal tick, 69 actual HP lost to a lethal hit, an 80/80 HP revival and restoration to 100 HP after extraction. The analyzer now exports rolled and applied healing, distinguishes overkill from HP lost, and compares sealed capacity at matching vitals revisions. This was scripted loopback play.
 
-### Live playtest
+### Historical CB-08 live playtest route
 
-Open the [CB-08 playtest shortcut](<../Mystical Garden - CB-08 Playtest.lnk>) to use the existing combat preview saves. For friends, share the [portable Windows ZIP](<../.godot/release/Mystical Garden - CB-08 Playtest.zip>). Extract both files together and run `Start CB-08 Playtest.cmd`.
+At the original checkpoint, the CB-08 shortcut and portable Windows ZIP provided a separate combat-preview save set. These old artifact paths are historical, not current launch or distribution instructions. For the modern build use [current release identities](RELEASE_IDENTITY.md) and the approved developer/ordinary save routes; do not reopen old preview or migrate saves merely to repeat this milestone.
 
 ### Promotion to ordinary play
 

@@ -58,5 +58,6 @@ Playtest 5 also has `approval.json` with matching archive manifest SHA-256 `97df
 | Playtest 5 | Historical source record | Matching package evidence, EXE/ZIP and approval tag | Local approval recorded; exact desktop checklist not established in this audit | No verified result located |
 | Playtest 8 | Historical source report; manifest file missing | Partial only | Bounded desktop/start/reopen/save-isolation recorded | No verified result located |
 | Current terrain + validation repair | See [continuity evidence](CONTINUITY_EVIDENCE.md) | Not exported | Prior terrain review on source only; no current EXE | Not tested |
+| Approved texture policy `17d8096` | Exact source import, 8/8 targeted fixtures, [evidence](TEXTURE_IMPORT_REVIEW.md) | Not exported | Actual rendered game fixture; graphical-editor reopen failure retained separately | Not tested |
 
 Release remains gated by the [validation workflow](VALIDATION_WORKFLOW.md), [versioned playtest pipeline](PLAYTEST_RELEASE_PIPELINE.md) and explicit local approval; migration remains separately gated by [AC-06](ARCHITECTURE.md#ac-06-deployment-boundary). Before promotion, verify the exact candidate source, artifact, native lock, input evidence, manual desktop and separate-PC acceptance applicable to the release. Do not substitute a passing planner preview or old archive for those results.
