@@ -1,5 +1,7 @@
 # Continuity evidence index — 2026-12-01
 
+**Subsequent focused checkpoint:** [Garden/flora acceptance](GARDEN_FLORA_ACCEPTANCE.md) classifies the retained failures, records every attempt and verifies corrected fixtures against unchanged gameplay. [Texture import review](TEXTURE_IMPORT_REVIEW.md) records the separate matched source-render comparison and proposed (not yet approved) 101/3 policy. The older 11/12 result below remains an accurate historical verdict for its original inputs.
+
 This index is an index of exact tested inputs and results, not a cache or release verdict. Raw logs live in the existing development workspace's `Evidence/Validation/continuity-20261201/` (sibling of the **primary main checkout**; find it with `git worktree list --porcelain`); the isolated runner's originals are in its `.godot/validation/runs/continuity-20261201-110107/`. If the evidence directory is missing on another machine, do not treat this index as a passing result: obtain the recorded logs or rerun with verified inputs.
 
 ## Baseline and preservation

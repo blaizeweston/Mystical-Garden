@@ -8,6 +8,8 @@ Run `git branch --show-current`, `git rev-parse HEAD`, `git status --short`, and
 
 **Build identity:** [release and artifact index](RELEASE_IDENTITY.md) records each archive, source and executable hash. Latest matched candidate is guarded, developer-enabled playtest 10 at `de72a2da110391269e2938431ed3e1a92fb42ff2`; latest verified local approval tag is playtest 5. Neither certifies current main. The installed numbered v0.5.4.1 EXE lacks a matching commit/provenance record and the checked-in v0.5.3.1 manifest is historical. Do not export, substitute a binary, activate migration or publish without the existing gates.
 
+Latest focused source checkpoint: `bf5b22cf587bb1e34dfeb50ff951b79a776c02c5` (test-only Garden/flora corrections on continuity base `4d4cafc314ebd69dad7828900c2b03bfd44b91d6`). Primary audit still reports the same 343 pending paths, all byte-verified; the 104 substantive import changes await disposition. The runtime identity is unchanged. Exact test and visual review evidence is in the new follow-up records below.
+
 ## Where to start an implementation
 
 | Change | Runtime owner and current contract | Required reading |
@@ -34,6 +36,6 @@ Include the bare file for a signature change; do not disguise a shared contract 
 
 ## Next objective and outstanding decisions
 
-The approved task is validation repair and continuity, not balance or migration. Following this checkpoint, the first acceptance work is to resolve or classify the retained Garden/flora integration failures and review the pending importer delta, then **CB-08 / G-08, W-08, C-07, A-06** live balance/readability/listening acceptance in approved sessions. A major-release Full and packaged campaign is separately gated; no current release is authorized. **Do not** implement XP banking at a revivable fall, Archive finale, unsupported neural observation producers or other product decisions without approval.
+The current checkpoint closes the known Garden/flora fixture failures in [the acceptance follow-up](GARDEN_FLORA_ACCEPTANCE.md). They were obsolete yaw, awakening, coverage and connection-count expectations; all four affected source suites and the awakening control now pass. The [texture import review](TEXTURE_IMPORT_REVIEW.md) compares all 104 pending changes and verifies a proposed split of 101 compressed material textures and three lossless special textures. Main's pending files remain unchanged. The immediate next decision is approval of that split and its explicit detection locks; if approved, commit it separately and verify the actual import inputs. Then proceed with **CB-08 / G-08, W-08, C-07, A-06** live balance/readability/listening acceptance in approved sessions. A major-release Full and packaged campaign is separately gated; no current release is authorized. **Do not** implement XP banking at a revivable fall, Archive finale, unsupported neural observation producers or other product decisions without approval.
 
 [Queue, decisions and acceptance conditions](CONTINUITY_QUEUE.md) preserves milestone IDs, open defects and the next action. After each checkpoint, update this entry point and its links with the actual new baseline, evidence, approved decisions, pending modifications and next objective. Record source, packaged, human desktop and separate-PC results independently.
