@@ -29,6 +29,7 @@
 		"contribution_window_seconds": 10.0,
 		"guard_unused": -0.02,
 		"guard_window_seconds": 5.0,
+		"guard_support_needs_attack": true,
 		"commander_team_share": 1.0,
 		"squad_mix_start": 0.45,
 		"squad_mix_end": 0.45

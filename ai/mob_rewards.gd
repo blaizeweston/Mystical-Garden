@@ -38,7 +38,9 @@ extends RefCounted
 ##   With squad_share_needs_contribution, an ally also gets no share of gains unless, within
 ##   contribution_window_seconds, it hit a player, landed an ability, made a player dodge, healed, cast as a support
 ##   or guarded a support with defend_ally; or its health is below retreat_free_below_hp_fraction. Losses are still
-##   shared with it, so sitting out in any behaviour earns nothing from the squad's work.
+##   shared with it, so sitting out in any behaviour earns nothing from the squad's work. With
+##   guard_support_needs_attack, guarding a support counts only while that support was attacked (took damage or
+##   dodged a hit) within guard_window_seconds, so guarding a support nobody threatens earns no share.
 ## - The fight's commander (MobCommand) also earns commander_team_share times the average of what its followers
 ##   earn, so its orders are judged by how the whole fight goes.
 
@@ -283,7 +285,8 @@ func _trickles() -> void:
 		_guard(slot, now)
 
 
-## Opens, judges and reopens the mob's guard windows. defend_ally on a support also counts as contributing.
+## Opens, judges and reopens the mob's guard windows. defend_ally on a support also counts as contributing (with
+## guard_support_needs_attack, only while that support was attacked within the guard window).
 func _guard(slot: int, now: int) -> void:
 	var pool = sim.pool
 	var behaviour := int(pool.behaviour[slot])
@@ -291,7 +294,8 @@ func _guard(slot: int, now: int) -> void:
 	var cost := float(weights.get("guard_unused", 0.0))
 	if behaviour == _defend_id:
 		var ally := _guarded_ally(slot)
-		if ally >= 0 and sim.species.support[pool.species[ally]] != 0:
+		if ally >= 0 and sim.species.support[pool.species[ally]] != 0 and \
+				(not bool(weights.get("guard_support_needs_attack", false)) or now - _last_attacked[ally] <= _guard_ticks):
 			_last_helped[slot] = now
 	var since := _guard_since[slot]
 	if since >= 0 and now - since >= _guard_ticks:

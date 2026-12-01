@@ -417,8 +417,42 @@ func test_share_needs_contribution() -> void:
 	test_share_from_supports()
 
 
-## A casting support, and a mob guarding a support with defend_ally, count as contributing.
+## A casting support counts as contributing, and so does a mob guarding a support with defend_ally: with
+## guard_support_needs_attack, only while that support was attacked within the guard window.
 func test_share_from_supports() -> void:
+	var scene := _support_scene(true)
+	var sim: Sim = scene.sim
+	var rewards: Rewards = scene.rewards
+	var everyone: Array = scene.everyone
+	var hitter: int = scene.hitter
+	var support: int = scene.support
+	var guard: int = scene.guard
+	var mix := rewards.squad_mix
+	var earned := float(rewards.weights.damage_to_player_per_health_bar) * 0.5
+	check(bool(scene.configured), "guard_support_needs_attack is on in rewards.json")
+	sim.record_hit(hitter, sim.pool.generation[hitter], 0, 50.0)
+	step(sim, rewards)
+	check(is_equal_approx(rewards.take(support), earned * mix) and is_zero_approx(rewards.take(guard)),
+		"a casting support gets its share; a mob defending a support nobody attacks gets none")
+	sim.damage_mob(support, 5.0, 0)
+	step(sim, rewards, 6)
+	take_all(rewards, everyone)
+	sim.record_hit(hitter, sim.pool.generation[hitter], 0, 50.0)
+	step(sim, rewards)
+	check(is_equal_approx(rewards.take(support), earned * mix / 2.0) and is_equal_approx(rewards.take(guard), earned * mix / 2.0),
+		"a mob defending a support that was attacked gets its share")
+	scene = _support_scene(false)
+	sim = scene.sim
+	rewards = scene.rewards
+	sim.record_hit(scene.hitter, sim.pool.generation[scene.hitter], 0, 50.0)
+	step(sim, rewards)
+	check(is_equal_approx(rewards.take(scene.support), earned * mix / 2.0) and is_equal_approx(rewards.take(scene.guard), earned * mix / 2.0),
+		"with guard_support_needs_attack off, defending a support counts without an attack")
+
+
+## A hitter, a casting support and a mob defending that support, after a guard trickle, with every reward taken.
+## configured is guard_support_needs_attack as rewards.json sets it; needs_attack replaces it.
+func _support_scene(needs_attack: bool) -> Dictionary:
 	var sim := make_sim()
 	var hitter := add_mob(sim, "rootbound", Vector2.ZERO)
 	var support := add_mob(sim, "bellcap", Vector2(1.5, 0))
@@ -426,8 +460,8 @@ func test_share_from_supports() -> void:
 	var everyone := [hitter, support, guard]
 	sim.perception.refresh_allies(PackedInt32Array(everyone), sim.clock.tick)
 	var rewards := quiet(Rewards.new(sim))
-	var mix := rewards.squad_mix
-	var earned := float(rewards.weights.damage_to_player_per_health_bar) * 0.5
+	var configured := bool(rewards.weights.get("guard_support_needs_attack", false))
+	rewards.weights["guard_support_needs_attack"] = needs_attack
 	step(sim, rewards)
 	sim.pool.windup_until[support] = sim.clock.tick + 120
 	for index in sim.contract.allies:
@@ -436,10 +470,8 @@ func test_share_from_supports() -> void:
 	sim.pool.behaviour[guard] = sim.contract.id("defend_ally")
 	step(sim, rewards, 6)
 	take_all(rewards, everyone)
-	sim.record_hit(hitter, sim.pool.generation[hitter], 0, 50.0)
-	step(sim, rewards)
-	check(is_equal_approx(rewards.take(support), earned * mix / 2.0) and is_equal_approx(rewards.take(guard), earned * mix / 2.0),
-		"a casting support and a mob defending it both get their share")
+	return {"sim": sim, "rewards": rewards, "everyone": everyone, "hitter": hitter, "support": support, "guard": guard,
+		"configured": configured}
 
 
 ## Guarding costs guard_unused for each window in which neither the guard nor what it guards was attacked.
