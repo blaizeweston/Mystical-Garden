@@ -86,6 +86,17 @@ func host(menu: Node) -> void:
 	menu.create_character("Flora host",0,Appearance.DEFAULT)
 	if not await until(func():return Session.role(tree.current_scene)=="Host","guarded host started"): return
 	var game:=tree.current_scene
+	# A fresh Garden begins dormant. Awaken through the real interaction
+	# and acknowledge its committed opening before admitting the guests.
+	game.players[1].pos = Vector3(0,0,1.5)
+	var garden = game.stage.experimental_garden
+	if not check(not game.heart_awakened() and not garden.available_here(), "dormant Heart refuses Garden development"): return
+	game.act(1,false)
+	var growth=preload("res://garden_growth_service.gd")
+	var opening: Array=growth.projection(game,1).pending
+	if not check(game.heart_awakened() and opening.size()==1 and opening[0].kind=="awakening", "first interaction awakens the guarded Garden"): return
+	game.garden_action(1,"growth_ack:"+str(opening[0].sequence))
+	if not check(garden.available_here(), "completed opening admits Heart development"): return
 	mark("host")
 	var expected:=4 if party else 2
 	if not await until(func():return game.players.size()==expected and game.players.values().all(func(actor):return Session.ready(actor)),"party registration"): return
@@ -104,13 +115,17 @@ func host(menu: Node) -> void:
 	if not check(game.progress.guest_withdrawals,"host restores live withdrawals"):return
 	# Check the same Garden research and contribution on every registered peer
 	# before using that Garden for the botanical expedition and rejoin checks.
-	game.players[1].pos = game.Stage.HEART
-	var garden = game.stage.experimental_garden
+	game.players[1].pos = Vector3(0,0,1.5)
 	var item: String = game.Items.part_id(game.Parts.THORN)
 	game.progress.add_parts(game.Parts.THORN, 5)
 	garden._refresh_parts()
 	var quote: Dictionary = garden.funds.quote({item: 4})
-	if not check(garden.contribute(quote) and not garden.contribute(quote), "four contributed parts consumed once"): return
+	if not check(garden.available_here() and not quote.is_empty() and quote.energy==8 and quote.knowledge==4, "valid shared contribution quote at the awakened Heart"): return
+	if not check(garden.contribute(quote), "guarded contribution commits"): return
+	var contributed: PackedByteArray = FileAccess.get_file_as_bytes(game.progress.path)
+	if not check(game.progress.part_count(game.Parts.THORN)==1 and game.progress.knowledge==4 and garden.funds.energy==8, "four parts consumed and exactly quoted rewards credited"): return
+	if not check(not garden.contribute(quote) and game.progress.part_count(game.Parts.THORN)==1 and game.progress.knowledge==4
+		and garden.funds.energy==8 and FileAccess.get_file_as_bytes(game.progress.path)==contributed, "replaying the committed contribution changes neither balance nor save"): return
 	game.garden_action(1,"heart_start_cultivation_grounds")
 	game.garden_action(1,"heart_start_cultivation_grounds")
 	if not check(game.progress.knowledge == 4 and game.progress.heart.spent == 4 and garden.funds.energy == 8, "one host purchase and contribution"): return
@@ -133,7 +148,11 @@ func host(menu: Node) -> void:
 	var tenth: int = garden.bed_ids[9]
 	var site := preload("res://tests/support/garden_placement_case.gd").find(garden.construction,"bed",garden.construction.records[tenth].at,0.2,Vector2(0,1.5),tenth)
 	if not check(garden.place("bed",site,0.2,tenth) and garden.construct("bed",game.progress.structures.revision),"relocate tenth and buy one stored bed"): return
-	for tech in ["sprinkler_effectiveness","pollination_bloom","pollination_bloom_effectiveness","nursery","bud_sanctuary","bud_sanctuary_effectiveness"]: game.garden_action(1,"heart_start_"+tech)
+	# The current fitted layout can place the nearest legal Bloom beyond its
+	# base 3 m radius; buy the independent coverage upgrade to test 4 seeds.
+	for tech in ["sprinkler_effectiveness","pollination_bloom","pollination_bloom_effectiveness","pollination_bloom_coverage","nursery","bud_sanctuary","bud_sanctuary_effectiveness"]:
+		game.garden_action(1,"heart_start_"+tech)
+		if not check(game.progress.heart.has(tech), "host purchased "+tech): return
 	var sprinkler: int=placement.deploy_irrigation(garden,"sprinkler",site)
 	if not check(sprinkler>0 and game.progress.irrigation.watered_slots.has(9),"host waters relocated tenth bed"): return
 	if not check(placement.deploy_irrigation(garden,"pollination_bloom",site)>0,"host deploys pollinator"): return
@@ -143,6 +162,8 @@ func host(menu: Node) -> void:
 	game.players[1].seed_choice = 0
 	game.seed_reserve(game.players[1]).stock[0] += 1
 	if not check(game.cultivation.plant_seed(1,9),"plant a real crop in the tenth bed"): return
+	var local_bed: Array = game.cultivation.projection(1).get("beds",[]).filter(func(b):return b.slot==9)
+	if not check(local_bed.size()==1 and wet_bed(local_bed[0]),"host has actual improved watering and four-seed coverage: "+str(local_bed)): return
 	mark("root-shape",var_to_bytes(garden.infrastructure.paths).hex_encode().sha256_text())
 	mark("bed-position",var_to_str(site))
 	mark("built",str(garden.funds.energy))
@@ -173,7 +194,7 @@ func host(menu: Node) -> void:
 	for actor in game.players.values():
 		check(game.seed_reserve(actor).stock[3]==2 and game.Altar.ancient_count(game,actor)==0,"private fixed contents and one consumption per peer")
 	if not await until(func():return peers.all(func(peer):return read("altar-"+str(peer))=="yes"),"private results and shared recipe replicated"): return
-	game.players[1].pos=game.Stage.HEART
+	game.players[1].pos=Vector3(0,0,1.5)
 	for tech in ["careful_gathering","wild_harvest","refined_gathering","botanical_awareness","root_resonance","checkpoint_deposit","deep_root_network","reaching_tendrils"]:
 		game.garden_action(1,"heart_start_"+tech)
 		check(game.progress.heart.has(tech),"host purchased shared "+tech)
@@ -352,8 +373,11 @@ func guest(menu: Node) -> void:
 	var inventory: Dictionary=garden.remote_development.layout.inventory
 	check(inventory.instances.values().filter(func(e): return not e.placed and e.kind=="bed").size()==1 and game.Progress.decode_plots(game.guest_replication.garden_progress()[12]).size()==10 and garden.construction.records[garden.bed_ids[9]].at.is_equal_approx(str_to_var(read("bed-position"))),"read-only inventory, extended crops and exact moved position")
 	check(not garden.construct("bed",inventory.revision) and not garden.retire_structure(garden.bed_ids[9],inventory.revision,true),"guest cannot buy or refund")
-	if not await until(func(): return game.cultivation.projection(peer).get("beds",[]).any(func(b):return b.slot==9 and b.sprinkler and not b.watered and is_equal_approx(b.growth_rate,1.40) and b.seeds==4), "host watering result received for the newly planted tenth bed"): return
-	check(garden.remote_irrigation.watered_slots.has(9) and garden.infrastructure.paths.size()==garden.construction.records.size(),"host and guest reproduce the infrastructure")
+	if not await wait_wet_bed(game.get_instance_id(),peer): return
+	var sites: Dictionary = garden.connection_sites()
+	check(garden.remote_irrigation.watered_slots.has(9) and garden.infrastructure.paths.size()==sites.size()
+		and garden.infrastructure.paths.has(-1) and garden.infrastructure.paths.has(-2)
+		and sites.keys().all(func(id):return garden.infrastructure.paths.has(id)),"host and guest reproduce all structure, Archive and gate connections")
 	check(var_to_bytes(garden.infrastructure.paths).hex_encode().sha256_text()==read("root-shape"),"guest derived identical root paths")
 	mark("built-"+str(peer))
 	if not await until(func():return not read("sprinkler-moved").is_empty() and not garden.remote_irrigation.watered_slots.has(9) and game.cultivation.projection(peer).get("beds",[]).any(func(b):return b.slot==9 and not b.sprinkler and is_equal_approx(b.growth_rate,1.0)), "relocated sprinkler and dry crop agree on guest"): return
@@ -417,6 +441,24 @@ func guest(menu: Node) -> void:
 		if not await until(func():return game.wild_flora_view(game.local_player_id()).is_empty() and game.participation.floor()==1,"discard old flora after wipe"): return
 		mark("garden-"+str(peer))
 	await until(func():return read("offline")=="yes" and tree.root.get_multiplayer().multiplayer_peer is OfflineMultiplayerPeer,"guest observed normal teardown")
+
+func wet_bed(b: Dictionary) -> bool:
+	return b.slot==9 and b.sprinkler and not b.watered and not b.water_available and is_equal_approx(b.growth_rate,1.40) and b.seeds==4
+
+func wait_wet_bed(world_id: int, peer: int) -> bool:
+	# Do not capture a freed Game in a polling lambda if the host exits.
+	# On failure preserve the last received projection and report the actual
+	# transition; no formerly required gameplay condition is weakened.
+	var deadline := Time.get_ticks_msec()+32000
+	var last: Array = []
+	while Time.get_ticks_msec()<deadline:
+		var game := tree.current_scene
+		if game==null or game.get_instance_id()!=world_id:
+			return check(false,"guest left before watering projection: "+str(last))
+		last = game.cultivation.projection(peer).get("beds",[]).filter(func(b):return b.slot==9)
+		if last.size()==1 and wet_bed(last[0]): return true
+		await tree.process_frame
+	return check(false,"host watering result not received for tenth bed: "+str(last))
 
 func deposit_pair(game: Node, peer: int, plant: Dictionary) -> void:
 	var actor: Dictionary=game.players[peer]

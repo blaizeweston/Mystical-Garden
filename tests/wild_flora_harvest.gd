@@ -12,6 +12,23 @@ func run() -> void:
 		quit(1)
 		return
 	var actor: Dictionary = world.players[1]
+	# The guarded title now creates a dormant Garden. Establish the same
+	# first interaction and acknowledgement a real player must complete.
+	actor.pos = Vector3(0,0,1.5)
+	check(not world.heart_awakened(),"new guarded Garden begins dormant")
+	world.act(1,false)
+	var growth = preload("res://garden_growth_service.gd")
+	var opening: Array = growth.projection(world,1).pending
+	if not world.heart_awakened() or opening.size()!=1 or opening[0].kind!="awakening":
+		check(false,"first interaction commits awakening")
+		quit(1)
+		return
+	world.garden_action(1,"growth_ack:"+str(opening[0].sequence))
+	world.handle_loadout_action(1,actor,"learn_0_64")
+	if not preload("res://affinity_build.gd").departure_refusal(actor).is_empty():
+		check(false,"starting focus selected after awakening")
+		quit(1)
+		return
 	var reserve: Dictionary = world.seed_reserve(actor)
 	var points: int = world.progress.knowledge
 	var first := enter_fresh(actor)

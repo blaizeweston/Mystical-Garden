@@ -219,6 +219,12 @@ func host_run(menu: Node) -> void:
 	if not check(new_site.is_finite() and garden.place("bed", new_site, 0.37, game.progress.structures.next_id-1), "build a real cultivation bed while hosting"):
 		return
 	var bed_id: int = garden.bed_ids[3]
+	# Placement accepts a requested angle, but the saved and projected
+	# transform is the nearest 15-degree step. Exercise an off-grid request.
+	var expected_yaw := deg_to_rad(15.0)
+	if not check(is_equal_approx(float(game.progress.structures.instances[bed_id].yaw), expected_yaw)
+		and is_equal_approx(garden.bed_yaw(3), -expected_yaw), "host commits and presents the snapped bed rotation"):
+		return
 	var moved: Array = []
 	for kind: String in ["bed", "altar"]:
 		var id: int = garden.bed_ids[0] if kind == "bed" else garden.station_ids.altar
@@ -226,7 +232,7 @@ func host_run(menu: Node) -> void:
 		var yaw := 0.0 if kind == "altar" else 0.2
 		if not check(target.is_finite() and garden.place(kind, target, yaw, id), "host relocates starting " + kind + " with no retired spring reservation"): return
 		moved.append([id, target])
-	moved.append([bed_id, new_site])
+	moved.append([bed_id, new_site, expected_yaw])
 	var placements := FileAccess.open(signals.path_join("starting-placements"), FileAccess.WRITE)
 	placements.store_var(moved)
 	placements.close()
@@ -372,9 +378,11 @@ func guest_run(menu: Node) -> void:
 	var placements := FileAccess.open(signals.path_join("starting-placements"), FileAccess.READ)
 	var moved: Array = placements.get_var(false)
 	placements.close()
-	check(not game.persistence_session.authorizes(game.progress.path)
-		and garden.bed_ids.get(3) == bed and game.stage.bed_position(3).is_equal_approx(garden.world(moved[2][1]))
-		and is_equal_approx(garden.bed_yaw(3), -0.37), "guest has matching stable bed transform and no host save access")
+	check(not game.persistence_session.authorizes(game.progress.path), "guest lacks host save access")
+	check(garden.bed_ids.get(3) == bed, "guest sees the stable bed identity")
+	check(game.stage.bed_position(3).is_equal_approx(garden.world(moved[2][1])), "guest sees the host bed position")
+	check(is_equal_approx(garden.bed_yaw(3), -float(moved[2][2]))
+		and is_equal_approx(garden.bed_yaw(3), -deg_to_rad(15.0)), "guest sees the host's snapped bed yaw")
 	check(game.guest_replication.garden_progress()[6] >= 46 and garden.remote_development.energy > 0
 		and not garden.place("bed", Vector2.ZERO, 0.0), "Knowledge and energy mirrored; guest cannot build independently")
 	check(garden.bed_ids[0] == moved[0][0] and game.stage.bed_position(0).is_equal_approx(garden.world(moved[0][1]))
