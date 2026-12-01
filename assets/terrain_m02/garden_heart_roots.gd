@@ -101,6 +101,7 @@ const BARK_ATLAS = preload("res://assets/heart/root_bark.png")
 # Horizontal clearance around the living Heart in metres. The first six sculpts
 # share a clearing. The two broadest trunks have wider basal roots of their own.
 const SOIL_RADII := [2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 3.0, 4.1]
+const ROOT_WIDTH_GAINS := [0.,.08,.18,.32,.50,.76,.90,1.0]
 
 static func soil_radius(stage: int) -> float:
 	return SOIL_RADII[clampi(stage, 0, SOIL_RADII.size() - 1)]
@@ -125,6 +126,7 @@ static func bark_stage(material: ShaderMaterial, stage: int) -> void:
 
 static func attached(saved: Dictionary, stage: int, parents: Array[Dictionary] = []) -> Dictionary:
 	var result := saved.duplicate()
+	result.visual_stage = clampi(stage,0,ROOT_WIDTH_GAINS.size()-1)
 	var contact: Dictionary = CONTACTS.data[clampi(stage,0,CONTACTS.data.size()-1)][saved.socket]
 	var xyz: Array = contact.start
 	var axis: Array = contact.axis
@@ -260,14 +262,15 @@ static func append_root(tool: SurfaceTool, root_plan: Dictionary, first_vertex :
 	var bark_u: float = root_plan.get("bark_u",0.)
 	var bark_distance: float = root_plan.get("bark_distance",0.)
 	var span := maxf(.001,_arc_length(main,main.size()-1))
-	var next := _sweep(tool, main, root_plan.radius, 0.0, MAIN_REVEAL, 15, first_vertex, root_plan.get("flow_start",0.0),bark_u,bark_distance,root_plan.get("buttress",false))
+	var age: int = root_plan.get("visual_stage",-1)
+	var next := _sweep(tool, main, root_plan.radius, 0.0, MAIN_REVEAL, 15, first_vertex, root_plan.get("flow_start",0.0),bark_u,bark_distance,root_plan.get("buttress",false),age)
 	for branch: Dictionary in root_plan.branches:
 		var join := clampi(branch.join,0,main.size()-1)
 		var start := MAIN_REVEAL * _arc_length(main,join) / span
-		next = _sweep(tool, branch.points, branch.radius, start, minf(start + 0.095, 1.0), 8, next, branch.get("flow_start",0.0),bark_u,bark_distance+branch.get("flow_start",0.)-root_plan.get("flow_start",0.))
+		next = _sweep(tool, branch.points, branch.radius, start, minf(start + 0.095, 1.0), 8, next, branch.get("flow_start",0.0),bark_u,bark_distance+branch.get("flow_start",0.)-root_plan.get("flow_start",0.),false,age)
 	return next
 
-static func _sweep(tool: SurfaceTool, path: Array[Vector3], width: float, from: float, to: float, sides: int, first_vertex: int, flow_start: float, bark_u: float, bark_distance: float, buttress := false) -> int:
+static func _sweep(tool: SurfaceTool, path: Array[Vector3], width: float, from: float, to: float, sides: int, first_vertex: int, flow_start: float, bark_u: float, bark_distance: float, buttress := false, age := -1) -> int:
 	var length := 0.0
 	var span := maxf(.001,_arc_length(path,path.size()-1))
 	var stride := sides + 1 # The bark UV wraps at this seam.
@@ -279,6 +282,13 @@ static func _sweep(tool: SurfaceTool, path: Array[Vector3], width: float, from: 
 		var side := tangent.cross(Vector3.UP).normalized()
 		var up := side.cross(tangent).normalized()
 		var taper := width * maxf(0.025, pow(1.0 - t, 0.86))
+		if age >= 0:
+			var reach := soil_radius(age)
+			var distance := Vector2(path[i].x,path[i].z).length()
+			var reveal := lerpf(from,to,length/span)
+			var weight := (1.-smoothstep(reach+1.,reach+7.,distance))*(1.-smoothstep(.48,.82,reveal))
+			weight *= smoothstep(-.38,-.03,path[i].y)
+			taper *= 1.+ROOT_WIDTH_GAINS[age]*weight
 		# The end ring stays inside the bark. Its shoulders emerge gradually.
 		if buttress: taper *= lerpf(.18,1.,smoothstep(0.,width*1.8,length))
 		for j in stride:

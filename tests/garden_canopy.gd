@@ -22,30 +22,17 @@ func ring(radius: float) -> PackedVector2Array:
 	return outline
 
 func run() -> void:
-	for scene: PackedScene in Catalog.CROWNS:
-		var donor := scene.instantiate()
-		check(donor.find_children("*", "CollisionObject3D", true, false).is_empty()
-			and donor.find_children("*", "AnimationPlayer", true, false).is_empty(), "foliage has no physics or animation")
-		var meshes := donor.find_children("*", "MeshInstance3D", true, false)
-		if donor is MeshInstance3D:
-			meshes.append(donor)
-		check(meshes.size() == 1, "each crown is one leaf-only mesh")
-		for mesh: MeshInstance3D in meshes:
-			var bounds := mesh.mesh.get_aabb()
-			check(is_equal_approx(maxf(bounds.size.x, bounds.size.z), 1.0), "replaceable crowns have a one-metre horizontal span")
-		donor.free()
-	for scene: PackedScene in Catalog.TREES:
-		var donor:=scene.instantiate()
-		check(donor.has_node("Trunk") and donor.has_node("Crown"), "tree models have separate complete trunks and crowns")
-		var bounds:=AABB()
-		for mesh: MeshInstance3D in donor.find_children("*","MeshInstance3D",true,false):
-			bounds=bounds.merge(mesh.transform*mesh.mesh.get_aabb())
-		check(absf(bounds.position.y)<0.001 and is_equal_approx(bounds.end.y,1.0), "tree replacements are grounded and normalized to one metre high")
-		check(donor.find_children("*","CollisionObject3D",true,false).is_empty(), "visual trees add no competing collision")
-		donor.free()
 	var canopy := Canopy.new()
 	root.add_child(canopy)
 	canopy.configure(ring(8.0))
+	var atlas:Texture2D=canopy._crown_material.get_shader_parameter("canopy")
+	check(atlas.get_size()==Vector2(2048,1024) and atlas.get_image().has_mipmaps(),"eight crown group tiles imported with mipmaps")
+	check(canopy._crown_mesh.get_faces().size()==96,"32-triangle curved crown shell")
+	for tree in canopy._trees:
+		var model:=tree.get_node("TreeModel") as MeshInstance3D
+		check(model.mesh!=null and model.material_override.shader==preload("res://assets/terrain_m02/revised/scenery.gdshader"),"edge uses complete authored model and matched bark palette")
+		check(absf((model.transform*model.mesh.get_aabb()).position.y)<.001,"edge tree footprint grounded")
+		check(tree.find_children("*","CollisionObject3D",true,false).is_empty(),"visual trees add no competing collision")
 	var initial := canopy.inspection()
 	check(initial.chunks > 50 and initial.foliage_instances > initial.chunks
 		and initial.full_tree_instances==72, "spatial canopy batches and two irregular rows of real edge trees exist")

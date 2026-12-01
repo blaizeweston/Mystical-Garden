@@ -2,7 +2,9 @@ extends Node3D
 ## Complete foliage crowns in two layers, with grounded trees along the clearing.
 ## Owns render resources only. The Garden supplies its sampled boundary in metres.
 const Catalog = preload("res://garden_canopy_catalog.gd")
-const CanopyShader = preload("res://assets/garden/canopy/garden_canopy.gdshader")
+const CanopyShader = preload("res://assets/terrain_m02/revised/canopy.gdshader")
+const Scenery = preload("res://assets/terrain_m02/revised/scenery_art.gd")
+const EDGE_MODELS = ["tree_a","tree_b","tree_a","tree_c","tree_d"]
 
 class FoliageBatch extends RefCounted:
 	var view: MultiMeshInstance3D
@@ -20,9 +22,9 @@ class EdgeTree extends Node3D:
 	var height: float
 	var yaw: float
 
-var _materials: Array[ShaderMaterial] = []
-var _meshes: Array[Mesh] = []
-var _bark_materials: Array[StandardMaterial3D] = []
+var _crown_material: ShaderMaterial
+var _crown_mesh: ArrayMesh
+var _scenery:=Scenery.new()
 var _tree_bounds: Array[AABB] = []
 var _chunks: Array[ForestChunk] = []
 var _trees: Array[EdgeTree] = []
@@ -31,19 +33,17 @@ var _boundary_image: Image
 var _reveal := 1.0
 var _maximum_radius := 0.0
 var _patch_count := 0
+var _last_observer := Vector3.INF
 
 func configure(initial_outline: PackedVector2Array) -> void:
 	assert(get_child_count() == 0 and initial_outline.size() >= 3)
 	for point in initial_outline:
 		_radii.append(point.length())
-	for i in Catalog.CROWNS.size():
-		var donor: Node3D = Catalog.CROWNS[i].instantiate()
-		var source: MeshInstance3D = donor if donor is MeshInstance3D else donor.find_children("*", "MeshInstance3D", true, false)[0]
-		_meshes.append(source.mesh)
-		donor.free()
-		_material(i, 1.0)
-	for i in Catalog.CROWNS.size():
-		_material(i, Catalog.LOWER_LAYER_BRIGHTNESS)
+	_crown_material=ShaderMaterial.new()
+	_crown_material.shader=CanopyShader
+	_crown_material.set_shader_parameter("canopy",preload("res://assets/terrain_m02/revised/canopy/tree_groups.png"))
+	_crown_mesh=_make_crown()
+	_scenery.env_key="garden"
 	var extent := ceili(Catalog.EXTERIOR_RADIUS_METRES / Catalog.CHUNK_SIZE_METRES)
 	for x in range(-extent, extent):
 		for z in range(-extent, extent):
@@ -112,15 +112,18 @@ func _radius_at(angle: float) -> float:
 func _foreground(at: Vector2) -> float:
 	return smoothstep(0.18, 0.9, at.normalized().dot(Vector2(0.23, 0.973).normalized()))
 
-func _material(variant: int, brightness: float) -> void:
-	var material := ShaderMaterial.new()
-	material.shader = CanopyShader
-	var values := {"leaf_map": Catalog.LEAF_MAPS[variant], "leaf_shadow": Catalog.LEAF_SHADOW,
-		"leaf_midtone": Catalog.LEAF_MIDTONE, "leaf_highlight": Catalog.LEAF_HIGHLIGHT,
-		"brightness": brightness, "alpha_cutoff": Catalog.LEAF_ALPHA_CUTOFF}
-	for key in values:
-		material.set_shader_parameter(key, values[key])
-	_materials.append(material)
+func _make_crown()->ArrayMesh:
+	var tool:=SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in 4:
+		for x in 4:
+			for v:Vector2i in [Vector2i(x,z),Vector2i(x,z+1),Vector2i(x+1,z+1),Vector2i(x,z),Vector2i(x+1,z+1),Vector2i(x+1,z)]:
+				var uv:=Vector2(v)/4.
+				tool.set_uv(uv)
+				tool.add_vertex(Vector3(uv.x-.5,.20*sin(PI*uv.x)*sin(PI*uv.y),uv.y-.5))
+	tool.index()
+	tool.generate_normals()
+	return tool.commit()
 
 # A whole grid-row index selects each canopy sample.
 @warning_ignore_start("integer_division")
@@ -131,10 +134,7 @@ func _chunk(x: int, z: int) -> void:
 	add_child(chunk)
 	_chunks.append(chunk)
 	for layer in 2:
-		var variant := posmod(x * 17 + z * 31 + layer, 3)
-		if chunk.footprint.get_center().length() >= Catalog.DISTANT_DETAIL_START_METRES:
-			variant = 3
-		var mesh := _meshes[variant]
+		var mesh := _crown_mesh
 		var bounds := mesh.get_aabb()
 		var batch := FoliageBatch.new()
 		var instances := MultiMesh.new()
@@ -151,11 +151,15 @@ func _chunk(x: int, z: int) -> void:
 			at += Vector2(sin(phase * 1.13), cos(phase * 0.79)) * 0.45 + Vector2.ONE * layer * cell * 0.5
 			var width := Catalog.PATCH_WIDTH_METRES * (0.94 + 0.12 * sin(phase * 0.59))
 			var height_ratio := lerpf(1.0, Catalog.FOREGROUND_HEIGHT_RATIO, _foreground(at))
-			var size := Vector3(width / maxf(bounds.size.x, bounds.size.z), Catalog.PATCH_THICKNESS_METRES * height_ratio / bounds.size.y,
-				width / maxf(bounds.size.x, bounds.size.z))
 			var height := (Catalog.CANOPY_HEIGHT_METRES - layer * Catalog.LOWER_LAYER_DROP_METRES) * height_ratio
 			height += Catalog.HEIGHT_VARIATION_METRES * sin(phase * 0.37)
-			var pose := Transform3D(Basis(Vector3.UP, phase * 0.71).scaled_local(size), Vector3(at.x, height, at.y))
+			var center:=Vector3(at.x,height,at.y)
+			var rng:=RandomNumberGenerator.new()
+			rng.seed=hash([center,layer])
+			var yaw:=phase*.71+rng.randf_range(-PI,PI)
+			var tilt:=Basis(Vector3.RIGHT,rng.randf_range(-.20,.20))*Basis(Vector3.BACK,rng.randf_range(-.16,.16))
+			var scale:=width*rng.randf_range(1.12,1.32)
+			var pose := Transform3D((Basis(Vector3.UP,yaw)*tilt).scaled(Vector3.ONE*scale),center+Vector3.UP*rng.randf_range(-.27,.32))
 			batch.poses.append(pose)
 			instances.set_instance_transform(i, pose)
 			var local: AABB = pose * bounds
@@ -163,7 +167,7 @@ func _chunk(x: int, z: int) -> void:
 		batch.view = MultiMeshInstance3D.new()
 		batch.view.name = "UpperCrowns" if layer == 0 else "LowerCrowns"
 		batch.view.multimesh = instances
-		batch.view.material_override = _materials[variant + layer * Catalog.CROWNS.size()]
+		batch.view.material_override = _crown_material
 		batch.view.custom_aabb = all_bounds
 		batch.view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		chunk.add_child(batch.view)
@@ -172,33 +176,29 @@ func _chunk(x: int, z: int) -> void:
 
 @warning_ignore_restore("integer_division")
 func _edge_trees() -> void:
-	for variant in Catalog.TREES.size():
-		var bark := StandardMaterial3D.new()
-		bark.albedo_texture = Catalog.BARK_MAPS[variant]
-		bark.albedo_color = Catalog.BARK_TINT
-		bark.roughness = 0.96
-		_bark_materials.append(bark)
-		var donor: Node3D = Catalog.TREES[variant].instantiate()
-		var bounds := AABB()
-		for mesh: MeshInstance3D in donor.find_children("*", "MeshInstance3D", true, false):
-			bounds = bounds.merge(mesh.transform * mesh.mesh.get_aabb())
-		_tree_bounds.append(bounds)
-		donor.free()
+	for id:String in EDGE_MODELS:
+		_tree_bounds.append(_scenery.asset(id).bounds)
 	for row in 2:
 		for i in range(0, _radii.size(), 2):
 			var tree := EdgeTree.new()
 			tree.name = "ForestEdgeTree_%d_%d" % [row, i]
 			tree.sample = i + row * 0.8 + sin(i * 1.71 + row) * 0.22
 			tree.row = row
-			tree.variant = posmod(i * 7 + row, Catalog.TREES.size())
+			tree.variant = posmod(hash([i,row]), EDGE_MODELS.size())
 			tree.width = Catalog.TREE_WIDTH_METRES * (0.92 + 0.16 * sin(i * 0.83 + row))
 			tree.height = Catalog.TREE_HEIGHT_METRES + Catalog.TREE_HEIGHT_VARIATION_METRES * sin(i * 1.39 + row)
 			tree.yaw = i * 2.39 + row
-			var model: Node3D = Catalog.TREES[tree.variant].instantiate()
+			var id:String=EDGE_MODELS[tree.variant]
+			var asset:=_scenery.asset(id)
+			var model:=MeshInstance3D.new()
 			model.name = "TreeModel"
+			model.mesh=asset.mesh
+			model.material_override=_scenery.skin(id,"tree",true)
+			model.material_override.set_shader_parameter("tint_scale",.92)
+			model.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var bounds:AABB=asset.bounds
+			model.position=-Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)
 			tree.add_child(model)
-			model.get_node("Trunk").material_override = _bark_materials[tree.variant]
-			model.get_node("Crown").material_override = _materials[tree.variant]
 			add_child(tree)
 			_trees.append(tree)
 
@@ -208,5 +208,11 @@ func _tree_pose(tree: EdgeTree) -> Transform3D:
 	var at := Vector2.from_angle(angle) * (_radius_at(angle) + offset)
 	var ratio := lerpf(1.0, Catalog.FOREGROUND_HEIGHT_RATIO, _foreground(at))
 	var bounds := _tree_bounds[tree.variant]
-	var width := tree.width * lerpf(1.0, 0.85, _foreground(at)) / maxf(bounds.size.x, bounds.size.z)
-	return Transform3D(Basis(Vector3.UP, tree.yaw).scaled_local(Vector3(width, tree.height * ratio, width)), Vector3(at.x, 0, at.y))
+	var scale:=tree.height*ratio/bounds.size.y
+	return Transform3D(Basis(Vector3.UP, tree.yaw).scaled_local(Vector3.ONE*scale), Vector3(at.x, 0, at.y))
+
+func observe(at:Vector3)->void:
+	if at.is_equal_approx(_last_observer):return
+	_last_observer=at
+	for material:ShaderMaterial in _scenery.inks.values():
+		material.set_shader_parameter("observer",Vector2(at.x,at.z))

@@ -6,6 +6,8 @@ const RootMeshes = preload("res://assets/terrain_m02/terrain_root_mesh.gd")
 const Art = preload("res://assets/terrain_m02/terrain_art_direction.gd")
 const BoundaryMesh = preload("res://assets/terrain_m02/wilds_boundary_mesh.gd")
 const MassMesh = preload("res://assets/terrain_m02/wilds_massing_mesh.gd")
+const Scenery = preload("res://assets/terrain_m02/revised/scenery_art.gd")
+const Landforms = preload("res://assets/terrain_m02/revised/landform_art.gd")
 const TREE := preload("res://assets/root_tree.glb")
 const FERNS := preload("res://assets/garden/field/fern_02.glb")
 const GRASS := preload("res://assets/garden/field/grass_medium_01.glb")
@@ -28,6 +30,8 @@ var crossings: Node3D
 var massing: Node3D
 var boundary_view: Node3D
 var landmark_material: StandardMaterial3D
+var scenery := Scenery.new()
+var last_observer := Vector3.INF
 
 func _ready() -> void:
 	vegetation = _group("Vegetation")
@@ -48,6 +52,10 @@ func rebuild(layout: Dictionary, profile: Dictionary = {}, biome: int = 0, wilds
 		atmosphere.free()
 		atmosphere = null
 	_ensure_botanical_material()
+	scenery.inks.clear()
+	last_observer=Vector3.INF
+	scenery.env_key = "wilds" if wilds else "garden"
+	scenery.weights = weights
 	var assets := variants
 	if not wilds:
 		if profile.is_empty():
@@ -65,25 +73,36 @@ func rebuild(layout: Dictionary, profile: Dictionary = {}, biome: int = 0, wilds
 		var variant_set := _wilds_assets(plant.family) if wilds else assets
 		var options: Array = variant_set[plant.kind]
 		var asset: Dictionary = options[plant.variant % options.size()]
+		var authored := scenery.prop_entry(plant)
+		if not authored.is_empty(): asset = authored
 		var instance_basis := PropGeometry.plant_basis(plant, asset.bounds)
 		_append(batches, asset, instance_basis, plant.center, plant.tint, plant.get("elevation", 0.0))
+		_shelf(batches, asset, instance_basis, plant.center)
 	for prop in layout.rocks:
 		var variant_set := _wilds_assets(prop.family) if wilds else assets
 		var available: Array = variant_set[prop.kind] if wilds else variant_set.rock
 		var asset: Dictionary = available[prop.variant % available.size()]
+		var authored := scenery.prop_entry(prop)
+		if not authored.is_empty(): asset = authored
 		var instance_basis := PropGeometry.rock_basis(prop, asset.bounds)
+		if prop.get("cover_role","")=="low_rubble" and asset.bounds.size.y*instance_basis.y.length()>.18:
+			instance_basis=instance_basis.scaled(Vector3.ONE*.18/(asset.bounds.size.y*instance_basis.y.length()))
 		_append(batches, asset, instance_basis, prop.center, 0.45, -0.025)
 	for key in batches:
-		var parent := rocks if key.begins_with("rock_") else vegetation
+		var parent := rocks if batches[key].asset.key.begins_with("rock_") or batches[key].asset.key.begins_with("scenery_rock_") else vegetation
 		_batch(parent, batches[key])
 	for crossing in layout.crossings:
 		if crossing.has("bridge"):
-			_bridge(crossing.bridge, wilds)
+			if wilds:
+				Landforms.crossing(crossings, crossing.bridge, weights, scenery)
+			else:
+				_bridge(crossing.bridge, false)
 	if layout.has("masses"):
 		for wall in layout.masses:
 			var view := MeshInstance3D.new()
-			view.mesh = MassMesh.mesh(wall, layout.seed)
-			view.material_override = botanical_material
+			var mesh := MassMesh.mesh(wall, layout.seed)
+			view.mesh = Landforms.weathered_mesh(mesh,Vector3.ZERO,weights)
+			view.material_override = Landforms.coat(weights)
 			massing.add_child(view)
 		var gate_position: Vector2 = layout.trail_network.nodes.exit_gate
 		var gate_yaw := 0.0
@@ -101,6 +120,8 @@ func rebuild(layout: Dictionary, profile: Dictionary = {}, biome: int = 0, wilds
 	if layout.has("boundary"):
 		_build_boundary(layout.boundary, layout.seed, integrated_wilds)
 	if wilds:
+		Landforms.dress(self, layout, weights, scenery)
+	if wilds:
 		atmosphere = Atmosphere.new()
 		add_child(atmosphere)
 		atmosphere.build(self, layout.plants, weights, integrated_wilds)
@@ -109,26 +130,28 @@ func rebuild(layout: Dictionary, profile: Dictionary = {}, biome: int = 0, wilds
 
 func _build_boundary(border: Dictionary, seed_value: int, integrated_wilds: bool) -> void:
 	var verge := MeshInstance3D.new()
-	verge.mesh = BoundaryMesh.build(border, seed_value, integrated_wilds)
-	verge.material_override = botanical_material
+	verge.mesh = Landforms.weathered_mesh(BoundaryMesh.build(border, seed_value, integrated_wilds),Vector3.ZERO,scenery.weights)
+	verge.material_override = Landforms.coat(scenery.weights)
 	boundary_view.add_child(verge)
 	var batches := {}
 	for prop in border.exterior_props:
 		var variant_set := _wilds_assets(prop.family)
 		var assets: Array = variant_set[prop.kind]
 		var asset: Dictionary = assets[prop.variant % assets.size()]
-		if integrated_wilds and prop.family == 0 and prop.kind == "tree":
+		var authored := scenery.prop_entry(prop,true)
+		if not authored.is_empty(): asset = authored
+		elif integrated_wilds and prop.family == 0 and prop.kind == "tree":
 			asset = _scenic_grove_tree(prop.variant)
 		var bounds: AABB = asset.bounds
 		var effect_scale: float = prop.height / bounds.size.y
-		if prop.kind == "root_arch":
+		if prop.kind == "root_arch" and not asset.get("authored",false):
 			effect_scale *= 0.66
 		var instance_basis := Basis(Vector3.UP, prop.yaw).scaled(Vector3.ONE * effect_scale)
 		_append(batches, asset, instance_basis, prop.center, prop.tint)
 	for key in batches:
 		_batch(boundary_view, batches[key])
 		var view := boundary_view.get_child(-1) as MultiMeshInstance3D
-		view.custom_aabb = AABB()
+		if not batches[key].asset.get("authored",false): view.custom_aabb = AABB()
 		if integrated_wilds:
 			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -222,10 +245,33 @@ func _entry(key: String, mesh: Mesh, mask: Texture2D) -> Dictionary:
 
 func _append(batches: Dictionary, asset: Dictionary, instance_basis: Basis, at: Vector2, tint: float, y: float = 0.0) -> void:
 	var key: String = asset.key
+	if asset.get("authored",false):
+		key += str(Vector2i(floori(at.x/12.),floori(at.y/12.)))
 	if not batches.has(key):
 		batches[key] = {"asset": asset, "transforms": [], "colors": []}
 	batches[key].transforms.append(PropGeometry.placed_pose(asset.bounds, instance_basis, at, y))
-	batches[key].colors.append(Color("#a7ad84").lerp(Color("#dce0a4"), tint))
+	if asset.get("authored",false):
+		var shade:=lerpf(.86,1.06,clampf(tint,0.,1.))
+		batches[key].colors.append(Color(shade,shade,shade))
+	else:
+		batches[key].colors.append(Color("#a7ad84").lerp(Color("#dce0a4"), tint))
+
+func _shelf(batches:Dictionary,asset:Dictionary,basis:Basis,at:Vector2)->void:
+	if asset.get("id","") not in ["stump","log","roots"] or posmod(hash(str(at)),3)!=0: return
+	var anchor:=scenery.find_attachment(asset)
+	if not anchor.is_finite(): return
+	var host:=PropGeometry.placed_pose(asset.bounds,basis,at)
+	var position:=host*anchor
+	var shelf:=scenery.entry("fungus_b","shelf",false)
+	var scale:=clampf(basis.y.length()*.23,.12,.30)
+	var fitted:=Basis(Vector3.UP,atan2(basis.z.x,basis.z.z)).scaled(Vector3.ONE*scale/shelf.bounds.size.y)
+	_append(batches,shelf,fitted,Vector2(position.x,position.z),.5,position.y)
+
+func observe(at:Vector3)->void:
+	if at.is_equal_approx(last_observer):return
+	last_observer=at
+	for material:ShaderMaterial in scenery.inks.values():
+		material.set_shader_parameter("observer",Vector2(at.x,at.z))
 
 func _batch(parent: Node3D, data: Dictionary) -> void:
 	var instances := MultiMesh.new()
@@ -241,10 +287,19 @@ func _batch(parent: Node3D, data: Dictionary) -> void:
 	model.set_meta("asset_key", data.asset.key)
 	model.multimesh = instances
 	model.material_override = data.asset.material
-	if data.asset.material != null or data.asset.get("ground_cover", false):
+	if data.asset.get("authored",false):
+		model.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if data.asset.shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif data.asset.material != null or data.asset.get("ground_cover", false):
 		model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# A fixed preview-wide AABB avoids per-instance culling updates on regeneration.
-	model.custom_aabb = AABB(Vector3(-65, -1, -65), Vector3(130, 10, 130))
+	if data.asset.get("authored",false):
+		var bounds:=AABB()
+		for i in data.transforms.size():
+			var box:AABB=data.transforms[i]*data.asset.bounds
+			bounds=box if i==0 else bounds.merge(box)
+		model.custom_aabb=bounds.grow(.10)
+	else:
+		model.custom_aabb = AABB(Vector3(-65, -1, -65), Vector3(130, 10, 130))
 	parent.add_child(model)
 
 func _bridge(span: PackedVector2Array, full_deck: bool) -> void:

@@ -146,6 +146,8 @@ func apply_local_visuals(prefs: Dictionary) -> void:
 var wilds_art_values: Dictionary = {}
 const WildsAtmosphere = preload("res://assets/terrain_m02/wilds_atmosphere.gd")
 var wilds_air: WildsAtmosphere
+var wilds_actor_fill: DirectionalLight3D
+const WILDS_ACTOR_FILL_LAYER := 20
 
 func set_wilds_art(values: Dictionary) -> void:
 	wilds_art_values = values
@@ -163,6 +165,14 @@ func apply_scene_sun(production: float) -> void:
 	$Sun.light_energy = production if is_nan(preview_sun_energy) else preview_sun_energy
 
 func _ready() -> void:
+	wilds_actor_fill=DirectionalLight3D.new()
+	wilds_actor_fill.name="WildsActorFill"
+	wilds_actor_fill.light_energy=.42
+	wilds_actor_fill.light_color=Color("#e6e2d5")
+	wilds_actor_fill.light_cull_mask=1<<(WILDS_ACTOR_FILL_LAYER-1)
+	wilds_actor_fill.shadow_enabled=false
+	add_child(wilds_actor_fill)
+	wilds_actor_fill.rotation=Vector3(-.95,.39,0.)
 	if has_node("WorldEnvironment"):
 		$WorldEnvironment.environment = make_environment()
 	if has_node("Sun"):
@@ -237,14 +247,19 @@ func _ready() -> void:
 
 
 func focus(origin: Vector3, wild: bool, delta: float = 1.0) -> void:
+	if is_instance_valid(wilds_actor_fill):wilds_actor_fill.visible=wild
 	if has_node("Sun"):
 		$Sun.light_color=Color("#ffe9c6") if wild else Color("#fff4dc")
+		$Sun.shadow_opacity=.60 if wild else 1.0
 		apply_scene_sun(1.35 if wild else 1.05)
 	if has_node("WorldEnvironment"):
 		$WorldEnvironment.environment.adjustment_saturation=.88 if wild else .98
 		$WorldEnvironment.environment.ambient_light_energy=.9 if wild else 1.05
 	var target := origin
 	if not wild:
+		if experimental_garden!=null and is_instance_valid(experimental_garden.forest):
+			experimental_garden.forest.observe(origin)
+			experimental_garden._features.observe(origin)
 		target = origin if experimental_garden != null else garden_camera_target(origin, garden_extent)
 	var shot: Dictionary=get_meta("garden_growth_camera",{}) if not wild else {}
 	var build_shot := false
@@ -330,7 +345,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		$Sun.light_color=preload("res://assets/terrain_m02/wilds_surface_art.gd").sunlight(climate.weights)
 		apply_scene_sun(climate.sun_energy)
 		$WorldEnvironment.environment.ambient_light_color=preload("res://assets/terrain_m02/wilds_surface_art.gd").skylight(climate.weights)
-		$WorldEnvironment.environment.ambient_light_energy=climate.ambient_energy
+		$WorldEnvironment.environment.ambient_light_energy=climate.ambient_energy*1.35
 	else:
 		$WorldEnvironment.environment.ambient_light_color=Color("#9fb4c4")
 	ensure_enemy(foe, foe_model, campaign[18] if campaign.size() > 18 else 0)
@@ -530,7 +545,10 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 	actor.gait_vector=travel
 	actor.gait_phase=fposmod(float(actor.get("gait_phase",0.0))+travel.length()/2.0,1.0)
 	actor.gait_travel=travel.length()
+	var previous_look: String=actor.get("look_key","")
 	apply_appearance(actor, Array(player.appearance))
+	if previous_look!=actor.get("look_key",""):
+		_mark_wilds_actor(actor.model)
 	actor.spectral_appearance=player.appearance
 	var yaw:=float(player.yaw)
 	var swing:=float(player.swing)
@@ -708,6 +726,7 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 		if not enemy_scenes.has(data.kind):
 			enemy_scenes[data.kind] = load("res://assets/enemies/%s.glb" % definition.id)
 		var replacement := build_actor(parent, enemy_scenes[data.kind], "Root", 8)
+		_mark_wilds_actor(replacement.model)
 		actor.clear()
 		actor.merge(replacement)
 		actor.kind = data.kind
@@ -725,6 +744,10 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 			"AdaptBark": node.visible = (int(data.mask) & Enemies.BARK) != 0
 			"AdaptSpore": node.visible = (int(data.mask) & Enemies.SPORES) != 0
 			"AdaptMobility": node.visible = (int(data.mask) & Enemies.MOBILITY) != 0
+
+func _mark_wilds_actor(model:Node3D)->void:
+	for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		mesh.set_layer_mask_value(WILDS_ACTOR_FILL_LAYER,true)
 
 func build_tactical_cover() -> void:
 	terrain = Node3D.new()

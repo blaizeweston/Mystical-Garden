@@ -746,6 +746,7 @@
     "assets/structures/wilds_landmark*": ["wild_flora","presentation"],
     "assets/structures/**": ["garden_development","garden_heart_view","garden_stations","hex_terrain","developer_live_tuning"],
     "assets/garden/canopy/**": ["garden_canopy"],
+    "assets/terrain_m02/revised/**": ["hex_terrain","garden_canopy","developer_live_tuning"],
     "assets/terrain_m02/**": ["hex_terrain"],
     "assets/characters/field_*": [
       "avatar_motion_view"

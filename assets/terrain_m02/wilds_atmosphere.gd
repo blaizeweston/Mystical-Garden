@@ -12,6 +12,10 @@ func build(features: Node3D, plants: Array, weights: Vector3, integrated: bool) 
 	for group: Node in [features.vegetation, features.rocks, features.boundary_view]:
 		for batch: Node in group.get_children():
 			var key := str(batch.get_meta("asset_key", ""))
+			if key.begins_with("scenery_"):
+				var skin:ShaderMaterial=batch.material_override
+				materials[key]=skin
+				continue
 			if not key.contains("botanical_") and not key.begins_with("scenic_grove_"): continue
 			var type := "understory"
 			if key.contains("tree_") or key.contains("sapling_") or key.begins_with("scenic_grove_"):
@@ -69,7 +73,7 @@ func observe(at: Vector2, radius: float) -> void:
 	if at == observer_position and radius == observer_radius: return
 	observer_position = at
 	observer_radius = radius
-	for type in ["crown","air"]:
-		if materials.has(type):
+	for type in materials:
+		if type in ["crown","air"] or type.begins_with("scenery_"):
 			materials[type].set_shader_parameter("observer", at)
 			materials[type].set_shader_parameter("sight", radius)

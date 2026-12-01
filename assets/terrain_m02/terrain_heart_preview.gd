@@ -199,6 +199,30 @@ func _load_stage(index: int) -> void:
 		target.material_override = mat
 	imported.free()
 	Scar.install(index,ASSETS[index],holder,holder.get_node("Fissure"))
+	_match_bark_and_foliage(index,holder)
+	var canopy:=holder.get_node_or_null("Canopy") as MeshInstance3D
+	if canopy!=null:
+		var opaque:ShaderMaterial=canopy.material_override
+		var smooth:ShaderMaterial=opaque.duplicate()
+		smooth.shader=preload("res://assets/heart/heart_canopy_blend.gdshader")
+		for param in ["pigment","normal_map","roughness_map"]:
+			smooth.set_shader_parameter(param,opaque.get_shader_parameter(param))
+		canopy.set_meta("opaque_skin",opaque)
+		canopy.set_meta("smooth_skin",smooth)
+
+func _match_bark_and_foliage(index:int,holder:MeshInstance3D)->void:
+	# Basal strips from the eight Heart textures share the network's chestnut
+	# reference (Awakening); upper leaf pigment follows Worldheart.
+	var bark=[Vector3(75,50,40),Vector3(84,53,39),Vector3(89,59,43),Vector3(95,67,42),Vector3(112,78,44),Vector3(100,65,34),Vector3(87,59,25),Vector3(89,60,31)]
+	var leaves=[Vector3.ONE,Vector3(112,109,17),Vector3(139,138,43),Vector3(120,114,36),Vector3(139,136,40),Vector3(109,108,21),Vector3(88,82,19),Vector3(92,87,31)]
+	var gains=[Vector3.ONE,Vector3.ONE,Vector3.ONE,Vector3(1.02,1.06,1.),Vector3(1.12,1.10,1.08),Vector3(1.045,1.035,1.04),Vector3(.93,.93,.94),Vector3.ONE]
+	var skin:ShaderMaterial=holder.material_override
+	var bounds:=holder.mesh.get_aabb()
+	skin.set_shader_parameter("pigment_gain",bark[1]/bark[index])
+	skin.set_shader_parameter("match_foliage",index>0 and index<7)
+	skin.set_shader_parameter("leaf_median",leaves[index]/255.)
+	skin.set_shader_parameter("leaf_light_gain",gains[index])
+	skin.set_shader_parameter("height_range",Vector2(bounds.position.y,bounds.size.y))
 
 func _retire(index: int) -> void:
 	if index < 0: return
@@ -218,6 +242,9 @@ func _paint(holder: MeshInstance3D, amount: float) -> void:
 	holder.layers = 1 if amount > .001 else 0
 	if holder.name != &"Fissure":
 		holder.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if amount > .001 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if holder.name==&"Canopy" and holder.has_meta("smooth_skin"):
+		holder.material_override=holder.get_meta("smooth_skin") if amount<1. else holder.get_meta("opaque_skin")
+		if amount<1.:holder.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if holder.material_override is ShaderMaterial:
 		holder.material_override.set_shader_parameter("visibility",amount)
 		return

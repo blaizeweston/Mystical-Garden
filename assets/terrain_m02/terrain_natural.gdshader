@@ -52,6 +52,24 @@ uniform vec3 stone_shade : source_color;
 uniform vec3 water_color : source_color;
 uniform vec3 water_shade : source_color;
 
+uniform float ground_repeat = 2.5;
+const float ground_contrast = .83;
+uniform sampler2D tile_A : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 mean_A : source_color;
+uniform sampler2D tile_B : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 mean_B : source_color;
+uniform sampler2D tile_C : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 mean_C : source_color;
+uniform sampler2D tile_D : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 mean_D : source_color;
+uniform sampler2D tile_E : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 mean_E : source_color;
+uniform sampler2D tile_F : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 mean_F : source_color;
+uniform sampler2D tile_G : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 mean_G : source_color;
+uniform sampler2D tile_H : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 mean_H : source_color;
 const float ROOT_3 = 1.732050808;
 // A q or r index two steps from the rounded sample is at least sqrt(3)*1.5/2
 // away. The kernel dies before that, so changing the 3×3 window adds zero weight.
@@ -131,6 +149,19 @@ vec2 garden_edge(vec2 p) {
 	// Intersect the ray with the chord between the same two vertices used by the thicket.
 	float boundary = a * b * sin(step_angle) / max(b * sin(step_angle - local_angle) + a * sin(local_angle), 0.001);
 	return vec2(length(p) - boundary, mix(first.b, second.b, fract(sector)));
+}
+
+
+vec3 tone_sample(vec3 tex, vec3 mean, vec3 palette, float chroma) {
+	vec3 l=vec3(.30,.58,.12);
+	float avg=max(.015,dot(mean,l));
+	float gain=clamp(dot(tex,l)/avg,.32,2.25);
+	float value=mix(1.,gain,ground_contrast);
+	vec3 art=tex*dot(palette,l)/avg;
+	return mix(palette*value,art,chroma*ground_contrast);
+}
+vec3 pair_tones(vec3 a, vec3 ma, vec3 b, vec3 mb, vec3 ca, vec3 cb, float t, float chroma){
+	return mix(tone_sample(a,ma,ca,chroma),tone_sample(b,mb,cb,chroma),t);
 }
 
 void fragment() {
@@ -232,10 +263,41 @@ void fragment() {
 	vec3 stone = mix(stone_shade, stone_color, 0.25 + 0.11 * fissure + 0.30 * patches + 0.29 * grain_rock);
 	stone *= vec3(0.93, 0.96, 0.96);
 
+
+	vec3 legacy_soil=soil;
+	float footfall=path_weight;
+	if(wilds_mode){
+		path_weight*=.10+.16*smoothstep(.33,.78,patches);
+	}
+	// Continuous world-space warp and rotated second variant. Neither
+	// changes cell weights nor moves the signed terrain feature fields.
+	vec2 shift=seed_offset*.031;
+	vec2 coord=p/ground_repeat+shift;
+	coord+=.19*noise_pair(grain*.29)+.065*noise_pair(grain*.86);
+	vec2 second_coord=mat2(vec2(.819,.574),vec2(-.574,.819))*coord*.89+vec2(.41,.73);
+	float breakup=.25*noise2(grain*.47)+.75*noise2(grain*.20+11.3);
+	float mix_grass=smoothstep(.23,.77,breakup*.66+patches*.23+(wilds_mode? .21*footfall:.08));
+	float mix_soil=smoothstep(.23,.84,.58*damp+.31*bank+(wilds_mode?.22*wilds_moisture:0.));
+	float mix_forest=smoothstep(.2,.77,breakup*.65+damp*.35);
+	float mix_stone=smoothstep(.22,.80,breakup*.72+damp*.28);
+	float chroma=wilds_mode ? (.22-.15*biome_mix.z) : .37;
+	vec3 lush=mix(meadow,vec3(.25,.39,.17),.65);
+	vec3 sparse=mix(lush,soil,.52);
+	vec3 clay=mix(soil,vec3(.32,.205,.165),wilds_mode?.19:.70);
+	vec3 peat=clay*vec3(.68,.73,.75);
+	vec3 leaves=mix(forest,soil,.31);
+	vec3 moss=mix(forest,lush,.20);
+	vec3 grit=mix(stone,soil,.42);
+	vec3 moss_stone=mix(stone,forest,.40);
+	meadow=pair_tones(texture(tile_A,coord).rgb,mean_A,texture(tile_B,second_coord).rgb,mean_B,lush,sparse,mix_grass,chroma);
+	soil=pair_tones(texture(tile_C,coord+vec2(.27,.58)).rgb,mean_C,texture(tile_D,second_coord+vec2(.36,.14)).rgb,mean_D,clay,peat,mix_soil,wilds_mode?chroma:.24);
+	forest=pair_tones(texture(tile_E,coord+vec2(.61,.19)).rgb,mean_E,texture(tile_F,second_coord+vec2(.13,.44)).rgb,mean_F,leaves,moss,mix_forest,chroma);
+	stone=pair_tones(texture(tile_G,coord+vec2(.13,.81)).rgb,mean_G,texture(tile_H,second_coord+vec2(.75,.42)).rgb,mean_H,grit,moss_stone,mix_stone,chroma);
+
 	float dry_total = dot(land, vec4(1.0));
 	vec3 material_color = meadow * land.x + soil * land.y + forest * land.z + stone * land.w;
 	// Fade in a continuous sand/gravel bed as the dry confidence vanishes.
-	vec3 bed = soil * (0.76 + 0.22 * flecks) + vec3(0.018, 0.023, 0.019) * patches;
+	vec3 bed = legacy_soil * (0.76 + 0.22 * flecks) + vec3(0.018, 0.023, 0.019) * patches;
 	vec3 dry = mix(bed, material_color / max(dry_total, 0.001), smoothstep(0.02, 0.20, dry_total));
 	if (garden_frontier) {
 		vec3 woodland = forest * mix(vec3(0.57, 0.64, 0.51), vec3(0.81, 0.84, 0.68), 0.5 * macro + 0.4 * patches);
@@ -278,7 +340,7 @@ void fragment() {
 			center = max(center, 0.72 * sanctuary) * sanctuary;
 		}
 		vec3 sheltered = dry * vec3(0.57, 0.64, 0.52);
-		vec3 warmed = dry * vec3(1.00, 0.92, 0.68);
+		vec3 warmed = dry * vec3(.96, .93, .84);
 		dry = mix(sheltered, warmed, center);
 		water_surface *= vec3(0.66, 0.76, 0.64);
 	} else if (art_mode == 2) {
@@ -313,9 +375,16 @@ void fragment() {
 		earth = mix(earth, mineral, rock);
 		vec3 path_soil = mix(vec3(0.37,0.294,0.202), vec3(0.358,0.329,0.312), biome_mix.z);
 		earth = mix(earth, path_soil * (0.72 + detail.g * 0.58), path_weight * 0.92);
-		dry = mix(dry, earth, clamp(0.68 * variation, 0.0, 0.95));
+		// Preserve the original climate's slate and cool peat coloring while
+		// retaining the new textures' locally varying tonal detail.
+		vec3 luma=vec3(.30,.58,.12);
+		float tone_ratio=clamp(dot(dry,luma)/max(.04,dot(earth,luma)),.50,1.80);
+		vec3 climate_tone=earth*tone_ratio;
+		dry=mix(dry,climate_tone,.20+.26*biome_mix.y+.61*biome_mix.z);
+		dry*=1.08+.16*biome_mix.y+.13*biome_mix.z;
+
 		float height = mix(mix(detail.r, detail.g, max(litter, path_weight)), detail.b, rock);
-		height *= relief * variation;
+		height *= relief * variation * 0.45;
 		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
 		vec3 r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx);
 		float det = dot(dx, r1);
