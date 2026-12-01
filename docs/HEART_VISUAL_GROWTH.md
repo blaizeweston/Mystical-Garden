@@ -1,5 +1,7 @@
 # Per-technology Heart growth — 2026-11-10
 
+> Historical prototype, superseded by HG06B and the reviewed eight-stage model progression. Current thresholds and old-save mappings: [Heart awakening](ARCHITECTURE.md#heart-awakening-and-eight-stage-development); [fitted structure art and terrain](ARCHITECTURE.md#terrain-artwork-integration). Do not restore a separate per-research visual stage or Archive gate.
+
 Every completed, enabled Knowledge technology now earns one permanent visual growth step. The initial seed-organ gains shoots, develops into a sapling, and becomes a larger branching tree with a fuller canopy. All 23 currently available technologies produce distinct growth steps; completing them produces the large tree without enabling Perfect Recollection or the deferred ending. The initial organ, folded sepals and original veining shrink away during the first sapling transition. Later forms use a ground-connected trunk and their own buttress roots, without an overlapping seed body.
 
 ## Ownership

@@ -1,6 +1,6 @@
 # Garden milestones and objective design
 
-Updated: 2026-11-21 · Owner: shared between the user and development assistant.
+Updated: 2026-12-01 · Owner: shared between the user and development assistant. Start with [continuity](CONTINUITY.md) and [open acceptance/decisions](CONTINUITY_QUEUE.md).
 
 Architecture and overlap decisions: [Garden development map](GARDEN_DEVELOPMENT_MAP.md). Implemented test ownership: [mechanics/test map](MECHANICS_TEST_MAP.md). Existing product intent: [design brief](../DESIGN_BRIEF.md). This document holds the Garden work queue and the [Wilds enemy](#wilds-enemy-design-milestones), [Core combat](#core-combat-milestones), [sound design](#sound-design-milestones), and [combat balance and vitals](COMBAT_BALANCE_MILESTONES.md) milestones.
 
@@ -12,24 +12,26 @@ The prepared Garden and Wilds structures now use fitted model sockets, chestnut 
 
 ## Current handoff
 
-**INV01:** Portable personal inventory is implemented on the isolated custody branch, using the guarded title/profile and Garden settlement owners. Review [the custody architecture](ARCHITECTURE.md#portable-character-inventory-inv01) and its recovery limitations before integration; shared resources and UI01 ownership policies remain unchanged.
+**INV01:** Portable personal inventory is integrated into main (accepted custody checkpoint `73379796f801dc5872b4062473bd0db5836ce861`, protected `inv01/accepted-portable-inventory`). The [custody architecture](ARCHITECTURE.md#portable-character-inventory-inv01) defines guarded-session admission and recovery; shared resources and UI01 ownership policies remain unchanged. The actual source and latest packaged playtest are different checkpoints (see [release identities](RELEASE_IDENTITY.md)).
 
 | Field | Value |
 |---|---|
 | LA01 Living Archive | The starting Archive presents personal and Garden botanical, expedition, combat and development records. The next check is a manual station and controller readability pass. [Counting and persistence](ARCHITECTURE.md#living-archive-la01). |
-| Recent work | The Garden pass through `5fdd294` is integrated into main. Character customization is committed at `e017e88`; `art/weapon-animation-pass` builds on it with raised Focus, nine imported upper-body clips and alternating sword/knife strikes. Follow-up corrections restore neutral omitted animation tracks, relaxed carry, a level side-on spear thrust, lateral bow draw, downward scythe blade and forward utility sweeps. Full-cycle visual review and focused verification cover both bodies and local co-op; subjective motion remains in the playtest queue. Garden/Wilds sliding, saved placement, water and Heart-base protections remain intact. Main, Playtest 9, protected tags and real saves are preserved; evidence is recorded in ARCHITECTURE.md. |
+| Recent work | All fifteen redesigned weapons are integrated (`weapon-redesign/integrated-checkpoint`, corrected Omen Lantern `aa95b2f`); Heart and structure redesign (`structure-heart/integrated-checkpoint`, `4b91f12`), Wilds Seed Pod/Returning Root (`35db25e`), and reviewed terrain (`a92f326`) are integrated. The eight-stage Heart, natural crossings, matched canopy/trunk palette and fitted root joints use the actual generator/placement owners. UI01/INV01 and ST01 are integrated, with source/packaged/manual evidence kept distinct. The `v0.5.4.1` EXE and playtest 10 are not current source builds. See [evidence](CONTINUITY_EVIDENCE.md). |
 | HG05 Wilds exploration | Shared gathering, nearby botanical cues and independently discoverable Returning Roots extend the Heart into the Wilds. Manual exploration and balance evaluation precede final catalog pricing. [Provisional research tuning](SEED_PROGRESSION.md#wilds-exploration-research-hg05). |
 | HG04 localized cultivation | Six structure types support independent strength and coverage upgrades, configurable bud care, starting propagation and Seed Conservation. Next is manual layout and balance playtesting. [Rules and prices](SEED_PROGRESSION.md#local-cultivation-tuning-hg04). |
 | HG03 living infrastructure | Automatic roots, shoreline intake, local sprinkler coverage and starting manual watering are implemented. Playtest correction (2026-11-27): stage-only bed labels, shared dry/wet soil meshes, and host rejection of redundant manual watering. Focused cultivation, detached views, infrastructure, terrain, guarded transactions and two-player crop care/structures checks passed; rendered dry/wet comparison captured. Next is visual and spacing playtesting with the Build preview. [Editing paths](ARCHITECTURE.md#living-garden-infrastructure-hg03). |
 | HG02 construction | Build manages Inventory, Construct and Placed. The next Garden check is a manual walk through compact beds, station approaches and reclaimed frontiers. [Editing paths and migration](ARCHITECTURE.md#garden-construction-hg02). |
-| HG01 research foundation | On the WF02 development line, explicit Heart purchases unlock immediately and material contributions pay both currencies. The full Knowledge catalog redesign remains a separate milestone. See [Heart research and offerings](ARCHITECTURE.md#heart-research-and-offerings-hg01). |
-| Botanical development branch | WF02 builds on WF01 with five exploration founders and depth-correct Ancient seeds. Next botanical step is manual playtesting of natural placement, readability and founder availability. See [botanical progression](SEED_PROGRESSION.md). |
-| Next combat objective | **CB-08 · Live playtest and release.** Compare pacing and sustain in solo and co-op, apply any tuning, then promote the verified balance. [Combat balance catalogue](COMBAT_BALANCE_MILESTONES.md#live-playtest). |
-| Next player-facing milestone | Review male/female customization and the weapon-presentation pass: elevated Seed Focus carry, forward weapon stances, corrected striking planes, alternating sword/knife attacks, bow draw and bell/censer/fan sweeps. Lower-body idle/walk/run and gameplay contact timing stay unchanged. Continue reviewing building on former spring ground, saved layouts, water and edge sliding. G-08 pacing/listening review remains open. Source work is separate from the installed playtest. |
+| HG01/HG06B research | Integrated immediate purchases, three node branches and material contributions. Archive is independently available; retired research and old visual dependencies stay retired. Current graph in the research catalog and [Heart architecture](ARCHITECTURE.md), not the historical table below. |
+| Botanical development | WF01/WF02 and named Wild Flora delivery are integrated. Party-wide physical specimen claims award personal identified seeds; Garden harvest/propagation is communal. Next is manual placement/readability/founder availability and the outstanding flora co-op assertion. See [botanical progression](SEED_PROGRESSION.md). |
+| Next combat objective | **CB-08 · Current live playtest and release acceptance.** Historical promotion is recorded; the integrated arsenal/modern affinity/terrain revision needs its own acceptance. First close material validation gaps and review importer changes, then compare solo/co-op pacing and sustain. New tuning and release require approval. [CB-08 history](COMBAT_BALANCE_MILESTONES.md#cb-08-compatibility-and-release-checks). |
+| Next player-facing milestone | G-08 garden pacing, W-08 exploration/enemy pacing, C-07 Core readability, A-06 listening and CB-08 balance may share approved live sessions. Current source's Heart/structures/terrain/weapon assets are integrated; assess actual rendered feel and full path usability rather than resume the old placeholder animation work. See [queue](CONTINUITY_QUEUE.md). |
 | Project state | G-00–G-07 and W-00–W-07 are complete. G-08, W-08 and C-07 remain in the playtest queue. |
 | Listening review | Use A-06 to gather human feedback on cue recognition, mix balance and listening fatigue. The same sessions can cover the existing Garden and Wilds playtest milestones. |
 
-### Knowledge tree review and expansion playback
+### Historical Knowledge tree review and expansion playback (pre-HG06B)
+
+The table below is retained as design history; do not implement its retired research, discount, capacity or Archive gates. Current catalog, migration and presentation are described in [architecture](ARCHITECTURE.md) and [Heart progression](SEED_PROGRESSION.md). Current Heart visual thresholds are independent of Archive records.
 
 The tree includes the starting Heart and one bed-construction unlock. Research updates the Heart. The expansion cutscene now belongs to the frontier purchase in Build. See [Garden expansion scenes](GARDEN_GROWTH_SCENES.md).
 
@@ -45,7 +47,7 @@ The tree includes the starting Heart and one bed-construction unlock. Research u
 
 Current saves omit the former finale and offshoots. On loading an older Garden, the Heart releases up to six Knowledge for paid Rift Resonance and up to twelve for paid Perfect Recollection, while preserving spending on supported research. Existing guardian memories and earned research remain available.
 
-Living Archive and the three Remembrances are under design review. They still record guardian progress. One possible replacement would use the Archive to open a final expedition route, with the fight before extraction while the party still has its cards and grafts. That route has not been approved or implemented.
+LA01 records remain informational. A possible Archive finale route remains **Proposed, approval required**, not an active research/Archive unlock; see [decision queue](CONTINUITY_QUEUE.md). Do not activate the legacy ending or use statistics as rewards.
 
 ## Rules for continuing and editing
 
@@ -122,7 +124,7 @@ Exit criteria are satisfied. G-01 is Complete and G-02 is Ready.
 
 Evidence: [implemented modules and authoring guide](GARDEN_INTERACTIONS.md), `garden_interactions`, `garden_interactions_coop`, affected Altar/inventory/claim/Garden/menu suites, runtime run `20261110-115117-54961588`, and packaged validation of 8 selected suites with 43 reused. The first observation is `heart_root_scar` under the `sanctuary` parent. The additive save namespace and optional catalog-checked projection use existing persistence/detail routes. No new rewards or protocol slots were added. Rendered point/inspection/recorded states were reviewed. Only the highest EXE was updated; the retained cleanup checkpoint remains untouched.
 
-G-01 handoff was fulfilled by G-02's layout/capability adapter around existing clearing/irrigation research. The current next objective is G-04; keep inventory, the Altar, cultivation and observation authorities intact.
+Historical G-01 checkpoint: its handoff was fulfilled by G-02's layout/capability adapter around existing clearing/irrigation research. G-04 was the next objective at that time; see the current handoff above for the active queue.
 
 ## G-02 — Uncover the sheltered spring
 
@@ -378,6 +380,8 @@ Rendered previews showed the closing ribs, marked hatch sites, forked growth, sp
 
 
 ## Core combat milestones
+
+> Historical C-series implementation below; C-07 human tuning remains deferred. The modern nine-affinity contract, connected classes, native cumulative grafts and redesigned weapons supersede the species-primary Core and paid-card/replacement-graft system. Use [active modern owners](ARCHITECTURE.md#modern-gameplay-cutover) and [current balance design](COMBAT_BALANCE_MILESTONES.md#approved-card-and-progression-design) for edits. References to removed modules and test names below identify the historical checkpoint, not active commands; use the [current registry](MECHANICS_TEST_MAP.md). Do not reinstate the old Core authoring path.
 
 **Combat handoff.** C-01 through C-05 are complete. All five classes can craft Thorn Line, Seed Lance or Lantern Burst on any of their three weapons. The Briar Hook graft changes Thorn Line, and the existing checkpoint purchases carry through a graft replacement. Core and class skills now share hold-to-aim and release-to-cast controls with ground previews. C-06 shipped the Thornmaw Hound's learned vault. C-08 shipped the complete 24-species Core roster. C-09 added melee and ranged applications to six positioning-sensitive Core skills. C-10 grouped the skills by shared combat outcomes and shipped the Shepherd relay and scattered Broodmother hatch. C-11 added three learned responses to cast denial. C-12 completes the regular roster with responses to route denial, cast denial and loss of shelter. The rare bosses have a separate presentation review. Human playtesting gates the tuning review in C-07.
 

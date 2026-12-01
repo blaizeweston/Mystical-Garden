@@ -1,5 +1,7 @@
 # Natural Wilds environment pass
 
+> Historical environment pass. The active single generator and reviewed terrain assets now follow [modern terrain](ARCHITECTURE.md#single-modern-garden-and-wilds-terrain) and [terrain artwork integration](ARCHITECTURE.md#terrain-artwork-integration). Preserve current collision/navigation rather than restoring the older path renderer.
+
 This pass begins the shift from rounded, bright placeholders toward a darker organic
 forest inspired by the HUD's worn, intertwined wood. Character and monster models
 remain a separate future art pass.

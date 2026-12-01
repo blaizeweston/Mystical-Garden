@@ -1,6 +1,6 @@
 # Garden interaction development map
 
-Updated: 2026-11-21 · Status: G-01 through G-07 implemented and packaged; G-08 Ready for pacing/economy/playtest review. The new canopy pass is source-only until separately promoted/exported.
+Updated: 2026-12-01 · Status: G-01 through G-07 implemented; historical package evidence is preserved. G-08 remains Ready for pacing/economy/playtest review. Reviewed Heart, structures and modern terrain/canopy are integrated in source; no matching current release certification. See [continuity and release identity](CONTINUITY.md).
 
 Read [the milestone objectives](GARDEN_MILESTONES.md) for the next task and progress. The [mechanics/test map](MECHANICS_TEST_MAP.md) describes implemented systems; this document separates implemented observation/spring/relationship/cultivation boundaries from proposed later Garden mechanics. See [Garden observation authoring](GARDEN_INTERACTIONS.md) for the current modules, schema and evidence.
 

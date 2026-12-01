@@ -1,8 +1,8 @@
-> Current expansion: 24 species, seven class levels, 12 choices per class and 104 checkpoint cards. See [current content depth](CONTENT_DEPTH_2026-11-08.md); historical counts below describe earlier milestones.
+> **Historical reference (superseded).** See [the current weapon redesign](WEAPON_REDESIGN.md), [the modern gameplay contract](ARCHITECTURE.md#modern-gameplay-cutover), and [approved progression design](COMBAT_BALANCE_MILESTONES.md#approved-card-and-progression-design). All five classes use connected progression trees and the fifteen integrated prepared weapons; persisted IDs remain stable even where names changed. Core/Form/Catalyst use botanical affinity contracts, free checkpoint choices use the eligibility ledger, and cumulative expedition grafts are not a fourth equipment slot. The older counts, tree rows, weapon names and controls below are historical, not a new implementation specification.
 
 # Classes, tagged weapons and monster grafts
 
-> Legacy class and weapon reference. The [approved progression and altar constraints](COMBAT_BALANCE_MILESTONES.md#approved-card-and-progression-design) govern the future design.
+> Legacy class and weapon reference. The linked modern contracts govern current gameplay; do not reinstate these retired patterns.
 
 ## Playing this milestone
 Open **F2 — Class & Weapon Workbench** at the Garden Heart between expeditions. Choose a class and one of its three basic weapons. The **Plant slots** tab sets Core, Form and Catalyst. The **Monster cargo** tab packs trophies from personal or shared stash. Empty plant slots are allowed for an unmodified starter weapon.

@@ -1,4 +1,6 @@
-# Fifteen-weapon redesign — staged implementation
+# Fifteen-weapon redesign — integrated implementation and historical evidence
+
+**Current status (2026-12-01):** all fifteen weapons and corrected Omen Lantern are integrated in local main. The `weapon-redesign/integrated-checkpoint` reference preserves the arsenal checkpoint; the actual main has since received the Heart, structures and terrain updates. The historic isolated-stage text and verification below are retained as implementation records. The official planner repair and current outstanding acceptance are in [continuity](CONTINUITY.md); final balance and current packaged acceptance are not implied.
 
 Design source: the November 29 weapon redesign handoff in `C:/Users/sutte/Documents/Codex/Asset Generation/Mystical_Garden_Weapon_Redesign_Handoff.md`. Baseline: `29ebddd9801a78dc7cb0d5580554a6efd56f5357`. This is the isolated staged arsenal redesign, not a final balance acceptance or production integration.
 
@@ -167,4 +169,4 @@ The original Spirit rewind fixture assumed every spectral weapon had the old bla
 
 The final Workbench isolation, active previews, tuning/presets/scenario behavior, actual build rebuild, and Spirit replay fixture, both-body attachment and Spirit gameplay passed in `arsenal-replay-clean-139f8409`. Earlier failed attempts (including the stale view and fixture typing issues) remain in the verification folders. No failed historical assertion was silently omitted.
 
-The official focused plan remains blocked only by the same four pre-existing Garden layout scope anchors listed above (see `.godot/arsenal-final-plan.log`). No broad release campaign or export was performed. The staged branch leaves main at `29ebddd9801a78dc7cb0d5580554a6efd56f5357`, with both pre-existing modified import metadata files still present. Consolidated fifteen-weapon in-game review, live balance, art approval and any later production integration remain separate decisions.
+At the staged checkpoint the official focused plan remained blocked by the four then-known Garden layout scope anchors (see historical `.godot/arsenal-final-plan.log`). No broad release campaign or export was performed. At that time main remained at `29ebddd9801a78dc7cb0d5580554a6efd56f5357`, with two modified import metadata files. Production integration and asset review subsequently occurred; the [December planner repair](VALIDATION_SCOPE_RECONCILIATION.md) removes obsolete scope anchors, not the need for CB-08 live balance and current acceptance.

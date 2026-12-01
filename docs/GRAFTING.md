@@ -1,5 +1,7 @@
 # Wilds monster grafting
 
+> **Historical milestone (superseded by CR05/modern cutover).** Current grafts are cumulative expedition acquisitions, with prices, caps, prerequisites and execution owned by `expedition_grafts.gd` and `native_grafts.gd`. See [modern gameplay cutover](ARCHITECTURE.md#modern-gameplay-cutover) and [graft ledger](ARCHITECTURE.md#ar01-graft-ledger). The fourth installed trophy slot, chance/replacement roll and old V/G action described below are retired. The existing monster-material IDs and historical compatibility records survive. Do not restore the old slot to satisfy an old fixture.
+
 Press **E or G** beside a grafting altar to open the specialized fourth-slot workbench. Opening the menu consumes nothing. The left side shows the current weapon, its three plant slots, installed monster component and resolved attributes. The right side lists only carried monster trophies, their tags, the player's success chance and the resolved weapon after a successful graft.
 
 Choose a component and press **Attempt graft** or **Attempt replacement**. Each attempt consumes exactly one selected carried monster part. Materials in Garden storage cannot be used remotely; pack them at the Wilds gate or find them during the expedition.

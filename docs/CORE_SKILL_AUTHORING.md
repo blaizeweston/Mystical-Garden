@@ -1,5 +1,7 @@
 # Core skill authoring
 
+> Historical species-specific Core authoring pilot, superseded by modern affinity resolution. For new work use `plant_affinities.gd`, `affinity_build.gd`, `core_skill_rules.gd`, `core_combat.gd` and the current nine family handlers; see [modern gameplay cutover](ARCHITECTURE.md#modern-gameplay-cutover). Removed sources and test links below are retained only as historical reference. Do not add new species-primary skills or restore retired producers.
+
 ## What the pilot proves
 
 Whispervine and Star Orchid are the first species-specific signatures in the Rare and Epic tiers. Whisper Mark uses the existing swept projectile and adds a one-use direct-hit mark. Constellation places a star that charges briefly, then automatically fires toward the owner’s cursor. Both work across the fifteen weapon forms.

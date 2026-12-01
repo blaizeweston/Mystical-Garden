@@ -661,6 +661,8 @@ Applied healing appears as a green number and uses the host's confirmed combat e
 
 ## CB-08 compatibility and release checks
 
+> This section preserves historical CB-08 promotion evidence, not certification of the December integrated source. The next CB-08 live balance acceptance is in [the current queue](CONTINUITY_QUEUE.md); it follows validation repair, material regression triage and approval of any changed tuning or release. [Release identity](RELEASE_IDENTITY.md) separates the actual numbered EXE and numbered playtests from main.
+
 The isolated compatibility check opens Garden and character saves through Continue with the new balance active. It covers both current-format files and pre-manifest files, including planted beds, inventory, character identity, class XP and loadout. An additional check writes a fixture with the installed Windows build and reads it with the candidate. Ordinary and preview saves stay in separate directories during playtesting.
 
 The four-player fixture covers the shared crafting stock, travel votes, an actual Core cast, private monster rewards, Renewal, lethal damage, guest-to-guest revival, checkpoint cards, extraction and reconnect. It compares current HP, maximum HP, sealed capacity, fallen state and damage sequence at the same authoritative revision on all three guests.

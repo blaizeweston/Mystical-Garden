@@ -4,6 +4,8 @@ Use findings A1–A10 from the dependency map audit to correct test selection, v
 
 ## Status interpretation
 
+Current 2026-12-01 follow-up: [scope reconciliation](VALIDATION_SCOPE_RECONCILIATION.md), [continuity queue](CONTINUITY_QUEUE.md) (status, acceptance condition, evidence, next action per open item) and [evidence index](CONTINUITY_EVIDENCE.md). Earlier "Complete" entries only certify their original tested inputs. Release and real-save migration remain separate approval gates.
+
 Reconciled against current source and retained checkpoint evidence on 2026-11-18. An implemented fix, focused acceptance and production activation are separate claims. Historical reports describe their exact tested inputs; they are not current release certification. The validation-tool boundary change introduces format-2 keys and deliberately does not rerun all gameplay or refresh package evidence.
 
 | Item | Implemented / retained evidence | Remaining acceptance or activation |

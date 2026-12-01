@@ -1,5 +1,7 @@
 # Inventory and multiplayer material availability — 2026-11-10
 
+> Historical inventory UI; [UI01/INV01 current ownership and custody](INVENTORY.md) supersede these transfers and legacy Garden-bound personal storage. Use the current authoritative sources, not these old screenshots for ownership or permission changes.
+
 ## Findings and changes
 
 Harvesting deposits plant components in shared Garden storage. The old inventory opened on Personal stash, hiding those materials behind a storage selection. The Garden inventory now defaults to All Garden storage, with separate personal/shared filters still available. Entries retain their actual storage bucket for transfers and dragging; tooltips and item details identify the bucket. Wilds inventory remains carried equipment/materials and safe pouch only.

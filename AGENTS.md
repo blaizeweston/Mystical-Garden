@@ -1,5 +1,7 @@
 # Mystical Garden development
 
+Start each new session with [the continuity handoff](docs/CONTINUITY.md). Verify the actual Git status, then consult its current owners, evidence, compatibility constraints and next approved objective before editing. Update that entry point whenever a checkpoint changes the baseline, verification status, an approved decision or the next objective.
+
 ## Validation workflow
 
 Read `docs/VALIDATION_WORKFLOW.md` and consult `docs/MECHANICS_TEST_MAP.md` when changing mechanics or planning checks.

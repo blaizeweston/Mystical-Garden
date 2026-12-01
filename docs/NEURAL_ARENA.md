@@ -1,5 +1,7 @@
 # Neural Arena
 
+> Active boundary (2026-12-01): the Neural Arena remains collaborator-owned, independent of the isolated solo Developer Testing Arena. Normal gameplay owns the single modern terrain and combat contract; see [terrain integration](ARCHITECTURE.md#terrain-artwork-integration) and [modern terrain](ARCHITECTURE.md#single-modern-garden-and-wilds-terrain). Preserve certified navigation queries and shared combat interfaces; do not merge practice sessions, change training or decision behavior, or use the Neural Arena to validate Workbench scenarios. The change history below is retained for integration context.
+
 The Neural Arena is a separate session for testing, watching and fighting the mob neural net. It uses the real game's combat, classes, abilities, enemy models and stats. The normal game keeps its current enemy AI.
 
 This page records what the arena changed in existing files, why, and which references must be updated when those files are refactored.
