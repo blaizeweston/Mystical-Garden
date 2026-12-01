@@ -1,8 +1,8 @@
-# Garden milestones and objective design
+# Historical Garden, Wilds, Core and sound milestones
 
-Updated: 2026-12-01 · Owner: shared between the user and development assistant. Start with [continuity](CONTINUITY.md) and [open acceptance/decisions](CONTINUITY_QUEUE.md).
+Archived 2026-12-01 · **Historical record only.** Start with [continuity](CONTINUITY.md), [current roadmap](ROADMAP.md) and [current design](../DESIGN_BRIEF.md). All old statuses (including Ready, Proposed and Complete), work order, rules for continuing, tables, and evidence below describe their historical checkpoints, not current instructions. [Disposition](MILESTONE_HISTORY.md) explains what has been superseded and what still informs QA.
 
-Architecture and overlap decisions: [Garden development map](GARDEN_DEVELOPMENT_MAP.md). Implemented test ownership: [mechanics/test map](MECHANICS_TEST_MAP.md). Existing product intent: [design brief](../DESIGN_BRIEF.md). This document holds the Garden work queue and the [Wilds enemy](#wilds-enemy-design-milestones), [Core combat](#core-combat-milestones), [sound design](#sound-design-milestones), and [combat balance and vitals](COMBAT_BALANCE_MILESTONES.md) milestones.
+Architecture and overlap history: [Garden development map](GARDEN_DEVELOPMENT_MAP.md). Implemented test ownership: [mechanics/test map](MECHANICS_TEST_MAP.md). This archive holds the former Garden, [Wilds enemy](#wilds-enemy-design-milestones), [Core combat](#core-combat-milestones), [sound design](#sound-design-milestones), and [combat balance and vitals](COMBAT_BALANCE_MILESTONES.md) records. Do not reopen them or restore older gameplay.
 
 ## Heart redesign
 
@@ -10,7 +10,7 @@ New Gardens begin with the Dormant Heart. A deliberate first interaction reveals
 
 The prepared Garden and Wilds structures now use fitted model sockets, chestnut bark, wet soil materials and authored irrigation emitters. The eight Heart scars stay visibly open and the shared pulse travels from the exposed heartwood into the network. [Structure and scar ownership](ARCHITECTURE.md#reviewed-structure-artwork-and-exposed-heart-scar). The reviewed terrain scenery, eight ground textures, spatial exterior canopy, natural crossings and matched Heart palette now use the existing Garden and Wilds render owners. See [terrain artwork integration](ARCHITECTURE.md#terrain-artwork-integration). Grass, reeds and boundary bramble artwork are still deferred.
 
-## Current handoff
+## Previous handoff (historical snapshot, 2026-12-01)
 
 **INV01:** Portable personal inventory is integrated into main (accepted custody checkpoint `73379796f801dc5872b4062473bd0db5836ce861`, protected `inv01/accepted-portable-inventory`). The [custody architecture](ARCHITECTURE.md#portable-character-inventory-inv01) defines guarded-session admission and recovery; shared resources and UI01 ownership policies remain unchanged. The actual source and latest packaged playtest are different checkpoints (see [release identities](RELEASE_IDENTITY.md)).
 
@@ -49,9 +49,9 @@ Current saves omit the former finale and offshoots. On loading an older Garden, 
 
 LA01 records remain informational. A possible Archive finale route remains **Proposed, approval required**, not an active research/Archive unlock; see [decision queue](CONTINUITY_QUEUE.md). Do not activate the legacy ending or use statistics as rewards.
 
-## Rules for continuing and editing
+## Original rules for continuing and editing (historical; superseded by AGENTS.md)
 
-1. Read this handoff and the dependency map before coding. Re-check current source at the touched boundary; older screenshots/notes are historical evidence, not authority over current mechanics.
+1. Historical process: read the then-current handoff and dependency map before coding. For present-day work, use [continuity](CONTINUITY.md) and [roadmap](ROADMAP.md).
 2. Keep milestone IDs stable. Use Proposed, Ready, In progress, Review, Complete, Blocked or Deferred. Mark Complete only after its acceptance evidence is recorded.
 3. Default work proceeds in dependency order. An isolated visual task may run alongside a later mechanical milestone only when it does not require unfinished state/economy contracts.
 4. Content and tuning below are proposed defaults. Record material changes in the decision log. Escalate major direction choices such as changing ownership, baseline crop loss, universal beds or Knowledge currency; resolve routine layout/art choices within the established intent.

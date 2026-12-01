@@ -1,6 +1,6 @@
 # Cultivation timing and watering
 
-Updated 2026-11-10. This supersedes the first G-04 timing and flowering-mode descriptions. G-05 remains the next milestone; these changes refine cultivation first.
+Historical 2026-11-10 cultivation tuning record; the original G-04/G-05 sequence is archived. Current cultivation, shared harvest ownership and nonstacking sprinklers/watering are governed by [the design brief](../DESIGN_BRIEF.md), [architecture](ARCHITECTURE.md) and current catalog. Do not treat earlier values or milestones below as current assignments.
 
 ## Current rules
 

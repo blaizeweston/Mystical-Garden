@@ -1,5 +1,7 @@
 # Garden observation system and authoring
 
+2026-12-01 scope note: this retains earlier G-01–G-07 authoring and observation evidence. The Heart/structure/terrain and UI01/INV01 redesigns supersede historical placement, reveal, spring and inventory instructions where they differ. Inspect the live interaction catalog and [current owner handoff](CONTINUITY.md) before editing; the [roadmap](ROADMAP.md) replaces the old milestone sequence.
+
 G-01 completed 2026-11-10. In the current generated Garden, Reaching Roots reveals the root scar; researching a station grants construction permission and does not place it automatically. Walk to the small root scar below and left of the Heart, follow its short path, and press the configured Interact key (E by default). The inspect panel lets a player record the trace in this Garden's shared journal. Re-inspecting shows the saved observation. It grants no item, Knowledge, class XP or technology.
 
 ## A location tree and a system graph
@@ -66,4 +68,4 @@ The first final-plan attempt expanded because a helper rewrote dispatcher line e
 
 Evidence: `.godot/g01-unit.log`, `.godot/g01-connected.log`, `.godot/g01-connected-final.log`, `.godot/g01-final-certification.log`, `.godot/g01-package.log`, `.godot/validation/runs/`, `.godot/validation/last-package.json`. Rendered checks: `.godot/g01-garden-point.png`, `.godot/g01-inspection.png`, `.godot/g01-recorded.png`; render error log is empty.
 
-The retained November 10 cleanup backup was not opened, scanned, hashed or modified. Normal staged-build backups remain separate from that protected checkpoint. The spring/relationship extension is now implemented; next objective: **G-04**, one bounded crop-cycle choice. See GARDEN_SPRING_LIFE.md for current evidence.
+The retained November 10 cleanup backup was not opened, scanned, hashed or modified. Normal staged-build backups remain separate from that protected checkpoint. At the time of this report, the spring/relationship extension was implemented and G-04 was the next objective. That objective is historical; see GARDEN_SPRING_LIFE.md for its original evidence.

@@ -1,6 +1,6 @@
-# Combat balance and vitals milestones
+# Approved combat design and historical balance milestones
 
-The approved card/progression contract below is the maintained design authority for the next catalog phase, reconciled on **2026-11-20**. It distinguishes implemented mechanics, approved future mechanics, provisional tuning and unresolved decisions. [ARCHITECTURE.md](ARCHITECTURE.md) remains the implementation/ownership reference; executable values remain in their named content definitions.
+2026-12-01: The approved card/progression principles below remain relevant where not superseded by integrated modern mechanics. Their **2026-11-20** source-boundary table and status labels describe that review, not today's main or remaining development tasks. [ARCHITECTURE.md](ARCHITECTURE.md), [current design brief](../DESIGN_BRIEF.md) and [weapon redesign](WEAPON_REDESIGN.md) describe the modern contract; executable values remain in their named definitions. All numbered historical milestones below are retired from active development (including CB-08). Use [roadmap](ROADMAP.md) and [milestone history](MILESTONE_HISTORY.md) to select current work.
 
 The later milestone records retain their historical context, including the 2026-11-12 v0.5.3.1 balance audit. Their old opt-in modes, priced cards, installed grafts, launch instructions and verification results are not the current gameplay contract and do not authorize restoring retired runtime paths.
 

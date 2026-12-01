@@ -1,10 +1,10 @@
-# Architecture Correction Checklist
+# Historical architecture correction checklist
 
-Use findings A1–A10 from the dependency map audit to correct test selection, verify shared gameplay boundaries, and bring the map back into line with the implementation. Each item has a completion check. Record the suite or run ID with the result when closing an item.
+**Archived 2026-12-01.** This retains the original dependency-map A1–A10 review, AC IDs, completion criteria, checkboxes and evidence; it is not an active checklist. The current [roadmap](ROADMAP.md) and [risk register](CONTINUITY_QUEUE.md) supersede the task order. See [milestone disposition](MILESTONE_HISTORY.md) for which modern owners and routine QA cover the remaining valid concerns. Unchecked historical boxes do not authorize a new implementation or imply current confirmed defects.
 
 ## Status interpretation
 
-Current 2026-12-01 follow-up: [scope reconciliation](VALIDATION_SCOPE_RECONCILIATION.md), [continuity queue](CONTINUITY_QUEUE.md) (status, acceptance condition, evidence, next action per open item) and [evidence index](CONTINUITY_EVIDENCE.md). Earlier "Complete" entries only certify their original tested inputs. Release and real-save migration remain separate approval gates.
+Retained 2026-12-01 follow-up: [scope reconciliation](VALIDATION_SCOPE_RECONCILIATION.md) and [evidence index](CONTINUITY_EVIDENCE.md). Earlier "Complete" entries only certify their original tested inputs. Release and real-save migration remain separate approval gates. The following statuses reflect the earlier audit, not pending assignments.
 
 Reconciled against current source and retained checkpoint evidence on 2026-11-18. An implemented fix, focused acceptance and production activation are separate claims. Historical reports describe their exact tested inputs; they are not current release certification. The validation-tool boundary change introduces format-2 keys and deliberately does not rerun all gameplay or refresh package evidence.
 

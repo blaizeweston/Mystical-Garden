@@ -1,6 +1,6 @@
 # Mystical Garden development
 
-Start each new session with [the continuity handoff](docs/CONTINUITY.md). Verify the actual Git status, then consult its current owners, evidence, compatibility constraints and next approved objective before editing. Update that entry point whenever a checkpoint changes the baseline, verification status, an approved decision or the next objective.
+Start each new session with [the continuity handoff](docs/CONTINUITY.md) and [the current roadmap](docs/ROADMAP.md). Verify the actual Git status, then consult its current owners, evidence, compatibility constraints and next approved objective before editing. Update that entry point whenever a checkpoint changes the baseline, verification status, an approved decision or the next objective. Only the roadmap defines active development; [historical milestones](docs/MILESTONE_HISTORY.md) are not a backlog.
 
 ## Validation workflow
 
@@ -19,7 +19,7 @@ The project still contains shared dispatcher logic in `game.gd`. Body ownership 
 
 ## Garden development objectives
 
-For Garden interactions, read `docs/GARDEN_MILESTONES.md` first for the current handoff and next objective, then `docs/GARDEN_DEVELOPMENT_MAP.md` for boundaries and overlap decisions. Keep milestone IDs/statuses/evidence and the next-objective handoff current. Planned modules/tests are not implemented features; add them to the runtime/test map only when they exist. Do not resume the deferred Heart ending or replace existing research, inventory, Altar or cultivation authorities as part of routine Garden additions.
+For Garden interactions, read `DESIGN_BRIEF.md`, `docs/ARCHITECTURE.md` and the relevant current owners linked from continuity. `docs/GARDEN_MILESTONES.md` and `docs/GARDEN_DEVELOPMENT_MAP.md` retain historical objectives and boundary decisions; do not treat their old statuses or proposed modules as current tasks. Preserve milestone IDs and evidence. Add runtime modules/tests to the map only when they exist. Do not resume the deferred Heart ending or replace existing research, inventory, Altar or cultivation authorities as part of routine Garden additions.
 
 ## Diagnostic events
 

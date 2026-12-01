@@ -1,5 +1,7 @@
 # Mystical Garden — systems and iteration review
 
+**Historical review only (archived 2026-12-01).** Its implementation recommendations and status describe November 8, not current main. See [current roadmap](ROADMAP.md) and [milestone disposition](MILESTONE_HISTORY.md).
+
 **Review date:** 8 November 2026  
 **Scope:** current editable project, design brief, implementation notes, content definitions, persistence and automated checks. Current playable file is `Mystical Garden v0.3.exe`. No gameplay source, existing tests or EXE was changed for this review. Tests used isolated saves. This is a source and systems review, not a claim that the v0.3 binary has identical contents or that a human-length campaign has been playtested.
 
