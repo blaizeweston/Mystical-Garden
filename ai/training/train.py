@@ -5,7 +5,7 @@ Usually started and stopped by start_training.ps1 and stop_training.ps1. It can 
 - A crash or power loss loses at most the minutes since the last checkpoint. Every file is written atomically
   and checkpoints are checksummed; on start the newest good checkpoint is loaded.
 
-Each update reads at least batch_rows decisions, computes advantages per mob life (GAE, with a centralised
+Each update reads at least batch_rows decisions (or a full shard backlog, if that holds fewer), computes advantages per mob life (GAE, with a centralised
 critic that sees the whole encounter), trains on windows of `sequence` decisions starting from the recorded
 recurrent memory, then exports the new policy for the workers through policy/manifest.json.
 
@@ -182,6 +182,8 @@ class Trainer:
         self.milestone_seconds = 0.0
         self.stop_requested = False
         self.pending: dict[Path, R.Rollout] = {}
+        # Workers stop playing while this many shards wait (ai/training_worker.gd).
+        self.backlog = int(settings["shards"]["backlog"])
         self.rejected = 0
         self.stale = 0
         # Episode settings this run's workers use instead of training.json's, from the run folder's
@@ -310,7 +312,10 @@ class Trainer:
     # Rollouts ----------------------------------------------------------------------------------------------
 
     def collect(self) -> tuple[R.Rollout, list[Path]] | None:
-        """At least batch_rows fresh decisions from waiting shards, oldest first, or None while too few wait."""
+        """At least batch_rows fresh decisions from waiting shards, oldest first, or None while too few wait.
+
+        Workers stop at `backlog` shards whatever they hold, and each stop or new policy leaves part-full ones, so a
+        full backlog can hold fewer than batch_rows. Then every waiting shard is used: no worker would add more."""
         oldest_allowed = self.version - int(self.cfg["max_policy_lag"])
         for path in sorted(self.folders["shards"].glob("*.shard"), key=lambda p: p.stat().st_mtime):
             if path in self.pending:
@@ -328,7 +333,9 @@ class Trainer:
                 path.unlink(missing_ok=True)
         total = sum(r.rows for r in self.pending.values())
         if total < int(self.cfg["batch_rows"]):
-            return None
+            if total == 0 or len(self.pending) < self.backlog:
+                return None
+            self.log(f"The shard backlog is full ({len(self.pending)}) with only {total:,} decisions: training on those.")
         chosen, rows = [], 0
         for path, rollout in self.pending.items():
             chosen.append(path)

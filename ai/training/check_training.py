@@ -239,6 +239,24 @@ def test_trainer(schema: MobSchema, folder: Path) -> None:
     check(left == ["w01_new.shard"] and rolled.stale == 1, "rollouts played by the replaced run are dropped after a rollback")
 
 
+def test_full_backlog(schema: MobSchema, folder: Path) -> None:
+    """Workers stop at shards.backlog files, so a backlog of part-full shards must not wait for batch_rows forever."""
+    settings = T.load_settings()
+    settings = {**settings, "shards": {**settings["shards"], "backlog": 3}}
+    overrides = {"device": "cpu", "batch_rows": 1000, "minibatch_sequences": 4, "epochs": 1, "checkpoint_minutes": 60, "benchmark_milestones": False}
+    run = folder / "backlog"
+    trainer = T.Trainer(run, settings, overrides, log=lambda text: None)
+    for index in range(3):
+        check(trainer.collect() is None, f"with {index} of 3 backlog shards waiting, the trainer waits for a full batch")
+        played = synthetic(schema, [12, 9, 20, 6], seed=index + 1)
+        played.policy_version[:] = trainer.version
+        R.write_shard(run / "shards" / f"w0{index}_a.shard", schema, played, trainer.version)
+    gathered = trainer.collect()
+    check(gathered is not None and gathered[0].rows == 141 and len(gathered[1]) == 3, "a full backlog short of a batch is used whole")
+    trainer.run(max_updates=1)
+    check(trainer.updates == 1 and trainer.samples == 141 and not list((run / "shards").glob("*.shard")), "training on it frees the workers")
+
+
 def test_replace_waits_for_open_file(folder: Path) -> None:
     """A reader holding the target open (as a worker reading the manifest does) only delays an atomic write."""
     import threading
@@ -597,6 +615,7 @@ def main() -> int:
         test_masked_terms(schema)
         test_fight_kl(schema)
         test_trainer(schema, folder)
+        test_full_backlog(schema, folder)
         test_replace_waits_for_open_file(folder)
         test_evaluation(schema, folder)
         test_choice_test(schema, folder)
