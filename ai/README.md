@@ -25,6 +25,7 @@ The initial neural net for mob decisions. It targets the architecture in [`mob_s
 | `training/training_schedule.ps1` | Daily pause: stops training in set hours and resumes it after (Windows scheduled tasks) |
 | `defend_probe.gd`, `training/defend_probe.py` | Measures what defend_ally mobs do and what the reward pays them for it, on the connected benchmark's fights (read-only) |
 | `squad_tactics_brain.gd`, `coordination_probe.gd`, `training/coordination_probe.py` | Measures what teamwork is worth: hand-written squad tactics against the scripted brain and a net on the connected benchmark's fights (read-only) |
+| `training/headroom.py` | Brackets how much better a mob could do than its policy at single moments, from a choice test's results (`training/choice_test.py`) |
 | `training/mob_net.py` | PyTorch policy, training-only critic and weight export |
 | `training/rewards.json` | Reward weights (rewards v2) |
 | `tests/run_checks.ps1` | Runs the Python, Godot and cross-language checks |
