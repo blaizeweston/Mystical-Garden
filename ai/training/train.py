@@ -346,22 +346,25 @@ class Trainer:
             steps.append(logits)
         return torch.stack(steps, dim=1)
 
-    def _message_log_prob(self, obs: torch.Tensor, masks: torch.Tensor, actions: torch.Tensor, index: torch.Tensor,
-                          valid: torch.Tensor, start_memory: torch.Tensor, message_heads: list[int]) -> torch.Tensor:
-        """Each row's message log-probability under the policy as this update starts, unrolled over the same windows
-        as training. For rows played by this version it equals the recorded message part; for rows a few versions
-        old it differs by those versions' small drift."""
-        result = torch.zeros(obs.shape[0], device=obs.device)
+    def _start_log_prob(self, obs: torch.Tensor, masks: torch.Tensor, actions: torch.Tensor, index: torch.Tensor,
+                        valid: torch.Tensor, start_memory: torch.Tensor, message_heads: list[int]) -> tuple[torch.Tensor, torch.Tensor]:
+        """Each row's joint and message log-probability under the policy as this update starts, unrolled over the
+        same windows as training. For rows played by this version they equal the recorded ones; for rows a few
+        versions old they differ by what the updates since then changed."""
+        joint = torch.zeros(obs.shape[0], device=obs.device)
+        message = torch.zeros(obs.shape[0], device=obs.device)
         size = 4096
         with torch.no_grad():
             for start in range(0, index.shape[0], size):
                 rows = index[start:start + size]
                 logits = self.unroll(obs, rows, start_memory[start:start + size])
                 chosen: list[torch.Tensor] = []
-                masked_terms(logits, masks[rows], actions[rows], self.slices, chosen=chosen)
+                log_prob, _ = masked_terms(logits, masks[rows], actions[rows], self.slices, chosen=chosen)
                 keep = valid[start:start + size]
-                result[rows[keep]] = sum(chosen[i] for i in message_heads)[keep]
-        return result
+                joint[rows[keep]] = log_prob[keep]
+                if message_heads:
+                    message[rows[keep]] = sum(chosen[i] for i in message_heads)[keep]
+        return joint, message
 
     def update(self, batch: R.Rollout) -> dict:
         cfg, device = self.cfg, self.device
@@ -389,13 +392,21 @@ class Trainer:
         start_memory = memory[index[:, 0]]
         stats = {"replay_gap": self._replay_gap(batch, obs, masks, actions, old_log_prob, index, valid, start_memory)}
         totals = {"policy_loss": 0.0, "value_loss": 0.0, "entropy": 0.0, "entropy_messages": 0.0, "entropy_fight": 0.0,
-                  "approx_kl": 0.0, "approx_kl_joint": 0.0, "clip_fraction": 0.0, "policy_grad_norm": 0.0, "critic_grad_norm": 0.0}
+                  "approx_kl": 0.0, "approx_kl_joint": 0.0, "approx_kl_recorded": 0.0, "clip_fraction": 0.0, "policy_grad_norm": 0.0, "critic_grad_norm": 0.0}
         message_heads = [i for i, name in enumerate(HEAD_NAMES) if name.startswith("message")]
         # With kl_excludes_messages the learning-rate controller reads the KL of the fighting choices only. The
         # message heads took 33-60% of the joint KL (2026-11-27), so holding the joint KL at target_kl slowed the
         # behaviour head. PPO still clips the joint ratio; approx_kl_joint keeps the old reading for comparison.
         fight_kl = bool(cfg.get("kl_excludes_messages", False)) and bool(message_heads)
-        message_start = self._message_log_prob(obs, masks, actions, index, valid, start_memory, message_heads) if fight_kl else None
+        # With kl_from_update_start the controller reads how far this update moved the policy: the KL from the
+        # policy as the update starts. Against the recorded log-probabilities it would also count what the last few
+        # updates changed on rows played by older policies (up to max_policy_lag); early in a fresh run, when each
+        # update moves the policy a lot, that lag kept the reading high whatever the learning rate (run 2's first
+        # attempt cut the rate tenfold in 11 updates). approx_kl_recorded keeps the reading against the recording.
+        from_start = bool(cfg.get("kl_from_update_start", False))
+        start_log_prob, message_start = (None, None)
+        if fight_kl or from_start:
+            start_log_prob, message_start = self._start_log_prob(obs, masks, actions, index, valid, start_memory, message_heads)
         # A decision is free when at least one fighting choice (behaviour, targets, manoeuvre) has more than one legal
         # option. A committed mob (winding up or inside a hold) has none, and its fighting choices cannot change, so
         # KL, clipping and fighting entropy are measured on free decisions only: averaged over every decision they
@@ -412,7 +423,7 @@ class Trainer:
         steps = 0
         # KL is reported from the final pass: by then the policy has moved as far as this update moves it. An
         # average over every step would include the first, which barely move it, and read about half as high.
-        final_kl, final_joint, final_steps = 0.0, 0.0, 0
+        final_kl, final_joint, final_recorded, final_steps = 0.0, 0.0, 0.0, 0
         size = int(cfg["minibatch_sequences"])
         clip, value_clip = float(cfg["clip"]), float(cfg["value_clip"])
         epochs = int(cfg["epochs"])
@@ -463,17 +474,28 @@ class Trainer:
                         joint = ((ratio - 1) - log_ratio)[free].mean().item()
                         if fight_kl:
                             fight = fight_log_ratio(log_prob, chosen_terms, message_heads, old_log_prob[rows], message_start[rows])[keep][free]
-                            kl = ((fight.exp() - 1) - fight).mean().item()
+                            recorded = ((fight.exp() - 1) - fight).mean().item()
                         else:
-                            kl = joint
+                            recorded = joint
+                        if from_start:
+                            if fight_kl:
+                                moved = fight_log_ratio(log_prob, chosen_terms, message_heads, start_log_prob[rows], message_start[rows])
+                            else:
+                                moved = log_prob - start_log_prob[rows]
+                            moved = moved[keep][free]
+                            kl = ((moved.exp() - 1) - moved).mean().item()
+                        else:
+                            kl = recorded
                         totals["clip_fraction"] += ((ratio - 1).abs() > clip)[free].float().mean().item()
                     else:
-                        kl = joint = 0.0
+                        kl = joint = recorded = 0.0
                     totals["approx_kl"] += kl
                     totals["approx_kl_joint"] += joint
+                    totals["approx_kl_recorded"] += recorded
                     if epoch == epochs - 1:
                         final_kl += kl
                         final_joint += joint
+                        final_recorded += recorded
                         final_steps += 1
                         # Each head's entropy where it has a choice, so a summed rise can be traced to its head.
                         for head, (offset, width) in enumerate(self.slices):
@@ -487,6 +509,7 @@ class Trainer:
         stats["mean_kl"] = stats["approx_kl"]
         stats["approx_kl"] = round(final_kl / max(1, final_steps), 5)
         stats["approx_kl_joint"] = round(final_joint / max(1, final_steps), 5)
+        stats["approx_kl_recorded"] = round(final_recorded / max(1, final_steps), 5)
         stats["value_mean"] = round(values.mean().item(), 4)
         stats["explained_variance"] = round(explained, 4)
         stats.update(self._vision(obs, memory, free_all))

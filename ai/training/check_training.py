@@ -194,6 +194,9 @@ def test_trainer(schema: MobSchema, folder: Path) -> None:
     check(line["policy_grad_norm"] > 0.0 and line["critic_grad_norm"] > 0.0, "each update logs the policy's and critic's gradient norms")
     check(bool(settings["trainer"].get("kl_excludes_messages")) and line["approx_kl"] >= 0.0 and line["approx_kl_joint"] >= 0.0,
           "the controller reads the fighting choices' KL and each update also logs the joint KL")
+    check(bool(settings["trainer"].get("kl_from_update_start")) and line["approx_kl_recorded"] > 10.0 * max(line["approx_kl"], 1e-4),
+          f"the controller reads this update's own change ({line['approx_kl']:.4f}), not the gap to stale recorded choices "
+          f"({line['approx_kl_recorded']:.4f})")
     configured = T.load_settings()["trainer"]
     check(T.entropy_weights(configured) == (float(configured["entropy_weight_fight"]), float(configured["entropy_weight_messages"])) and
           T.entropy_weights({"entropy_weight": 0.01}) == (0.01, 0.01), "fighting and message choices have their own entropy bonus")
