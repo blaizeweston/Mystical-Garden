@@ -53,6 +53,8 @@ Watch it with `training/Training Dashboard.cmd`, or from another computer on the
 
 To pause training every day, set `schedule` in `training/training.json` (by default 08:00 to 14:00 New York time) and run `./ai/training/training_schedule.ps1 -Action Install` once on the training computer. It registers two scheduled tasks for your user: one checks every 15 minutes, stopping training in paused hours and resuming it after, and one resumes it at the end of the pause and may wake the computer. A manual stop (Stop Training) holds the schedule until Start Training runs. `-Action Status` shows what it will do, `-Action Check` tests it, and `-Action Uninstall` removes the tasks.
 
+To start a new run from scratch, keep the old run folder and point `run_dir` (in `training.local.json`) at a new folder inside its own parent folder, such as `C:\MobTraining\run2\run`: benchmarks are kept next to the run folder, so a shared parent would mix the two runs' benchmark histories. Give it a new `run_name` too, so the dashboard marks only that run's `changes.json` entries (entries name their run with `"run"`), and reinstall the schedule (`training_schedule.ps1 -Action Install`), since its tasks name the run folder.
+
 To train on another computer: clone the repository at the same commit, copy `mob_sim/bin/mob_nav.dll` (not in git) and the run folder, install Python with `training/requirements.txt`, and put that computer's own `godot`, `python` and `workers` in `training/training.local.json` (not committed; it overrides `training.json`). Then run `training/check_setup.ps1`, which checks everything, plays two episodes as a test and says what is missing. Run training on only one computer at a time, and copy the run folder back when you move it.
 
 ## Not built yet

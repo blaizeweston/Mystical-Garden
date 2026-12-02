@@ -7,8 +7,9 @@ the local network, at the addresses it prints; Windows asks once whether to let 
 The page refreshes itself every 15 seconds. Close the window running this script to stop the dashboard;
 training is not affected.
 
-Charts mark the changes listed in changes.json (next to this script) and, automatically, restarts and resumes
-from an older checkpoint. Updates lost to such a resume are left out, so the lines never double back.
+Charts mark the changes listed in changes.json (next to this script) for this run (its "run" field against the
+run_name setting; entries without one belong to run1) and, automatically, restarts and resumes from an older
+checkpoint. Updates lost to such a resume are left out, so the lines never double back.
 """
 
 from __future__ import annotations
@@ -30,6 +31,8 @@ import safe_files as S
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / "dashboard.html"
 CHANGES = HERE / "changes.json"
+## The run that changes.json entries without a "run" belong to.
+FIRST_RUN = "run1"
 MAX_POINTS = 1500
 ## A pause longer than this between updates counts as a restart.
 RESTART_GAP = 120
@@ -129,8 +132,19 @@ def speed(rows: list[dict]) -> float | None:
     return sum(r["_new"] for r in rows) / seconds if seconds >= 6 else None
 
 
+def run_name() -> str:
+    """The run whose changes the charts mark: run_name in training.json or training.local.json, by default run1."""
+    return str(S.load_training_settings(HERE).get("run_name") or FIRST_RUN)
+
+
+def listed_changes() -> list[dict]:
+    """The changes.json entries of this run. An entry without "run" belongs to the first run."""
+    name = run_name()
+    return [entry for entry in (S.read_json(CHANGES) or {}).get("changes", []) if str(entry.get("run", FIRST_RUN)) == name]
+
+
 def change_versions() -> list[int]:
-    return sorted(int(entry.get("version", 0)) for entry in (S.read_json(CHANGES) or {}).get("changes", []))
+    return sorted(int(entry.get("version", 0)) for entry in listed_changes())
 
 
 def bucketed(rows: list[dict]) -> list[dict]:
@@ -170,8 +184,7 @@ def place(rows: list[dict], version: int) -> dict | None:
 
 def changes(rows: list[dict], events: list[dict]) -> list[dict]:
     marks = []
-    listed = (S.read_json(CHANGES) or {}).get("changes", [])
-    for entry in listed:
+    for entry in listed_changes():
         at = place(rows, int(entry.get("version", 0)))
         if at is not None:
             marks.append({"kind": "change", "version": at.get("version"), "t": at["_t"], "samples": at["samples"],
