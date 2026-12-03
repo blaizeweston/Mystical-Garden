@@ -30,9 +30,9 @@ function Wait-Until([scriptblock]$Condition, [int]$Seconds) {
 # What the scheduled task runs, in the same hidden way. (Reading its output through a pipe would wait for the training it
 # starts, which holds the pipe open.)
 function Invoke-Apply {
-    $task = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\wscript.exe') -PassThru `
+    $script:task = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\wscript.exe') -PassThru `
         -ArgumentList @('//B', '//Nologo', "`"$(Join-Path $training 'training_schedule.vbs')`"", "`"$run`"")
-    if (-not $task.WaitForExit(1800000)) { throw 'The schedule check did not finish in 30 minutes.' }
+    if (-not $script:task.WaitForExit(1800000)) { throw 'The schedule check did not finish in 30 minutes.' }
     $log = Join-Path $run 'schedule.log'
     if (Test-Path $log) { Get-Content $log -Tail 5 | ForEach-Object { "  | $_" } | Out-Host }
 }
@@ -135,6 +135,8 @@ print(f"Poisoned checkpoint {state['version']}")
     Get-Content (Join-Path $run 'guard\guard.log') | ForEach-Object { "  $_" }
 }
 finally {
+    # A check that is still going could start training again after the clean-up.
+    if ($script:task -and -not $script:task.HasExited) { 'Waiting for the schedule check to end before cleaning up...'; $script:task.WaitForExit() }
     foreach ($entry in @(Get-TrainingProcesses $run)) { Stop-Process -Id $entry.Process.Id -Force -Confirm:$false -ErrorAction SilentlyContinue }
     Remove-Item $localSettings -ErrorAction SilentlyContinue
     if (-not $Keep) { Start-Sleep -Seconds 2; Remove-Item -Recurse -Force $base -ErrorAction SilentlyContinue } else { "Kept $base" }
