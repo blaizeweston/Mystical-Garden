@@ -7,7 +7,7 @@ static func pool(site: int,floor_number: int) -> Array[int]:
  var result: Array[int]=[]
  for kind in Catalog.all().size():
   var entry:=Catalog.get_kind(kind)
-  if not entry.get("boss",false) and not Catalog.is_support(kind) and entry.role!="lure" and Catalog.in_biome(entry,site) and floor_number>=int(entry.unlock):result.append(kind)
+  if Catalog.ordinary_spawnable(entry) and not Catalog.is_support(kind) and entry.role!="lure" and Catalog.in_biome(entry,site) and floor_number>=int(entry.unlock):result.append(kind)
  return result
 static func choose(site: int,floor_number: int,seed_value: int,previous: int=-1) -> int:
  var choices:=pool(site,floor_number)

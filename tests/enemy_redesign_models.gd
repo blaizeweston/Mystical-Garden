@@ -1,6 +1,6 @@
 extends SceneTree
-## Model fixture only: exercises authored pivot names and per-actor transforms.
-## It does not certify a kit, combat implementation or real-game integration.
+## Prototype model/identity fixture: exercises per-actor transforms and the
+## approved ordinary catalog selection, not each kit's combat execution.
 const Models = preload("res://enemy_redesign_prototype_models.gd")
 const Catalog = preload("res://enemy_catalog.gd")
 const DISPLAY_NAMES := {
@@ -55,6 +55,22 @@ func run() -> void:
 	expected.sort()
 	actual.sort()
 	check(actual.size() == 19 and actual == expected, "all and only authorized regular stable catalog IDs")
+	var selection := {}
+	var composition := preload("res://wilds_composition.gd")
+	var elite := preload("res://elite_enemy.gd")
+	var reserved := 10
+	check(Catalog.get_kind(reserved).id=="root_shepherd" and preload("res://weapon_parts.gd").index_of("monster:root_shepherd")==41,
+		"reserved identity and historical trophy component remain in their published slots")
+	for biome in 3:
+		var eligible := composition.eligible(biome,60)
+		check(not eligible.has(reserved) and not elite.pool(biome,60).has(reserved),"ordinary scout/elite selectors omit reserved identity")
+		for kind in eligible: selection[Catalog.get_kind(kind).id]=true
+		for stamp in 80:
+			for slot in 3:
+				check(Catalog.choose(biome,60,slot,stamp)!=reserved,"boss-escort and fallback selector omits reserved identity")
+	var selected_ids:=selection.keys()
+	selected_ids.sort()
+	check(selected_ids==expected,"ordinary eligible pools cover exactly the nineteen approved identities across biomes")
 	for id in Models.ROSTER_IDS:
 		var actor := Models.make_model(id)
 		check(actor != null, "%s has a valid stand-in" % id)

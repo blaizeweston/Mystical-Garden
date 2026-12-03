@@ -47,7 +47,10 @@ func run():
 			for seed_value in range(1,31):
 				for slot in [0,1,2,4]:
 					observed[Enemies.choose(site,encounter,slot,seed_value)] = true
-	check(ids.size()==24 and roles.size()>=10 and observed.size()==20,"all unique roles can appear in biome encounters")
+	# Root Shepherd is explicitly reserved for a future role, but its catalog
+	# identity, legacy actors and trophies remain supported.
+	check(ids.size()==24 and roles.size()>=10 and observed.size()==19 and not observed.has(10),
+		"all nineteen ordinary identities can appear; the reserved Root Shepherd cannot")
 	var memory := Progress.new()
 	memory.path = game.progress.path+".memory"
 	for run_index in 3: memory.remember_expedition(1,1,1)

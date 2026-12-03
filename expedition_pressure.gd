@@ -25,7 +25,7 @@ static func plan(game: Node,wave: int) -> Array:
  var result: Array=[];var pool: Array[int]=[]
  for kind in game.Enemies.all().size():
   var definition: Dictionary=game.Enemies.get_kind(kind)
-  if not definition.get("boss",false) and not game.Enemies.is_support(kind) and game.Enemies.in_biome(definition,game.participation.route()) and game.participation.floor()>=int(definition.unlock):pool.append(kind)
+  if game.Enemies.ordinary_spawnable(definition) and not game.Enemies.is_support(kind) and game.Enemies.in_biome(definition,game.participation.route()) and game.participation.floor()>=int(definition.unlock):pool.append(kind)
  if pool.is_empty():return result
  var rng:=RandomNumberGenerator.new();rng.seed=int(game.participation.seed())+wave*104729
  var desired:=mini(4,1+(wave-1)/2+mini(1,game.participation.cycle()/3)+(game.Director.party_size(game)-1)/2)

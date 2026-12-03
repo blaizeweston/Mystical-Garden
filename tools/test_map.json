@@ -8,7 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
-    "enemy_redesign_models": {"label":"Botanical enemy prototype presentation assets", "files":["enemy_redesign_prototype_models.gd","enemy_redesign_prototype_models.gd.uid","assets/enemies/nightbloom.glb"]},
+    "enemy_redesign_models": {"label":"Botanical prototype presentation and approved normal roster identities", "files":["enemy_redesign_prototype_models.gd","enemy_redesign_prototype_models.gd.uid","assets/enemies/nightbloom.glb","enemy_catalog.gd","wilds_composition.gd","elite_enemy.gd","expedition_pressure.gd"]},
     "developer_scenarios": {"label":"Reproducible developer practice scenarios","files":["developer_arena/scenarios.gd","tools/render_benchmark.gd","tools/render_benchmark.py","developer_arena/scenarios.gd.uid","developer_arena/scenario_editor.gd","developer_arena/scenario_editor.gd.uid","tests/support/dev04_scenario_case.gd"]},
     "developer_live_tuning": {"label":"Developer Workbench property tuning and presets","files":[
         "developer_arena/named_files.gd",

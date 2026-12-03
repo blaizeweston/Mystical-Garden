@@ -21,11 +21,16 @@ static func all() -> Array:
 static func get_kind(kind: int) -> Dictionary:
 	return all()[clampi(kind, 0, all().size() - 1)]
 
+## The reserved identity remains valid in historical saves, trophies, and
+## explicitly selected test builds; only new ordinary roster selection omits it.
+static func ordinary_spawnable(definition: Dictionary) -> bool:
+	return not definition.get("boss",false) and definition.get("id","")!="root_shepherd"
+
 static func choose(site: int, encounter: int, slot: int, seed_value: int) -> int:
 	var pool: Array[int] = []
 	for i in all().size():
 		var entry := get_kind(i)
-		if not entry.get("boss",false) and in_biome(entry, site) and encounter >= int(entry.unlock) and ranged(i) == (slot % 3 == 1):
+		if ordinary_spawnable(entry) and in_biome(entry, site) and encounter >= int(entry.unlock) and ranged(i) == (slot % 3 == 1):
 			pool.append(i)
 	if pool.is_empty():
 		return 1 if slot % 3 == 1 else 0

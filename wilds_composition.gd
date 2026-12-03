@@ -57,7 +57,7 @@ static func eligible(site: int, floor_number: int) -> Array[int]:
  var result: Array[int]=[]
  for kind in Catalog.all().size():
   var definition:=Catalog.get_kind(kind)
-  if not definition.get("boss",false) and floor_number>=int(definition.unlock) and Catalog.in_biome(definition,site):
+  if Catalog.ordinary_spawnable(definition) and floor_number>=int(definition.unlock) and Catalog.in_biome(definition,site):
    result.append(kind)
  return result
 
