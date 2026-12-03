@@ -201,4 +201,26 @@ func _unlocks(_kind: int, _floor_number: int, _evidence: int) -> int:
 func _host_turn(slot: int, delta: float, now: int) -> bool:
 	# Trophy custody and escape are existing host-owned actions; this is the
 	# same handler port used by the Arena, not an alternate reward system.
-	return actor_alive(slot) and int(actor(slot).kind)==Thief.KIND and super(slot,delta,now)
+	if not actor_alive(slot) or int(actor(slot).kind)!=Thief.KIND:return false
+	var scout:Dictionary=actor(slot)
+	if scout.get("stolen",[]).is_empty():return super(slot,delta,now)
+	# A captured rake remains committed even if the opponent leaves the
+	# corridor. Only the shared executor may release its locked attack.
+	if int(scout.windup)>0:return false
+	# Ordinary flee starts immediately after a trophy grab as before. A
+	# completed defensive rake, however, has its own real recovery opening.
+	if scout.get("mode","")=="skirmish" and now<int(scout.get("framework_recovery",0)):return true
+	if now<int(scout.rooted_until) or now<int(scout.stagger_until):return super(slot,delta,now)
+	if Thief.cut_off(game,scout):
+		# No reset/retarget or attack request is manufactured here. Give the
+		# normal scripted brain its legal rake once overall recovery ends.
+		return now<int(scout.ready)
+	return super(slot,delta,now)
+
+
+func _admit_movement(slot:int,from:Vector3,to:Vector3) -> Vector3:
+	# Only Thief.tick may move a carrying actor; while that owner yields a
+	# blocked route to the legal strike controller, no chase/approach motion
+	# can invalidate the existing waypoint, tunnel or recovery promise.
+	if actor_alive(slot) and int(actor(slot).kind)==Thief.KIND and not actor(slot).get("stolen",[]).is_empty():return from
+	return super(slot,from,to)

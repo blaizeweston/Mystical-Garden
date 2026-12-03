@@ -11,6 +11,9 @@ const Conditions=preload("res://player_hit_conditions.gd")
 const Framework=preload("res://enemy_framework_encounter.gd")
 const Composition=preload("res://wilds_composition.gd")
 const Elite=preload("res://elite_enemy.gd")
+const Escape=preload("res://thief_escape.gd")
+const Cutoff=preload("res://tests/support/hookthief_cutoff_case.gd")
+const WorldView=preload("res://tests/support/world_presentation_case.gd")
 const ORCHID:=6
 const THIEF:=16
 var game:Node
@@ -70,7 +73,7 @@ func run() -> void:
 	else:
 		await guest_run()
 	game.free()
-	if not failed:print("PASS: mixed botanical party ",role,"; real ordinary roster, two exact concurrent warnings, host damage, all peer reconciliation and capacity")
+	if not failed:print("PASS: mixed botanical party ",role,"; real ordinary roster, concurrent warnings, host damage, carrier rake/route, all peer reconciliation and capacity")
 	quit(1 if failed else 0)
 
 func overflow_run() -> void:
@@ -154,8 +157,64 @@ func host_run() -> void:
 	var health:={}
 	for peer in peers:health[peer]=Vitals.current_hp(game.players[peer])
 	mark("health",health)
-	check(await until(func():return guests_marked("health")),"all peers reconcile host-confirmed health")
+	if not check(await until(func():return guests_marked("health")),"all peers reconcile host-confirmed health"):return
+	await host_carrier(peers,orchid,thief,hook)
 	mark("done")
+
+func host_carrier(peers:Array,orchid:int,slot:int,hook:Dictionary) -> void:
+	# Continue from the same normally generated Hookthief, with the first
+	# mixed-combat outcome already confirmed by every independent guest.
+	game.encounter.despawn(orchid)
+	game.enemy_hazards.clear()
+	var far:Vector3=game.battlefield.entry if hook.pos.distance_to(game.battlefield.entry)>4.0 else game.battlefield.advance
+	for peer in peers:
+		game.players[peer].pos=far
+		game.players[peer][Vitals.STATE]=game.players[peer][Vitals.STATE].with_hp(100)
+		game.players[peer][Conditions.STATE]=game.players[peer][Conditions.STATE].clear_grace()
+	var at:Vector3=hook.pos
+	game.wild_item_drops.assign([{"id":"party-hook-cargo","owner":peers[2],"stack":{"item":game.Items.part_id(game.Parts.monster_part(0)),"quantity":2},"position":[at.x,0,at.z]}])
+	for _i in 300:
+		if int(hook.windup)>Clock.now():break
+		step()
+	if not check(int(hook.windup)>Clock.now() and hook.attack.get("mode","")=="trophy_grab" and hook.attack.get("drop_id","")=="party-hook-cargo","shared carrier locks the genuine next trophy grab"):return
+	var due:int=hook.windup
+	while Clock.now()<due:step()
+	if not check(hook.get("stolen",[]).size()==1 and game.wild_item_drops.is_empty() and hook.has("escape"),"genuine host pickup assigns exactly one cargo"):return
+	var lane:=Cutoff.lane(game,hook)
+	if not check(not lane.is_empty(),"same real carrier has a reachable forward route"):return
+	at=lane.from
+	var forward:Vector3=lane.forward
+	var side:=forward.cross(Vector3.UP)
+	# All observers remain near enough to see the model, but only the real
+	# guest in the narrow route is blocking it.
+	game.players[peers[0]].pos=at-forward*3
+	game.players[peers[1]].pos=at-forward*2.5+side*1.4
+	game.players[peers[3]].pos=at-forward*2.5-side*1.4
+	game.players[peers[2]].pos=lane.point
+	if not check(Escape.cut_off(game,hook) and Cutoff.lock_rake(hook,step),"actual guest's blockade yields to the legal shared rake"):return
+	var sector:Dictionary=hook.attack.framework_release.sector
+	var warning:Array=game.attack_hints_snapshot().filter(func(h):return h.role=="enemy_sweep" and int(h.actor)==slot)
+	var route:=Escape.route_info(game,hook,slot)
+	var cargo:Array=hook.stolen.duplicate(true)
+	if not check(warning.size()==1 and not route.is_empty() and hook.pos==at and int(hook.attack[preload("res://enemy_attack.gd").SCOUT_COMMIT].target)==int(peers[2]),"carrier locks a real guest target without abandoning its route"):return
+	mark("carrier-warning",{"slot":slot,"rake":warning[0],"route":route})
+	if not check(await until(func():return guests_marked("carrier-warning")),"every guest sees the actual carrier, exact rake warning and same trail"):return
+	var facing:=Vector3(sector.facing.x,0,sector.facing.y)
+	game.players[peers[2]].pos=at+facing*.45
+	game.players[peers[1]].pos=at+facing*.52
+	game.players[peers[3]].pos=at-facing*.4
+	due=int(hook.windup)
+	while Clock.now()<due:step()
+	if not check(Vitals.current_hp(game.players[peers[2]])<100 and Vitals.current_hp(game.players[peers[1]])<100 and Vitals.current_hp(game.players[peers[3]])==100 and Vitals.current_hp(game.players[peers[0]])==100,"committed carrying rake hits both eligible guest lives, not behind or far participants"):return
+	if not check(hook.stolen==cargo and Escape.route_info(game,hook,slot)==route and game.wild_item_drops.is_empty(),"rake keeps original custody and exact tunnel route"):return
+	var health:={}
+	for peer in peers:health[peer]=Vitals.current_hp(game.players[peer])
+	mark("carrier-health",health)
+	if not check(await until(func():return guests_marked("carrier-health")),"all guests reconcile carrying-rake damage and unchanged route"):return
+	preload("res://outgoing_hits.gd").hit_world(game,peers[0],slot,hook.pos,{"damage":1000.0,"knockback":0.0},Clock.now())
+	if not check(game.encounter.hp(slot)==0 and game.wild_item_drops.filter(func(drop):return drop.id=="party-hook-cargo" and drop.owner==peers[2] and drop.stack.quantity==2).size()==1,"defeat returns exact actual guest-owned cargo once"):return
+	mark("carrier-recovered",slot)
+	check(await until(func():return guests_marked("carrier-recovered")),"all guests remove the recovered carrier and its trail")
 
 func guest_run() -> void:
 	game.guest_character.data.name="Botanical guest "+role
@@ -170,6 +229,14 @@ func guest_run() -> void:
 	mark("pools-"+role)
 	if not check(await until(func():return marked("health") and all_health(read("health"))),"host-confirmed damage and evades reconcile for the whole party"):return
 	mark("health-"+role)
+	if not check(await until(func():return marked("carrier-warning")),"real carrier follow-up arrives"):return
+	var carrying:Dictionary=read("carrier-warning")
+	if not check(await until(func():return matching_rake(carrying.rake) and matching_carrier(carrying)),"carrier keeps visible cargo, exact rake warning and shared tunnel route"):return
+	mark("carrier-warning-"+role)
+	if not check(await until(func():return marked("carrier-health") and all_health(read("carrier-health")) and matching_carrier(carrying)),"host-confirmed carrying rake health and route reconcile"):return
+	mark("carrier-health-"+role)
+	if not check(await until(func():return marked("carrier-recovered") and not (game.guest_replication.campaign_word(19+int(carrying.slot))&game.Enemies.BOTANICAL_CARRY) and not WorldView.component(game,"map").thief_routes.any(func(row):return row.id==carrying.slot)),"original carrier marker and cargo clear after defeat"):return
+	mark("carrier-recovered-"+role)
 	check(await until(func():return marked("done")),"host completes")
 
 func botanical(slot:int) -> bool:
@@ -193,3 +260,10 @@ func matching_rake(expected:Dictionary) -> bool:
 
 func all_health(expected:Dictionary) -> bool:
 	return expected.keys().all(func(peer):return game.players.has(peer) and is_equal_approx(Vitals.current_hp(game.players[peer]),float(expected[peer])))
+
+func matching_carrier(expected:Dictionary) -> bool:
+	var slot:int=expected.slot
+	if not botanical(slot) or not (game.guest_replication.campaign_word(19+slot)&game.Enemies.BOTANICAL_CARRY):return false
+	var actor:Dictionary=game.stage.scout_models[slot]
+	if not actor.model.get_node("LowBody/CarrySocket").visible:return false
+	return WorldView.component(game,"map").thief_routes.any(func(row):return row.id==slot and row.token==expected.route.token and row.tunnel==expected.route.tunnel and row.path==expected.route.path)

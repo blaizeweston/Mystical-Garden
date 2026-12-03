@@ -19,6 +19,7 @@ const Omens = preload("res://oracle_omens.gd")
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
 const ScoutBehavior = preload("res://scout_behavior.gd")
 const Support = preload("res://enemy_support.gd")
+const Thief = preload("res://thief_escape.gd")
 
 const MS_PER_TICK := 1000.0 / Clock.TICKS_PER_SECOND
 const HASTED_RECOVERY := 0.82
@@ -89,6 +90,10 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		if sight.line_clear(scout.pos.x, scout.pos.z, victim.x, victim.z, 0.0) == 0:
 			return false
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
+	# A carrier can take the ordinary rake decision only when its own
+	# current route really is cut off. The normal chase stays the owner.
+	var carrying:bool=bridge.persist_locked_releases() and int(scout.kind)==Thief.KIND and not scout.get("stolen",[]).is_empty()
+	if carrying and (attack!=0 or not Thief.cut_off(game,scout)):return false
 	var release := _preview(slot, attack, player, row, scout, tick)
 	if release == null:
 		return false
@@ -133,6 +138,8 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		PlayerLifecycle.generation(game.players[peer]))
 	scout.cast_target = peer
 	Attacks.lock(game, scout, mode, _v3(release.aim), now + windup_ms, plan, observation)
+	if carrying:
+		game.Journal.event("combat","hookthief_cutoff_rake",{"species":definition.id,"actor":bridge.actor_token(slot),"move":release.ability,"target_peer":peer,"target_life":PlayerLifecycle.generation(game.players[peer]),"floor":game.participation.floor()})
 	scout.erase("approach_done")
 	scout.erase("approach")
 	scout.erase("approach_used")
@@ -466,9 +473,9 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
 		if bridge.persist_locked_releases():
-			if release.ability in ["ashen_hart_charge","lantern_lure_bite"]:
+			if release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash"]:
 				var sector: Release.Area=release.areas[0]
-				var color:=Color("#e7a15f") if release.ability=="ashen_hart_charge" else Color("#e0c180")
+				var color:=Color({"ashen_hart_charge":"#e7a15f","lantern_lure_bite":"#e0c180","graft_thief_slash":"#c8bc7c"}[release.ability])
 				Feedback.release(game,"sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,color,0.0,sector.span)
 			elif release.ability=="glasscap_volley":
 				var circle: Release.Area=release.areas[0]

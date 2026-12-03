@@ -8,6 +8,7 @@ const Framework=preload("res://enemy_framework_encounter.gd")
 const Composition=preload("res://wilds_composition.gd")
 const Elite=preload("res://elite_enemy.gd")
 const Escape=preload("res://thief_escape.gd")
+const Cutoff=preload("res://tests/support/hookthief_cutoff_case.gd")
 const Vitals=preload("res://player_vitals.gd")
 var output := ""
 var failed := false
@@ -32,6 +33,12 @@ func run() -> void:
 		if ok:print("PASS: rendered selected authorized partial practice attacks")
 		quit(0 if ok else 1)
 		return
+	if OS.get_environment("MYSTICAL_BOTANICAL_HOOKTHIEF")=="1":
+		var ok:=await render_hookthief_ordinary()
+		Clock.end_stepped()
+		if ok:print("PASS: rendered authorized ordinary carrying Hookthief combat")
+		quit(0 if ok else 1)
+		return
 	for kind in [6,16]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var prefix:="user://release-fixtures/botanical-render-%d"%kind
@@ -51,8 +58,49 @@ func run() -> void:
 			failed=true
 			break
 	Clock.end_stepped()
-	if not failed: print("PASS: rendered actual Blightbell and Hookthief host combat phases")
+	if not failed: print("PASS: rendered selected actual host combat phases")
 	quit(1 if failed else 0)
+
+## A real rendered legacy damage transaction cannot use the headless-only
+## release-fixtures layout. Open an ordinary title Garden under a completely
+## fresh, verified disposable OS data root; never bypass save authorization.
+func render_hookthief_ordinary() -> bool:
+	var fixture_root:=ProjectSettings.globalize_path("res://.godot/vd/").replace("\\","/").simplify_path().trim_suffix("/")+"/"
+	if not OS.get_user_data_dir().replace("\\","/").simplify_path().begins_with(fixture_root) or DirAccess.dir_exists_absolute("user://saves") or FileAccess.file_exists("user://garden.cfg"):
+		printerr("FAIL: fresh disposable ordinary render root required")
+		return false
+	var title:Node=load("res://main_menu.tscn").instantiate()
+	title.storage.root_path="user://saves"
+	title.settings_path="user://settings.cfg"
+	title.import_legacy=false;title.restore_last_selection=false
+	root.add_child(title);current_scene=title
+	title.new_button.pressed.emit()
+	title.creator.name_field.text="Botanical Visual Fixture"
+	title.creator.confirmed.emit()
+	if current_scene==title:title.new_button.pressed.emit()
+	var game:Node=current_scene
+	if game==title or not game.persistence_session.can_simulate() or game.is_practice_world():
+		printerr("FAIL: ordinary title launch ",title.notice.text)
+		return false
+	var player:Dictionary=game.players[1]
+	game.app_settings.values.garden_cinematics=false
+	player.pos=Vector3(0,0,1.5)
+	game.act(1,false)
+	var growth=preload("res://garden_growth_service.gd")
+	var pending:Array=growth.projection(game,1).get("pending",[])
+	if not game.heart_awakened() or pending.is_empty() or not growth.acknowledge(game,1,str(pending[0].sequence)):return false
+	player.pos=game.Stage.HEART
+	game.handle_loadout_action(1,player,"learn_0_64")
+	player.pos=game.stage.gate_position()
+	game.expedition_transitions.enter(1)
+	if not game.participation.contains(1):return false
+	game.set_process(false);game.set_physics_process(false)
+	var ok:=await render_kit(game,player,16)
+	Clock.end_stepped()
+	game.expedition_transitions.abandon(1)
+	game.return_to_main_menu()
+	for _i in 8:await process_frame
+	return ok and not is_instance_valid(game)
 
 ## Use the real isolated Developer Garden / arena lifecycle. This is a visual
 ## inspection of supported submoves, not ordinary-world base-kit admission.
@@ -389,4 +437,29 @@ func render_kit(game: Node, player: Dictionary, kind: int) -> bool:
 		if scout.get("stolen",[]).is_empty() or not await capture(game,name+"-carry"):
 			printerr("FAIL: rendered cargo unavailable")
 			return false
+		# The default legacy visual fixture has no writable ordinary save;
+		# accepted HP contact is tested in the fresh title-based capture.
+		if OS.get_environment("MYSTICAL_BOTANICAL_HOOKTHIEF")!="1":return true
+		var blockade:=Cutoff.lane(game,scout)
+		if blockade.is_empty():return false
+		player.pos=blockade.point
+		player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
+		if not Escape.cut_off(game,scout) or not Cutoff.lock_rake(scout,step.bind(game)):
+			printerr("FAIL: real carrying rake unavailable")
+			return false
+		var sector:Dictionary=scout.attack.framework_release.sector
+		var from:=Vector3(sector.from.x,0,sector.from.y)
+		var forward:=Vector3(sector.facing.x,0,sector.facing.y)
+		player.pos=from+forward*.55
+		due=int(scout.windup)
+		advance_to(game,Clock.now()+int((due-Clock.now())*.6))
+		if not await capture(game,name+"-carrier-warning"):return false
+		var hp:float=Vitals.current_hp(player)
+		advance_to(game,due+90)
+		if Vitals.current_hp(player)>=hp or scout.get("stolen",[]).is_empty():
+			printerr("FAIL: rendered carrier contact did not commit: hp ",hp," -> ",Vitals.current_hp(player),"; ",game.status)
+			return false
+		if not await capture(game,name+"-carrier-release"):return false
+		advance_to(game,due+600)
+		if not await capture(game,name+"-carrier-recovery"):return false
 	return true

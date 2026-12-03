@@ -37,7 +37,7 @@ Current evidence: detached native/definition probe verified Blightbell spots and
 | Cinderbole | The initial grounded bough sweep works in isolated practice. Source-owned short-lived ember patches on actual movement steps; once-per-fixed-health-threshold, distinctly warned radial blast queued after any committed action rather than immediate surprise hit are still missing. |
 | Wiltshade | The initial direct ground spell works in isolated practice without the legacy cosmetic feint. Destructible non-reward-bearing copy identities, actual valid swap destinations and original identifying detail remain missing. Locked links cancel only when their required copy disappears; surviving links retain their true endpoints. |
 | Chorusreed | Selected living ally extends the initial committed sonic path; later ricochet bends at the actual relay. Every beat can lock its own direction and show the full path before contact. |
-| Hookthief follow-up | The current base preserves host-owned flee-first trophy custody. If the design requires an attack while still holding cargo and physically cut off, expose a legal attack intent without discarding the current route, drop identity, chase timing or recovery. |
+| Hookthief follow-up | **Resolved in the isolated feature:** the existing host route owner recognizes living participants cutting off the next accepted leg and exposes the existing legal rake to the shared scripted brain without changing cargo, route or recovery. Actual solo, four-party and guarded restart evidence is recorded in [the implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#hookthief-carrier-defense--completed-ordinary-base). No collaborator extension is necessary for this base detail. |
 
 ## Compatibility and implementation acceptance
 

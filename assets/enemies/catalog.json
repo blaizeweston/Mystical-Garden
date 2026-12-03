@@ -611,7 +611,7 @@
     "damage": 1,
     "core": "#77724e",
     "glow": "#c8bc7c",
-    "description": "A low, hooked growth stalks loose trophies, then scurries away with them. Defeat it to recover its stolen cargo.",
+    "description": "A low, hooked growth steals loose trophies and flees, raking at players who cut off its route. Defeat it to recover its stolen cargo.",
     "biomes": [
       0,
       1,

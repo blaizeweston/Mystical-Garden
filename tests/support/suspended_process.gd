@@ -5,6 +5,7 @@ const Tx = preload("res://game_transaction.gd")
 const G = "user://saves/slot_1/garden.cfg"
 var phase: String
 var botanical := false
+var carrier := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -17,8 +18,9 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
+	carrier=fixture=="hookthief_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -55,6 +57,7 @@ func run() -> void:
 		game.expedition_transitions.enter(1)
 		if not check(game.participation.contains(1),"entered the expedition"): return
 		if botanical and not prepare_botanical(game,actor): return
+		if carrier and not prepare_hookthief(game,actor):return
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
 		actor.carried_items["seed_thorn_bloom"] = 2
@@ -84,12 +87,14 @@ func run() -> void:
 		if not check(game.expedition_statistics.savepoint().rows[game.local_character.identity].cards==3,"statistics preserved"): return
 		if not check(game.progress.suspended_expedition.is_empty(),"resumed save consumed"): return
 		if botanical and not release_botanical(game): return
+		if carrier and not release_hookthief(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
 		if not check(game.participation.contains(1) and game.weapon_attacks.is_empty() and actor.carried_items.get("seed_thorn_bloom")==2,"window-close save retained carried loot and consumed attack"): return
 		if botanical:
 			if not check(game.enemy_hazards.size()==3,"committed pools persisted through the second process restart"): return
+		if carrier and not recover_hookthief(game):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -155,3 +160,87 @@ func release_botanical(game: Node) -> bool:
 		if not check(game.enemy_hazards[i].point==expected.patches[i] and game.enemy_hazards[i].source_commitment.token==expected.token,
 			"restored pool retains the committed geometry and source"): return false
 	return true
+
+
+func stepped(game:Node) -> void:
+	game.CombatClock.step()
+	game.tick_enemies(1.0/60.0,game.CombatClock.now())
+
+
+func prepare_hookthief(game:Node,actor:Dictionary) -> bool:
+	const Framework=preload("res://enemy_framework_encounter.gd")
+	const Escape=preload("res://thief_escape.gd")
+	const Setup=preload("res://tests/support/expedition_case.gd")
+	const Composition=preload("res://wilds_composition.gd")
+	const Elite=preload("res://elite_enemy.gd")
+	const Cutoff=preload("res://tests/support/hookthief_cutoff_case.gd")
+	if not check(Framework.available(),"native framework present"):return false
+	Setup.set_world(game,{"destination":0,"encounter_number":7,"depth":1})
+	var selected:=-1
+	for seed in range(1,300):
+		Setup.set_world(game,{"map_seed":seed})
+		game.enemy_kind=Elite.choose(0,7,seed,int(game.get_meta("gate_elite",{}).get("kind",-1)))
+		if not Escape.KIND in Composition.roster(game,game.Director.scout_count(game)):continue
+		game.reset_encounter(seed)
+		for slot in game.encounter.scout_count():
+			var body:Dictionary=game.encounter.scout(slot)
+			if game.encounter.alive(slot) and int(body.kind)==Escape.KIND and Framework.marked(body) and not Escape.plan(game.battlefield,body.pos).is_empty():
+				selected=slot
+				break
+		if selected>=0:break
+	if not check(selected>=0,"ordinary generated floor has a real carrying-capable Hookthief"):return false
+	for slot in game.encounter.scout_count():
+		if slot!=selected:game.encounter.despawn(slot)
+	game.encounter.despawn(-1)
+	var scout:Dictionary=game.encounter.scout(selected)
+	actor.pos=game.battlefield.entry
+	var at:Vector3=scout.pos
+	game.wild_item_drops.assign([{"id":"suspended-hook-cargo","owner":1,"stack":{"item":game.Items.part_id(game.Parts.monster_part(0)),"quantity":2},"position":[at.x,0,at.z]}])
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	for _i in 300:
+		stepped(game)
+		if int(scout.windup)>0:break
+	if not check(scout.get("attack",{}).get("mode","")=="trophy_grab","real host pickup warning on generated floor"):return false
+	var due:int=scout.windup
+	while game.CombatClock.now()<due:stepped(game)
+	if not check(scout.get("stolen",[]).size()==1 and game.wild_item_drops.is_empty(),"real committed cargo before suspension"):return false
+	var lane:=Cutoff.lane(game,scout)
+	if not check(not lane.is_empty(),"actual escape lane permits a blockade"):return false
+	actor.pos=lane.point
+	if not check(Escape.cut_off(game,scout) and Cutoff.lock_rake(scout,stepped.bind(game)),"shared brain locks a genuine carrying rake"):return false
+	game.tactics.memory.hook_expected={"slot":selected,"token":game.encounter.token(selected),"due":scout.windup,"sector":scout.attack.framework_release.sector.duplicate(true),"cargo":scout.stolen.duplicate(true),"route":scout.escape.duplicate(true)}
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped()
+	game.CombatClock.resume_at(now)
+	return true
+
+
+func release_hookthief(game:Node,actor:Dictionary) -> bool:
+	const Vitals=preload("res://player_vitals.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	var expected:Dictionary=game.tactics.memory.hook_expected
+	var slot:int=expected.slot
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(game.encounter.token(slot)==expected.token and int(scout.windup)==int(expected.due) and scout.attack.framework_release.sector==expected.sector and scout.stolen==expected.cargo and scout.escape==expected.route,"restored carrying rake keeps original token, deadline, cargo, route and area"):return false
+	var sector:Dictionary=expected.sector
+	var from:=Vector3(sector.from.x,0,sector.from.y)
+	var direction:=Vector3(sector.facing.x,0,sector.facing.y)
+	actor.pos=from+direction*.5
+	actor[Conditions.STATE]=actor[Conditions.STATE].clear_grace()
+	var hp:float=Vitals.current_hp(actor)
+	game.tactics.winding_up=false
+	game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.resume_at(int(expected.due))
+	game.tick_enemies(1.0/60.0,game.CombatClock.now())
+	if not check(Vitals.current_hp(actor)<hp and int(scout.windup)==0 and scout.stolen==expected.cargo and scout.escape==expected.route and int(scout.framework_recovery)>game.CombatClock.now(),"resumed carrying rake resolves once without resetting cargo or route"):return false
+	return true
+
+
+func recover_hookthief(game:Node) -> bool:
+	var expected:Dictionary=game.tactics.memory.hook_expected
+	var slot:int=expected.slot
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(game.encounter.token(slot)==expected.token and int(scout.windup)==0 and scout.stolen==expected.cargo and scout.escape==expected.route,"second process restart preserves consumed rake and intact custody"):return false
+	preload("res://outgoing_hits.gd").hit_world(game,1,slot,scout.pos,{"damage":1000.0,"knockback":0.0},game.CombatClock.now())
+	game.record_enemy_death(slot,scout.pos,scout.pos,int(expected.token))
+	return check(game.encounter.hp(slot)==0 and game.wild_item_drops.filter(func(drop):return drop.id=="suspended-hook-cargo" and drop.owner==1 and drop.stack.quantity==2).size()==1,"defeating the restored carrier returns exact cargo once even with duplicate death receipt")

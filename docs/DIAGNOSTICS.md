@@ -69,6 +69,8 @@ The host records `wilds_skill_evidence` with `cast_denial` for a canceled commit
 
 The isolated botanical Lanternmaw preview records `enemy_pull_applied` only when the host actually displaces an eligible character through the canonical Battlefield. The event contains stable species/move, actor token, target peer/life, floor and the actual distance moved. It is neither a damage receipt nor a reward; an evaded, blocked or interrupted pull logs no applied movement. No per-frame movement logging is added.
 
+The ordinary redesigned Hookthief records `hookthief_cutoff_rake` at the actual accepted scripted rake lock when a living party member cuts off the carrying route. It identifies the stable actor token, move, target peer/life and floor. It documents a commitment, not a damage receipt or kill; actual hit resolution and custody remain under their existing owners. No per-frame route logging is added.
+
 ## Garden observations
 
 The `garden` category records `observation_recorded` only after the existing transaction commits, with actor, stable point/observation IDs and world revision. `interaction_rejected` records a rejected Garden intent and reason. These events neither mutate progression nor drive presentation; the committed versioned projection drives the view. No crop tick, creature motion or per-frame pulse is logged.

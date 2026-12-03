@@ -715,7 +715,8 @@
         "thief_escape.gd",
         "thief_escape.gd.uid",
         "thief_escape_view.gd",
-        "thief_escape_view.gd.uid"
+        "thief_escape_view.gd.uid",
+        "tests/support/hookthief_cutoff_case.gd"
       ]
     },
     "soundscape": {
@@ -1667,6 +1668,7 @@
     "dev02_lifecycle": {"kind":"unit","systems":["developer_scenarios","developer_live_tuning","developer_testing_arena","wild_flora","garden_development","world_presentation","expedition_continuation","developer_garden","affinity_cards","expedition_statistics","incoming_player_hit","network_session","inventory_custody","persistence_operations"],"package":false},
     "expedition_suspend": {"kind":"unit","systems":["expedition_continuation","expedition_participation","network_session","departure_settlement","persistence_operations"],"package":false},
     "enemy_framework_suspend": {"kind":"unit","systems":["enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
+    "hookthief_suspend": {"kind":"unit","systems":["enemy_framework_live","thief_escape","loot","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
     "wild_flora_coop": {"kind":"pair","systems":["expedition_continuation","wild_flora", "seeds", "network_session", "expeditions", "items", "world_snapshot", "guest_replication", "expedition_participation", "departure_settlement", "knowledge", "garden_development"],"profile":"terrain","package":false},
     "wild_flora_party": {"kind":"party","systems":["expedition_continuation","living_archive","wild_flora", "seeds", "network_session", "expeditions", "items", "world_snapshot", "guest_replication", "expedition_participation", "departure_settlement", "knowledge", "garden_development"],"profile":"terrain","package":false},
     "wild_flora_generation": {"kind":"unit","systems":["wild_flora","seeds","hex_terrain","terrain"],"profile":"terrain","package":false},

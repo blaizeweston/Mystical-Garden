@@ -12,6 +12,7 @@ const Vitals = preload("res://player_vitals.gd")
 const Conditions = preload("res://player_hit_conditions.gd")
 const Life = preload("res://player_lifecycle.gd")
 const Codec = preload("res://expedition_suspend_codec.gd")
+const Cutoff=preload("res://tests/support/hookthief_cutoff_case.gd")
 var failed := false
 
 
@@ -80,7 +81,7 @@ func run() -> void:
 	Clock.end_stepped()
 	game.free()
 	if not failed:
-		print("PASS: Hookthief normal generation, rake and evade, exact committed trophy grab, carry/escape, recovery and duplicate rejection")
+		print("PASS: Hookthief normal generation, rake and evade, exact committed trophy grab, blocked-route rake, carry/escape, recovery and duplicate rejection")
 	quit(1 if failed else 0)
 
 func wait_for_rake(game: Node, player: Dictionary, scout: Dictionary) -> bool:
@@ -199,6 +200,9 @@ func exercise(game: Node, player: Dictionary, slot: int) -> void:
 	var before:Vector3=scout.pos
 	for _i in 20: step(game)
 	check(not scout.pos.is_equal_approx(before) or int(scout.escape.burrow_until)>0,"existing chase advances on the canonical route")
+	check_cutoff(game,player,slot)
+	if failed:return
+	scout=game.encounter.scout(slot)
 	preload("res://outgoing_hits.gd").hit_world(game,1,slot,scout.pos,{"damage":1000.0,"knockback":0.0},Clock.now())
 	check(game.encounter.hp(slot)==0 and game.wild_item_drops.filter(func(drop):return drop.id=="fixture-cargo" and drop.owner==1 and drop.stack.quantity==2).size()==1,
 		"defeating the carrier restores the exact original drop once")
@@ -210,6 +214,7 @@ func exercise(game: Node, player: Dictionary, slot: int) -> void:
 	Framework.mark_new(runner)
 	game.encounter.clear_scouts()
 	game.encounter.register_scout(runner)
+	player.pos=game.battlefield.entry
 	clock_ready(game,runner)
 	check(start_grab(game,runner,"escape-cargo"),"next grounded Hookthief commits another grab")
 	if failed:return
@@ -226,3 +231,96 @@ func exercise(game: Node, player: Dictionary, slot: int) -> void:
 func clock_ready(game: Node, scout: Dictionary) -> void:
 	scout.ready=Clock.now()
 	game.enemy_framework.invalidate()
+
+
+func check_cutoff(game:Node,player:Dictionary,slot:int) -> void:
+	var carrier:Dictionary=game.encounter.scout(slot)
+	var lane:=Cutoff.lane(game,carrier)
+	check(not lane.is_empty(),"real accepted escape has a reachable current blockade site")
+	if lane.is_empty():return
+	var at:Vector3=lane.from
+	var forward:Vector3=lane.forward
+	# A blocker who leaves before the existing grab recovery finishes has
+	# never created an attack. The same chase immediately resumes.
+	check(int(carrier.ready)>Clock.now()+120,"first grab still has its real recovery interval")
+	if failed:return
+	player.pos=lane.point
+	check(Escape.cut_off(game,carrier),"temporary living blockade is admitted")
+	for _i in 4:step(game)
+	check(carrier.pos==at and int(carrier.windup)==0,"waiting blockade does not create an early wind-up")
+	player.pos=at-forward*.55
+	for _i in 4:step(game)
+	check(not carrier.pos.is_equal_approx(at) and int(carrier.windup)==0,"route clearing before a lock resumes the chase without a phantom attack")
+	lane=Cutoff.lane(game,carrier)
+	check(not lane.is_empty(),"resumed route has another genuine blockade point")
+	if failed:return
+	at=lane.from
+	forward=lane.forward
+	player[Vitals.STATE]=player[Vitals.STATE].with_hp(100)
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	player.pos=at-forward*.55
+	check(not Escape.cut_off(game,carrier),"standing behind is not cutting off a carrier's path")
+	player.pos=at+forward*.35+forward.cross(Vector3.UP)*.6
+	check(not Escape.cut_off(game,carrier),"nearby off-lane player does not stop the chase")
+	player.pos=at-forward*.55
+	var fallen:=add_participant(game,player,2,lane.point)
+	fallen[Vitals.STATE]=fallen[Vitals.STATE].with_hp(0)
+	check(not Escape.cut_off(game,carrier),"a fallen participant cannot block the escape corridor")
+	Case.remove_actor(game,2)
+	player.pos=lane.point
+	check(Escape.cut_off(game,carrier),"living participant on the actual forward route cuts it off")
+	if failed:return
+	var cargo:Array=carrier.stolen.duplicate(true)
+	var route:Dictionary=carrier.escape.duplicate(true)
+	var token:int=game.encounter.token(slot)
+	carrier.rooted_until=Clock.now()+180
+	until_clock(game,int(carrier.rooted_until)-20)
+	check(int(carrier.windup)==0 and carrier.pos==at and carrier.escape==route,"existing root hold prevents a new carrying rake or flight")
+	if int(carrier.ready)>Clock.now()+20:
+		until_clock(game,int(carrier.ready)-20)
+		check(int(carrier.windup)==0 and carrier.pos==at and carrier.stolen==cargo,"blockade waits through the existing grab recovery without stealing again or moving")
+	check(Cutoff.lock_rake(carrier,step.bind(game)),"real scripted controller selects the ordinary rake while carrying and cut off")
+	if failed:return
+	var sector:Dictionary=carrier.attack.framework_release.sector
+	var due:int=carrier.windup
+	check(carrier.pos==at and carrier.stolen==cargo and carrier.escape==route and game.wild_item_drops.is_empty(),"carrier rake keeps path, tunnel, chase timing and exact cargo unchanged")
+	var visuals:Dictionary=game.stage.scout_models[slot]
+	game.stage.ensure_enemy(game.stage.support_models[slot],visuals,game.encounter.scout_codes(Clock.now())[slot])
+	game.stage.animate_enemy(game.stage.support_models[slot],visuals,game.stage.WILD_OFFSET+carrier.pos,true,.2,carrier.attack)
+	check(visuals.model.get_node("LowBody/CarrySocket").visible and visuals.model.get_node("LowBody/GrabClaw").rotation.x<-.35,"rake tell and carried trophy are visible together")
+	var committed:=Codec.new().encode(game.encounter.savepoint())
+	check(not committed.is_empty(),"carrier rake and custody fit the existing continuation codec")
+	game.encounter.restore_savepoint(Codec.new().decode(committed))
+	game.enemy_framework.invalidate()
+	carrier=game.encounter.scout(slot)
+	check(game.enemy_framework.prepare() and game.encounter.token(slot)==token and carrier.attack.framework_release.sector==sector and carrier.stolen==cargo and carrier.escape==route,"same carrier, route and locked sector survive adapter reconstruction")
+	if failed:return
+	var direction:=Vector3(sector.facing.x,0,sector.facing.y)
+	player.pos=at+direction*.5
+	var hp:float=Vitals.current_hp(player)
+	until_clock(game,due-20)
+	check(Vitals.current_hp(player)==hp and carrier.pos==at,"no early rake contact or route movement")
+	until_clock(game,due)
+	check(Vitals.current_hp(player)<hp and carrier.pos==at and carrier.stolen==cargo and carrier.escape==route,"actual carrier rake hits and retains original custody")
+	var recovery:int=carrier.framework_recovery
+	var after:float=Vitals.current_hp(player)
+	player.pos=at-forward*.55
+	until_clock(game,recovery-20)
+	check(carrier.pos==at and Vitals.current_hp(player)==after and int(carrier.windup)==0,"opening remains through the committed rake recovery even as route clears")
+	until_clock(game,recovery+250)
+	check(not carrier.pos.is_equal_approx(at) and carrier.escape.path==route.path and carrier.escape.tunnel==route.tunnel and carrier.escape.earliest==route.earliest and carrier.stolen==cargo,"cleared route resumes the same chase, never resets the escape or cargo")
+	lane=Cutoff.lane(game,carrier)
+	check(not lane.is_empty(),"a second actual reachable route segment exists")
+	if lane.is_empty():return
+	player.pos=lane.point
+	check(Escape.cut_off(game,carrier) and Cutoff.lock_rake(carrier,step.bind(game)),"subsequent real blockade can provoke another independently committed rake")
+	if failed:return
+	sector=carrier.attack.framework_release.sector
+	at=Vector3(sector.from.x,0,sector.from.y)
+	direction=Vector3(sector.facing.x,0,sector.facing.y)
+	player.pos=at-direction*.5
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	check(not Escape.cut_off(game,carrier),"moving behind clears the blockade but does not erase the committed attack")
+	until_clock(game,int(carrier.windup))
+	check(Vitals.current_hp(player)==after and carrier.stolen==cargo and carrier.pos==at,"evading the locked carrier rake avoids damage and does not duplicate pickup/drop")
+	player.pos=game.battlefield.entry

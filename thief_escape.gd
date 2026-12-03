@@ -3,12 +3,15 @@ extends RefCounted
 const Session = preload("res://network_session.gd")
 
 const Participation = preload("res://expedition_participation.gd")
+const Life = preload("res://expedition_life.gd")
 
 const KIND := 16
 const RUN_SPEED := 2.6
 const MIN_CHASE_MS := 4500
 const BURROW_MS := 1600
 const TUNNEL_RADIUS := .24
+## Provisional tactical corridor, not a new player collision body.
+const CUTOFF_HALF_WIDTH := .45
 const FIELD = preload("res://battlefield.gd")
 
 static func display_name(actor: Dictionary) -> String:
@@ -95,6 +98,36 @@ static func notify_party(game: Node, message: String) -> void:
 	for id in game.players:
 		if Participation.is_wild(game.players[id]) and Session.ready_for(game.players[id],false):
 			game.tell(id,message)
+
+
+## Does a current fighting participant actually guard this carrier's next
+## traversable route leg, within its existing basic rake's close reach?
+## The escape owner keeps the path and cargo; this is only permission to
+## offer the normal shared controller its existing offensive decision.
+static func cut_off(game:Node,actor:Dictionary) -> bool:
+	if actor.get("stolen",[]).is_empty():return false
+	var escape_state:Dictionary=actor.get("escape",{})
+	if escape_state.is_empty() or int(escape_state.get("burrow_until",0))>0:return false
+	var at:Vector3=actor.pos
+	if at.distance_to(escape_state.tunnel)<=TUNNEL_RADIUS:return false
+	var route:PackedVector3Array=escape_state.path
+	var step:int=escape_state.step
+	if step<0 or step>=route.size():return false
+	while step<route.size()-1 and at.distance_to(route[step])<=.04:step+=1
+	var waypoint:Vector3=route[step]
+	var leg:=waypoint-at
+	leg.y=0.0
+	if leg.length()<=.04 or not game.battlefield.clear_line(at,waypoint,FIELD.CLEARANCE):return false
+	var forward:=leg.normalized()
+	var reach:=minf(float(game.Enemies.get_kind(KIND).range),game.Enemies.radius(KIND,int(actor.get("mutations",0))))
+	for player:Dictionary in game.players.values():
+		if not Session.ready_for(player,false) or not Life.alive(player):continue
+		var offset:Vector3=player.pos-at
+		offset.y=0.0
+		var along:=offset.dot(forward)
+		if along<=.04 or along>leg.length()+.04 or offset.length()>reach:continue
+		if (offset-forward*along).length()<=CUTOFF_HALF_WIDTH and game.battlefield.clear_line(at,player.pos):return true
+	return false
 
 
 static func tick(game: Node, actor: Dictionary, delta: float, now: int) -> void:
