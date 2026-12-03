@@ -93,8 +93,11 @@ def test_findings() -> None:
     for row in odd[-5:]:
         row.update(trunk_alive=0.0, approx_kl=1.2, obs_sensitivity=0.0)
     check(G.judge(facts(now, odd), CFG) == [], "a few odd readings do not act")
-    early = rows(60, now, obs_sensitivity=0.02, explained_variance=0.0)
-    check(G.judge(facts(now, early), CFG) == [], "a new run's low reaction and critic are not judged yet")
+    early = rows(60, now, obs_sensitivity=0.02, explained_variance=0.0, trunk_alive=0.59)
+    check(G.judge(facts(now, early), CFG) == [] and G.healthy(early, TARGET), "a new run's low reaction and critic, and its dip in active units, are normal")
+    check(kinds(G.judge(facts(now, rows(60, now, trunk_alive=0.4)), CFG)) == {"dead_units": "alert"}, "a new run at 40% active units is an alert")
+    check(kinds(G.judge(facts(now, rows(60, now, trunk_alive=0.1)), CFG)) == {"dead_units": "rollback"}, "a new run whose network has died is rolled back")
+    check(not G.healthy(rows(1000, now, trunk_alive=0.55), TARGET) and G.healthy(rows(1000, now, trunk_alive=0.7), TARGET), "a settled run keeps no copy at 55% active units")
     throttled = rows(3000, now - 4000.0) + rows(95, now, first=3001)
     for row in throttled[3000:]:
         row["_gap"] = 42.0

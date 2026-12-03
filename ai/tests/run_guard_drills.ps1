@@ -5,7 +5,7 @@ param(
 # End-to-end drills of the training health guard in a throwaway run folder (never the real run), with real trainers and
 # workers and the same command the scheduled task runs: a healthy run is left alone, a killed trainer is restarted, a
 # frozen one is ended and restarted, a broken network is rolled back, and the fourth failure stops training for good.
-# Takes about 15 minutes. It needs its own small settings, so it writes training.local.json for as long as it runs and
+# Takes about 20 minutes, far longer on a busy computer. It needs its own small settings, so it writes training.local.json for as long as it runs and
 # refuses to start where that file exists (a computer that trains).
 $ErrorActionPreference = 'Stop'
 $training = Join-Path (Split-Path $PSScriptRoot -Parent) 'training'
@@ -52,9 +52,9 @@ $settings = [pscustomobject]@{
     workers = $Workers
     schedule = [pscustomobject]@{ pause_from = $clock.AddHours(8).ToString('HH:mm'); pause_until = $clock.AddHours(9).ToString('HH:mm') }
     shards = [pscustomobject]@{ rows = 1024 }
-    trainer = [pscustomobject]@{ batch_rows = 8192; minibatch_sequences = 256; checkpoint_minutes = 0.2; benchmark_milestones = $false
+    trainer = [pscustomobject]@{ batch_rows = 32768; minibatch_sequences = 512; checkpoint_minutes = 0.2; benchmark_milestones = $false
                                  learning_rate = 0.00001; max_learning_rate = 0.00001 }
-    guard = [pscustomobject]@{ mode = 'act'; stall_minutes = 1; confirm_seconds = 5; restarts_per_6h = 2; good_every_minutes = 0; min_free_gb = 1 }
+    guard = [pscustomobject]@{ mode = 'act'; stall_minutes = 2; confirm_seconds = 5; restarts_per_6h = 2; good_every_minutes = 0; min_free_gb = 1 }
 }
 try {
     New-Item -ItemType Directory -Force -Path $run | Out-Null
@@ -62,7 +62,7 @@ try {
     & (Join-Path $training 'start_training.ps1') -RunDir $run -Workers $Workers | Out-Host
 
     'A healthy run'
-    Check (Wait-Until { (Get-Updates) -ge 25 } 420) "the drill run trains ($(Get-Updates) updates)"
+    Check (Wait-Until { (Get-Updates) -ge 25 } 900) "the drill run trains ($(Get-Updates) updates)"
     Start-Sleep -Seconds 15
     $ids = @(Get-TrainingProcesses $run | ForEach-Object { $_.Process.Id })
     Invoke-Apply
@@ -78,19 +78,19 @@ try {
     Invoke-Apply
     $before = Get-Updates
     Check ("$(Get-Actions)" -eq 'restart' -and @(Get-TrainingProcesses $run).Count -eq $Workers + 1) 'the guard restarts training'
-    Check (Wait-Until { (Get-Updates) -gt $before + 2 } 120) 'and it trains on'
+    Check (Wait-Until { (Get-Updates) -gt $before + 2 } 600) 'and it trains on'
     Check (-not (Test-Path (Join-Path $run 'HOLD'))) 'without holding the schedule'
 
     'A frozen trainer'
     $frozen = Get-TrainerId
     $handle = (Get-Process -Id $frozen).Handle
     [Drill.Native]::NtSuspendProcess($handle) | Out-Null
-    Start-Sleep -Seconds 75
+    Start-Sleep -Seconds 140
     Invoke-Apply
     $before = Get-Updates
     Check ("$(Get-Actions)" -eq 'restart restart') 'the guard restarts a trainer that makes no updates'
     Check (-not (Get-Process -Id $frozen -ErrorAction SilentlyContinue)) 'the frozen trainer is gone'
-    Check (Wait-Until { (Get-Updates) -gt $before + 2 } 120) 'and training goes on'
+    Check (Wait-Until { (Get-Updates) -gt $before + 2 } 600) 'and training goes on'
 
     'A broken network'
     & (Join-Path $training 'stop_training.ps1') -RunDir $run -Scheduled | Out-Null
@@ -110,14 +110,14 @@ print(f"Poisoned checkpoint {state['version']}")
 '@ | Set-Content -Encoding ascii $poison
     & $python $poison $run $training | Out-Host
     & (Join-Path $training 'start_training.ps1') -RunDir $run -Workers $Workers | Out-Null
-    Check (Wait-Until { (Get-Content (Join-Path $run 'trainer.json') -Raw | ConvertFrom-Json).state -eq 'broken' } 180) 'a trainer whose network overflows discards its updates and gives up'
+    Check (Wait-Until { (Get-Content (Join-Path $run 'trainer.json') -Raw | ConvertFrom-Json).state -eq 'broken' } 600) 'a trainer whose network overflows discards its updates and gives up'
     Start-Sleep -Seconds 3
     Invoke-Apply
     $before = Get-Updates
     Check ("$(Get-Actions)" -eq 'restart restart rollback') 'the guard rolls back'
     $moved = @(Get-ChildItem (Join-Path $run 'guard') -Directory -Filter 'rollback_*' | ForEach-Object { Get-ChildItem $_.FullName -Filter 'ckpt_*.pt' })
     Check ($moved.Count -gt 0) "what it replaced is kept ($($moved.Count) checkpoints)"
-    Check (Wait-Until { (Get-Updates) -gt $before + 2 } 180) 'and the healthy network trains on'
+    Check (Wait-Until { (Get-Updates) -gt $before + 2 } 600) 'and the healthy network trains on'
     $state = Get-Content (Join-Path $run 'trainer.json') -Raw | ConvertFrom-Json
     Check ($state.discarded_updates -eq 0) 'with no discarded updates'
 

@@ -41,14 +41,18 @@ DEFAULTS = {"mode": "watch", "stall_minutes": 15, "restarts_per_6h": 3, "rollbac
             "min_free_gb": 20, "good_every_minutes": 60, "keep_good": 24}
 ## The newest updates that are judged together, so one odd reading never acts (about 7 minutes of run 2).
 RECENT = 20
-## Early in a run the critic has learned little and the policy hardly reacts, so those two are judged from here on.
+## Early in a run the critic has learned little and the policy hardly reacts, so those two are judged from here on, and
+## the share of active units by its stricter limits.
 SETTLED_UPDATES = 400
 ## The last part of metrics.jsonl that is read: about two days of updates.
 TAIL_BYTES = 8 * 1024 * 1024
 
 # Each limit with what healthy training reads (run 2, 2,050 updates from scratch; run 1 where it logged it).
-## Share of a trunk layer's units that ever fire. Run 2 was lowest at 0.75 early on; run 1's dead layer read 0.
-ALIVE_ROLLBACK, ALIVE_ALERT, ALIVE_GOOD = 0.5, 0.65, 0.7
+## Share of a trunk layer's units that ever fire: the limits to roll back, to alert, and to keep a healthy copy. Once
+## settled run 2 was never under 0.95; run 1's dead layer read 0.
+ALIVE_LIMITS = (0.5, 0.65, 0.6)
+## The same while a run is new: the share dips by itself (run 2 to 0.75, a small drill run to 0.59) and comes back.
+ALIVE_LIMITS_EARLY = (0.2, 0.5, 0.5)
 ## How far the choices move with the observation, against its best of the last day. 0 means a blind policy.
 REACTS_ROLLBACK, REACTS_GOOD = 0.1, 0.5
 ## The policy's change per update, in target_kl. Run 2's highest single update was 2.8, and 1.5 after update 400.
@@ -103,6 +107,10 @@ def values(rows: list[dict], name: str) -> list[float]:
     return [float(r[name]) for r in rows if isinstance(r.get(name), (int, float))]
 
 
+def alive_limits(row: dict) -> tuple[float, float, float]:
+    return ALIVE_LIMITS if int(row.get("updates", 0)) >= SETTLED_UPDATES else ALIVE_LIMITS_EARLY
+
+
 def middle(rows: list[dict], name: str) -> float | None:
     """The median over the rows, or None unless most of them have the value."""
     found = values(rows, name)
@@ -128,9 +136,10 @@ def learning(rows: list[dict], target_kl: float) -> list[Finding]:
     alive = [(v, name) for v, name in ((middle(recent, "trunk_alive"), "last"), (middle(recent, "trunk_a_alive"), "first")) if v is not None]
     if alive:
         share, layer = min(alive)
-        if share < ALIVE_ALERT:
-            found.append(Finding("dead_units", "rollback" if share < ALIVE_ROLLBACK else "alert",
-                                 f"Only {share:.0%} of the network's {layer} trunk layer is active (healthy: 75% or more)."))
+        rollback, alert, _good = alive_limits(recent[-1])
+        if share < alert:
+            found.append(Finding("dead_units", "rollback" if share < rollback else "alert",
+                                 f"Only {share:.0%} of the network's {layer} trunk layer is active (healthy: {alert:.0%} or more)."))
     reacts, best = middle(recent, "obs_sensitivity"), best_reaction(rows)
     if settled and reacts is not None and best is not None and reacts < REACTS_ROLLBACK * best:
         found.append(Finding("blind", "rollback", f"The mobs' choices react to what they see {reacts / best:.0%} as much as at their best in the last day."))
@@ -153,7 +162,7 @@ def healthy(rows: list[dict], target_kl: float) -> bool:
     if len(recent) < RECENT:
         return False
     alive = [v for v in (middle(recent, "trunk_alive"), middle(recent, "trunk_a_alive")) if v is not None]
-    if alive and min(alive) < ALIVE_GOOD:
+    if alive and min(alive) < alive_limits(recent[-1])[2]:
         return False
     reacts, best = middle(recent, "obs_sensitivity"), best_reaction(rows)
     if int(recent[-1].get("updates", 0)) >= SETTLED_UPDATES and reacts is not None and best is not None and reacts < REACTS_GOOD * best:

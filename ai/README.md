@@ -30,7 +30,7 @@ The initial neural net for mob decisions. It targets the architecture in [`mob_s
 | `training/mob_net.py` | PyTorch policy, training-only critic and weight export |
 | `training/rewards.json` | Reward weights (rewards v2) |
 | `tests/run_checks.ps1` | Runs the Python, Godot and cross-language checks |
-| `tests/run_guard_drills.ps1` | Breaks throwaway runs on purpose and checks that the health guard recovers them (about 15 minutes; not on a computer that trains) |
+| `tests/run_guard_drills.ps1` | Breaks throwaway runs on purpose and checks that the health guard recovers them (about 20 minutes; not on a computer that trains) |
 | `tests/mob_ai_bench.gd` | Measures decision cost in the synthetic encounter |
 
 The native code is in `mob_sim/native`: `mob_policy.c` runs the model and `mob_obs.c` builds observations.
@@ -62,7 +62,7 @@ The same regular check runs the health guard while training runs (`guard` in `tr
 | Trouble | What it does |
 |---|---|
 | No update for 15 minutes, a dead trainer, or over a quarter of the workers dead | Restarts training |
-| Invalid numbers (NaN) in several updates in a row, rollouts that all have to be thrown away, under half of a trunk layer active, choices that stop reacting to what mobs see, or updates five times too large | Goes back to the newest healthy checkpoint, which it copies to `guard/good` in the run folder every hour |
+| Invalid numbers (NaN) in several updates in a row, rollouts that all have to be thrown away, under half of a trunk layer active (a fifth in a run's first 400 updates, when the share dips by itself), choices that stop reacting to what mobs see, or updates five times too large | Goes back to the newest healthy checkpoint, which it copies to `guard/good` in the run folder every hour |
 | Low disk space, half the usual speed, damaged rollout files, the game and trainer disagreeing, a failing critic, or falling benchmarks | Only alerts |
 
 It looks twice, three minutes apart, before acting. After 3 restarts in 6 hours or 1 rollback in a day, the next failure stops training until Start Training runs. It never overrides a manual stop or the daily pause, and never changes rewards or training settings. `mode` is `watch` (only record what it would do), `act` or `off`. Alerts show as a banner on the dashboard; its log is `guard/guard.log`, and what a rollback replaced is kept in `guard/rollback_<time>`. `python health_guard.py replay <metrics.jsonl> --pause 08:00-14:00` shows what it would have found in a finished run.
