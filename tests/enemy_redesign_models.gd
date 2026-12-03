@@ -2,6 +2,18 @@ extends SceneTree
 ## Model fixture only: exercises authored pivot names and per-actor transforms.
 ## It does not certify a kit, combat implementation or real-game integration.
 const Models = preload("res://enemy_redesign_prototype_models.gd")
+const Catalog = preload("res://enemy_catalog.gd")
+const DISPLAY_NAMES := {
+	"rootbound": "Brambleknot", "nightbloom": "Nightbloom", "orchid": "Blightbell",
+	"bellcap": "Pollenveil", "gallhorn": "Mouldmass", "thornmaw": "Wickerthorn",
+	"willow": "Mantlefern", "colossus": "Rootwrought Colossus", "wasp": "Huskwhorl",
+	"broodmother": "Sporemidden", "hollowback": "Coilpod", "lantern_lure": "Lanternmaw",
+	"seamroot": "Seamroot", "spore_widow": "Thornweft", "pallbearer": "Gravegraft",
+	"graft_thief": "Hookthief", "ashen_hart": "Cinderbole", "glasscap": "Wiltshade",
+	"root_choir": "Chorusreed"
+}
+const SPECIAL_PREVIEW := {"colossus": "slam", "lantern_lure": "bite", "seamroot": "lash",
+	"graft_thief": "grab", "ashen_hart": "threshold_blast"}
 var failed := false
 
 
@@ -15,6 +27,14 @@ func check(ok: bool, message: String) -> void:
 		printerr("FAIL enemy redesign models: ", message)
 
 
+func snapshot(model: Node3D) -> Dictionary:
+	var result := {}
+	for child in model.find_children("*", "Node3D", true, false):
+		var part := child as Node3D
+		result[str(model.get_path_to(part))] = [part.transform, part.visible]
+	return result
+
+
 func run() -> void:
 	var appdata := OS.get_environment("APPDATA").replace("\\", "/").simplify_path()
 	var user_dir := ProjectSettings.globalize_path("user://").replace("\\", "/").simplify_path()
@@ -25,9 +45,17 @@ func run() -> void:
 	if failed:
 		quit(1)
 		return
-	check(not Models.supports("root_shepherd") and not Models.supports("orchard"),
-		"reserved legacy and boss identities are not replaced")
-	for id in Models.INITIAL_IDS:
+	var expected: Array = []
+	for definition in Catalog.all():
+		if not bool(definition.get("boss", false)) and definition.id != "root_shepherd":
+			expected.append(definition.id)
+		else:
+			check(not Models.supports(definition.id), "%s keeps legacy presentation" % definition.id)
+	var actual: Array = Models.ROSTER_IDS.duplicate()
+	expected.sort()
+	actual.sort()
+	check(actual.size() == 19 and actual == expected, "all and only authorized regular stable catalog IDs")
+	for id in Models.ROSTER_IDS:
 		var actor := Models.make_model(id)
 		check(actor != null, "%s has a valid stand-in" % id)
 		if actor == null:
@@ -37,7 +65,12 @@ func run() -> void:
 		check(actor.find_child("EnemyCore", true, false) != null, "%s retains core model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
+		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
+			"%s has no prototype gameplay collision" % id)
+		Models.pose(actor, 0.0, 0.0, 0.0, false)
+		var rest := snapshot(actor)
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 0)
+		check(snapshot(actor) != rest, "%s has visible anticipation articulation" % id)
 		match id:
 			"rootbound": check(is_equal_approx(actor.get_node("RollingKnot").rotation.x, 1.5)
 				and actor.get_node("RollingKnot").scale.y < 1.0, "Brambleknot tightens and rolls")
@@ -60,6 +93,7 @@ func run() -> void:
 			"bellcap": check(is_equal_approx(actor.get_node("PlantingRoots").scale.x, 1.0)
 				and actor.get_node("PollenCrown/PollenCharge").visible, "active field pose is driven by a supplied fact")
 		Models.pose(actor, 0.0, 0.0, 0.0, false)
+		check(snapshot(actor) == rest, "%s restores a neutral pose after release" % id)
 		if id == "bellcap":
 			check(not actor.get_node("PollenCrown/PollenCharge").visible
 				and actor.get_node("PlantingRoots").scale.x < 1.0, "field end retracts and clears the visual")
@@ -69,6 +103,7 @@ func run() -> void:
 		check(second != null and second != actor, "%s actors own separate transforms" % id)
 		if second != null:
 			Models.pose(second, 1.0, 1.0, 3.0, true)
+			check(snapshot(actor) == rest, "%s posing another actor does not mutate this actor" % id)
 			if id == "rootbound":
 				check(is_zero_approx(actor.get_node("RollingKnot").rotation.x),
 					"posing a second Brambleknot leaves the first at rest")
@@ -76,7 +111,7 @@ func run() -> void:
 		actor.free()
 	if not failed and "--prototype-preview" in OS.get_cmdline_user_args():
 		await preview(fixture)
-	print("PASS: four botanical prototype models, independent pivots and bounded allocations" if not failed
+	print("PASS: nineteen botanical prototype models, distinct resolved-phase pivots and bounded allocations" if not failed
 		else "FAIL: enemy redesign models")
 	quit(1 if failed else 0)
 
@@ -115,32 +150,40 @@ func preview(folder: String) -> void:
 	camera.position = Vector3(3.3, 14, 14)
 	camera.look_at(Vector3.ZERO)
 	camera.current = true
-	var actors: Array[Node3D] = []
-	var names := ["Brambleknot", "Nightbloom", "Blightbell", "Pollenveil"]
-	for i in Models.INITIAL_IDS.size():
-		var actor := Models.make_model(Models.INITIAL_IDS[i])
-		world.add_child(actor)
-		actor.position = Vector3(-5.4 + 3.6 * i, 0, 0)
-		actors.append(actor)
-		var label := Label3D.new()
-		label.text = names[i]
-		label.font_size = 36
-		label.pixel_size = 0.012
-		label.outline_size = 8
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.no_depth_test = true
-		world.add_child(label)
-		label.position = actor.position + Vector3(0, 0.05, 0.9)
-	for phase in ["rest", "windup", "recovery"]:
-		for actor in actors:
-			Models.pose(actor, 1.0 if phase == "windup" else 0.0,
-				1.0 if phase == "recovery" else 0.0,
-				1.0 if phase == "recovery" else 0.0, phase == "recovery")
-		await process_frame
-		await RenderingServer.frame_post_draw
-		await process_frame
-		await RenderingServer.frame_post_draw
-		var image := root.get_texture().get_image()
-		check(image != null and image.save_png(folder.path_join("prototype-" + phase + ".png")) == OK,
-			"rendered prototype " + phase)
+	for start in range(0, Models.ROSTER_IDS.size(), 4):
+		var page := Node3D.new()
+		world.add_child(page)
+		var actors: Array[Node3D] = []
+		var count := mini(4, Models.ROSTER_IDS.size() - start)
+		for i in count:
+			var identity: String = Models.ROSTER_IDS[start + i]
+			var actor := Models.make_model(identity)
+			page.add_child(actor)
+			actor.position = Vector3(-1.8 * (count - 1) + 3.6 * i, 0, 0)
+			actors.append(actor)
+			var label := Label3D.new()
+			label.text = DISPLAY_NAMES[identity]
+			label.font_size = 36
+			label.pixel_size = 0.012
+			label.outline_size = 8
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.no_depth_test = true
+			page.add_child(label)
+			label.position = actor.position + Vector3(0, 0.05, 0.9)
+		for phase in ["rest", "windup", "recovery"]:
+			for actor in actors:
+				var identity: String = actor.get_meta("prototype_enemy_id")
+				Models.pose(actor, 1.0 if phase == "windup" else 0.0,
+					1.0 if phase == "recovery" else 0.0,
+					1.0 if phase == "recovery" else 0.0, phase == "recovery", 0,
+					str(SPECIAL_PREVIEW.get(identity, "")))
+			await process_frame
+			await RenderingServer.frame_post_draw
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var image := root.get_texture().get_image()
+			var filename := "prototype-page%d-%s.png" % [floori(float(start) / 4.0) + 1, phase]
+			check(image != null and image.save_png(folder.path_join(filename)) == OK,
+				"rendered prototype " + filename)
+		page.free()
 	world.free()

@@ -4,6 +4,10 @@ extends RefCounted
 ## The approved source model can replace a stand-in without changing the kit.
 
 const INITIAL_IDS := ["rootbound", "nightbloom", "orchid", "bellcap"]
+const REMAINING_IDS := ["gallhorn", "thornmaw", "willow", "colossus", "wasp", "broodmother",
+	"hollowback", "lantern_lure", "seamroot", "spore_widow", "pallbearer", "graft_thief",
+	"ashen_hart", "glasscap", "root_choir"]
+const ROSTER_IDS := INITIAL_IDS + REMAINING_IDS
 const BARK := Color("#523a27")
 const ROOT_TIP := Color("#9c774b")
 const THORN := Color("#c7ab7a")
@@ -20,7 +24,7 @@ static var _meshes: Dictionary = {}
 
 
 static func supports(identity: String) -> bool:
-	return identity in INITIAL_IDS
+	return identity in ROSTER_IDS
 
 
 static func make_model(identity: String) -> Node3D:
@@ -37,6 +41,21 @@ static func make_model(identity: String) -> Node3D:
 				return null
 		"orchid": _blightbell(model)
 		"bellcap": _pollenveil(model)
+		"gallhorn": _mouldmass(model)
+		"thornmaw": _wickerthorn(model)
+		"willow": _mantlefern(model)
+		"colossus": _rootwrought(model)
+		"wasp": _huskwhorl(model)
+		"broodmother": _sporemidden(model)
+		"hollowback": _coilpod(model)
+		"lantern_lure": _lanternmaw(model)
+		"seamroot": _seamroot(model)
+		"spore_widow": _thornweft(model)
+		"pallbearer": _gravegraft(model)
+		"graft_thief": _hookthief(model)
+		"ashen_hart": _cinderbole(model)
+		"glasscap": _wiltshade(model)
+		"root_choir": _chorusreed(model)
 	return model
 
 
@@ -63,6 +82,17 @@ static func _sphere_mesh() -> SphereMesh:
 		mesh.rings = 5
 		_meshes["sphere"] = mesh
 	return _meshes["sphere"]
+
+
+static func _box_mesh() -> BoxMesh:
+	if not _meshes.has("box"):
+		_meshes["box"] = BoxMesh.new()
+	return _meshes["box"]
+
+
+static func _block(parent: Node3D, label: String, at: Vector3, dimensions: Vector3,
+		tint: Color) -> MeshInstance3D:
+	return _mesh(parent, label, _box_mesh(), tint, at, dimensions)
 
 
 static func _taper_mesh(base: float, top: float) -> CylinderMesh:
@@ -215,11 +245,277 @@ static func _pollenveil(model: Node3D) -> void:
 	_pivot(flower, "FieldOrigin")
 
 
+## Remaining roster. Models are deliberately simple and grounded at the actor
+## origin. Emission sockets and articulation are not collision or attack shapes.
+static func _mouldmass(model: Node3D) -> void:
+	var mat := _pivot(model, "MatBody", Vector3(0, 0.20, 0))
+	var slime := Color("#797a3f")
+	var pale := Color("#b8a65a")
+	_oval(mat, "EnemyCore", Vector3.ZERO, Vector3(1.24, 0.40, 1.02), slime)
+	for i in 8:
+		var angle := float(i) * TAU / 8.0
+		var at := Vector3(cos(angle) * 0.50, -0.035, sin(angle) * 0.42)
+		_oval(mat, "Lobe%d" % i, at, Vector3(0.47, 0.25, 0.40), pale if i % 3 == 0 else slime)
+		_cane(mat, "Vein%d_" % i, [Vector3(0, 0.15, 0), at * 0.6 + Vector3.UP * 0.13,
+			at + Vector3.UP * 0.09], 0.033, Color("#d5bd66"))
+	var gather := _pivot(mat, "GatherCore", Vector3(0, 0.10, 0.22))
+	_oval(gather, "DenseFront", Vector3.ZERO, Vector3(0.62, 0.25, 0.42), pale)
+	_pivot(mat, "FrontOrigin", Vector3(0, 0, 0.60))
+
+
+static func _wickerthorn(model: Node3D) -> void:
+	var body := _pivot(model, "Canes", Vector3(0, 0.58, 0))
+	_oval(body, "EnemyCore", Vector3.ZERO, Vector3(0.27, 0.66, 0.33), BARK)
+	for i in 4:
+		var dir := Vector3(cos(i * TAU / 4.0 + 0.30), 0, sin(i * TAU / 4.0 + 0.30))
+		var leg := _pivot(body, "Root%d" % i)
+		_cane(leg, "AngularCane", [Vector3.ZERO, dir * 0.45 + Vector3.UP * 0.40,
+			dir * 0.58 - Vector3.UP * 0.17, dir * 0.46 - Vector3.UP * 0.56], 0.061, ROOT_TIP)
+	var needle := _pivot(body, "NeedleArms", Vector3(0, 0.04, 0.07))
+	for sign_value in [-1.0, 1.0]:
+		_cane(needle, "Stab", [Vector3(sign_value * 0.08, 0, 0),
+			Vector3(sign_value * 0.29, 0.28, 0.38), Vector3(sign_value * 0.13, 0.18, 0.65)],
+			0.055, BARK)
+		_segment(needle, "NeedleTip", Vector3(sign_value * 0.13, 0.18, 0.65),
+			Vector3(sign_value * 0.06, 0.06, 0.81), 0.037, THORN, 0.0)
+	_pivot(needle, "StabOrigin", Vector3(0, 0.06, 0.76))
+
+
+static func _mantlefern(model: Node3D) -> void:
+	_root_base(model, 5, 0.55, BARK)
+	_cane(model, "FernStalk", [Vector3(0, 0.10, 0), Vector3(0, 0.67, 0),
+		Vector3(0, 1.28, 0.08)], 0.16, ROOT_TIP)
+	_oval(model, "EnemyCore", Vector3(0, 0.83, 0), Vector3(0.52, 0.66, 0.44), Color("#4e623b"))
+	var screen := _pivot(model, "FrondScreen", Vector3(0, 1.28, 0.10))
+	for i in 7:
+		var hinge := _pivot(screen, "Frond%d" % i)
+		hinge.rotation.z = deg_to_rad(-65.0 + 130.0 * i / 6.0)
+		var rib := _pivot(hinge, "Rib")
+		_cane(rib, "Spine", [Vector3.ZERO, Vector3(0, -0.33, 0.22),
+			Vector3(0, -0.70, 0.36), Vector3(0, -0.96, 0.42)], 0.042, ROOT_TIP)
+		for leaf_index in 3:
+			var y := -0.26 - leaf_index * 0.23
+			for side in [-1.0, 1.0]:
+				var leaf := _oval(rib, "Leaflet", Vector3(side * 0.12, y, 0.22 + leaf_index * 0.07),
+					Vector3(0.31, 0.16, 0.055), Color("#597843") if leaf_index % 2 == 0 else Color("#819b54"))
+				leaf.rotation.z = side * 0.45
+	_pivot(screen, "ScreenOrigin", Vector3(0, -0.48, 0.35))
+
+
+static func _rootwrought(model: Node3D) -> void:
+	_root_base(model, 5, 0.66, BARK)
+	var torso := _pivot(model, "RootTorso", Vector3(0, 0.80, 0))
+	var rock := Color("#635f55")
+	_oval(torso, "EnemyCore", Vector3(0, 0.07, 0), Vector3(0.79, 1.03, 0.72), rock)
+	for i in 4:
+		var dir := Vector3(cos(i * TAU / 4.0), 0, sin(i * TAU / 4.0))
+		_cane(torso, "Binding", [dir * 0.30 - Vector3.UP * 0.37, dir * 0.42 + Vector3.UP * 0.04,
+			dir * 0.30 + Vector3.UP * 0.48], 0.085, BARK)
+	var log_arm := _pivot(torso, "LogArm", Vector3(-0.36, 0.25, 0.03))
+	_cane(log_arm, "Log", [Vector3.ZERO, Vector3(-0.15, -0.45, 0.12),
+		Vector3(-0.28, -0.58, 0.48)], 0.16, ROOT_TIP)
+	_block(log_arm, "SplitTimber", Vector3(-0.23, -0.48, 0.27), Vector3(0.27, 0.28, 0.69), BARK).rotation.x = 0.32
+	var stone_arm := _pivot(torso, "BoulderArm", Vector3(0.35, 0.18, 0.02))
+	_cane(stone_arm, "Binding", [Vector3.ZERO, Vector3(0.30, -0.28, 0.11)], 0.15, BARK)
+	_oval(stone_arm, "HeavyStone", Vector3(0.33, -0.29, 0.19), Vector3(0.57, 0.59, 0.52), rock)
+	_pivot(stone_arm, "ImpactOrigin", Vector3(0.33, -0.50, 0.19))
+
+
+static func _huskwhorl(model: Node3D) -> void:
+	var float_body := _pivot(model, "FlightBody", Vector3(0, 1.0, 0))
+	_oval(float_body, "EnemyCore", Vector3.ZERO, Vector3(0.37, 0.63, 0.37), Color("#a99b5f"), 0.14)
+	var rings := _pivot(float_body, "ShellSweep")
+	for i in 2:
+		var shell := _pivot(rings, "Husk%d" % i)
+		shell.rotation.y = PI * i
+		var plate := _oval(shell, "HuskPlate", Vector3(0, 0, 0.39), Vector3(0.21, 0.30, 0.50), BARK)
+		plate.rotation.x = 0.44
+		_cane(shell, "Tendril", [Vector3.ZERO, Vector3(0.12, 0.06, 0.23),
+			Vector3(0, -0.08, 0.40)], 0.037, ROOT_TIP)
+		_segment(shell, "HuskSpike", Vector3(0, 0, 0.55), Vector3(0, -0.04, 0.73), 0.053, THORN, 0.0)
+	_pivot(model, "LandingOrigin")
+
+
+static func _sporemidden(model: Node3D) -> void:
+	var mound := _pivot(model, "Mound", Vector3(0, 0.32, 0))
+	var decay := Color("#64523b")
+	_oval(mound, "EnemyCore", Vector3.ZERO, Vector3(1.14, 0.65, 1.30), decay)
+	for i in 7:
+		var angle := TAU * i / 7.0
+		var dir := Vector3(cos(angle), 0, sin(angle))
+		_oval(mound, "Litter%d" % i, dir * 0.53 - Vector3.UP * 0.10,
+			Vector3(0.48, 0.21, 0.38), Color("#826b45") if i % 2 == 0 else decay)
+		var at := dir * (0.22 + (i % 2) * 0.18) + Vector3.UP * 0.27
+		_segment(mound, "Stem%d" % i, at, at + Vector3.UP * 0.29, 0.08, Color("#b3a681"))
+		_oval(mound, "Cap%d" % i, at + Vector3.UP * 0.30, Vector3(0.35, 0.18, 0.35), Color("#865c82"))
+	var hatch := _pivot(mound, "HatchCap", Vector3(0, 0.48, 0.10))
+	_oval(hatch, "BroodCap", Vector3.ZERO, Vector3(0.58, 0.29, 0.60), Color("#ca9dba"))
+	_pivot(model, "HatchOrigin", Vector3(0, 0.04, 0.82))
+
+
+static func _coilpod(model: Node3D) -> void:
+	_root_base(model, 6, 0.72, BARK)
+	var pod := _pivot(model, "Pod", Vector3(0, 0.63, 0))
+	_oval(pod, "EnemyCore", Vector3.ZERO, Vector3(0.72, 0.80, 0.72), Color("#c7955a"))
+	for i in 6:
+		var seam := _pivot(pod, "Shell%d" % i)
+		seam.rotation.y = TAU * i / 6.0
+		var plate := _pivot(seam, "Plate", Vector3(0, -0.12, 0.20))
+		_oval(plate, "BarkPlate", Vector3(0, 0.19, 0.14), Vector3(0.41, 0.86, 0.29), BARK)
+		_cane(plate, "Grain", [Vector3(0, 0, 0.26), Vector3(0, 0.22, 0.29),
+			Vector3(0, 0.60, 0.15)], 0.031, ROOT_TIP)
+	var lashes := _pivot(pod, "Tendrils")
+	for i in 3:
+		var whip := _pivot(lashes, "Lash%d" % i)
+		whip.rotation.y = TAU * i / 3.0
+		_cane(whip, "Whip", [Vector3.ZERO, Vector3(0.14, 0.25, 0.42),
+			Vector3(-0.02, 0.09, 0.62)], 0.065, Color("#bc9664"))
+	lashes.visible = false
+
+
+static func _lanternmaw(model: Node3D) -> void:
+	var pitcher := _pivot(model, "PitcherBody", Vector3(0, 0.38, -0.10))
+	_oval(pitcher, "EnemyCore", Vector3.ZERO, Vector3(0.89, 0.72, 0.93), Color("#64763e"))
+	var mouth := _pivot(pitcher, "Mouth", Vector3(0, 0.11, 0.37))
+	_oval(mouth, "Throat", Vector3.ZERO, Vector3(0.53, 0.37, 0.10), Color("#302b24"))
+	for side in [-1.0, 1.0]:
+		var jaw := _pivot(mouth, "JawUpper" if side > 0.0 else "JawLower", Vector3(0, side * 0.12, 0))
+		_oval(jaw, "JawRim", Vector3(0, 0, 0.08), Vector3(0.65, 0.16, 0.32), ROOT_TIP)
+		for i in 4:
+			var at := Vector3(-0.22 + i * 0.14, 0, 0.19)
+			_segment(jaw, "Ridge", at, at - Vector3.UP * side * 0.11, 0.04, THORN, 0.0)
+	var lure := _pivot(model, "LureStalk", Vector3(0, 0.43, -0.35))
+	_cane(lure, "Stalk", [Vector3.ZERO, Vector3(0.12, 0.83, 0.05),
+		Vector3(0.20, 1.01, 0.55), Vector3(0.23, 0.61, 0.80)], 0.055, BARK)
+	_oval(lure, "Lantern", Vector3(0.23, 0.59, 0.80), Vector3(0.28, 0.36, 0.28), SPORE, 0.48)
+	_pivot(lure, "LureOrigin", Vector3(0.23, 0.59, 0.80))
+
+
+static func _seamroot(model: Node3D) -> void:
+	var roil := _pivot(model, "RootBundle", Vector3(0, 0.23, 0))
+	_oval(roil, "EnemyCore", Vector3.ZERO, Vector3(0.77, 0.39, 0.77), BARK)
+	for i in 8:
+		var dir := Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0))
+		var twist := dir.rotated(Vector3.UP, 0.75)
+		_cane(roil, "Roil%d_" % i, [dir * 0.78 - Vector3.UP * 0.15,
+			twist * 0.51 + Vector3.UP * 0.18, dir * 0.21 + Vector3.UP * 0.41,
+			Vector3(0.0, 0.55, 0.0)], 0.102, ROOT_TIP if i % 2 == 0 else BARK)
+	var braid := _pivot(roil, "BraidedLash", Vector3(0, 0.22, 0.06))
+	for i in 3:
+		_cane(braid, "Root", [Vector3(-0.11 + i * 0.11, 0, 0),
+			Vector3(0.06 - i * 0.04, 0.38, 0.07), Vector3(-0.05 + i * 0.05, 0.79, 0.14)],
+			0.085, BARK if i % 2 == 0 else ROOT_TIP)
+	braid.visible = false
+
+
+static func _thornweft(model: Node3D) -> void:
+	var weft := _pivot(model, "WeftMass", Vector3(0, 0.44, 0))
+	_oval(weft, "EnemyCore", Vector3.ZERO, Vector3(1.16, 0.75, 1.12), BARK)
+	var runners := _pivot(weft, "RunnerCoils")
+	for i in 6:
+		var angle := TAU * i / 6.0
+		var dir := Vector3(cos(angle), 0, sin(angle))
+		var side := dir.rotated(Vector3.UP, PI / 2.0)
+		var coil := _pivot(runners, "Runner%d" % i)
+		_cane(coil, "Coil", [dir * 0.30, dir * 0.53 + side * 0.26,
+			dir * 0.73 + side * 0.18 - Vector3.UP * 0.18, dir * 0.82 - Vector3.UP * 0.34],
+			0.075, ROOT_TIP)
+		_segment(coil, "Thorn", dir * 0.53 + side * 0.26,
+			dir * 0.60 + side * 0.32 + Vector3.UP * 0.20, 0.05, THORN, 0.0)
+		_pivot(coil, "RunnerOrigin", dir * 0.70 - Vector3.UP * 0.25)
+
+
+static func _gravegraft(model: Node3D) -> void:
+	var fungus := _pivot(model, "FungalBody", Vector3(0, 0.43, 0))
+	_oval(fungus, "EnemyCore", Vector3.ZERO, Vector3(0.75, 0.82, 0.71), Color("#795b75"))
+	for i in 5:
+		var dir := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0))
+		_oval(fungus, "FungalLobe", dir * 0.28 - Vector3.UP * 0.13, Vector3(0.37, 0.43, 0.42), Color("#aa938e"))
+	var bloom := _pivot(fungus, "TetherBloom", Vector3(0, 0.51, 0))
+	_segment(bloom, "Stem", Vector3.ZERO, Vector3(0.10, 0.44, 0.04), 0.075, BARK)
+	for i in 5:
+		var dir := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0))
+		var petal := _oval(bloom, "FuneralPetal", Vector3(0.10, 0.44, 0.04) + dir * 0.22,
+			Vector3(0.30, 0.12, 0.30), Color("#c6aad1"))
+		petal.rotation.z = -0.35
+	_oval(bloom, "Stigma", Vector3(0.10, 0.49, 0.04), Vector3(0.19, 0.24, 0.19), Color("#eed69a"), 0.25)
+	_pivot(bloom, "TetherOrigin", Vector3(0.1, 0.56, 0.04))
+
+
+static func _hookthief(model: Node3D) -> void:
+	var body := _pivot(model, "LowBody", Vector3(0, 0.32, 0))
+	_oval(body, "EnemyCore", Vector3(0, 0, -0.08), Vector3(0.64, 0.41, 0.78), BARK)
+	for i in 4:
+		var side := -1.0 if i < 2 else 1.0
+		var z := -0.26 if i % 2 == 0 else 0.21
+		var leg := _pivot(body, "Root%d" % i, Vector3(side * 0.18, 0, z))
+		_cane(leg, "Leg", [Vector3.ZERO, Vector3(side * 0.27, 0.14, -0.05),
+			Vector3(side * 0.33, -0.28, 0.12)], 0.055, ROOT_TIP)
+	var grab := _pivot(body, "GrabClaw", Vector3(0, 0.04, 0.30))
+	for side in [-1.0, 1.0]:
+		_cane(grab, "Hook", [Vector3(side * 0.09, 0, 0.04),
+			Vector3(side * 0.21, 0.09, 0.29), Vector3(side * 0.10, -0.07, 0.43)],
+			0.062, ROOT_TIP)
+	_pivot(body, "CarrySocket", Vector3(0, 0.28, -0.06))
+
+
+static func _cinderbole(model: Node3D) -> void:
+	_root_base(model, 5, 0.72, BARK)
+	var bole := _pivot(model, "CharredBole", Vector3(0, 0.18, 0))
+	var charred := Color("#392c2b")
+	_oval(bole, "EnemyCore", Vector3(0, 0.78, 0), Vector3(0.77, 1.55, 0.76), charred)
+	for i in 5:
+		var dir := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0))
+		_cane(bole, "BarkFissure", [dir * 0.25 + Vector3.UP * 0.20,
+			dir * 0.38 + Vector3.UP * 0.79, dir * 0.20 + Vector3.UP * 1.30],
+			0.038, Color("#ae5536"))
+	var bough := _pivot(bole, "BurningBough", Vector3(0.28, 0.93, 0))
+	_cane(bough, "HeavyBough", [Vector3.ZERO, Vector3(0.25, -0.28, 0.12),
+		Vector3(0.39, -0.58, 0.55)], 0.19, charred)
+	_oval(bough, "Ember", Vector3(0.36, -0.50, 0.45), Vector3(0.23, 0.18, 0.29), Color("#ea8638"), 0.45)
+	var center := _oval(bole, "ThresholdCore", Vector3(0, 0.84, 0.33), Vector3(0.31, 0.57, 0.12),
+		Color("#f1a040"), 0.60)
+	center.visible = false
+	_pivot(model, "EmberOrigin", Vector3(0, 0.04, -0.40))
+
+
+static func _wiltshade(model: Node3D) -> void:
+	_root_base(model, 5, 0.65, BARK)
+	var tree := _pivot(model, "TwistedTree", Vector3(0, 0.12, 0))
+	_cane(tree, "Trunk", [Vector3.ZERO, Vector3(-0.13, 0.70, 0),
+		Vector3(0.13, 1.25, 0.04), Vector3(0, 1.76, -0.03)], 0.25, BARK)
+	_oval(tree, "EnemyCore", Vector3(-0.04, 0.82, 0.14), Vector3(0.35, 0.53, 0.30), Color("#615d71"))
+	var crown := _pivot(tree, "WiltCrown", Vector3(0, 1.64, 0))
+	for i in 5:
+		var dir := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0))
+		_cane(crown, "Branch", [Vector3.ZERO, dir * 0.34 + Vector3.UP * 0.24,
+			dir * 0.53 + Vector3.UP * 0.08], 0.065, BARK)
+		_oval(crown, "WiltedFlower", dir * 0.50 + Vector3.UP * 0.08,
+			Vector3(0.28, 0.16, 0.28), Color("#8d7296"))
+	_oval(crown, "OriginalBloom", Vector3(0, 0.18, 0), Vector3(0.34, 0.24, 0.34), Color("#d0a8d7"), 0.28)
+	_pivot(crown, "SpellOrigin", Vector3(0, 0.32, 0))
+
+
+static func _chorusreed(model: Node3D) -> void:
+	_root_base(model, 5, 0.53, BARK)
+	var bundle := _pivot(model, "ReedBundle", Vector3(0, 0.11, 0))
+	_oval(bundle, "EnemyCore", Vector3(0, 0.37, 0), Vector3(0.42, 0.53, 0.40), Color("#717346"))
+	for i in 7:
+		var dir := Vector3(cos(TAU * i / 7.0), 0, sin(TAU * i / 7.0))
+		var reed := _pivot(bundle, "Reed%d" % i, dir * 0.12)
+		var height := 0.85 + (i % 3) * 0.28
+		var tip := dir * (0.25 + (i % 2) * 0.04) + Vector3.UP * height
+		_cane(reed, "Tube", [Vector3.ZERO, tip * 0.55 - dir * 0.10, tip], 0.075, ROOT_TIP)
+		_oval(reed, "TubeLip", tip, Vector3(0.15, 0.07, 0.15), PALE_PETAL)
+		_oval(reed, "Hollow", tip + Vector3.UP * 0.043, Vector3(0.083, 0.018, 0.083), BARK)
+	_pivot(bundle, "PulseOrigin", Vector3(0, 1.46, 0))
+
+
 ## Set a visual pose from already resolved game facts. Fractions are normalized
 ## by the eventual presentation adapter using the authoritative event clock.
 ## This function intentionally never creates a projectile, hazard or area.
 static func pose(model: Node3D, windup: float, recovery: float, roll_radians: float,
-		active_field: bool = false, spore_index: int = 0) -> void:
+		active_field: bool = false, spore_index: int = 0, action_key: String = "") -> void:
 	if not is_instance_valid(model):
 		return
 	var w := clampf(windup, 0.0, 1.0)
@@ -256,3 +552,77 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			var roots := model.get_node("PlantingRoots") as Node3D
 			var spread := 1.0 if active_field else 0.72
 			roots.scale = Vector3(spread, 1.0, spread)
+		"gallhorn":
+			var mat := model.get_node("MatBody") as Node3D
+			mat.scale = Vector3(1.0 - w * 0.24, 1.0 + 0.55 * w, 1.0 - 0.18 * w + 0.38 * r)
+			mat.get_node("GatherCore").scale = Vector3.ONE * (1.0 + 0.22 * w)
+		"thornmaw":
+			var canes := model.get_node("Canes") as Node3D
+			canes.scale = Vector3(1.0 - 0.28 * w, 1.0 - 0.14 * w, 1.0 - 0.30 * w)
+			canes.get_node("NeedleArms").rotation.x = w * 0.65 - r * 0.50
+		"willow":
+			var screen := model.get_node("FrondScreen") as Node3D
+			screen.rotation.x = -0.15 - 0.50 * w + 0.86 * r
+			screen.scale = Vector3(1.0 if active_field else 0.65 + 0.22 * w, 1.0, 1.0)
+		"colossus":
+			var torso := model.get_node("RootTorso") as Node3D
+			var slam := action_key == "slam"
+			torso.rotation.y = 0.40 * w - 0.30 * r if not slam else 0.0
+			torso.get_node("LogArm").rotation.y = -0.95 * w + 0.55 * r if not slam else 0.0
+			torso.get_node("BoulderArm").rotation.x = -1.65 * w + 0.35 * r if slam else 0.0
+		"wasp":
+			var float_body := model.get_node("FlightBody") as Node3D
+			float_body.position.y = 1.0 + 0.20 * w - 0.78 * r
+			var rings := float_body.get_node("ShellSweep") as Node3D
+			rings.rotation.y = roll_radians
+			rings.scale = Vector3.ONE * (1.0 + 0.14 * w)
+		"broodmother":
+			var hatch := model.get_node("Mound/HatchCap") as Node3D
+			hatch.position.y = 0.48 + 0.22 * w - 0.10 * r
+			hatch.scale = Vector3.ONE * (1.0 + 0.32 * w - 0.12 * r)
+		"hollowback":
+			var pod := model.get_node("Pod") as Node3D
+			var exposed := maxf(w, r)
+			for i in 6:
+				pod.get_node("Shell%d/Plate" % i).rotation.x = -0.80 * exposed
+			var lashes := pod.get_node("Tendrils") as Node3D
+			lashes.visible = exposed > 0.0
+			for i in 3:
+				lashes.get_node("Lash%d" % i).rotation.x = (0.55 * w - 0.60 * r) if i == posmod(spore_index, 3) else 0.15 * exposed
+		"lantern_lure":
+			var mouth := model.get_node("PitcherBody/Mouth") as Node3D
+			var bite_tell := w if action_key == "bite" else 0.0
+			mouth.get_node("JawUpper").rotation.x = -0.65 * bite_tell
+			mouth.get_node("JawLower").rotation.x = 0.70 * bite_tell
+			model.get_node("LureStalk").rotation.x = 0.32 * w - 0.23 * r
+		"seamroot":
+			var roil := model.get_node("RootBundle") as Node3D
+			roil.position.y = 0.23 - 0.12 * w + 0.17 * r
+			var braid := roil.get_node("BraidedLash") as Node3D
+			braid.visible = action_key == "lash" and maxf(w, r) > 0.0
+			braid.rotation.x = -0.25 * w + 1.15 * r
+		"spore_widow":
+			var runners := model.get_node("WeftMass/RunnerCoils") as Node3D
+			runners.rotation.y = -0.22 * w + 0.25 * r
+			runners.scale = Vector3.ONE * (1.0 - 0.19 * w + 0.08 * r)
+		"pallbearer":
+			var bloom := model.get_node("FungalBody/TetherBloom") as Node3D
+			bloom.rotation.x = -0.38 * w + 0.55 * r
+			bloom.scale = Vector3(1.0, 1.0 + 0.17 * w - 0.22 * r, 1.0)
+		"graft_thief":
+			var claw := model.get_node("LowBody/GrabClaw") as Node3D
+			claw.rotation.x = -0.5 * w + 0.32 * r
+			claw.position.z = 0.30 + (0.12 * w if action_key == "grab" else 0.0)
+		"ashen_hart":
+			var bole := model.get_node("CharredBole") as Node3D
+			bole.get_node("BurningBough").rotation.y = -0.92 * w + 0.66 * r
+			bole.get_node("ThresholdCore").visible = action_key == "threshold_blast" and maxf(w, r) > 0.0
+		"glasscap":
+			var crown := model.get_node("TwistedTree/WiltCrown") as Node3D
+			crown.scale = Vector3.ONE * (1.0 + 0.19 * w - 0.07 * r)
+			crown.get_node("OriginalBloom").visible = action_key != "copy"
+		"root_choir":
+			var bundle := model.get_node("ReedBundle") as Node3D
+			bundle.rotation.x = -0.34 * w + 0.25 * r
+			for i in 7:
+				bundle.get_node("Reed%d" % i).rotation.z = (float(i % 3) - 1.0) * 0.15 * w
