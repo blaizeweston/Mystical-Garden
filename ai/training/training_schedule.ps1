@@ -9,6 +9,8 @@ param(
 #                      only resumes a run that has trained before (trainer.json in the run folder), and never
 #                      starts one held by a manual stop (a HOLD file, written by stop_training.ps1 and cleared by
 #                      start_training.ps1). Actions and errors go to <run folder>\schedule.log.
+#                      While training runs, Apply then has the health guard (health_guard.py, training.json "guard")
+#                      look it over, and restarts it or goes back to an older checkpoint when the guard says so.
 #   -Action Status     what Apply would do now, and whether the scheduled tasks are installed (the default).
 #   -Action Check      tests the pause decisions and the HOLD file in a temporary folder. Changes nothing else.
 #   -Action Install    registers two Windows scheduled tasks for this user (no administrator rights): one runs
@@ -38,7 +40,11 @@ function Invoke-ScheduleApply {
     $running = @(Get-TrainingProcesses $folder).Count -gt 0
     $held = Test-Path (Join-Path $folder 'HOLD')
     $step = Get-ScheduleStep $settings.schedule ([datetime]::UtcNow) $running $held
-    if ($step.Do -eq 'none') { "Nothing to do: $($step.Why)."; return }
+    if ($step.Do -eq 'none') {
+        "Nothing to do: $($step.Why)."
+        if ($running) { Invoke-Guard $settings $folder }
+        return
+    }
     $script = if ($step.Do -eq 'stop') { 'stop_training.ps1' } else { 'start_training.ps1' }
     Write-ScheduleLog $folder "$(if ($step.Do -eq 'stop') { 'Stopping' } else { 'Starting' }) training: $($step.Why)."
     try {
@@ -51,6 +57,89 @@ function Invoke-ScheduleApply {
     } catch {
         Write-ScheduleLog $folder "  Failed: $($_.Exception.Message)"
         exit 1
+    }
+}
+
+# One look by the health guard at a running training. Returns its answer, or nothing when training is not to be
+# judged now: it is stopping, held by a manual stop, in paused hours, or no longer running.
+function Get-GuardVerdict($Settings, [string]$Folder, [switch]$Confirmed) {
+    if ((Test-Path (Join-Path $Folder 'STOP')) -or (Test-Path (Join-Path $Folder 'HOLD'))) { return }
+    if ($Settings.schedule -and [bool]$Settings.schedule.enabled -and (Test-SchedulePaused $Settings.schedule ([datetime]::UtcNow))) { return }
+    $running = @(Get-TrainingProcesses $Folder)
+    if ($running.Count -eq 0) { return }
+    $record = Get-Content (Join-Path $Folder 'processes.json') -Raw | ConvertFrom-Json
+    $started = ([datetime]$record.started).ToUniversalTime() - [datetime]::SpecifyKind([datetime]'1970-01-01', [DateTimeKind]::Utc)
+    $arguments = @('check', '--run-dir', $Folder,
+        '--trainer', [int](@($running | Where-Object { $_.Role -eq 'trainer' }).Count -gt 0),
+        '--workers', @($running | Where-Object { $_.Role -like 'worker*' }).Count,
+        '--expected', @($record.processes | Where-Object { $_.role -like 'worker*' }).Count,
+        '--started', [long]$started.TotalSeconds)
+    if ($Confirmed) { $arguments += '--confirmed' }
+    Invoke-GuardScript $Settings $arguments | Select-Object -Last 1 | ConvertFrom-Json
+}
+
+# Runs health_guard.py. Its errors go to a file, so one line on stderr cannot end this script.
+function Invoke-GuardScript($Settings, [object[]]$Arguments) {
+    $errors = [IO.Path]::GetTempFileName()
+    $before = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = & $Settings.python (Join-Path $PSScriptRoot 'health_guard.py') @Arguments 2>$errors
+        $script:GuardExit = $LASTEXITCODE
+        if ($script:GuardExit -notin @(0, 2)) {
+            $last = Get-Content $errors | Where-Object { "$_".Trim() } | Select-Object -Last 1
+            throw "health_guard.py $($Arguments[0]) failed ($script:GuardExit): $last $output"
+        }
+        $output
+    } finally {
+        $ErrorActionPreference = $before
+        Remove-Item $errors -ErrorAction SilentlyContinue
+    }
+}
+
+# Has the health guard judge a running training, and does what it decides: a restart, a rollback to a healthy
+# checkpoint, or (once its limits are used up) a stop that holds until Start Training runs. It looks twice, a few
+# minutes apart, and everything that keeps the schedule from starting training keeps the guard from it too.
+function Invoke-Guard($Settings, [string]$Folder) {
+    if (-not $Settings.guard -or [string]$Settings.guard.mode -notin @('act', 'watch')) { return }
+    try {
+        $verdict = Get-GuardVerdict $Settings $Folder
+        if (-not $verdict) { return }
+        if ($verdict.action -eq 'none') { "Health guard: $(if (@($verdict.findings).Count) { @($verdict.findings) -join ', ' } else { 'all well' })."; return }
+        Start-Sleep -Seconds ([int]$verdict.confirm_seconds)
+        $verdict = Get-GuardVerdict $Settings $Folder -Confirmed
+        if (-not $verdict -or $verdict.action -eq 'none') { return }
+        $action = [string]$verdict.action
+        Write-ScheduleLog $Folder "Health guard: $action. $($verdict.why)"
+        $stop = Join-Path $PSScriptRoot 'stop_training.ps1'
+        if ($action -eq 'stop') {
+            Invoke-GuardScript $Settings @('record', '--run-dir', $Folder, '--action', 'stop', '--why', $verdict.why) | Out-Null
+            & $stop -RunDir $Folder | Where-Object { $_ -notlike 'Waiting for*' } | ForEach-Object { Write-ScheduleLog $Folder "  $_" }
+            return
+        }
+        & $stop -RunDir $Folder -Scheduled | Where-Object { $_ -notlike 'Waiting for*' } | ForEach-Object { Write-ScheduleLog $Folder "  $_" }
+        if ($action -eq 'rollback') {
+            $said = Invoke-GuardScript $Settings @('rollback', '--run-dir', $Folder, '--why', $verdict.why) | Select-Object -Last 1
+            Write-ScheduleLog $Folder "  $said"
+            if ($script:GuardExit -eq 2) {
+                Invoke-GuardScript $Settings @('record', '--run-dir', $Folder, '--action', 'stop', '--why', "$($verdict.why) $said") | Out-Null
+                New-Item -ItemType File -Force -Path (Join-Path $Folder 'HOLD') | Out-Null
+                return
+            }
+        } else {
+            Invoke-GuardScript $Settings @('record', '--run-dir', $Folder, '--action', 'restart', '--why', $verdict.why) | Out-Null
+        }
+        # Someone may have stopped training, or the pause begun, while it was stopping.
+        $step = Get-ScheduleStep $Settings.schedule ([datetime]::UtcNow) $false (Test-Path (Join-Path $Folder 'HOLD'))
+        $off = -not $Settings.schedule -or -not [bool]$Settings.schedule.enabled
+        if ($step.Do -ne 'start' -and -not ($off -and -not (Test-Path (Join-Path $Folder 'HOLD')))) {
+            Write-ScheduleLog $Folder "  Not started again now: $($step.Why)."
+            return
+        }
+        $started = & (Join-Path $PSScriptRoot 'start_training.ps1') -RunDir $Folder | Select-Object -First 1
+        Write-ScheduleLog $Folder "  $started"
+    } catch {
+        Write-ScheduleLog $Folder "Health guard failed: $($_.Exception.Message)"
     }
 }
 

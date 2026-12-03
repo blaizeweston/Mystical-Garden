@@ -26,6 +26,9 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; pa
 h1 { font-size: 17px; margin: 0; white-space: nowrap; }
 .pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--soft); white-space: nowrap; }
 .pill.running { color: var(--good); } .pill.stale { color: var(--bad); } .pill.stopped { color: var(--muted); }
+#guard { display: none; flex-direction: column; gap: 4px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); border-left: 6px solid var(--second); }
+#guard.bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--panel)); }
+#guard div { font-size: 13px; } #guard b { margin-right: 6px; } #guard .bad b { color: var(--bad); }
 .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; flex: 1; }
 .stat { white-space: nowrap; }
 .stat b { font-size: 15px; } .stat span { color: var(--muted); font-size: 12px; margin-right: 4px; }
@@ -79,6 +82,7 @@ td.num { text-align: right; white-space: nowrap; padding-left: 8px; }
     <div class="seg" id="focus" title="Since last change: the scale fits training since the newest numbered change, and earlier training is shown in grey for context. Everything: the whole range on one scale."><button data-v="change">Since last change</button><button data-v="all">Everything</button></div>
   </div>
 </header>
+<div id="guard" role="alert"></div>
 <div class="layout">
   <section id="grid"></section>
   <aside id="side"></aside>
@@ -428,6 +432,7 @@ function side() {
     `<div class="note">The same fixed fights with a hunting party and starts only where mob routes connect, as training plays now.</div>` +
     `<h3>Changes and restarts</h3>${changes || '<div class="note">None yet</div>'}` +
     `<h3>Checkpoints</h3><div>${latest ? `Latest: policy ${latest.version}, ${age(latest.age)} ago` : "None yet"}</div><div class="note">${milestones} milestone${milestones === 1 ? "" : "s"} kept for later opponents</div>` +
+    `<h3>Health guard</h3><div>${!data.guard || !data.guard.mode ? "Has not looked at this run yet" : `${{act: "Acting", watch: "Watching only", off: "Off"}[data.guard.mode] || data.guard.mode}, last looked ${clock(data.guard.t)}`}</div>` +
     `<h3>Workers (decisions/s, last report)</h3>${workers || '<div class="note">No worker reports yet</div>'}`;
 }
 
@@ -438,6 +443,7 @@ function header() {
     if (data.heartbeat_age !== null && data.heartbeat_age < 180) { state = "Training"; cls = "running"; }
     else { state = "No response from the trainer"; cls = "stale"; }
   }
+  if (t.state === "broken") { state = "Trainer gave up"; cls = "stale"; }
   if (data.stop_requested && cls === "running") state = "Stopping";
   const el = document.getElementById("state");
   el.textContent = state + " · " + data.host; el.className = "pill " + cls;
@@ -451,6 +457,21 @@ function header() {
     stat("Last update", age(data.last_update_age) + " ago"),
     stat("Shards waiting", data.shards_waiting),
   ].join("");
+}
+
+// What the health guard found or did (guard_banner in dashboard.py). Hidden when there is nothing to say.
+function guardBanner() {
+  const el = document.getElementById("guard"), lines = (data.guard || {}).lines || [];
+  el.style.display = lines.length ? "flex" : "none";
+  el.className = lines.some(line => line.level === "bad") ? "bad" : "";
+  el.replaceChildren(...lines.slice(0, 5).map(line => {
+    const row = document.createElement("div"), name = document.createElement("b"), when = document.createElement("span");
+    row.className = line.level;
+    name.textContent = line.level === "bad" ? "Problem" : "Note";
+    when.className = "note"; when.textContent = ` ${clock(line.t)}${line.watching ? " · the guard is only watching" : ""}`;
+    row.append(name, line.text, when);
+    return row;
+  }));
 }
 
 function segment(id, key, number) {
@@ -474,7 +495,7 @@ async function refresh() {
   try {
     const response = await fetch("/data?hours=" + prefs.hours + "&focus=" + (prefs.focus === "change" ? 1 : 0), {cache: "no-store"});
     data = await response.json();
-    header(); side(); layout(); redraw();
+    header(); guardBanner(); side(); layout(); redraw();
   } catch (error) {
     const el = document.getElementById("state");
     el.textContent = "Cannot reach the dashboard script"; el.className = "pill stale";

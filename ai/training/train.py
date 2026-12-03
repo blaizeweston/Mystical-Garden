@@ -2,6 +2,8 @@
 
 Usually started and stopped by start_training.ps1 and stop_training.ps1. It can be stopped at any time:
 - A STOP file in the run folder, Ctrl+C or closing its console makes it save a checkpoint and exit.
+- An update that meets invalid numbers (NaN) is discarded, and after a few in a row it gives up without saving, so
+  a checkpoint never holds a broken network (health_guard.py then rolls back).
 - A crash or power loss loses at most the minutes since the last checkpoint. Every file is written atomically
   and checkpoints are checksummed; on start the newest good checkpoint is loaded.
 
@@ -18,6 +20,7 @@ import argparse
 import copy
 import ctypes
 import json
+import math
 import os
 import signal
 import subprocess
@@ -44,6 +47,18 @@ LR_FLOOR = 1e-5
 DEFAULT_LR_CAP = 1e-3
 ## A longer gap between loop passes means the computer slept; it does not count as training time.
 MAX_TICK_SECONDS = 600.0
+## Waiting for rollouts counts as training time for at most this long between two updates, so a stall does not age
+## the run or bring its next milestone forward (2026-12-02 counted 3.7 hours of one).
+MAX_WAIT_SECONDS = 300.0
+## After this many discarded updates in a row the trainer gives up (state "broken"): its weights or its data are bad in
+## a way that carrying on cannot fix. health_guard.py then rolls back.
+MAX_BROKEN_UPDATES = 3
+## The exit code of a trainer that gave up.
+EXIT_BROKEN = 3
+
+
+class BrokenUpdate(Exception):
+    """An update met invalid numbers (NaN or infinity). Its weights must not be kept."""
 
 
 def load_settings() -> dict:
@@ -186,6 +201,11 @@ class Trainer:
         self.backlog = int(settings["shards"]["backlog"])
         self.rejected = 0
         self.stale = 0
+        # Updates discarded for invalid numbers, since this trainer started and in a row.
+        self.broken = 0
+        self.broken_in_a_row = 0
+        # Whether the loop is waiting for rollouts, and for how long since the last update (_count_time).
+        self._waiting, self._waited = False, 0.0
         # Episode settings this run's workers use instead of training.json's, from the run folder's
         # episode_overrides.json (the learnability probe's planted reward). Normal runs have none.
         self.episode_overrides = S.read_json(run_dir / "episode_overrides.json") or {}
@@ -236,11 +256,23 @@ class Trainer:
                 "version": self.version, "samples": self.samples, "updates": self.updates, "seconds": self.seconds,
                 "milestone_seconds": self.milestone_seconds, "learning_rate": self.learning_rate, "torch_rng": torch.get_rng_state(), "schema_hash": self.schema.hash_hex}
 
+    def invalid_weights(self) -> list[str]:
+        """The names of the weights, of both networks, that hold a NaN or an infinity."""
+        return [f"{kind} {name}" for kind, network in (("policy", self.policy), ("critic", self.critic))
+                for name, tensor in network.state_dict().items() if not bool(torch.isfinite(tensor).all())]
+
     def checkpoint(self) -> None:
+        bad = self.invalid_weights()
+        if bad:
+            self.log(f"No checkpoint saved: invalid numbers in {', '.join(bad[:3])}.")
+            return
+        # The milestone's time is set before either save, so a run resumed from the rolling checkpoint knows of it.
+        milestone = self.seconds - self.milestone_seconds >= float(self.cfg["milestone_hours"]) * 3600.0
+        if milestone:
+            self.milestone_seconds = self.seconds
         path = S.save_checkpoint(self.folders["checkpoints"], self.state(), self.version, int(self.cfg["keep_checkpoints"]))
         self.log(f"Saved checkpoint {path.name}.")
-        if self.seconds - self.milestone_seconds >= float(self.cfg["milestone_hours"]) * 3600.0:
-            self.milestone_seconds = self.seconds
+        if milestone:
             milestones = self.folders["checkpoints"] / "milestones"
             kept = S.save_checkpoint(milestones, self.state(), self.version, 0)
             policy = self.folders["policy"] / f"policy_{self.version:07d}.bin"
@@ -373,6 +405,26 @@ class Trainer:
                     message[rows[keep]] = sum(chosen[i] for i in message_heads)[keep]
         return joint, message
 
+    def safe_update(self, batch: R.Rollout) -> dict | None:
+        """update(), or None when it met invalid numbers: the networks and the optimizer are then put back as they
+        were before it, so one bad batch costs only itself."""
+        before = copy.deepcopy((self.policy.state_dict(), self.critic.state_dict(), self.optimizer.state_dict()))
+        try:
+            stats = self.update(batch)
+            bad = self.invalid_weights() + [key for key, value in stats.items() if isinstance(value, float) and not math.isfinite(value)]
+            if bad:
+                raise BrokenUpdate(f"invalid numbers in {', '.join(bad[:3])}")
+        except BrokenUpdate as error:
+            self.policy.load_state_dict(before[0])
+            self.critic.load_state_dict(before[1])
+            self.optimizer.load_state_dict(before[2])
+            self.broken += 1
+            self.broken_in_a_row += 1
+            self.log(f"Discarded an update ({self.broken_in_a_row} in a row): {error}. The weights are as before it.")
+            return None
+        self.broken_in_a_row = 0
+        return stats
+
     def update(self, batch: R.Rollout) -> dict:
         cfg, device = self.cfg, self.device
         tensor = lambda array, dtype=None: torch.as_tensor(np.ascontiguousarray(array), dtype=dtype, device=device)  # noqa: E731
@@ -466,6 +518,8 @@ class Trainer:
                 # the joint norm on 2026-11-25) scaled the policy's step down with it.
                 policy_norm = torch.nn.utils.clip_grad_norm_(self.policy.parameters(), float(cfg["max_grad_norm"]))
                 critic_norm = torch.nn.utils.clip_grad_norm_(self.critic.parameters(), float(cfg["max_grad_norm"]))
+                if not (math.isfinite(float(policy_norm)) and math.isfinite(float(critic_norm))):
+                    raise BrokenUpdate(f"invalid gradients (policy {float(policy_norm)}, critic {float(critic_norm)})")
                 self.optimizer.step()
                 with torch.no_grad():
                     totals["policy_loss"] += policy_loss.item()
@@ -559,18 +613,25 @@ class Trainer:
         S.atomic_write_json(self.run_dir / "trainer.json", {
             "pid": os.getpid(), "state": state, "version": self.version, "samples": self.samples, "updates": self.updates,
             "hours": round(self.seconds / 3600.0, 3), "waiting_rows": sum(r.rows for r in self.pending.values()),
+            "discarded_updates": self.broken, "rejected_shards": self.rejected,
             "device": str(self.device), "time": time.strftime("%Y-%m-%d %H:%M:%S")})
 
     def stopping(self) -> bool:
         return self.stop_requested or (self.run_dir / "STOP").exists()
 
     def _count_time(self) -> None:
-        """Adds the wall time since the last call to the training time, waiting included."""
+        """Adds the wall time since the last call to the training time, waiting included (up to MAX_WAIT_SECONDS
+        between two updates)."""
         now = time.monotonic()
-        self.seconds += min(MAX_TICK_SECONDS, now - self._clock)
+        passed = min(MAX_TICK_SECONDS, now - self._clock)
+        if self._waiting:
+            passed = min(passed, max(0.0, MAX_WAIT_SECONDS - self._waited))
+            self._waited += passed
+        self.seconds += passed
         self._clock = now
 
-    def run(self, max_updates: int | None) -> None:
+    def run(self, max_updates: int | None) -> bool:
+        """Trains until asked to stop. False when it gave up after MAX_BROKEN_UPDATES discarded updates in a row."""
         last_checkpoint = time.monotonic()
         self._clock = time.monotonic()
         done = 0
@@ -579,15 +640,24 @@ class Trainer:
             self._count_time()
             began = time.monotonic()
             gathered = self.collect()
+            self._waiting = gathered is None
             if gathered is None:
                 self.heartbeat("waiting")
                 time.sleep(WAIT_SECONDS)
                 continue
+            self._waited = 0.0
             batch, paths = gathered
-            stats = self.update(batch)
+            stats = self.safe_update(batch)
             for path in paths:
                 self.pending.pop(path, None)
                 path.unlink(missing_ok=True)
+            if stats is None:
+                if self.broken_in_a_row >= MAX_BROKEN_UPDATES:
+                    self.log(f"Giving up after {self.broken_in_a_row} discarded updates in a row. No checkpoint was saved.")
+                    self.heartbeat("broken")
+                    return False
+                self.heartbeat("training")
+                continue
             self.samples += batch.rows
             self.updates += 1
             self.version += 1
@@ -604,6 +674,7 @@ class Trainer:
         self._count_time()
         self.checkpoint()
         self.heartbeat("stopped")
+        return True
 
     def report(self, batch: R.Rollout, stats: dict, elapsed: float) -> None:
         episodes = batch.episodes
@@ -668,10 +739,12 @@ def main() -> int:
     keep_awake(bool(trainer.cfg.get("keep_awake", True)))
     log(f"Training in {run_dir} on {trainer.device}; policy {trainer.version}.")
     try:
-        trainer.run(args.max_updates)
+        finished = trainer.run(args.max_updates)
     finally:
         keep_awake(False)
         lock.unlink(missing_ok=True)
+    if not finished:
+        return EXIT_BROKEN
     log("Stopped. Progress is saved; start again to resume.")
     return 0
 

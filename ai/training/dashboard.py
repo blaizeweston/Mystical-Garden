@@ -9,13 +9,16 @@ training is not affected.
 
 Charts mark the changes listed in changes.json (next to this script) for this run (its "run" field against the
 run_name setting; entries without one belong to run1) and, automatically, restarts and resumes from an older
-checkpoint. Updates lost to such a resume are left out, so the lines never double back.
+checkpoint, with the reason when the health guard (health_guard.py) did it. A banner shows what the guard finds wrong
+and what it did in the last day. Updates lost to such a resume are left out, so the lines never double back.
 """
 
 from __future__ import annotations
 
 import argparse
+import html
 import json
+import re
 import socket
 import sys
 import threading
@@ -36,6 +39,12 @@ FIRST_RUN = "run1"
 MAX_POINTS = 1500
 ## A pause longer than this between updates counts as a restart.
 RESTART_GAP = 120
+## A restart or rollback by the health guard is the reason for a pause that starts at most this long after it.
+GUARD_REACH = 1800
+## The guard looks every 15 minutes while training runs; after this long without one the dashboard says so.
+GUARD_SILENT = 2700
+## How long the banner keeps showing what the guard did.
+GUARD_SHOWN = 86400
 FIELDS = ("wipe_rate", "explore_found_rate", "explore_first_sight_s", "damage_to_party", "life_return",
           "entropy", "entropy_fight", "entropy_messages", "approx_kl", "approx_kl_joint", "approx_kl_recorded", "clip_fraction", "value_loss", "learning_rate",
           "squad_mix", "replay_gap", "explained_variance", "free_share", "wipe", "cleared", "timeout", "speed", "rows", "episodes",
@@ -206,6 +215,49 @@ def changes(rows: list[dict], events: list[dict]) -> list[dict]:
     return marks
 
 
+def guard_events(events: list[dict], actions: list[dict]) -> list[dict]:
+    """The restarts and rewinds, with the health guard named as the reason for those it made."""
+    named = []
+    for event in events:
+        cause = next((a for a in reversed(actions) if a.get("done") and a.get("action") in ("restart", "rollback")
+                      and 0.0 <= event["t"] - float(a.get("t", 0.0)) <= GUARD_REACH), None)
+        if cause is not None:
+            event = {**event, "title": "Health guard: " + ("rolled back" if cause["action"] == "rollback" else "restarted training"),
+                     "detail": f"{html.escape(str(cause.get('why', '')))} {event['detail']}".strip(), "guard": True}
+        named.append(event)
+    return named
+
+
+def guard_banner(state: dict | None, training: bool, started: float, now: float, last_update: float = 0.0) -> list[dict]:
+    """What the health guard (health_guard.py) has to say, worst first: what is wrong now, what it did in the last day,
+    and that it has gone quiet. Empty when all is well."""
+    if not state:
+        return []
+    lines = []
+    watching = state.get("mode") != "act"
+    for action in reversed(state.get("actions", [])):
+        at, done, name = float(action.get("t", 0.0)), bool(action.get("done")), action.get("action")
+        if name == "stop" and done and max(started, last_update) < at:
+            lines.append({"level": "bad", "t": at, "text": f"The health guard stopped training. It stays stopped until Start Training runs. {action.get('why', '')}"})
+        elif now - at <= GUARD_SHOWN and name in ("restart", "rollback"):
+            did = {"restart": ("restarted training", "would have restarted training"),
+                   "rollback": ("went back to a healthy checkpoint", "would have gone back to a healthy checkpoint")}[name][0 if done else 1]
+            lines.append({"level": "warn", "t": at, "text": f"The health guard {did}. {action.get('why', '')}"})
+    silent = now - float(state.get("t", 0.0))
+    if training:
+        for finding in state.get("findings", []):
+            # What it found before this start is about the run as it was then.
+            if float(state.get("t", 0.0)) >= started:
+                lines.append({"level": "warn" if finding.get("action") == "alert" else "bad", "t": float(finding.get("since", 0.0)),
+                              "text": finding.get("text", "")})
+        if min(silent, now - started) > GUARD_SILENT:
+            lines.append({"level": "warn", "t": float(state.get("t", 0.0)), "text": "The health guard has not looked at this run for a while. Check its scheduled task on the training computer."})
+    if watching:
+        for line in lines:
+            line["watching"] = True
+    return sorted(lines, key=lambda line: (line["level"] != "bad", -line["t"]))
+
+
 def summary(rows: list[dict], now: float) -> dict:
     """Each key figure over the last hour of training against the hour before it."""
     recent = [r for r in rows if r["_t"] > now - 3600]
@@ -226,6 +278,15 @@ def pace(rows: list[dict], now: float) -> dict:
     target = next((m for m in MILESTONES if m > total), None)
     return {"per_hour": per_second * 3600, "next": target,
             "eta_hours": (target - total) / per_second / 3600 if target and per_second > 0 else None}
+
+
+def process_start(processes: dict) -> float:
+    """When start_training.ps1 last started this run, or 0. PowerShell writes seven decimals, which Python does not read."""
+    text = str(processes.get("started") or "")
+    try:
+        return datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", text)).timestamp()
+    except ValueError:
+        return 0.0
 
 
 def worker_ages(workers: list[dict], now: float) -> None:
@@ -264,6 +325,7 @@ def snapshot(run_dir: Path, metrics: Metrics, hours: float | None, focus: bool =
     worker_ages(workers, now)
     processes = S.read_json(run_dir / "processes.json") or {}
     trainer = S.read_json(run_dir / "trainer.json") or {}
+    guard = S.read_json(run_dir / "guard" / "state.json")
     heartbeat_age = None
     if trainer.get("time"):
         heartbeat_age = now - time.mktime(time.strptime(trainer["time"], "%Y-%m-%d %H:%M:%S"))
@@ -273,7 +335,10 @@ def snapshot(run_dir: Path, metrics: Metrics, hours: float | None, focus: bool =
         "worker_count": max(0, len(processes.get("processes", [])) - 1), "workers": workers,
         "shards_waiting": len(list((run_dir / "shards").glob("*.shard"))) if (run_dir / "shards").exists() else 0,
         "checkpoints": checkpoints, "updates": len(rows), "hours": hours, "points": bucketed(shown),
-        "changes": changes(rows, events), "summary": summary(rows, latest), "pace": pace(rows, latest),
+        "changes": changes(rows, guard_events(events, (guard or {}).get("actions", []))),
+        "guard": {"mode": (guard or {}).get("mode"), "t": (guard or {}).get("t"),
+                  "lines": guard_banner(guard, bool(processes), process_start(processes), now, latest if rows else 0.0)},
+        "summary": summary(rows, latest), "pace": pace(rows, latest),
         "last_update_age": now - rows[-1]["_t"] if rows else None,
         "benchmarks": benchmarks(run_dir), "best_benchmark": S.read_json(run_dir.parent / "benchmark" / "best.json"),
         "benchmarks_connected": benchmarks(run_dir, "benchmark_connected"),

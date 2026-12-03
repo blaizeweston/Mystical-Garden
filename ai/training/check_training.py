@@ -257,6 +257,91 @@ def test_full_backlog(schema: MobSchema, folder: Path) -> None:
     check(trainer.updates == 1 and trainer.samples == 141 and not list((run / "shards").glob("*.shard")), "training on it frees the workers")
 
 
+def test_broken_updates(schema: MobSchema, folder: Path) -> None:
+    """An update that meets invalid numbers changes nothing, and a trainer that only meets those gives up unsaved."""
+    settings = T.load_settings()
+    overrides = {"device": "cpu", "batch_rows": 40, "minibatch_sequences": 4, "epochs": 2, "checkpoint_minutes": 0, "benchmark_milestones": False}
+    run = folder / "broken"
+    logged: list[str] = []
+    trainer = T.Trainer(run, settings, overrides, log=logged.append)
+
+    def put(name: str, seed: int) -> None:
+        played = synthetic(schema, [12, 9, 20, 6], seed=seed)
+        R.write_shard(run / "shards" / name, schema, played, trainer.version)
+
+    spoiled = synthetic(schema, [12, 9, 20, 6])
+    spoiled.reward[3] = np.nan
+    R.write_shard(run / "shards" / "w00_nan.shard", schema, spoiled, trainer.version)
+    check(trainer.collect() is None and trainer.rejected == 1 and not list((run / "shards").glob("*.shard")), "a shard holding a NaN is rejected")
+    put("w00_a.shard", 1)
+    trainer.run(max_updates=1)
+    saved = sorted(p.name for p in (run / "checkpoints").glob("ckpt_*.pt"))
+    version, samples = trainer.version, trainer.samples
+    before = {k: v.clone() for k, v in trainer.policy.state_dict().items()}
+    moments = trainer.optimizer.state_dict()["state"][0]["exp_avg"].clone()
+    real, calls = trainer.update, []
+
+    def spoil_after(batch):
+        """A real update whose weights then go bad, as a blown-up step would leave them."""
+        stats = real(batch)
+        calls.append(1)
+        with torch.no_grad():
+            trainer.policy.trunk_b.weight[0, 0] = float("nan")
+        return stats
+
+    trainer.update = spoil_after
+    put("w00_b.shard", 2)
+    stats = trainer.safe_update(trainer.collect()[0])
+    same = all(torch.equal(before[k], v) for k, v in trainer.policy.state_dict().items())
+    check(stats is None and calls == [1] and same and torch.equal(moments, trainer.optimizer.state_dict()["state"][0]["exp_avg"]),
+          "an update that leaves a NaN is undone, the optimizer's memory included")
+    check(trainer.broken == 1 and trainer.version == version and trainer.samples == samples, "a discarded update publishes and counts nothing")
+    trainer.update = real
+    trainer.run(max_updates=1)
+    check(trainer.broken_in_a_row == 0 and trainer.version == version + 1, "the next good update carries on")
+    # Invalid weights from the start of an update: its gradients are invalid too, so every update is discarded.
+    with torch.no_grad():
+        trainer.policy.trunk_b.weight[0, 0] = float("nan")
+    newest = sorted(p.name for p in (run / "checkpoints").glob("ckpt_*.pt"))
+    for index in range(T.MAX_BROKEN_UPDATES):
+        put(f"w0{index}_c.shard", 10 + index)
+    finished = trainer.run(max_updates=None)
+    state = S.read_json(run / "trainer.json")
+    check(not finished and state["state"] == "broken" and state["discarded_updates"] == 1 + T.MAX_BROKEN_UPDATES,
+          "a trainer that only discards updates gives up and says so")
+    check(sorted(p.name for p in (run / "checkpoints").glob("ckpt_*.pt")) == newest and len(newest) >= len(saved), "it saves no checkpoint when it gives up")
+    trainer.checkpoint()
+    check(sorted(p.name for p in (run / "checkpoints").glob("ckpt_*.pt")) == newest and "No checkpoint saved" in logged[-1], "invalid weights are never saved")
+
+
+def test_training_time(schema: MobSchema, folder: Path) -> None:
+    """A stall does not count as hours of training, and a milestone is not made again after a resume."""
+    settings = T.load_settings()
+    overrides = {"device": "cpu", "benchmark_milestones": False, "milestone_hours": 1}
+    run = folder / "time"
+    trainer = T.Trainer(run, settings, overrides, log=lambda text: None)
+
+    def pass_time(seconds: float, waiting: bool) -> None:
+        trainer._waiting = waiting
+        trainer._clock = __import__("time").monotonic() - seconds
+        trainer._count_time()
+
+    for _ in range(100):
+        pass_time(100.0, True)
+    check(abs(trainer.seconds - T.MAX_WAIT_SECONDS) < 1.0, f"10,000 s of waiting counts as {T.MAX_WAIT_SECONDS:.0f} s of training ({trainer.seconds:.0f})")
+    trainer._waited = 0.0
+    pass_time(200.0, False)
+    pass_time(50.0, True)
+    check(abs(trainer.seconds - T.MAX_WAIT_SECONDS - 250.0) < 1.0, "an update and an ordinary wait count in full")
+    trainer.seconds = 3700.0
+    trainer.checkpoint()
+    milestones = list((run / "checkpoints" / "milestones").glob("ckpt_*.pt"))
+    resumed = T.Trainer(run, settings, overrides, log=lambda text: None)
+    resumed.checkpoint()
+    check(len(milestones) == 1 and len(list((run / "checkpoints" / "milestones").glob("ckpt_*.pt"))) == 1 and resumed.milestone_seconds == 3700.0,
+          "a run stopped at a milestone does not make it again when it resumes")
+
+
 def test_replace_waits_for_open_file(folder: Path) -> None:
     """A reader holding the target open (as a worker reading the manifest does) only delays an atomic write."""
     import threading
@@ -616,6 +701,8 @@ def main() -> int:
         test_fight_kl(schema)
         test_trainer(schema, folder)
         test_full_backlog(schema, folder)
+        test_broken_updates(schema, folder)
+        test_training_time(schema, folder)
         test_replace_waits_for_open_file(folder)
         test_evaluation(schema, folder)
         test_choice_test(schema, folder)

@@ -15,6 +15,15 @@ $trainerUp = @($running | Where-Object { $_.Role -eq 'trainer' }).Count -gt 0
 "Running: trainer $(if ($trainerUp) { 'yes' } else { 'no' }), $workers workers$(if (Test-Path (Join-Path $RunDir 'STOP')) { ' (stop requested)' })"
 try { Get-ScheduleSummary $settings.schedule $RunDir } catch { "Schedule: unreadable ($($_.Exception.Message))" }
 
+$guardState = Join-Path $RunDir 'guard\state.json'
+if (Test-Path $guardState) {
+    $guard = Get-Content $guardState -Raw | ConvertFrom-Json
+    "Health guard ($($guard.mode)): last looked $($guard.time), $(if (@($guard.findings).Count) { 'found:' } else { 'all well' })"
+    foreach ($finding in @($guard.findings)) { "  $($finding.text)" }
+    $action = @($guard.actions) | Select-Object -Last 1
+    if ($action) { "  Last action$(if (-not $action.done) { ' (only noted, in watch mode)' }): $($action.action). $($action.why)" }
+}
+
 $trainer = Join-Path $RunDir 'trainer.json'
 if (Test-Path $trainer) {
     $state = Get-Content $trainer -Raw | ConvertFrom-Json

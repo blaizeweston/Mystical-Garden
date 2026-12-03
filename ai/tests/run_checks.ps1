@@ -39,6 +39,10 @@ Push-Location (Split-Path $check -Parent)
 try { & $Python (Join-Path (Split-Path $check -Parent) 'check_training.py') *>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^PASS ' } }
 finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'The training checks failed.' }
+Push-Location (Split-Path $check -Parent)
+try { & $Python (Join-Path (Split-Path $check -Parent) 'check_guard.py') *>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^PASS ' } }
+finally { Pop-Location }
+if ($LASTEXITCODE -ne 0) { throw 'The health guard checks failed.' }
 & $Python $check compare *>&1 | ForEach-Object { "$_" }
 if ($LASTEXITCODE -ne 0) { throw 'The schema comparison failed.' }
 'All neural net checks passed.'

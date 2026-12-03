@@ -89,6 +89,10 @@ def read_shard(path: Path, schema: MobSchema) -> Rollout:
         raise ShardError("has trailing bytes")
     if rows and (end[-1] == CONTINUES or np.any(np.diff(life) < 0)):
         raise ShardError("has an unfinished or unordered life")
+    for name, values in (("observations", obs), ("global state", global_state), ("memory", memory_rows),
+                         ("log-probabilities", log_prob), ("rewards", reward)):
+        if not np.isfinite(values).all():
+            raise ShardError(f"has invalid numbers in its {name}")
     return Rollout(np.full(rows, policy, dtype=np.int64), life.astype(np.int64), obs, global_state, memory_rows, masks, actions,
                    log_prob, reward, end, episodes)
 
