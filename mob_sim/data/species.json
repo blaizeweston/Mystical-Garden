@@ -36,7 +36,7 @@
 			"traits": {"sight": "catalog", "darkvision": 4, "hearing": 8, "smell": 9, "mana": {"pool": 100, "channel_per_second": 15, "channel_damage_taken": 1.5}}},
 		{"id": "graft_thief", "kit": {"basic": "graft_thief_slash", "signature": "graft_thief_edge_rush", "counter": "graft_thief_hooked_grab", "special": "graft_thief_grab"},
 			"traits": {"sight": "catalog", "darkvision": 5, "hearing": 10, "smell": 10}},
-		{"id": "ashen_hart", "kit": {"basic": "ashen_hart_charge", "signature": "ashen_hart_cutoff_charge", "counter": "ashen_hart_ember_fork"}, "movement": ["vault"],
+		{"id": "ashen_hart", "kit": {"basic": "ashen_hart_charge", "signature": "ashen_hart_cutoff_charge", "counter": "ashen_hart_ember_fork"},
 			"traits": {"sight": "catalog", "darkvision": 6, "hearing": 10, "smell": 8}},
 		{"id": "glasscap", "kit": {"basic": "glasscap_volley", "signature": "glasscap_early_decoys", "counter": "glasscap_crossfire"},
 			"traits": {"sight": "catalog", "darkvision": 5, "glow": 2, "hearing": 7, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},

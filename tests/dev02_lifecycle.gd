@@ -104,6 +104,8 @@ func run() -> void:
 		if not check(preview_error.is_empty(),preview_error):return
 		var lob_error:String=preload("res://tests/support/nightbloom_lob_case.gd").verify(arena)
 		if not check(lob_error.is_empty(),lob_error):return
+		var later_preview_error:String=preload("res://tests/support/cinder_wilt_preview_case.gd").verify(arena)
+		if not check(later_preview_error.is_empty(),later_preview_error):return
 		session.rebuild()
 		await process_frame
 		await process_frame

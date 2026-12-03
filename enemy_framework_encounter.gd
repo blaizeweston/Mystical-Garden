@@ -8,8 +8,8 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview"}
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
 
@@ -98,10 +98,13 @@ func _valid_capture(slot: int) -> bool:
 		or not capture.get("points") is PackedVector2Array):
 		return false
 	var points: PackedVector2Array = capture.points
+	var expected_slots:=points.size() if identity in ["orchid","nightbloom"] else 0
+	if not capture.get("hazard_slots",points.size()) is int or int(capture.get("hazard_slots",points.size()))!=expected_slots:
+		return false
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
-	if identity in ["graft_thief","colossus","thornmaw"]:
+	if identity in ["graft_thief","colossus","thornmaw","ashen_hart"]:
 		var sector: Dictionary=capture.get("sector",{})
 		return (points.is_empty() and sector.get("from") is Vector2 and sector.from==capture.origin
 			and sector.get("facing") is Vector2 and sector.facing.is_finite() and is_equal_approx(sector.facing.length(),1.0)
@@ -111,7 +114,7 @@ func _valid_capture(slot: int) -> bool:
 	var patches: Array = plan.get("patches",[])
 	if points.is_empty() or points.size()>3 or points.size()!=patches.size():
 		return false
-	if identity=="nightbloom" and (points.size()!=1 or not points[0].is_equal_approx(capture.aim)):
+	if identity in ["nightbloom","glasscap"] and (points.size()!=1 or not points[0].is_equal_approx(capture.aim)):
 		return false
 	for i in points.size():
 		if not points[i].is_finite() or not patches[i] is Vector3 or not patches[i].is_equal_approx(Vector3(points[i].x,0,points[i].y)):

@@ -98,6 +98,7 @@ func exercise(game: Node, actor: Dictionary, slot: int) -> void:
 	if locked.is_empty() or not locked.has("framework_release"):
 		return
 	var patches: Array = locked.patches.duplicate()
+	check(locked.framework_release.hazard_slots==patches.size(),"new committed hazard reservation explicitly matches locked points")
 	check(game.Bosses.free_hazard_slots(game)==32-patches.size(),"locked pool positions reserve their real hazard slots")
 	var hints: Array = Attacks.scout_hints(game.encounter,game.participation.epoch(),Clock.now(),func(_s):return {})
 	check(patches.size()==3 and hints.size()==3 and hints.all(func(h):return is_equal_approx(float(h.radius),.5)),
@@ -115,6 +116,11 @@ func exercise(game: Node, actor: Dictionary, slot: int) -> void:
 	game.enemy_framework.invalidate()
 	scout=game.encounter.scout(slot)
 	check(int(scout.windup)==due and scout.attack.patches==patches,"restored wind-up retains its original deadline and points")
+	check(scout.attack.framework_release.hazard_slots==patches.size() and game.enemy_framework.prepare(),"new reservation survives the codec and adapter rebuild")
+	# Historical locked pool commitments did not have an explicit count.
+	scout.attack.framework_release.erase("hazard_slots")
+	game.enemy_framework.invalidate()
+	check(game.enemy_framework.prepare() and game.Bosses.free_hazard_slots(game)==32-patches.size(),"historical commitment retains the same reservation after adapter rebuild")
 	while Clock.now()<due:
 		step(game)
 	check(game.enemy_hazards.size()==patches.size(),"one release creates each locked pool exactly once after adapter rebuild")

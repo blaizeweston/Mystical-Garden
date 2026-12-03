@@ -483,9 +483,10 @@ static func _cinderbole(model: Node3D) -> void:
 			dir * 0.38 + Vector3.UP * 0.79, dir * 0.20 + Vector3.UP * 1.30],
 			0.038, Color("#ae5536"))
 	var bough := _pivot(bole, "BurningBough", Vector3(0.28, 0.93, 0))
-	_cane(bough, "HeavyBough", [Vector3.ZERO, Vector3(0.25, -0.28, 0.12),
-		Vector3(0.39, -0.58, 0.55)], 0.19, charred)
-	_oval(bough, "Ember", Vector3(0.36, -0.50, 0.45), Vector3(0.23, 0.18, 0.29), Color("#ea8638"), 0.45)
+	_cane(bough, "HeavyBough", [Vector3.ZERO, Vector3(0.18, -0.32, 0.52),
+		Vector3(0.20, -0.58, 2.10)], 0.19, charred)
+	for i in 3:
+		_oval(bough, "Ember%d"%i,Vector3(.20,-.37-i*.085,.70+i*.60),Vector3(.20,.13,.29),Color("#ea8638"),.45)
 	var center := _oval(bole, "ThresholdCore", Vector3(0, 0.84, 0.33), Vector3(0.31, 0.57, 0.12),
 		Color("#f1a040"), 0.60)
 	center.visible = false
@@ -506,6 +507,8 @@ static func _wiltshade(model: Node3D) -> void:
 		_oval(crown, "WiltedFlower", dir * 0.50 + Vector3.UP * 0.08,
 			Vector3(0.28, 0.16, 0.28), Color("#8d7296"))
 	_oval(crown, "OriginalBloom", Vector3(0, 0.18, 0), Vector3(0.34, 0.24, 0.34), Color("#d0a8d7"), 0.28)
+	var charge:=_oval(crown,"SpellCharge",Vector3(0,.38,0),Vector3(.22,.18,.22),Color("#e0baef"),.65)
+	charge.hide()
 	_pivot(crown, "SpellOrigin", Vector3(0, 0.32, 0))
 
 
@@ -635,12 +638,19 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			(model.get_node("LowBody/CarrySocket") as Node3D).visible=active_field
 		"ashen_hart":
 			var bole := model.get_node("CharredBole") as Node3D
-			bole.get_node("BurningBough").rotation.y = -0.92 * w + 0.66 * r
+			var bough:=bole.get_node("BurningBough") as Node3D
+			bough.rotation.y = -.50 - .66 * w + 1.66 * r
+			bough.rotation.x = -.40 * w + .12 * r
+			bole.rotation.z = .11 * w - .08 * r
+			model.get_node("PlantingRoots").scale = Vector3(1.0+.17*w,1.0,1.0+.17*w)
 			bole.get_node("ThresholdCore").visible = action_key == "threshold_blast" and maxf(w, r) > 0.0
 		"glasscap":
 			var crown := model.get_node("TwistedTree/WiltCrown") as Node3D
 			crown.scale = Vector3.ONE * (1.0 + 0.19 * w - 0.07 * r)
 			crown.get_node("OriginalBloom").visible = action_key != "copy"
+			var charge:=crown.get_node("SpellCharge") as Node3D
+			charge.visible=action_key=="wilt_windup" and w>.04
+			charge.scale=Vector3.ONE*(.20+.20*w)
 		"root_choir":
 			var bundle := model.get_node("ReedBundle") as Node3D
 			bundle.rotation.x = -0.34 * w + 0.25 * r

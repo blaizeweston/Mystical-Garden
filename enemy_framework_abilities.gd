@@ -10,6 +10,7 @@ const WorldPort = preload("res://enemy_framework_handler_port.gd")
 const Attacks = preload("res://enemy_attack.gd")
 const CombatClock = preload("res://combat_clock.gd")
 const EnemyBehaviors = preload("res://enemy_behaviors.gd")
+const Feedback = preload("res://enemy_move_feedback.gd")
 const Glasscap = preload("res://glasscap_feint.gd")
 const Hits = preload("res://enemy_attack_hits.gd")
 const IncomingHit = preload("res://incoming_player_hit.gd")
@@ -91,16 +92,26 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var release := _preview(slot, attack, player, row, scout, tick)
 	if release == null:
 		return false
+	var hazard_slots:=0
 	if bridge.persist_locked_releases() and tables.row_shape[row]==Enums.Shape.SPOTS:
 		# Omit points that cannot land on the real host's terrain before the
 		# warning is committed, including obstacles and water.
 		var points := PackedVector2Array()
-		for point in release.points:
+		var areas: Array[Release.Area]=[]
+		for index in release.points.size():
+			var point:Vector2=release.points[index]
 			if not game.battlefield.occupied(_v3(point),0.0):
 				points.append(point)
-		if points.is_empty() or points.size()>game.Bosses.free_hazard_slots(game):
+				areas.append(release.areas[index])
+		var places_hazard := false
+		for index in tables.row_effect_count[row]:
+			if tables.effect_kind[tables.row_effect_start[row]+index]==Enums.Effect.HAZARD:
+				places_hazard=true
+		hazard_slots=points.size() if places_hazard else 0
+		if points.is_empty() or hazard_slots>game.Bosses.free_hazard_slots(game):
 			return false
 		release.points = points
+		release.areas = areas
 	var now := CombatClock.now()
 	var windup_ms := maxi(int(tables.row_min_windup_ms[row]), int(game.Director.windup(game, int(tables.row_windup_ms[row]))))
 	var mode := _mode(slot, definition, row)
@@ -109,7 +120,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		# The encounter roster owns this value-only commitment across
 		# rollback and suspension. Never serialize the live Release object.
 		plan.framework_release = {"ability":release.ability, "attack":attack, "origin":release.origin,
-			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate()}
+			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate(), "hazard_slots":hazard_slots}
 		if tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
@@ -122,7 +133,10 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	scout.erase("approach_done")
 	scout.erase("approach")
 	scout.erase("approach_used")
-	EnemyBehaviors.telegraph(game, scout, now)
+	# Wiltshade's isolated, direct spell must not create the old cosmetic
+	# Glasscap feint; genuine damageable copies need their own shared contract.
+	if release.ability!="glasscap_volley":
+		EnemyBehaviors.telegraph(game, scout, now)
 	bridge.after_lock(slot, scout)
 	_pending[slot] = release
 	if rules.actions != null:
@@ -421,6 +435,15 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			var accepted:Dictionary=game.enemy_hazards.back()
 			accepted.lob_flight={"from":preload("res://enemy_redesign_prototype_models.gd").nightbloom_emitter(_v3(release.origin),_v3(hazard.point),int(scout.get("growth",0))),"ms":hazard.delay_ms}
 	if damage_scale >= 0.0 or pull > 0.0:
+		# These accepted preview releases expose only their actual committed
+		# shape; the damage owner below still decides which lives are hit.
+		if bridge.persist_locked_releases():
+			if release.ability=="ashen_hart_charge":
+				var sector: Release.Area=release.areas[0]
+				Feedback.release(game,"sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,Color("#e7a15f"),0.0,sector.span)
+			elif release.ability=="glasscap_volley":
+				var circle: Release.Area=release.areas[0]
+				Feedback.release(game,"burst",_v3(release.origin),_v3(circle.center),circle.radius,Color("#b9a2d6"))
 		_strike(release, base_damage * maxf(damage_scale, 0.0), root_ms, pull, now, commitment)
 
 

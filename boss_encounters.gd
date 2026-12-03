@@ -82,7 +82,10 @@ static func free_hazard_slots(game: Node) -> int:
   if not game.encounter.alive(slot): continue
   var body: Dictionary=game.encounter.scout(slot)
   if int(body.get("windup",0))>0:
-   reserved+=body.get("attack",{}).get("framework_release",{}).get("points",PackedVector2Array()).size()
+   var capture:Dictionary=body.get("attack",{}).get("framework_release",{})
+   # Historical botanical commitments contain only hazard spot points.
+   # New direct damage spots explicitly reserve no hazard capacity.
+   reserved+=int(capture.get("hazard_slots",capture.get("points",PackedVector2Array()).size()))
  return maxi(0,32-reserved-game.enemy_hazards.size())
 
 static func hazard(game: Node,point: Vector3,radius: float,now: int,duration: int,kind: String,delay: int=900,

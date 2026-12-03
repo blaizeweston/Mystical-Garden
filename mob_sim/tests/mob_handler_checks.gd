@@ -37,6 +37,8 @@ func _initialize() -> void:
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
+	test_cinderbole_sweep()
+	test_wiltshade_spell()
 	print("PASSED: %d checks, %d failures" % [checks, failures] if failures == 0 else "FAILED: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -131,6 +133,53 @@ func test_nightbloom_lob() -> void:
 	check(hits.size()==2 and hits.all(func(e):return e.tick==hazard.activate and e.slot==flower and e.a in [0,1]),"both intersecting lives hit once at arrival; outside player evades")
 	advance(sim,15)
 	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==2 and sim.abilities.hazards.is_empty(),"brief impact expires without repeat pulse")
+
+
+func test_cinderbole_sweep() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var bole:=add_mob(sim,"ashen_hart",Vector2.ZERO)
+	place_player(sim,Vector2(0,1.8),[bole])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(bole,BASIC,0,sim.clock.tick):
+		check(false,"Cinderbole's shared rooted sweep starts")
+		return
+	place_player(sim,Vector2(.75,1.8),[bole])
+	sim.party.set_player(1,Vector2(-1.05,1.8),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,Vector2(0,-1),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,Vector2(0,2.85),Vector2.ZERO,100.0,100.0)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"Cinderbole warns before contact")
+	release(sim,bole)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.tick==sim.clock.tick and e.slot==bole and e.a in [0,1]),"one heavy sweep hits all intersecting players, not behind or out of reach")
+	check(sim.pool.xz[bole*2]==0 and sim.pool.xz[bole*2+1]==0 and sim.abilities.hazards.is_empty(),"the grounded basic sweep neither moves the trunk nor creates a fake passive ember trail")
+	advance(sim,30)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==2,"Cinderbole sweep does not repeat")
+
+
+func test_wiltshade_spell() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var tree:=add_mob(sim,"glasscap",Vector2.ZERO)
+	var mark:=Vector2(0,4)
+	place_player(sim,mark,[tree])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(tree,BASIC,0,sim.clock.tick):
+		check(false,"Wiltshade's shared ground spell starts")
+		return
+	place_player(sim,Vector2(3,4),[tree])
+	sim.party.set_player(1,mark,Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,mark+Vector2(.75,0),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,mark+Vector2(1.5,0),Vector2.ZERO,100.0,100.0)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"Wiltshade warns before contact")
+	release(sim,tree)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.tick==sim.clock.tick and e.slot==tree and e.a in [1,2]),"locked ground spell hits every remaining occupant, not the evading initial target")
+	check(sim.pool.xz[tree*2]==0 and sim.pool.xz[tree*2+1]==0 and sim.abilities.hazards.is_empty(),"basic spell does not fabricate a copy, swap or persistent hazard")
+	advance(sim,30)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==2,"Wiltshade spell does not repeat")
 
 
 func test_corpse_tether() -> void:
@@ -288,13 +337,13 @@ func test_elite_kit() -> void:
 	check(sim.pool.is_leader(elite) and spans[1] > spans[0], "an elite's sweep is wider than its species' (%.2f against %.2f)" % [spans[1], spans[0]])
 
 
-## A trail is a charge: the Ashen Hart hits along its lane and at its landing, as the game's charge does,
+## A trail is a charge: the retained legacy signature hits along its lane and at its landing,
 ## and leaves its ember spots behind for the hazard.
 func test_trail_charge() -> void:
 	var sim := make_sim()
 	var hart := add_mob(sim, "ashen_hart", Vector2(0, 0))
 	place_player(sim, Vector2(0, 5), [hart])
-	var release = sim.abilities.preview(hart, BASIC, 0)
+	var release = sim.abilities.preview(hart, SIGNATURE, 0)
 	release.landing = release.aim
 	release.build(sim.species.tables, sim.locomotion.world, 0.0, false, false)
 	check(release.hits(Vector2(0.3, 2.5), sim.locomotion.world), "the Ashen Hart's charge hits along its lane")

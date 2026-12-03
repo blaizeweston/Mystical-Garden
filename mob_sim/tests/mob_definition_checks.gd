@@ -142,6 +142,12 @@ func check_catalog_inheritance(tables) -> void:
 			check((is_equal_approx(tables.row_reach[basic],1.55) and tables.row_windup_ms[basic]==620 and tables.row_recovery_ms[basic]==1000
 				and is_equal_approx(tables.row_radius[basic],1.65) and is_equal_approx(tables.row_span[basic],0.72)),"exact Wickerthorn ground-stab prototype geometry and cadence")
 			continue
+		if entry.id=="ashen_hart":
+			# The legacy catalog still serves unmarked saved/ordinary scouts.
+			check(is_equal_approx(tables.row_reach[basic],2.30) and is_equal_approx(tables.row_radius[basic],2.60)
+				and is_equal_approx(tables.row_span[basic],2.32) and tables.row_windup_ms[basic]==int(entry.windup)
+				and tables.row_recovery_ms[basic]==int(entry.recovery),"exact Cinderbole grounded bough-sweep geometry and cadence")
+			continue
 		if kind not in [3, 10, 15, 19] and not is_equal_approx(tables.row_reach[basic], float(entry.range)):
 			mismatched.append("%s range" % entry.id)
 		if tables.row_windup_ms[basic] != int(entry.windup):
@@ -190,9 +196,9 @@ func check_movement(definitions, tables) -> void:
 	var wrong := PackedStringArray()
 	for kind in tables.species_count:
 		var entry := Catalog.get_kind(kind)
-		# The new grounded Hookthief's base kit omits legacy mobility vaults;
+		# The new grounded Hookthief and Cinderbole omit legacy species vaults;
 		# other still-legacy species retain the matching movement definitions.
-		var legacy_vault: bool = Attacks.VAULT_ROLES.has(str(entry.role)) and not entry.get("boss", false) and entry.id!="graft_thief"
+		var legacy_vault: bool = Attacks.VAULT_ROLES.has(str(entry.role)) and not entry.get("boss", false) and entry.id not in ["graft_thief","ashen_hart"]
 		if legacy_vault != (tables.species_movement[kind] & (1 << Enums.Movement.VAULT) != 0):
 			wrong.append(str(entry.id))
 	check(wrong.is_empty(), "exactly the legacy vault roles can vault %s" % wrong)
