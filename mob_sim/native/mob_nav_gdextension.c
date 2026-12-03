@@ -4,9 +4,12 @@
 #include <string.h>
 
 #include "gdextension_interface.h"
+#include "mob_decide.h"
+#include "mob_exec.h"
 #include "mob_nav.h"
 #include "mob_obs.h"
 #include "mob_policy.h"
+#include "mob_sense.h"
 
 typedef struct { void *opaque; } StringNameStorage;
 typedef struct { void *opaque; } StringStorage;
@@ -16,6 +19,9 @@ typedef struct {
     MobNav *nav;
     MobObs *obs;
     MobPolicy *policy;
+    MobExec *exec;
+    MobDecide *decide;
+    MobSense *sense;
 } World;
 
 typedef enum { KIND_INT, KIND_FLOAT, KIND_BYTES, KIND_FLOATS, KIND_ARRAY, KIND_COUNT } Kind;
@@ -111,9 +117,15 @@ static void m_initialize(World *world, const void *const *args, void *result) {
     mn_destroy(world->nav);
     mo_destroy(world->obs);
     mp_destroy(world->policy);
+    me_destroy(world->exec);
+    md_destroy(world->decide);
+    ms_destroy(world->sense);
     world->nav = created;
     world->obs = NULL;
     world->policy = NULL;
+    world->exec = NULL;
+    world->decide = NULL;
+    world->sense = NULL;
     *(int64_t *)result = MN_OK;
 }
 
@@ -173,7 +185,151 @@ static void m_obs_build(World *world, const void *const *args, void *result) {
     if (ready) values = lengths[MI_SLOTS] * mo_observation_size(world->obs);
     GDExtensionConstTypePtr resize_args[] = {&values};
     floats_resize(result, resize_args, &resized, 1);
-    if (values > 0 && resized == 0 && mo_build(world->obs, world->nav, items, lengths, floats_at(result, 0)) != MO_OK) {
+    if (values > 0 && resized == 0 && mo_build(world->obs, world->nav, world->sense, items, lengths, floats_at(result, 0)) != MO_OK) {
+        values = 0;
+        floats_resize(result, resize_args, &resized, 1);
+    }
+}
+
+/* Executor kinds share MoKind's numbering: bytes, ints, floats. */
+static MoKind exec_config_kind(int index) { return (MoKind)me_config_kind(index); }
+static MoKind exec_input_kind(int index) { return (MoKind)me_input_kind(index); }
+
+static void m_exec_configure(World *world, const void *const *args, void *result) {
+    const void *items[EC_COUNT];
+    int64_t lengths[EC_COUNT];
+    if (!read_items(args[0], EC_COUNT, exec_config_kind, items, lengths)) {
+        *(int64_t *)result = ME_ERR_ARGUMENT;
+        return;
+    }
+    MobExec *created = NULL;
+    MeResult status = me_create(items, lengths, &created);
+    if (status == ME_OK) {
+        me_destroy(world->exec);
+        world->exec = created;
+    }
+    *(int64_t *)result = status;
+}
+
+/* Returns commands, targets, the request count and the requests, or an empty array on bad input. */
+static void m_exec_run(World *world, const void *const *args, void *result) {
+    const void *items[EI_COUNT];
+    int64_t lengths[EI_COUNT];
+    int64_t values = 0, resized = 0;
+    int ready = world->exec != NULL && world->nav != NULL && read_items(args[0], EI_COUNT, exec_input_kind, items, lengths);
+    if (ready) values = me_output_size(world->exec);
+    GDExtensionConstTypePtr resize_args[] = {&values};
+    floats_resize(result, resize_args, &resized, 1);
+    if (values > 0 && resized == 0 && me_run(world->exec, world->nav, world->sense, items, lengths, floats_at(result, 0)) != ME_OK) {
+        values = 0;
+        floats_resize(result, resize_args, &resized, 1);
+    }
+}
+
+static MoKind decide_config_kind(int index) { return (MoKind)md_config_kind(index); }
+static MoKind decide_input_kind(int index) { return (MoKind)md_input_kind(index); }
+
+static void m_decide_configure(World *world, const void *const *args, void *result) {
+    const void *items[DC_COUNT];
+    int64_t lengths[DC_COUNT];
+    if (!read_items(args[0], DC_COUNT, decide_config_kind, items, lengths)) {
+        *(int64_t *)result = DK_ERR_ARGUMENT;
+        return;
+    }
+    MobDecide *created = NULL;
+    MdResult status = md_create(items, lengths, &created);
+    if (status == DK_OK) {
+        md_destroy(world->decide);
+        world->decide = created;
+    }
+    *(int64_t *)result = status;
+}
+
+/* Shared by masks and the scripted brain: per_slot bytes for each due slot, or an empty array on bad input. */
+static void run_decide(World *world, const void *const *args, void *result, int masks) {
+    const void *items[DI_COUNT];
+    int64_t lengths[DI_COUNT];
+    int64_t values = 0, resized = 0;
+    int ready = world->decide != NULL && read_items(args[0], DI_COUNT, decide_input_kind, items, lengths);
+    if (ready) values = lengths[DI_SLOTS] * (masks ? md_mask_size(world->decide) : DK_HEAD_COUNT);
+    GDExtensionConstTypePtr resize_args[] = {&values};
+    bytes_resize(result, resize_args, &resized, 1);
+    if (values <= 0 || resized != 0) return;
+    MdResult status = masks ? md_masks(world->decide, items, lengths, bytes_at_mutable(result, 0))
+                            : md_scripted(world->decide, items, lengths, bytes_at_mutable(result, 0));
+    if (status != DK_OK) {
+        values = 0;
+        bytes_resize(result, resize_args, &resized, 1);
+    }
+}
+
+static void m_decide_masks(World *world, const void *const *args, void *result) { run_decide(world, args, result, 1); }
+static void m_decide_scripted(World *world, const void *const *args, void *result) { run_decide(world, args, result, 0); }
+
+static MoKind sense_config_kind(int index) { return (MoKind)ms_config_kind(index); }
+static MoKind sense_input_kind(int index) { return (MoKind)ms_input_kind(index); }
+
+static void m_sense_configure(World *world, const void *const *args, void *result) {
+    const void *items[SC_COUNT];
+    int64_t lengths[SC_COUNT];
+    if (!read_items(args[0], SC_COUNT, sense_config_kind, items, lengths)) {
+        *(int64_t *)result = SK_ERR_ARGUMENT;
+        return;
+    }
+    MobSense *created = NULL;
+    MsResult status = ms_create(items, lengths, &created);
+    if (status == SK_OK) {
+        ms_destroy(world->sense);
+        world->sense = created;
+    }
+    *(int64_t *)result = status;
+}
+
+/* Shared by the perception update and the ally refresh. Returns raw bytes, or an empty array on bad input. */
+static void run_sense(World *world, const void *const *args, void *result, int allies) {
+    const void *items[SI_COUNT];
+    int64_t lengths[SI_COUNT];
+    int64_t values = 0, resized = 0;
+    int ready = world->sense != NULL && world->nav != NULL && read_items(args[0], SI_COUNT, sense_input_kind, items, lengths);
+    if (ready) values = allies ? ms_allies_size(world->sense) : ms_update_size(world->sense);
+    GDExtensionConstTypePtr resize_args[] = {&values};
+    bytes_resize(result, resize_args, &resized, 1);
+    if (values <= 0 || resized != 0) return;
+    MsResult status = allies ? ms_allies(world->sense, world->nav, items, lengths, bytes_at_mutable(result, 0))
+                             : ms_update(world->sense, world->nav, items, lengths, bytes_at_mutable(result, 0));
+    if (status != SK_OK) {
+        values = 0;
+        bytes_resize(result, resize_args, &resized, 1);
+    }
+}
+
+static void m_sense_update(World *world, const void *const *args, void *result) { run_sense(world, args, result, 0); }
+static void m_sense_allies(World *world, const void *const *args, void *result) { run_sense(world, args, result, 1); }
+
+static void m_sense_light_at(World *world, const void *const *args, void *result) {
+    *(double *)result = world->sense != NULL ? ms_light_at(world->sense, (float)arg_float(args, 0), (float)arg_float(args, 1)) : 1.0;
+}
+
+static void m_sense_darkness_at(World *world, const void *const *args, void *result) {
+    *(double *)result = world->sense != NULL ? ms_darkness_at(world->sense, (float)arg_float(args, 0), (float)arg_float(args, 1)) : 0.0;
+}
+
+static void m_sense_scent_at(World *world, const void *const *args, void *result) {
+    *(double *)result = world->sense != NULL
+        ? ms_scent_at(world->sense, (int)arg_int(args, 0), (float)arg_float(args, 1), (float)arg_float(args, 2)) : 0.0;
+}
+
+static MoKind speed_input_kind(int index) { return (MoKind)me_speed_input_kind(index); }
+
+static void m_exec_speeds(World *world, const void *const *args, void *result) {
+    const void *items[EV_COUNT];
+    int64_t lengths[EV_COUNT];
+    int64_t values = 0, resized = 0;
+    int ready = world->exec != NULL && read_items(args[0], EV_COUNT, speed_input_kind, items, lengths);
+    if (ready) values = me_output_size(world->exec) > 0 ? lengths[EV_COMMANDS] : 0;
+    GDExtensionConstTypePtr resize_args[] = {&values};
+    floats_resize(result, resize_args, &resized, 1);
+    if (values > 0 && resized == 0 && me_speeds(world->exec, items, lengths, floats_at(result, 0)) != ME_OK) {
         values = 0;
         floats_resize(result, resize_args, &resized, 1);
     }
@@ -249,6 +405,17 @@ static void m_policy_step(World *world, const void *const *args, void *result) {
     }
 }
 
+static void m_policy_hidden(World *world, const void *const *args, void *result) {
+    int64_t rows = float_count(args[0]), values = 0, resized = 0;
+    if (world->policy != NULL) values = rows * mp_hidden(world->policy);
+    GDExtensionConstTypePtr resize_args[] = {&values};
+    floats_resize(result, resize_args, &resized, 1);
+    if (values > 0 && resized == 0 && mp_memory_of(world->policy, float_data(args[0]), (int)rows, floats_at(result, 0)) != MP_OK) {
+        values = 0;
+        floats_resize(result, resize_args, &resized, 1);
+    }
+}
+
 static void m_policy_reset_slot(World *world, const void *const *args, void *result) {
     mp_reset_slot(world->policy, (int)arg_int(args, 0));
     *(int64_t *)result = MP_OK;
@@ -293,6 +460,23 @@ static void m_command_agents(World *world, const void *const *args, void *result
     else *(int64_t *)result = mn_agents_command(world->nav, float_data(args[0]), (int)(values / MN_COMMAND_STRIDE));
 }
 
+static void m_bake_air(World *world, const void *const *args, void *result) {
+    int64_t length = byte_count(args[0]);
+    if (world->nav == NULL) *(int64_t *)result = MN_ERR_STATE;
+    else *(int64_t *)result = mn_bake_air(world->nav, length > 0 ? bytes_at(args[0], 0) : NULL, length);
+}
+
+static void m_set_lazy_fields(World *world, const void *const *args, void *result) {
+    *(int64_t *)result = world->nav != NULL ? mn_set_lazy_fields(world->nav, (int)arg_int(args, 0)) : MN_ERR_STATE;
+}
+
+static void m_set_layers(World *world, const void *const *args, void *result) {
+    int64_t length = byte_count(args[0]);
+    if (world->nav == NULL) *(int64_t *)result = MN_ERR_STATE;
+    else if (length > INT32_MAX) *(int64_t *)result = MN_ERR_ARGUMENT;
+    else *(int64_t *)result = mn_set_layers(world->nav, length > 0 ? bytes_at(args[0], 0) : NULL, (int)length);
+}
+
 static void m_place_agents(World *world, const void *const *args, void *result) {
     int64_t values = float_count(args[0]);
     if (world->nav == NULL) *(int64_t *)result = MN_ERR_STATE;
@@ -315,6 +499,25 @@ static void m_line_clear_batch(World *world, const void *const *args, void *resu
     if (count > 0 && resized == 0) {
         mn_line_clear_batch(world->nav, float_data(args[0]), (int)count, bytes_at_mutable(result, 0));
     }
+}
+
+static void m_sight_clear_batch(World *world, const void *const *args, void *result) {
+    int64_t values = float_count(args[0]);
+    int64_t count = values % MN_SIGHT_STRIDE == 0 && world->nav != NULL ? values / MN_SIGHT_STRIDE : 0, resized = 0;
+    GDExtensionConstTypePtr resize_args[] = {&count};
+    bytes_resize(result, resize_args, &resized, 1);
+    if (count > 0 && resized == 0) {
+        mn_sight_clear_batch(world->nav, float_data(args[0]), (int)count, bytes_at_mutable(result, 0));
+    }
+}
+
+static void m_air_clearance(World *world, const void *const *args, void *result) {
+    *(double *)result = world->nav != NULL ? (double)mn_air_clearance(world->nav, (float)arg_float(args, 0), (float)arg_float(args, 1)) : -1.0;
+}
+
+static void m_sight_clear(World *world, const void *const *args, void *result) {
+    *(int64_t *)result = world->nav != NULL ? mn_sight_clear(world->nav, (float)arg_float(args, 0), (float)arg_float(args, 1),
+        (float)arg_float(args, 2), (float)arg_float(args, 3), (float)arg_float(args, 4)) : 0;
 }
 
 static void m_nearest_batch(World *world, const void *const *args, void *result) {
@@ -377,20 +580,40 @@ static const Method methods[] = {
     {"bake", m_bake, KIND_INT, 6, {KIND_INT, KIND_INT, KIND_FLOAT, KIND_FLOAT, KIND_BYTES, KIND_FLOATS},
      {"floor_width", "floor_height", "origin_x", "origin_z", "floor_mask", "rects"}},
     {"set_targets", m_set_targets, KIND_INT, 1, {KIND_FLOATS}, {"xz"}},
+    {"bake_air", m_bake_air, KIND_INT, 1, {KIND_BYTES}, {"air_mask"}},
+    {"set_layers", m_set_layers, KIND_INT, 1, {KIND_BYTES}, {"layers"}},
+    {"set_lazy_fields", m_set_lazy_fields, KIND_INT, 1, {KIND_INT}, {"enabled"}},
     {"load_agents", m_load_agents, KIND_INT, 1, {KIND_FLOATS}, {"data"}},
     {"command_agents", m_command_agents, KIND_INT, 1, {KIND_FLOATS}, {"data"}},
     {"place_agents", m_place_agents, KIND_INT, 1, {KIND_FLOATS}, {"data"}},
     {"displace_agents", m_displace_agents, KIND_INT, 1, {KIND_FLOATS}, {"data"}},
     {"line_clear_batch", m_line_clear_batch, KIND_BYTES, 1, {KIND_FLOATS}, {"queries"}},
+    {"sight_clear_batch", m_sight_clear_batch, KIND_BYTES, 1, {KIND_FLOATS}, {"queries"}},
+    {"air_clearance", m_air_clearance, KIND_FLOAT, 2, {KIND_FLOAT, KIND_FLOAT}, {"x", "z"}},
+    {"sight_clear", m_sight_clear, KIND_INT, 5, {KIND_FLOAT, KIND_FLOAT, KIND_FLOAT, KIND_FLOAT, KIND_FLOAT},
+     {"x0", "z0", "x1", "z1", "radius"}},
     {"nearest_batch", m_nearest_batch, KIND_FLOATS, 3, {KIND_FLOATS, KIND_FLOAT, KIND_INT}, {"slots", "radius", "count"}},
     {"wall_rays", m_wall_rays, KIND_FLOATS, 2, {KIND_FLOATS, KIND_FLOAT}, {"slots", "max_distance"}},
     {"obs_configure", m_obs_configure, KIND_INT, 1, {KIND_ARRAY}, {"config"}},
     {"obs_build", m_obs_build, KIND_FLOATS, 1, {KIND_ARRAY}, {"inputs"}},
+    {"exec_configure", m_exec_configure, KIND_INT, 1, {KIND_ARRAY}, {"config"}},
+    {"exec_run", m_exec_run, KIND_FLOATS, 1, {KIND_ARRAY}, {"inputs"}},
+    {"decide_configure", m_decide_configure, KIND_INT, 1, {KIND_ARRAY}, {"config"}},
+    {"decide_masks", m_decide_masks, KIND_BYTES, 1, {KIND_ARRAY}, {"inputs"}},
+    {"decide_scripted", m_decide_scripted, KIND_BYTES, 1, {KIND_ARRAY}, {"inputs"}},
+    {"sense_configure", m_sense_configure, KIND_INT, 1, {KIND_ARRAY}, {"config"}},
+    {"sense_update", m_sense_update, KIND_BYTES, 1, {KIND_ARRAY}, {"inputs"}},
+    {"sense_allies", m_sense_allies, KIND_BYTES, 1, {KIND_ARRAY}, {"inputs"}},
+    {"sense_light_at", m_sense_light_at, KIND_FLOAT, 2, {KIND_FLOAT, KIND_FLOAT}, {"x", "z"}},
+    {"sense_darkness_at", m_sense_darkness_at, KIND_FLOAT, 2, {KIND_FLOAT, KIND_FLOAT}, {"x", "z"}},
+    {"sense_scent_at", m_sense_scent_at, KIND_FLOAT, 3, {KIND_INT, KIND_FLOAT, KIND_FLOAT}, {"player", "x", "z"}},
+    {"exec_speeds", m_exec_speeds, KIND_FLOATS, 1, {KIND_ARRAY}, {"inputs"}},
     {"obs_reset_slot", m_obs_reset_slot, KIND_INT, 1, {KIND_INT}, {"slot"}},
     {"policy_load", m_policy_load, KIND_INT, 3, {KIND_BYTES, KIND_BYTES, KIND_FLOATS}, {"weights", "schema_hash", "layout"}},
     {"policy_forward", m_policy_forward, KIND_FLOATS, 2, {KIND_FLOATS, KIND_FLOATS}, {"observations", "hidden"}},
     {"policy_step", m_policy_step, KIND_FLOATS, 2, {KIND_FLOATS, KIND_FLOATS}, {"observations", "slots"}},
     {"policy_reset_slot", m_policy_reset_slot, KIND_INT, 1, {KIND_INT}, {"slot"}},
+    {"policy_hidden", m_policy_hidden, KIND_FLOATS, 1, {KIND_FLOATS}, {"slots"}},
     {"policy_memory_hash", m_policy_memory_hash, KIND_INT, 0, {KIND_INT}, {NULL}},
     {"tick", m_tick, KIND_INT, 1, {KIND_FLOAT}, {"delta"}},
     {"positions", m_positions, KIND_FLOATS, 0, {KIND_INT}, {NULL}},
@@ -483,6 +706,9 @@ static void free_world(void *unused, GDExtensionClassInstancePtr instance) {
     mn_destroy(world->nav);
     mo_destroy(world->obs);
     mp_destroy(world->policy);
+    me_destroy(world->exec);
+    md_destroy(world->decide);
+    ms_destroy(world->sense);
     free(world);
 }
 

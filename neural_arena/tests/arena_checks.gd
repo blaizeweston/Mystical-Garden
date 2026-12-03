@@ -1,6 +1,7 @@
 extends SceneTree
 ## Proves the arena's safety, repeatability, combat and time controls. Run through run_arena.ps1.
 
+const MobNavWorld = preload("res://mob_sim/mob_nav_world.gd")
 const Characters = preload("res://neural_arena/arena_characters.gd")
 const CombatClock = preload("res://combat_clock.gd")
 const Config = preload("res://neural_arena/arena_config.gd")
@@ -111,7 +112,8 @@ func test_combat() -> void:
 	var start: Vector3 = world.encounter.scout(0).pos
 	var over_cap := 0
 	var cap := int(world.bridge.sim.contract.rules.max_attackers_per_player)
-	for tick in REPEAT_TICKS * 2:
+	# The untrained net acts at random, so whether it lands a hit in one 60 s round is luck: give it four rounds.
+	for tick in REPEAT_TICKS * 8:
 		world.step_once()
 		if not world.round_running or world.bridge == null:
 			continue
@@ -124,6 +126,290 @@ func test_combat() -> void:
 	check(enemy_moved, "neural enemies move through the real world")
 	check(lowest < 1.0, "neural enemies damage real players")
 	check(over_cap == 0, "the attacker cap holds against real players")
+	await close_world(world)
+
+
+## At floor 12 every late-unlocking signature is available, so the kits' variety must show up in play.
+func test_kits() -> void:
+	var world := make_world(make_config(Config.SCRIPTED_BRAIN, {"nightbloom": 4, "orchid": 3, "spore_widow": 3, "ashen_hart": 3, "rootbound": 4, "broodmother": 1}, 3))
+	var lowest := 1.0
+	var tally := UseTally.new()
+	for tick in REPEAT_TICKS * 2:
+		world.step_once()
+		tally.watch(world.bridge.sim if world.bridge != null else null)
+		for peer: int in world.players:
+			lowest = minf(lowest, PlayerVitals.current_hp(world.players[peer]) / PlayerVitals.maximum_hp(world.players[peer]))
+	tally.watch(null)
+	var used: Dictionary = tally.used
+	var placed: int = tally.placed
+	var kits = load("res://mob_sim/definitions/definition_loader.gd").shared()
+	var foreign := PackedStringArray()
+	for id in used:
+		if not kits.species.any(func(species) -> bool: return species.kit.has(id)) and id != kits.support_fallback:
+			foreign.append(id)
+	print("KIT_USE ", used, " hazards ", placed)
+	check(used.size() >= 5, "the arena's enemies use at least five different kit abilities (%d)" % used.size())
+	check(used.has("nightbloom_late_pulse"), "an unlocked signature ability is used in real combat")
+	check(placed > 0, "hazard abilities place hazards in the real game")
+	check(foreign.is_empty(), "every ability used comes from a species kit %s" % foreign)
+	check(lowest < 1.0, "kit abilities damage real players through the game's hit rules")
+	await close_world(world)
+
+
+## Support handlers against the real game: rallies order escorts, and rites through allies are cast.
+func test_handlers() -> void:
+	var world := make_world(make_config(Config.SCRIPTED_BRAIN, {"root_shepherd": 2, "root_choir": 1, "bellcap": 1, "pallbearer": 1,
+		"rootbound": 6, "thornmaw": 3, "graft_thief": 1}, 3))
+	var ordered := 0
+	var used := {}
+	for tick in REPEAT_TICKS * 2:
+		world.step_once()
+		if world.bridge == null:
+			continue
+		# Each round starts a fresh simulation, so collect ability use as it happens.
+		for id in world.bridge.sim.abilities.used:
+			used[id] = true
+		var pool = world.bridge.sim.pool
+		for slot in pool.active:
+			ordered += int(pool.command_until[slot] > world.bridge.sim.clock.tick)
+	print("HANDLER_USE ", used.keys(), " ordered ticks ", ordered)
+	check(used.has("root_shepherd_rally") or used.has("root_shepherd_flank_order"), "a Root Shepherd rallies in real combat")
+	check(ordered > 0, "a rally orders real escorts onto its target")
+	check(used.has("root_choir_pulse") or used.has("root_choir_split_chorus"), "a Root Choir pulses through its escorts")
+	await close_world(world)
+
+
+## Mana and dodging against the real game: casters spend mana and channel, agile mobs dodge real hits.
+func test_actions() -> void:
+	var world := make_world(make_config(Config.SCRIPTED_BRAIN, {"nightbloom": 3, "bellcap": 1, "thornmaw": 4, "graft_thief": 1,
+		"rootbound": 4}, 3))
+	var channel_ticks := 0
+	var dodges := 0
+	var spent := false
+	for tick in REPEAT_TICKS * 2:
+		world.step_once()
+		if world.bridge == null:
+			continue
+		var sim = world.bridge.sim
+		var pool = sim.pool
+		for slot in pool.active:
+			channel_ticks += int(sim.actions.channeling(slot, sim.clock.tick))
+			dodges += int(pool.dodge_until[slot] == sim.clock.tick + sim.species.dodge_ticks[pool.species[slot]])
+			spent = spent or (sim.species.mana_pool[pool.species[slot]] > 0.0 and pool.mana[slot] < sim.species.mana_pool[pool.species[slot]])
+	print("ACTIONS channel ticks ", channel_ticks, " dodges ", dodges)
+	check(spent, "casters spend mana in real combat")
+	check(channel_ticks > 0, "a caster channels to refill its mana")
+	check(dodges > 0, "an agile mob dodges in real combat")
+	await close_world(world)
+
+
+## Ability use summed over every round: each round gets a fresh simulation, so reading only the last one would
+## count just that round (and faster fights start the last round closer to the end).
+class UseTally:
+	var used := {}
+	var placed := 0
+	var _sim = null
+
+	func watch(sim) -> void:
+		if sim == _sim:
+			return
+		if _sim != null:
+			for id in _sim.abilities.used:
+				used[id] = int(used.get(id, 0)) + int(_sim.abilities.used[id])
+			placed += int(_sim.abilities.hazards_placed)
+		_sim = sim
+
+
+## Flyers against the real game: they move on the air layer, fight, are never rooted, and the game leaves
+## them where the simulation put them.
+func test_flying() -> void:
+	var world := make_world(make_config(Config.SCRIPTED_BRAIN, {"wasp": 4, "orchid": 3, "rootbound": 2}, 1))
+	var flyer_ticks := 0
+	var rooted := 0
+	var lost := 0
+	var timed := false
+	var used := {}
+	var tally := UseTally.new()
+	for tick in REPEAT_TICKS * 2:
+		world.step_once()
+		if world.bridge == null:
+			continue
+		var sim = world.bridge.sim
+		if not timed:
+			timed = true
+			var began := Time.get_ticks_usec()
+			var floor: PackedByteArray = MobNavWorld.floor_mask(world.bridge.game.battlefield)
+			var middle := Time.get_ticks_usec()
+			MobNavWorld.air_mask(world.bridge.game.battlefield, floor)
+			print("AIR_MASK_MS floor ", (middle - began) / 1000.0, " air ", (Time.get_ticks_usec() - middle) / 1000.0)
+		for slot in sim.pool.active:
+			if not sim.locomotion.flies(slot):
+				continue
+			flyer_ticks += 1
+			rooted += int(sim.pool.root_until[slot] > sim.clock.tick)
+			lost += int(sim.locomotion.world.air_clearance(sim.pool.xz[slot * 2], sim.pool.xz[slot * 2 + 1]) < 0.0)
+		tally.watch(sim)
+	tally.watch(null)
+	used = tally.used
+	var released := 0
+	for ability: String in used:
+		released += int(used[ability]) if ability.begins_with("wasp") or ability.begins_with("orchid") else 0
+	print("FLYING flyer ticks ", flyer_ticks, " releases ", released, " rooted ", rooted, " outside ", lost, " used ", used)
+	check(flyer_ticks > 0, "flyers take part in real combat")
+	check(released > 0, "flyers attack in real combat")
+	check(rooted == 0, "flyers are never rooted")
+	check(lost == 0, "the game never moves a flyer outside the air layer")
+	await close_world(world)
+
+
+## A night round: the simulation senses by light, hiding is legal, players see only lit or close enemies,
+## the bots still fight, and the host's view hides enemies the local player cannot see.
+func test_darkness() -> void:
+	var config := make_config(Config.SCRIPTED_BRAIN, {"rootbound": 4, "lantern_lure": 1, "nightbloom": 2}, 2)
+	config.darkness = "night"
+	var world := make_world(config)
+	var seen := 0
+	var unseen := 0
+	var lit_glow := false
+	var view_checked := false
+	var view_ok := true
+	for tick in REPEAT_TICKS:
+		world.step_once()
+		if world.bridge == null or world.bridge.light == null:
+			continue
+		var sim = world.bridge.sim
+		var light = world.bridge.light
+		for slot in sim.pool.active:
+			for peer: int in world.players:
+				if world.bridge.player_sees(peer, slot):
+					seen += 1
+				else:
+					unseen += 1
+		for index in range(0, sim.perception.lights.size(), 4):
+			lit_glow = lit_glow or sim.perception.lights[index + 2] == 5.0
+		if not view_checked and unseen > 0 and tick % 60 == 0:
+			view_checked = true
+			var mode = world.config.mode
+			world.config.mode = Config.Mode.PLAY
+			var local_id: int = world.multiplayer.get_unique_id()
+			for slot in sim.pool.active:
+				world.stage.support_models[slot].visible = true
+			world._presentation.capture(world)
+			world._presentation.draw(world, false)
+			for slot in sim.pool.active:
+				view_ok = view_ok and world.stage.support_models[slot].visible == world.bridge.player_sees(local_id, slot)
+			world.config.mode = mode
+			world._presentation.capture(world)
+			world._presentation.draw(world, false)
+	var bridge = world.bridge
+	print("DARKNESS seen ", seen, " unseen ", unseen, " defeated ", world._enemies_defeated)
+	check(bridge != null and bridge.light.enabled and bridge.sim.perception.senses_enabled, "a night round turns the simulation's senses on")
+	check(bridge != null and bridge.sim.rules.available[bridge.sim.contract.id("hide")] != 0, "enemies may hide at night")
+	check(seen > 0 and unseen > 0, "players see some enemies and lose others in the dark")
+	check(lit_glow, "the Lantern Lure's lantern is a light source")
+	check(view_checked and view_ok, "the host's view shows exactly the enemies the local player sees")
+	await close_world(world)
+
+
+## Ground areas against the real game: enemy hazards and player fields reach the simulation's registry.
+func test_fields() -> void:
+	var world := make_world(make_config(Config.SCRIPTED_BRAIN, {"orchid": 3, "spore_widow": 2, "rootbound": 3}, 2))
+	var hazards := 0
+	var player_fields := 0
+	var game_hazards := 0
+	for tick in REPEAT_TICKS:
+		world.step_once()
+		game_hazards += world.enemy_hazards.size()
+		if world.bridge == null:
+			continue
+		var fields = world.bridge.sim.fields
+		for index in fields.count():
+			if fields.owner[index] == 0:
+				hazards += 1
+			else:
+				player_fields += 1
+	print("FIELDS hazard ticks ", hazards, " player field ticks ", player_fields, " game hazard ticks ", game_hazards)
+	check(game_hazards > 0 and hazards > 0, "enemy hazards reach the simulation's registry")
+	await close_world(world)
+
+
+## The new mechanics on screen: a packet round trip for guests, flyers hovering, mana bars and the
+## channel glow on the host's models.
+func test_presentation() -> void:
+	var Presentation = load("res://neural_arena/arena_presentation.gd")
+	var world := make_world(make_config(Config.SCRIPTED_BRAIN, {"wasp": 2, "nightbloom": 2, "rootbound": 2}, 1))
+	for tick in 120:
+		world.step_once()
+	var bridge = world.bridge
+	var sim = bridge.sim
+	var packet: PackedByteArray = world._presentation.pack_for(bridge, world.HOST)
+	var guest = Presentation.new()
+	check(guest.receive(packet) and guest.flags == world._presentation.flags and guest.mana == world._presentation.mana,
+		"a guest reads back exactly what the host packed")
+	var stale := packet.duplicate()
+	stale[0] = 99
+	check(not guest.receive(stale) and not guest.receive(packet.slice(0, packet.size() - 1)), "a guest refuses a packet of another version or size")
+	var flyer := -1
+	var caster := -1
+	for slot in sim.pool.active:
+		if sim.species.layer[sim.pool.species[slot]] != 0:
+			flyer = slot
+		elif sim.species.mana_pool[sim.pool.species[slot]] > 0.0:
+			caster = slot
+	world._presentation.capture(world)
+	check(flyer >= 0 and world._presentation.flags[flyer] & Presentation.FLYING != 0, "flyers are flagged")
+	check(caster >= 0 and world._presentation.flags[caster] & Presentation.MANA != 0 and world._presentation.mana[caster] > 0,
+		"casters carry their mana")
+	var stage = world.stage
+	for slot in sim.pool.active:
+		stage.support_models[slot].visible = true
+		stage.scout_models[slot].model.position.y = 0.0
+	world._presentation.flags[caster] |= Presentation.CHANNELING
+	world._presentation.draw(world, false)
+	check(stage.scout_models[flyer].model.position.y > 0.9, "a flyer's model hovers")
+	var surface: StandardMaterial3D = stage.scout_models[caster].tint
+	check(surface.emission_enabled and surface.emission == Presentation.CHANNEL_COLOR, "a channeling caster glows")
+	check(world._presentation._bars.has(caster) and world._presentation._bars[caster].visible, "a caster shows a mana bar")
+	await close_world(world)
+
+
+## The gate elite under the framework: a leader-flagged elite mob in the simulation, driven by its kit with
+## its signature, moving and attacking through the game's own elite record while the game's leader code rests.
+func test_elite() -> void:
+	var config := make_config(Config.SCRIPTED_BRAIN, {"rootbound": 2}, 1)
+	config.elite = "gallhorn"
+	var world := make_world(config)
+	var driven := false
+	var flagged := false
+	var signature := false
+	var moved := false
+	var winding_seen := false
+	var start := Vector3.INF
+	var elite_used := {}
+	for tick in REPEAT_TICKS:
+		world.step_once()
+		var bridge = world.bridge
+		if bridge == null or bridge.sim == null:
+			continue
+		var pool = bridge.sim.pool
+		var slot: int = bridge.leader_slot
+		if bridge.drives_elite():
+			driven = true
+			if not start.is_finite():
+				start = world.tactics.position
+			moved = moved or world.tactics.position.distance_to(start) > 1.0
+		if pool.alive[slot] != 0:
+			flagged = flagged or (pool.flags[slot] & 3) == 3
+			signature = signature or pool.mutations[slot] & bridge.sim.species.UNLOCK_SIGNATURE != 0
+			winding_seen = winding_seen or (pool.windup_until[slot] > 0 and world.tactics.winding_up)
+		for ability: String in bridge.sim.abilities.used:
+			if ability.begins_with("gallhorn"):
+				elite_used[ability] = bridge.sim.abilities.used[ability]
+	print("ELITE driven ", driven, " moved ", moved, " used ", elite_used, " elite health ", world.enemy_health())
+	check(driven and flagged, "the gate elite is a leader-flagged elite mob in the simulation")
+	check(signature, "the gate elite has its signature from floor 3")
+	check(moved, "the simulation moves the gate elite")
+	check(winding_seen and not elite_used.is_empty(), "the gate elite winds up and releases its kit through the game")
 	await close_world(world)
 
 
@@ -256,6 +542,14 @@ func run() -> void:
 	await test_saves()
 	await test_repeatable()
 	await test_combat()
+	await test_kits()
+	await test_handlers()
+	await test_actions()
+	await test_flying()
+	await test_darkness()
+	await test_fields()
+	await test_presentation()
+	await test_elite()
 	await test_round_outcomes()
 	await test_species()
 	await test_classes()

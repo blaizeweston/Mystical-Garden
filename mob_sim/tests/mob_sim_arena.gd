@@ -3,6 +3,7 @@ extends RefCounted
 ## Stands in for the game: it walks four players, resolves released attacks and hurts nearby mobs.
 
 const Battlefield = preload("res://battlefield.gd")
+const CombatClock = preload("res://combat_clock.gd")
 const Events = preload("res://mob_sim/mob_events.gd")
 const Pool = preload("res://mob_sim/mob_pool.gd")
 const Sim = preload("res://mob_sim/mob_sim.gd")
@@ -17,6 +18,8 @@ const PLAYER_REACH := 3.0
 const PLAYER_HIT_TICKS := 24
 const MOB_HP := 40.0
 const MOB_HIT := 8.0
+## Combat time for the stand-in players. Battlefield pathing reads it, so it must follow the simulation tick.
+const CLOCK_START_MS := 100000
 
 var field: RefCounted
 var sim: Sim
@@ -42,6 +45,7 @@ func _init(map_seed: int, mob_count: int, intelligence: float = -1.0) -> void:
 	field.configure(0, 5, map_seed)
 	sim = Sim.new(mob_count)
 	sim.configure(field)
+	sim.abilities.resolve_hits = true
 	for kind in sim.species.count:
 		if sim.species.spawnable[kind] != 0:
 			spawnable.append(kind)
@@ -91,13 +95,16 @@ func _publish_party(first: bool) -> void:
 
 ## Everything the host does around one simulation tick.
 func before_tick() -> void:
+	# Derive time from this encounter's own tick so two encounters can run side by side.
+	CombatClock.begin_stepped(CLOCK_START_MS + sim.clock.tick * 1000 / CombatClock.TICKS_PER_SECOND)
 	_publish_party(false)
+	CombatClock.end_stepped()
 
 
 func after_tick() -> void:
 	for event in sim.events.read_since(cursor):
-		if event.kind == Events.Kind.RELEASE:
-			_resolve_release(event)
+		if event.kind == Events.Kind.HIT:
+			_resolve_hit(event)
 	cursor = sim.events.head
 	if sim.clock.tick % PLAYER_HIT_TICKS == 0:
 		_players_strike()
@@ -106,13 +113,15 @@ func after_tick() -> void:
 			spawn_mob(index)
 
 
-func _resolve_release(event: Dictionary) -> void:
-	var at := Vector2(event.x, event.z)
-	for player in sim.contract.players:
-		if sim.party.targetable(player) and player_at[player].distance_to(at) <= float(event.radius):
-			player_hp[player] = maxf(1.0, player_hp[player] - float(event.value))
-			damage_dealt += float(event.value)
-			sim.record_hit(int(event.slot), int(event.generation), player, float(event.value))
+## The simulation resolved the hit against the party. A pull moves the stand-in player toward its source.
+func _resolve_hit(event: Dictionary) -> void:
+	var player := int(event.a)
+	if float(event.value) > 0.0:
+		player_hp[player] = maxf(1.0, player_hp[player] - float(event.value))
+		damage_dealt += float(event.value)
+		sim.record_hit(int(event.slot), int(event.generation), player, float(event.value))
+	if float(event.radius) > 0.0:
+		player_at[player] = player_at[player].move_toward(Vector2(event.from_x, event.from_z), float(event.radius))
 
 
 func _players_strike() -> void:
@@ -132,7 +141,10 @@ func audit() -> void:
 	for slot in sim.pool.active:
 		if sim.pool.windup_until[slot] > 0:
 			counted[sim.pool.aim_player[slot]] += 1
-		if sim.locomotion.world.clearance(sim.pool.xz[slot * 2], sim.pool.xz[slot * 2 + 1]) < Species.BODY_RADIUS:
+		var x: float = sim.pool.xz[slot * 2]
+		var z: float = sim.pool.xz[slot * 2 + 1]
+		var room: float = sim.locomotion.world.air_clearance(x, z) if sim.locomotion.flies(slot) else sim.locomotion.world.clearance(x, z)
+		if room < Species.BODY_RADIUS:
 			clip_count += 1
 	for player in sim.contract.players:
 		max_attackers_seen = maxi(max_attackers_seen, counted[player])

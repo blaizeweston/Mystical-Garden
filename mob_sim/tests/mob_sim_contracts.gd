@@ -22,6 +22,7 @@ class ForcedBrain extends "res://mob_sim/mob_brain.gd":
 	var ally := 0
 	var manoeuvre := 0
 	var message := 0
+	var commit := 0
 	var calls := 0
 	var seen_slots := PackedInt32Array()
 	var last_masks := PackedByteArray()
@@ -35,7 +36,7 @@ class ForcedBrain extends "res://mob_sim/mob_brain.gd":
 		seen_slots.append_array(batch.slots)
 		last_masks = batch.masks.duplicate()
 		for index in batch.slots.size():
-			batch.write_intent(index, behaviour, enemy, ally, manoeuvre, message, message)
+			batch.write_intent(index, behaviour, enemy, ally, manoeuvre, message, message, commit)
 
 
 var failures := 0
@@ -71,7 +72,7 @@ func kind_of(sim: Sim, label: String) -> int:
 	return sim.species.ids.find(label)
 
 
-func add_mob(sim: Sim, label: String, at: Vector2, flags := 0, mutations := 0, leader := -1) -> int:
+func add_mob(sim: Sim, label: String, at: Vector2, flags := 0, mutations := 0, leader := -1, floor_number := 0) -> int:
 	var request := Pool.Spawn.new()
 	request.species = kind_of(sim, label)
 	request.at = at
@@ -80,6 +81,7 @@ func add_mob(sim: Sim, label: String, at: Vector2, flags := 0, mutations := 0, l
 	request.flags = flags
 	request.mutations = mutations
 	request.leader = leader
+	request.floor_number = floor_number
 	return sim.spawn(request)
 
 
@@ -99,14 +101,22 @@ func events_of(sim: Sim, kind: int, cursor := 0) -> Array[Dictionary]:
 func test_contract() -> void:
 	var contract := Contract.new()
 	check(contract.errors.is_empty(), "the contract loads without errors")
-	check(contract.behaviour_count == 14, "the contract defines 14 behaviours")
-	check(contract.head_sizes == PackedInt32Array([14, 5, 8, 5, 4, 4]), "the action heads have the agreed sizes")
-	check(contract.mask_size == 40, "the action heads total 40 options")
+	check(contract.behaviour_count == 16, "the contract defines 16 behaviours")
+	check(contract.head_sizes == PackedInt32Array([16, 5, 8, 5, 8, 8, 8]), "the action heads have the agreed sizes")
+	check(contract.mask_size == 58, "the action heads total 58 options")
+	check(contract.commitments_ms == PackedInt32Array([0, 250, 500, 1000, 1250, 2000, 2500, 3000]), "commitments run from the usual hold to 3 s")
+	var committing := PackedStringArray()
+	for behaviour in contract.behaviour_count:
+		if contract.commit[behaviour] != 0:
+			committing.append(contract.names[behaviour])
+	check(committing == PackedStringArray(["idle_wander", "search", "approach", "flee", "take_cover", "hide", "defend_ally", "block_enemy", "roam"]),
+		"only positioning behaviours choose a commitment")
 	check(contract.available[contract.id("hide")] == 0, "hide is unavailable until darkness exists")
-	check(contract.available[contract.id("dodge")] == 0, "dodge is unavailable until mobs can dodge")
+	check(contract.available[contract.id("dodge")] != 0 and contract.available[contract.id("channel")] != 0,
+		"dodge and channel are available; species traits decide who may use them")
 	var sim := make_sim(1)
 	for index in contract.behaviour_count:
-		check(sim.executors._run[index].is_valid(), "behaviour %s has an executor" % contract.names[index])
+		check(sim.executors.has_executor(index), "behaviour %s has an executor" % contract.names[index])
 
 
 func test_clock() -> void:
@@ -132,11 +142,21 @@ func test_species() -> void:
 	var bloom := table.ids.find("nightbloom")
 	check(table.attack_delivery[bloom * Species.ATTACKS] == Contract.Delivery.RANGED, "a volley is a basic ranged attack")
 	var horn := table.ids.find("gallhorn")
-	check(table.attack_exists[horn * Species.ATTACKS] == 0, "a charger has no basic attack")
-	check(table.attack_shape[horn * Species.ATTACKS + 1] == Species.Shape.DASH, "a charge is ability 1")
+	check(table.attack_shape[horn * Species.ATTACKS] == Species.Shape.DASH and table.attack_delivery[horn * Species.ATTACKS] == Contract.Delivery.MELEE,
+		"a charger's charge is its basic attack")
+	check(table.attack_shape[horn * Species.ATTACKS + 1] == Species.Shape.DASH, "the charger's signature is also a charge")
 	var bell := table.ids.find("bellcap")
-	check(table.attack_lonely[bell * Species.ATTACKS] == 1, "a support's basic attack needs it to be alone")
-	check(table.has_attack(root, 2, Catalog.MOBILITY) and not table.has_attack(root, 2, 0), "the vault needs the mobility mutation")
+	check(table.attack_shape[bell * Species.ATTACKS] == Species.Shape.BUFF and table.attack_escort[bell * Species.ATTACKS] == Species.Escort.ESCORTED,
+		"a support's basic rite needs an escort")
+	check(table.attack_escort[bell * Species.ATTACKS + 3] == Species.Escort.ALONE, "a support's fallback attack is for when it is alone")
+	check(table.has_attack(root, 1, Species.UNLOCK_SIGNATURE) and not table.has_attack(root, 1, 0), "a signature ability needs its unlock")
+	check(table.unlock_bits(root, 1, 0) == 0 and table.unlock_bits(root, 0, 0) == Species.UNLOCK_SIGNATURE | Species.UNLOCK_COUNTER,
+		"floor zero unlocks every ability, while floor one unlocks none of the rootbound's")
+	var hound := table.ids.find("thornmaw")
+	check(table.unlock_bits(hound, 5, 1 << 5) == Species.UNLOCK_SIGNATURE and table.unlock_bits(hound, 4, 1 << 5) == 0,
+		"a signature unlocks at its floor once the party shows its evidence")
+	var thief := table.ids.find("graft_thief")
+	check(table.attack_exists[thief * Species.ATTACKS + 3] == 0, "abilities that grab dropped items stay with the host")
 
 
 func test_pool() -> void:
@@ -164,23 +184,56 @@ func test_masks() -> void:
 	var contract := sim.contract
 	brain.behaviour = contract.id("approach")
 	brain.enemy = 1
-	var slot := add_mob(sim, "rootbound", Vector2(10, 10))
+	var slot := add_mob(sim, "rootbound", Vector2(10, 10), 0, 0, -1, 1)
 	place_player(sim, 0, Vector2(10.8, 10))
 	run_ticks(sim, 12)
 	check(brain.calls > 0, "an alerted mob reaches the awake brain")
 	var masks := brain.last_masks
 	check(masks[contract.id("melee_attack")] == 1, "a ready melee attack is legal")
 	check(masks[contract.id("ranged_attack")] == 0, "a melee species cannot pick a ranged attack")
-	check(masks[contract.id("ability_1")] == 0, "a missing ability is masked")
+	check(masks[contract.id("ability_1")] == 0, "a locked signature ability is masked")
 	check(masks[contract.id("ability_3")] == 0, "ability 3 is masked for ordinary mobs")
 	check(masks[contract.id("hide")] == 0 and masks[contract.id("dodge")] == 0, "missing mechanics are masked")
 	var enemy_base := contract.head_offsets[Contract.Head.ENEMY_TARGET]
 	check(masks[enemy_base] == 1 and masks[enemy_base + 1] == 1 and masks[enemy_base + 2] == 0, "only known players can be targeted")
 	var message_base := contract.head_offsets[Contract.Head.MESSAGE_A]
-	check(masks[message_base] == 1 and masks[message_base + 1] == 0, "messages stay silent for now")
+	var talking := bool(contract.rules.messages_enabled)
+	check(masks[message_base] == 1 and masks[message_base + 1] == int(talking), "message symbols are legal only when messages are on")
 	sim.pool.ready_at[slot] = sim.clock.tick + 600
 	run_ticks(sim, 8)
 	check(brain.last_masks[contract.id("melee_attack")] == 0, "an attack on cooldown is masked")
+
+
+## While a behaviour holds or an attack winds up the game ignores new intents, so only the current one is offered.
+func test_locks() -> void:
+	var brain := ForcedBrain.new()
+	var sim := make_sim(2, brain)
+	var contract := sim.contract
+	brain.behaviour = contract.id("approach")
+	brain.enemy = 1
+	brain.manoeuvre = 2
+	var slot := add_mob(sim, "rootbound", Vector2(10, 10), 0, 0, -1, 1)
+	place_player(sim, 0, Vector2(10.8, 10))
+	run_ticks(sim, 12)
+	sim.pool.hold_until[slot] = sim.clock.tick + 120
+	run_ticks(sim, 8)
+	# Reads the brain's latest masks on each call (a lambda would keep the array it captured).
+	var legal := func(head: int) -> PackedInt32Array:
+		var found := PackedInt32Array()
+		for option in contract.head_sizes[head]:
+			if brain.last_masks[contract.head_offsets[head] + option] != 0:
+				found.append(option)
+		return found
+	check(legal.call(Contract.Head.BEHAVIOUR) == PackedInt32Array([contract.id("approach")]), "during a hold only the current behaviour is legal")
+	check(legal.call(Contract.Head.ENEMY_TARGET) == PackedInt32Array([1]) and legal.call(Contract.Head.ALLY_TARGET) == PackedInt32Array([0])
+		and legal.call(Contract.Head.MANOEUVRE) == PackedInt32Array([2]), "during a hold the targets and manoeuvre stay as they are")
+	var talking := bool(contract.rules.messages_enabled)
+	check(legal.call(Contract.Head.MESSAGE_A).size() == (contract.message_symbols if talking else 1), "messages stay free during a hold")
+	check(legal.call(Contract.Head.COMMIT) == PackedInt32Array([0]), "during a hold the commitment has one option")
+	sim.pool.hold_until[slot] = 0
+	run_ticks(sim, 8)
+	check(legal.call(Contract.Head.BEHAVIOUR).size() > 1 and legal.call(Contract.Head.MANOEUVRE).size() == contract.manoeuvre_count
+		and legal.call(Contract.Head.COMMIT).size() == contract.commitments_ms.size(), "choices open again when the hold ends")
 
 
 func test_rules() -> void:
@@ -210,6 +263,52 @@ func test_rules() -> void:
 		check(sim.pool.behaviour[slot] == contract.id("flee"), "the minimum hold blocks a new behaviour")
 	run_ticks(sim, 10)
 	check(sim.pool.behaviour[slot] == contract.id("approach") and sim.pool.behaviour_since[slot] > started, "a new behaviour applies after the hold")
+
+	# A chosen commitment sets the hold of a positioning behaviour; other behaviours keep their own.
+	brain.commit = contract.commitments_ms.size() - 1
+	brain.behaviour = contract.id("flee")
+	run_ticks(sim, 30)
+	var committed: int = sim.pool.hold_until[slot] - sim.pool.behaviour_since[slot]
+	check(sim.pool.behaviour[slot] == contract.id("flee") and committed == Clock.from_ms(contract.commitments_ms[brain.commit]),
+		"a positioning behaviour holds for its chosen commitment (%d ticks)" % committed)
+	# Carrying on with a set commitment holds again for that length, without counting as a new intent.
+	var first_end: int = sim.pool.hold_until[slot]
+	var since_before: int = sim.pool.behaviour_since[slot]
+	while sim.clock.tick < first_end + 30:
+		sim.tick()
+	var again: int = sim.pool.hold_until[slot] - sim.pool.hold_start[slot]
+	check(sim.pool.behaviour[slot] == contract.id("flee") and sim.pool.hold_start[slot] >= first_end
+		and again == Clock.from_ms(contract.commitments_ms[brain.commit]) and sim.pool.behaviour_since[slot] == since_before,
+		"carrying on with a set commitment holds again for that length (%d ticks) without a new intent" % again)
+	# The usual hold (option 0) keeps the old rule: carrying on does not hold again.
+	brain.commit = 0
+	while sim.clock.tick < sim.pool.hold_until[slot]:
+		sim.tick()
+	var free_from: int = sim.pool.hold_until[slot]
+	run_ticks(sim, 30)
+	check(sim.pool.hold_until[slot] == free_from, "carrying on with the usual hold does not hold again")
+	# A target the behaviour does not use never makes a new intent: roam ignores the enemy target.
+	brain.behaviour = contract.id("roam")
+	run_ticks(sim, 12)
+	while sim.clock.tick < sim.pool.hold_until[slot]:
+		sim.tick()
+	var roam_since: int = sim.pool.behaviour_since[slot]
+	var roam_until: int = sim.pool.hold_until[slot]
+	var refused: int = sim.rules.rejected
+	for flip in 6:
+		brain.enemy = 1 - brain.enemy
+		run_ticks(sim, 8)
+	check(sim.pool.behaviour[slot] == contract.id("roam") and sim.pool.behaviour_since[slot] == roam_since
+		and sim.pool.hold_until[slot] == roam_until and sim.rules.rejected == refused,
+		"changing a target the behaviour does not use never restarts its hold")
+	brain.enemy = 1
+	brain.commit = contract.commitments_ms.size() - 1
+	brain.behaviour = contract.id("melee_attack")
+	run_ticks(sim, 30)
+	committed = sim.pool.hold_until[slot] - sim.pool.behaviour_since[slot]
+	check(sim.pool.behaviour[slot] == contract.id("melee_attack") and committed == Clock.from_ms(contract.hold_ms[contract.id("melee_attack")]),
+		"a behaviour without commit keeps its own hold whatever the commitment")
+	brain.commit = 0
 
 
 func test_attack_timing() -> void:
@@ -366,7 +465,8 @@ func test_support_buff() -> void:
 	var fighter := add_mob(sim, "rootbound", Vector2(11, 10))
 	sim.perception.seen_tick[caster * sim.contract.players] = 0
 	place_player(sim, 0, Vector2(12.5, 10))
-	check(sim.abilities.begin(caster, 1, 0, sim.clock.tick), "a caster in range starts its chant")
+	sim.perception.refresh_allies(PackedInt32Array([caster]), sim.clock.tick)
+	check(sim.abilities.begin(caster, 0, 0, sim.clock.tick), "a caster with an escort in range starts its chant")
 	run_ticks(sim, sim.species.attack_windup[kind_of(sim, "bellcap") * Species.ATTACKS + 1] + 1)
 	check(sim.pool.haste_until[fighter] > sim.clock.tick, "a released chant hastes nearby fighters")
 
@@ -408,6 +508,7 @@ func run() -> void:
 	test_species()
 	test_pool()
 	test_masks()
+	test_locks()
 	test_rules()
 	test_attack_timing()
 	test_interrupt_and_death()

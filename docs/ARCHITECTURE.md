@@ -1466,6 +1466,8 @@ Migration of real player data still requires an operator-approved backup, migrat
 
 The Neural Arena is a separate test session for the mob neural net. Combat rules read time through [`combat_clock.gd`](../combat_clock.gd), and `tick_enemies` in `game.gd` is the arena's replacement point for enemy updates. When refactoring combat, enemy, session or menu code, check the reference lists in [NEURAL_ARENA.md](NEURAL_ARENA.md).
 
+The replacement enemy framework is described in [ENEMY_FRAMEWORK_PLAN.md](ENEMY_FRAMEWORK_PLAN.md). The owner accepted the exact December 2 collaborator revision for the isolated regular-enemy redesign; [the implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md) records the reconciliation and native/arena evidence including pre-existing navigation mismatches. Ordinary gameplay still runs its existing enemy owner at this checkpoint. A normal-world host adapter must reuse the framework without importing the Neural Arena, preserve authoritative damage and durable continuation before enabling the redesigned kits, and leave the Neural Arena's training ownership separate. No new gameplay mode switch or production release is authorized simply by integrating the source.
+
 ## Tests and next ownership changes
 
 | Lane | Scope |

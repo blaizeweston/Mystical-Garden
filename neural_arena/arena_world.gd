@@ -9,6 +9,7 @@ const Config = preload("res://neural_arena/arena_config.gd")
 const GardenReturn = preload("res://garden_return_service.gd")
 const Grafts = preload("res://expedition_grafts.gd")
 const Hud = preload("res://neural_arena/arena_hud.gd")
+const Presentation = preload("res://neural_arena/arena_presentation.gd")
 
 signal round_finished(result: Dictionary)
 
@@ -27,6 +28,10 @@ var bridge: Bridge
 var bots: Dictionary = {}
 ## Set by the headless runner, which advances the fight itself.
 var headless_driver := false
+## Benchmark timing of bots, enemies and the whole step. Wall-clock reads never feed the simulation.
+var profile := false
+var profile_usec := PackedInt64Array([0, 0, 0])
+var profile_ticks := 0
 ## True until the setup screen starts a session.
 var awaiting_setup := true
 var hud: CanvasLayer
@@ -46,6 +51,8 @@ var _sandbox := ""
 var _party_share := 1.0
 var _enemies_left := 0
 var _enemies_defeated := 0
+## Hovering, channeling, dodges, mana and darkness, drawn here and sent to guests.
+var _presentation := Presentation.new()
 
 
 func _ready() -> void:
@@ -257,7 +264,7 @@ func start_round() -> void:
 		if Session.ready_for(players[peer], false):
 			_prepare_player(peer)
 	for bot: Bot in bots.values():
-		bot.begin_round()
+		bot.begin_round(config.map_seed + round_index)
 	_release_bridge()
 	if not config.brain.is_empty() and Bridge.available():
 		bridge = Bridge.new(self, config)
@@ -338,6 +345,30 @@ func _prepare_player(peer: int) -> void:
 	player[PlayerVitals.STATE] = health.with_native_max_hp(Life.native_maximum(self, player)).refilled()
 
 
+## Draws the frame, then the framework's mechanics and this round's darkness over it.
+func _process(delta: float) -> void:
+	super(delta)
+	if is_guest_session():
+		_presentation.draw(self, true)
+		return
+	_presentation.capture(self)
+	_presentation.draw(self, false)
+
+
+## Guests: the host's presentation state for this guest. Arena only; the game's own packets are unchanged.
+@rpc("authority", "call_remote", "unreliable_ordered")
+func receive_arena_presentation(packet: PackedByteArray) -> void:
+	_presentation.receive(packet)
+
+
+## Host: sends each guest its presentation state every few ticks.
+func _send_presentation() -> void:
+	if bridge == null or bridge.sim == null or total_ticks % Presentation.SEND_TICKS != 0 or real_guest_count() == 0:
+		return
+	for peer: int in multiplayer.get_peers():
+		receive_arena_presentation.rpc_id(peer, _presentation.pack_for(bridge, peer))
+
+
 func _physics_process(delta: float) -> void:
 	if is_guest_session() or awaiting_setup:
 		super(delta)
@@ -362,9 +393,17 @@ func step_once() -> void:
 	if round_running:
 		round_tick += 1
 		_record_round_state()
+		var bots_began := Time.get_ticks_usec() if profile else 0
 		for bot: Bot in bots.values():
 			bot.act(CombatClock.now())
+		if profile:
+			profile_usec[0] += Time.get_ticks_usec() - bots_began
+	var step_began := Time.get_ticks_usec() if profile else 0
 	super._physics_process(TICK_SECONDS)
+	if profile:
+		profile_usec[2] += Time.get_ticks_usec() - step_began
+		profile_ticks += 1
+	_send_presentation()
 	if not round_running:
 		return
 	if not participation.active():
@@ -423,17 +462,38 @@ func state_hash() -> int:
 
 
 func tick_enemies(delta: float, now: int) -> void:
+	var began := Time.get_ticks_usec() if profile else 0
 	if bridge == null:
 		super(delta, now)
-		return
-	LeaderBehavior.tick(self, delta, now)
-	if round_running and participation.active():
-		bridge.tick(now)
+	else:
+		# The framework runs an ordinary gate elite; the game's own leader code keeps anything else.
+		if not bridge.drives_elite():
+			LeaderBehavior.tick(self, delta, now)
+		if round_running and participation.active():
+			bridge.tick(now, delta)
+	if profile:
+		profile_usec[1] += Time.get_ticks_usec() - began
+
+
+## Mean milliseconds per tick spent on player bots, enemies and the rest of the game step.
+func profile_report() -> Dictionary:
+	var ticks := maxi(1, profile_ticks)
+	var bots_ms := profile_usec[0] / 1000.0 / ticks
+	var enemies_ms := profile_usec[1] / 1000.0 / ticks
+	var step_ms := profile_usec[2] / 1000.0 / ticks
+	return {"bots": snappedf(bots_ms, 0.0001), "enemies": snappedf(enemies_ms, 0.0001),
+		"other_game": snappedf(step_ms - enemies_ms, 0.0001), "total": snappedf(step_ms + bots_ms, 0.0001)}
 
 
 func _observe_outgoing_contact(source_peer: int, target: int) -> void:
 	if bridge != null:
 		bridge.note_hit(target, source_peer)
+
+
+## A headless run without guests skips the guest snapshot, which nobody would receive.
+func send_expedition_state(delta: float, force := false) -> void:
+	if not headless_driver or real_guest_count() > 0:
+		super(delta, force)
 
 
 func move_player(id: int, direction: Vector2, delta: float) -> void:

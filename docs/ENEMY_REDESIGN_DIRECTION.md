@@ -1,6 +1,6 @@
 # Enemy redesign — direction and collaborator handoff
 
-2026-12-01 · User-approved **artistic direction and development priority**, not an approved roster, combat balance or neural implementation. The collaborator's interface handoff has now been received. It provides the basis for content design; confirm the exact integration checkpoint before implementing.
+2026-12-01 · Original user-approved artistic direction and collaborator interface assessment. **December 3 follow-up:** the owner has since approved nineteen regular base kits and the exact December 2 collaborator integration revision. Follow the [active implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md); the original conceptual sketches and open questions below remain historical design context, not a replacement for the approved handoff.
 
 ## Identity
 
