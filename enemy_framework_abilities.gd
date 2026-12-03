@@ -91,7 +91,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var release := _preview(slot, attack, player, row, scout, tick)
 	if release == null:
 		return false
-	if bridge.persist_locked_releases():
+	if bridge.persist_locked_releases() and tables.row_shape[row]==Enums.Shape.SPOTS:
 		# Omit points that cannot land on the real host's terrain before the
 		# warning is committed, including obstacles and water.
 		var points := PackedVector2Array()
@@ -106,10 +106,13 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var mode := _mode(slot, definition, row)
 	var plan := _presentation(release, mode, row)
 	if bridge.persist_locked_releases():
-		# The pilot's only admitted moves are value-only spot releases. The
-		# encounter roster owns this commitment across rollback and suspension.
+		# The encounter roster owns this value-only commitment across
+		# rollback and suspension. Never serialize the live Release object.
 		plan.framework_release = {"ability":release.ability, "attack":attack, "origin":release.origin,
 			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate()}
+		if tables.row_shape[row]==Enums.Shape.SECTOR:
+			var area: Release.Area=release.areas[0]
+			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
 	var observation := {} if slot == bridge.leader_slot else ScoutBehavior.attack_observation(slot, bridge.actor_token(slot),
 		game.participation.epoch(), peer, scout.pos, victim, mode, species.attack_range[at] + pool.reach_bonus[slot], int(scout.ready), now,
@@ -134,7 +137,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	return true
 
 
-## Restore a captured, value-only spot release without selecting a new target.
+## Restore a captured value-only release without selecting a new target.
 ## Never fall back to a legacy move for a marked redesigned actor.
 func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	_pending.erase(slot)
@@ -147,7 +150,7 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	if attack < 0 or attack >= Species.ATTACKS:
 		return
 	var row := int(species.attack_row[pool.species[slot] * Species.ATTACKS + attack])
-	if row < 0 or species.tables.row_shape[row] != Enums.Shape.SPOTS:
+	if row < 0 or species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
 	if spec.id != saved.ability:
@@ -164,8 +167,20 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	release.landing = saved.landing
 	release.damage = pool.damage[slot]
 	release.points = saved.points
-	for point in release.points:
-		release.areas.append(Release.Area.circle(point, species.tables.row_spot_radius[row]))
+	if species.tables.row_shape[row]==Enums.Shape.SPOTS:
+		for point in release.points:
+			release.areas.append(Release.Area.circle(point, species.tables.row_spot_radius[row]))
+	else:
+		var sector: Dictionary=saved.get("sector",{})
+		if sector.is_empty():
+			return
+		var area:=Release.Area.new()
+		area.part=Release.Part.SECTOR
+		area.from=sector.from
+		area.facing=sector.facing
+		area.radius=sector.radius
+		area.span=sector.span
+		release.areas.append(area)
 	var target: int = int(scout.get("attack",{}).get(Attacks.SCOUT_COMMIT,{}).get("target",0))
 	release.player = bridge._party_slot(target)
 	pool.windup_attack[slot] = attack
@@ -291,7 +306,7 @@ func tick_windups(tick: int) -> void:
 		if now < int(scout.windup):
 			continue
 		if release == null:
-			if bridge.persist_locked_releases():
+			if bridge.persist_locked_releases() and not bridge.allows_host_release(slot,scout):
 				# A missing/incompatible capture cannot synthesize a hit.
 				Attacks.claim_scout_attack(game.encounter, scout, game.participation.epoch(), now,
 					scout.get("attack",{}), int(scout.windup))
@@ -302,6 +317,9 @@ func tick_windups(tick: int) -> void:
 			var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 			game.tactics.resolve_attack_from(bridge.game_slot(slot), ScoutBehavior.release.bind(
 				game, scout, definition, now, scout.get("attack", {}), int(scout.windup)))
+			if bridge.persist_locked_releases() and bridge.can_mutate():
+				_finish_windup(slot)
+				scout.framework_recovery=scout.ready
 			if not game.participation.active():
 				return
 			bridge.after_release(slot, scout)
@@ -415,12 +433,16 @@ func _strike(release: Release, damage: float, root_ms: int, pull: float, now: in
 	var before: PackedFloat32Array = bridge.party_health()
 	var anchor := _v3(release.pull_anchor())
 	for peer: int in game.players.keys():
+		if not bridge.can_mutate():
+			break
 		var actor: Dictionary = game.players[peer]
 		var life := PlayerLifecycle.generation(actor)
 		if life <= 0 or not Life.alive(actor) or not release.hits(Vector2(actor.pos.x, actor.pos.z), sight):
 			continue
 		if not commitment.is_empty() and not Hits.commitment_is_current(game, commitment):
 			break
+		if bridge.persist_locked_releases() and peer==int(commitment.get("target",0)) and life!=int(commitment.get("target_life",-1)):
+			continue
 		if damage > 0.0:
 			IncomingHit.resolve_world(game, peer, life, now, damage, root_ms, anchor, true)
 		var survivor: Dictionary = game.players.get(peer, {})

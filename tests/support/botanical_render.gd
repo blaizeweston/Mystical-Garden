@@ -1,0 +1,182 @@
+extends SceneTree
+## Manual visual evidence: real generated Wilds, actual host script, normal
+## Stage and camera. Run outside headless mode with a dedicated capture root
+## and APPDATA under the worktree's .godot/vd directory.
+const Clock=preload("res://combat_clock.gd")
+const Case=preload("res://tests/support/expedition_case.gd")
+const Framework=preload("res://enemy_framework_encounter.gd")
+const Composition=preload("res://wilds_composition.gd")
+const Elite=preload("res://elite_enemy.gd")
+const Escape=preload("res://thief_escape.gd")
+const Vitals=preload("res://player_vitals.gd")
+var output := ""
+var failed := false
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func run() -> void:
+	output=OS.get_environment("MYSTICAL_BOTANICAL_CAPTURE_ROOT")
+	if not OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/") or not DirAccess.dir_exists_absolute(output):
+		printerr("FAIL: explicit disposable render storage required")
+		quit(1)
+		return
+	if DisplayServer.get_name()=="headless" or not Framework.available():
+		printerr("FAIL: actual renderer and native framework required")
+		quit(1)
+		return
+	root.size=Vector2i(1100,720)
+	for kind in [6,16]:
+		var game:Node=load("res://world.tscn").instantiate()
+		var prefix:="user://release-fixtures/botanical-render-%d"%kind
+		game.progress.path=prefix+".garden"
+		game.local_character.path=prefix+".character"
+		game.guest_character.path=prefix+".guest"
+		game.settings_path=prefix+".settings"
+		root.add_child(game)
+		game.set_process(false)
+		game.set_physics_process(false)
+		var player:Dictionary=game.players[1]
+		Case.set_membership(game,player,true)
+		var ok:=await render_kit(game,player,kind)
+		game.free()
+		await process_frame
+		if not ok:
+			failed=true
+			break
+	Clock.end_stepped()
+	if not failed: print("PASS: rendered actual Blightbell and Hookthief host combat phases")
+	quit(1 if failed else 0)
+
+func step(game: Node) -> void:
+	Clock.step()
+	game.tick_enemies(1.0/60.0,Clock.now())
+
+func advance_to(game: Node, deadline: int) -> void:
+	while Clock.now()<deadline:
+		step(game)
+
+func near(game: Node, origin: Vector3, distance: float) -> Vector3:
+	for i in 16:
+		var position:=origin+Vector3(cos(i*TAU/16.0),0,sin(i*TAU/16.0))*distance
+		if not game.battlefield.occupied(position,.45) and game.battlefield.clear_line(origin,position,.1):
+			return position
+	return Vector3.INF
+
+## Relocate the selected prototype and player to an actual reachable opening,
+## without modifying terrain or camera. This complements (not replaces) the
+## first normal-spawn screenshots where existing canopy obscured the fight.
+func open_pair(game: Node, kind: int) -> Dictionary:
+	var distance:=3.2 if kind==6 else .75
+	var best:Dictionary={}
+	var best_score:float=-INF
+	for x in range(-20,21,3):
+		for z in range(-20,21,3):
+			var origin:=Vector3(x,0,z)
+			if origin.distance_to(game.battlefield.advance)<7.0 or game.battlefield.occupied(origin,1.25) or not game.battlefield.can_spawn(origin):
+				continue
+			for i in 8:
+				var at:=origin+Vector3(cos(i*TAU/8.0),0,sin(i*TAU/8.0))*distance
+				if game.battlefield.occupied(at,1.25) or not game.battlefield.clear_line(origin,at,.25):
+					continue
+				var front:=Vector3(1.0,0,4.0)
+				var score:=0.0
+				for sample in [origin,at,origin+front,at+front,at+Vector3.LEFT*2.0,at+Vector3.RIGHT*2.0]:
+					for clearance in [.5,1.0,1.5,2.0,2.5]:
+						if not game.battlefield.occupied(sample,clearance):score+=1.0
+				if score>best_score and (kind!=16 or not Escape.plan(game.battlefield,origin).is_empty()):
+					best_score=score
+					best={"actor":origin,"player":at}
+	return best
+
+func generate(game: Node, player: Dictionary, kind: int) -> int:
+	var route:=1 if kind==6 else 0
+	Case.set_world(game,{"destination":route,"encounter_number":7,"depth":1})
+	for seed in range(1,300):
+		Case.set_world(game,{"map_seed":seed})
+		game.enemy_kind=Elite.choose(route,7,seed,int(game.get_meta("gate_elite",{}).get("kind",-1)))
+		if not kind in Composition.roster(game,game.Director.scout_count(game)):continue
+		game.reset_encounter(seed)
+		for slot in game.encounter.scout_count():
+			if not game.encounter.alive(slot):continue
+			var scout:Dictionary=game.encounter.scout(slot)
+			if int(scout.kind)!=kind or not Framework.marked(scout):continue
+			if OS.get_environment("MYSTICAL_BOTANICAL_OPEN_CLEARING")=="1":
+				var opening:=open_pair(game,kind)
+				if not opening.is_empty():
+					scout.pos=opening.actor
+					player.pos=opening.player
+					return slot
+			else:
+				var at:=near(game,scout.pos,3.2 if kind==6 else .75)
+				if at.is_finite() and (kind!=16 or not Escape.plan(game.battlefield,scout.pos).is_empty()):
+					player.pos=at
+					return slot
+	return -1
+
+func capture(game: Node, name: String) -> bool:
+	# Settle only visual interpolation, not combat or simulation time.
+	for _i in 10:
+		game._process(.05)
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var frame:=root.get_texture().get_image()
+	if frame==null or frame.is_empty():
+		printerr("FAIL: rendered frame unavailable ",name)
+		return false
+	return frame.save_png(output.path_join(name+".png"))==OK
+
+func render_kit(game: Node, player: Dictionary, kind: int) -> bool:
+	player[Vitals.STATE]=player[Vitals.STATE].with_hp(100)
+	Clock.begin_stepped(10000)
+	var slot:=generate(game,player,kind)
+	if slot<0:
+		printerr("FAIL: ordinary procedural actor unavailable ",kind)
+		return false
+	game.encounter.despawn(-1)
+	for other in game.encounter.scout_count():
+		if other!=slot: game.encounter.despawn(other)
+	var scout:Dictionary=game.encounter.scout(slot)
+	scout.engaged=true
+	# The visual fixture deliberately does not own a persistent Garden slot.
+	# Make that context explicit instead of presenting it as ordinary play.
+	game.status="Isolated visual fixture · no persistent save."
+	var name: String="blightbell" if kind==6 else "hookthief"
+	if not await capture(game,name+"-rest"):
+		return false
+	for _i in 240:
+		if kind==16:
+			var at:=near(game,scout.pos,.75)
+			if at.is_finite():player.pos=at
+		step(game)
+		if int(scout.windup)>0:break
+	if not scout.get("attack",{}).has("framework_release"):
+		printerr("FAIL: scripted cast unavailable ",kind)
+		return false
+	var due:int=scout.windup
+	advance_to(game,Clock.now()+int((due-Clock.now())*.55))
+	if not await capture(game,name+"-warning"):
+		return false
+	advance_to(game,due)
+	advance_to(game,due+350)
+	game.Bosses.tick_hazards(game,Clock.now())
+	if not await capture(game,name+"-release"):
+		return false
+	if kind==16:
+		advance_to(game,int(scout.ready))
+		var at:Vector3=scout.pos
+		game.wild_item_drops.assign([{"id":"render-cargo","owner":1,"stack":{"item":game.Items.part_id(game.Parts.monster_part(0)),"quantity":2},"position":[at.x,0,at.z]}])
+		for _i in 240:
+			step(game)
+			if scout.get("attack",{}).get("mode","")=="trophy_grab":break
+		if scout.get("attack",{}).get("mode","")!="trophy_grab":
+			printerr("FAIL: rendered trophy grab unavailable")
+			return false
+		advance_to(game,int(scout.windup)-200)
+		if not await capture(game,name+"-grab"):
+			return false
+		advance_to(game,int(scout.windup))
+		if scout.get("stolen",[]).is_empty() or not await capture(game,name+"-carry"):
+			printerr("FAIL: rendered cargo unavailable")
+			return false
+	return true

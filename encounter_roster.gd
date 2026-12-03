@@ -220,6 +220,8 @@ func scout_codes(now: int=0) -> PackedInt32Array:
 			code |= Catalog.BOTANICAL_PRESENTATION
 			if int(behavior.get("windup",0))<=0 and now<int(behavior.get("framework_recovery",0)):
 				code |= Catalog.BOTANICAL_RECOVERY
+			if not behavior.get("stolen",[]).is_empty():
+				code |= Catalog.BOTANICAL_CARRY
 		result.append(code)
 	return result
 

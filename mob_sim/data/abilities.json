@@ -151,8 +151,8 @@
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
 			"effects": [{"kind": "heal"}, {"kind": "haste_allies", "ms": 2000}], "unlock": {"floor": 8, "evidence": "cast_denial"}, "handler": "corpse_tether", "legacy": "spare_tether"},
 
-		{"id": "graft_thief_slash", "slot": "basic", "delivery": "melee", "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
-			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
+		{"id": "graft_thief_slash", "cue": "Hook rake", "slot": "basic", "delivery": "melee", "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
+			"shape": {"kind": "sector", "radius": "catalog", "span": 1.65},
 			"effects": [{"kind": "damage"}], "legacy": "skirmish"},
 		{"id": "graft_thief_edge_rush", "cue": "Edge rush", "slot": "signature", "delivery": "grab", "target": "drop", "range": 2.3, "windup_ms": 930, "recovery_ms": "catalog", "interruptible": true,
 			"shape": {"kind": "circle", "radius": 0.5},

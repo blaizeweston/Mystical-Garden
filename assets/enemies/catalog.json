@@ -598,7 +598,7 @@
     "id": "graft_thief",
     "preview_hp": 31,
     "preview_hit_hp": 8,
-    "name": "Graft Thief",
+    "name": "Hookthief",
     "form": "thief",
     "role": "skirmish",
     "motion": "walk",
@@ -611,7 +611,7 @@
     "damage": 1,
     "core": "#77724e",
     "glow": "#c8bc7c",
-    "description": "A scavenging host carries away loose monster parts. Kill it to reclaim its stolen cargo.",
+    "description": "A low, hooked growth stalks loose trophies, then scurries away with them. Defeat it to recover its stolen cargo.",
     "biomes": [
       0,
       1,

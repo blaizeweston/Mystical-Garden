@@ -4,7 +4,9 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid"]
+const SUPPORTED := ["orchid", "graft_thief"]
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash"}
+const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
 
 var _field: RefCounted
@@ -19,6 +21,8 @@ func _init(world: Node) -> void:
 static func mark_new(scout: Dictionary) -> void:
 	if Catalog.get_kind(int(scout.get("kind",-1))).id in SUPPORTED and available():
 		scout[MARKER] = KIT
+		if Catalog.get_kind(int(scout.kind)).id=="graft_thief":
+			scout.variant=""
 
 
 static func marked(scout: Dictionary) -> bool:
@@ -71,18 +75,33 @@ func _valid_capture(slot: int) -> bool:
 		return true
 	var plan: Dictionary = scout.get("attack",{})
 	var capture: Dictionary = plan.get("framework_release",{})
-	var source: Dictionary = plan.get(preload("res://enemy_attack.gd").SCOUT_COMMIT,{})
-	if (capture.get("ability","")!="orchid_artillery" or int(capture.get("attack",-1))!=0
-		or not capture.get("points") is PackedVector2Array or int(source.get("slot",-1))!=slot
+	var source: Dictionary = plan.get(Attacks.SCOUT_COMMIT,{})
+	if (int(source.get("slot",-1))!=slot
 		or int(source.get("token",-1))!=game.encounter.token(slot) or int(source.get("epoch",-1))!=game.participation.epoch()):
 		return false
-	var points: PackedVector2Array = capture.points
-	var patches: Array = plan.get("patches",[])
-	if points.is_empty() or points.size()>3 or points.size()!=patches.size():
+	var identity: String=Catalog.get_kind(int(scout.kind)).id
+	if identity=="graft_thief" and plan.get("mode","")=="trophy_grab":
+		# The exact drop identity and host commitment remain authoritative
+		# even if another player has picked up that drop before release.
+		return (not str(plan.get("drop_id","")).is_empty() and plan.get("drop_id")==scout.get("drop_target")
+			and plan.get("from") is Vector3 and plan.from.is_finite() and plan.get("to") is Vector3 and plan.to.is_finite())
+	if (capture.get("ability","")!=BASE_ABILITY.get(identity,"") or int(capture.get("attack",-1))!=0
+		or not capture.get("points") is PackedVector2Array):
 		return false
+	var points: PackedVector2Array = capture.points
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
+	if identity=="graft_thief":
+		var sector: Dictionary=capture.get("sector",{})
+		return (points.is_empty() and sector.get("from") is Vector2 and sector.from==capture.origin
+			and sector.get("facing") is Vector2 and sector.facing.is_finite() and is_equal_approx(sector.facing.length(),1.0)
+			and float(sector.get("radius",0))>0.0 and float(sector.get("span",0))>0.0 and float(sector.span)<=TAU
+			and plan.get("role","")=="enemy_sweep" and is_equal_approx(float(sector.radius),float(plan.radius))
+			and is_equal_approx(float(sector.span),float(plan.span)))
+	var patches: Array = plan.get("patches",[])
+	if points.is_empty() or points.size()>3 or points.size()!=patches.size():
+		return false
 	for i in points.size():
 		if not points[i].is_finite() or not patches[i] is Vector3 or not patches[i].is_equal_approx(Vector3(points[i].x,0,points[i].y)):
 			return false
@@ -104,6 +123,11 @@ func persist_locked_releases() -> bool:
 	return true
 
 
+func allows_host_release(slot: int, scout: Dictionary) -> bool:
+	return (marked(scout) and Catalog.get_kind(int(scout.kind)).id=="graft_thief"
+		and scout.get("attack",{}).get("mode","")=="trophy_grab" and _valid_capture(slot))
+
+
 func drives_elite() -> bool:
 	return false
 
@@ -117,5 +141,7 @@ func _unlocks(_kind: int, _floor_number: int, _evidence: int) -> int:
 	return 0
 
 
-func _host_turn(_slot: int, _delta: float, _now: int) -> bool:
-	return false
+func _host_turn(slot: int, delta: float, now: int) -> bool:
+	# Trophy custody and escape are existing host-owned actions; this is the
+	# same handler port used by the Arena, not an alternate reward system.
+	return actor_alive(slot) and int(actor(slot).kind)==Thief.KIND and super(slot,delta,now)

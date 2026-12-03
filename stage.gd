@@ -387,11 +387,12 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		var surface: StandardMaterial3D = actor.tint
 		var ranged := active and pack[start + 5] > 0.0
 		var hasted := active and (int(pack[start + 4]) & 2) != 0
-		surface.emission_enabled = ranged or hasted
-		surface.emission = Color("#72a745") if hasted else Color(Enemies.get_kind(actor.kind).glow) if ranged else Color.BLACK
-		surface.emission_energy_multiplier = 0.65 if hasted else 0.45 if ranged else 0.0
+		var ranged_glow: bool=ranged and not actor.get("botanical",false)
+		surface.emission_enabled = ranged_glow or hasted
+		surface.emission = Color("#72a745") if hasted else Color(Enemies.get_kind(actor.kind).glow) if ranged_glow else Color.BLACK
+		surface.emission_energy_multiplier = 0.65 if hasted else 0.45 if ranged_glow else 0.0
 		surface.albedo_color = Color("#fff0d8") if now < support_hit_until[i] else (
-			Color(Enemies.get_kind(actor.kind).core))
+			actor.get("botanical_core_tint",Color(Enemies.get_kind(actor.kind).core)))
 		support_models[i].visible = active
 		# Authored warnings already show the actual shape and reach of the attack.
 		support_rings[i].visible = active and pack[start + 3] > 0.0 and not attack_poses.has(i)
@@ -666,7 +667,9 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		model.rotation.z = sin(phase * 0.35) * 0.035
 		model.scale = Vector3.ONE * (1.0 + int(actor.growth) * 0.07)
 		actor.recovery_pose = lerpf(float(actor.get("recovery_pose",0.0)),float(actor.botanical_recovery),minf(1.0,12.0*delta))
-		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,actor.recovery_pose,phase)
+		var action_key: String="grab" if cue.get("mode","")=="trophy_grab" else "rake" if int(actor.kind)==16 else ""
+		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,actor.recovery_pose,phase,
+			actor.botanical_carry,0,action_key)
 		return
 	model.position.y = absf(sin(phase)) * (0.15 if gait == "bound" else 0.065) * pace - 0.12 * brace
 	model.rotation.z = 0.0
@@ -745,8 +748,15 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 		actor.merge(replacement)
 		actor.kind = data.kind
 		actor.botanical = botanical
-		actor.tint = tint_mesh(actor.model, "EnemyCore", Color(definition.core))
+		var core_tint:=Color(definition.core)
+		if botanical:
+			var core:=actor.model.find_child("EnemyCore",true,false) as MeshInstance3D
+			if core!=null and core.material_override is StandardMaterial3D:
+				core_tint=core.material_override.albedo_color
+			actor.botanical_core_tint=core_tint
+		actor.tint = tint_mesh(actor.model, "EnemyCore", core_tint)
 	actor.botanical_recovery = (code & Enemies.BOTANICAL_RECOVERY) != 0
+	actor.botanical_carry = (code & Enemies.BOTANICAL_CARRY) != 0
 	actor.mask = data.mask
 	actor.growth = data.tier
 	for group in ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]:

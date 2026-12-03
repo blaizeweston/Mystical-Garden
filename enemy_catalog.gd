@@ -8,6 +8,7 @@ const JUVENILE := 16
 ## mutation flags, and never enter inventory or save identity.
 const BOTANICAL_PRESENTATION := 1 << 21
 const BOTANICAL_RECOVERY := 1 << 22
+const BOTANICAL_CARRY := 1 << 23
 const MOBILITY_SPEED_SCALE := 1.18
 const JUVENILE_SPEED_SCALE := 1.15
 const HASTE_SPEED_SCALE := 1.22

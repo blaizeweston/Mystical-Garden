@@ -2436,7 +2436,7 @@
         "baseline": "const Attacks = preload(\"res://enemy_attack.gd\")\n"
       },
       "thief_learned_grab_candidate": {
-        "match": "\n var learned: bool=not Attacks.SkillResponses.ready_profile(game,scout).is_empty()\n for drop in game.wild_item_drops:\n",
+        "match": "\n var learned: bool=not botanical and not Attacks.SkillResponses.ready_profile(game,scout).is_empty()\n for drop in game.wild_item_drops:\n",
         "baseline": "\n for drop in game.wild_item_drops:\n"
       },
       "resolve_learned_canopy_and_glass": {
@@ -3604,8 +3604,8 @@
     },
     "thief_escape.gd": {
       "committed_theft_cue": {
-        "match": "\tgame.wild_item_drops.erase(drop)\n\tpreload(\"res://event_audio.gd\").emit(game,\"trophy_taken\",actor.pos)\n\tnotify_party(game,\"The Graft Thief",
-        "baseline": "\tgame.wild_item_drops.erase(drop)\n\tnotify_party(game,\"The Graft Thief"
+        "match": "\tgame.wild_item_drops.erase(drop)\n\tpreload(\"res://event_audio.gd\").emit(game,\"trophy_taken\",actor.pos)\n\tnotify_party(game,\"The %s",
+        "baseline": "\tgame.wild_item_drops.erase(drop)\n\tnotify_party(game,\"The %s"
       }
     },
     "assets/shaders/garden_path.gdshader": {

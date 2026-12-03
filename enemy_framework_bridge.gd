@@ -130,6 +130,10 @@ func persist_locked_releases() -> bool:
 	return false
 
 
+func allows_host_release(_slot: int, _scout: Dictionary) -> bool:
+	return true
+
+
 func can_mutate() -> bool:
 	return true
 

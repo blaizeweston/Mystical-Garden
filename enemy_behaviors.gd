@@ -14,7 +14,8 @@ static func tick(game: Node, scout: Dictionary, delta: float, now: int) -> bool:
   Thief.tick(game,scout,delta,now)
   return true
  if now<int(scout.ready) or now<int(scout.rooted_until) or now<int(scout.stagger_until):return false
- var learned: bool=not Attacks.SkillResponses.ready_profile(game,scout).is_empty()
+ var botanical: bool=scout.get("framework_kit","")=="botanical_base_v1"
+ var learned: bool=not botanical and not Attacks.SkillResponses.ready_profile(game,scout).is_empty()
  for drop in game.wild_item_drops:
   if game.Items.get_item(str(drop.stack.item)).get("category","")!="monster_part":continue
   var at:=Vector3(drop.position[0],0,drop.position[2])
@@ -25,7 +26,13 @@ static func tick(game: Node, scout: Dictionary, delta: float, now: int) -> bool:
   var extended: bool=learned and distance<=Attacks.SkillResponses.GRAB_REACH and game.battlefield.clear_line(scout.pos,at,game.Battlefield.CLEARANCE)
   if distance<=ordinary_reach or extended:
    scout.drop_target=drop.id
-   Attacks.lock(game,scout,"trophy_grab",at,now+(930 if edge else 680))
+   if botanical:
+    var slot:int=game.encounter.scout_slot(scout)
+    if slot<0:return false
+    var plan:=Attacks.plan(game,scout,"trophy_grab",at)
+    Attacks.lock(game,scout,"trophy_grab",at,now+680,plan,{"slot":slot,"token":game.encounter.token(slot),"epoch":game.participation.epoch(),"target":0,"target_life":0})
+   else:
+    Attacks.lock(game,scout,"trophy_grab",at,now+(930 if edge else 680))
   else:
    var forward: Vector3=(at-scout.pos).normalized()
    var side: Vector3=forward.cross(Vector3.UP)*(1.0 if int(scout.route)%2==0 else -1.0)

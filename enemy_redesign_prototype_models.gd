@@ -456,7 +456,10 @@ static func _hookthief(model: Node3D) -> void:
 		_cane(grab, "Hook", [Vector3(side * 0.09, 0, 0.04),
 			Vector3(side * 0.21, 0.09, 0.29), Vector3(side * 0.10, -0.07, 0.43)],
 			0.062, ROOT_TIP)
-	_pivot(body, "CarrySocket", Vector3(0, 0.28, -0.06))
+	var cargo := _pivot(body, "CarrySocket", Vector3(0, 0.39, -0.06))
+	_oval(cargo,"TrophyCradle",Vector3(0,-.07,0),Vector3(.41,.16,.34),Color("#3b2d23"))
+	_oval(cargo,"Trophy",Vector3.ZERO,Vector3(.34,.29,.31),Color("#da742d"))
+	cargo.hide()
 
 
 static func _cinderbole(model: Node3D) -> void:
@@ -613,6 +616,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			var claw := model.get_node("LowBody/GrabClaw") as Node3D
 			claw.rotation.x = -0.5 * w + 0.32 * r
 			claw.position.z = 0.30 + (0.12 * w if action_key == "grab" else 0.0)
+			(model.get_node("LowBody/CarrySocket") as Node3D).visible=active_field
 		"ashen_hart":
 			var bole := model.get_node("CharredBole") as Node3D
 			bole.get_node("BurningBough").rotation.y = -0.92 * w + 0.66 * r

@@ -11,6 +11,9 @@ const BURROW_MS := 1600
 const TUNNEL_RADIUS := .24
 const FIELD = preload("res://battlefield.gd")
 
+static func display_name(actor: Dictionary) -> String:
+	return "Hookthief" if actor.get("framework_kit","")=="botanical_base_v1" else "Graft Thief"
+
 
 static func candidate(field: RefCounted, point: Vector3, origin: Vector3, options: Dictionary) -> void:
 	var cell := Vector2i(roundi(point.x * 2.0),roundi(point.z * 2.0))
@@ -83,7 +86,7 @@ static func steal(game: Node, actor: Dictionary, drop: Dictionary, now: int) -> 
 	actor.stolen = [drop.duplicate(true)]
 	game.wild_item_drops.erase(drop)
 	preload("res://event_audio.gd").emit(game,"trophy_taken",actor.pos)
-	notify_party(game,"The Graft Thief stole a trophy. Follow its trail to the tunnel!")
+	notify_party(game,"The %s stole a trophy. Follow its trail to the tunnel!"%display_name(actor))
 	game.Journal.event("combat","thief_fled_with_trophy",{"actor":game.encounter.token_for(actor),"floor":game.participation.floor()})
 	return true
 
@@ -121,7 +124,7 @@ static func tick(game: Node, actor: Dictionary, delta: float, now: int) -> void:
 		if route.is_empty():
 			recover(game,actor,at)
 			actor.ready = now+800
-			notify_party(game,"The Graft Thief dropped the stolen trophy.")
+			notify_party(game,"The %s dropped the stolen trophy."%display_name(actor))
 			return
 		state.path = route
 		step = 0
@@ -148,7 +151,7 @@ static func escape(game: Node, actor: Dictionary) -> void:
 		game.tactics.winding_up = false
 		game.tactics.attack_mode = ""
 	game.Journal.event("combat","thief_escaped",{"actor":game.encounter.token_for(actor),"floor":game.participation.floor()})
-	notify_party(game,"The Graft Thief escaped with the trophy.")
+	notify_party(game,"The %s escaped with the trophy."%display_name(actor))
 
 
 static func recover(game: Node, actor: Dictionary, point: Vector3) -> void:
