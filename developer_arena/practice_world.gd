@@ -203,6 +203,7 @@ func restore_round(saved: Dictionary) -> void:
 				if row.pos.is_finite(): tactics.position=row.pos
 				continue
 			var body:=make_scout(row.kind,row.pos,row.route,row.mutations,row.growth)
+			if not practice_targets: preload("res://enemy_framework_encounter.gd").mark_new(body)
 			body.hp=row.hp
 			body.max_hp=row.max_hp
 			body.summoned=row.summoned

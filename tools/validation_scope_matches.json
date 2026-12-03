@@ -2577,6 +2577,10 @@
       }
     },
     "boss_encounters.gd": {
+      "botanical_hazard_port": {
+        "match": "## Committed botanical pool warnings reserve their own slots until release or\n## interruption. The existing roster (including savepoints) owns reservations.\nstatic func free_hazard_slots(game: Node) -> int:\n var reserved:=0\n if game.tactics.winding_up and game.encounter.hp(-1)>0:\n  var plan: Dictionary=game.tactics.memory.get(\"lair_plan\",game.tactics.memory.get(\"phase_plan\",{}))\n  reserved=plan.get(\"areas\",[]).size()\n for slot in game.encounter.scout_count():\n  if not game.encounter.alive(slot): continue\n  var body: Dictionary=game.encounter.scout(slot)\n  if int(body.get(\"windup\",0))>0:\n   reserved+=body.get(\"attack\",{}).get(\"framework_release\",{}).get(\"points\",PackedVector2Array()).size()\n return maxi(0,32-reserved-game.enemy_hazards.size())\n\nstatic func hazard(game: Node,point: Vector3,radius: float,now: int,duration: int,kind: String,delay: int=900,\n damage: float=1.0,boss_move: String=\"\",commitment: Dictionary={},authored_scale: float=1.0) -> void:\n if free_hazard_slots(game)<=0: return\n game.enemy_hazard_serial+=1\n var hit: float=game.Director.Balance.hazard_hit(game,kind,damage,boss_move)*authored_scale\n",
+        "baseline": "static func hazard(game: Node,point: Vector3,radius: float,now: int,duration: int,kind: String,delay: int=900,\n damage: float=1.0,boss_move: String=\"\",commitment: Dictionary={}) -> void:\n var reserved:=0\n if game.tactics.winding_up and game.encounter.hp(-1)>0:\n  var plan: Dictionary=game.tactics.memory.get(\"lair_plan\",game.tactics.memory.get(\"phase_plan\",{}))\n  reserved=plan.get(\"areas\",[]).size()\n if game.enemy_hazards.size()>=32-reserved: return\n game.enemy_hazard_serial+=1\n var hit: float=game.Director.Balance.hazard_hit(game,kind,damage,boss_move)\n"
+      },
       "ar11_execution_1": {
         "match": "const Hits=preload(\"res://enemy_attack_hits.gd\")\n",
         "baseline": ""

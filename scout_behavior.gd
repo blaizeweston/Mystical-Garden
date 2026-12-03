@@ -16,10 +16,12 @@ const Formation = preload("res://enemy_formation.gd")
 enum AttackIntent { WAIT, ATTACK }
 
 
-static func tick(game: Node, delta: float, now: int) -> void:
+static func tick(game: Node, delta: float, now: int, framework_owns: Callable=Callable()) -> void:
 	var started: PackedInt64Array = game.encounter.scout_tokens()
 	for slot in started.size():
 		if not game.encounter.alive(slot, started[slot]):
+			continue
+		if framework_owns.is_valid() and framework_owns.call(slot):
 			continue
 		var scout: Dictionary = game.encounter.scout(slot)
 		var frost_motion := preload("res://frost_combat.gd").motion_scale(scout,now)

@@ -69,7 +69,7 @@ func cell(mask: PackedByteArray, point: Vector2) -> int:
 
 func test_species() -> void:
 	var species := Species.new()
-	check(species.layer[species.ids.find("orchid")] == 1 and species.layer[species.ids.find("wasp")] == 1, "the Orchid and Wicker Wasp fly")
+	check(species.layer[species.ids.find("orchid")] == 0 and species.layer[species.ids.find("wasp")] == 1, "grounded Blightbell uses the ground layer; the Wicker Wasp still flies")
 	check(species.layer[species.ids.find("rootbound")] == 0, "a Rootbound walks")
 
 

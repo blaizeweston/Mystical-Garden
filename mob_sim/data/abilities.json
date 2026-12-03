@@ -57,9 +57,9 @@
 			"shape": {"kind": "spots", "offsets": [[-1.15, -0.7], [1.15, 0.7]], "spot_radius": 0.75},
 			"effects": [{"kind": "damage"}, {"kind": "root", "ms": 1600}], "unlock": {"floor": 8, "evidence": "cast_denial"}, "legacy": "forked_roots"},
 
-		{"id": "orchid_artillery", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
-			"shape": {"kind": "circle", "radius": 1.28},
-			"effects": [{"kind": "hazard", "hazard": "spores", "ms": 1650, "delay_ms": 650}], "legacy": "artillery"},
+		{"id": "orchid_artillery", "cue": "Toxic pools", "slot": "basic", "mana_cost": 0, "delivery": "aimed", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
+			"shape": {"kind": "spots", "offsets": [[-1.4, 0.0], [0.0, 0.3], [1.45, -0.25]], "spot_radius": 0.5},
+			"effects": [{"kind": "hazard", "hazard": "spores", "ms": 1650, "delay_ms": 300, "scale": 0.5}], "legacy": "artillery"},
 		{"id": "orchid_offset_spores", "cue": "Twin spore beds", "slot": "signature", "mana_cost": 35, "delivery": "aimed", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "spots", "offsets": [[0, 0], [3.2, 0.25]], "spot_radius": 1.28},
 			"effects": [{"kind": "hazard", "hazard": "spores", "ms": 1650, "delay_ms": 650, "step_ms": 450}], "unlock": {"floor": 8, "evidence": "ranged"}, "legacy": "offset_spores"},

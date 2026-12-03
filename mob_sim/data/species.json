@@ -15,7 +15,7 @@
 		{"id": "willow", "kit": {"basic": "willow_snare", "signature": "willow_root_line", "counter": "willow_forked_roots"},
 			"traits": {"sight": "catalog", "darkvision": 4, "hearing": 7, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
 		{"id": "orchid", "kit": {"basic": "orchid_artillery", "signature": "orchid_offset_spores", "counter": "orchid_spore_fan"},
-			"traits": {"layer": "air", "sight": "catalog", "darkvision": 9, "hearing": 8, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
+			"traits": {"sight": "catalog", "darkvision": 9, "hearing": 8, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
 		{"id": "colossus", "kit": {"basic": "colossus_stomp", "signature": "colossus_fault_stomp", "counter": "colossus_fault_front"},
 			"traits": {"sight": "catalog", "darkvision": 2, "hearing": 9, "smell": 5}},
 		{"id": "wasp", "kit": {"basic": "wasp_skirmish", "signature": "wasp_wide_flank", "counter": "wasp_side_sting"}, "movement": ["vault", "dodge"],

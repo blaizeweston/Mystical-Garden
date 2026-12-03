@@ -661,6 +661,13 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 	var phase: float = actor.phase
 	model.rotation.x = 0.14 * maxf(0.0,(int(actor.get("hit_until",0)) - preload("res://combat_clock.gd").now()) / 115.0)
 	var gait: String = Enemies.get_kind(actor.kind).motion
+	if actor.get("botanical",false):
+		model.position.y = sin(phase * 0.4) * 0.025
+		model.rotation.z = sin(phase * 0.35) * 0.035
+		model.scale = Vector3.ONE * (1.0 + int(actor.growth) * 0.07)
+		actor.recovery_pose = lerpf(float(actor.get("recovery_pose",0.0)),float(actor.botanical_recovery),minf(1.0,12.0*delta))
+		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,actor.recovery_pose,phase)
+		return
 	model.position.y = absf(sin(phase)) * (0.15 if gait == "bound" else 0.065) * pace - 0.12 * brace
 	model.rotation.z = 0.0
 	var pose: String=cue.get("mode","")
@@ -719,18 +726,27 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 
 func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 	var data := Enemies.decode(code)
-	if actor.is_empty() or actor.get("kind", -1) != data.kind:
+	var botanical := (code & Enemies.BOTANICAL_PRESENTATION) != 0 and preload("res://enemy_redesign_prototype_models.gd").supports(str(Enemies.get_kind(data.kind).id))
+	if actor.is_empty() or actor.get("kind", -1) != data.kind or actor.get("botanical",false)!=botanical:
 		if actor.has("model"):
 			actor.model.free()
 		var definition := Enemies.get_kind(data.kind)
-		if not enemy_scenes.has(data.kind):
-			enemy_scenes[data.kind] = load("res://assets/enemies/%s.glb" % definition.id)
-		var replacement := build_actor(parent, enemy_scenes[data.kind], "Root", 8)
+		var replacement: Dictionary
+		if botanical:
+			var model := preload("res://enemy_redesign_prototype_models.gd").make_model(definition.id)
+			parent.add_child(model)
+			replacement = {"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
+		else:
+			if not enemy_scenes.has(data.kind):
+				enemy_scenes[data.kind] = load("res://assets/enemies/%s.glb" % definition.id)
+			replacement = build_actor(parent, enemy_scenes[data.kind], "Root", 8)
 		_mark_wilds_actor(replacement.model)
 		actor.clear()
 		actor.merge(replacement)
 		actor.kind = data.kind
+		actor.botanical = botanical
 		actor.tint = tint_mesh(actor.model, "EnemyCore", Color(definition.core))
+	actor.botanical_recovery = (code & Enemies.BOTANICAL_RECOVERY) != 0
 	actor.mask = data.mask
 	actor.growth = data.tier
 	for group in ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]:

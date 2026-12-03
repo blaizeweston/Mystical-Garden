@@ -76,6 +76,7 @@ static func tick(game: Node,now: int) -> void:
   if slot>=game.EncounterConfig.MAX_SCOUTS:skipped+=1;continue
   var growth: int=game.Enemies.tier(game.participation.floor(),game.participation.cycle())
   var scout: Dictionary=game.make_scout(int(entry.kind),entry.pos,slot,game.current_mutations(int(entry.kind),growth,int(state.wave)*17+slot),growth)
+  preload("res://enemy_framework_encounter.gd").mark_new(scout)
   scout.engaged=true;scout.ready=now+700;scout.stagger_until=now+700;scout.summoned=true
   scout.max_hp=Balance.reinforcement_hp(int(scout.max_hp));scout.hp=scout.max_hp
   if game.encounter.register_scout(scout,slot)>=0:spawned+=1

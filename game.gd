@@ -144,10 +144,12 @@ var choke_clears := 0
 const EnemyTactics = preload("res://enemy_tactics.gd")
 const LeaderBehavior = preload("res://leader_behavior.gd")
 const ScoutBehavior = preload("res://scout_behavior.gd")
+const EnemyFramework = preload("res://enemy_framework_encounter.gd")
 const EnemyFormation = preload("res://enemy_formation.gd")
 var tactics := EnemyTactics.new(Stage.ENEMY_START)
 const EncounterRoster = preload("res://encounter_roster.gd")
 var encounter := EncounterRoster.new(ENEMY_HEALTH)
+var enemy_framework: EnemyFramework
 var battlefield := Battlefield.new()
 var developer_tuning: RefCounted
 var developer_workbench: Control
@@ -211,6 +213,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	mouse_controls.attack_requested.connect(func(peer: int, origin: Vector3, now: int): weapon_attacks.try_start(weapon_attack_world, peer, origin, now))
+	outgoing_contact_requested.connect(_observe_framework_contact)
 	if has_meta(&"experimental_terrain") and not preload("res://assets/terrain_m02/experimental/experiment_mode.gd").verified():
 		set_process(false)
 		set_physics_process(false)
@@ -816,7 +819,7 @@ func campaign_snapshot() -> PackedInt32Array:
 		progress.campaign.best_clear, progress.campaign.best_extraction,
 		progress.campaign.memories[0], progress.campaign.memories[1], progress.campaign.memories[2],
 		0, Enemies.encode(enemy_kind, enemy_mutations, enemy_growth)])
-	result.append_array(encounter.scout_codes())
+	result.append_array(encounter.scout_codes(CombatClock.now()))
 	result.append(roundi(tactics.landing.x * 100.0))
 	result.append(roundi(tactics.landing.z * 100.0))
 	result.append(int(tactics.attack_mode == "vault"))
@@ -848,6 +851,7 @@ func snapshot_expedition_runtime() -> Dictionary:
 		"aim_visible":is_instance_valid(mouse_controls.marker) and mouse_controls.marker.visible}
 
 func restore_expedition_runtime(state: Dictionary) -> void:
+	if enemy_framework != null: enemy_framework.invalidate()
 	map_rng.state=state.map_rng
 	Life.Preview.heal_rng.state=state.heal_rng
 	battlefield=state.battlefield
@@ -1632,11 +1636,36 @@ func _physics_process(delta: float) -> void:
 		if not commands.is_empty():submit_movement.rpc_id(HOST,commands,net_motion.epoch)
 
 
-## Advances enemy behaviour for one physics step. The Neural Arena replaces this step.
+## Legacy enemies and supported botanical kits share the host roster and
+## combat owners, but no individual actor is executed by both.
 func tick_enemies(delta: float, now: int) -> void:
 	LeaderBehavior.tick(self, delta, now)
+	if not participation.active():
+		if enemy_framework != null:
+			enemy_framework.release()
+			enemy_framework = null
+		return
 	if persistence_session.is_blocked(): return
-	ScoutBehavior.tick(self, delta, now)
+	if enemy_framework == null:
+		enemy_framework = EnemyFramework.new(self)
+	if not enemy_framework.prepare():
+		status = enemy_framework.error
+		# Do not reinterpret a captured botanical attack as a legacy spell.
+		ScoutBehavior.tick(self, delta, now, enemy_framework.owns)
+		return
+	ScoutBehavior.tick(self, delta, now, enemy_framework.owns)
+	if participation.active() and not persistence_session.is_blocked() and enemy_framework.sim != null and enemy_framework.can_mutate():
+		enemy_framework.tick(now, delta)
+
+
+func prepare_resumed_enemy_framework() -> bool:
+	if enemy_framework == null: enemy_framework = EnemyFramework.new(self)
+	return enemy_framework.prepare()
+
+
+func _observe_framework_contact(peer: int, slot: int) -> void:
+	if enemy_framework != null and enemy_framework.sim != null and enemy_framework.owns(slot):
+		enemy_framework.note_hit(slot,peer)
 
 
 func send_expedition_state(delta: float,force := false) -> void:
@@ -2036,7 +2065,11 @@ func reset_encounter(seed_value: int = -1) -> void:
 		if not spawn.is_finite():continue
 		var kind: int=roster[i]
 		var mutations := current_mutations(kind, enemy_growth, participation.seed() + i)
-		encounter.register_scout(make_scout(kind, spawn, i + 1, mutations, enemy_growth))
+		var body := make_scout(kind, spawn, i + 1, mutations, enemy_growth)
+		# The unchanged boss encounters retain their existing escort/budget
+		# behavior until their own redesign checkpoint.
+		if tactics.boss_kind<0: EnemyFramework.mark_new(body)
+		encounter.register_scout(body)
 	EnemyFormation.arrange(self)
 	Director.Balance.trace_encounter(self,count)
 	if stage.experimental_garden != null and participation.seed() != 0:
@@ -2494,6 +2527,9 @@ func release_slot() -> void:
 
 
 func _exit_tree() -> void:
+	if enemy_framework != null:
+		enemy_framework.release()
+		enemy_framework = null
 	persistence_session.begin_shutdown()
 	# Release the callbacks this world owns before its integration ports retire.
 	if multiplayer.connected_to_server.is_connected(session_world.joined):
@@ -3255,7 +3291,10 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	var direction: Vector3=(world_position-origin).normalized()
 	enemy_death_serial+=1
 	var scale_value: float=1.0 if tactics.boss_kind>=0 and target==-1 else (1.9 if participation.depth()==ROUTE_ROOMS else 1.0 if participation.depth()==1 else 1.22) if target==-1 else 1.0
-	enemy_death_events.append({"id":enemy_death_serial,"position":[world_position.x,world_position.y,world_position.z],"direction":[direction.x,0,direction.z],"code":Enemies.encode(kind,mask,growth),"scale":scale_value,"born":CombatClock.now()})
+	var visual_code := Enemies.encode(kind,mask,growth)
+	if target>=0 and EnemyFramework.marked(encounter.scout(target)):
+		visual_code |= Enemies.BOTANICAL_PRESENTATION
+	enemy_death_events.append({"id":enemy_death_serial,"position":[world_position.x,world_position.y,world_position.z],"direction":[direction.x,0,direction.z],"code":visual_code,"scale":scale_value,"born":CombatClock.now()})
 	while enemy_death_events.size()>24: enemy_death_events.pop_front()
 
 func death_events_snapshot() -> Array:

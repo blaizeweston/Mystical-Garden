@@ -170,7 +170,7 @@ func check_kits(definitions, tables) -> void:
 	for kind in tables.species_count:
 		if tables.species_layer[kind] == Enums.Layer.AIR:
 			flying.append(str(Catalog.get_kind(kind).id))
-	check(flying == PackedStringArray(["orchid", "wasp"]), "the hovering species fly %s" % flying)
+	check(flying == PackedStringArray(["wasp"]), "the hovering species fly; grounded Blightbell does not %s" % flying)
 
 
 func check_mutations(tables) -> void:

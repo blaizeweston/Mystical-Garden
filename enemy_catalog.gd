@@ -4,6 +4,10 @@ const BARK := 2
 const SPORES := 4
 const MOBILITY := 8
 const JUVENILE := 16
+## Unused bits in the existing scalar scout presentation code. These are not
+## mutation flags, and never enter inventory or save identity.
+const BOTANICAL_PRESENTATION := 1 << 21
+const BOTANICAL_RECOVERY := 1 << 22
 const MOBILITY_SPEED_SCALE := 1.18
 const JUVENILE_SPEED_SCALE := 1.15
 const HASTE_SPEED_SCALE := 1.22

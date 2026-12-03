@@ -90,6 +90,7 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		world.encounter.despawn(-1)
 		for index in points.size():
 			var body: Dictionary=world.make_scout(kind,points[index],index+1)
+			if type!="Target": preload("res://enemy_framework_encounter.gd").mark_new(body)
 			if type=="Target" and endless:
 				body.hp=2147483647
 				body.max_hp=body.hp

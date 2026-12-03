@@ -171,7 +171,8 @@ static func open(game) -> bool:
 	# Rebuild on the unopened scene. A failed restore or write returns to the title
 	# with the durable suspension available for recovery.
 	if not _restore_world(game,point):
-		game.status = "Could not restore the saved fight."
+		var reason: String = game.enemy_framework.error if game.enemy_framework!=null else ""
+		game.status = reason if not reason.is_empty() else "Could not restore the saved fight."
 		return false
 	# Consume the resume point before play can advance and later purchases, kills
 	# or deposits could otherwise be replayed. Rollback keeps it available.
@@ -214,6 +215,8 @@ static func _restore_world(game, point: Dictionary) -> bool:
 	game.Transactions.restore(game.tactics,point.tactics)
 	game.encounter.restore_savepoint(point.encounter)
 	game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed(),game.tactics.boss_kind,game.tactics.boss_phase)
+	if not game.prepare_resumed_enemy_framework():
+		return false
 	game.battlefield.routes = point.routes
 	game.battlefield.retry_at = point.repath_at
 	game.wild_flora.restore(point.flora)

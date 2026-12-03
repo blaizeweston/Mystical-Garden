@@ -226,7 +226,7 @@
     "id": "orchid",
     "preview_hp": 30,
     "preview_hit_hp": 9,
-    "name": "Carrion Orchid",
+    "name": "Blightbell",
     "form": "moth",
     "biomes": [
       1,
@@ -234,7 +234,7 @@
     ],
     "unlock": 5,
     "role": "artillery",
-    "motion": "hover",
+    "motion": "sway",
     "speed": 1.7,
     "hp": 0,
     "radius": 2.1,
@@ -245,7 +245,7 @@
     "core": "#b37f9c",
     "glow": "#a65988",
     "affinity": 4,
-    "description": "A parasitized moth carries an orchid carcass and drops a delayed patch of lingering spores.",
+    "description": "A dripping corrupted flower spits delayed, lingering pools of toxic spores.",
     "loot_tags": [
       "orchid",
       "eldritch",

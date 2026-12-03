@@ -71,15 +71,25 @@ static func tick(game: Node,delta: float,now: int) -> void:
   return
  if Phases.supports(game.tactics.boss_kind):
   Phases.commit(game,next_move,target,now)
-static func hazard(game: Node,point: Vector3,radius: float,now: int,duration: int,kind: String,delay: int=900,
- damage: float=1.0,boss_move: String="",commitment: Dictionary={}) -> void:
+## Committed botanical pool warnings reserve their own slots until release or
+## interruption. The existing roster (including savepoints) owns reservations.
+static func free_hazard_slots(game: Node) -> int:
  var reserved:=0
  if game.tactics.winding_up and game.encounter.hp(-1)>0:
   var plan: Dictionary=game.tactics.memory.get("lair_plan",game.tactics.memory.get("phase_plan",{}))
   reserved=plan.get("areas",[]).size()
- if game.enemy_hazards.size()>=32-reserved: return
+ for slot in game.encounter.scout_count():
+  if not game.encounter.alive(slot): continue
+  var body: Dictionary=game.encounter.scout(slot)
+  if int(body.get("windup",0))>0:
+   reserved+=body.get("attack",{}).get("framework_release",{}).get("points",PackedVector2Array()).size()
+ return maxi(0,32-reserved-game.enemy_hazards.size())
+
+static func hazard(game: Node,point: Vector3,radius: float,now: int,duration: int,kind: String,delay: int=900,
+ damage: float=1.0,boss_move: String="",commitment: Dictionary={},authored_scale: float=1.0) -> void:
+ if free_hazard_slots(game)<=0: return
  game.enemy_hazard_serial+=1
- var hit: float=game.Director.Balance.hazard_hit(game,kind,damage,boss_move)
+ var hit: float=game.Director.Balance.hazard_hit(game,kind,damage,boss_move)*authored_scale
  var entry := {"id":game.enemy_hazard_serial,"point":point,"radius":radius,"activate":now+delay,"until":now+delay+duration,"next":now+delay,"kind":kind,"damage":hit}
  if not commitment.is_empty(): entry.source_commitment=commitment.duplicate()
  game.enemy_hazards.append(entry)
