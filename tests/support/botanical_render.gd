@@ -95,9 +95,10 @@ func render_practice_previews() -> bool:
 	arena.set_process(false);arena.set_physics_process(false)
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
-	var kits: Array=[1,4,7,17,18]
+	var kits: Array=[1,4,7,12,17,18]
 	if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	for kind in kits:
 		if kind!=kits[0]:
 			var old:Node=arena
@@ -129,6 +130,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	var scout:Dictionary=arena.encounter.scout(0)
 	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return false
 	if kind==1:return await render_nightbloom(arena,scout,player)
+	if kind==12:return await render_lanternmaw(arena,scout,player)
 	if kind in [17,18]:return await render_cinder_wilt(arena,scout,player,kind)
 	player.pos=near(arena,scout.pos,1.3)
 	if not player.pos.is_finite():return false
@@ -206,6 +208,53 @@ func render_cinder_wilt(arena:Node,scout:Dictionary,player:Dictionary,kind:int) 
 	if Vitals.current_hp(player)>=hp or not await capture(arena,name+"-release"):return false
 	Lob.advance_to(arena,due+650)
 	if not await capture(arena,name+"-recovery"):return false
+	Clock.end_stepped()
+	return true
+
+func render_lanternmaw(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	const Lantern=preload("res://tests/support/lanternmaw_case.gd")
+	var origin:Vector3=scout.pos
+	player.pos=Lob.at_range(arena,origin)
+	if not player.pos.is_finite():return false
+	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
+	Clock.begin_stepped(80000)
+	scout.engaged=true
+	arena.status="Practice-only Lanternmaw exposed attacks; ambush not implemented."
+	if not await capture(arena,"lanternmaw-rest"):return false
+	if not Lantern.lock_attack(arena,scout,"lantern_lure_pull"):return false
+	var due:int=scout.windup
+	var point:Vector3=scout.attack.to
+	player.pos=point
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.65))
+	if not await capture(arena,"lanternmaw-pull-warning"):return false
+	var hp:float=Vitals.current_hp(player)
+	Lob.advance_to(arena,due+90)
+	if player.pos.distance_to(point)<.5 or Vitals.current_hp(player)!=hp or not await capture(arena,"lanternmaw-pull-release"):return false
+	# The fixture advances combat time in steps without rendering each frame.
+	# Let the presentation-only pull caption decay over the real recovery
+	# opening as well, so the next capture is not a stale overlay.
+	Lob.advance_to(arena,due+1000)
+	var effects:Node=arena.stage.get_node("CombatEffects")
+	for _i in 10:
+		arena._process(.10)
+		effects.step(.10)
+	if not await capture(arena,"lanternmaw-pull-recovery"):return false
+	player.pos=origin+(point-origin).normalized()*1.10
+	Lob.advance_to(arena,int(scout.ready))
+	for _i in 10:
+		arena._process(.10)
+		effects.step(.10)
+	if not Lantern.lock_attack(arena,scout,"lantern_lure_bite"):return false
+	var sector:Dictionary=scout.attack.framework_release.sector
+	player.pos=Vector3(sector.from.x,0,sector.from.y)+Vector3(sector.facing.x,0,sector.facing.y)*1.10
+	due=int(scout.windup)
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.65))
+	if not await capture(arena,"lanternmaw-bite-warning"):return false
+	Lob.advance_to(arena,due+120)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"lanternmaw-bite-release"):return false
+	Lob.advance_to(arena,due+660)
+	if not await capture(arena,"lanternmaw-recovery"):return false
 	Clock.end_stepped()
 	return true
 

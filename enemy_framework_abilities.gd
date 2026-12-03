@@ -121,7 +121,10 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		# rollback and suspension. Never serialize the live Release object.
 		plan.framework_release = {"ability":release.ability, "attack":attack, "origin":release.origin,
 			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate(), "hazard_slots":hazard_slots}
-		if tables.row_shape[row]==Enums.Shape.SECTOR:
+		if tables.row_delivery[row]==Enums.Delivery.PULL:
+			var area: Release.Area=release.areas[0]
+			plan.framework_release.pull={"center":area.center,"anchor":area.anchor,"radius":area.radius}
+		elif tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
@@ -164,7 +167,10 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	if attack < 0 or attack >= Species.ATTACKS:
 		return
 	var row := int(species.attack_row[pool.species[slot] * Species.ATTACKS + attack])
-	if row < 0 or species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
+	if row < 0:
+		return
+	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
+	if not is_pull and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
 	if spec.id != saved.ability:
@@ -181,7 +187,16 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	release.landing = saved.landing
 	release.damage = pool.damage[slot]
 	release.points = saved.points
-	if species.tables.row_shape[row]==Enums.Shape.SPOTS:
+	if is_pull:
+		var pull:Dictionary=saved.get("pull",{})
+		if pull.is_empty():return
+		var area:=Release.Area.new()
+		area.part=Release.Part.PULL
+		area.center=pull.center
+		area.anchor=pull.anchor
+		area.radius=pull.radius
+		release.areas.append(area)
+	elif species.tables.row_shape[row]==Enums.Shape.SPOTS:
 		for point in release.points:
 			release.areas.append(Release.Area.circle(point, species.tables.row_spot_radius[row]))
 	else:
@@ -224,6 +239,8 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 func _mode(slot: int, definition: Dictionary, row: int) -> String:
 	if row == species.tables.fallback_row[pool.species[slot]]:
 		return "desperate"
+	if definition.id=="lantern_lure" and row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL):
+		return "bite"
 	return str(definition.role)
 
 
@@ -273,6 +290,11 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 			plan.to = _v3(release.landing)
 	if tables.row_delivery[row] == Enums.Delivery.PULL:
 		plan.anchor = _v3(release.pull_anchor())
+		if bridge.persist_locked_releases():
+			var area:Release.Area=release.areas[0]
+			plan.to=_v3(area.center)
+			plan.radius=area.radius
+			plan.role="lure"
 	if ability.legacy in ["bark_guard", "planted_canopy"]:
 		# The game guards and shelters during these wind-ups when it sees the legacy variant.
 		plan.variant = ability.legacy
@@ -380,6 +402,12 @@ func _settle(slot: int, release: Release, tick: int, now: int, scout: Dictionary
 	scout.ready = Omens.release_attack(scout, attack, now + recovery)
 	if bridge.persist_locked_releases() and not attack.is_empty():
 		scout.framework_recovery = scout.ready
+		if int(tables.row_cooldown_ms[release.row])>0:
+			# The host roster owns an absolute ability deadline, along with
+			# overall recovery. An adapter rebuild cannot reopen that slot.
+			var cooldowns:Dictionary=scout.get("framework_cooldowns",{})
+			cooldowns[release.ability]=maxi(int(scout.ready),now+int(tables.row_cooldown_ms[release.row]))
+			scout.framework_cooldowns=cooldowns
 	pool.ready_at[slot] = tick + ceili((int(scout.ready) - now) / MS_PER_TICK)
 	pool.cooldown_until[slot * pool.attacks + release.attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
 
@@ -438,12 +466,16 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
 		if bridge.persist_locked_releases():
-			if release.ability=="ashen_hart_charge":
+			if release.ability in ["ashen_hart_charge","lantern_lure_bite"]:
 				var sector: Release.Area=release.areas[0]
-				Feedback.release(game,"sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,Color("#e7a15f"),0.0,sector.span)
+				var color:=Color("#e7a15f") if release.ability=="ashen_hart_charge" else Color("#e0c180")
+				Feedback.release(game,"sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,color,0.0,sector.span)
 			elif release.ability=="glasscap_volley":
 				var circle: Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(release.origin),_v3(circle.center),circle.radius,Color("#b9a2d6"))
+			elif release.ability=="lantern_lure_pull":
+				var area:Release.Area=release.areas[0]
+				Feedback.release(game,"pull_pulse",_v3(area.anchor),_v3(area.center),area.radius,Color("#f0d09a"))
 		_strike(release, base_damage * maxf(damage_scale, 0.0), root_ms, pull, now, commitment)
 
 
@@ -476,7 +508,11 @@ func _strike(release: Release, damage: float, root_ms: int, pull: float, now: in
 			IncomingHit.resolve_world(game, peer, life, now, damage, root_ms, anchor, true)
 		var survivor: Dictionary = game.players.get(peer, {})
 		if pull > 0.0 and Life.alive(survivor) and PlayerLifecycle.matches(survivor, life):
+			var original:Vector3=survivor.pos
 			survivor.pos = game.battlefield.dash(survivor.pos, survivor.pos.move_toward(anchor, pull))
+			if bridge.persist_locked_releases() and release.ability=="lantern_lure_pull" and not original.is_equal_approx(survivor.pos):
+				Feedback.release(game,"pulled",original,survivor.pos,0.0,Color("#f0d09a"),.18)
+				game.Journal.event("combat","enemy_pull_applied",{"species":"lantern_lure","actor":bridge.actor_token(release.slot),"move":release.ability,"target_peer":peer,"target_life":life,"distance":original.distance_to(survivor.pos),"floor":game.participation.floor()})
 	bridge.credit_hits(release.slot, before)
 
 

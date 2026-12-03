@@ -8,8 +8,8 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview"}
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
 
@@ -68,7 +68,7 @@ func prepare() -> bool:
 	if sim != null and not _invalidated and _field == game.battlefield and _epoch == game.participation.epoch():
 		return true
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and not _valid_capture(slot):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -76,6 +76,26 @@ func prepare() -> bool:
 	_invalidated = false
 	error = ""
 	return begin_round(game.participation.seed())
+
+
+static func ability_at(identity:String,slot:int) -> String:
+	if slot==0:return BASE_ABILITY.get(identity,"")
+	if slot==Enums.Slot.SPECIAL and identity=="lantern_lure":return "lantern_lure_bite"
+	return ""
+
+
+func _valid_cooldowns(slot:int) -> bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	var cooldowns:Variant=scout.get("framework_cooldowns",{})
+	if not cooldowns is Dictionary or cooldowns.size()>Species.ATTACKS:return false
+	var identity:String=Catalog.get_kind(int(scout.kind)).id
+	for ability in cooldowns:
+		if not ability is String or ability.is_empty() or not cooldowns[ability] is int or int(cooldowns[ability])<0:return false
+		var known:=false
+		for attack in Species.ATTACKS:
+			if ability_at(identity,attack)==ability:known=true
+		if not known:return false
+	return true
 
 
 func _valid_capture(slot: int) -> bool:
@@ -94,7 +114,8 @@ func _valid_capture(slot: int) -> bool:
 		# even if another player has picked up that drop before release.
 		return (not str(plan.get("drop_id","")).is_empty() and plan.get("drop_id")==scout.get("drop_target")
 			and plan.get("from") is Vector3 and plan.from.is_finite() and plan.get("to") is Vector3 and plan.to.is_finite())
-	if (capture.get("ability","")!=BASE_ABILITY.get(identity,"") or int(capture.get("attack",-1))!=0
+	var allowed:=ability_at(identity,int(capture.get("attack",-1)))
+	if (allowed.is_empty() or capture.get("ability","")!=allowed
 		or not capture.get("points") is PackedVector2Array):
 		return false
 	var points: PackedVector2Array = capture.points
@@ -104,7 +125,15 @@ func _valid_capture(slot: int) -> bool:
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
-	if identity in ["graft_thief","colossus","thornmaw","ashen_hart"]:
+	if allowed=="lantern_lure_pull":
+		var pull:Dictionary=capture.get("pull",{})
+		return (points.is_empty() and pull.get("center") is Vector2 and pull.center==capture.aim
+			and pull.get("anchor") is Vector2 and pull.anchor==capture.origin
+			and float(pull.get("radius",0))>0.0 and plan.get("role","")=="lure"
+			and is_equal_approx(float(pull.radius),float(plan.radius))
+			and plan.get("to")==Vector3(pull.center.x,0,pull.center.y)
+			and plan.get("anchor")==Vector3(pull.anchor.x,0,pull.anchor.y))
+	if identity in ["graft_thief","colossus","thornmaw","ashen_hart"] or allowed=="lantern_lure_bite":
 		var sector: Dictionary=capture.get("sector",{})
 		return (points.is_empty() and sector.get("from") is Vector2 and sector.from==capture.origin
 			and sector.get("facing") is Vector2 and sector.facing.is_finite() and is_equal_approx(sector.facing.length(),1.0)
@@ -120,6 +149,20 @@ func _valid_capture(slot: int) -> bool:
 		if not points[i].is_finite() or not patches[i] is Vector3 or not patches[i].is_equal_approx(Vector3(points[i].x,0,points[i].y)):
 			return false
 	return true
+
+
+func _mirror_slot(slot:int,next:int,now:int) -> void:
+	super(slot,next,now)
+	if not actor_alive(slot) or sim.pool.alive[slot]==0:return
+	var scout:Dictionary=actor(slot)
+	var cooldowns:Dictionary=scout.get("framework_cooldowns",{})
+	if cooldowns.is_empty():return
+	var identity:String=Catalog.get_kind(int(scout.kind)).id
+	for attack in Species.ATTACKS:
+		var deadline:int=int(cooldowns.get(ability_at(identity,attack),0))
+		if deadline>now:
+			var index:=slot*sim.pool.attacks+attack
+			sim.pool.cooldown_until[index]=maxi(sim.pool.cooldown_until[index],next+_ticks_until(deadline,now))
 
 
 func invalidate() -> void:

@@ -10,10 +10,12 @@ const NavWorld = preload("res://mob_sim/mob_nav_world.gd")
 const Pool = preload("res://mob_sim/mob_pool.gd")
 const Registry = preload("res://mob_sim/abilities/handler_registry.gd")
 const Sim = preload("res://mob_sim/mob_sim.gd")
+const Species=preload("res://mob_sim/mob_species.gd")
 
 const BASIC := 0
 const SIGNATURE := 1
 const COUNTER := 2
+const SPECIAL := 3
 
 var failures := 0
 var checks := 0
@@ -34,6 +36,7 @@ func _initialize() -> void:
 	test_side_sting()
 	test_second_beat()
 	test_lantern()
+	test_lanternmaw_exposed()
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
@@ -315,6 +318,53 @@ func test_lantern() -> void:
 	release(sim, lure)
 	var hits := sim.events.read_since(cursor).filter(func(event: Dictionary) -> bool: return event.kind == Events.Kind.HIT)
 	check(hits.size() == 1 and absf(float(hits[0].from_x)) > 1.0, "the pull comes from the lantern set beside the Lure")
+
+
+func test_lanternmaw_exposed() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var maw:=add_mob(sim,"lantern_lure",Vector2.ZERO)
+	# Same base-only policy as the ordinary host preview: the old learned
+	# variants remain separate and the fourth-slot bite is not a learned move.
+	sim.pool.mutations[maw]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	var mark:=Vector2(0,4)
+	place_player(sim,mark,[maw])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(maw,BASIC,0,sim.clock.tick):
+		check(false,"Lanternmaw's basic pull starts")
+		return
+	place_player(sim,mark+Vector2(.25,0),[maw])
+	sim.party.set_player(1,mark+Vector2(-.70,0),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,mark+Vector2(1.65,0),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,Vector2(0,2),Vector2.ZERO,100.0,100.0)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"Lanternmaw pull has a real separate warning")
+	release(sim,maw)
+	var pulls:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(pulls.size()==2 and pulls.all(func(e):return e.a in [0,1] and e.tick==sim.clock.tick and e.slot==maw and e.value==0.0 and is_equal_approx(float(e.radius),.9) and e.b==0 and e.from_x==0.0 and e.from_z==0.0),"target-local pull affects every intersecting life toward the body without damage or root")
+	var recovered:int=sim.pool.ready_at[maw]
+	var deadline:int=sim.pool.cooldown_until[maw*sim.pool.attacks+BASIC]
+	check(deadline>recovered and not sim.rules.attack_ready(maw,SPECIAL,sim.clock.tick),"no bite is allowed during the pull's recovery")
+	advance(sim,recovered-sim.clock.tick)
+	place_player(sim,Vector2(0,1.1),[maw])
+	check(not sim.rules.attack_ready(maw,BASIC,sim.clock.tick) and sim.rules.attack_ready(maw,SPECIAL,sim.clock.tick),"recovery ends before the independent pull cooldown")
+	var batch=sim._awake_batch
+	batch.prepare(PackedInt32Array([maw]))
+	sim.rules.build_masks(batch,sim.clock.tick)
+	sim.brain.decide(batch)
+	check(int(batch.intents[Contract.Head.BEHAVIOUR])==sim.contract.id("ability_3"),"the real native scripted controller chooses the eligible fourth-slot bite")
+	cursor=sim.events.head
+	if not sim.abilities.begin(maw,SPECIAL,0,sim.clock.tick):
+		check(false,"Lanternmaw's separately warned bite starts")
+		return
+	sim.party.set_player(1,Vector2(-.45,1.05),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,Vector2(0,-1),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,Vector2(0,1.9),Vector2.ZERO,100.0,100.0)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"no automatic bite on pull contact")
+	release(sim,maw)
+	var bites:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(bites.size()==2 and bites.all(func(e):return e.a in [0,1] and e.value>0.0 and e.radius==0.0 and e.tick==sim.clock.tick),"the bite independently hits all eligible frontal targets, with no additional pull")
 
 
 ## Elites use their species' kit with the elite size bonuses: a wider sweep for an elite Rootbound.

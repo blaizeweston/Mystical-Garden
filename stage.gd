@@ -670,6 +670,11 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		var action_key: String="grab" if cue.get("mode","")=="trophy_grab" else "rake" if int(actor.kind)==16 else ""
 		if int(actor.kind)==1:action_key="spore_windup" if winding else "spore_recovery"
 		if int(actor.kind)==18:action_key="wilt_windup" if winding else "wilt_recovery"
+		if int(actor.kind)==12:
+			if winding:actor.lantern_pose=cue.get("mode","lure")
+			elif not actor.botanical_recovery:actor.erase("lantern_pose")
+			var biting:bool=actor.get("lantern_pose","")=="bite"
+			action_key=("bite" if winding else "bite_recovery") if biting else "lantern_pull"
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,actor.recovery_pose,phase,
 			actor.botanical_carry,0,action_key)
 		return

@@ -616,7 +616,11 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			var bite_tell := w if action_key == "bite" else 0.0
 			mouth.get_node("JawUpper").rotation.x = -0.65 * bite_tell
 			mouth.get_node("JawLower").rotation.x = 0.70 * bite_tell
-			model.get_node("LureStalk").rotation.x = 0.32 * w - 0.23 * r
+			var lure:=model.get_node("LureStalk") as Node3D
+			var pulse_tell:=0.0 if action_key in ["bite","bite_recovery"] else w
+			lure.rotation.x = 0.32 * pulse_tell - (0.0 if action_key=="bite_recovery" else 0.23 * r)
+			lure.get_node("Lantern").scale=Vector3(.28,.36,.28)*(1.0+.45*pulse_tell)
+			model.get_node("PitcherBody").rotation.x=.16*r if action_key=="bite_recovery" else -.12*bite_tell
 		"seamroot":
 			var roil := model.get_node("RootBundle") as Node3D
 			roil.position.y = 0.23 - 0.12 * w + 0.17 * r

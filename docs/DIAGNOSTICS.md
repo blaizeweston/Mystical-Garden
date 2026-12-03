@@ -67,6 +67,8 @@ The host emits `wilds_thorn_vault_locked` and `wilds_thorn_vault_landed` when a 
 
 The host records `wilds_skill_evidence` with `cast_denial` for a canceled committed attack, `area_pressure` for a damaging cluster or a Broodmother seedling lost to a Core pulse, `route_denial` for a newly rooted pursuer, and `shelter_break` for a Core displacement out of a Grazer's canopy. Fields identify the species and affected actor when available. The committed `wilds_learning` summary includes per-floor `skill_evidence` counts. `wilds_skill_response` records the locked response ID, species, tactic and floor. The report pairs these events with warnings and encounter clears to measure response frequency.
 
+The isolated botanical Lanternmaw preview records `enemy_pull_applied` only when the host actually displaces an eligible character through the canonical Battlefield. The event contains stable species/move, actor token, target peer/life, floor and the actual distance moved. It is neither a damage receipt nor a reward; an evaded, blocked or interrupted pull logs no applied movement. No per-frame movement logging is added.
+
 ## Garden observations
 
 The `garden` category records `observation_recorded` only after the existing transaction commits, with actor, stable point/observation IDs and world revision. `interaction_rejected` records a rejected Garden intent and reason. These events neither mutate progression nor drive presentation; the committed versioned projection drives the view. No crop tick, creature motion or per-frame pulse is logged.

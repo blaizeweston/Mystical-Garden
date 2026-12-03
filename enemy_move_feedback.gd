@@ -99,6 +99,14 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 				var a := forward.rotated(Vector3.UP, lerpf(-half, half, i / 20.0))
 				var b := forward.rotated(Vector3.UP, lerpf(-half, half, (i + 1) / 20.0))
 				fx.ribbon(mesh, from + height + a * sweep, from + height + b * sweep, .16)
+		"pull_pulse":
+			# The actual target-local circle contracts toward the marked point;
+			# the per-player movement ribbon is emitted only on displacement.
+			fx.circle(mesh,to+height,maxf(.05,reach*(1.0-phase)),.11)
+			if from.distance_to(to)>.08:
+				var head:=to.lerp(from,smoothstep(0.0,.85,phase))
+				var tail:=to.lerp(from,maxf(0.0,phase-.15))
+				fx.ribbon(mesh,tail+height,head+height,.085)
 		"lane", "pulled", "restored", "trophy":
 			var center := from.lerp(to, smoothstep(0, .65, phase))
 			var tail := from.lerp(to, maxf(0, phase - .28))
