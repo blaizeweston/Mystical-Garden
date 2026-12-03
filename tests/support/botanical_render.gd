@@ -29,7 +29,7 @@ func run() -> void:
 	if OS.get_environment("MYSTICAL_BOTANICAL_PRACTICE_PREVIEWS")=="1":
 		var ok:=await render_practice_previews()
 		Clock.end_stepped()
-		if ok:print("PASS: rendered authorized Wickerthorn and Rootwrought partial practice attacks")
+		if ok:print("PASS: rendered authorized Nightbloom/Wickerthorn/Rootwrought partial practice attacks")
 		quit(0 if ok else 1)
 		return
 	for kind in [6,16]:
@@ -95,8 +95,9 @@ func render_practice_previews() -> bool:
 	arena.set_process(false);arena.set_physics_process(false)
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
-	for kind in [4,7]:
-		if kind!=4:
+	var kits: Array=[1] if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1" else [1,4,7]
+	for kind in kits:
+		if kind!=kits[0]:
 			var old:Node=arena
 			session.rebuild()
 			for _i in 4:await process_frame
@@ -125,6 +126,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
 	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return false
+	if kind==1:return await render_nightbloom(arena,scout,player)
 	player.pos=near(arena,scout.pos,1.3)
 	if not player.pos.is_finite():return false
 	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
@@ -146,6 +148,33 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	advance_to(arena,due)
 	advance_to(arena,due+100)
 	if Vitals.current_hp(player)>=before or not await capture(arena,name+"-recovery"):return false
+	Clock.end_stepped()
+	return true
+
+func render_nightbloom(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	player.pos=Lob.at_range(arena,scout.pos)
+	if not player.pos.is_finite():return false
+	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
+	Clock.begin_stepped(20000)
+	scout.engaged=true
+	arena.status="Practice-only Nightbloom single lob; incomplete base kit."
+	if not await capture(arena,"nightbloom-rest"):return false
+	if not Lob.lock_lob(arena,scout):return false
+	var due:int=scout.windup
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.55))
+	if not await capture(arena,"nightbloom-warning"):return false
+	Lob.advance_to(arena,due)
+	if arena.enemy_hazards.size()!=1:return false
+	var entry:Dictionary=arena.enemy_hazards[0]
+	Lob.advance_to(arena,int(entry.activate)-250)
+	if not await capture(arena,"nightbloom-flight"):return false
+	player.pos=entry.point
+	var before:float=Vitals.current_hp(player)
+	Lob.advance_to(arena,int(entry.activate))
+	if Vitals.current_hp(player)>=before or not await capture(arena,"nightbloom-impact"):return false
+	Lob.advance_to(arena,int(entry.until))
+	if not await capture(arena,"nightbloom-recovery"):return false
 	Clock.end_stepped()
 	return true
 

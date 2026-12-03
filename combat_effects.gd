@@ -661,6 +661,9 @@ func snare_roots(mesh: ImmediateMesh, center: Vector3, radius: float, count: int
 
 func draw_hint(hint: Dictionary) -> void:
 	var event: Dictionary=hint.event
+	if event.get("hazard_kind","")=="nightbloom_lob":
+		draw_spore_lob_hint(hint,event)
+		return
 	if event.role=="spirit_image" or (event.role=="core_field" and event.get("skill")=="gravity_well"):
 		if not hint.has("astral"):
 			var art:String="singularity" if event.get("form")=="singularity" else event.skill
@@ -909,6 +912,39 @@ func draw_hint(hint: Dictionary) -> void:
 	if not hazard.is_empty():color=Color(hazard.active if event.active else hazard.warning)
 	color.a=.8+.12*sin(float(Time.get_ticks_msec())*.012);effect_material.albedo_color=color;effect_material.emission=color
 	hint.root.visible=Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
+
+
+## The real hazard snapshot owns the flight phase and lifetime. Do not start
+## an independent visual countdown or expose a hidden endpoint along the arc.
+func draw_spore_lob_hint(hint:Dictionary,event:Dictionary) -> void:
+	var from:=point(event.from)
+	var to:=point(event.to)+Vector3.UP*.055
+	var phase:=clampf(float(event.get("flight_phase",0.0)),0.0,1.0)
+	var active_impact:bool=event.get("active",false)
+	var radius:=float(event.radius)
+	var landing_visible:=EnemyFeedback.spore_in_sight(to,observer,sight+radius)
+	var flight_visible:=not active_impact and EnemyFeedback.spore_in_sight(EnemyFeedback.spore_position(from,to,phase),observer,sight)
+	var mesh:ImmediateMesh=hint.mesh.mesh
+	mesh.clear_surfaces()
+	hint.root.visible=landing_visible or flight_visible
+	if hint.root.visible:
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		if landing_visible:EnemyFeedback.paint_hazard(self,mesh,"nightbloom_lob",to,radius,active_impact)
+		if flight_visible:EnemyFeedback.paint_spore_flight(self,mesh,from,to,phase,observer,sight)
+		mesh.surface_end()
+	var color:=Color(EnemyFeedback.HAZARDS.nightbloom_lob.active if active_impact else EnemyFeedback.HAZARDS.nightbloom_lob.warning)
+	var surface:StandardMaterial3D=hint.mesh.material_override
+	surface.albedo_color=color;surface.emission=color
+	if not active_impact and EnemyFeedback.spore_in_sight(to,observer,sight):
+		if not hint.has("label"):
+			var label:=Label3D.new();hint.root.add_child(label);hint.label=label
+			label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=26;label.pixel_size=.008;label.outline_size=10
+			label.no_depth_test=true
+		hint.label.position=to+Vector3.UP*1.25
+		hint.label.text=EnemyFeedback.HAZARDS.nightbloom_lob.label
+		hint.label.show()
+	elif hint.has("label"):hint.label.hide()
+
 func step(delta: float) -> void:
 	for i in range(preview_effects.size()-1,-1,-1):
 		var effect: Dictionary=preview_effects[i]

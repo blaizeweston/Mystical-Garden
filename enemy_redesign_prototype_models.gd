@@ -16,6 +16,8 @@ const PETAL := Color("#c88346")
 const PALE_PETAL := Color("#edc88f")
 const TOXIC := Color("#859940")
 const BELL := Color("#604d32")
+const NIGHTBLOOM_CROWN := Vector3(0,2.48,0)
+const NIGHTBLOOM_EMITTER := Vector3(0,.05,.08)
 
 # Mesh/material resources are cached by primitive parameters. Actors own only
 # their own transforms; no per-frame material or mesh creation is necessary.
@@ -188,13 +190,21 @@ static func _nightbloom(model: Node3D) -> bool:
 		return false
 	original.name = "OriginalFlower"
 	model.add_child(original)
-	var crown := _pivot(model, "SporeCrown", Vector3(0.0, 2.48, 0.0))
+	var crown := _pivot(model, "SporeCrown", NIGHTBLOOM_CROWN)
 	for i in 2:
 		var spore := _oval(crown, "Spore%d" % i, Vector3(-0.22 + i * 0.44, 0.0, 0.0),
 			Vector3(0.24, 0.24, 0.24), Color("#bd92ff"), 0.65)
 		spore.visible = false
-	_pivot(crown, "ProjectileOrigin", Vector3(0.0, 0.05, 0.08))
+	_pivot(crown, "ProjectileOrigin", NIGHTBLOOM_EMITTER)
 	return true
+
+## Ground-space presentation origin of the model's named crown socket.
+## The actual damaging footprint is the captured landing, not this arc.
+static func nightbloom_emitter(origin:Vector3, target:Vector3, growth:int) -> Vector3:
+	var facing:=Vector3(target.x-origin.x,0,target.z-origin.z).normalized()
+	if facing.is_zero_approx():facing=Vector3.BACK
+	var scale_factor:=1.0+maxi(0,growth)*.07
+	return origin+(Vector3.UP*(NIGHTBLOOM_CROWN.y+NIGHTBLOOM_EMITTER.y)+facing*NIGHTBLOOM_EMITTER.z)*scale_factor
 
 
 static func _root_base(parent: Node3D, count: int, radius: float, tint: Color) -> Node3D:
@@ -535,8 +545,9 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			var crown := model.get_node("SporeCrown") as Node3D
 			for i in 2:
 				var spore := crown.get_node("Spore%d" % i) as Node3D
-				spore.visible = w > 0.0 and i == clampi(spore_index, 0, 1)
-				spore.scale = Vector3.ONE * (0.12 + 0.12 * w)
+				spore.visible = action_key!="spore_recovery" and w > .04 and i == clampi(spore_index, 0, 1)
+				spore.position=NIGHTBLOOM_EMITTER if spore.visible else Vector3(-.22+i*.44,0,0)
+				spore.scale = Vector3.ONE * (0.18 + 0.18 * w)
 		"orchid":
 			var bell := model.get_node("BellCrown") as Node3D
 			for i in 6:

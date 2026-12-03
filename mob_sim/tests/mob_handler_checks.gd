@@ -36,6 +36,7 @@ func _initialize() -> void:
 	test_lantern()
 	test_elite_kit()
 	test_trail_charge()
+	test_nightbloom_lob()
 	print("PASSED: %d checks, %d failures" % [checks, failures] if failures == 0 else "FAILED: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -100,6 +101,36 @@ func test_registry() -> void:
 	listed.sort()
 	registered.sort()
 	check(listed == registered, "every handler the data names has a registered class, and no other")
+
+
+func test_nightbloom_lob() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var flower:=add_mob(sim,"nightbloom",Vector2.ZERO)
+	var landing:=Vector2(0,4)
+	place_player(sim,landing,[flower])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(flower,BASIC,0,sim.clock.tick):
+		check(false,"Nightbloom's shared basic lob starts")
+		return
+	place_player(sim,Vector2(3,4),[flower])
+	release(sim,flower)
+	check(sim.abilities.hazards.size()==1,"one captured landing becomes a delayed impact")
+	if sim.abilities.hazards.size()!=1:return
+	var hazard=sim.abilities.hazards[0]
+	check(hazard.point.is_equal_approx(landing) and is_equal_approx(hazard.radius,1.45),"moving the target after warning does not retarget the lob")
+	check(hazard.activate-sim.clock.tick==30 and hazard.until-hazard.activate==14,"500 ms flight and short impact use the actual shared clock")
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"no immediate damage on launch")
+	place_player(sim,landing,[flower])
+	sim.party.set_player(1,landing+Vector2(.7,0),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,landing+Vector2(2,0),Vector2.ZERO,100.0,100.0)
+	advance(sim,29)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"native flight does not hit even a player standing at the destination")
+	advance(sim,1)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.tick==hazard.activate and e.slot==flower and e.a in [0,1]),"both intersecting lives hit once at arrival; outside player evades")
+	advance(sim,15)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==2 and sim.abilities.hazards.is_empty(),"brief impact expires without repeat pulse")
 
 
 func test_corpse_tether() -> void:

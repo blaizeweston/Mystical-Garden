@@ -12,9 +12,9 @@
 			"shape": {"kind": "sector", "radius": 2.1, "span": 1.35, "anchor": "self"},
 			"effects": [{"kind": "damage"}], "unlock": {"floor": 6, "evidence": "route_denial"}, "legacy": "rooted_sweep"},
 
-		{"id": "nightbloom_volley", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "sight": "combat", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
-			"shape": {"kind": "circle", "radius": "catalog"},
-			"effects": [{"kind": "damage"}, {"kind": "repeat", "count": 1, "interval_ms": 500}], "elite": {"radius_bonus": 0.16}, "legacy": "volley"},
+		{"id": "nightbloom_volley", "cue": "Spore lob", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "sight": "combat", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
+			"shape": {"kind": "spots", "offsets": [[0, 0]], "spot_radius": 1.45},
+			"effects": [{"kind": "hazard", "hazard": "spores", "ms": 220, "delay_ms": 500}], "elite": {"radius_bonus": 0.16}, "legacy": "volley"},
 		{"id": "nightbloom_late_pulse", "cue": "Delayed pulse", "slot": "signature", "mana_cost": 35, "delivery": "aimed", "sight": "combat", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "circle", "radius": "catalog"},
 			"effects": [{"kind": "damage"}, {"kind": "repeat", "count": 1, "interval_ms": 1000}], "unlock": {"floor": 7, "evidence": "late"}, "legacy": "late_pulse"},

@@ -147,6 +147,7 @@ static func hints(game: Node) -> Array:
    if not hint.active:
     hint.cue=regular.label
     hint.remaining=maxf(0.0,(int(entry.activate)-now)*.001)
+  preload("res://enemy_move_feedback.gd").spore_flight_hint(entry,hint,now)
   result.append(hint)
  return result
 static func owns_warnings(kind: int) -> bool:

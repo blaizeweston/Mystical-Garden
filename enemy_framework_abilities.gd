@@ -412,8 +412,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 					now + int(tables.effect_interval_ms[effect]), base_damage * maxf(damage_scale, 0.0)])
 	for hazard in release.hazards:
 		var authored_scale: float = hazard.damage / release.damage if bridge.persist_locked_releases() and release.damage > 0.0 else 1.0
+		var serial:int=game.enemy_hazard_serial
 		game.Bosses.hazard(game, _v3(hazard.point), hazard.radius, now, hazard.duration_ms, Enums.HAZARD_NAMES[hazard.kind],
 			hazard.delay_ms, 1.0, "", commitment, authored_scale)
+		# Project the first Nightbloom lob from the actual admitted impact
+		# record. No separate projectile damage or cosmetic impact timer.
+		if release.ability=="nightbloom_volley" and game.enemy_hazard_serial!=serial:
+			var accepted:Dictionary=game.enemy_hazards.back()
+			accepted.lob_flight={"from":preload("res://enemy_redesign_prototype_models.gd").nightbloom_emitter(_v3(release.origin),_v3(hazard.point),int(scout.get("growth",0))),"ms":hazard.delay_ms}
 	if damage_scale >= 0.0 or pull > 0.0:
 		_strike(release, base_damage * maxf(damage_scale, 0.0), root_ms, pull, now, commitment)
 

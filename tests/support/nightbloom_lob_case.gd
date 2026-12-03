@@ -1,0 +1,170 @@
+extends RefCounted
+## Real single-lob submove. The independent second beat is deliberately not
+## synthesized by the host, and this incomplete kit remains practice-only.
+const Framework=preload("res://enemy_framework_encounter.gd")
+const Clock=preload("res://combat_clock.gd")
+const Vitals=preload("res://player_vitals.gd")
+const Conditions=preload("res://player_hit_conditions.gd")
+const Feedback=preload("res://enemy_move_feedback.gd")
+
+static func step(arena:Node) -> void:
+	Clock.step()
+	arena.tick_enemies(1.0/60.0,Clock.now())
+	arena.Bosses.tick_hazards(arena,Clock.now())
+
+static func advance_to(arena:Node,due:int) -> void:
+	while Clock.now()<due:step(arena)
+
+static func at_range(arena:Node,origin:Vector3,avoid:Vector3=Vector3.INF) -> Vector3:
+	for i in 16:
+		var at:=origin+Vector3(cos(i*TAU/16.0),0,sin(i*TAU/16.0))*4.0
+		if avoid.is_finite() and at.distance_to(avoid)<3.0:continue
+		if not arena.battlefield.occupied(at,.4) and arena.battlefield.clear_line(origin,at):return at
+	return Vector3.INF
+
+static func lock_lob(arena:Node,scout:Dictionary) -> bool:
+	for _i in 240:
+		step(arena)
+		if int(scout.windup)>0:
+			return scout.get("attack",{}).get("framework_release",{}).get("points",PackedVector2Array()).size()==1
+	return false
+
+static func flight_hint(arena:Node) -> Dictionary:
+	for hint in arena.attack_hints_snapshot():
+		if hint.get("hazard_kind","")=="nightbloom_lob":return hint
+	return {}
+
+static func world_point(value:Array) -> Vector3:
+	return Vector3(float(value[0]),float(value[1]),float(value[2]))
+
+static func verify(arena:Node) -> String:
+	var normal:={"kind":1,"variant":""}
+	Framework.mark_new(normal)
+	if Framework.marked(normal):return "incomplete Nightbloom admitted by ordinary spawn"
+	if not arena.is_practice_world() or arena.persistence_session.can_write():return "Nightbloom practice authority"
+	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==1 and row.name=="Nightbloom · single lob preview"):
+		return "single-lob preview selector label"
+	arena.restore_health()
+	arena.players[1].pos=Vector3.ZERO
+	arena.players[1].facing=Vector3.BACK
+	var spawn_error:String=arena.spawn_selection("Enemy",1,1,"Single",false)
+	if not spawn_error.is_empty():return "Nightbloom real practice selector: "+spawn_error
+	arena.set_physics_process(false)
+	arena.set_control("attacks",true);arena.set_control("movement",false);arena.set_control("invincible",false)
+	Clock.begin_stepped(20000)
+	var result:=exercise(arena)
+	Clock.end_stepped()
+	arena.set_control("movement",true)
+	return result
+
+static func exercise(arena:Node) -> String:
+	var scout:Dictionary=arena.encounter.scout(0)
+	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return "Nightbloom preview marker"
+	var player:Dictionary=arena.players[1]
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	player.pos=at_range(arena,scout.pos)
+	if not player.pos.is_finite():return "reachable ranged position"
+	scout.engaged=true
+	if not lock_lob(arena,scout):return "real scripted single lob lock"
+	var captured:Array=scout.attack.patches.duplicate()
+	if captured.size()!=1:return "exact one captured landing"
+	var point:Vector3=captured[0]
+	if not is_equal_approx(float(scout.attack.radius),1.45) or scout.attack.cue!="Spore lob" or arena.Bosses.free_hazard_slots(arena)!=31:
+		return "exact warning footprint and one reserved impact"
+	var hint_rows:Array=arena.attack_hints_snapshot().filter(func(h):return h.role=="artillery" and h.get("cue","")=="Spore lob")
+	if hint_rows.size()!=1 or not world_point(hint_rows[0].to).is_equal_approx(point):return "actual warning projects captured landing"
+	var due:int=scout.windup
+	var hp:float=Vitals.current_hp(player)
+	var visual:Dictionary=arena.stage.scout_models[0]
+	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
+	if visual.model.get_meta("prototype_enemy_id","")!="nightbloom":return "actual Stage selects Nightbloom"
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,scout.attack)
+	var crown_spore:Node3D=visual.model.get_node("SporeCrown/Spore0")
+	if not crown_spore.visible:return "crown gathers spore during real wind-up"
+	# Move the player after the lock and rebuild the ephemeral executor. The
+	# actual landing must not shift to this new position.
+	player.pos=at_range(arena,scout.pos,point)
+	if not player.pos.is_finite():return "independent alternate position"
+	arena.enemy_framework.invalidate()
+	if not arena.enemy_framework.prepare() or scout.attack.patches!=captured:return "same committed landing after adapter rebuild"
+	advance_to(arena,due-20)
+	if not arena.enemy_hazards.is_empty() or Vitals.current_hp(player)!=hp:return "no damage or impact before launch"
+	advance_to(arena,due)
+	if arena.enemy_hazards.size()!=1 or Vitals.current_hp(player)!=hp:return "one delayed impact, no launch damage"
+	var first:Dictionary=arena.enemy_hazards[0]
+	if first.point!=point or first.activate-Clock.now()!=500 or first.until-first.activate!=220 or int(first.source_commitment.token)!=arena.encounter.token(0):
+		return "real captured point, flight deadline, short impact and source token"
+	var hint:=flight_hint(arena)
+	if hint.is_empty() or hint.active or not is_equal_approx(float(hint.flight_phase),0.0) or not world_point(hint.to).is_equal_approx(point):
+		return "actual hazard projection starts flight at release"
+	var origin:=world_point(hint.from)
+	if origin.y<2.4 or not origin.is_equal_approx(first.lob_flight.from):return "flight begins at captured crown socket"
+	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
+	if crown_spore.visible:return "released spore does not duplicate on crown"
+	# Real presentation hint disappears outside sight, and a visible airborne
+	# spore alone must not leak a label at a hidden destination.
+	var effects:Node=arena.stage.get_node("CombatEffects")
+	var sight_origin:=Vector3(origin.x,0,origin.z)
+	effects.sync([], [hint],"nightbloom-preview-check",point,6.8)
+	var drawn:Dictionary=effects.hints.get(hint.id,{})
+	if drawn.is_empty() or not drawn.root.visible or not drawn.has("label"):return "actual projected flight and landing warning drawn"
+	effects.sync([], [hint],"nightbloom-preview-check",sight_origin,.6)
+	if not drawn.root.visible or drawn.label.visible:return "visible spore does not reveal hidden landing label"
+	effects.sync([], [hint],"nightbloom-preview-check",Vector3(22,0,22),.6)
+	if drawn.root.visible:return "hidden spore and landing do not render"
+	player.pos=point
+	advance_to(arena,int(first.activate)-250)
+	hint=flight_hint(arena)
+	if hint.is_empty() or not is_equal_approx(float(hint.flight_phase),.5) or Vitals.current_hp(player)!=hp:return "mid-flight progress is host-clocked; no pre-impact damage"
+	var midpoint:=Feedback.spore_position(origin,point,.5)
+	if midpoint.y<=origin.y*.5:return "readable shallow arc above linear descent"
+	effects.sync([], [hint],"nightbloom-preview-check",point,6.8)
+	if not effects.hints[hint.id].root.visible:return "mid-flight actual hint renders"
+	advance_to(arena,int(first.activate))
+	if Vitals.current_hp(player)>=hp or scout.get("framework_recovery",0)<=Clock.now():return "actual landing hit and recovery opening"
+	hint=flight_hint(arena)
+	if hint.is_empty() or not hint.active or float(hint.flight_phase)!=1.0:return "actual active impact replaces airborne spore"
+	var after:float=Vitals.current_hp(player)
+	arena.Bosses.tick_hazards(arena,Clock.now())
+	if Vitals.current_hp(player)!=after:return "same tick cannot replay an impact"
+	advance_to(arena,int(first.until))
+	if not arena.enemy_hazards.is_empty() or not flight_hint(arena).is_empty():return "expired impact no longer projects a flight"
+	# A separate subsequent basic cast can aim independently, but it is not
+	# the missing committed two-spore sequence.
+	player.pos=at_range(arena,scout.pos,point)
+	if not player.pos.is_finite():return "next cast needs a reachable alternate position"
+	advance_to(arena,int(scout.ready))
+	if not lock_lob(arena,scout):return "next independent basic lob"
+	var next_point:Vector3=scout.attack.patches[0]
+	if next_point.distance_to(point)<2.0:return "independent next cast acquires changed aim"
+	advance_to(arena,int(scout.windup))
+	if arena.enemy_hazards.size()!=1:return "one next admitted lob"
+	var second:Dictionary=arena.enemy_hazards[0]
+	player.pos=point
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	advance_to(arena,int(second.activate))
+	if Vitals.current_hp(player)!=after:return "evading the actual landing avoids damage"
+	player.pos=next_point
+	step(arena)
+	if Vitals.current_hp(player)!=after:return "late entry into short host impact cannot replay damage"
+	advance_to(arena,int(second.until))
+	# A launched hazard is source-token-owned, not a live caster's ongoing
+	# wind-up. Defeating the caster does not replay or cancel its earlier hit.
+	player.pos=at_range(arena,scout.pos)
+	if not player.pos.is_finite():return "third cast needs reachable ranged position"
+	advance_to(arena,int(scout.ready))
+	if not lock_lob(arena,scout):return "third independent lob"
+	advance_to(arena,int(scout.windup))
+	if arena.enemy_hazards.size()!=1:return "third delayed impact"
+	var third:Dictionary=arena.enemy_hazards[0]
+	player.pos=third.point
+	var token:int=arena.encounter.token(0)
+	preload("res://outgoing_hits.gd").hit_world(arena,1,0,scout.pos,{"damage":1000.0,"knockback":0.0},Clock.now())
+	if arena.encounter.hp(0)!=0 or arena.encounter.token(0)!=token:return "real defeated caster retains original source identity"
+	advance_to(arena,int(third.activate))
+	if Vitals.current_hp(player)>=after:return "already launched impact survives source defeat"
+	arena.clear_enemies()
+	effects.sync([],arena.attack_hints_snapshot(),"nightbloom-preview-check",player.pos,6.8)
+	if not arena.enemy_hazards.is_empty() or not flight_hint(arena).is_empty() or effects.hints.has(-1000-int(third.id)):return "practice clear removes stale flight state"
+	return ""

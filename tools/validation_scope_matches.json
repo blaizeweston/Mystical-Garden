@@ -2658,7 +2658,7 @@
         "baseline": ""
       },
       "regular_hazard_identity": {
-        "match": "  var regular: Dictionary=preload(\"res://enemy_move_feedback.gd\").HAZARDS.get(entry.kind,{})\n  if not regular.is_empty():\n   hint.hazard_kind=entry.kind\n   if not hint.active:\n    hint.cue=regular.label\n    hint.remaining=maxf(0.0,(int(entry.activate)-now)*.001)\n  result.append(hint)\n return result\nstatic func owns_warnings",
+        "match": "  var regular: Dictionary=preload(\"res://enemy_move_feedback.gd\").HAZARDS.get(entry.kind,{})\n  if not regular.is_empty():\n   hint.hazard_kind=entry.kind\n   if not hint.active:\n    hint.cue=regular.label\n    hint.remaining=maxf(0.0,(int(entry.activate)-now)*.001)\n  preload(\"res://enemy_move_feedback.gd\").spore_flight_hint(entry,hint,now)\n  result.append(hint)\n return result\nstatic func owns_warnings",
         "baseline": "  result.append(hint)\n return result\nstatic func owns_warnings"
       },
       "phase_boss_4": {

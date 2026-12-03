@@ -5,9 +5,50 @@ const HAZARDS := {
 	"web": {"label": "Web", "warning": "#ceadf1", "active": "#bf75f3"},
 	"spores": {"label": "Spores", "warning": "#e1d78d", "active": "#c8df67"},
 	"ember": {"label": "Embers", "warning": "#f6ae69", "active": "#ff633b"},
+	"nightbloom_lob": {"label": "Spore impact", "warning": "#dac0f8", "active": "#d38cff"},
 }
 const THREAT := Color("#ffbd83")
 const SUPPORT := Color("#abd98e")
+
+
+## Decorate only a real, already accepted delayed-impact record. The same
+## hint survives a rebuilt view; it cannot invent an additional hit.
+static func spore_flight_hint(entry:Dictionary,hint:Dictionary,now:int) -> void:
+	var flight:Variant=entry.get("lob_flight",{})
+	if not flight is Dictionary or not flight.get("from") is Vector3 or not flight.from.is_finite():return
+	var duration:int=int(flight.get("ms",0))
+	if duration<=0:return
+	var origin:Vector3=flight.from
+	hint.from=[origin.x,origin.y,origin.z]
+	hint.hazard_kind="nightbloom_lob"
+	hint.flight_phase=clampf(1.0-float(int(entry.activate)-now)/duration,0.0,1.0)
+	if not hint.active:
+		hint.cue=HAZARDS.nightbloom_lob.label
+		hint.remaining=maxf(0.0,(int(entry.activate)-now)*.001)
+
+
+static func spore_position(from:Vector3,to:Vector3,phase:float) -> Vector3:
+	var t:=clampf(phase,0.0,1.0)
+	return from.lerp(to,t)+Vector3.UP*(sin(t*PI)*.65)
+
+
+static func spore_in_sight(at:Vector3,observer:Vector3,sight:float) -> bool:
+	return Vector2(at.x,at.z).distance_to(Vector2(observer.x,observer.z))<=sight
+
+
+## The travel path is presentation only; the landing circle is the hazard
+## owner's true footprint. Clip the fading trail to the observer's sight.
+static func paint_spore_flight(fx:Node,mesh:ImmediateMesh,from:Vector3,to:Vector3,phase:float,observer:Vector3,sight:float) -> void:
+	var at:=spore_position(from,to,phase)
+	if not spore_in_sight(at,observer,sight):return
+	for i in range(1,7):
+		var a:=spore_position(from,to,maxf(0.0,phase-float(i)*.045))
+		var b:=spore_position(from,to,maxf(0.0,phase-float(i-1)*.045))
+		if a.distance_to(b)>.005 and spore_in_sight(a,observer,sight) and spore_in_sight(b,observer,sight):
+			fx.ribbon(mesh,a,b,lerpf(.045,.12,1.0-float(i)/7.0))
+	fx.circle(mesh,at,.19,.13)
+	fx.ribbon(mesh,at-Vector3.RIGHT*.15,at+Vector3.RIGHT*.15,.15)
+	fx.ribbon(mesh,at-Vector3.BACK*.15,at+Vector3.BACK*.15,.15)
 
 
 static func release(game: Node, shape: String, from: Vector3, to: Vector3, radius: float,
@@ -90,3 +131,8 @@ static func paint_hazard(fx: Node, mesh: ImmediateMesh, kind: String, at: Vector
 			for i in 6:
 				var ray := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 6.0) * radius
 				fx.ribbon(mesh, at + ray * .26, at + ray * .85, .075)
+		"nightbloom_lob":
+			fx.circle(mesh,at,radius*.55,.08)
+			for i in 8:
+				var ray:=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/8.0)*radius
+				fx.ribbon(mesh,at+ray*.27,at+ray*.9+Vector3.UP*.18,.075)
