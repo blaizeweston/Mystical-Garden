@@ -11,7 +11,7 @@
 		"check_minutes": 15
 	},
 	"guard": {
-		"mode": "watch",
+		"mode": "act",
 		"stall_minutes": 15,
 		"restarts_per_6h": 3,
 		"rollbacks_per_day": 1,
