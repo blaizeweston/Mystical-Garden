@@ -27,7 +27,8 @@ static func entries() -> Array[Dictionary]:
 		if row.get("boss",false):
 			result.append({"type":"Boss","kind":kind,"name":title})
 		else:
-			result.append({"type":"Enemy","kind":kind,"name":title})
+			var practice_title: String="Rootwrought Colossus · sweep preview" if row.id=="colossus" else title
+			result.append({"type":"Enemy","kind":kind,"name":practice_title})
 			if not Catalog.is_support(kind) and row.role!="lure":
 				result.append({"type":"Elite","kind":kind,"name":title})
 	return result
@@ -65,6 +66,8 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 	if not world.is_practice_world(): return "Developer session required."
 	var error:=selection_error(type,kind,count,formation)
 	if not error.is_empty(): return error
+	if type=="Enemy" and Catalog.get_kind(kind).id=="colossus" and not preload("res://enemy_framework_encounter.gd").available():
+		return "Rootwrought sweep preview requires the shared enemy framework."
 	var points: Array[Vector3]=[]
 	var actor: Dictionary=world.players[1]
 	var ground=world.battlefield
@@ -90,7 +93,7 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		world.encounter.despawn(-1)
 		for index in points.size():
 			var body: Dictionary=world.make_scout(kind,points[index],index+1)
-			if type!="Target": preload("res://enemy_framework_encounter.gd").mark_new(body)
+			if type!="Target": preload("res://enemy_framework_encounter.gd").mark_new(body,true)
 			if type=="Target" and endless:
 				body.hp=2147483647
 				body.max_hp=body.hp

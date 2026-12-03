@@ -5,7 +5,11 @@ extends "res://enemy_framework_bridge.gd"
 
 const KIT := "botanical_base_v1"
 const SUPPORTED := ["orchid", "graft_thief"]
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash"}
+## An incomplete kit can exercise an approved real submove in isolated
+## practice, but must never replace a full ordinary encounter.
+const PREVIEW_KIT := "botanical_preview_v1"
+const PREVIEW_SUPPORTED := ["colossus"]
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
 
@@ -18,15 +22,20 @@ func _init(world: Node) -> void:
 	super(world)
 
 
-static func mark_new(scout: Dictionary) -> void:
-	if Catalog.get_kind(int(scout.get("kind",-1))).id in SUPPORTED and available():
+static func mark_new(scout: Dictionary, allow_preview := false) -> void:
+	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
+	if identity in SUPPORTED and available():
 		scout[MARKER] = KIT
-		if Catalog.get_kind(int(scout.kind)).id=="graft_thief":
+		if identity=="graft_thief":
 			scout.variant=""
+	elif allow_preview and identity in PREVIEW_SUPPORTED and available():
+		scout[MARKER]=PREVIEW_KIT
+		scout.variant=""
 
 
 static func marked(scout: Dictionary) -> bool:
-	return scout.get(MARKER,"") == KIT and Catalog.get_kind(int(scout.get("kind",-1))).id in SUPPORTED
+	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
+	return (scout.get(MARKER,"")==KIT and identity in SUPPORTED) or (scout.get(MARKER,"")==PREVIEW_KIT and identity in PREVIEW_SUPPORTED)
 
 
 func owns(slot: int) -> bool:
@@ -43,7 +52,7 @@ func prepare() -> bool:
 		if not game.encounter.alive(slot):
 			continue
 		var scout: Dictionary = game.encounter.scout(slot)
-		if scout.has(MARKER) and not marked(scout):
+		if scout.has(MARKER) and (not marked(scout) or (scout[MARKER]==PREVIEW_KIT and not game.is_practice_world())):
 			error = "This fight uses an unsupported botanical kit version; keep its saved expedition."
 			return false
 		if owns(slot):
@@ -92,7 +101,7 @@ func _valid_capture(slot: int) -> bool:
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
-	if identity=="graft_thief":
+	if identity in ["graft_thief","colossus"]:
 		var sector: Dictionary=capture.get("sector",{})
 		return (points.is_empty() and sector.get("from") is Vector2 and sector.from==capture.origin
 			and sector.get("facing") is Vector2 and sector.facing.is_finite() and is_equal_approx(sector.facing.length(),1.0)

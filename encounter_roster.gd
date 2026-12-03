@@ -216,7 +216,7 @@ func scout_codes(now: int=0) -> PackedInt32Array:
 	for slot in Config.MAX_SCOUTS:
 		var behavior := scout(slot)
 		var code := Catalog.encode(int(behavior.get("kind", 0)), int(behavior.get("mutations", 0)), int(behavior.get("growth", 0)))
-		if behavior.get("framework_kit","") == "botanical_base_v1":
+		if behavior.get("framework_kit","") in ["botanical_base_v1","botanical_preview_v1"]:
 			code |= Catalog.BOTANICAL_PRESENTATION
 			if int(behavior.get("windup",0))<=0 and now<int(behavior.get("framework_recovery",0)):
 				code |= Catalog.BOTANICAL_RECOVERY

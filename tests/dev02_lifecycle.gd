@@ -100,6 +100,8 @@ func run() -> void:
 		arena=session.combat
 		var combat_error: String = preload("res://tests/support/dev02_combat_case.gd").verify(arena)
 		if not check(combat_error.is_empty(),combat_error): return
+		var preview_error: String=preload("res://tests/support/rootwrought_sweep_case.gd").verify(arena)
+		if not check(preview_error.is_empty(),preview_error):return
 		session.rebuild()
 		await process_frame
 		await process_frame
