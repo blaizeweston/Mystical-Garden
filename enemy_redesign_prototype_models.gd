@@ -562,7 +562,12 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 		"thornmaw":
 			var canes := model.get_node("Canes") as Node3D
 			canes.scale = Vector3(1.0 - 0.28 * w, 1.0 - 0.14 * w, 1.0 - 0.30 * w)
-			canes.get_node("NeedleArms").rotation.x = w * 0.65 - r * 0.50
+			var needles := canes.get_node("NeedleArms") as Node3D
+			# Brace and draw back the canes before the accepted narrow attack;
+			# retain the exposed, extended posture during its recovery opening.
+			needles.rotation.x = w * 0.52 - r * 0.18
+			needles.position.z = 0.07 - w * 0.05 + r * 0.13
+			needles.scale = Vector3(1.0, 1.0, 1.0 - 0.18 * w + 0.75 * r)
 		"willow":
 			var screen := model.get_node("FrondScreen") as Node3D
 			screen.rotation.x = -0.15 - 0.50 * w + 0.86 * r

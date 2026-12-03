@@ -4,7 +4,7 @@
 
 ## Baseline and boundary
 
-Approved collaborator revision: `85e6b11ea8920d8948eca7ed744299a4f2e555ab`. Current live-side checkpoint: `058e13c35c100cd8e28f9eaa6f1bfb9095c7c4d6` on `feature/regular-enemy-redesign`.
+Approved collaborator revision: `85e6b11ea8920d8948eca7ed744299a4f2e555ab`. Live-side mixed-party checkpoint: `16e6ff491ac7a84aa2af7dad369efd96d01558bf` on `feature/regular-enemy-redesign`; [implementation record](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md) supplies subsequent exact checkpoints.
 
 The isolated feature has one shared host adapter for ordinary marked enemies and the separate Neural Arena. Ordinary Wilds uses the scripted brain; host admission, canonical Battlefield queries, encounter membership/HP, incoming and outgoing hits, ER01, rewards and save/settlement owners remain authoritative. Blightbell's three delayed pools and Hookthief's rake and existing trophy custody are live. Root Shepherd's stable index and trophy are retained but it is excluded from new ordinary roster selection. Existing unmarked suspended actors retain legacy resolution. Do not replace the agreed adapter with a second training-only or host-only implementation of a new mechanic.
 
@@ -25,7 +25,7 @@ Current evidence: detached native/definition probe verified Blightbell spots and
 
 | Kit | Missing shared capability / exact owner boundary |
 |---|---|
-| Wickerthorn | Valid biome tree perch identity, detached launch and independent ground stab. A perch is a real encounter/terrain relationship, not visual-only hiding. |
+| Wickerthorn | Valid biome tree perch identity and detached committed launch into an independent ground stab. A perch is a real encounter/terrain relationship, not visual-only hiding. The shared sector already powers the isolated Needle stab preview. |
 | Mantlefern | Directional screen intersecting projectile trajectory and sight; an intercepted projectile is consumed once and deals its **full** accepted damage to the fern via the existing outgoing hit owner. Screen breaking/recovery is a committed state change. |
 | Huskwhorl | Host-certified air travel above water/low cover, a melee-reachable landing, second independently warned shell ring with safe center. |
 | Sporemidden | Bounded, independently authored Stalkling offspring; distinct behavior/body with encounter budget and summoned reward/defeat policies intact. Later Puffcap/Shelf-cap can follow, not reuse an unrelated ordinary ID. |

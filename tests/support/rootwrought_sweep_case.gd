@@ -41,7 +41,8 @@ static func verify(arena: Node) -> String:
 	Clock.begin_stepped(10000)
 	var result:=exercise(arena)
 	Clock.end_stepped()
-	return result
+	if not result.is_empty():return result
+	return verify_wickerthorn(arena)
 
 static func exercise(arena: Node) -> String:
 	var scout:Dictionary=arena.encounter.scout(0)
@@ -91,4 +92,63 @@ static func exercise(arena: Node) -> String:
 	if scout.pos!=at or int(scout.windup)!=0 or Vitals.current_hp(player)!=hp:return "disabling attacks cancels a committed practice sweep"
 	arena.set_control("movement",true)
 	arena.set_control("attacks",true)
+	return ""
+
+static func verify_wickerthorn(arena: Node) -> String:
+	var normal:={"kind":4,"variant":""}
+	Framework.mark_new(normal)
+	if Framework.marked(normal):return "incomplete Wickerthorn admitted by ordinary spawn"
+	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==4 and row.name=="Wickerthorn · ground stab preview"):
+		return "ground-only preview label"
+	arena.restore_health()
+	if not arena.spawn_selection("Enemy",4,1,"Single",false).is_empty():return "real practice selector for Wickerthorn"
+	arena.set_control("movement",false)
+	Clock.begin_stepped(15000)
+	var result:=exercise_stab(arena)
+	Clock.end_stepped()
+	arena.set_control("movement",true)
+	return result
+
+static func exercise_stab(arena: Node) -> String:
+	var scout:Dictionary=arena.encounter.scout(0)
+	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return "Wickerthorn practice-only marker"
+	var player:Dictionary=arena.players[1]
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	scout.engaged=true
+	if not lock_sweep(arena,scout,player):return "real scripted needle-stab selection"
+	var sector:Dictionary=scout.attack.framework_release.sector
+	if scout.attack.cue!="Needle stab" or scout.attack.role!="enemy_sweep" or not is_equal_approx(float(sector.span),.72) or not is_equal_approx(float(sector.radius),1.65):
+		return "exact narrow warning and committed stab radius"
+	var from:=Vector3(sector.from.x,0,sector.from.y)
+	var direction:=Vector3(sector.facing.x,0,sector.facing.y)
+	var hp:float=Vitals.current_hp(player)
+	player.pos=from+direction*1.10
+	var due:int=scout.windup
+	var code:int=arena.encounter.scout_codes(Clock.now())[0]
+	var visual:Dictionary=arena.stage.scout_models[0]
+	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,code)
+	if visual.model.get_meta("prototype_enemy_id","")!="thornmaw":return "actual Stage selects Wickerthorn prototype"
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,scout.attack)
+	var needles:Node3D=visual.model.get_node("Canes/NeedleArms")
+	if needles.scale.z>=1.0:return "pre-contact needle retraction tell"
+	# A real captured attack remains exact after the ephemeral adapter rebuild.
+	arena.enemy_framework.invalidate()
+	if not arena.enemy_framework.prepare() or scout.attack.framework_release.sector!=sector:return "stab commitment survives adapter rebuild"
+	advance_to(arena,due-20)
+	if Vitals.current_hp(player)!=hp:return "no damage before the stab releases"
+	advance_to(arena,due)
+	if Vitals.current_hp(player)>=hp or scout.pos!=from or scout.get("framework_recovery",0)<=Clock.now():return "one grounded hit and an actual recovery opening, not a leap"
+	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
+	if needles.scale.z<1.4:return "extended, exposed recovery pose"
+	hp=Vitals.current_hp(player)
+	advance_to(arena,int(scout.ready))
+	if not lock_sweep(arena,scout,player):return "independent next needle stab"
+	sector=scout.attack.framework_release.sector
+	from=Vector3(sector.from.x,0,sector.from.y)
+	direction=Vector3(sector.facing.x,0,sector.facing.y)
+	player.pos=from+direction.rotated(Vector3.UP,PI/2.0)*.95
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	advance_to(arena,int(scout.windup))
+	if Vitals.current_hp(player)!=hp:return "sidestep within radial reach but outside narrow stab avoids contact"
 	return ""

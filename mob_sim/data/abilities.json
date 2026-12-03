@@ -40,8 +40,8 @@
 			"shape": {"kind": "circle", "radius": 2.35, "anchor": "self"},
 			"effects": [{"kind": "haste_allies", "ms": 3500}], "unlock": {"floor": 7, "evidence": "cast_denial"}, "handler": "echo_toll", "legacy": "echo_toll"},
 
-		{"id": "thornmaw_pounce", "slot": "basic", "delivery": "leap", "lead": 0.12, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 280,
-			"shape": {"kind": "circle", "radius": "catalog", "anchor": "landing"},
+		{"id": "thornmaw_pounce", "cue": "Needle stab", "slot": "basic", "delivery": "melee", "lead": 0.12, "range": 1.55, "windup_ms": 620, "recovery_ms": 1000,
+			"shape": {"kind": "sector", "radius": 1.65, "span": 0.72, "anchor": "self"},
 			"effects": [{"kind": "damage"}], "elite": {"radius_bonus": 0.18}, "legacy": "pounce"},
 		{"id": "thornmaw_leading_pounce", "cue": "Long pounce", "slot": "signature", "delivery": "leap", "lead": 0.35, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 280,
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "landing"},

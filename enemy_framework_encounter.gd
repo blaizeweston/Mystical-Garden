@@ -8,8 +8,8 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_SUPPORTED := ["colossus"]
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
 
@@ -28,14 +28,14 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 		scout[MARKER] = KIT
 		if identity=="graft_thief":
 			scout.variant=""
-	elif allow_preview and identity in PREVIEW_SUPPORTED and available():
+	elif allow_preview and identity in PREVIEW_LABELS and available():
 		scout[MARKER]=PREVIEW_KIT
 		scout.variant=""
 
 
 static func marked(scout: Dictionary) -> bool:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
-	return (scout.get(MARKER,"")==KIT and identity in SUPPORTED) or (scout.get(MARKER,"")==PREVIEW_KIT and identity in PREVIEW_SUPPORTED)
+	return (scout.get(MARKER,"")==KIT and identity in SUPPORTED) or (scout.get(MARKER,"")==PREVIEW_KIT and identity in PREVIEW_LABELS)
 
 
 func owns(slot: int) -> bool:
@@ -101,7 +101,7 @@ func _valid_capture(slot: int) -> bool:
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
-	if identity in ["graft_thief","colossus"]:
+	if identity in ["graft_thief","colossus","thornmaw"]:
 		var sector: Dictionary=capture.get("sector",{})
 		return (points.is_empty() and sector.get("from") is Vector2 and sector.from==capture.origin
 			and sector.get("facing") is Vector2 and sector.facing.is_finite() and is_equal_approx(sector.facing.length(),1.0)

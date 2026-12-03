@@ -26,6 +26,12 @@ func run() -> void:
 		quit(1)
 		return
 	root.size=Vector2i(1100,720)
+	if OS.get_environment("MYSTICAL_BOTANICAL_PRACTICE_PREVIEWS")=="1":
+		var ok:=await render_practice_previews()
+		Clock.end_stepped()
+		if ok:print("PASS: rendered authorized Wickerthorn and Rootwrought partial practice attacks")
+		quit(0 if ok else 1)
+		return
 	for kind in [6,16]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var prefix:="user://release-fixtures/botanical-render-%d"%kind
@@ -47,6 +53,101 @@ func run() -> void:
 	Clock.end_stepped()
 	if not failed: print("PASS: rendered actual Blightbell and Hookthief host combat phases")
 	quit(1 if failed else 0)
+
+## Use the real isolated Developer Garden / arena lifecycle. This is a visual
+## inspection of supported submoves, not ordinary-world base-kit admission.
+func render_practice_previews() -> bool:
+	var developer=preload("res://developer_mode.gd")
+	# Real rendered sessions require the normal authorized storage layout,
+	# rather than the headless-only release-fixtures policy. The OS user root
+	# itself must be a fresh validation directory inside this worktree.
+	var fixture_root:=ProjectSettings.globalize_path("res://.godot/vd/").replace("\\","/").simplify_path().trim_suffix("/")+"/"
+	if not OS.get_user_data_dir().replace("\\","/").simplify_path().begins_with(fixture_root) or DirAccess.dir_exists_absolute("user://saves") or FileAccess.file_exists("user://garden.cfg"):
+		printerr("FAIL: fresh self-verifying disposable render profile required")
+		return false
+	var menu:Node=load("res://main_menu.tscn").instantiate()
+	menu.storage.root_path="user://saves"
+	menu.settings_path="user://settings.cfg"
+	menu.import_legacy=false;menu.restore_last_selection=false
+	root.add_child(menu);current_scene=menu
+	menu.app_settings.values.developer_mode=true
+	var settings_result:Error=menu.app_settings.save_settings(menu.app_settings.values)
+	var open_result:Error=developer.open_garden(menu,false) if settings_result==OK else ERR_CANT_OPEN
+	if settings_result!=OK or open_result!=OK:
+		printerr("FAIL: isolated Developer Garden settings=",error_string(settings_result)," launch=",error_string(open_result))
+		return false
+	var garden:Node=current_scene
+	if not garden.progress.heart.awakened:
+		garden.app_settings.values.garden_cinematics=false
+		garden.players[1].pos=Vector3(0,0,1.5)
+		garden.act(1,false)
+		var growth=preload("res://garden_growth_service.gd")
+		var pending:Array=growth.projection(garden,1).get("pending",[])
+		if pending.is_empty() or pending[0].kind!="awakening":return false
+		garden.garden_action(1,"growth_ack:"+str(pending[0].sequence))
+		garden.stage.experimental_garden.sync_inventory()
+		garden.stage.update_heart_progress(garden.heart_state())
+		garden.stage.update_plots(garden.progress.plots)
+	if not developer.enter_arena(garden):return false
+	var session:Node=garden.get_node("TestingArena")
+	var arena:Node=session.combat
+	if not arena.is_practice_world() or arena.persistence_session.can_write():return false
+	arena.set_process(false);arena.set_physics_process(false)
+	if arena.workbench.opened:arena.workbench.toggle()
+	var ok:=true
+	for kind in [4,7]:
+		if kind!=4:
+			var old:Node=arena
+			session.rebuild()
+			for _i in 4:await process_frame
+			arena=session.combat
+			if is_instance_valid(old) or not arena.is_practice_world():return false
+			arena.set_process(false);arena.set_physics_process(false)
+			if arena.workbench.opened:arena.workbench.toggle()
+		if not await render_practice_kit(arena,int(kind)):
+			ok=false
+			break
+	Clock.end_stepped()
+	session.close()
+	for _i in 8:await process_frame
+	if is_instance_valid(session) or is_instance_valid(arena):ok=false
+	garden.return_to_main_menu()
+	for _i in 8:await process_frame
+	return ok and not is_instance_valid(garden)
+
+func render_practice_kit(arena:Node,kind:int) -> bool:
+	arena.restore_health()
+	var player:Dictionary=arena.players[1]
+	player.pos=Vector3.ZERO;player.facing=Vector3.BACK
+	if not arena.spawn_selection("Enemy",kind,1,"Single",false).is_empty():return false
+	arena.set_control("movement",false)
+	arena.set_control("attacks",true)
+	arena.set_control("invincible",false)
+	var scout:Dictionary=arena.encounter.scout(0)
+	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return false
+	player.pos=near(arena,scout.pos,1.3)
+	if not player.pos.is_finite():return false
+	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
+	scout.engaged=true
+	Clock.begin_stepped(20000)
+	var name:="wickerthorn" if kind==4 else "rootwrought"
+	arena.status="Practice-only %s submove; incomplete base kit."%name.capitalize()
+	if not await capture(arena,name+"-rest"):return false
+	for _i in 240:
+		step(arena)
+		if int(scout.windup)>0:break
+	var sector:Dictionary=scout.get("attack",{}).get("framework_release",{}).get("sector",{})
+	if sector.is_empty():return false
+	var due:int=scout.windup
+	advance_to(arena,Clock.now()+int((due-Clock.now())*.55))
+	if not await capture(arena,name+"-warning"):return false
+	player.pos=Vector3(sector.from.x,0,sector.from.y)+Vector3(sector.facing.x,0,sector.facing.y)
+	var before:float=Vitals.current_hp(player)
+	advance_to(arena,due)
+	advance_to(arena,due+100)
+	if Vitals.current_hp(player)>=before or not await capture(arena,name+"-recovery"):return false
+	Clock.end_stepped()
+	return true
 
 func step(game: Node) -> void:
 	Clock.step()

@@ -137,6 +137,11 @@ func check_catalog_inheritance(tables) -> void:
 		var basic: int = tables.row(kind, Enums.Slot.BASIC)
 		if entry.get("boss", false):
 			continue
+		if entry.id=="thornmaw":
+			# Deliberate prototype values; the saved legacy catalog is intact.
+			check((is_equal_approx(tables.row_reach[basic],1.55) and tables.row_windup_ms[basic]==620 and tables.row_recovery_ms[basic]==1000
+				and is_equal_approx(tables.row_radius[basic],1.65) and is_equal_approx(tables.row_span[basic],0.72)),"exact Wickerthorn ground-stab prototype geometry and cadence")
+			continue
 		if kind not in [3, 10, 15, 19] and not is_equal_approx(tables.row_reach[basic], float(entry.range)):
 			mismatched.append("%s range" % entry.id)
 		if tables.row_windup_ms[basic] != int(entry.windup):
