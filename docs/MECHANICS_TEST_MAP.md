@@ -6,6 +6,7 @@ Edges describe gameplay/data relationships. Selection uses explicit suite covera
 
 ```mermaid
 flowchart LR
+  enemy_redesign_models["Botanical enemy prototype presentation assets"]
   developer_scenarios["Reproducible developer practice scenarios"]
   developer_live_tuning["Developer Workbench property tuning and presets"]
   developer_testing_arena["Isolated Developer Testing Arena"]
@@ -397,6 +398,7 @@ flowchart LR
 
 | System | Source files | Covering suites |
 |---|---|---|
+| enemy_redesign_models | `enemy_redesign_prototype_models.gd`, `enemy_redesign_prototype_models.gd.uid`, `assets/enemies/nightbloom.glb` | `enemy_redesign_models` |
 | developer_scenarios | `developer_arena/scenarios.gd`, `tools/render_benchmark.gd`, `tools/render_benchmark.py`, `developer_arena/scenarios.gd.uid`, `developer_arena/scenario_editor.gd`, `developer_arena/scenario_editor.gd.uid`, `tests/support/dev04_scenario_case.gd` | `dev02_lifecycle` |
 | developer_live_tuning | `developer_arena/named_files.gd`, `developer_arena/named_files.gd.uid`, `developer_arena/tuning.gd`, `developer_arena/tuning.gd.uid`, `developer_arena/tuning_editor.gd`, `developer_arena/tuning_editor.gd.uid`, `developer_arena/contact_lab.gd`, `developer_arena/contact_lab.gd.uid`, `developer_arena/weapon_exhibit.gd`, `developer_arena/weapon_exhibit.gd.uid`, `developer_arena/garden_exhibit.gd`, `developer_arena/garden_exhibit.gd.uid`, `developer_arena/tuning_presets.gd`, `developer_arena/tuning_presets.gd.uid`, `tests/support/dev03_tuning_case.gd`, `stage.gd`, `combat_effects.gd` | `dev02_lifecycle`, `structure_heart_art` |
 | developer_testing_arena | `developer_arena/session.gd`, `developer_arena/practice_world.gd`, `developer_arena/practice_encounter.gd`, `developer_arena/workbench.gd`, `developer_arena/build_editor.gd`, `developer_arena/build_plan.gd`, `developer_arena/session.gd.uid`, `developer_arena/practice_world.gd.uid`, `developer_arena/practice_encounter.gd.uid`, `developer_arena/workbench.gd.uid`, `developer_arena/build_editor.gd.uid`, `developer_arena/build_plan.gd.uid`, `tools/dev02_release_probe.py`, `tests/support/dev02_combat_case.gd`, `tests/support/dev02_build_case.gd`, `tests/support/dev02_release_boundary.gd` | `dev02_lifecycle` |

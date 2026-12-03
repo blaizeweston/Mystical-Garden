@@ -8,6 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
+    "enemy_redesign_models": {"label":"Botanical enemy prototype presentation assets", "files":["enemy_redesign_prototype_models.gd","enemy_redesign_prototype_models.gd.uid","assets/enemies/nightbloom.glb"]},
     "developer_scenarios": {"label":"Reproducible developer practice scenarios","files":["developer_arena/scenarios.gd","tools/render_benchmark.gd","tools/render_benchmark.py","developer_arena/scenarios.gd.uid","developer_arena/scenario_editor.gd","developer_arena/scenario_editor.gd.uid","tests/support/dev04_scenario_case.gd"]},
     "developer_live_tuning": {"label":"Developer Workbench property tuning and presets","files":[
         "developer_arena/named_files.gd",
@@ -1779,6 +1780,7 @@
     "combat_effects": {"kind":"unit", "systems":["combat_effects","core_combat","classes","player_lifecycle"], "profile":"terrain", "package":false},
     "garden_commands": {"kind":"unit", "systems":["garden_observations","garden_cultivation_structures","garden_relationships"], "profile":"terrain", "package":false},
     "garden_cultivation": {"kind":"unit", "systems":["garden_care","cultivation_growth","seeds","items"], "profile":"terrain", "package":false},
+    "enemy_redesign_models": {"kind":"unit", "systems":["enemy_redesign_models"], "package":false},
     "actor_presentation": {"kind":"unit", "systems":["actor_presentation","presentation","avatar_motion_view","player_weapon_actions","player_lifecycle","player_vitals","expedition_participation","life","items"], "profile":"terrain", "package":false},
     "garden_view_ports_coop": {"kind":"pair", "systems":["garden_view_ports","garden_observations","garden_care","garden_stations","garden_cinematics","garden_returns","garden_life","garden_cultivation_structures","connection_flow","world_snapshot","garden","items","characters","seeds","knowledge","gameplay_ui"], "profile":"terrain", "package":true},
     "garden_view_ports": {"kind":"unit", "systems":["garden_view_ports","garden_observations","garden_care","garden_stations","garden_cultivation_structures","garden_returns","garden_life","garden_cinematics","gameplay_ui","items","inventory_custody"], "package":false},
