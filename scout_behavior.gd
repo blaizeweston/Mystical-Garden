@@ -75,7 +75,7 @@ static func tick(game: Node, delta: float, now: int, framework_owns: Callable=Ca
 				continue
 			scout.erase("command_via")
 		var attack_range := (1.15 if role=="desperate" else float(definition.range)) + (0.65 if mask & Enemies.REACH else 0.0)
-		if now >= int(scout.ready) and now >= int(scout.rooted_until) and frost_motion > 0.0:
+		if not scout.has("matriarch_sapling") and now >= int(scout.ready) and now >= int(scout.rooted_until) and frost_motion > 0.0:
 			if Attacks.try_skill_approach(game,scout,victim,now):
 				continue
 		if mask & Enemies.MOBILITY and now >= int(scout.ready) and now >= int(scout.rooted_until) and frost_motion > 0.0:

@@ -76,6 +76,9 @@ func predict_step(game: Node,p: Dictionary,direction: Vector2,delta: float) -> v
  if Participation.is_wild(p) and experimental and (field==null or field.boss_kind!=game.tactics.boss_kind or field.boss_phase!=game.tactics.boss_phase):
   p.velocity=Vector3.ZERO
   return
+ if Participation.is_wild(p) and field!=null and field.boss_kind==22 and game.tactics.boss_kind==22 and field.matriarch_mask!=int(game.tactics.memory.get("matriarch_mask",0)):
+  p.velocity=Vector3.ZERO
+  return
  var garden=game.stage.experimental_garden if experimental else null
  if not Participation.is_wild(p) and garden!=null and (garden.remote_revision<0 or garden.remote_revision!=int(p.get("garden_layout_revision",-1))):
   p.velocity=Vector3.ZERO

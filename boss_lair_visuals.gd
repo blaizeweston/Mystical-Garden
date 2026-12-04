@@ -16,7 +16,8 @@ static func build(stage: Node,parent: Node,field: RefCounted) -> void:
  if kind==21:
   drowned(stage,parent,field)
  elif kind==22:
-  preload("res://boss_phase_visuals.gd").build_nest(stage,parent,field)
+  if preload("res://matriarch_moves.gd").modern_phase(kind,field.boss_phase):preload("res://matriarch_arena_visuals.gd").build(stage,parent,field)
+  else:preload("res://boss_phase_visuals.gd").build_nest(stage,parent,field)
  elif preload("res://bloom_moves.gd").modern_phase(kind,field.boss_phase):
   preload("res://bloom_arena_visuals.gd").build(stage,parent,field)
  elif kind==20:

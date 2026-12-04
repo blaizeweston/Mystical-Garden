@@ -27,6 +27,7 @@ const CAPABILITIES := {
 	"expedition_resume": 1,
 	"orchard_walking_grove": 1,
 	"nameless_root_garden": 1,
+	"hollow_nursery": 1,
 	"weapon_charge": preload("res://weapon_motion.gd").ACTION_VERSION,
 	"returning_root": 1,
 	"botanical_acquisition": 2,

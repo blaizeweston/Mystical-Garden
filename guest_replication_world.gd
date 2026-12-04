@@ -49,7 +49,9 @@ func apply_world(state: Dictionary) -> void:
 	var form: Dictionary = Enemies.decode(campaign[18])
 	_world.enemy_kind = form.kind;_world.enemy_mutations = form.mask;_world.enemy_growth = form.tier
 	var landing := Vector3(campaign[Encounter.LANDING_X]/100.0,0,campaign[Encounter.LANDING_Z]/100.0)
+	const Matriarch=preload("res://matriarch_moves.gd")
+	_world.tactics.memory.matriarch_mask=Matriarch.view_mask(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE])
 	_world.tactics.project(state.enemy,(flags&1)!=0,(flags&16)!=0,landing,
 		"vault" if campaign[Encounter.ATTACK_MODE]!=0 else "",campaign[Encounter.BOSS_KIND],
-		campaign[Encounter.BOSS_PHASE],campaign[6]/100.0)
+		Matriarch.view_phase(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE]),campaign[6]/100.0)
 	_world.net_motion.receive(_world,local_peer(),before,Clock.now())

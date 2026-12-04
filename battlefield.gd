@@ -21,6 +21,8 @@ var configured_key := Vector3i(-1,-1,-1)
 var boss_kind := -1
 var boss_phase := 0
 var barriers: Array = [] # Authored Nest rib rectangles, also used by its phase presentation.
+var matriarch_mask:=0
+var matriarch_stride_surface:Surface
 var spawn_points: Array[Vector3] = []
 var routes := {}
 var entry := Vector3.ZERO
@@ -48,6 +50,7 @@ func _init() -> void:
 
 func configure(site: int, encounter: int, map_seed: int = 0, boss: int = -1, phase: int = 0) -> void:
 	ground=null;navigation_graph=null;generated={}
+	matriarch_mask=0;matriarch_stride_surface=null
 	_seed_cache_present=false
 	var normal_floor := map_seed!=0 and boss<0
 	var rolls := ("wilds_seed_rewards/%d"%map_seed).sha256_buffer()
@@ -68,8 +71,20 @@ func configure(site: int, encounter: int, map_seed: int = 0, boss: int = -1, pha
 		generated=Authored.build(boss,phase,map_seed,site*6+clampi(encounter,1,6),map_seed==0 and boss<0)
 		var initialized := _configure_floor(site,encounter,map_seed)
 		assert(initialized,"The authored encounter floor must configure")
-	boss_kind=boss;boss_phase=phase
+	const Matriarch=preload("res://matriarch_moves.gd")
+	boss_kind=boss;boss_phase=Matriarch.view_phase(boss,phase)
 	barriers=generated.get("ribs",[]).duplicate()
+	if Matriarch.modern_phase(boss,boss_phase):
+		matriarch_mask=Matriarch.view_mask(boss,phase)
+		var base:Dictionary=generated.layout.duplicate()
+		base.solid_shapes=[]
+		matriarch_stride_surface=Surface.new(generated.cells,base,SPACING)
+
+## The tall rooted boss crosses its own temporary rib rows at normal speed.
+## Everyone else continues to use the same ordinary walk and nav queries.
+func nursery_stride(from:Vector3,to:Vector3,distance:float)->Vector3:
+	assert(matriarch_stride_surface!=null)
+	return world(matriarch_stride_surface.travel(planar(from),planar(from.move_toward(to,distance)),CLEARANCE))
 
 
 func has_seed_cache() -> bool:

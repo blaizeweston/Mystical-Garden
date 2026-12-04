@@ -75,9 +75,16 @@ static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32A
 	var hatching: bool=leader.boss_kind==22 and hints.any(func(hint):return hint.role=="nursery_exit")
 	var modern_orchard:bool=leader.boss_kind==20 and campaign.size()>18 and (campaign[18]&Enemies.ORCHARD_PRESENTATION)!=0
 	var modern_bloom:bool=leader.boss_kind==23 and campaign.size()>18 and Enemies.bloom_presentation(campaign[18])
-	var warning: bool=not hatching and not modern_orchard and not modern_bloom and leader.winding_up and (leader.landing if leader.attack_mode=="vault" else leader.position).distance_to(at)<float(leader.radius)+WARNING_MARGIN_METERS
+	var modern_matriarch:bool=leader.boss_kind==22 and campaign.size()>18 and Enemies.matriarch_presentation(campaign[18])
+	hatching=hatching or (modern_matriarch and hints.any(func(hint):return hint.role=="matriarch_hatch"))
+	var warning: bool=not hatching and not modern_orchard and not modern_bloom and not modern_matriarch and leader.winding_up and (leader.landing if leader.attack_mode=="vault" else leader.position).distance_to(at)<float(leader.radius)+WARNING_MARGIN_METERS
 	var exact_actors:Dictionary={}
 	for hint in hints:
+		if modern_matriarch and not hint.get("active",false):
+			if hint.role=="matriarch_ribs":warning=warning or preload("res://matriarch_moves.gd").in_strip(int(hint.slot),at)
+			elif hint.role=="matriarch_rake":
+				var from:=Vector3(hint.from[0],0,hint.from[2]);var face:=Vector3(hint.face[0],0,hint.face[2])
+				warning=warning or preload("res://boss_lair_fights.gd").inside_sweep(preload("res://matriarch_moves.gd").rake(from,face),at)
 		if modern_bloom and not hint.get("active",false):
 			if hint.role=="bloom_ring":warning=warning or preload("res://bloom_moves.gd").contains_ring(float(hint.inner),float(hint.radius),at)
 			elif hint.role=="bloom_lane":warning=warning or preload("res://bloom_moves.gd").contains_lane(preload("res://bloom_moves.gd").shape_from_hint(hint),at)

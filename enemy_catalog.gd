@@ -27,6 +27,7 @@ const ORCHARD_PRESENTATION:=1<<23
 # On unmarked Nightbloom-shaped guardians and the Nameless boss, the
 # same otherwise unused scalar bit identifies the rooted-garden prototype.
 const BLOOM_PRESENTATION:=1<<23
+const MATRIARCH_PRESENTATION:=1<<23
 const MOBILITY_SPEED_SCALE := 1.18
 const JUVENILE_SPEED_SCALE := 1.15
 const HASTE_SPEED_SCALE := 1.22
@@ -93,6 +94,9 @@ static func orchard_presentation(value:int)->bool:
 
 static func bloom_presentation(value:int)->bool:
 	return (value&BLOOM_PRESENTATION)!=0 and (value&BOTANICAL_PRESENTATION)==0 and (value&65535) in [1,23]
+
+static func matriarch_presentation(value:int)->bool:
+	return (value&MATRIARCH_PRESENTATION)!=0 and (value&BOTANICAL_PRESENTATION)==0 and (value&65535) in [22,24]
 
 static func decode(value: int) -> Dictionary:
 	var kind:=value&65535

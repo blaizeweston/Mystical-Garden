@@ -13,6 +13,7 @@ const ENEMY_MOVES := {
 	"brood_call":"support", "nest_reshape":"support", "matriarch_lunge":"leap",
 	"memory_lance":"ranged", "spore_constellation":"ranged", "remembered_rend":"heavy",
 	"bloom_rings":"heavy", "bloom_cones":"ranged", "bloom_restore":"support",
+	"matriarch_rake":"heavy", "matriarch_ribs":"heavy", "matriarch_hatch":"support", "matriarch_scream":"nursery_scream",
 }
 const MOVE_VARIANTS := {"antler_hook":"hook", "deep_seam":"burrow", "bent_seam":"burrow"}
 const WEAPON_FAMILIES := {
@@ -63,6 +64,8 @@ static func definitions() -> Dictionary:
 		var range_value := 12.5 if danger else 9.5
 		result["enemy_"+family+"_windup"] = cue("enemy_"+family+"_windup",5 if danger else 4,-11.5,range_value,180,.65)
 		result["enemy_"+family+"_release"] = cue("enemy_"+family+"_release",4 if danger else 3,-13.0,range_value,145,.45)
+	result["enemy_nursery_scream_windup"]=cue("matriarch_scream",5,-14.5,14.0,300,.85)
+	result["enemy_nursery_scream_release"]=cue("enemy_support_release",4,-13.0,12.5,145,.45)
 	for family in ["blade","thrust","heavy","bow","chime","magic"]:
 		result["weapon_"+family+"_release"] = cue("weapon_"+family+"_release",1,-18.5,8.0,95,.34)
 		result["weapon_"+family+"_hit"] = cue("weapon_"+family+"_hit",2,-15.5,8.5,105,.40)

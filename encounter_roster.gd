@@ -287,6 +287,7 @@ func scout_codes(now: int=0,pollen:Dictionary={}) -> PackedInt32Array:
 		var code := Catalog.encode(int(behavior.get("kind", 0)), int(behavior.get("mutations", 0)), int(behavior.get("growth", 0)))
 		if behavior.has("orchard_wall"):code|=Catalog.ORCHARD_PRESENTATION
 		if behavior.has("bloom_guardian"):code|=Catalog.BLOOM_PRESENTATION
+		if behavior.has("matriarch_sapling"):code|=Catalog.MATRIARCH_PRESENTATION
 		if behavior.get("framework_kit","") in ["botanical_base_v1","botanical_preview_v1"]:
 			code |= Catalog.BOTANICAL_PRESENTATION
 			if int(behavior.get("windup",0))<=0 and now<int(behavior.get("framework_recovery",0)):

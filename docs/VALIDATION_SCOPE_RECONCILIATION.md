@@ -14,6 +14,10 @@ The new Orchard dispatcher initially broke ten existing normalized matches in `b
 
 The initial source snapshot reported thirteen unmatched retained scopes: legacy boss hint and tick routes (`phase_boss_4`, `lair_fights_5`, `lair_fights_4`), seeded lair visuals, seven historical status label/tint regions, and two anchored outgoing-hit regions (Orchard and Wiltshade). The new `bloom_*` exact regions restore the original normalized text before processing those historical scopes; they retain the actual new admission, tick, timeline, hints, terrain setup, recovery label, visual tint and anchoring inputs. The existing method scopes and dispatcher ownership now include the new `bloom_encounter` consumers. No old scopes or suites were retired; the quick owned-source snapshot returned zero unmatched warnings and the human-readable map was regenerated. See [Bloom evidence](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md) for the final plan and actual executed suites.
 
+### 2026-12-04: Hollow Matriarch compatibility scopes
+
+Ten new exact `matriarch_*` regions precede the retained historical boss dispatch, Bloom warning branch, Nest visual selection, combat status and cooperative motion regions. The additional guest mask guard initially broke `network_movement.gd::#experimental_coop_2`; its narrow exact scope restores that historic baseline without erasing the live guard or its Matriarch, guest-replication, world-snapshot, terrain and presentation consumers. The existing Game and Stage method scopes include the new encounter; the quick owned-source audit has zero unmatched regions. Historic Nest regression fixtures explicitly select the old phase-0–2 regime after testing ordinary new admission. No old scopes or tests were retired.
+
 ### `assets/terrain_m02/experimental/experiment_garden.gd`
 
 | Retired region | Current body or declaration owner | Retained consumer systems |

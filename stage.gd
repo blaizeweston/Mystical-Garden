@@ -329,12 +329,14 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		wild_portal.visible=cleared
 	var site := campaign[0]
 	var boss: int=campaign[EncounterConfig.BOSS_KIND] if campaign.size()>EncounterConfig.BOSS_PHASE else -1
-	var phase: int=campaign[EncounterConfig.BOSS_PHASE] if campaign.size()>EncounterConfig.BOSS_PHASE else 0
-	var rendered_lair := Vector2i(boss,phase)
+	var phase_word: int=campaign[EncounterConfig.BOSS_PHASE] if campaign.size()>EncounterConfig.BOSS_PHASE else 0
+	const Matriarch=preload("res://matriarch_moves.gd")
+	var phase:=Matriarch.view_phase(boss,phase_word)
+	var rendered_lair := Vector2i(boss,phase_word)
 	var map_key := Vector3i(site, depth, campaign[8])
 	if terrain_key != map_key or get_meta("rendered_lair",Vector2i(-2,-2)) != rendered_lair:
 		terrain_key = map_key
-		redraw_terrain(site, depth, campaign[8],boss,phase)
+		redraw_terrain(site, depth, campaign[8],boss,phase_word)
 		set_meta("rendered_lair",rendered_lair)
 	if is_instance_valid(experimental_exit) and is_instance_valid(wild_portal):
 		preload("res://assets/structures/structure_art.gd").set_gate(experimental_exit,wild_portal.visible)
@@ -368,8 +370,9 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	var attack_poses: Dictionary=get_meta("enemy_attack_poses",{})
 	foe_model.orchard_phase=phase
 	foe_model.bloom_phase=phase
+	foe_model.matriarch_phase=phase
 	animate_enemy(foe, foe_model, WILD_OFFSET + enemy, winding_up, delta,attack_poses.get(-1,{}))
-	attack_ring.visible = winding_up and hp > 0 and boss>=22 and not foe_model.get("bloom_presentation",false)
+	attack_ring.visible = winding_up and hp > 0 and boss>=22 and not foe_model.get("bloom_presentation",false) and not foe_model.get("matriarch_presentation",false)
 	var warning_position := Vector3(campaign[EncounterConfig.LANDING_X] / 100.0, 0, campaign[EncounterConfig.LANDING_Z] / 100.0) if campaign.size() > EncounterConfig.ATTACK_MODE and campaign[EncounterConfig.ATTACK_MODE] != 0 else enemy
 	attack_ring.position = WILD_OFFSET + warning_position + Vector3.UP * 0.06
 	attack_ring.scale = Vector3(strike_radius, 0.25, strike_radius)
@@ -387,6 +390,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		var actor: Dictionary = scout_models[i]
 		ensure_enemy(support_models[i], actor, campaign[19 + i] if campaign.size() > 19 + i else 0)
 		actor.bloom_phase=phase
+		actor.matriarch_phase=phase
 		actor.hit_until = support_hit_until[i]
 		var surface: StandardMaterial3D = actor.tint
 		var ranged := active and pack[start + 5] > 0.0
@@ -749,6 +753,9 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 	if actor.get("bloom_presentation",false):
 		preload("res://bloom_model.gd").pose(actor,cue,world_position,WILD_OFFSET)
 		return
+	if actor.get("matriarch_presentation",false):
+		preload("res://matriarch_model.gd").pose(model,cue,phase,pace,int(actor.get("matriarch_phase",3)))
+		return
 	if actor.get("botanical",false):
 		model.position.y = sin(phase * 0.4) * 0.025
 		model.rotation.z = sin(phase * 0.35) * 0.035
@@ -933,8 +940,9 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 	var data := Enemies.decode(code)
 	var orchard_presentation:bool=Enemies.orchard_presentation(code)
 	var bloom_presentation:bool=Enemies.bloom_presentation(code)
+	var matriarch_presentation:bool=Enemies.matriarch_presentation(code)
 	var botanical := (code & Enemies.BOTANICAL_PRESENTATION) != 0 and preload("res://enemy_redesign_prototype_models.gd").supports(str(Enemies.get_kind(data.kind).id))
-	if actor.is_empty() or actor.get("kind", -1) != data.kind or actor.get("botanical",false)!=botanical or actor.get("orchard_presentation",false)!=orchard_presentation or actor.get("bloom_presentation",false)!=bloom_presentation:
+	if actor.is_empty() or actor.get("kind", -1) != data.kind or actor.get("botanical",false)!=botanical or actor.get("orchard_presentation",false)!=orchard_presentation or actor.get("bloom_presentation",false)!=bloom_presentation or actor.get("matriarch_presentation",false)!=matriarch_presentation:
 		if actor.has("model"):
 			actor.model.free()
 		var definition := Enemies.get_kind(data.kind)
@@ -945,6 +953,10 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 			replacement={"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
 		elif bloom_presentation:
 			var model:Node3D=preload("res://bloom_model.gd").make(data.kind!=23)
+			parent.add_child(model)
+			replacement={"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
+		elif matriarch_presentation:
+			var model:Node3D=preload("res://matriarch_model.gd").make(data.kind!=22)
 			parent.add_child(model)
 			replacement={"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
 		elif botanical:
@@ -962,6 +974,7 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 		actor.botanical = botanical
 		actor.orchard_presentation=orchard_presentation
 		actor.bloom_presentation=bloom_presentation
+		actor.matriarch_presentation=matriarch_presentation
 		var core_tint:=Color(definition.core)
 		if botanical:
 			var core:=actor.model.find_child("EnemyCore",true,false) as MeshInstance3D
@@ -1015,10 +1028,19 @@ func has_floor() -> bool:
 
 func redraw_terrain(site: int, depth: int, map_seed: int, boss: int = -1, phase: int = 0) -> void:
 	var started := Time.get_ticks_usec()
+	const Matriarch=preload("res://matriarch_moves.gd")
+	var actual_phase:=Matriarch.view_phase(boss,phase)
+	var rib_mask:=Matriarch.view_mask(boss,phase)
+	if Matriarch.modern_phase(boss,actual_phase) and visual_field.configured_key==Vector3i(site,depth,map_seed) and Matriarch.modern_phase(visual_field.boss_kind,visual_field.boss_phase):
+		# Row changes are collision and a few root bodies, not a complete
+		# Wilds texture/scenery rebuild. Phase-only updates awaken beds.
+		if visual_field.matriarch_mask!=rib_mask:visual_field.configure(site,depth,map_seed,boss,phase)
+		else:visual_field.boss_phase=actual_phase
+		if preload("res://matriarch_arena_visuals.gd").update(self,visual_field):return
 	for child in terrain.get_children():
 		terrain.remove_child(child)
 		child.queue_free()
-	if visual_field.configured_key!=Vector3i(site,depth,map_seed) or visual_field.boss_kind!=boss or visual_field.boss_phase!=phase:
+	if visual_field.configured_key!=Vector3i(site,depth,map_seed) or visual_field.boss_kind!=boss or visual_field.boss_phase!=actual_phase or visual_field.matriarch_mask!=rib_mask:
 		visual_field.configure(site,depth,map_seed,boss,phase)
 	deeper_gate.position=visual_field.advance-DEEPER_GATE
 	graft_altar.position=WILD_OFFSET+visual_field.graft
@@ -1183,7 +1205,7 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 	if is_instance_valid(experimental_exit):
 		experimental_exit.visible = gate_seen
 		deeper_gate.visible = gate_seen
-	foe.visible = foe.visible and foe.position.distance_to(observer) <= radius+(preload("res://orchard_moves.gd").BODY_RADIUS if foe_model.get("orchard_presentation",false) else preload("res://bloom_moves.gd").BODY_RADIUS if foe_model.get("bloom_presentation",false) else 0.0)
+	foe.visible = foe.visible and foe.position.distance_to(observer) <= radius+(preload("res://orchard_moves.gd").BODY_RADIUS if foe_model.get("orchard_presentation",false) else preload("res://bloom_moves.gd").BODY_RADIUS if foe_model.get("bloom_presentation",false) else preload("res://matriarch_moves.gd").BODY_RADIUS if foe_model.get("matriarch_presentation",false) else 0.0)
 	var poses:Dictionary=get_meta("enemy_attack_poses",{})
 	if foe.visible and screen_hidden(observer,foe.position,-1,poses):foe.visible=false
 	attack_ring.visible = attack_ring.visible and attack_ring.position.distance_to(observer) <= radius

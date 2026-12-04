@@ -68,6 +68,8 @@ static func rejoin(game, peer: int, identity: String) -> void:
 				if game.encounter.alive(slot) and game.encounter.scout(slot).has("orchard_wall"):sites.append(game.encounter.position(slot))
 			if game.battlefield.occupied(actor.pos,.48) or sites.any(func(site):return Vector3(site).distance_to(actor.pos)<1.25):
 				actor.pos=preload("res://orchard_fight.gd").cage_position(game.battlefield,actor.pos,sites)
+		if preload("res://matriarch_moves.gd").modern(game) and game.battlefield.occupied(actor.pos,.40):
+			actor.pos=preload("res://matriarch_fight.gd").legal_point(game.battlefield,actor.pos,.40)
 	else:
 		actor.pos = game.wild_entry(peer)
 		actor.cache_claimed = false

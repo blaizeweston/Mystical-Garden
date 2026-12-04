@@ -7,6 +7,7 @@ class MovementFixture extends Node:
  var participation=preload("res://expedition_participation.gd").new()
  var players={}
  var stage={"visual_field":null,"experimental_garden":null}
+ var tactics=preload("res://enemy_tactics.gd").new()
  func world_direction(v: Vector2) -> Vector3:return Vector3(v.x,0,v.y)
  func bound_position(v: Vector3,_wild: bool=false) -> Vector3:return Vector3(clampf(v.x,-10,10),0,clampf(v.z,-10,10))
  func move_player(id: int,direction: Vector2,delta: float):
@@ -89,6 +90,19 @@ func movement_checks():
  check(client.players[2].pos.x>25,"procedural prediction uses expanded map bounds beyond old arena")
  field.configured_key=Vector3i(-1,-1,-1);var waiting_pos: Vector3=client.players[2].pos;cm.client_tick(client,2,Vector2.RIGHT,1.0/60)
  check(client.players[2].pos==waiting_pos,"prediction waits for the matching generated collision field")
+ var nursery=preload("res://matriarch_moves.gd")
+ field.configure(0,1,0,nursery.KIND,nursery.OPENING)
+ client.tactics.boss_kind=nursery.KIND;client.tactics.boss_phase=nursery.OPENING;client.tactics.memory.matriarch_mask=1
+ var row:Rect2=nursery.rows(0)[0]
+ var row_at:Vector3=field.world(row.get_center())
+ var normal:Vector3=nursery.transverse(0)
+ client.players[2].pos=row_at-normal*1.5
+ var start_at:Vector3=client.players[2].pos
+ cm.predict_step(client,client.players[2],Vector2(normal.x,normal.z),1.0/60)
+ check(client.players[2].pos==start_at,"prediction waits when host row mask is newer than rendered nursery")
+ field.configure(0,1,0,nursery.KIND,nursery.view_word(nursery.OPENING,1))
+ for i in 65:cm.predict_step(client,client.players[2],Vector2(normal.x,normal.z),1.0/60)
+ check(client.players[2].pos.distance_to(start_at)>.4 and (Vector3(client.players[2].pos)-row_at).dot(normal)<-.34 and not field.occupied(client.players[2].pos,.34),"matching nursery prediction resumes and cannot cross its actual raised row")
  hm.frame(1.0/60,{})
  check(hm.servers.is_empty(),"disconnected peers release queued input state")
  client.free();host.free()

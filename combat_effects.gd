@@ -661,7 +661,7 @@ func snare_roots(mesh: ImmediateMesh, center: Vector3, radius: float, count: int
 
 func draw_hint(hint: Dictionary) -> void:
 	var event: Dictionary=hint.event
-	if event.role in ["orchard_pose","bloom_pose"]:
+	if event.role in ["orchard_pose","bloom_pose","matriarch_pose"]:
 		hint.root.hide()
 		return
 	if event.role in preload("res://orchard_arena_visuals.gd").ROLE:
@@ -669,6 +669,9 @@ func draw_hint(hint: Dictionary) -> void:
 		return
 	if event.role in preload("res://bloom_arena_visuals.gd").ROLE:
 		preload("res://bloom_arena_visuals.gd").draw(self,hint,event)
+		return
+	if event.role in preload("res://matriarch_arena_visuals.gd").ROLE:
+		preload("res://matriarch_arena_visuals.gd").draw(self,hint,event)
 		return
 	if event.role=="shell_ring" and EnemyFeedback.shell_hint_centers(event).size()!=8:
 		hint.root.hide()

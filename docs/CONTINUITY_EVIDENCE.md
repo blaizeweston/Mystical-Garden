@@ -79,3 +79,7 @@ The subsequent authorized [local integration](ENEMY_INTEGRATION_STATUS.md) advan
 ## Nameless Bloom playable prototype — December 4, 2026
 
 [Implementation and evidence](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md) identifies the clean integrated base `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390`, the isolated Bloom branch, actual full solo and independent peer/guarded restart runs, and both controlled normal-camera rendered sequences. This is a source prototype requiring owner review, not a package, separate-PC or measured human difficulty acceptance. Primary main and prior branches are unchanged.
+
+## Hollow Matriarch playable prototype — December 4, 2026
+
+[Implementation and evidence](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md) identifies Bloom parent `e6437f925431bda01db7c726067d31e40e72b3f2`, the nursery branch, exact solo, pair, party, guarded restart and Developer Arena fixtures, and ordinary-camera revisions. It also retains the original failed solo escape and four-player brood assertions and their causal findings. Main is still `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390`; there is no release or separate-PC evidence.

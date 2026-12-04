@@ -65,6 +65,7 @@ static func boss_hit(game: Node, definition: Dictionary, move: String) -> float:
 	var floor_offset := maxi(0,int(game.participation.floor())-FIRST_BOSS_FLOOR)
 	var amount := float(definition.preview_hit_hp) + floor_offset * float(profile.hit_per_floor)
 	var phase:int=int(game.tactics.boss_phase)-preload("res://bloom_moves.gd").OPENING if preload("res://bloom_moves.gd").modern(game) else int(game.tactics.boss_phase)
+	if preload("res://matriarch_moves.gd").modern(game):phase=int(game.tactics.boss_phase)-preload("res://matriarch_moves.gd").OPENING
 	amount += int(game.participation.cycle()) * float(profile.hit_per_loop) + mini(2,phase) * float(profile.hit_per_phase)
 	amount += float(tuning.boss_move_bonus_hp.get(move,0))
 	return authored_hit(roundi(amount))
@@ -103,6 +104,7 @@ static func boss_escorts(game: Node, available: int) -> int:
 	# Do not seed a second arbitrary pack before those actors are admitted.
 	if preload("res://orchard_moves.gd").modern(game):return 0
 	if preload("res://bloom_moves.gd").modern(game):return 0
+	if preload("res://matriarch_moves.gd").modern(game):return 0
 	var adds := 1 if Catalog.get_kind(game.tactics.boss_kind).id=="matriarch" else 2
 	return mini(available,adds+mini(2,int(game.encounter_party_size)-1))
 
