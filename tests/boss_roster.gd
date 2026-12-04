@@ -92,7 +92,7 @@ func run() -> void:
   check(game.tactics.boss_kind==kind and game.enemy_kind==kind and game.enemy_health()>=500,"boss installed as primary actor")
   check(game.battlefield.connected(),"boss lair connects entry, gate, altar and cache")
   check(game.battlefield.boss_kind==kind,"authority uses lair geometry")
-  var guest_field=load("res://battlefield.gd").new();guest_field.configure(0,2,9871,kind,0)
+  var guest_field=load("res://battlefield.gd").new();guest_field.configure(0,2,9871,kind,game.tactics.boss_phase)
   check(guest_field.generated==game.battlefield.generated and guest_field.barriers==game.battlefield.barriers,"guest deterministic lair")
   if kind==20: check(game.battlefield.generated.layout.clearings[0].radius==22,"Orchard has a broad oversized arena")
   var count: int=game.used_bosses.size();game.reset_encounter()
@@ -102,6 +102,12 @@ func run() -> void:
    # The catalogue retains the historical move identities for old suspended
    # encounters. The modern moves are exercised by orchard_live.
    game.tactics.memory.erase("orchard_version")
+  if kind==23:
+   check(preload("res://bloom_moves.gd").modern(game) and game.encounter.living_scout_count()==6,"ordinary Nameless admission selects the rooted garden and six guardians")
+   # The historical catalogue moves still belong to a pre-redesign save.
+   # Verify that explicit legacy regime separately from bloom_live.
+   game.tactics.memory.erase("bloom_version");game.tactics.boss_phase=0;game.encounter.clear_scouts()
+   game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed(),kind,0)
   var packet: PackedInt32Array=game.campaign_snapshot()
   check(packet[game.EncounterConfig.BOSS_KIND]==kind,"public map descriptor in snapshot")
   ExpeditionCase.set_membership(game, p, true);p[PlayerLifecycle.STATE] = p[PlayerLifecycle.STATE].clear_inactive();p.pos=Vector3(0,0,2);p[PlayerVitals.STATE] = p[PlayerVitals.STATE].with_hp(100);p[Conditions.STATE] = p[Conditions.STATE].clear_grace()

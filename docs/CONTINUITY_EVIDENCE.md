@@ -75,3 +75,7 @@ An independent context-free reader received only the local worktree path and the
 [Implementation and evidence record](ORCHARD_IMPLEMENTATION_STATUS.md) identifies the nineteen-kit parent `e9eda06676abf09da765875f8904f4ae95b4d2e3`, source fingerprints, actual failed attempts, final focused runs (`orchard-final-`, `orchard-accept-`, `orchard-exact-`) and the revised 33 gameplay-camera frames `OrchardFixture_20261204_090938`. These are isolated source checks and controlled RTX 5080 rendered captures. No packaged, separate-PC, lower-end performance or human balance/art acceptance. Main and the prior regular-enemy branch were not changed.
 
 The subsequent authorized [local integration](ENEMY_INTEGRATION_STATUS.md) advanced main to the accepted source checkpoint, retained the pre-integration rollback and byte-verified pending-work backup, built the ignored local native DLL, and records the separate main smoke campaign. The preceding development evidence remains historical; no release or migration is authorized by the integration.
+
+## Nameless Bloom playable prototype — December 4, 2026
+
+[Implementation and evidence](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md) identifies the clean integrated base `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390`, the isolated Bloom branch, actual full solo and independent peer/guarded restart runs, and both controlled normal-camera rendered sequences. This is a source prototype requiring owner review, not a package, separate-PC or measured human difficulty acceptance. Primary main and prior branches are unchanged.

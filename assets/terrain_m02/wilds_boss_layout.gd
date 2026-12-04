@@ -8,6 +8,7 @@ const Navigation = preload("res://assets/terrain_m02/wilds_combat_navigation.gd"
 const Biomes = preload("res://assets/terrain_m02/wilds_biome.gd")
 const Nest = preload("res://boss_nest_layout.gd")
 const Orchard = preload("res://orchard_moves.gd")
+const Bloom = preload("res://bloom_moves.gd")
 const SPACING := 1.75
 const GRID_RADIUS := 14
 const BOSS_RADII := {20:22.0,21:16.5,22:15.0}
@@ -18,13 +19,15 @@ const EXIT := Vector2(0,22)
 static func build(kind: int, phase: int, seed_value: int, floor_number: int, practice: bool = false) -> Dictionary:
 	var radius: float=BOSS_RADII.get(kind,DEFAULT_RADIUS)
 	var caged:=kind==20 and phase==Orchard.CAGED_PHASE
+	var rooted_garden:=Bloom.modern_phase(kind,phase)
 	if caged:radius=Orchard.CAGE_RADIUS
-	var entry:=Vector2(0,-11.85) if caged else ENTRY
-	var exit_gate:=Vector2(0,11.85) if caged else EXIT
+	if rooted_garden:radius=Bloom.ARENA_RADIUS
+	var entry:=Vector2(0,-10.70) if rooted_garden else Vector2(0,-11.85) if caged else ENTRY
+	var exit_gate:=Vector2(0,10.70) if rooted_garden else Vector2(0,11.85) if caged else EXIT
 	var arena: Dictionary
 	if practice:
 		arena=Shape.shape("arena","playable",PackedVector2Array([Vector2(-29,-28),Vector2(30,-28),Vector2(30,29),Vector2(-29,29)]))
-	elif caged:
+	elif caged or rooted_garden:
 		var rim:=PackedVector2Array()
 		for index in 48:rim.append(Vector2.from_angle(TAU*index/48.0)*radius)
 		arena=Shape.shape("arena","playable",rim)
@@ -41,12 +44,12 @@ static func build(kind: int, phase: int, seed_value: int, floor_number: int, pra
 		solids.append(Shape.shape("nest_rib_%d"%index,"root_rib",PackedVector2Array([
 			rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)])))
 	var nodes := {"arrival":entry,"exit_gate":exit_gate,"center":Vector2.ZERO,
-		"leader":Vector2(0,5),"graft":Vector2(-radius*.6,-3),"cache":Vector2(radius*.6,-3)}
+		"leader":Vector2.ZERO if rooted_garden else Vector2(0,5),"graft":Vector2(-radius*.6,-3),"cache":Vector2(radius*.6,-3)}
 	var rooms: Array=["leader"]
 	var layout := {"seed":seed_value,"spacing":SPACING,"grid_radius":GRID_RADIUS,
 		"masses":[],"rocks":[],"plants":[],"water":[],"crossings":[],"paths":[],"path_joins":[],
 		"solid_shapes":solids,"clearings":[Shape.disk("boss_room","clearing",Vector2.ZERO,radius),
-			Shape.disk("arrival","clearing",entry,4.0),Shape.disk("exit_gate","clearing",exit_gate if caged else Vector2(0,21),4.0)],
+			Shape.disk("arrival","clearing",entry,4.0),Shape.disk("exit_gate","clearing",exit_gate if caged or rooted_garden else Vector2(0,21),4.0)],
 		"boundary":border(arena,1 if kind==21 else 2 if kind==22 else 0),
 		"trail_network":{"nodes":nodes,"edges":[]},"combat_rooms":rooms,
 		"layout_kind":"practice" if practice else "boss_lair"}
@@ -89,7 +92,7 @@ static func build(kind: int, phase: int, seed_value: int, floor_number: int, pra
 	layout["ground_clearings"]=[arena]
 	var climate := Biomes.climate(floor_number,Biomes.WINDOWS)
 	return {"cells":cells,"substrate":cells.duplicate(),"layout":layout,"climate":climate,
-		"landmarks":{"entry":entry,"extraction":entry if caged else Vector2(0,-22),"advance":exit_gate,
+		"landmarks":{"entry":entry,"extraction":entry if caged or rooted_garden else Vector2(0,-22),"advance":exit_gate,
 			"leader":nodes.leader,"graft":nodes.graft,"cache":nodes.cache},"ribs":ribs}
 
 static func nearest_cell(grid: AStarGrid2D, at: Vector2) -> Vector2i:

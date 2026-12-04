@@ -48,6 +48,10 @@ func host_run() -> void:
   # fixture for pre-redesign suspended Orchards. The walking grove has its
   # own independent-process coverage of ordinary new admission.
   if kind==Routes.ORCHARD:game.tactics.memory.erase("orchard_version")
+  if kind==Phases.BLOOM:
+   # Keep the original host-memory phase assertions as old-save coverage.
+   game.tactics.memory.erase("bloom_version");game.tactics.boss_phase=0
+   game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed(),kind,0)
   for player in game.players.values(): ExpeditionCase.set_membership(game, player, true);player[PlayerLifecycle.STATE] = player[PlayerLifecycle.STATE].clear_inactive();player[PlayerVitals.STATE] = player[PlayerVitals.STATE].with_hp(100);player.pos=Vector3(0,0,1)
   check(await until(func():return marked("view-"+str(kind))),"guest receives boss presentation "+str(kind))
   if Routes.supports(kind):await host_lair(kind,id)

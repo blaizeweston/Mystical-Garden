@@ -28,6 +28,7 @@ static func tick(game: Node, delta: float, now: int, framework_owns: Callable=Ca
 		if scout.has("orchard_wall"):
 			preload("res://orchard_fight.gd").tick_wall(game,slot,now)
 			continue
+		if scout.has("bloom_guardian"):continue # Its shared lane is owned by the rooted boss.
 		var frost_motion := preload("res://frost_combat.gd").motion_scale(scout,now)
 		if EnemyBehaviors.tick(game,scout,delta*frost_motion,now): continue
 		var definition := Enemies.get_kind(int(scout.get("kind", 0)))

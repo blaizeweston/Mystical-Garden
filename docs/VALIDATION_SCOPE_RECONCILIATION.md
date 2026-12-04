@@ -10,6 +10,10 @@ The old labels combat_readability and mouse_combat were no longer systems. The n
 
 The new Orchard dispatcher initially broke ten existing normalized matches in `boss_encounters.gd` (Oracle release, recovery, legacy lair and phase boss routes), `boss_lair_visuals.gd` (seeded lair layout), `enemy_attack.gd` (scout warning projection) and `outgoing_hit_context.gd` (Wiltshade anchored copy). The additive `orchard_*` regions are applied before the historical normalizations. They identify the current new branch, restoring the original normalized text for the existing scopes without changing those scopes' consumers. New region ownership includes the Orchard-specific system and the shared combat, terrain, presentation, Oracle, wave, snapshot and continuation owners. No older fixture or scope was retired. See [Orchard evidence](ORCHARD_IMPLEMENTATION_STATUS.md) for the focused planner recheck.
 
+### 2026-12-04: Nameless Bloom compatibility scopes
+
+The initial source snapshot reported thirteen unmatched retained scopes: legacy boss hint and tick routes (`phase_boss_4`, `lair_fights_5`, `lair_fights_4`), seeded lair visuals, seven historical status label/tint regions, and two anchored outgoing-hit regions (Orchard and Wiltshade). The new `bloom_*` exact regions restore the original normalized text before processing those historical scopes; they retain the actual new admission, tick, timeline, hints, terrain setup, recovery label, visual tint and anchoring inputs. The existing method scopes and dispatcher ownership now include the new `bloom_encounter` consumers. No old scopes or suites were retired; the quick owned-source snapshot returned zero unmatched warnings and the human-readable map was regenerated. See [Bloom evidence](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md) for the final plan and actual executed suites.
+
 ### `assets/terrain_m02/experimental/experiment_garden.gd`
 
 | Retired region | Current body or declaration owner | Retained consumer systems |

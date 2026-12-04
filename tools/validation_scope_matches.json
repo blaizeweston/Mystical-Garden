@@ -555,6 +555,8 @@
       }
     },
     "outgoing_hit_context.gd": {
+      "bloom_anchor_leader":{"match":"\t\tif preload(\"res://bloom_moves.gd\").anchored(_world,target):point=_world.tactics.position\n","baseline":""},
+      "bloom_anchor_guardian":{"match":"\t\tif scout.has(\"framework_copy\") or scout.has(\"orchard_wall\") or scout.has(\"bloom_guardian\"):point=scout.pos\n","baseline":"\t\tif scout.has(\"framework_copy\") or scout.has(\"orchard_wall\"):point=scout.pos\n"},
       "orchard_anchor_leader":{"match":"\t\tif preload(\"res://orchard_moves.gd\").anchored(_world,target):point=_world.tactics.position\n","baseline":""},
       "orchard_anchor_tendril":{"match":"\t\tif scout.has(\"framework_copy\") or scout.has(\"orchard_wall\"):point=scout.pos\n","baseline":"\t\tif scout.has(\"framework_copy\"):point=scout.pos\n"},
       "botanical_wilt_copy_contact":{"match":"\t\tif scout.has(\"framework_copy\"):point=scout.pos\n","baseline":""},
@@ -2660,6 +2662,8 @@
       }
     },
     "combat_status.gd": {
+      "bloom_recovery_label":{"match":" if kind==\"bloom_recovery\":return \"Bloom exposed\"\n","baseline":""},
+      "bloom_recovery_tint":{"match":" if kind==\"bloom_recovery\":return Color(\"#b8d9bc\")\n","baseline":""},
       "botanical_mantle_root":{"match":"  add(desired,game,\"rooted\",id,false,player[Conditions.STATE].root_until_ms(),1,now)\n","baseline":""},
       "botanical_mould_refresh": {
         "match": "\"pollen_slow\",\"mould_slow\"]\n",
@@ -2795,6 +2799,12 @@
       }
     },
     "boss_encounters.gd": {
+      "bloom_owner":{"match":"const Bloom=preload(\"res://bloom_moves.gd\")\n","baseline":""},
+      "bloom_admission":{"match":" if game.tactics.boss_kind==Bloom.KIND:preload(\"res://bloom_fight.gd\").prepare(game)\n","baseline":""},
+      "bloom_tick":{"match":" if Bloom.modern(game):\n  preload(\"res://bloom_fight.gd\").tick(game,delta,now)\n  return\n","baseline":""},
+      "bloom_timeline":{"match":"  if preload(\"res://bloom_hazards.gd\").owns(entry):\n   if not ExpandingWaves.present(game,entry):continue\n   if not preload(\"res://bloom_hazards.gd\").tick(game,entry,now):ExpandingWaves.retire(game,entry)\n   if game.persistence_session.is_blocked():return\n   continue\n","baseline":""},
+      "bloom_warning_owner":{"match":" if Bloom.modern(game):result.append_array(preload(\"res://bloom_fight.gd\").hints(game,now))\n else:result.append_array(Phases.hints(game,now))\n","baseline":" result.append_array(Phases.hints(game,now))\n"},
+      "bloom_hazard_warnings":{"match":"  if preload(\"res://bloom_hazards.gd\").owns(entry):\n   if preload(\"res://bloom_hazards.gd\").valid(entry) and preload(\"res://bloom_hazards.gd\").current_source(game,entry):\n    var bloom_hint:=preload(\"res://bloom_hazards.gd\").hint(entry,now)\n    if not bloom_hint.is_empty():result.append(bloom_hint)\n   continue\n","baseline":""},
       "orchard_admission":{"match":" if game.tactics.boss_kind==Lair.Routes.ORCHARD:preload(\"res://orchard_fight.gd\").prepare(game)\n","baseline":""},
       "orchard_tick":{"match":" if Orchard.modern(game):\n  preload(\"res://orchard_fight.gd\").tick(game,delta,now)\n  return\n","baseline":""},
       "orchard_recovery":{"match":"  recovery=int(orchard_plan.get(\"recovery\",recovery)) if Orchard.modern(game) else int(orchard_plan.get(\"follow_ms\",recovery))\n","baseline":"  recovery=int(orchard_plan.get(\"follow_ms\",recovery))\n"},
@@ -2942,6 +2952,7 @@
       }
     },
     "boss_lair_visuals.gd": {
+      "bloom_garden_setup":{"match":" elif preload(\"res://bloom_moves.gd\").modern_phase(kind,field.boss_phase):\n  preload(\"res://bloom_arena_visuals.gd\").build(stage,parent,field)\n","baseline":""},
       "orchard_cage_layout":{"match":"  if field.boss_phase==preload(\"res://orchard_moves.gd\").CAGED_PHASE:\n   preload(\"res://orchard_arena_visuals.gd\").build(stage,parent,field)\n   return\n","baseline":""},
       "orchard_fruit_warning": {
         "match": " if event.get(\"lair\",\"\")==\"fruit\":\n  fruit(effects,mesh,event,to,radius)\n  return\n",

@@ -124,6 +124,8 @@ func run() -> void:
 		if not check(mould_error.is_empty(),mould_error):return
 		var orchard_error:String=await preload("res://tests/support/orchard_practice_case.gd").verify(session)
 		if not check(orchard_error.is_empty(),orchard_error):return
+		var bloom_error:String=await preload("res://tests/support/bloom_practice_case.gd").verify(session)
+		if not check(bloom_error.is_empty(),bloom_error):return
 		arena=session.combat
 		session.rebuild()
 		await process_frame

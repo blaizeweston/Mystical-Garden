@@ -120,7 +120,10 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 	var actor: Dictionary=world.players[1]
 	var ground=world.battlefield
 	var origin: Vector3=actor.pos
-	if world.tactics.boss_kind>=0 and type not in ["Boss","Elite"]:
+	# Clear Enemies retires the roster and boss tactics, not necessarily
+	# the previously displayed arena. Placement must use the real terrain
+	# owner before returning to an ordinary formation.
+	if ground.boss_kind>=0 and type not in ["Boss","Elite"]:
 		ground=world.Battlefield.new()
 		ground.configure(world.participation.route(),world.participation.depth(),world.session.terrain_seed)
 		origin=Vector3.ZERO if world.session.terrain_seed==0 else ground.entry
@@ -138,6 +141,7 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 	if type in ["Elite","Boss"]:
 		world.enemy_kind=kind
 		world.encounter.begin_floor(world.encounter_health())
+		if type=="Boss" and preload("res://bloom_moves.gd").modern(world):preload("res://bloom_fight.gd").seed_guardians(world)
 		actor.pos=world.battlefield.entry
 		if type=="Elite": Elite.state(world)
 	else:

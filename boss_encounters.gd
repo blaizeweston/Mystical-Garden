@@ -6,6 +6,7 @@ const Catalog=preload("res://enemy_catalog.gd")
 const Lair=preload("res://boss_lair_fights.gd")
 const Phases=preload("res://boss_phase_fights.gd")
 const Orchard=preload("res://orchard_moves.gd")
+const Bloom=preload("res://bloom_moves.gd")
 const Hits=preload("res://enemy_attack_hits.gd")
 const ExpandingWaves=preload("res://enemy_expanding_waves.gd")
 const RunnerPaths=preload("res://enemy_runner_paths.gd")
@@ -28,6 +29,7 @@ static func prepare(game: Node) -> void:
   if kind>=0: game.used_bosses.append(kind)
  game.tactics.begin_boss(int(game.boss_floors[key]))
  if game.tactics.boss_kind==Lair.Routes.ORCHARD:preload("res://orchard_fight.gd").prepare(game)
+ if game.tactics.boss_kind==Bloom.KIND:preload("res://bloom_fight.gd").prepare(game)
  game.enemy_hazards.clear()
 static func phase(game: Node) -> int:
  return game.Life.Vitals.boss_phase(game.encounter.hp(-1),game.encounter_health())
@@ -35,6 +37,9 @@ static func tick(game: Node,delta: float,now: int) -> void:
  if game.encounter.hp(-1)<=0: return
  if Orchard.modern(game):
   preload("res://orchard_fight.gd").tick(game,delta,now)
+  return
+ if Bloom.modern(game):
+  preload("res://bloom_fight.gd").tick(game,delta,now)
   return
  var lair:=Lair.Routes.supports(game.tactics.boss_kind)
  if lair and game.tactics.engaged:Lair.observe(game,now)
@@ -136,6 +141,11 @@ static func tick_hazards(game: Node,now: int) -> void:
    if not preload("res://orchard_hazards.gd").tick(game,entry,now):ExpandingWaves.retire(game,entry)
    if game.persistence_session.is_blocked():return
    continue
+  if preload("res://bloom_hazards.gd").owns(entry):
+   if not ExpandingWaves.present(game,entry):continue
+   if not preload("res://bloom_hazards.gd").tick(game,entry,now):ExpandingWaves.retire(game,entry)
+   if game.persistence_session.is_blocked():return
+   continue
   if entry.get("kind","")==ExpandingWaves.KIND:
    if not ExpandingWaves.present(game,entry):continue
    if not ExpandingWaves.tick(game,entry,now):ExpandingWaves.retire(game,entry)
@@ -166,12 +176,18 @@ static func tick_hazards(game: Node,now: int) -> void:
 static func hints(game: Node) -> Array:
  var now:=preload("res://combat_clock.gd").now()
  var result:=preload("res://orchard_fight.gd").hints(game,now) if Orchard.modern(game) else Lair.hints(game,now)
- result.append_array(Phases.hints(game,now))
+ if Bloom.modern(game):result.append_array(preload("res://bloom_fight.gd").hints(game,now))
+ else:result.append_array(Phases.hints(game,now))
  for entry in game.enemy_hazards:
   if preload("res://orchard_hazards.gd").owns(entry):
    if preload("res://orchard_hazards.gd").valid(entry):
     var orchard_hint:=preload("res://orchard_hazards.gd").hint(entry,now)
     if not orchard_hint.is_empty():result.append(orchard_hint)
+   continue
+  if preload("res://bloom_hazards.gd").owns(entry):
+   if preload("res://bloom_hazards.gd").valid(entry) and preload("res://bloom_hazards.gd").current_source(game,entry):
+    var bloom_hint:=preload("res://bloom_hazards.gd").hint(entry,now)
+    if not bloom_hint.is_empty():result.append(bloom_hint)
    continue
   if entry.get("kind","")==ExpandingWaves.KIND:
    if ExpandingWaves.valid(entry):result.append(ExpandingWaves.hint(entry,now))

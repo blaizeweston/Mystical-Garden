@@ -52,7 +52,7 @@ static func resisted(game: Node, target: int, now: int) -> bool:
 	if target==-1:
 		return game.tactics.boss_kind>=0 or game.tactics.winding_up or now<int(game.tactics.rooted_until) or Frost.rooted(game.tactics.memory,now)
 	var scout: Dictionary=game.encounter.scout(target)
-	return scout.has("orchard_wall") or int(scout.windup)>0 or now<int(scout.rooted_until) or Frost.rooted(scout,now)
+	return scout.has("orchard_wall") or scout.has("bloom_guardian") or int(scout.windup)>0 or now<int(scout.rooted_until) or Frost.rooted(scout,now)
 
 
 static func queue_motion(game: Node, event: RefCounted, target: int, center: Vector3, inward: bool, strength: float, cast := {}) -> void:

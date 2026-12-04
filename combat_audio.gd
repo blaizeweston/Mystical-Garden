@@ -12,6 +12,7 @@ const ENEMY_MOVES := {
 	"shell_ring":"heavy",
 	"brood_call":"support", "nest_reshape":"support", "matriarch_lunge":"leap",
 	"memory_lance":"ranged", "spore_constellation":"ranged", "remembered_rend":"heavy",
+	"bloom_rings":"heavy", "bloom_cones":"ranged", "bloom_restore":"support",
 }
 const MOVE_VARIANTS := {"antler_hook":"hook", "deep_seam":"burrow", "bent_seam":"burrow"}
 const WEAPON_FAMILIES := {

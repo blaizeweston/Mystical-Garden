@@ -178,6 +178,7 @@ func install_hit(target: int, token: int, point: Vector3, applied: int, recovery
 	if target == -1:
 		if _world.tactics.winding_up and _world.Bosses.owns_warnings(_world.tactics.boss_kind): point = _world.tactics.position
 		if preload("res://orchard_moves.gd").anchored(_world,target):point=_world.tactics.position
+		if preload("res://bloom_moves.gd").anchored(_world,target):point=_world.tactics.position
 		_world.tactics.position = point
 		_world.tactics.engaged = true
 		_roster.apply_damage(-1, applied, token)
@@ -192,7 +193,7 @@ func install_hit(target: int, token: int, point: Vector3, applied: int, recovery
 		if enemy_hp(-1) == 0: _world.tactics.winding_up = false
 	else:
 		var scout: Dictionary = _roster.scout(target)
-		if scout.has("framework_copy") or scout.has("orchard_wall"):point=scout.pos
+		if scout.has("framework_copy") or scout.has("orchard_wall") or scout.has("bloom_guardian"):point=scout.pos
 		scout.pos = point
 		scout.engaged = true
 		_roster.apply_damage(target, applied, token)

@@ -153,6 +153,7 @@ static func rebound(game: Node, origin: Vector3) -> void:
 	var moved := 0
 	for target in contacts(game,origin,2.25):
 		if preload("res://orchard_moves.gd").anchored(game,target):continue
+		if preload("res://bloom_moves.gd").anchored(game,target):continue
 		var winding: bool = game.tactics.winding_up if target == -1 else int(game.encounter.scout(target).windup) > 0
 		if winding:
 			continue

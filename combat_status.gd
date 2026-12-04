@@ -20,6 +20,7 @@ const PollenWorld=preload("res://enemy_support_fields.gd")
 const POLLEN_STATUS:=["pollen_movement","pollen_recovery","pollen_slow"]
 static func label(kind:String)->String:
  if kind=="mould_slow":return "Slowing mould"
+ if kind=="bloom_recovery":return "Bloom exposed"
  var strain:=POLLEN_STATUS.find(kind)
  return Pollen.LABELS[strain] if strain>=0 else str(LABELS.get(kind,kind))
 static func affinity_feedback(game: Node, player: Dictionary) -> String:
@@ -35,6 +36,7 @@ static func affinity_feedback(game: Node, player: Dictionary) -> String:
  return "  ·  ".join(lines)
 static func tint(kind: String) -> Color:
  if kind=="mould_slow":return Color("#bda35b")
+ if kind=="bloom_recovery":return Color("#b8d9bc")
  if kind in POLLEN_STATUS:return Color(Pollen.COLORS[POLLEN_STATUS.find(kind)])
  if kind==Ranger.PREY:return Ranger.PREY_COLOR
  if kind==Oracle.Progression.FOREBODING:return Color("#c899eb")

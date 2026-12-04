@@ -819,7 +819,7 @@ func campaign_snapshot() -> PackedInt32Array:
 		participation.cycle(), maxi(0, ceili((pressure_at - CombatClock.now()) / 1000.0)),
 		progress.campaign.best_clear, progress.campaign.best_extraction,
 		progress.campaign.memories[0], progress.campaign.memories[1], progress.campaign.memories[2],
-		0, Enemies.encode(enemy_kind, enemy_mutations, enemy_growth) | (Enemies.ORCHARD_PRESENTATION if preload("res://orchard_moves.gd").modern(self) else 0)])
+		0, Enemies.encode(enemy_kind, enemy_mutations, enemy_growth) | (Enemies.ORCHARD_PRESENTATION if preload("res://orchard_moves.gd").modern(self) else 0) | (Enemies.BLOOM_PRESENTATION if preload("res://bloom_moves.gd").modern(self) else 0)])
 	result.append_array(encounter.scout_codes(CombatClock.now(),preload("res://enemy_support_fields.gd").active_strains(self)))
 	result.append(roundi(tactics.landing.x * 100.0))
 	result.append(roundi(tactics.landing.z * 100.0))
@@ -1664,6 +1664,8 @@ func prepare_resumed_enemy_framework() -> bool:
 	if not preload("res://enemy_runner_paths.gd").valid_saved(self):return false
 	if not preload("res://orchard_hazards.gd").valid_saved(self):return false
 	if not preload("res://orchard_fight.gd").valid_saved(self):return false
+	if not preload("res://bloom_hazards.gd").valid_saved(self):return false
+	if not preload("res://bloom_fight.gd").valid_saved(self):return false
 	if enemy_framework == null: enemy_framework = EnemyFramework.new(self)
 	return enemy_framework.prepare()
 
@@ -2073,11 +2075,13 @@ func reset_encounter(seed_value: int = -1) -> void:
 		if tactics.position == Vector3.INF:
 			# A generated leader room is already certified for enemy clearance.
 			tactics.position = battlefield.leader
+	if preload("res://bloom_moves.gd").modern(self):tactics.position=Vector3.ZERO
 	enemy_kind = tactics.boss_kind if tactics.boss_kind>=0 else preload("res://elite_enemy.gd").select(self)
 	encounter.begin_floor(encounter_health())
 	tactics.reset_approach()
 	enemy_growth = Enemies.tier(participation.floor(), participation.cycle())
 	enemy_mutations = current_mutations(enemy_kind, enemy_growth, participation.seed())
+	if preload("res://bloom_moves.gd").modern(self):enemy_mutations=0
 	var count := Director.scout_count(self)
 	if tactics.boss_kind>=0: count=Director.Balance.boss_escorts(self,count)
 	var composition=preload("res://wilds_composition.gd")
@@ -2098,6 +2102,9 @@ func reset_encounter(seed_value: int = -1) -> void:
 	EnemyFormation.arrange(self)
 	preload("res://enemy_perches.gd").assign(self)
 	Lanternmaw.assign(self)
+	if preload("res://bloom_moves.gd").modern(self):
+		preload("res://bloom_fight.gd").seed_guardians(self)
+		count=encounter.scout_count()
 	Director.Balance.trace_encounter(self,count)
 	if stage.experimental_garden != null and participation.seed() != 0:
 		preload("res://game_metrics.gd").record("experimental_floor", {
@@ -3317,6 +3324,8 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	encounter.confirm_death(target)
 	var boss := target == -1 and tactics.boss_kind >= 0
 	if boss and preload("res://orchard_moves.gd").modern(self):preload("res://orchard_fight.gd").defeated(self)
+	if boss and preload("res://bloom_moves.gd").modern(self):preload("res://bloom_fight.gd").defeated(self)
+	if target>=0 and encounter.scout(target).has("bloom_guardian"):preload("res://bloom_fight.gd").guardian_death(self,target,CombatClock.now())
 	# LeaderBehavior dispatches this role even before its lazy elite body exists.
 	var elite := target == -1 and not boss
 	if not revived:expedition_statistics.defeat(participation.run_id(),finisher,elite,boss)
@@ -3324,7 +3333,7 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 		encounter_kills.append(kind)
 		encounter_kill_records.append({"kind":kind,"mask":mask})
 	if target>=0:
-		if not encounter.scout(target).has("orchard_wall"):EnemyBehaviors.death(self,encounter.scout(target),world_position)
+		if not encounter.scout(target).has("orchard_wall") and not encounter.scout(target).has("bloom_guardian"):EnemyBehaviors.death(self,encounter.scout(target),world_position)
 	elif not encounter.leader_tactics().is_empty(): EnemyBehaviors.death(self,encounter.leader_tactics(),world_position)
 	var growth: int=enemy_growth if target==-1 else int(encounter.scout(target).get("growth",0))
 	var direction: Vector3=(world_position-origin).normalized()
@@ -3332,6 +3341,7 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	var scale_value: float=1.0 if tactics.boss_kind>=0 and target==-1 else (1.9 if participation.depth()==ROUTE_ROOMS else 1.0 if participation.depth()==1 else 1.22) if target==-1 else 1.0
 	var visual_code := Enemies.encode(kind,mask,growth)
 	if (target==-1 and preload("res://orchard_moves.gd").modern(self)) or (target>=0 and encounter.scout(target).has("orchard_wall")):visual_code|=Enemies.ORCHARD_PRESENTATION
+	if (target==-1 and preload("res://bloom_moves.gd").modern(self)) or (target>=0 and encounter.scout(target).has("bloom_guardian")):visual_code|=Enemies.BLOOM_PRESENTATION
 	if target>=0 and EnemyFramework.marked(encounter.scout(target)):
 		visual_code |= Enemies.BOTANICAL_PRESENTATION
 		var strain:int=preload("res://enemy_support_fields.gd").strain(encounter.scout(target))

@@ -168,6 +168,8 @@ func capture_round(mode: String) -> Dictionary:
 	if mode=="effects":
 		if preload("res://orchard_moves.gd").modern(self):
 			saved.orchard={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"start":tactics.memory.get("orchard_phase_start",0),"middle":tactics.memory.get("orchard_middle_slam",false)}
+		if preload("res://bloom_moves.gd").modern(self):
+			saved.bloom={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"beat":tactics.memory.bloom_beat,"cursor":tactics.memory.bloom_cursor,"middle":tactics.memory.bloom_middle_casts}
 		saved.statistics=expedition_statistics.savepoint()
 		saved.elapsed=round_elapsed_ms
 		saved.roster=[]
@@ -177,7 +179,8 @@ func capture_round(mode: String) -> Dictionary:
 				"pollen_strain":data.get("framework_support_strain",-1),
 				"mould_dormancy":data.get("framework_dormancy",-1),"mould_wake_remaining":maxi(0,int(data.get("framework_wake_until",0))-CombatClock.now()),
 				"wicker_perched":data.get("framework_perched",false),"wicker_perch":data.get("framework_perch",{}).duplicate(true),
-				"mutations":data.get("mutations",0),"growth":data.get("growth",0),"summoned":data.get("summoned",false),"max_hp":data.get("max_hp",0),"orchard_wall":data.get("orchard_wall",{}).duplicate(true)})
+				"mutations":data.get("mutations",0),"growth":data.get("growth",0),"summoned":data.get("summoned",false),"max_hp":data.get("max_hp",0),"orchard_wall":data.get("orchard_wall",{}).duplicate(true),
+				"bloom_guardian":data.get("bloom_guardian",{}).duplicate(true),"bloom_regrow_remaining":maxi(0,int(data.get("bloom_guardian",{}).get("regrow_at",0))-CombatClock.now())})
 		saved.cooldowns=players[HOST][Cooldowns.STATE]
 		saved.position=players[HOST].pos
 		saved.health=players[HOST][PlayerVitals.STATE]
@@ -197,6 +200,10 @@ func restore_round(saved: Dictionary) -> void:
 			tactics.boss_phase=int(saved.orchard.phase);tactics.boss_moves=int(saved.orchard.moves)
 			tactics.memory.orchard_phase_start=saved.orchard.start;tactics.memory.orchard_middle_slam=saved.orchard.middle
 			battlefield.configure(participation.route(),participation.depth(),participation.seed(),tactics.boss_kind,tactics.boss_phase)
+		if saved.has("bloom") and preload("res://bloom_moves.gd").modern(self):
+			tactics.boss_phase=int(saved.bloom.phase);tactics.boss_moves=int(saved.bloom.moves)
+			tactics.memory.bloom_beat=saved.bloom.beat;tactics.memory.bloom_cursor=saved.bloom.cursor;tactics.memory.bloom_middle_casts=saved.bloom.middle
+			battlefield.boss_phase=tactics.boss_phase
 		expedition_statistics.restore_savepoint(saved.statistics)
 		round_elapsed_ms=saved.elapsed
 		players[HOST][Cooldowns.STATE]=saved.cooldowns
@@ -214,6 +221,9 @@ func restore_round(saved: Dictionary) -> void:
 			var body:=make_scout(row.kind,row.pos,row.route,row.mutations,row.growth)
 			if not row.get("orchard_wall",{}).is_empty():
 				body.orchard_wall=row.orchard_wall.duplicate(true);body.variant="";body.engaged=true;body.ranged=false
+			elif not row.get("bloom_guardian",{}).is_empty():
+				body.bloom_guardian=row.bloom_guardian.duplicate(true);body.variant="";body.engaged=true;body.ranged=false
+				body.bloom_guardian.regrow_at=0 if row.hp>0 else CombatClock.now()+maxi(1,int(row.bloom_regrow_remaining))
 			elif not practice_targets: preload("res://enemy_framework_encounter.gd").mark_new(body,true)
 			if body.has("framework_support_strain") and preload("res://mob_sim/abilities/sustained_support.gd").valid_strain(row.get("pollen_strain")):
 				body.framework_support_strain=row.pollen_strain
@@ -241,6 +251,7 @@ func tick_enemies(delta: float, now: int) -> void:
 	var allow_attacks: bool=session.settings.attacks
 	var allow_motion: bool=session.settings.movement
 	if not allow_attacks: cancel_enemy_attacks()
+	if not allow_attacks and preload("res://bloom_moves.gd").modern(self):return
 	var old_leader := tactics.position
 	var stationary := {}
 	if not allow_motion:
@@ -258,6 +269,8 @@ func cancel_enemy_attacks() -> void:
 	tactics.stop_attack()
 	if preload("res://orchard_moves.gd").modern(self):
 		for key in ["lair_plan","orchard_rock_launch","orchard_recovery_start","lair_open"]:tactics.memory.erase(key)
+	if preload("res://bloom_moves.gd").modern(self):
+		for key in ["phase_plan","bloom_pulse_until","lair_open"]:tactics.memory.erase(key)
 	enemy_hazards.clear()
 	for body in encounter.scout_tactics():
 		if int(body.windup)>0 and body.has("framework_sequence"):body.framework_sequence=0
