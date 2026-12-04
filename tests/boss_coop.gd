@@ -48,6 +48,9 @@ func host_run() -> void:
   # fixture for pre-redesign suspended Orchards. The walking grove has its
   # own independent-process coverage of ordinary new admission.
   if kind==Routes.ORCHARD:game.tactics.memory.erase("orchard_version")
+  if kind==Routes.DROWNED:
+   game.tactics.memory.erase("drowned_version");game.tactics.boss_phase=0
+   game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed(),kind,0)
   if kind==Phases.NEST:
    game.tactics.memory.erase("matriarch_version");game.tactics.boss_phase=0
    game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed(),kind,0)

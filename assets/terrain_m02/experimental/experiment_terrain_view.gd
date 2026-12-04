@@ -35,6 +35,7 @@ static func draw_wilds(parent: Node3D, offset: Vector3, data: Dictionary, seed_v
 	var weights: Vector3 = climate.weights
 	preload("res://assets/terrain_m02/wilds_surface_art.gd").bind(shade, weights)
 	shade.set_shader_parameter("wilds_mode", true)
+	shade.set_shader_parameter("drowned_basin",data.layout.get("layout_kind","")=="drowned_basin")
 	shade.set_shader_parameter("wilds_moisture", climate.moisture)
 	shade.set_shader_parameter("wilds_floor", climate.floor)
 	shade.set_shader_parameter("wilds_water", climate.wet)

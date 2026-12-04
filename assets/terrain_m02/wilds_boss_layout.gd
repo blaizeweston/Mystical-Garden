@@ -18,6 +18,8 @@ const ENTRY := Vector2(0,-21)
 const EXIT := Vector2(0,22)
 
 static func build(kind: int, phase: int, seed_value: int, floor_number: int, practice: bool = false) -> Dictionary:
+	if preload("res://drowned_moves.gd").modern_phase(kind,phase):
+		return preload("res://assets/terrain_m02/drowned_basin_layout.gd").build(phase,seed_value,floor_number)
 	var radius: float=BOSS_RADII.get(kind,DEFAULT_RADIUS)
 	var caged:=kind==20 and phase==Orchard.CAGED_PHASE
 	var rooted_garden:=Bloom.modern_phase(kind,phase)

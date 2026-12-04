@@ -88,6 +88,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	if campaign[0] < 0 or campaign[0] >= preload("res://campaign.gd").BIOME_COUNT:
 		return {}
 	if not preload("res://matriarch_moves.gd").valid_word(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE]):return {}
+	if not preload("res://drowned_moves.gd").valid_phase(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE]):return {}
 	var people := {}
 	for i in people_count:
 		var id := bytes.decode_u32(offset)

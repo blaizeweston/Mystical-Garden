@@ -6,18 +6,22 @@ static func radius(game: Node,target: int) -> float:
  const Orchard=preload("res://orchard_moves.gd")
  const Bloom=preload("res://bloom_moves.gd")
  const Matriarch=preload("res://matriarch_moves.gd")
+ const Drowned=preload("res://drowned_moves.gd")
  if game.multiplayer.is_server():
   if target==-1 and Orchard.modern(game):return Orchard.BODY_RADIUS
   if target>=0 and game.encounter.scout(target).has("orchard_wall"):return Orchard.WALL_HURT_RADIUS
   if target==-1 and Bloom.modern(game):return Bloom.BODY_RADIUS
   if target>=0 and game.encounter.scout(target).has("bloom_guardian"):return Bloom.GUARDIAN_RADIUS
   if target==-1 and Matriarch.modern(game):return Matriarch.BODY_RADIUS
+  if target==-1 and Drowned.modern(game):return Drowned.body_radius(game.tactics.boss_phase)
  elif Enemies.orchard_presentation(game.guest_replication.campaign_word(18 if target==-1 else 19+target)):
   return Orchard.BODY_RADIUS if target==-1 else Orchard.WALL_HURT_RADIUS
  elif Enemies.bloom_presentation(game.guest_replication.campaign_word(18 if target==-1 else 19+target)):
   return Bloom.BODY_RADIUS if target==-1 else Bloom.GUARDIAN_RADIUS
  elif target==-1 and Enemies.matriarch_presentation(game.guest_replication.campaign_word(18)):
   return Matriarch.BODY_RADIUS
+ elif target==-1 and Enemies.drowned_presentation(game.guest_replication.campaign_word(18)):
+  return Drowned.body_radius(game.tactics.boss_phase)
  var kind: int=game.enemy_kind
  var mask: int=game.enemy_mutations
  var growth: int=game.enemy_growth

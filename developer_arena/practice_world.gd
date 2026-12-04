@@ -159,6 +159,9 @@ func clear_enemies() -> void:
 	encounter_selection.clear()
 	if preload("res://matriarch_moves.gd").modern(self):
 		enemy_hazards.clear();preload("res://matriarch_fight.gd").refresh_rows(self,false)
+	if preload("res://drowned_moves.gd").modern(self):
+		battlefield=Battlefield.new();battlefield.configure(participation.route(),participation.depth(),participation.seed())
+		if battlefield.occupied(players[HOST].pos,.40):players[HOST].pos=battlefield.entry
 	encounter.begin_floor(0)
 	tactics.begin_boss(-1)
 	tactics.stop_attack()
@@ -174,6 +177,8 @@ func capture_round(mode: String) -> Dictionary:
 			saved.bloom={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"beat":tactics.memory.bloom_beat,"cursor":tactics.memory.bloom_cursor,"middle":tactics.memory.bloom_middle_casts}
 		if preload("res://matriarch_moves.gd").modern(self):
 			saved.matriarch={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"cursor":tactics.memory.nursery_cursor,"bed":tactics.memory.nursery_bed_cursor,"middle":tactics.memory.nursery_middle_casts}
+		if preload("res://drowned_moves.gd").modern(self):
+			saved.drowned={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"lobe":tactics.memory.drowned_lobe,"cursor":tactics.memory.drowned_cursor,"hatch":tactics.memory.drowned_hatch_cursor}
 		saved.statistics=expedition_statistics.savepoint()
 		saved.elapsed=round_elapsed_ms
 		saved.roster=[]
@@ -185,7 +190,7 @@ func capture_round(mode: String) -> Dictionary:
 				"wicker_perched":data.get("framework_perched",false),"wicker_perch":data.get("framework_perch",{}).duplicate(true),
 				"mutations":data.get("mutations",0),"growth":data.get("growth",0),"summoned":data.get("summoned",false),"max_hp":data.get("max_hp",0),"orchard_wall":data.get("orchard_wall",{}).duplicate(true),
 				"bloom_guardian":data.get("bloom_guardian",{}).duplicate(true),"bloom_regrow_remaining":maxi(0,int(data.get("bloom_guardian",{}).get("regrow_at",0))-CombatClock.now()),
-				"matriarch_sapling":data.get("matriarch_sapling",{}).duplicate(true)})
+				"matriarch_sapling":data.get("matriarch_sapling",{}).duplicate(true),"drowned_minion":data.get("drowned_minion",{}).duplicate(true)})
 		saved.cooldowns=players[HOST][Cooldowns.STATE]
 		saved.position=players[HOST].pos
 		saved.health=players[HOST][PlayerVitals.STATE]
@@ -213,6 +218,13 @@ func restore_round(saved: Dictionary) -> void:
 			tactics.boss_phase=int(saved.matriarch.phase);tactics.boss_moves=int(saved.matriarch.moves)
 			tactics.memory.nursery_cursor=saved.matriarch.cursor;tactics.memory.nursery_bed_cursor=saved.matriarch.bed;tactics.memory.nursery_middle_casts=saved.matriarch.middle
 			battlefield.boss_phase=tactics.boss_phase
+		if saved.has("drowned") and preload("res://drowned_moves.gd").modern(self):
+			const Drowned=preload("res://drowned_moves.gd")
+			# Clearing temporary effects finishes an already committed collapse;
+			# it never leaves an unattackable, planless transitional colony.
+			tactics.boss_phase=Drowned.FINAL if saved.drowned.phase==Drowned.WHIRLPOOL else int(saved.drowned.phase)
+			tactics.boss_moves=int(saved.drowned.moves);tactics.memory.drowned_lobe=int(saved.drowned.lobe);tactics.memory.drowned_cursor=int(saved.drowned.cursor);tactics.memory.drowned_hatch_cursor=int(saved.drowned.hatch)
+			battlefield.configure(participation.route(),participation.depth(),participation.seed(),tactics.boss_kind,tactics.boss_phase)
 		expedition_statistics.restore_savepoint(saved.statistics)
 		round_elapsed_ms=saved.elapsed
 		players[HOST][Cooldowns.STATE]=saved.cooldowns
@@ -235,6 +247,8 @@ func restore_round(saved: Dictionary) -> void:
 				body.bloom_guardian.regrow_at=0 if row.hp>0 else CombatClock.now()+maxi(1,int(row.bloom_regrow_remaining))
 			elif not row.get("matriarch_sapling",{}).is_empty():
 				body.matriarch_sapling=row.matriarch_sapling.duplicate(true);body.variant="";body.engaged=true;body.ranged=false
+			elif not row.get("drowned_minion",{}).is_empty():
+				body.drowned_minion=row.drowned_minion.duplicate(true);body.variant="";body.engaged=true;body.ranged=false
 			elif not practice_targets: preload("res://enemy_framework_encounter.gd").mark_new(body,true)
 			if body.has("framework_support_strain") and preload("res://mob_sim/abilities/sustained_support.gd").valid_strain(row.get("pollen_strain")):
 				body.framework_support_strain=row.pollen_strain
@@ -270,10 +284,10 @@ func tick_enemies(delta: float, now: int) -> void:
 	super(delta if allow_motion else 0.0,now)
 	if not allow_attacks: cancel_enemy_attacks()
 	if not allow_motion:
-		if not preload("res://orchard_moves.gd").anchored(self,-1):tactics.position=old_leader
+		if not preload("res://orchard_moves.gd").anchored(self,-1) and not preload("res://drowned_moves.gd").anchored(self,-1):tactics.position=old_leader
 		for body in encounter.scout_tactics():
 			var token := encounter.token_for(body)
-			if stationary.has(token): body.pos=stationary[token]
+			if stationary.has(token) and (not preload("res://drowned_moves.gd").modern(self) or not battlefield.occupied(stationary[token],.64)):body.pos=stationary[token]
 
 func cancel_enemy_attacks() -> void:
 	if not is_practice_world(): return
@@ -286,6 +300,10 @@ func cancel_enemy_attacks() -> void:
 	if preload("res://matriarch_moves.gd").modern(self):
 		for key in ["phase_plan","lair_open"]:tactics.memory.erase(key)
 		preload("res://matriarch_fight.gd").refresh_rows(self,false)
+	if preload("res://drowned_moves.gd").modern(self):
+		const Drowned=preload("res://drowned_moves.gd")
+		for key in ["phase_plan","lair_open"]:tactics.memory.erase(key)
+		if tactics.boss_phase==Drowned.WHIRLPOOL:preload("res://drowned_fight.gd").change_basin(self,Drowned.FINAL,true)
 	for body in encounter.scout_tactics():
 		if int(body.windup)>0 and body.has("framework_sequence"):body.framework_sequence=0
 		if int(body.windup)>0 and body.has("framework_chorus_remaining"):body.framework_chorus_remaining=0

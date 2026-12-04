@@ -102,6 +102,11 @@ func run() -> void:
    # The catalogue retains the historical move identities for old suspended
    # encounters. The modern moves are exercised by orchard_live.
    game.tactics.memory.erase("orchard_version")
+  if kind==21:
+   check(preload("res://drowned_moves.gd").modern(game) and game.encounter.living_scout_count()==0,"ordinary Drowned admission selects the flooded basin")
+   # Original attack identifiers and terrain are retained for old suspensions.
+   game.tactics.memory.erase("drowned_version");game.tactics.boss_phase=0
+   game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed(),kind,0)
   if kind==22:
    check(preload("res://matriarch_moves.gd").modern(game) and game.encounter.living_scout_count()==0,"ordinary Matriarch admission selects the new scripted nursery")
    # Retain the original Nest moves as historical-suspension coverage.

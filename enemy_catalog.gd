@@ -28,6 +28,8 @@ const ORCHARD_PRESENTATION:=1<<23
 # same otherwise unused scalar bit identifies the rooted-garden prototype.
 const BLOOM_PRESENTATION:=1<<23
 const MATRIARCH_PRESENTATION:=1<<23
+# The other spare bit distinguishes unmarked drowned minions from nursery saplings.
+const DROWNED_PRESENTATION:=1<<22
 const MOBILITY_SPEED_SCALE := 1.18
 const JUVENILE_SPEED_SCALE := 1.15
 const HASTE_SPEED_SCALE := 1.22
@@ -97,6 +99,9 @@ static func bloom_presentation(value:int)->bool:
 
 static func matriarch_presentation(value:int)->bool:
 	return (value&MATRIARCH_PRESENTATION)!=0 and (value&BOTANICAL_PRESENTATION)==0 and (value&65535) in [22,24]
+
+static func drowned_presentation(value:int)->bool:
+	return (value&DROWNED_PRESENTATION)!=0 and (value&BOTANICAL_PRESENTATION)==0 and (value&65535) in [21,24]
 
 static func decode(value: int) -> Dictionary:
 	var kind:=value&65535

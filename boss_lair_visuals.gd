@@ -14,7 +14,8 @@ static func pool(stage: Node,parent: Node,point: Vector3,size: Vector2,phase: in
 static func build(stage: Node,parent: Node,field: RefCounted) -> void:
  var kind: int=field.boss_kind
  if kind==21:
-  drowned(stage,parent,field)
+  if preload("res://drowned_moves.gd").modern_phase(kind,field.boss_phase):preload("res://drowned_basin_visuals.gd").build(stage,parent,field)
+  else:drowned(stage,parent,field)
  elif kind==22:
   if preload("res://matriarch_moves.gd").modern_phase(kind,field.boss_phase):preload("res://matriarch_arena_visuals.gd").build(stage,parent,field)
   else:preload("res://boss_phase_visuals.gd").build_nest(stage,parent,field)

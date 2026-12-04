@@ -70,6 +70,8 @@ static func rejoin(game, peer: int, identity: String) -> void:
 				actor.pos=preload("res://orchard_fight.gd").cage_position(game.battlefield,actor.pos,sites)
 		if preload("res://matriarch_moves.gd").modern(game) and game.battlefield.occupied(actor.pos,.40):
 			actor.pos=preload("res://matriarch_fight.gd").legal_point(game.battlefield,actor.pos,.40)
+		if preload("res://drowned_moves.gd").modern(game) and game.battlefield.occupied(actor.pos,.40):
+			actor.pos=preload("res://drowned_fight.gd").legal_point(game.battlefield,actor.pos,.40)
 	else:
 		actor.pos = game.wild_entry(peer)
 		actor.cache_claimed = false

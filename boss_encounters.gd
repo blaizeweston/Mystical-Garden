@@ -8,6 +8,7 @@ const Phases=preload("res://boss_phase_fights.gd")
 const Orchard=preload("res://orchard_moves.gd")
 const Bloom=preload("res://bloom_moves.gd")
 const Matriarch=preload("res://matriarch_moves.gd")
+const Drowned=preload("res://drowned_moves.gd")
 const Hits=preload("res://enemy_attack_hits.gd")
 const ExpandingWaves=preload("res://enemy_expanding_waves.gd")
 const RunnerPaths=preload("res://enemy_runner_paths.gd")
@@ -32,6 +33,7 @@ static func prepare(game: Node) -> void:
  if game.tactics.boss_kind==Lair.Routes.ORCHARD:preload("res://orchard_fight.gd").prepare(game)
  if game.tactics.boss_kind==Bloom.KIND:preload("res://bloom_fight.gd").prepare(game)
  if game.tactics.boss_kind==Matriarch.KIND:preload("res://matriarch_fight.gd").prepare(game)
+ if game.tactics.boss_kind==Drowned.KIND:preload("res://drowned_fight.gd").prepare(game)
  game.enemy_hazards.clear()
 static func phase(game: Node) -> int:
  return game.Life.Vitals.boss_phase(game.encounter.hp(-1),game.encounter_health())
@@ -45,6 +47,9 @@ static func tick(game: Node,delta: float,now: int) -> void:
   return
  if Matriarch.modern(game):
   preload("res://matriarch_fight.gd").tick(game,delta,now)
+  return
+ if Drowned.modern(game):
+  preload("res://drowned_fight.gd").tick(game,delta,now)
   return
  var lair:=Lair.Routes.supports(game.tactics.boss_kind)
  if lair and game.tactics.engaged:Lair.observe(game,now)
@@ -156,6 +161,11 @@ static func tick_hazards(game: Node,now: int) -> void:
    if not preload("res://matriarch_hazards.gd").tick(game,entry,now):ExpandingWaves.retire(game,entry)
    if game.persistence_session.is_blocked():return
    continue
+  if preload("res://drowned_hazards.gd").owns(entry):
+   if not ExpandingWaves.present(game,entry):continue
+   if not preload("res://drowned_hazards.gd").tick(game,entry,now):ExpandingWaves.retire(game,entry)
+   if game.persistence_session.is_blocked():return
+   continue
   if entry.get("kind","")==ExpandingWaves.KIND:
    if not ExpandingWaves.present(game,entry):continue
    if not ExpandingWaves.tick(game,entry,now):ExpandingWaves.retire(game,entry)
@@ -188,6 +198,7 @@ static func hints(game: Node) -> Array:
  var result:=preload("res://orchard_fight.gd").hints(game,now) if Orchard.modern(game) else Lair.hints(game,now)
  if Bloom.modern(game):result.append_array(preload("res://bloom_fight.gd").hints(game,now))
  elif Matriarch.modern(game):result.append_array(preload("res://matriarch_fight.gd").hints(game,now))
+ elif Drowned.modern(game):result.append_array(preload("res://drowned_fight.gd").hints(game,now))
  else:result.append_array(Phases.hints(game,now))
  for entry in game.enemy_hazards:
   if preload("res://orchard_hazards.gd").owns(entry):
@@ -202,6 +213,9 @@ static func hints(game: Node) -> Array:
    continue
   if preload("res://matriarch_hazards.gd").owns(entry):
    if preload("res://matriarch_hazards.gd").valid(entry):result.append(preload("res://matriarch_hazards.gd").hint(entry,now))
+   continue
+  if preload("res://drowned_hazards.gd").owns(entry):
+   if preload("res://drowned_hazards.gd").valid(entry):result.append(preload("res://drowned_hazards.gd").hint(entry,now))
    continue
   if entry.get("kind","")==ExpandingWaves.KIND:
    if ExpandingWaves.valid(entry):result.append(ExpandingWaves.hint(entry,now))

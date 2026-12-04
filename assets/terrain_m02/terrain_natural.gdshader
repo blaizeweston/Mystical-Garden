@@ -15,6 +15,7 @@ uniform bool feature_mode = false;
 uniform int art_mode = 0;
 uniform bool botanical_mode = false;
 uniform bool wilds_mode = false;
+uniform bool drowned_basin = false; // Only the authored boss has a lower water mesh.
 uniform bool scenic_exterior = false;
 uniform vec3 scenic_cover = vec3(0.0, 1.0, 0.0);
 uniform bool garden_frontier = false;
@@ -205,6 +206,9 @@ void fragment() {
 		vec2 unit = clamp((p - feature_origin) / feature_extent, vec2(0.0), vec2(1.0));
 		vec2 texel = (unit * (feature_size - vec2(1.0)) + 0.5) / feature_size;
 		vec3 field = (texture(feature_distances, texel).rgb * 2.0 - 1.0) * feature_range;
+		// The basin's actual water polygon has a separately rendered lower
+		// surface. Dry banks and ordinary Wilds keep this same material.
+		if (drowned_basin && field.r < 0.63) { discard; }
 		if (scenic_exterior) {
 			// The atlas ends outside the barrier. Dry distance fades before its last texel.
 			float headroom = min(min(unit.x, 1.0 - unit.x), min(unit.y, 1.0 - unit.y));

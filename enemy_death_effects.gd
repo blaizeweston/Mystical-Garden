@@ -41,6 +41,8 @@ func spawn_body(event: Dictionary) -> void:
  root.rotation.y=atan2(direction.x,direction.z)
  root.scale=Vector3.ONE*float(event.get("scale",1.0))
  var actor: Dictionary={};stage.ensure_enemy(root,actor,int(event.code))
+ if actor.get("drowned_presentation",false) and int(actor.kind)==21:
+  actor.drowned_phase=int(event.get("drowned_phase",3));preload("res://drowned_model.gd").present_phase(actor.model,actor.drowned_phase)
  var definition: Dictionary=stage.Enemies.get_kind(int(actor.kind))
  var surfaces: Array=[]
  for mesh in actor.model.find_children("*","MeshInstance3D",true,false):
@@ -92,7 +94,8 @@ func pose(body: Dictionary) -> void:
   var rise:=clampf((time-.18)/.85,0,1)
   mote.position=Vector3(cos(angle)*(.15+rise*.38),.25+rise*(.35+index*.05),sin(angle)*(.15+rise*.38))
   mote.scale=Vector3.ONE*maxf(.001,sin(rise*PI)*fade)
- body.root.visible=body.root.position.distance_to(stage.WILD_OFFSET+observer)<=sight
+ var extra:=preload("res://drowned_moves.gd").body_radius(int(actor.drowned_phase)) if actor.has("drowned_phase") else 0.0
+ body.root.visible=body.root.position.distance_to(stage.WILD_OFFSET+observer)<=sight+extra
 func step(delta: float) -> void:
  for id in corpses.keys():
   var body: Dictionary=corpses[id]

@@ -179,6 +179,7 @@ func install_hit(target: int, token: int, point: Vector3, applied: int, recovery
 		if _world.tactics.winding_up and _world.Bosses.owns_warnings(_world.tactics.boss_kind): point = _world.tactics.position
 		if preload("res://orchard_moves.gd").anchored(_world,target):point=_world.tactics.position
 		if preload("res://bloom_moves.gd").anchored(_world,target):point=_world.tactics.position
+		if preload("res://drowned_moves.gd").anchored(_world,target):point=_world.tactics.position
 		_world.tactics.position = point
 		_world.tactics.engaged = true
 		_roster.apply_damage(-1, applied, token)

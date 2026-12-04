@@ -40,7 +40,10 @@ var query_peak_usec := 0
 var query_failures := 0
 var _seed_cache_present := false
 
-func _init() -> void:
+func _init(initialize_practice:bool=true) -> void:
+	# A replacement authored field is immediately configured; skip allocating
+	# and certifying an unused practice floor in a mid-fight terrain change.
+	if not initialize_practice:return
 	# Unconfigured combat fixtures and the Arena's open-map option share this
 	# authored modern surface; no legacy collision or generator is retained.
 	generated=Authored.build(-1,0,0,1,true)

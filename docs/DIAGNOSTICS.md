@@ -49,6 +49,8 @@ Structured fields omit character names, persistent identities, addresses and com
 
 The Threadbloom held-input owner records `threadbloom_connection` on connection, deliberate redirect or target validation break, with actor, enemy slot, spawn token and combat epoch. The existing `weapon_charge_edge` and combat contact events cover button release and accepted pulses; no per-frame filament or aim logging is introduced.
 
+The Drowned scripted boss records `drowned_cast`, `drowned_release`, `drowned_minions` and `drowned_basin_phase` at actual cast, contact schedule, roster admission and topology transition boundaries. The latter includes open crossing count and measured field-rebuild milliseconds. `drowned_basin_visual_update` uses the existing metrics journal for the local causeway geometry update timing. Neither records per-frame movement or alters the committed damage, rewards or save transaction.
+
 `diagnostic_journal.gd` provides a reusable static event API; `diagnostics_boot.gd` owns its application lifetime. `diagnostic_watch.gd` samples the current world, and `diagnostics_panel.gd` supplies the player tools. Existing gameplay metrics are mirrored into this journal after their transaction succeeds; the older metrics file remains for compatibility.
 
 Protocol 17 adds sequenced movement commands and acknowledgements; protocol 16 introduced host/world correlation fields to public state. All co-op copies must be updated. The logging metadata is not stored in permanent character/world progression.

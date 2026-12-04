@@ -128,6 +128,8 @@ func run() -> void:
 		if not check(bloom_error.is_empty(),bloom_error):return
 		var matriarch_error:String=await preload("res://tests/support/matriarch_practice_case.gd").verify(session)
 		if not check(matriarch_error.is_empty(),matriarch_error):return
+		var drowned_error:String=await preload("res://tests/support/drowned_practice_case.gd").verify(session)
+		if not check(drowned_error.is_empty(),drowned_error):return
 		arena=session.combat
 		session.rebuild()
 		await process_frame
