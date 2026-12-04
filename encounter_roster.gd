@@ -6,6 +6,7 @@ extends RefCounted
 const Config = preload("res://encounter_config.gd")
 const Catalog = preload("res://enemy_catalog.gd")
 const Screen = preload("res://mob_sim/abilities/directional_screen.gd")
+const Pressure = preload("res://mob_sim/abilities/health_pressure.gd")
 const Clock = preload("res://combat_clock.gd")
 
 class Member extends RefCounted:
@@ -180,6 +181,10 @@ func apply_damage(slot: int, damage: int, expected_token: int = -1) -> int:
 	var member := _member(slot)
 	var applied := mini(damage, member.hp)
 	member.hp -= applied
+	if member.tactics.has("framework_pressure"):
+		var state:Dictionary=member.tactics.framework_pressure
+		var config:Dictionary=preload("res://mob_sim/definitions/definition_loader.gd").shared().species[int(member.tactics.kind)].health_pressure
+		state.reached=Pressure.reached(config.thresholds,state.reached,float(member.hp),float(member.tactics.max_hp))
 	var screen:Dictionary=member.tactics.get("framework_screen",{})
 	if not screen.is_empty():
 		var remaining:=Screen.consume(screen,applied)
@@ -254,6 +259,8 @@ func scout_codes(now: int=0,pollen:Dictionary={}) -> PackedInt32Array:
 				if int(behavior.get("framework_dormancy",0))==2:code|=Catalog.BOTANICAL_MOULD_WAKING
 			if int(behavior.get("kind",-1))==8 and (int(behavior.get("framework_sequence",0))==1 or (behavior.get("mode","")=="husk_ring" and now<int(behavior.get("framework_recovery",0)))):
 				code|=Catalog.BOTANICAL_HUSK_GROUNDED
+			if int(behavior.get("kind",-1))==17 and behavior.has("framework_pressure"):
+				code|=int(behavior.framework_pressure.reached)<<Catalog.BOTANICAL_CINDER_CRACK_SHIFT
 		result.append(code)
 	return result
 

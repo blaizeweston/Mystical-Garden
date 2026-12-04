@@ -16,6 +16,7 @@ var rootwrought := false
 var coilpod := false
 var seamroot := false
 var huskwhorl := false
+var cinderbole := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -28,7 +29,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -41,6 +42,7 @@ func run() -> void:
 	coilpod=fixture=="coilpod_suspend"
 	seamroot=fixture=="seamroot_suspend"
 	huskwhorl=fixture=="huskwhorl_suspend"
+	cinderbole=fixture=="cinderbole_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -87,6 +89,7 @@ func run() -> void:
 		if coilpod and not prepare_coilpod(game,actor):return
 		if seamroot and not prepare_seamroot(game,actor):return
 		if huskwhorl and not prepare_huskwhorl(game,actor):return
+		if cinderbole and not prepare_cinderbole(game,actor):return
 		if brambleknot or mouldmass or rootwrought:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -110,6 +113,7 @@ func run() -> void:
 		if coilpod and not check_coilpod(game,true):return
 		if seamroot and not check_seamroot(game,true):return
 		if huskwhorl and not check_huskwhorl(game,true):return
+		if cinderbole and not check_cinderbole(game,0):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -136,6 +140,7 @@ func run() -> void:
 		if coilpod and not release_coilpod(game,actor):return
 		if seamroot and not release_seamroot(game,actor):return
 		if huskwhorl and not release_huskwhorl(game,actor):return
+		if cinderbole and not release_cinderbole(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -152,6 +157,7 @@ func run() -> void:
 		if coilpod and not settle_coilpod(game,actor):return
 		if seamroot and not settle_seamroot(game,actor):return
 		if huskwhorl and not settle_huskwhorl(game,actor):return
+		if cinderbole and not settle_cinderbole(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -783,3 +789,60 @@ func settle_huskwhorl(game:Node,actor:Dictionary)->bool:
 	Roll.advance(game,int(scout.windup))
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(MantleVitals.current_hp(actor)<hp and int(actor.get("damage_seq",0))==seq+1 and scout.framework_sequence==0 and scout.framework_cooldowns.wasp_skirmish==expected.cooldowns.wasp_skirmish,"actual ring contacts once without replaying drop")
+
+const Cinder=preload("res://tests/support/cinderbole_world_case.gd")
+func prepare_cinderbole(game:Node,actor:Dictionary)->bool:
+	var slot:=Cinder.generate(game,actor,true)
+	if not check(slot>=0,"actual generated Cinderbole available"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var scout:Dictionary=game.encounter.scout(slot)
+	var ember:Dictionary={}
+	for i in 360:
+		Roll.step(game)
+		ember=Cinder.ember(game,slot)
+		if not ember.is_empty():break
+	if not check(not ember.is_empty(),"actual traveled ember exists before suspension"):return false
+	actor.pos=Wicker.near(game,scout.pos,1.8)
+	if not check(Vector3(actor.pos).is_finite(),"dry sweep position"):return false
+	if not check(Wicker.lock(game,slot,Cinder.BASIC),"actual bough windup before suspension"):return false
+	if not check(Cinder.cross_both(game,1,slot) and scout.framework_pressure.spent==0,"real HP crossings queued during sweep"):return false
+	game.tactics.memory.cinder_expected={"slot":slot,"token":game.encounter.token(slot),"origin":scout.pos,"attack":scout.attack.duplicate(true),"due":scout.windup,"pressure":scout.framework_pressure.duplicate(),"ember":ember.duplicate(true)}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_cinderbole(game,0)
+
+func check_cinderbole(game:Node,spent:int)->bool:
+	var expected:Dictionary=game.tactics.memory.cinder_expected
+	var slot:int=expected.slot;var scout:Dictionary=game.encounter.scout(slot)
+	if not check(game.encounter.token(slot)==expected.token and game.enemy_framework.prepare() and scout.framework_pressure==expected.pressure and scout.framework_pressure.reached==2 and scout.framework_pressure.spent==spent and scout.attack==expected.attack and scout.windup==expected.due and scout.pos==expected.origin,"exact pending geometry and pressure receipts through rollback/restart"):return false
+	if spent==0:
+		var actual:=Cinder.ember(game,slot)
+		return check(not actual.is_empty() and actual.id==expected.ember.id and actual.point==expected.ember.point and actual.activate==expected.ember.activate and actual.until==expected.ember.until,"exact existing step patch retained, not regenerated")
+	return true
+
+func release_cinderbole(game:Node,actor:Dictionary)->bool:
+	if not check_cinderbole(game,0):return false
+	var expected:Dictionary=game.tactics.memory.cinder_expected;var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=game.battlefield.entry
+	Roll.advance(game,int(expected.due))
+	if not check(Wicker.lock(game,expected.slot,Cinder.BLAST) and scout.framework_pressure.spent==1,"recovered sweep finishes before first queued radial warning"):return false
+	expected.attack=scout.attack.duplicate(true);expected.due=scout.windup;expected.pressure=scout.framework_pressure.duplicate()
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_cinderbole(game,1)
+
+func settle_cinderbole(game:Node,actor:Dictionary)->bool:
+	if not check_cinderbole(game,1):return false
+	var expected:Dictionary=game.tactics.memory.cinder_expected;var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=Wicker.near(game,scout.pos,1.8);actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	if not check(Vector3(actor.pos).is_finite(),"actual reachable blast target"):return false
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(expected.due))
+	if not check(MantleVitals.current_hp(actor)<hp and scout.framework_pressure.spent==1,"accepted first blast once at original center"):return false
+	actor.pos=game.battlefield.entry
+	if not check(Wicker.lock(game,expected.slot,Cinder.BLAST) and scout.framework_pressure.spent==2 and scout.attack.framework_release.threshold==2,"pending next threshold survives first committed blast"):return false
+	Roll.advance(game,int(scout.windup))
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(scout.framework_pressure.spent==2 and scout.framework_pressure.reached==2,"both per-life receipts remain spent")

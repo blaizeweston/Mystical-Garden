@@ -6,7 +6,7 @@ const Enums = preload("res://mob_sim/definitions/definition_enums.gd")
 const Reader = preload("res://mob_sim/definitions/definition_reader.gd")
 const Traits = preload("res://mob_sim/definitions/trait_set.gd")
 
-const FIELDS := ["id", "kit", "movement", "traits", "sequence", "sustained_support", "dormant_wake_ms", "opening_slot", "directional_screen", "phase_shell", "stationary_followup"]
+const FIELDS := ["id", "kit", "movement", "traits", "sequence", "sustained_support", "dormant_wake_ms", "opening_slot", "directional_screen", "phase_shell", "stationary_followup", "health_pressure"]
 
 ## Catalog species id, such as "rootbound".
 var id := ""
@@ -26,6 +26,7 @@ var opening_slot:=-1
 var directional_screen:=false
 var phase_shell:=false
 var stationary_followup:=false
+var health_pressure:Dictionary={}
 var traits: Traits
 
 
@@ -37,6 +38,19 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 	species.directional_screen=reader.flag(data,"directional_screen")
 	species.phase_shell=reader.flag(data,"phase_shell")
 	species.stationary_followup=reader.flag(data,"stationary_followup")
+	if data.has("health_pressure"):
+		reader.push("health_pressure")
+		var pressure:=reader.dictionary(data,"health_pressure",true)
+		reader.only(pressure,["thresholds","spacing","radius","delay_ms","duration_ms","damage_scale"])
+		var thresholds:=PackedFloat32Array()
+		for value in reader.list(pressure,"thresholds",true):
+			if not (value is float or value is int) or float(value)<=0 or float(value)>=1 or (not thresholds.is_empty() and float(value)>=thresholds[-1]):
+				reader.fail("thresholds must be descending fractions between zero and one")
+			else:thresholds.append(float(value))
+		if thresholds.is_empty() or thresholds.size()>3:reader.fail("one to three finite health thresholds required")
+		species.health_pressure={"thresholds":thresholds,"spacing":reader.number(pressure,"spacing",2.5,.5,6,true),"radius":reader.number(pressure,"radius",.65,.2,2,true),"delay_ms":int(reader.number(pressure,"delay_ms",400,100,1500,true)),"duration_ms":int(reader.number(pressure,"duration_ms",2200,500,4000,true)),"damage_scale":reader.number(pressure,"damage_scale",.5,.1,1.5,true)}
+		if float(species.health_pressure.spacing)<=2.0*float(species.health_pressure.radius):reader.fail("ember spacing must preserve gaps between straight-line steps")
+		reader.pop()
 	if data.has("dormant_wake_ms"):
 		species.dormant_wake_ms=int(reader.number(data,"dormant_wake_ms",0,100,2500,true))
 	if data.has("opening_slot"):

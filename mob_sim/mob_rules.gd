@@ -67,6 +67,9 @@ func set_darkness(enabled: bool) -> void:
 func attack_ready(slot: int, attack: int, tick: int) -> bool:
 	if pool.motion_active[slot]!=0 or pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0:return false
 	var kind := pool.species[slot]
+	if not pool.pressure[slot].is_empty():
+		var queued:bool=pool.pressure[slot].spent<pool.pressure[slot].reached
+		if (attack==Enums.Slot.SPECIAL)!=queued:return false
 	if not opening_allows(slot,attack) or not screen_allows(slot,attack):return false
 	if not species.has_attack(kind, attack, pool.mutations[slot]):
 		return false
@@ -155,8 +158,9 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 		var passive:=pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0
 		var one_shot:bool=species.tables!=null and species.tables.species_opening_slot[kind]>=0
 		var screen:bool=species.tables!=null and species.tables.species_directional_screen[kind]!=0
+		var pressure:=not pool.pressure[slot].is_empty()
 		var grounded:=Landing.grounded(species.tables.species_stationary_followup[kind]!=0,pool.sequence_step[slot],pool.stationary_until[slot],tick)
-		if (not passive and not one_shot and not screen and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
+		if (not passive and not one_shot and not screen and not pressure and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
 		for behaviour in contract.behaviour_count:
 			var attack := contract.attack_slot[behaviour]
 			var disallowed_opening:bool=not opening_allows(slot,attack) if attack>=0 else pool.opening_pending[slot]!=0 and behaviour!=contract.id("idle_wander")
@@ -164,7 +168,10 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 			# exactly as ordinary rooting does. A baseline brain can fall back
 			# to those intents even when an attack is unavailable.
 			var disallowed_screen:bool=not screen_allows(slot,attack) if attack>=0 else screen and not pool.screens[slot].is_empty() and behaviour==_channel
-			if disallowed_opening or disallowed_screen or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]))):
+			# Health events are scheduled by the shared mechanical owner;
+			# the reserved slot is never an ordinary brain attack choice.
+			var disallowed_pressure:bool=pressure and attack>=0 and (attack==Enums.Slot.SPECIAL or pool.pressure[slot].spent<pool.pressure[slot].reached)
+			if disallowed_opening or disallowed_screen or disallowed_pressure or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]))):
 				batch.masks[index * contract.mask_size + behaviour] = 0
 
 
@@ -281,6 +288,7 @@ func _behaviour_legal(slot: int, behaviour: int, has_enemy: bool, has_ally: bool
 	var attack := contract.attack_slot[behaviour]
 	if attack < 0:
 		return true
+	if attack==Enums.Slot.SPECIAL and not pool.pressure[slot].is_empty():return false
 	var wanted := contract.delivery[behaviour]
 	if wanted != Contract.Delivery.ANY and species.attack_delivery[pool.species[slot] * Species.ATTACKS + attack] != wanted:
 		return false

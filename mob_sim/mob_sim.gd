@@ -153,6 +153,9 @@ func damage_mob(slot: int, amount: float, source_player: int = -1, scaled: bool 
 		return 0.0
 	var removed := minf(amount, pool.hp[slot])
 	pool.hp[slot] -= removed
+	if not pool.pressure[slot].is_empty():
+		var config:Dictionary=species.tables.species_health_pressure[pool.species[slot]]
+		pool.pressure[slot].reached=preload("res://mob_sim/abilities/health_pressure.gd").reached(config.thresholds,pool.pressure[slot].reached,pool.hp[slot],pool.max_hp[slot])
 	if not pool.screens[slot].is_empty():
 		pool.screens[slot]=Screen.consume(pool.screens[slot],removed)
 		if pool.screens[slot].is_empty():
@@ -246,9 +249,11 @@ func tick() -> void:
 	abilities.tick_windups(now)
 	tick_status(now)
 	abilities.fit_certified_motion(now)
+	var pressure_origins:=abilities.pressure_origins(now)
 	locomotion.step(now)
 	abilities.constrain_motions()
 	abilities.constrain_support()
+	abilities.sample_pressure_steps(pressure_origins,now)
 
 
 ## Applies the damage over time and the player fields due this tick. Damage goes through damage_mob, so
@@ -296,9 +301,11 @@ func _timed_tick(now: int) -> void:
 	tick_status(now)
 	timers.lap(SystemTimers.System.STATUS)
 	abilities.fit_certified_motion(now)
+	var pressure_origins:=abilities.pressure_origins(now)
 	locomotion.step(now)
 	abilities.constrain_motions()
 	abilities.constrain_support()
+	abilities.sample_pressure_steps(pressure_origins,now)
 	timers.lap(SystemTimers.System.MOVEMENT)
 	timers.end_tick()
 

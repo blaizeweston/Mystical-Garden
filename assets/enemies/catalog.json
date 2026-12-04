@@ -635,7 +635,7 @@
     "id": "ashen_hart",
     "preview_hp": 46,
     "preview_hit_hp": 14,
-    "name": "Ashen Hart",
+    "name": "Cinderbole",
     "form": "ashen_hart",
     "role": "charge",
     "motion": "walk",
@@ -648,7 +648,7 @@
     "damage": 1,
     "core": "#51463d",
     "glow": "#e7a15f",
-    "description": "A charred hart leaves smoldering ground behind its telegraphed charges.",
+    "description": "A charred walking trunk sheds embers, swings a burning bough, and braces for a radial eruption as its bark cracks.",
     "biomes": [
       0,
       1,

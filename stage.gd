@@ -745,6 +745,10 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 				recovery_pose=0.0
 			elif not actor.botanical_recovery:actor.erase("husk_pose")
 			action_key=actor.get("husk_pose","husk_idle")
+		if int(actor.kind)==17:
+			if winding:actor.cinder_pose=cue.get("mode","charge")
+			elif not actor.botanical_recovery:actor.erase("cinder_pose")
+			action_key=actor.get("cinder_pose","cinder_idle")
 		if int(actor.kind)==11:
 			if winding:
 				actor.coil_pose=cue.get("mode","coil_idle")
@@ -776,7 +780,7 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 				# readiness changes, and it ends if the host ends recovery.
 				recovery_pose *= 1.0-smoothstep(0.0,850.0,float(now-int(actor.seam_unwind_start)))
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
-			cue.has("screen_direction") if int(actor.kind)==5 else actor.get("botanical_pollen_active",false) if int(actor.kind)==3 else actor.get("husk_grounded",false) if int(actor.kind)==8 else actor.botanical_carry,0,action_key,retract)
+			cue.has("screen_direction") if int(actor.kind)==5 else actor.get("botanical_pollen_active",false) if int(actor.kind)==3 else actor.get("husk_grounded",false) if int(actor.kind)==8 else actor.botanical_carry,int(actor.get("cinder_cracks",0)) if int(actor.kind)==17 else 0,action_key,retract)
 		if action_key=="slam_recovery" and retract>0.0 and Vector3(actor.get("rootwrought_mark",Vector3.INF)).is_finite():
 			preload("res://enemy_redesign_prototype_models.gd").rootwrought_ground_contact(model,WILD_OFFSET+Vector3(actor.rootwrought_mark),retract)
 		return
@@ -875,6 +879,7 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 	if botanical and int(data.kind)==2:
 		actor.mould_dormancy=1 if (code&Enemies.BOTANICAL_MOULD_DORMANT)!=0 else 2 if (code&Enemies.BOTANICAL_MOULD_WAKING)!=0 else 0
 	if botanical and int(data.kind)==8:actor.husk_grounded=(code&Enemies.BOTANICAL_HUSK_GROUNDED)!=0
+	if botanical and int(data.kind)==17:actor.cinder_cracks=(code&Enemies.BOTANICAL_CINDER_CRACK_MASK)>>Enemies.BOTANICAL_CINDER_CRACK_SHIFT
 	actor.mask = data.mask
 	actor.growth = data.tier
 	for group in ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]:

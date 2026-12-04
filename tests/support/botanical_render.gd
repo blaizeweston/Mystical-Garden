@@ -158,6 +158,7 @@ func render_practice_previews() -> bool:
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_ROOTWROUGHT")=="1":kits=[7]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDERBOLE")=="1":kits=[17]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SEAMROOT")=="1":kits=[13]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_COILPOD")=="1":kits=[11]
@@ -193,7 +194,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,13] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,13,17] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -206,7 +207,8 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	if kind==12:return await render_lanternmaw(arena,scout,player)
 	if kind==13:return await render_seamroot(arena,scout,player)
 	if kind==14:return await render_thornweft(arena,scout,player)
-	if kind in [17,18]:return await render_cinder_wilt(arena,scout,player,kind)
+	if kind==17:return await render_cinderbole(arena,scout,player)
+	if kind==18:return await render_cinder_wilt(arena,scout,player,kind)
 	if kind==19:return await render_chorusreed(arena,scout,player)
 	player.pos=near(arena,scout.pos,1.3)
 	if not player.pos.is_finite():return false
@@ -535,6 +537,57 @@ func render_cinder_wilt(arena:Node,scout:Dictionary,player:Dictionary,kind:int) 
 	if Vitals.current_hp(player)>=hp or not await capture(arena,name+"-release"):return false
 	Lob.advance_to(arena,due+650)
 	if not await capture(arena,name+"-recovery"):return false
+	Clock.end_stepped()
+	return true
+
+func render_cinderbole(arena:Node,scout:Dictionary,player:Dictionary)->bool:
+	const Cinder=preload("res://tests/support/cinderbole_world_case.gd")
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	const Sweep=preload("res://tests/support/rootwrought_sweep_case.gd")
+	const Cast=preload("res://tests/support/lanternmaw_case.gd")
+	const Cond=preload("res://player_hit_conditions.gd")
+	player.pos=Cinder.approach(arena,scout.pos,7.0)
+	if not Vector3(player.pos).is_finite():return false
+	arena.set_control("movement",true)
+	scout.engaged=true
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	Clock.begin_stepped(36000)
+	arena.status="Cinderbole · moving ember footsteps, heavy swing, queued bark ruptures."
+	var ember:Dictionary={}
+	for i in 360:
+		Lob.step(arena)
+		ember=Cinder.ember(arena,0)
+		if not ember.is_empty():break
+	if ember.is_empty() or not await capture(arena,"cinderbole-step-warning"):return false
+	player.pos=ember.point
+	var hp:=Vitals.current_hp(player)
+	Lob.advance_to(arena,int(ember.activate))
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"cinderbole-ember-contact",3):return false
+	player.pos=Sweep.near(arena,scout.pos)
+	if not Vector3(player.pos).is_finite() or not Sweep.lock_sweep(arena,scout,player):return false
+	var due:int=scout.windup;var origin:Vector3=scout.pos
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.5))
+	if not await capture(arena,"cinderbole-bough-warning"):return false
+	if not Cinder.cross_both(arena,1,0) or not await capture(arena,"cinderbole-cracked-during-sweep"):return false
+	player.pos=near(arena,origin,3.5)
+	if not Vector3(player.pos).is_finite():return false
+	Lob.advance_to(arena,due)
+	Lob.advance_to(arena,int(scout.ready)-20)
+	if not await capture(arena,"cinderbole-held-recovery"):return false
+	if not Cast.lock_attack(arena,scout,Cinder.BLAST):return false
+	due=scout.windup
+	player.pos=near(arena,origin,1.8)
+	if not Vector3(player.pos).is_finite():return false
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.65))
+	if not await capture(arena,"cinderbole-threshold-warning"):return false
+	player[Cond.STATE]=player[Cond.STATE].clear_grace();hp=Vitals.current_hp(player)
+	Lob.advance_to(arena,due)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"cinderbole-threshold-hit",3):return false
+	player.pos=near(arena,origin,3.5)
+	if not Cast.lock_attack(arena,scout,Cinder.BLAST):return false
+	Lob.advance_to(arena,int(scout.windup))
+	if not await capture(arena,"cinderbole-second-rupture",3):return false
+	if not await capture(arena,"cinderbole-persistent-cracks"):return false
 	Clock.end_stepped()
 	return true
 

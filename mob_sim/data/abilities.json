@@ -189,6 +189,8 @@
 		{"id": "ashen_hart_charge", "cue": "Burning bough", "slot": "basic", "delivery": "melee", "lead": 0.18, "range": 2.30, "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "sector", "radius": 2.60, "span": 2.32, "anchor": "self"},
 			"effects": [{"kind": "damage"}], "legacy": "charge"},
+		{"id": "cinderbole_threshold_blast", "cue": "Bark rupture", "slot": "special", "delivery": "melee", "sight": "none", "range": 3.20, "windup_ms": 1600, "recovery_ms": 2100, "cooldown_ms": 2700,
+			"shape": {"kind": "circle", "radius": 3.20, "anchor": "self"}, "effects": [{"kind": "damage", "scale": 1.25}], "legacy": "stomp"},
 		{"id": "ashen_hart_cutoff_charge", "slot": "signature", "delivery": "leap", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "trail", "radius": "catalog", "count": 3, "spacing": 2.1, "spot_radius": 0.85, "width": 0.85},
 			"effects": [{"kind": "damage"}, {"kind": "hazard", "hazard": "ember", "ms": 2500, "delay_ms": 800}], "unlock": {"floor": 8, "evidence": "choke"}, "handler": "cutoff_aim", "legacy": "cutoff_charge"},

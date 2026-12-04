@@ -464,8 +464,10 @@ func _write_back() -> void:
 		if not admitted.is_equal_approx(at):
 			place(slot, admitted)
 		at = admitted
+		var before:Vector3=scout.pos
 		scout.pos = at
 		_written[slot] = at
+		_after_movement(slot,before,at)
 		if sim.pool.engaged[slot] != 0:
 			scout.engaged = true
 		if slot == leader_slot:
@@ -477,3 +479,6 @@ func _write_back() -> void:
 ## if the native navigation projection differs from certified host clearance.
 func _admit_movement(_slot: int, from: Vector3, to: Vector3) -> Vector3:
 	return game.battlefield.slide(from, to)
+
+func _after_movement(_slot:int,_from:Vector3,_to:Vector3)->void:
+	pass

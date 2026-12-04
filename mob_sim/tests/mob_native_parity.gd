@@ -124,6 +124,9 @@ func compare(seed_value: int, mobs: int, totals: Dictionary) -> void:
 		totals.ticks += 1
 		sim.abilities.tick_windups(now)
 		sim.tick_status(now)
+		# The automatic threshold event is not a policy choice. Run the
+		# same shared post-executor phase used by a normal simulation tick.
+		var pressure_origins:Dictionary=sim.abilities.pressure_origins(now)
 		var expected_speeds: PackedFloat32Array = sim.locomotion.commands.duplicate()
 		var saved: PackedFloat32Array = sim.locomotion.commands
 		sim.locomotion.commands = expected_speeds
@@ -132,6 +135,7 @@ func compare(seed_value: int, mobs: int, totals: Dictionary) -> void:
 		sim.locomotion.step(now)
 		sim.abilities.constrain_motions()
 		sim.abilities.constrain_support()
+		sim.abilities.sample_pressure_steps(pressure_origins,now)
 		if sim.locomotion.commands != expected_speeds:
 			problem = "tick %d: movement speeds differ" % tick
 			break

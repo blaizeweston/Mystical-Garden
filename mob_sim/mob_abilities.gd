@@ -22,6 +22,7 @@ const SustainedSupport=preload("res://mob_sim/mob_sustained_support.gd")
 const DirectionalScreen=preload("res://mob_sim/abilities/directional_screen.gd")
 const Wave=preload("res://mob_sim/abilities/expanding_wave.gd")
 const Landing=preload("res://mob_sim/abilities/certified_landing.gd")
+const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
 const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
@@ -48,6 +49,8 @@ class Hazard extends RefCounted:
 	var generation := 0
 	var next_hit := PackedInt32Array()
 	var wave:Dictionary={}
+	var travel:=false
+	var next_global:=0
 
 var pool: Pool
 var party: Party
@@ -130,7 +133,7 @@ func refresh_dormancy(tick:int=-1)->void:
 var _dormant_points:Dictionary={}
 func constrain_dormancy(authoritative:Callable=Callable())->void:
 	for slot:int in _dormant_points:
-		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty() and not landing_recovery(slot,locomotion.last_step_tick()) and not grounded_ring(slot,locomotion.last_step_tick())):continue
+		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty() and not landing_recovery(slot,locomotion.last_step_tick()) and not grounded_ring(slot,locomotion.last_step_tick()) and not pressure_held(slot,locomotion.last_step_tick())):continue
 		var at:Vector2=authoritative.call(slot) if authoritative.is_valid() else _dormant_points[slot]
 		if at.is_finite() and not _motion_position(slot).is_equal_approx(at):locomotion.snap(slot,at)
 
@@ -198,7 +201,7 @@ func constrain_support()->void:
 
 
 func in_reach(slot: int, attack: int, player: int) -> bool:
-	if stationary_ring(slot,attack):return party.targetable(player)
+	if stationary_ring(slot,attack) or pressure_blast(slot,attack):return party.targetable(player)
 	var at := pool.species[slot] * Species.ATTACKS + attack
 	var distance := pool.distance_to(slot, party.x[player], party.z[player])
 	return distance <= species.attack_range[at] + pool.reach_bonus[slot] and distance >= species.attack_min_range[at]
@@ -230,7 +233,11 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		if not _ring_fits_at(slot,release.origin):return false
 		release.build(species.tables,locomotion.world,0.0,false,slot%2==1)
 		release.data.locked=true
+	if pressure_blast(slot,attack):
+		release.build(species.tables,locomotion.world,0.0,false,false)
+		release.data.locked=true
 	_pending[slot] = release
+	consume_pressure(slot,attack)
 	if rules.actions != null:
 		rules.actions.spend(slot, attack)
 	var aim := release.landing if is_motion(release.row) else release.aim
@@ -258,7 +265,7 @@ func preview(slot: int, attack: int, player: int) -> Release:
 	release.player = player
 	release.origin = Vector2(pool.xz[slot * 2], pool.xz[slot * 2 + 1])
 	release.aim = _aim(slot, at, player)
-	if stationary_ring(slot,attack):release.aim=release.origin+Vector2.RIGHT
+	if stationary_ring(slot,attack) or pressure_blast(slot,attack):release.aim=release.origin+Vector2.RIGHT
 	var shape := species.attack_shape[at]
 	release.landing = release.aim if shape == Species.Shape.DASH or shape == Species.Shape.LEAP else release.origin
 	release.damage = pool.damage[slot]
@@ -322,11 +329,15 @@ func _release(slot: int, tick: int) -> void:
 	var opening:=is_opening(slot,attack)
 	var certified:=certified_landing(species.attack_row[at])
 	var grounded_attack:=stationary_ring(slot,attack)
+	var blast:=pressure_blast(slot,attack)
 	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
-	if (paired or moving or opening or certified) and (committed == null or committed.generation != pool.generation[slot]
+	if (paired or moving or opening or certified or blast) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)
+		return
+	if blast and committed.origin.distance_to(origin)>=Landing.EPS:
+		interrupt(slot,REFUSE_TICKS,tick)
 		return
 	if screen_kit and (committed==null or committed.generation!=pool.generation[slot] or committed.attack!=attack or not DirectionalScreen.source_aligned(committed.origin,origin) or not rules.screen_allows(slot,attack)):
 		interrupt(slot, REFUSE_TICKS, tick)
@@ -401,6 +412,48 @@ func is_motion(row:int)->bool:
 
 func certified_landing(row:int)->bool:
 	return row>=0 and species.tables.row_certified_landing[row]!=0
+
+func pressure_blast(slot:int,attack:int)->bool:
+	return attack==Enums.Slot.SPECIAL and not pool.pressure[slot].is_empty()
+
+func consume_pressure(slot:int,attack:int)->void:
+	if pressure_blast(slot,attack):pool.pressure[slot].spent+=1
+
+func pressure_held(slot:int,tick:int)->bool:
+	return not pool.pressure[slot].is_empty() and (pool.pressure[slot].spent<pool.pressure[slot].reached or pool.windup_until[slot]>0 or tick<pool.ready_at[slot])
+
+## Queued threshold beats run after the active commitment and its recovery.
+## Neither queued beats nor stationary ordinary recovery produce travel.
+func pressure_origins(tick:int)->Dictionary:
+	var origins:Dictionary={}
+	for slot in pool.active:
+		if pool.pressure[slot].is_empty():continue
+		var queued:bool=pool.pressure[slot].spent<pool.pressure[slot].reached
+		if pressure_held(slot,tick):
+			locomotion.hold(slot)
+			_dormant_points[slot]=_motion_position(slot)
+			if queued and rules.attack_ready(slot,Enums.Slot.SPECIAL,tick):
+				var player:=_stationary_target(slot)
+				if player>=0:begin(slot,Enums.Slot.SPECIAL,player,tick)
+		elif resolve_hits and not locomotion.is_holding(slot):
+			origins[slot]=_motion_position(slot)
+	return origins
+
+func sample_pressure_steps(origins:Dictionary,tick:int)->void:
+	for slot:int in origins:
+		if pool.alive[slot]==0 or locomotion.is_holding(slot) or locomotion.commands[slot*Locomotion.STRIDE+Locomotion.AT_SPEED]<=0.0:continue
+		var config:Dictionary=species.tables.species_health_pressure[pool.species[slot]]
+		var step:=Pressure.advance(origins[slot],_motion_position(slot),float(pool.pressure[slot].distance),float(config.spacing))
+		pool.pressure[slot].distance=step.distance
+		for at in step.points:
+			if hazards.size()>=32 or locomotion.world.clearance(at.x,at.y)<=float(config.radius):continue
+			var ember:=Hazard.new()
+			ember.point=at;ember.radius=config.radius;ember.kind=Enums.Hazard.EMBER
+			ember.activate=tick+Clock.from_ms(config.delay_ms);ember.until=ember.activate+Clock.from_ms(config.duration_ms)
+			ember.next_global=ember.activate;ember.travel=true;ember.slot=slot;ember.generation=pool.generation[slot];ember.damage=pool.damage[slot]*float(config.damage_scale)
+			ember.next_hit.resize(party.count);ember.next_hit.fill(0)
+			hazards.append(ember)
+			if fields!=null:fields.add(0,ember.point,ember.radius,ember.activate,ember.until)
 
 func certified_base(slot:int)->bool:
 	return certified_landing(species.tables.row(pool.species[slot],Enums.Slot.BASIC))
@@ -776,11 +829,15 @@ func _tick_hazards(tick: int) -> void:
 			continue
 		if tick >= hazard.until:
 			continue
+		if hazard.travel and pool.generation[hazard.slot]!=hazard.generation:continue
 		kept.append(hazard)
 		if tick < hazard.activate:
 			continue
+		if hazard.travel:
+			if tick<hazard.next_global:continue
+			hazard.next_global=tick+Clock.from_ms(1000)
 		for player in party.count:
-			if not party.targetable(player) or tick < hazard.next_hit[player]:
+			if not party.targetable(player) or (not hazard.travel and tick < hazard.next_hit[player]):
 				continue
 			var at := Vector2(party.x[player], party.z[player])
 			if at.distance_to(hazard.point) <= hazard.radius \

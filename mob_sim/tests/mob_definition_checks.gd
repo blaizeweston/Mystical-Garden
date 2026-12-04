@@ -162,6 +162,9 @@ func check_catalog_inheritance(tables) -> void:
 			check(is_equal_approx(tables.row_reach[basic],2.30) and is_equal_approx(tables.row_radius[basic],2.60)
 				and is_equal_approx(tables.row_span[basic],2.32) and tables.row_windup_ms[basic]==int(entry.windup)
 				and tables.row_recovery_ms[basic]==int(entry.recovery),"exact Cinderbole grounded bough-sweep geometry and cadence")
+			var blast:int=tables.row(kind,Enums.Slot.SPECIAL)
+			var pressure:Dictionary=tables.species_health_pressure[kind]
+			check(tables.row_shape[blast]==Enums.Shape.CIRCLE and tables.row_anchor[blast]==Enums.Anchor.SELF and is_equal_approx(tables.row_radius[blast],3.2) and tables.row_windup_ms[blast]==1600 and pressure.thresholds.size()==2 and pressure.spacing>2.0*pressure.radius,"Cinderbole dedicated warned blast and gapped short-lived pressure")
 			continue
 		if entry.id=="hollowback":
 			var right:int=tables.row(kind,Enums.Slot.SPECIAL)

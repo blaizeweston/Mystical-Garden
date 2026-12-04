@@ -589,6 +589,10 @@ static func _cinderbole(model: Node3D) -> void:
 	var center := _oval(bole, "ThresholdCore", Vector3(0, 0.84, 0.33), Vector3(0.31, 0.57, 0.12),
 		Color("#f1a040"), 0.60)
 	center.visible = false
+	var crack_a:=_oval(bole,"ThresholdCrack1",Vector3(-.32,.73,.22),Vector3(.12,.80,.12),Color("#ef803d"),.72)
+	crack_a.rotation.z=-.27;crack_a.visible=false
+	var crack_b:=_oval(bole,"ThresholdCrack2",Vector3(.31,.92,.23),Vector3(.13,.85,.12),Color("#ffbc62"),.9)
+	crack_b.rotation.z=.23;crack_b.visible=false
 	_pivot(model, "EmberOrigin", Vector3(0, 0.04, -0.40))
 
 
@@ -788,11 +792,16 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 		"ashen_hart":
 			var bole := model.get_node("CharredBole") as Node3D
 			var bough:=bole.get_node("BurningBough") as Node3D
-			bough.rotation.y = -.50 - .66 * w + 1.66 * r
-			bough.rotation.x = -.40 * w + .12 * r
+			var blast:=action_key=="threshold_blast"
+			bough.rotation.y = -.50 - .66 * w + 1.66 * r if not blast else -.36
+			bough.rotation.x = -.40 * w + .12 * r if not blast else -.85*w
 			bole.rotation.z = .11 * w - .08 * r
 			model.get_node("PlantingRoots").scale = Vector3(1.0+.17*w,1.0,1.0+.17*w)
-			bole.get_node("ThresholdCore").visible = action_key == "threshold_blast" and maxf(w, r) > 0.0
+			var hot:Node3D=bole.get_node("ThresholdCore")
+			hot.visible=spore_index>0 or blast
+			hot.scale=Vector3(.31,.57,.12)*(1.0+.10*spore_index+.24*w*float(blast))
+			bole.get_node("ThresholdCrack1").visible=spore_index>=1
+			bole.get_node("ThresholdCrack2").visible=spore_index>=2
 		"glasscap":
 			var crown := model.get_node("TwistedTree/WiltCrown") as Node3D
 			crown.scale = Vector3.ONE * (1.0 + 0.19 * w - 0.07 * r)

@@ -576,6 +576,9 @@
       }
     },
     "stage.gd": {
+      "botanical_cinder_pose":{"match":"\t\tif int(actor.kind)==17:\n\t\t\tif winding:actor.cinder_pose=cue.get(\"mode\",\"charge\")\n\t\t\telif not actor.botanical_recovery:actor.erase(\"cinder_pose\")\n\t\t\taction_key=actor.get(\"cinder_pose\",\"cinder_idle\")\n","baseline":""},
+      "botanical_cinder_cracks":{"match":"\tif botanical and int(data.kind)==17:actor.cinder_cracks=(code&Enemies.BOTANICAL_CINDER_CRACK_MASK)>>Enemies.BOTANICAL_CINDER_CRACK_SHIFT\n","baseline":""},
+      "botanical_cinder_call":{"match":"int(actor.get(\"cinder_cracks\",0)) if int(actor.kind)==17 else 0,action_key,retract)","baseline":"0,action_key,retract)"},
       "botanical_husk_pose":{"match":"actor.get(\"husk_grounded\",false) if int(actor.kind)==8 else actor.botanical_carry","baseline":"actor.botanical_carry"},
       "botanical_husk_model":{"match":"\tif botanical and int(data.kind)==8:actor.husk_grounded=(code&Enemies.BOTANICAL_HUSK_GROUNDED)!=0\n","baseline":""},
       "botanical_mantle_pose":{"match":"\t\tif int(actor.kind)==5:\n\t\t\taction_key=str(cue.get(\"mode\",\"mantle_idle\"))\n\t\t\tif cue.has(\"screen_direction\"):\n\t\t\t\tvar screen_direction:Vector3=cue.screen_direction\n\t\t\t\tmodel.rotation.y=atan2(screen_direction.x,screen_direction.z)\n","baseline":""},

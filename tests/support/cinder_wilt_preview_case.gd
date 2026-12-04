@@ -30,7 +30,7 @@ static func release_events(arena:Node,since:int) -> Array:
 	return arena.combat_events.filter(func(event):return event.id>since and event.kind=="enemy_release")
 
 static func verify(arena:Node) -> String:
-	var error:=setup(arena,17,"Cinderbole · bough sweep preview")
+	var error:=setup(arena,17,"Cinderbole",true)
 	if not error.is_empty():return error
 	Clock.begin_stepped(36000)
 	error=cinderbole(arena)

@@ -199,6 +199,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		# rollback and suspension. Never serialize the live Release object.
 		plan.framework_release = {"ability":release.ability, "attack":attack, "origin":release.origin,
 			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate(), "hazard_slots":hazard_slots}
+		if pressure_blast(slot,attack):plan.framework_release.threshold=int(pool.pressure[slot].spent)+1
 		if wave_effect>=0:
 			plan.framework_release.wave={"outer":float(tables.effect_radius[wave_effect]),"duration":int(tables.effect_duration_ms[wave_effect]),"scale":float(tables.effect_scale[wave_effect])}
 		if is_motion(row):
@@ -213,7 +214,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		elif tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
-		elif release.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp"]:
+		elif release.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp","cinderbole_threshold_blast"]:
 			var area:Release.Area=release.areas[0]
 			plan.framework_release.circle={"center":area.center,"radius":area.radius}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
@@ -222,6 +223,10 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		PlayerLifecycle.generation(game.players[peer]))
 	scout.cast_target = peer
 	Attacks.lock(game, scout, mode, _v3(release.aim), now + windup_ms, plan, observation)
+	consume_pressure(slot,attack)
+	if pressure_blast(slot,attack) and bridge.persist_locked_releases():
+		scout.framework_pressure.spent=int(pool.pressure[slot].spent)
+		game.Journal.event("combat","cinderbole_threshold_committed",{"actor":bridge.actor_token(slot),"threshold":scout.framework_pressure.spent,"floor":game.participation.floor()})
 	if carrying:
 		game.Journal.event("combat","hookthief_cutoff_rake",{"species":definition.id,"actor":bridge.actor_token(slot),"move":release.ability,"target_peer":peer,"target_life":PlayerLifecycle.generation(game.players[peer]),"floor":game.participation.floor()})
 	scout.erase("approach_done")
@@ -264,7 +269,7 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 		return
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
 	var moving:=is_motion(row)
-	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
+	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp","cinderbole_threshold_blast"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
 	if not moving and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
@@ -326,7 +331,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 	var tables = species.tables
 	var release := preview(slot, attack, player)
 	release.origin = Vector2(scout.pos.x, scout.pos.z)
-	if stationary_ring(slot,attack):release.aim=release.origin+Vector2.RIGHT
+	if stationary_ring(slot,attack) or pressure_blast(slot,attack):release.aim=release.origin+Vector2.RIGHT
 	if release.ability=="willow_snare" and release.origin.distance_squared_to(release.aim)<.0001:return null
 	if not gate(release, tick):
 		return null
@@ -346,6 +351,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 
 
 func _mode(slot: int, definition: Dictionary, row: int) -> String:
+	if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) and not pool.pressure[slot].is_empty():return "threshold_blast"
 	if bridge.persist_locked_releases() and definition.id=="willow":return "mantle_grasp" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "mantle_plant"
 	if is_motion(row):return "mould_rush" if species.tables.row_motion_front_depth[row]>0 else "bramble_roll"
 	if bridge.persist_locked_releases() and definition.id=="thornmaw":return "perch_spring" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "needle_stab"
@@ -394,6 +400,7 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 		Enums.Shape.CIRCLE:
 			if tables.row_anchor[row] == Enums.Anchor.SELF:
 				plan.to = _v3(release.origin)
+				if release.ability=="cinderbole_threshold_blast":plan.role="stomp"
 			elif release.ability=="colossus_boulder_slam":
 				plan.role="slam"
 				plan.to=_v3(release.areas[0].center)
@@ -575,6 +582,9 @@ func _finish_sequence(slot:int, attack:int, accepted:bool) -> void:
 func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary) -> void:
 	var tables = species.tables
 	var row := release.row
+	if release.ability=="cinderbole_threshold_blast" and not DirectionalScreen.source_aligned(release.origin,DirectionalScreen.xz(scout.pos)):
+		Feedback.stopped(game,scout.pos)
+		return
 	if release.ability in ["willow_snare","mantlefern_grasp"] and (not DirectionalScreen.source_aligned(release.origin,DirectionalScreen.xz(scout.pos)) or not rules.screen_allows(release.slot,release.attack)):
 		Feedback.stopped(game,scout.pos)
 		if bridge.persist_locked_releases():game.Journal.event("combat","mantlefern_commitment_denied",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
@@ -713,6 +723,10 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 				var circle:Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(circle.center),_v3(circle.center),circle.radius,Color("#e1c49b"))
 				game.Journal.event("combat","seamroot_emergence",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+			elif release.ability=="cinderbole_threshold_blast":
+				var circle:Release.Area=release.areas[0]
+				Feedback.release(game,"burst",_v3(circle.center),_v3(circle.center),circle.radius,Color("#f39a51"))
+				game.Journal.event("combat","cinderbole_threshold_released",{"actor":bridge.actor_token(release.slot),"threshold":attack.framework_release.threshold,"floor":game.participation.floor()})
 			elif release.ability=="wasp_skirmish":
 				var circle:Release.Area=release.areas[0]
 				Feedback.release(game,"seed_drop",_v3(circle.center),_v3(circle.center),circle.radius,Color("#e4c68c"))

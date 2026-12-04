@@ -55,6 +55,7 @@ func _initialize() -> void:
 	test_sustained_pollen()
 	test_rootwrought_center()
 	test_cinderbole_sweep()
+	test_cinderbole_pressure()
 	test_wiltshade_spell()
 	print("PASSED: %d checks, %d failures" % [checks, failures] if failures == 0 else "FAILED: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
@@ -474,6 +475,67 @@ func test_cinderbole_sweep() -> void:
 	check(sim.pool.xz[bole*2]==0 and sim.pool.xz[bole*2+1]==0 and sim.abilities.hazards.is_empty(),"the grounded basic sweep neither moves the trunk nor creates a fake passive ember trail")
 	advance(sim,30)
 	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==2,"Cinderbole sweep does not repeat")
+
+
+func test_cinderbole_pressure()->void:
+	const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
+	var distance:=0.0;var points:=PackedVector2Array()
+	for i in 160:
+		var step:=Pressure.advance(Vector2(0,float(i)*.05),Vector2(0,float(i+1)*.05),distance,2.5)
+		distance=step.distance;points.append_array(step.points)
+	check(points.size()==3 and absf(points[0].y-2.5)<.005 and points[1].distance_to(points[0])>1.3 and points[2].distance_to(points[1])>1.3,"real traveled cadence leaves gaps between 0.65 m radius patches")
+	check(Pressure.advance(Vector2.ZERO,Vector2(8,0),distance,2.5).points.is_empty(),"discontinuous reposition never emits a trail")
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var bole:=add_mob(sim,"ashen_hart",Vector2.ZERO,100.0)
+	sim.pool.mutations[bole]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	place_player(sim,Vector2(0,1.8),[bole])
+	check(not sim.rules.attack_ready(bole,SPECIAL,sim.clock.tick),"threshold special is not a random ordinary attack")
+	if not sim.abilities.begin(bole,BASIC,0,sim.clock.tick):check(false,"ordinary sweep starts above thresholds");return
+	var due:int=sim.pool.windup_until[bole]
+	sim.damage_mob(bole,75.0,0,false)
+	check(sim.pool.pressure[bole].reached==2 and sim.pool.pressure[bole].spent==0 and sim.pool.windup_until[bole]==due,"both crossed thresholds queue without replacing the accepted sweep")
+	release(sim,bole)
+	var ready:int=sim.pool.ready_at[bole]
+	place_player(sim,Vector2(0,7),[bole])
+	while sim.clock.tick<ready:sim.tick()
+	check(sim.pool.pressure[bole].spent==1 and sim.pool.windup_attack[bole]==SPECIAL and sim.pool.windup_until[bole]>sim.clock.tick and Vector2(sim.pool.xz[bole*2],sim.pool.xz[bole*2+1])==Vector2.ZERO,"first radial warning begins only after the actual recovery; no chase")
+	var cursor:=sim.events.head
+	place_player(sim,Vector2(2,0),[bole])
+	sim.party.set_player(1,Vector2(-2,0),Vector2.ZERO,100,100)
+	sim.party.set_player(2,Vector2(3.4,0),Vector2.ZERO,100,100)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"separate full threshold tell, no early damage")
+	release(sim,bole)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1]) and sim.pool.pressure[bole].spent==1,"exact radial blast hits each intersecting participant once")
+	var next:int=maxi(sim.pool.ready_at[bole],sim.pool.cooldown_until[bole*sim.pool.attacks+SPECIAL])
+	place_player(sim,Vector2(0,7),[bole])
+	while sim.clock.tick<next:sim.tick()
+	check(sim.pool.pressure[bole].spent==2 and sim.pool.windup_attack[bole]==SPECIAL and sim.pool.windup_until[bole]>sim.clock.tick,"second queued threshold has its own warning and cooldown")
+	sim.abilities.interrupt(bole,30,sim.clock.tick)
+	sim.pool.hp[bole]=100
+	sim.damage_mob(bole,75.0,0,false)
+	check(sim.pool.pressure[bole].reached==2 and sim.pool.pressure[bole].spent==2 and not sim.rules.attack_ready(bole,SPECIAL,sim.clock.tick),"interruption or healing cannot replay a committed threshold")
+	sim=make_sim();sim.abilities.resolve_hits=true
+	bole=add_mob(sim,"ashen_hart",Vector2.ZERO,100.0)
+	sim.pool.mutations[bole]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	place_player(sim,Vector2(0,10),[bole])
+	for i in 240:
+		sim.tick()
+		if not sim.abilities.hazards.is_empty():break
+	check(not sim.abilities.hazards.is_empty(),"accepted native normal movement creates actual ember patch")
+	if sim.abilities.hazards.is_empty():return
+	var ember=sim.abilities.hazards[0]
+	check(ember.travel and ember.point.distance_to(Vector2.ZERO)>=2.45 and is_equal_approx(ember.radius,.65) and ember.activate>sim.clock.tick,"patch originates at a traveled step and warns before activation")
+	place_player(sim,ember.point,[bole])
+	cursor=sim.events.head
+	advance(sim,ember.activate-sim.clock.tick)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT and e.a==0).size()==1,"actual ember damage at its first global pulse")
+	advance(sim,59)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT and e.a==0).size()==1,"no repeated or late-entry contact before the global one-second cadence")
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT and e.a==0).size()==2,"second global pulse is separate from movement or ordinary combat")
 
 
 func test_wiltshade_spell() -> void:

@@ -4,14 +4,15 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview"}
+const PREVIEW_LABELS := {"glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
+const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
 const MobActions = preload("res://mob_sim/mob_actions.gd")
 const MobContract = preload("res://mob_sim/mob_contract.gd")
 const MobClock = preload("res://mob_sim/mob_clock.gd")
@@ -35,8 +36,9 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart"]:
 			scout.variant=""
+		if identity=="ashen_hart":scout.framework_pressure=Pressure.fresh()
 		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
 		if identity=="gallhorn":scout.framework_dormancy=int(posmod(int(scout.get("spawn_token",1)),3)==0)
 		if identity=="thornmaw":scout.framework_perched=false
@@ -83,7 +85,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -128,6 +130,16 @@ func _valid_screen(slot:int)->bool:
 	if not state is Dictionary or not Screen.valid(state,float(scout.get("max_hp",0))):return false
 	return int(scout.windup)<=0 or (scout.get("attack",{}).get("framework_release",{}).get("ability","")=="mantlefern_grasp")== (not state.is_empty())
 
+func _valid_pressure(slot:int)->bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	var config:Dictionary=Definitions.shared().species[int(scout.kind)].health_pressure
+	if config.is_empty():return not scout.has("framework_pressure")
+	var state:Variant=scout.get("framework_pressure")
+	if not Pressure.valid(config,state):return false
+	if int(scout.windup)>0 and scout.get("attack",{}).get("framework_release",{}).get("ability","")=="cinderbole_threshold_blast":
+		return int(state.spent)>0 and int(scout.attack.framework_release.get("threshold",-1))==int(state.spent)
+	return true
+
 
 static func ability_at(identity:String,slot:int) -> String:
 	if identity=="willow":return "willow_snare" if slot==Enums.Slot.BASIC else "mantlefern_grasp" if slot==Enums.Slot.SPECIAL else ""
@@ -137,6 +149,7 @@ static func ability_at(identity:String,slot:int) -> String:
 	if slot==Enums.Slot.SPECIAL and identity=="seamroot":return "seamroot_root_arc"
 	if slot==Enums.Slot.SPECIAL and identity=="hollowback":return "hollowback_right_lash"
 	if slot==Enums.Slot.SPECIAL and identity=="wasp":return "huskwhorl_shell_ring"
+	if slot==Enums.Slot.SPECIAL and identity=="ashen_hart":return "cinderbole_threshold_blast"
 	if slot==Enums.Slot.SPECIAL and identity=="colossus":return "colossus_boulder_slam"
 	if slot==Enums.Slot.SPECIAL and identity=="thornmaw":return "thornmaw_perch_launch"
 	return ""
@@ -393,6 +406,10 @@ func _valid_capture(slot: int) -> bool:
 			and is_equal_approx(float(circle.get("radius",0)),shape.radius) and is_equal_approx(float(plan.get("radius",0)),shape.radius)
 			and plan.get("role","")=="pounce" and plan.get("mode","")=="husk_drop"
 			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y) and plan.get("to")==Vector3(capture.landing.x,0,capture.landing.y))
+	if allowed=="cinderbole_threshold_blast":
+		var circle:Dictionary=capture.get("circle",{})
+		var spec:=Definitions.shared().ability(allowed)
+		return points.size()==1 and points[0]==capture.origin and capture.landing==capture.origin and Vector2(capture.aim).is_equal_approx(Vector2(capture.origin)+Vector2.RIGHT) and circle.get("center")==capture.origin and is_equal_approx(float(circle.get("radius",0)),spec.shape.radius) and plan.get("role")=="stomp" and plan.get("mode")=="threshold_blast" and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y) and plan.get("to")==plan.from and is_equal_approx(float(plan.get("radius",0)),spec.shape.radius)
 	if allowed=="colossus_boulder_slam":
 		var circle:Dictionary=capture.get("circle",{})
 		var ability=Definitions.shared().ability(allowed)
@@ -469,6 +486,7 @@ func _mirror_slot(slot:int,next:int,now:int) -> void:
 	super(slot,next,now)
 	if not actor_alive(slot) or sim.pool.alive[slot]==0:return
 	var scout:Dictionary=actor(slot)
+	if scout.has("framework_pressure"):sim.pool.pressure[slot]=scout.framework_pressure.duplicate()
 	sim.pool.screens[slot]=scout.get("framework_screen",{}).duplicate()
 	var cooldowns:Dictionary=scout.get("framework_cooldowns",{})
 	if cooldowns.is_empty():return
@@ -538,6 +556,7 @@ func _admit_movement(slot:int,from:Vector3,to:Vector3) -> Vector3:
 	# blocked route to the legal strike controller, no chase/approach motion
 	# can invalidate the existing waypoint, tunnel or recovery promise.
 	if actor_alive(slot) and int(actor(slot).kind)==Thief.KIND and not actor(slot).get("stolen",[]).is_empty():return from
+	if actor_alive(slot) and actor(slot).has("framework_pressure") and game.is_practice_world() and not game.session.settings.movement:return from
 	if _huskwhorl_flier(slot):
 		# Native motion supplies the candidate, never permission to cross a
 		# wall. Preserve real host movement restrictions in this preview.
@@ -547,6 +566,25 @@ func _admit_movement(slot:int,from:Vector3,to:Vector3) -> Vector3:
 		if int(scout.get("framework_sequence",0))==1 or (scout.get("mode","")=="husk_ring" and now<int(scout.get("framework_recovery",0))):return from
 		return to if huskwhorl_air_clear(slot,from,to) else from
 	return super(slot,from,to)
+
+func _after_movement(slot:int,from:Vector3,to:Vector3)->void:
+	if not can_mutate() or not actor_alive(slot):return
+	var scout:Dictionary=actor(slot)
+	if not scout.has("framework_pressure"):return
+	if (game.is_practice_world() and (not game.session.settings.movement or not game.session.settings.attacks)) or sim.locomotion.is_holding(slot) or sim.locomotion.commands[slot*sim.locomotion.STRIDE+sim.locomotion.AT_SPEED]<=0.0:return
+	var now:=CombatClock.now()
+	if int(scout.windup)>0 or now<int(scout.ready) or int(scout.framework_pressure.spent)<int(scout.framework_pressure.reached):return
+	var config:Dictionary=Definitions.shared().species[int(scout.kind)].health_pressure
+	var step:=Pressure.advance(Vector2(from.x,from.z),Vector2(to.x,to.z),float(scout.framework_pressure.distance),float(config.spacing))
+	scout.framework_pressure.distance=step.distance
+	var source:={"slot":slot,"token":actor_token(slot),"epoch":game.participation.epoch(),"target":0,"target_life":0}
+	for point in step.points:
+		var world:=Vector3(point.x,0,point.y)
+		if not game.battlefield.occupied(world,float(config.radius)):
+			var serial:int=game.enemy_hazard_serial
+			game.Bosses.hazard(game,world,float(config.radius),now,int(config.duration_ms),"ember",int(config.delay_ms),1.0,"",source,float(config.damage_scale))
+			if game.enemy_hazard_serial!=serial:
+				game.Journal.event("combat","cinderbole_ember_step",{"actor":actor_token(slot),"floor":game.participation.floor(),"hazard":game.enemy_hazard_serial})
 
 
 func _huskwhorl_flier(slot:int) -> bool:
