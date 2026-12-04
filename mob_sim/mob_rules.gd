@@ -66,6 +66,8 @@ func attack_ready(slot: int, attack: int, tick: int) -> bool:
 	var kind := pool.species[slot]
 	if not species.has_attack(kind, attack, pool.mutations[slot]):
 		return false
+	if species.has_sequences and not species.sequence_allows(kind, attack, pool.sequence_step[slot]):
+		return false
 	if actions != null and not actions.can_afford(slot, attack):
 		return false
 	if tick < pool.ready_at[slot] or tick < pool.cooldown_until[slot * pool.attacks + attack] or pool.windup_until[slot] > 0:
@@ -75,6 +77,19 @@ func attack_ready(slot: int, attack: int, tick: int) -> bool:
 			return not _has_fighter_ally(slot)
 		Species.Escort.ESCORTED:
 			return _has_fighter_ally(slot)
+	return true
+
+
+## Settle only the currently authorized beat. A rejected or interrupted
+## commitment returns to the first beat; a stale callback cannot advance it.
+## A clean evade is still a successful release, not a failed commitment.
+func finish_sequence(slot: int, attack: int, accepted: bool) -> bool:
+	if not species.has_sequences: return false
+	var kind := pool.species[slot]
+	var sequence: PackedInt32Array = species.tables.species_sequence[kind]
+	var step := int(pool.sequence_step[slot])
+	if step >= sequence.size() or sequence[step] != attack: return false
+	pool.sequence_step[slot] = (step + 1) % sequence.size() if accepted else 0
 	return true
 
 
@@ -122,7 +137,23 @@ func build_masks(batch: Batch, _tick: int) -> void:
 		push_error("The native mask builder refused this decision's input.")
 		return
 	batch.masks = built
+	_filter_sequence_masks(batch, _tick)
 	hold_orders(batch, _tick)
+
+
+## The native builder is unchanged; restrict its existing fixed-width masks
+## before either scripted or neural brain sees them. The reference builder
+## already uses attack_ready. A locked commitment remains a locked intent.
+func _filter_sequence_masks(batch: Batch, tick: int) -> void:
+	if not species.has_sequences: return
+	for index in batch.slots.size():
+		var slot := batch.slots[index]
+		var kind := pool.species[slot]
+		if species.tables.species_sequence[kind].is_empty() or pool.windup_until[slot] > 0 or tick < pool.hold_until[slot]: continue
+		for behaviour in contract.behaviour_count:
+			var attack := contract.attack_slot[behaviour]
+			if attack >= 0 and not species.sequence_allows(kind, attack, pool.sequence_step[slot]):
+				batch.masks[index * contract.mask_size + behaviour] = 0
 
 
 func build_masks_reference(batch: Batch, tick: int) -> void:

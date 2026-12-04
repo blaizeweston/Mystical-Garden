@@ -74,6 +74,10 @@ static func _v3(point: Vector2) -> Vector3:
 func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	if not bridge.can_mutate():
 		return false
+	if _pending.has(slot) or (game.is_practice_world() and not game.session.settings.attacks):
+		# A canceled host wind-up is settled before another commitment may
+		# replace it. A disabled practice round cannot spend a sequence beat.
+		return false
 	if tick < pool.stun_until[slot] or not party.targetable(player) or not rules.attack_ready(slot, attack, tick):
 		return false
 	if not in_reach(slot, attack, player) or not rules.can_claim_attacker(player):
@@ -397,8 +401,8 @@ func tick_windups(tick: int) -> void:
 		if int(scout.windup) <= 0:
 			if release != null:
 				# The game ended the wind-up early, for example with a stagger.
-				_pending.erase(slot)
 				interrupt(slot, 0, tick)
+				if bridge.persist_locked_releases():bridge.capture_sequence(slot)
 			continue
 		if now < int(scout.windup):
 			continue
@@ -407,6 +411,7 @@ func tick_windups(tick: int) -> void:
 				# A missing/incompatible capture cannot synthesize a hit.
 				Attacks.claim_scout_attack(game.encounter, scout, game.participation.epoch(), now,
 					scout.get("attack",{}), int(scout.windup))
+				_finish_sequence(slot,int(pool.windup_attack[slot]),false)
 				_finish_windup(slot)
 				scout.ready = now + 1000
 				continue
@@ -427,7 +432,8 @@ func tick_windups(tick: int) -> void:
 			game.participation.epoch(), now, scout.get("attack", {}), int(scout.windup))
 		_pending.erase(slot)
 		_settle(slot, release, tick, now, scout, attack)
-		if attack.is_empty():
+		if attack.is_empty() or not species.sequence_allows(pool.species[slot],release.attack,pool.sequence_step[slot]):
+			_finish_sequence(slot,release.attack,false)
 			bridge.after_release(slot, scout)
 			continue
 		# The current game's authoritative context supplies the attacking scout
@@ -473,6 +479,17 @@ func _settle(slot: int, release: Release, tick: int, now: int, scout: Dictionary
 	pool.cooldown_until[slot * pool.attacks + release.attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
 
 
+## Same next-beat transition as the headless executor. Capture it before
+## outcome callbacks can cause departure, rollback or adapter invalidation.
+func _finish_sequence(slot:int, attack:int, accepted:bool) -> void:
+	if rules.finish_sequence(slot,attack,accepted) and bridge.persist_locked_releases():
+		bridge.capture_sequence(slot)
+		if bridge.can_mutate() and bridge.actor_alive(slot):
+			var row:=species.attack_row[pool.species[slot]*Species.ATTACKS+attack]
+			game.Journal.event("combat","enemy_sequence_beat",{"species":species.ids[pool.species[slot]],"actor":bridge.actor_token(slot),
+				"move":Loader.shared().abilities[species.tables.row_ability[row]].id,"accepted":accepted,"next_step":pool.sequence_step[slot],"floor":game.participation.floor()})
+
+
 func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary) -> void:
 	var tables = species.tables
 	var row := release.row
@@ -480,6 +497,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	var base_damage := float(game.Director.Balance.scout_hit(game, definition, scout))
 	var commitment: Dictionary = attack.get(Attacks.SCOUT_COMMIT, {})
 	if bridge.persist_locked_releases() and release.ability in ["spore_widow_web","huskwhorl_shell_ring"] and not _spot_route_valid(release,scout):
+		_finish_sequence(release.slot,release.attack,false)
 		Feedback.stopped(game,scout.pos)
 		game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="huskwhorl_shell_ring" else "thornweft_runner_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 		return
@@ -493,6 +511,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		else:
 			valid=valid and Attacks.landing_is_clear(game,scout,attack,now)
 		if not valid:
+			_finish_sequence(release.slot,release.attack,false)
 			Feedback.stopped(game,scout.pos)
 			game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="wasp_skirmish" else "seamroot_emergence_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			return
@@ -506,6 +525,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	for follow in release.follow_ups:
 		_pulses.append([follow, 1, 0, now + int(follow.data.get("delay_ms", 0)), base_damage * _damage_scale(row)])
 	if not generic:
+		_finish_sequence(release.slot,release.attack,false)
 		if bridge.persist_locked_releases() and release.ability=="root_choir_pulse":
 			Feedback.stopped(game,scout.pos)
 			game.Journal.event("combat","chorusreed_pulse_denied",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
@@ -535,12 +555,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			Enums.Effect.REPEAT:
 				_pulses.append([release, int(tables.effect_count[effect]), int(tables.effect_interval_ms[effect]),
 					now + int(tables.effect_interval_ms[effect]), base_damage * maxf(damage_scale, 0.0)])
+	var admitted_hazards:=0
 	for index in release.hazards.size():
 		var hazard=release.hazards[index]
 		var authored_scale: float = hazard.damage / release.damage if bridge.persist_locked_releases() and release.damage > 0.0 else 1.0
 		var serial:int=game.enemy_hazard_serial
 		game.Bosses.hazard(game, _v3(hazard.point), hazard.radius, now, hazard.duration_ms, Enums.HAZARD_NAMES[hazard.kind],
 			hazard.delay_ms, 1.0, "", commitment, authored_scale)
+		if game.enemy_hazard_serial!=serial:admitted_hazards+=1
 		# A duration of exactly one shared simulation tick represents an
 		# instantaneous delayed impact. The host claims it on the first due
 		# authoritative sample, even if the frame arrives after that tick.
@@ -557,6 +579,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			# cosmetic marker only changes how that real area is rendered.
 			accepted.runner={"heading":_v3((release.aim-release.origin).normalized()),"segment":index}
 			game.Journal.event("combat","thornweft_runner_section",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor(),"segment":index,"hazard":accepted.id,"activate":accepted.activate,"until":accepted.until})
+	_finish_sequence(release.slot,release.attack,not release.areas.is_empty() and admitted_hazards==release.hazards.size())
 	if damage_scale >= 0.0 or pull > 0.0:
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.

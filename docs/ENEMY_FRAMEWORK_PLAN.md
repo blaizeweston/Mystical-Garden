@@ -1,5 +1,7 @@
 # Enemy framework plan
 
+**December 3 regular-enemy redesign extension:** the owner approved additional shared execution capabilities on the isolated branch after accepting the December 2 framework. The first new capability is the authored `sequence` of `basic` and `special`: `MobPool.sequence_step` belongs to each spawned life, `MobRules` gates starts and filters the existing native decision masks before either brain receives them, and accepted releases/interruption settle the same transition in both `MobAbilities` and its host adapter. The ordinary roster owns the durable next beat alongside captured geometry/cooldowns/mana. The four-slot intent and observation schema are unchanged; no new training runs or model changes are authorized. See [current implementation](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#shared-base-attack-sequence-and-nightbloom-ordinary-admission) and [remaining capabilities](ENEMY_FRAMEWORK_CAPABILITY_REQUESTS.md); the historical phase records below describe their original checkpoints.
+
 Status: proposed 2026-11-21. Supersedes the live-game stages in `mob_sim/MIGRATION.md`.
 
 ## Goals

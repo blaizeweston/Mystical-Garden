@@ -1,6 +1,5 @@
 extends RefCounted
-## Two separately legal lob slots with one authoritative arrival sample.
-## The host never manufactures a second beat; strict pairing remains open.
+## Two independently aimed, sequence-gated lob slots with one authoritative arrival sample.
 const Framework=preload("res://enemy_framework_encounter.gd")
 const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
@@ -54,10 +53,10 @@ static func skip_to(due:int) -> void:
 static func verify(arena:Node) -> String:
 	var normal:={"kind":1,"variant":""}
 	Framework.mark_new(normal)
-	if Framework.marked(normal):return "incomplete Nightbloom admitted by ordinary spawn"
+	if not Framework.marked(normal) or normal.get("framework_sequence",-1)!=0:return "ordinary Nightbloom's complete paired base admission"
 	if not arena.is_practice_world() or arena.persistence_session.can_write():return "Nightbloom practice authority"
-	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==1 and row.name=="Nightbloom · two lob preview"):
-		return "two-lob preview selector label"
+	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==1 and row.name=="Nightbloom"):
+		return "complete Nightbloom selector label"
 	arena.restore_health()
 	arena.players[1].pos=Vector3.ZERO
 	arena.players[1].facing=Vector3.BACK
@@ -68,19 +67,21 @@ static func verify(arena:Node) -> String:
 	Clock.begin_stepped(20000)
 	var result:=exercise(arena)
 	if result.is_empty():result=verify_mana_channel(arena)
+	if result.is_empty():result=verify_sequence_cancel(arena)
 	Clock.end_stepped()
 	arena.set_control("movement",true)
 	return result
 
 static func exercise(arena:Node) -> String:
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return "Nightbloom preview marker"
+	if scout.get(Framework.MARKER,"")!=Framework.KIT or scout.framework_sequence!=0:return "Nightbloom base marker and initial sequence"
 	var player:Dictionary=arena.players[1]
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	player.pos=at_range(arena,scout.pos)
 	if not player.pos.is_finite():return "reachable ranged position"
 	scout.engaged=true
 	if not lock_lob(arena,scout,"nightbloom_volley"):return "real scripted first lob lock"
+	if scout.framework_sequence!=0:return "wind-up alone must not advance the pair"
 	var captured:Array=scout.attack.patches.duplicate()
 	if captured.size()!=1:return "exact one captured landing"
 	var point:Vector3=captured[0]
@@ -116,6 +117,7 @@ static func exercise(arena:Node) -> String:
 	if not arena.enemy_hazards.is_empty() or Vitals.current_hp(player)!=hp:return "no damage or impact before launch"
 	advance_to(arena,due)
 	if arena.enemy_hazards.size()!=1 or Vitals.current_hp(player)!=hp:return "one delayed impact, no launch damage"
+	if scout.framework_sequence!=1:return "accepted first launch unlocks second, before its eventual hit"
 	var first:Dictionary=arena.enemy_hazards[0]
 	if first.point!=point or first.activate-Clock.now()!=500 or first.until-first.activate!=16 or not first.get("impact_once",false) or int(first.source_commitment.token)!=arena.encounter.token(0):
 		return "real captured point, flight deadline, one arrival sample and source token"
@@ -162,7 +164,9 @@ static func exercise(arena:Node) -> String:
 	advance_to(arena,int(scout.ready)-20)
 	if int(scout.windup)>0 or Clock.now()>=first_ready:return "actual pause before the independently legal second warning"
 	if not lock_lob(arena,scout,"nightbloom_second_lob"):return "scripted second slot, not an old repeated basic"
-	if not is_equal_approx(float(scout.framework_mana.value),50.0):return "second native spend remains cumulative"
+	if not is_equal_approx(float(scout.framework_mana.value),50.0):
+		print("NIGHTBLOOM_SECOND_MANA ",scout.framework_mana)
+		return "second native spend remains cumulative"
 	var next_point:Vector3=scout.attack.patches[0]
 	var second_capture:Dictionary=scout.attack.framework_release.duplicate(true)
 	if next_point.distance_to(point)<2.0 or second_capture.attack!=3 or int(scout.framework_cooldowns.nightbloom_volley)!=first_ready or scout.attack.cue!="Spore lob II":return "independent next cast acquires changed aim and separate slot"
@@ -172,6 +176,10 @@ static func exercise(arena:Node) -> String:
 	# contract and refuses retargeted captured geometry on rebuild.
 	var saved:=Codec.new().encode(arena.encounter.savepoint())
 	if saved.is_empty():return "second locked lob serializes"
+	scout.framework_sequence=0
+	arena.enemy_framework.invalidate()
+	if arena.enemy_framework.prepare():return "second locked capture cannot be restored with first-beat authority"
+	scout.framework_sequence=1
 	scout.attack.framework_release.points[0]+=Vector2(.3,0)
 	arena.enemy_framework.invalidate()
 	if arena.enemy_framework.prepare():return "corrupted second locked aim refuses restoration"
@@ -184,6 +192,7 @@ static func exercise(arena:Node) -> String:
 	player.pos=point
 	advance_to(arena,int(scout.windup))
 	if arena.enemy_hazards.size()!=1:return "one next admitted lob"
+	if scout.framework_sequence!=0:return "second accepted launch closes the pair"
 	var second:Dictionary=arena.enemy_hazards[0]
 	if second.point!=next_point or not second.get("impact_once",false):return "real second flight uses its independent mark"
 	var pending_bytes:=Codec.new().encode({"enemy_hazards":arena.enemy_hazards})
@@ -229,6 +238,48 @@ static func exercise(arena:Node) -> String:
 	arena.clear_enemies()
 	effects.sync([],arena.attack_hints_snapshot(),"nightbloom-preview-check",player.pos,6.8)
 	if not arena.enemy_hazards.is_empty() or not flight_hint(arena).is_empty() or effects.hints.has(-1000-int(third.id)):return "practice clear removes stale flight state"
+	return ""
+
+
+## Exercise the actual practice attack toggle's canceled commitments. Native
+## tests separately cover the generic combat interruption boundary.
+static func verify_sequence_cancel(arena:Node) -> String:
+	var player:Dictionary=arena.players[1]
+	player.pos=Vector3.ZERO
+	arena.restore_health()
+	if not arena.spawn_selection("Enemy",1,1,"Single",false).is_empty():return "fresh sequence cancellation setup"
+	var scout:Dictionary=arena.encounter.scout(0)
+	player.pos=at_range(arena,scout.pos)
+	if not player.pos.is_finite():return "sequence cancellation range"
+	scout.engaged=true
+	if not lock_lob(arena,scout,"nightbloom_volley"):return "first cancellation warning"
+	var due:int=scout.windup
+	arena.set_control("attacks",false)
+	advance_to(arena,due+100)
+	if scout.framework_sequence!=0 or arena.enemy_framework.sim.pool.sequence_step[0]!=0 or not arena.enemy_hazards.is_empty() or int(scout.windup)>0:return "canceled first lob cannot open phase or release"
+	arena.set_control("attacks",true)
+	if not lock_lob(arena,scout,"nightbloom_volley"):return "fresh first cast after cancellation"
+	player.pos=at_range(arena,scout.pos,player.pos)
+	advance_to(arena,int(scout.windup))
+	if scout.framework_sequence!=1:return "real first release advances before canceled second"
+	var between:=Codec.new().decode(Codec.new().encode(arena.encounter.savepoint()))
+	var saved_mana:Dictionary=scout.framework_mana.duplicate(true)
+	scout.erase("framework_sequence")
+	arena.enemy_framework.invalidate()
+	if arena.enemy_framework.prepare():return "missing between-beat sequence must not reopen the first lob"
+	arena.encounter.restore_savepoint(between)
+	arena.enemy_framework.invalidate()
+	scout=arena.encounter.scout(0)
+	if not arena.enemy_framework.prepare() or scout.framework_mana!=saved_mana:return "the committed first release's next beat and mana restore exactly"
+	step(arena)
+	if scout.framework_sequence!=1 or arena.enemy_framework.sim.pool.sequence_step[0]!=1:return "host and native next-beat state restored together"
+	if not lock_lob(arena,scout,"nightbloom_second_lob"):return "real second warning before cancellation"
+	due=int(scout.windup)
+	arena.set_control("attacks",false)
+	advance_to(arena,due+100)
+	if scout.framework_sequence!=0 or arena.enemy_framework.sim.pool.sequence_step[0]!=0 or int(scout.windup)>0 or not arena.enemy_hazards.is_empty():return "canceled second cannot skip or replay the pair"
+	arena.set_control("attacks",true)
+	arena.clear_enemies()
 	return ""
 
 

@@ -84,6 +84,8 @@ var ready_at := PackedInt32Array()
 var cooldown_until := PackedInt32Array()
 var windup_until := PackedInt32Array()
 var windup_attack := PackedByteArray()
+## Index of the next authored beat, reset with each actor generation.
+var sequence_step := PackedByteArray()
 var aim_player := PackedByteArray()
 var aim_x := PackedFloat32Array()
 var aim_z := PackedFloat32Array()
@@ -127,7 +129,7 @@ func _init(slots: int, attack_slots: int) -> void:
 	capacity = slots
 	attacks = attack_slots
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
-			windup_attack, aim_player, engaged, dot_source, armour, command_player, command_via]:
+			windup_attack, sequence_step, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
 		table.fill(0)
 	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
@@ -197,6 +199,7 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	for attack in attacks:
 		cooldown_until[slot * attacks + attack] = 0
 	windup_until[slot] = 0
+	sequence_step[slot] = 0
 	aim_player[slot] = NO_PLAYER
 	stun_until[slot] = 0
 	root_until[slot] = 0
@@ -268,7 +271,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step])
 
 
 func _rebuild_active() -> void:

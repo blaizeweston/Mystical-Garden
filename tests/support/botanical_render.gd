@@ -183,7 +183,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind==1 else Framework.PREVIEW_KIT):return false
 	if kind==1:
 		if OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":return await render_nightbloom_channel(arena,scout,player)
 		return await render_nightbloom(arena,scout,player)
@@ -242,7 +242,7 @@ func render_nightbloom(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
 	Clock.begin_stepped(20000)
 	scout.engaged=true
-	arena.status="Practice-only Nightbloom two independently aimed lobs; paired phase gate pending."
+	arena.status="Nightbloom · two separately warned, sequence-gated lobs."
 	if not await capture(arena,"nightbloom-rest"):return false
 	if not Lob.lock_lob(arena,scout,"nightbloom_volley"):return false
 	var due:int=scout.windup

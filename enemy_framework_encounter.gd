@@ -4,11 +4,11 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep and slam center (wave pending)", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · two lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep and slam center (wave pending)", "thornmaw":"Wickerthorn · ground stab preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
@@ -30,11 +30,13 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available():
 		scout[MARKER] = KIT
-		if identity=="graft_thief":
+		if identity in ["graft_thief","nightbloom"]:
 			scout.variant=""
 	elif allow_preview and identity in PREVIEW_LABELS and available():
 		scout[MARKER]=PREVIEW_KIT
 		scout.variant=""
+	if scout.has(MARKER) and not Definitions.shared().species[int(scout.kind)].sequence.is_empty():
+		scout.framework_sequence=0
 
 
 static func marked(scout: Dictionary) -> bool:
@@ -73,7 +75,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -106,6 +108,28 @@ func _valid_cooldowns(slot:int) -> bool:
 			if ability_at(identity,attack)==ability:known=true
 		if not known:return false
 	return true
+
+
+## The ordinary roster owns the next beat, not an inferred timer, pose or
+## transient native instance. A marked sequence may not be reconstructed
+## from an incompatible/absent record or a mismatching committed slot.
+func _valid_sequence(slot:int) -> bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	var spec=Definitions.shared().species[int(scout.kind)]
+	var sequence:PackedInt32Array=spec.sequence
+	if sequence.is_empty():return not scout.has("framework_sequence")
+	var step:Variant=scout.get("framework_sequence",null)
+	if not step is int or step<0 or step>=sequence.size():return false
+	if step>0:
+		var previous=Definitions.shared().ability(spec.kit[sequence[step-1]])
+		if previous.cooldown_ms>0 and not scout.get("framework_cooldowns",{}).has(previous.id):return false
+	return int(scout.windup)<=0 or int(scout.get("attack",{}).get("framework_release",{}).get("attack",-1))==sequence[step]
+
+
+func capture_sequence(slot:int) -> void:
+	if not can_mutate() or sim==null or not actor_alive(slot) or sim.pool.alive[slot]==0 or _tokens[slot]!=actor_token(slot):return
+	if sim.species.tables.species_sequence[sim.pool.species[slot]].is_empty():return
+	actor(slot).framework_sequence=int(sim.pool.sequence_step[slot])
 
 
 ## The native resource owner settles channeling lazily, on decisions. Preserve
@@ -165,6 +189,8 @@ func capture_native_mana(tick:int) -> void:
 
 func _adopt(slot:int,token:int) -> bool:
 	if not super(slot,token):return false
+	if not sim.species.tables.species_sequence[sim.pool.species[slot]].is_empty():
+		sim.pool.sequence_step[slot]=int(actor(slot).framework_sequence)
 	var saved:Dictionary=actor(slot).get("framework_mana",{})
 	if saved.is_empty():return true
 	var pool:=sim.pool

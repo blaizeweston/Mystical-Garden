@@ -45,6 +45,7 @@ func _initialize() -> void:
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
+	test_sequence_legality()
 	test_rootwrought_center()
 	test_cinderbole_sweep()
 	test_wiltshade_spell()
@@ -163,8 +164,53 @@ func test_nightbloom_lob() -> void:
 	advance(sim,30)
 	hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
 	check(hits.size()==1 and hits[0].tick==hazard.activate and hits[0].a==1,"second arrival hits the new marked occupant only")
+	check(sim.pool.sequence_step[flower]==0 and not sim.rules.attack_ready(flower,SPECIAL,sim.clock.tick),"second actual release closes the pair")
 	advance(sim,1)
 	check(sim.abilities.hazards.is_empty() and sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==1,"second impact expires without residual contact")
+
+
+func sequence_masks(sim:Sim,slot:int,second:bool) -> void:
+	var batch=sim._awake_batch
+	batch.prepare(PackedInt32Array([slot]))
+	sim.rules.build_masks_reference(batch,sim.clock.tick)
+	var reference:PackedByteArray=batch.masks.duplicate()
+	sim.rules.build_masks(batch,sim.clock.tick)
+	check(batch.masks==reference,"native and reference expose the same sequence mask")
+	check(batch.allowed(0,Contract.Head.BEHAVIOUR,sim.contract.id("ability_3"))==second
+		and batch.allowed(0,Contract.Head.BEHAVIOUR,sim.contract.id("ranged_attack"))!=second,
+		"only the expected pair slot passes its legal decision mask")
+
+
+func test_sequence_legality() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var flower:=add_mob(sim,"nightbloom",Vector2.ZERO)
+	place_player(sim,Vector2(0,4),[flower])
+	sequence_masks(sim,flower,false)
+	check(not sim.abilities.begin(flower,SPECIAL,0,sim.clock.tick) and sim.pool.mana[flower]==100.0,"second lob cannot start or spend before its predecessor")
+	if not sim.abilities.begin(flower,BASIC,0,sim.clock.tick):check(false,"first interrupted commitment");return
+	var before:=sim.events.head
+	sim.abilities.interrupt(flower,10,sim.clock.tick)
+	advance(sim,70)
+	check(sim.pool.sequence_step[flower]==0 and sim.abilities.hazards.is_empty() and not sim.abilities.begin(flower,SPECIAL,0,sim.clock.tick),"interrupted first beat never unlocks second")
+	check(sim.events.read_since(before).all(func(e):return e.kind!=Events.Kind.RELEASE and e.kind!=Events.Kind.HIT),"canceled first cast cannot later release")
+	place_player(sim,Vector2(0,4),[flower])
+	if not sim.abilities.begin(flower,BASIC,0,sim.clock.tick):check(false,"fresh actual first cast after interruption");return
+	release(sim,flower)
+	check(sim.pool.sequence_step[flower]==1,"only accepted first release advances the sequence")
+	# Loss of target or passage of the first cooldown cannot reopen the first beat.
+	sim.party.clear_player(0)
+	advance(sim,maxi(0,sim.pool.cooldown_until[flower*sim.pool.attacks+BASIC]-sim.clock.tick)+1)
+	place_player(sim,Vector2(4,0),[flower])
+	sequence_masks(sim,flower,true)
+	check(not sim.abilities.begin(flower,BASIC,0,sim.clock.tick),"even after cooldown, the first lob cannot replay before the second")
+	if not sim.abilities.begin(flower,SPECIAL,0,sim.clock.tick):check(false,"second permitted after reacquiring different aim");return
+	before=sim.events.head
+	sim.abilities.interrupt(flower,10,sim.clock.tick)
+	advance(sim,70)
+	check(sim.pool.sequence_step[flower]==0 and sim.abilities.hazards.is_empty(),"interrupted second beat returns to the first after recovery, with no impact")
+	check(sim.events.read_since(before).all(func(e):return e.kind!=Events.Kind.RELEASE and e.kind!=Events.Kind.HIT),"canceled second beat cannot replay or emit damage")
+	check(not sim.abilities.begin(flower,SPECIAL,0,sim.clock.tick),"second cannot restart as an unpaired move")
 
 
 func test_rootwrought_center() -> void:

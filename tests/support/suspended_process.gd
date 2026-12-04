@@ -6,6 +6,7 @@ const G = "user://saves/slot_1/garden.cfg"
 var phase: String
 var botanical := false
 var carrier := false
+var nightbloom := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -18,9 +19,10 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
+	nightbloom=fixture=="nightbloom_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -58,6 +60,7 @@ func run() -> void:
 		if not check(game.participation.contains(1),"entered the expedition"): return
 		if botanical and not prepare_botanical(game,actor): return
 		if carrier and not prepare_hookthief(game,actor):return
+		if nightbloom and not prepare_nightbloom(game,actor):return
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
 		actor.carried_items["seed_thorn_bloom"] = 2
@@ -71,6 +74,7 @@ func run() -> void:
 		game.tactics.memory.test_pending_action = cast
 		game.set_meta(&"guarded_gameplay_test_fault",func(step: String,path: String):return ERR_FILE_CANT_WRITE if step=="stage" and path==G+".txn_stage" else OK)
 		if not check(not game.Continuation.suspend(game) and game.progress.suspended_expedition.is_empty() and game.participation.active(),"failed save keeps fight playable"): return
+		if nightbloom and not check_nightbloom_phase(game,1):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -88,6 +92,7 @@ func run() -> void:
 		if not check(game.progress.suspended_expedition.is_empty(),"resumed save consumed"): return
 		if botanical and not release_botanical(game): return
 		if carrier and not release_hookthief(game,actor):return
+		if nightbloom and not release_nightbloom(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -95,6 +100,7 @@ func run() -> void:
 		if botanical:
 			if not check(game.enemy_hazards.size()==3,"committed pools persisted through the second process restart"): return
 		if carrier and not recover_hookthief(game):return
+		if nightbloom and not settle_reopened_nightbloom(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -122,7 +128,7 @@ func prepare_botanical(game: Node, actor: Dictionary) -> bool:
 	game.reset_encounter(seed)
 	var selected := -1
 	for slot in game.encounter.scout_count():
-		if not game.encounter.alive(slot) or not framework.marked(game.encounter.scout(slot)): continue
+		if not game.encounter.alive(slot) or int(game.encounter.scout(slot).kind)!=6 or not framework.marked(game.encounter.scout(slot)): continue
 		var from: Vector3=game.encounter.position(slot)
 		for i in 16:
 			var at := from+Vector3(cos(i*TAU/16.0),0,sin(i*TAU/16.0))*3.0
@@ -244,3 +250,65 @@ func recover_hookthief(game:Node) -> bool:
 	preload("res://outgoing_hits.gd").hit_world(game,1,slot,scout.pos,{"damage":1000.0,"knockback":0.0},game.CombatClock.now())
 	game.record_enemy_death(slot,scout.pos,scout.pos,int(expected.token))
 	return check(game.encounter.hp(slot)==0 and game.wild_item_drops.filter(func(drop):return drop.id=="suspended-hook-cargo" and drop.owner==1 and drop.stack.quantity==2).size()==1,"defeating the restored carrier returns exact cargo once even with duplicate death receipt")
+
+
+const Flower=preload("res://tests/support/nightbloom_world_case.gd")
+
+func prepare_nightbloom(game:Node,actor:Dictionary)->bool:
+	var slot:=Flower.generate(game,actor)
+	if not check(slot>=0,"normal procedural terrain admits complete Nightbloom"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(Flower.lock(game,slot,Flower.FIRST),"actual first lob before save"):return false
+	Flower.advance(game,int(scout.windup))
+	var hazard:=Flower.impact(game,slot)
+	if not check(not hazard.is_empty() and scout.framework_sequence==1,"first launch accepted, next beat still pending"):return false
+	game.tactics.memory.nightbloom_expected={"slot":slot,"token":game.encounter.token(slot),"first":hazard.duplicate(true),"mana":scout.framework_mana.duplicate(true)}
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return true
+
+func check_nightbloom_phase(game:Node,phase_index:int)->bool:
+	var expected:Dictionary=game.tactics.memory.nightbloom_expected
+	var slot:int=expected.slot
+	var scout:Dictionary=game.encounter.scout(slot)
+	var hazard:=Flower.impact(game,slot)
+	var saved:Dictionary=expected.first if phase_index==1 else expected.second
+	return check(game.encounter.token(slot)==expected.token and scout.framework_sequence==phase_index and int(scout.windup)==0
+		and scout.framework_mana==expected.mana and hazard==saved and game.enemy_hazards.size()==1,
+		"original token, consumed beat, exact mana and only the committed flight survive rollback/restart")
+
+func release_nightbloom(game:Node,actor:Dictionary)->bool:
+	if not check_nightbloom_phase(game,1):return false
+	var expected:Dictionary=game.tactics.memory.nightbloom_expected
+	var slot:int=expected.slot
+	var scout:Dictionary=game.encounter.scout(slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(scout.ready)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=Flower.position_at(game,scout.pos,expected.first.point)
+	if not check(actor.pos.is_finite(),"restored first mark can be evaded and a fresh mark reached"):return false
+	Flower.advance(game,int(expected.first.activate)+20)
+	if not check(Flower.impact(game,slot).is_empty() and scout.framework_sequence==1,"resumed first flight settles exactly once without reopening first beat"):return false
+	if not check(Flower.lock(game,slot,Flower.SECOND),"real scripted second beat after process restart"):return false
+	if not check(scout.attack.patches[0].distance_to(expected.first.point)>2.0,"new second aim differs from first"):return false
+	Flower.advance(game,int(scout.windup))
+	var second:=Flower.impact(game,slot)
+	if not check(not second.is_empty() and scout.framework_sequence==0,"second accepted launch consumes the pair"):return false
+	expected.second=second.duplicate(true)
+	expected.mana=scout.framework_mana.duplicate(true)
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return true
+
+func settle_reopened_nightbloom(game:Node,actor:Dictionary)->bool:
+	if not check_nightbloom_phase(game,0):return false
+	var expected:Dictionary=game.tactics.memory.nightbloom_expected
+	var slot:int=expected.slot
+	var scout:Dictionary=game.encounter.scout(slot)
+	actor.pos=expected.first.point
+	var hp:float=preload("res://player_vitals.gd").current_hp(actor)
+	game.CombatClock.resume_at(maxi(game.CombatClock.now(),int(expected.second.activate)))
+	game.Bosses.tick_hazards(game,game.CombatClock.now())
+	game.Bosses.tick_hazards(game,game.CombatClock.now())
+	return check(Flower.impact(game,slot).is_empty() and scout.framework_sequence==0 and preload("res://player_vitals.gd").current_hp(actor)==hp,
+		"reopened second flight is consumed once at its independent mark, with no stale first impact")

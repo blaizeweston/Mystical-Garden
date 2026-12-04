@@ -43,6 +43,7 @@ var species_dodge_cooldown_ms := PackedInt32Array()
 var species_mana_pool := PackedFloat32Array()
 var species_mana_channel := PackedFloat32Array()
 var species_channel_damage_taken := PackedFloat32Array()
+var species_sequence: Array[PackedInt32Array] = []
 var fallback_row := PackedInt32Array()
 
 # Ability rows. A row whose ability is NO_ABILITY is an empty slot.
@@ -174,6 +175,7 @@ func _build(definitions: DefinitionSet, aggro_radius: float) -> void:
 		species_mana_pool.append(traits.mana_pool)
 		species_mana_channel.append(traits.mana_channel_per_second)
 		species_channel_damage_taken.append(traits.channel_damage_taken)
+		species_sequence.append(species.sequence.duplicate())
 	for kind in species_count:
 		var species = definitions.species[kind]
 		for slot in SLOTS:

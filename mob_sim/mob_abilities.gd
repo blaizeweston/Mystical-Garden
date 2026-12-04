@@ -177,6 +177,13 @@ func _release(slot: int, tick: int) -> void:
 	var shape := species.attack_shape[at]
 	var player := pool.aim_player[slot]
 	var origin := Vector2(pool.xz[slot * 2], pool.xz[slot * 2 + 1])
+	var paired: bool = species.has_sequences and not species.tables.species_sequence[pool.species[slot]].is_empty()
+	var committed: Release = _pending.get(slot)
+	if paired and (committed == null or committed.generation != pool.generation[slot]
+			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
+		# Never synthesize a missed sequence beat from a new live target.
+		interrupt(slot, REFUSE_TICKS, tick)
+		return
 	_finish_windup(slot)
 	pool.prompt_decision(slot, tick)
 	pool.ready_at[slot] = tick + roundi(species.attack_recovery[at] * pool.recovery_scale[slot])
@@ -198,6 +205,7 @@ func _release(slot: int, tick: int) -> void:
 	releases.append(release)
 	var handler: Handler = handlers.for_row(species.tables, release.row)
 	var generic := handler == null or port == null or handler.resolve(port, release)
+	rules.finish_sequence(slot, attack, generic and not release.areas.is_empty())
 	if generic:
 		_apply_effects(release, tick, true)
 	for follow in release.follow_ups:
@@ -328,8 +336,13 @@ func _tick_repeats(tick: int) -> void:
 
 ## Ends a wind-up early, for a stagger, without releasing the attack.
 func interrupt(slot: int, delay_ticks: int, tick: int) -> void:
-	if pool.windup_until[slot] <= 0:
+	# In the host, the authoritative roster may already have cleared its
+	# wind-up by the time the mirrored native clock processes interruption.
+	var committed: Release = _pending.get(slot)
+	if pool.windup_until[slot] <= 0 and committed == null:
 		return
+	var attack: int = committed.attack if committed != null else pool.windup_attack[slot]
+	rules.finish_sequence(slot, attack, false)
 	_finish_windup(slot)
 	_pending.erase(slot)
 	pool.prompt_decision(slot, tick)
@@ -340,6 +353,7 @@ func interrupt(slot: int, delay_ticks: int, tick: int) -> void:
 ## Clears attack state for a mob that died during a wind-up.
 func cancel(slot: int) -> void:
 	_pending.erase(slot)
+	pool.sequence_step[slot] = 0
 	if pool.windup_until[slot] > 0:
 		_finish_windup(slot)
 

@@ -6,13 +6,16 @@ const Enums = preload("res://mob_sim/definitions/definition_enums.gd")
 const Reader = preload("res://mob_sim/definitions/definition_reader.gd")
 const Traits = preload("res://mob_sim/definitions/trait_set.gd")
 
-const FIELDS := ["id", "kit", "movement", "traits"]
+const FIELDS := ["id", "kit", "movement", "traits", "sequence"]
 
 ## Catalog species id, such as "rootbound".
 var id := ""
 ## Ability id per slot, in Slot order. An empty id leaves the slot unused.
 var kit := PackedStringArray(["", "", "", ""])
 var movement := PackedInt32Array()
+## Optional base sequence. Every beat is a distinct existing ability slot.
+## The next beat becomes legal only when its predecessor actually releases.
+var sequence := PackedInt32Array()
 var traits: Traits
 
 
@@ -26,6 +29,16 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 	for slot in Enums.SLOTS:
 		species.kit[slot] = reader.text(kit, Enums.SLOT_NAMES[slot], "", slot == Enums.Slot.BASIC)
 	reader.pop()
+	for name in reader.list(data, "sequence"):
+		var slot := Enums.value_of(Enums.SLOT_NAMES, str(name))
+		if slot < 0 or species.sequence.has(slot):
+			reader.fail("sequence contains unknown or repeated slot '%s'" % name)
+		else:
+			species.sequence.append(slot)
+	if data.has("sequence") and not (species.sequence == PackedInt32Array([Enums.Slot.BASIC, Enums.Slot.SPECIAL])):
+		# Initial contract uses the two unconditional base slots; slots with
+		# later unlocks cannot strand an otherwise valid base kit.
+		reader.fail("base sequence must be [basic, special]")
 	for name in reader.list(data, "movement"):
 		var value := Enums.value_of(Enums.MOVEMENT_NAMES, str(name))
 		if value < 0:

@@ -64,6 +64,8 @@ var attack_lead := PackedFloat32Array()
 var attack_mana_cost := PackedFloat32Array()
 ## Row in the compiled definition tables, or -1 for an empty slot.
 var attack_row := PackedInt32Array()
+## Sequence steps are read from the same compiled tables by both worlds.
+var has_sequences := false
 var tables: RefCounted
 
 
@@ -71,6 +73,7 @@ func _init() -> void:
 	var combat: Dictionary = Balance.values.combat
 	group_alert_radius = float(combat.group_alert_radius)
 	tables = Tables.shared()
+	has_sequences = tables != null and tables.species_sequence.any(func(sequence: PackedInt32Array): return not sequence.is_empty())
 	var definitions: Array = Catalog.all()
 	count = definitions.size()
 	_allocate()
@@ -182,6 +185,15 @@ func _shape(row: int) -> int:
 func has_attack(kind: int, slot: int, mutations: int) -> bool:
 	var at := kind * ATTACKS + slot
 	return attack_exists[at] != 0 and (attack_mutation[at] == 0 or (mutations & attack_mutation[at]) != 0)
+
+
+## Later independent abilities remain available outside a base sequence.
+## Between beats only the next beat may start, even if a prior cooldown ends.
+func sequence_allows(kind: int, attack: int, step: int) -> bool:
+	var sequence: PackedInt32Array = tables.species_sequence[kind]
+	if sequence.is_empty(): return step == 0
+	if step < 0 or step >= sequence.size(): return false
+	return sequence[step] == attack or (step == 0 and not sequence.has(attack))
 
 
 ## The unlock bits a mob earns at spawn. A floor of zero unlocks everything, which training uses.

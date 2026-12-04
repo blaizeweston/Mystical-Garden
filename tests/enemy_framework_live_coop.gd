@@ -92,7 +92,7 @@ func host_run() -> void:
 	game.reset_encounter(seed)
 	var slot := -1
 	for i in game.encounter.scout_count():
-		if Framework.marked(game.encounter.scout(i)):
+		if int(game.encounter.scout(i).kind)==6 and Framework.marked(game.encounter.scout(i)):
 			slot=i
 			break
 	check(slot>=0,"botanical actor came from ordinary floor creation")

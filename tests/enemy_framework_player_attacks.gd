@@ -15,6 +15,7 @@ const Vitals=preload("res://player_vitals.gd")
 const Conditions=preload("res://player_hit_conditions.gd")
 const THIEF:=16
 const ORCHID:=6
+const NIGHTBLOOM:=1
 var failed:=false
 
 func _initialize() -> void:call_deferred("run")
@@ -32,7 +33,7 @@ func run() -> void:
 		quit(1)
 		return
 	if not check(Framework.available(),"native framework available"):quit(1);return
-	for kind in [THIEF,ORCHID]:
+	for kind in [THIEF,ORCHID,NIGHTBLOOM]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var base:="user://release-fixtures/botanical-player-"+Crypto.new().generate_random_bytes(8).hex_encode()
 		game.progress.path=base+".garden"
@@ -48,7 +49,7 @@ func run() -> void:
 		if check(slot>=0,"ordinary generator admits stable kit %d"%kind):
 			configure(game,actor,slot,int(kind))
 			if kind==THIEF:melee(game,actor,slot)
-			else:ranged(game,actor,slot)
+			else:ranged(game,actor,slot,kind)
 		Clock.end_stepped()
 		game.free()
 		await process_frame
@@ -141,7 +142,7 @@ func melee(game:Node,actor:Dictionary,slot:int) -> void:
 		if not check(game.encounter.hp(slot)==after,"same accepted action cannot hit twice"):return
 	check(game.encounter.hp(slot)==0 and game.encounter_kill_records.any(func(row):return row.kind==THIEF),"melee defeat records original Hookthief reward identity")
 
-func ranged(game:Node,actor:Dictionary,slot:int) -> void:
+func ranged(game:Node,actor:Dictionary,slot:int,kind:int) -> void:
 	if not check(approach(game,actor,slot,4.0),"Ranger walks into bow reach"):return
 	var key:=Identity.current_stamp(game,actor)
 	for serial in range(1,13):
@@ -175,4 +176,4 @@ func ranged(game:Node,actor:Dictionary,slot:int) -> void:
 		var after:int=game.encounter.hp(slot)
 		game.weapon_attacks.advance(game.weapon_attack_world,Clock.now())
 		if not check(game.encounter.hp(slot)==after,"terminated projectile cannot hit twice"):return
-	check(game.encounter.hp(slot)==0 and game.encounter_kill_records.any(func(row):return row.kind==ORCHID),"ranged defeat records original Blightbell reward identity")
+	check(game.encounter.hp(slot)==0 and game.encounter_kill_records.any(func(row):return row.kind==kind),"ranged defeat records original botanical reward identity %d"%kind)

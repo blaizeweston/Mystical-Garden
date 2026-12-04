@@ -171,6 +171,13 @@ static func _check_references(reader: Reader, result: DefinitionSet) -> void:
 				reader.fail("ability '%s' is already used by another species" % id)
 			used[id] = true
 		var basic := result.ability(species.kit[Enums.Slot.BASIC])
+		if not species.sequence.is_empty():
+			# A support's fallback owns slot 3 in the existing four-slot contract.
+			if bool(entry.get("support", false)) or str(entry.role) == "chant":
+				reader.fail("a base sequence cannot replace the support fallback slot")
+			for slot in species.sequence:
+				if result.ability(species.kit[slot]) == null:
+					reader.fail("sequence slot '%s' must have an ability" % Enums.SLOT_NAMES[slot])
 		if species.has_movement(Enums.Movement.VAULT) and basic != null and not VAULT_DELIVERIES.has(basic.delivery):
 			reader.fail("only melee and leaping species can vault")
 		if species.has_movement(Enums.Movement.DODGE) != species.traits.can_dodge():

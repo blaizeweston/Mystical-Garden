@@ -215,6 +215,8 @@ func check_catalog_inheritance(tables) -> void:
 
 
 func check_kits(definitions, tables) -> void:
+	check(definitions.species[1].sequence==PackedInt32Array([Enums.Slot.BASIC,Enums.Slot.SPECIAL]) and tables.species_sequence[1]==definitions.species[1].sequence,
+		"Nightbloom sequence is compiled from its two existing base slots")
 	check(not tables.has_ability(tables.row(4, Enums.Slot.COUNTER)), "a species without a learned response has an empty counter slot")
 	check(tables.has_ability(tables.row(16, Enums.Slot.SPECIAL)), "the Graft Thief's loot grab sits in its special slot")
 	var supports_ok := true
@@ -285,6 +287,10 @@ func check_rejections() -> void:
 		"a non-hovering species that flies": ["hover", func(_a, s, _m): s.species[0].traits.layer = "air"],
 		"an unknown shape kind": ["expected one of", func(a, _s, _m): a.abilities[0].shape.kind = "cone"],
 		"a wrong schema version": ["version must be", func(a, _s, _m): a.version = 2],
+		"an out-of-order base sequence": ["base sequence must be", func(_a,s,_m):s.species[1].sequence=["special","basic"]],
+		"a repeated sequence slot": ["repeated slot", func(_a,s,_m):s.species[1].sequence=["basic","basic"]],
+		"a sequence with a missing slot": ["must have an ability", func(_a,s,_m):s.species[0].sequence=["basic","special"]],
+		"a sequence conflicting with support fallback": ["cannot replace the support fallback", func(_a,s,_m):s.species[3].sequence=["basic","special"]],
 	}
 	var base: Array = []
 	for path in [Loader.ABILITIES_PATH, Loader.SPECIES_PATH, Loader.MODIFIERS_PATH]:
