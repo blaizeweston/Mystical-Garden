@@ -8,6 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
+    "boss_health_hud":{"label":"Authoritative first-sighting boss discovery, encounter-local restore, shared HP and four ornamental health meters","files":["boss_discovery.gd","boss_discovery.gd.uid","boss_health_hud.gd","boss_health_hud.gd.uid","encounter_config.gd","enemy_tactics.gd","world_snapshot.gd","network_contract.gd","root_ui.gd","ui/gameplay/gameplay_ui.gd","stage.gd","developer_arena/practice_world.gd","tests/support/boss_health_render.gd","tests/support/bloom_practice_case.gd","tests/support/drowned_suspend_process.gd"]},
     "drowned_encounter":{"label":"Drowned flooded basin, certified causeway and final bank routes, phased shared-life fight","files":["drowned_moves.gd","drowned_moves.gd.uid","assets/terrain_m02/drowned_basin_layout.gd","assets/terrain_m02/drowned_basin_layout.gd.uid","drowned_basin_visuals.gd","drowned_basin_visuals.gd.uid","assets/shaders/drowned_basin_water.gdshader","assets/shaders/drowned_basin_water.gdshader.uid","drowned_fight.gd","drowned_fight.gd.uid","drowned_hazards.gd","drowned_hazards.gd.uid","drowned_model.gd","drowned_model.gd.uid","drowned_combat_visuals.gd","drowned_combat_visuals.gd.uid","assets/terrain_m02/wilds_boss_layout.gd","battlefield.gd","boss_lair_visuals.gd","boss_encounters.gd","enemy_hurtbox.gd","enemy_expanding_waves.gd","encounter_roster.gd","enemy_catalog.gd","enemy_balance.gd","enemy_death_effects.gd","stage.gd","combat_effects.gd","ui/gameplay/world_guidance.gd","combat_audio.gd","network_contract.gd","assets/terrain_m02/terrain_natural.gdshader","assets/terrain_m02/experimental/experiment_terrain_view.gd","outgoing_hit_context.gd","warden_combat.gd","subclass_combat.gd","developer_arena/practice_world.gd","expedition_continuation.gd","world_snapshot.gd","guest_replication_world.gd","tests/support/drowned_case.gd","tests/support/drowned_basin_render.gd","tests/support/drowned_practice_case.gd","tests/support/drowned_suspend_process.gd"]},
     "matriarch_encounter":{"label":"Hollow Matriarch planted nursery, eight awake bed sites, worn earth and snapping temporary collision rows, pursuit, wide rake and party-bounded brood","files":["matriarch_moves.gd","matriarch_moves.gd.uid","matriarch_fight.gd","matriarch_fight.gd.uid","matriarch_hazards.gd","matriarch_hazards.gd.uid","matriarch_model.gd","matriarch_model.gd.uid","matriarch_arena_visuals.gd","matriarch_arena_visuals.gd.uid","assets/shaders/matriarch_nursery_floor.gdshader","assets/shaders/matriarch_nursery_floor.gdshader.uid","battlefield.gd","boss_encounters.gd","boss_lair_visuals.gd","assets/terrain_m02/wilds_boss_layout.gd","enemy_expanding_waves.gd","enemy_hurtbox.gd","encounter_roster.gd","enemy_catalog.gd","developer_arena/practice_world.gd","expedition_continuation.gd","world_snapshot.gd","guest_replication_world.gd","network_movement.gd","tests/support/matriarch_case.gd","tests/support/matriarch_practice_case.gd","tests/support/matriarch_suspend_process.gd","tests/support/matriarch_render.gd"]},
     "bloom_encounter":{"label":"Nameless planted root garden and six guardian beds, staged rings and meeting-time paired cones, fixed guardian lives and enhanced restoration","files":["bloom_moves.gd","bloom_moves.gd.uid","bloom_fight.gd","bloom_fight.gd.uid","bloom_hazards.gd","bloom_hazards.gd.uid","bloom_model.gd","bloom_model.gd.uid","bloom_arena_visuals.gd","bloom_arena_visuals.gd.uid","assets/shaders/bloom_garden_floor.gdshader","assets/shaders/bloom_garden_floor.gdshader.uid","boss_encounters.gd","boss_lair_visuals.gd","assets/terrain_m02/wilds_boss_layout.gd","enemy_expanding_waves.gd","enemy_hurtbox.gd","encounter_roster.gd","enemy_catalog.gd","developer_arena/practice_encounter.gd","developer_arena/practice_world.gd","tests/support/bloom_case.gd","tests/support/bloom_practice_case.gd","tests/support/bloom_suspend_process.gd","tests/support/bloom_render.gd"]},
@@ -1026,8 +1027,8 @@
     "receive_archive": ["living_archive","network_session"],
     "receive_expedition_result": ["expedition_statistics","network_session"],
     "combat_build": ["weapons", "classes", "expeditions", "combat", "combat_builds"],
-    "tick_enemies": ["enemies", "enemy_tactics", "enemy_attack_execution", "enemy_framework_live"],
-    "prepare_resumed_enemy_framework": ["drowned_encounter","matriarch_encounter","bloom_encounter","sonic_relay","runner_path","expanding_wave", "enemy_framework_live", "expedition_continuation", "encounter_roster", "persistence_operations"],
+    "tick_enemies": ["boss_health_hud","enemies", "enemy_tactics", "enemy_attack_execution", "enemy_framework_live"],
+    "prepare_resumed_enemy_framework": ["boss_health_hud","drowned_encounter","matriarch_encounter","bloom_encounter","sonic_relay","runner_path","expanding_wave", "enemy_framework_live", "expedition_continuation", "encounter_roster", "persistence_operations"],
     "_observe_framework_contact": ["enemy_framework_live", "arena_combat_bridge", "enemy_attack_execution"],
     "progression_ui_data": ["progression_ui", "gameplay_ui", "classes", "knowledge", "seeds", "garden_returns", "garden", "items"],
     "run_summary_ui_data": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_grafts", "life"],
@@ -1226,7 +1227,7 @@
       "enemies"
     ],
     "campaign_snapshot": [
-      "foundation", "sustained_support", "committed_front_trail", "bloom_encounter", "matriarch_encounter", "drowned_encounter"
+      "boss_health_hud", "foundation", "sustained_support", "committed_front_trail", "bloom_encounter", "matriarch_encounter", "drowned_encounter"
     ],
     "heart_awakened": ["knowledge","garden_development","network_session","expeditions"],
     "at_heart": [
@@ -1424,7 +1425,7 @@
       "foundation",
       "encounter_roster"
     ],
-    "_process": ["lantern_bait","wild_flora", "foundation", "affinity_cards", "class_balance", "combat_builds", "world_guidance", "world_presentation", "garden_view_ports", "actor_presentation"],
+    "_process": ["boss_health_hud","lantern_bait","wild_flora", "foundation", "affinity_cards", "class_balance", "combat_builds", "world_guidance", "world_presentation", "garden_view_ports", "actor_presentation"],
     "living_scout_count": [
       "enemies",
       "encounter_roster"
@@ -1696,12 +1697,13 @@
     "inventory_custody":{"profile":"terrain","kind":"unit","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","persistence_save_access","menus"],"package":false},
     "inventory_custody_coop":{"profile":"terrain","kind":"pair","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","network_session","connection_flow","expedition_statistics","wild_flora","expeditions","departure_settlement","expedition_continuation","party_ui"],"package":false},
     "inventory_custody_party":{"profile":"terrain","kind":"party","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","network_session","connection_flow","expedition_statistics","wild_flora","expeditions","departure_settlement","expedition_continuation","party_ui"],"package":false},
-    "dev02_lifecycle": {"kind":"unit","systems":["drowned_encounter","matriarch_encounter","bloom_encounter","orchard_encounter","corpse_reanimation","bounded_brood","manifestations","lantern_bait","sonic_relay","runner_path","health_pressure","certified_landing","phase_shell","expanding_wave","enemy_native_backend","sustained_support","developer_scenarios","developer_live_tuning","developer_testing_arena","wild_flora","garden_development","world_presentation","expedition_continuation","developer_garden","affinity_cards","expedition_statistics","incoming_player_hit","network_session","inventory_custody","persistence_operations"],"package":false},
+    "dev02_lifecycle": {"kind":"unit","systems":["boss_health_hud","drowned_encounter","matriarch_encounter","bloom_encounter","orchard_encounter","corpse_reanimation","bounded_brood","manifestations","lantern_bait","sonic_relay","runner_path","health_pressure","certified_landing","phase_shell","expanding_wave","enemy_native_backend","sustained_support","developer_scenarios","developer_live_tuning","developer_testing_arena","wild_flora","garden_development","world_presentation","expedition_continuation","developer_garden","affinity_cards","expedition_statistics","incoming_player_hit","network_session","inventory_custody","persistence_operations"],"package":false},
     "drowned_basin":{"kind":"unit","systems":["drowned_encounter","terrain","presentation","world_presentation"],"package":false},
     "drowned_live":{"kind":"unit","systems":["drowned_encounter","boss_lair_fights","expanding_wave","terrain","enemy_attack_execution","combat","encounter_roster","expedition_statistics","loot"],"package":false},
-    "drowned_coop":{"kind":"pair","systems":["drowned_encounter","boss_lair_fights","world_snapshot","world_presentation","network_session","guest_replication","expedition_continuation","loot"],"package":false},
-    "drowned_party":{"kind":"party","systems":["drowned_encounter","boss_lair_fights","world_snapshot","world_presentation","network_session","guest_replication","expedition_continuation","loot"],"package":false},
-    "drowned_suspend":{"kind":"unit","systems":["drowned_encounter","boss_lair_fights","expedition_continuation","expedition_participation","departure_settlement","persistence_operations","expedition_statistics","loot"],"package":false},
+    "boss_health_hud":{"kind":"unit","systems":["boss_health_hud","orchard_encounter","drowned_encounter","matriarch_encounter","bloom_encounter","life","world_presentation","gameplay_ui","expedition_participation"],"package":false},
+    "drowned_coop":{"kind":"pair","systems":["boss_health_hud","drowned_encounter","boss_lair_fights","world_snapshot","world_presentation","network_session","guest_replication","expedition_continuation","loot"],"package":false},
+    "drowned_party":{"kind":"party","systems":["boss_health_hud","drowned_encounter","boss_lair_fights","world_snapshot","world_presentation","network_session","guest_replication","expedition_continuation","loot"],"package":false},
+    "drowned_suspend":{"kind":"unit","systems":["boss_health_hud","drowned_encounter","boss_lair_fights","expedition_continuation","expedition_participation","departure_settlement","persistence_operations","expedition_statistics","loot"],"package":false},
     "matriarch_model":{"kind":"unit","systems":["matriarch_encounter","terrain","presentation","world_presentation"],"package":false},
     "matriarch_live":{"kind":"unit","systems":["matriarch_encounter","boss_phase_fights","expanding_wave","terrain","enemy_attack_execution","combat","encounter_roster","expedition_statistics","loot"],"package":false},
     "matriarch_coop":{"kind":"pair","systems":["matriarch_encounter","boss_phase_fights","world_snapshot","network_session","guest_replication","expedition_continuation","loot"],"package":false},
@@ -1959,7 +1961,7 @@
     "cr04c_storm_coop": {"profile": "affinity", "kind": "pair", "systems": ["storm_affinity","combat_affinity_contracts","core_combat","connection_flow","world_snapshot"], "package": false},
     "world_snapshot_codec": {
       "kind": "unit",
-      "systems": ["player_lifecycle", "player_vitals", "player_cooldowns", "expedition_wallet", "world_snapshot", "connection_flow", "presentation", "encounter_roster", "enemy_tactics", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "network_session"],
+      "systems": ["boss_health_hud","player_lifecycle", "player_vitals", "player_cooldowns", "expedition_wallet", "world_snapshot", "connection_flow", "presentation", "encounter_roster", "enemy_tactics", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "network_session"],
       "package": false
     },
     "cr04b_wood": {
@@ -4363,7 +4365,7 @@
     },
     "expedition_participation": {"kind": "unit", "systems": ["expedition_participation", "expeditions", "network_session"], "package": true},
     "network_session": {"kind": "unit", "systems": ["network_session", "connection_flow"], "package": false},
-    "network_contract": {"kind": "unit", "systems": ["drowned_encounter","living_archive","network_session", "connection_flow", "world_snapshot", "actor_collision"], "package": false},
+    "network_contract": {"kind": "unit", "systems": ["boss_health_hud","drowned_encounter","living_archive","network_session", "connection_flow", "world_snapshot", "actor_collision"], "package": false},
     "network_action_identity": {"kind": "unit", "systems": ["network_session", "player_lifecycle", "expedition_participation", "ability_aim"], "package": false},
     "network_contract_coop": {"kind": "pair", "systems": ["network_session", "connection_flow", "world_snapshot", "persistence_operations", "actor_collision"], "package": false}
   },
@@ -4373,6 +4375,10 @@
     "botanical_render": "Manual rendered support fixture in tests/support; requires real renderer, fresh disposable user root and explicit capture directory. Headless correctness is covered separately."
   },
   "relationships": [
+    ["boss_health_hud","world_snapshot","Host first-sighting bit and existing leader HP/max travel in the accepted campaign frame"],
+    ["boss_health_hud","world_presentation","Host discovery shares ordinary sight margins and directional curtain visibility with Stage"],
+    ["boss_health_hud","expedition_continuation","Tactical memory restores discovered encounters without replaying the reveal"],
+    ["boss_health_hud","developer_testing_arena","Clear Effects retains discovery; fresh practice rounds begin anew"],
     ["matriarch_encounter","terrain","Host raises and sinks authored rib rows; ordinary navigation and guest prediction share the current bounded collision mask"],
     ["matriarch_encounter","encounter_roster","Hatched encounter-only saplings use existing life tokens and party-scaled admission"],
     ["matriarch_encounter","expanding_wave","Scheduled single-contact rake and rib receipts reuse rollback-safe hit delivery"],
@@ -5362,8 +5368,12 @@
   "game_regions": {
     "attack_hints_snapshot": {"botanical_mantle_hints":{"systems":["directional_cover","world_snapshot","guest_replication","world_presentation"],"additive":true},"botanical_wicker_hints":{"systems":["stationary_opening","world_snapshot","guest_replication","world_presentation"],"additive":true}},
     "campaign_snapshot": {
+      "boss_reveal_comment":{"systems":["boss_health_hud"],"additive":true},
+      "boss_reveal_flag":{"systems":["boss_health_hud","world_snapshot","guest_replication"],"additive":true},
       "botanical_pollen": {"additive":true,"systems":["sustained_support","enemy_framework_live","world_snapshot","guest_replication","world_presentation"]}
     },
+    "tick_enemies":{"boss_reveal_observe":{"systems":["boss_health_hud"],"additive":true}},
+    "prepare_resumed_enemy_framework":{"boss_reveal_saved":{"systems":["boss_health_hud","expedition_continuation"],"additive":true}},
     "_queue_monster_reward": {"ar08_lifecycle_1": {"systems": ["player_lifecycle"], "additive": true}},
     "_purchase_expedition_graft": {"ar07_vitals_1": {"systems": ["player_vitals"], "additive": true}},
     "show_graft_menu": {"ga01a_1": {"systems": ["expedition_grafts"], "additive": true}},
@@ -5431,7 +5441,7 @@
           "gate_access"
         ]
       }},
-    "_process": {"botanical_mantle_stale":{"systems":["directional_cover","guest_replication","world_presentation"],"additive":true},"botanical_wicker_stale":{"systems":["stationary_opening","guest_replication","world_presentation"],"additive":true},  "ar08_lifecycle_3": {"systems": ["player_lifecycle"], "additive": true}, "ar07_vitals_1": {"systems": ["player_vitals"], "additive": true},  "ar07_vitals_3": {"systems": ["player_vitals"], "additive": true}, "ar06_cooldown_1": {"systems": ["player_cooldowns"], "additive": true},  "ar06_cooldown_3": {"systems": ["player_cooldowns"], "additive": true}, "ar06_cooldown_4": {"systems": ["player_cooldowns"], "additive": true},      "ct01_1": {
+    "_process": {"boss_reveal_view":{"systems":["boss_health_hud"],"additive":true},"boss_reveal_binding":{"systems":["boss_health_hud","guest_replication"],"additive":true},"botanical_mantle_stale":{"systems":["directional_cover","guest_replication","world_presentation"],"additive":true},"botanical_wicker_stale":{"systems":["stationary_opening","guest_replication","world_presentation"],"additive":true},  "ar08_lifecycle_3": {"systems": ["player_lifecycle"], "additive": true}, "ar07_vitals_1": {"systems": ["player_vitals"], "additive": true},  "ar07_vitals_3": {"systems": ["player_vitals"], "additive": true}, "ar06_cooldown_1": {"systems": ["player_cooldowns"], "additive": true},  "ar06_cooldown_3": {"systems": ["player_cooldowns"], "additive": true}, "ar06_cooldown_4": {"systems": ["player_cooldowns"], "additive": true},      "ct01_1": {
         "systems": ["warden_progression", "classes", "combat_affinity_contracts"],
         "additive": true
       }, "cr04c_void_hud_0": {
@@ -6921,6 +6931,10 @@
     }
   },
   "file_regions": {
+    "world_snapshot.gd":{"newline":"crlf","regions":{"boss_reveal_decode":{"systems":["boss_health_hud","world_snapshot","guest_replication","network_session"]}}},
+    "network_contract.gd":{"newline":"crlf","regions":{"boss_reveal_capability":{"systems":["boss_health_hud","world_snapshot","connection_flow","network_session"]}}},
+    "encounter_config.gd":{"newline":"crlf","regions":{"boss_reveal_word":{"systems":["boss_health_hud","world_snapshot"]}}},
+    "enemy_tactics.gd":{"newline":"crlf","regions":{"boss_reveal_reset":{"systems":["boss_health_hud","enemy_tactics","expedition_continuation"]}}},
     "encounter_roster.gd": {
       "newline": "crlf",
       "regions": {
@@ -7010,6 +7024,8 @@
     "stage.gd": {
       "newline": "crlf",
       "regions": {
+        "boss_reveal_margin":{"systems":["boss_health_hud","world_presentation","drowned_encounter","matriarch_encounter","bloom_encounter","orchard_encounter"]},
+        "boss_reveal_screen":{"systems":["boss_health_hud","world_presentation","directional_cover","ability_aim"]},
         "botanical_grave_pose":{"systems":["corpse_reanimation","enemy_redesign_models","world_presentation"]},
         "botanical_wilt_mode":{"systems":["manifestations","enemy_redesign_models","world_presentation"]},
         "botanical_wilt_copy":{"systems":["manifestations","enemy_redesign_models","guest_replication","world_presentation"]},
@@ -7351,7 +7367,10 @@
     "root_ui.gd": {
       "newline": "crlf",
       "regions": {
-        "unmounted_hud_cleanup": {"systems": ["gameplay_ui", "party_ui", "expedition_ui", "persistence_operations"]},
+        "boss_hud_field":{"systems":["boss_health_hud"]},
+        "boss_hud_child":{"systems":["boss_health_hud"]},
+        "boss_hud_state":{"systems":["boss_health_hud"]},
+        "unmounted_hud_cleanup": {"systems": ["boss_health_hud","gameplay_ui", "party_ui", "expedition_ui", "persistence_operations"]},
         "cr04c_void_hud_1": {
           "systems": ["presentation", "world_snapshot", "void_affinity", "spirit_affinity", "storm_affinity"]
         },

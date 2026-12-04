@@ -85,6 +85,8 @@ func store_expected(game:Node)->void:
 
 func verify(game:Node)->bool:
 	var expected:Dictionary=game.tactics.memory.drowned_suspend_expected;var actor:Dictionary=game.players[1]
+	game._process(.05)
+	if not check(game.ui._player_hud.boss_panel.visible and game.ui._player_hud.boss_panel.last_reveal=="restored" and game.ui._player_hud.boss_panel.view.hp==game.enemy_health() and game.ui._player_hud.boss_panel.view.maximum==game.encounter_health(),"discovered boss HUD restored directly from durable encounter"):return false
 	return check(game.participation.active() and Fight.valid_saved(game) and Hazards.valid_saved(game) and game.battlefield.boss_phase==expected.phase and game.enemy_hazards==expected.hazards and game.tactics.memory.get("phase_plan",{})==expected.plan and game.encounter.scout_views()==expected.scouts and actor.pos==expected.position and Common.hp(actor)==expected.hp and game.enemy_health()==expected.enemy_hp and actor.carried_items.get("seed_thorn_bloom",0)==2,"exact saved phase, active or pending geometry, roster, life, health and carried resources")
 
 func suspend(game:Node,fault:bool)->bool:

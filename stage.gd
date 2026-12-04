@@ -1250,7 +1250,8 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 	if is_instance_valid(experimental_exit):
 		experimental_exit.visible = gate_seen
 		deeper_gate.visible = gate_seen
-	foe.visible = foe.visible and foe.position.distance_to(observer) <= radius+(preload("res://orchard_moves.gd").BODY_RADIUS if foe_model.get("orchard_presentation",false) else preload("res://bloom_moves.gd").BODY_RADIUS if foe_model.get("bloom_presentation",false) else preload("res://matriarch_moves.gd").BODY_RADIUS if foe_model.get("matriarch_presentation",false) else preload("res://drowned_moves.gd").body_radius(int(foe_model.get("drowned_phase",3))) if foe_model.get("drowned_presentation",false) else 0.0)
+	var modern: bool = foe_model.get("orchard_presentation",false) or foe_model.get("bloom_presentation",false) or foe_model.get("matriarch_presentation",false) or foe_model.get("drowned_presentation",false)
+	foe.visible = foe.visible and foe.position.distance_to(observer) <= radius+preload("res://boss_discovery.gd").body_margin(int(foe_model.kind),int(foe_model.get("drowned_phase",3)),modern)
 	var poses:Dictionary=get_meta("enemy_attack_poses",{})
 	if foe.visible and screen_hidden(observer,foe.position,-1,poses):foe.visible=false
 	attack_ring.visible = attack_ring.visible and attack_ring.position.distance_to(observer) <= radius
@@ -1267,13 +1268,7 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 ## Presentation uses the exact replicated active curtain. A concealed body
 ## does not erase its existing warning or modify any gameplay hit geometry.
 func screen_hidden(observer:Vector3,point:Vector3,target:int,poses:Dictionary)->bool:
-	const Screen=preload("res://mob_sim/abilities/directional_screen.gd")
-	for slot in poses:
-		var pose:Dictionary=poses[slot]
-		if slot==target or not pose.has("screen_direction"):continue
-		var fraction:=Screen.entry({"direction":Screen.xz(pose.screen_direction)},Screen.xz(pose.screen_origin),Screen.xz(observer-WILD_OFFSET),Screen.xz(point-WILD_OFFSET),0.0)
-		if fraction!=INF:return true
-	return false
+	return preload("res://boss_discovery.gd").screen_hidden(observer-WILD_OFFSET,point-WILD_OFFSET,target,poses)
 
 static func garden_growth(knowledge: int, technologies: int) -> int:
 	return preload("res://garden_growth_catalog.gd").level(knowledge,technologies)

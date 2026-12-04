@@ -8,6 +8,7 @@ const GRAFT_INTERVAL:=8
 const SOLO_SCOUT_LIMIT:=12
 const MAX_SCOUTS:=20
 const PACK_STRIDE:=8
+const BOSS_DISCOVERED:=17 # Encounter-local party reveal in the existing campaign header.
 const CAMPAIGN_HEADER:=19
 const LANDING_X:=CAMPAIGN_HEADER+MAX_SCOUTS
 const LANDING_Z:=LANDING_X+1

@@ -171,6 +171,7 @@ func capture_round(mode: String) -> Dictionary:
 	if not is_practice_world(): return {}
 	var saved := {"selection":encounter_selection.duplicate(),"mode":mode}
 	if mode=="effects":
+		saved.boss_discovered=preload("res://boss_discovery.gd").revealed(self)
 		if preload("res://orchard_moves.gd").modern(self):
 			saved.orchard={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"start":tactics.memory.get("orchard_phase_start",0),"middle":tactics.memory.get("orchard_middle_slam",false)}
 		if preload("res://bloom_moves.gd").modern(self):
@@ -206,6 +207,7 @@ func restore_round(saved: Dictionary) -> void:
 			players[HOST].facing=selection.facing
 		spawn_selection(selection.type,selection.kind,selection.count,selection.formation,selection.endless)
 	if saved.has("statistics"):
+		if saved.get("boss_discovered",false): tactics.memory["boss_discovered"]=true
 		if saved.has("orchard") and preload("res://orchard_moves.gd").modern(self):
 			tactics.boss_phase=int(saved.orchard.phase);tactics.boss_moves=int(saved.orchard.moves)
 			tactics.memory.orchard_phase_start=saved.orchard.start;tactics.memory.orchard_middle_slam=saved.orchard.middle
@@ -276,7 +278,9 @@ func tick_enemies(delta: float, now: int) -> void:
 	var allow_attacks: bool=session.settings.attacks
 	var allow_motion: bool=session.settings.movement
 	if not allow_attacks: cancel_enemy_attacks()
-	if not allow_attacks and preload("res://bloom_moves.gd").modern(self):return
+	if not allow_attacks and preload("res://bloom_moves.gd").modern(self):
+		preload("res://boss_discovery.gd").observe(self)
+		return
 	var old_leader := tactics.position
 	var stationary := {}
 	if not allow_motion:

@@ -437,6 +437,9 @@ func present_hud(state: Dictionary, chart_expanded: bool) -> void:
 func redraw_hud() -> void:
 	_player_hud.queue_redraw()
 
+func clear_boss_health() -> void:
+	_player_hud.boss_panel.update_view({})
+
 func set_prompt(text: String) -> void:
 	_guide.text = text
 	_refresh_prompt()

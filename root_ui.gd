@@ -127,6 +127,7 @@ static var frame_texture: Texture2D
 static var compact_texture: Texture2D
 var party_panel=preload("res://party_hud.gd").new()
 var floor_track=preload("res://expedition_track.gd").new()
+var boss_panel=preload("res://boss_health_hud.gd").new()
 var state := {}
 var skill_hover: Array[Control]=[]
 var core_icon: Texture2D
@@ -159,7 +160,7 @@ static func root_style(compact: bool = false) -> StyleBoxTexture:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		# A scene can be discarded before _ready parents its prepared HUD nodes.
-		for prepared in [party_panel, floor_track, health_pool, pool_vitals, pool_capacity]:
+		for prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, pool_capacity]:
 			if is_instance_valid(prepared) and prepared.get_parent() == null:
 				prepared.free()
 
@@ -168,6 +169,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(party_panel)
 	add_child(floor_track)
+	add_child(boss_panel)
 	for slot_index in 3:
 		var hover:=Control.new()
 		hover.name="SkillTooltip%d"%slot_index
@@ -190,6 +192,7 @@ func update_state(new_state: Dictionary) -> void:
 	health_orb.update(state,Time.get_ticks_msec())
 	update_health_pool()
 	floor_track.update_track(int(state.get("floor",1)),bool(state.get("wild",false)))
+	boss_panel.update_view(state.get("boss",{}))
 	party_panel.update_party(state.get("party",[]),bool(state.get("wild",false)))
 	var active: bool=state.get("wild",false) and not state.get("fallen",false)
 	var core: Dictionary=state.get("core",{})

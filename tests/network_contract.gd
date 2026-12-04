@@ -21,6 +21,7 @@ func run() -> void:
 	# capability to that authoritative schema rather than the historical v2.
 	check(Contract.CAPABILITIES.get("garden_growth_events") == preload("res://garden_growth_state.gd").NETWORK_VERSION,"peers negotiate current Garden expansion playback and acknowledgement")
 	check(Contract.CAPABILITIES.get("drowned_basin") == 1,"peers negotiate the authored Drowned basin phase and presentation contract")
+	check(Contract.CAPABILITIES.get("boss_health_discovery") == 1,"peers negotiate encounter-local boss discovery before admitting a session")
 	check(Contract.CAPABILITIES.get("orchard_walking_grove") == preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION and int(Contract.CAPABILITIES.get("orchard_walking_grove"))==2,"peers must negotiate the closing Orchard movement boundary")
 	check(not signature.is_empty() and signature.begins_with("session-1/"),"actual Game satisfies explicit versioned contract")
 	check(Settings.PROTOCOL == 41 and Snapshot.PAYLOAD_BUDGET == 1200,"snapshot transport remains protocol 41 with its existing payload budget")

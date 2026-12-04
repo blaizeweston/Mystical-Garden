@@ -59,6 +59,7 @@ func reset_attack(reach_mutation: bool) -> void:
 
 
 func begin_boss(kind: int) -> void:
+	memory.erase("boss_discovered")
 	boss_kind = kind
 	boss_phase = 0
 	boss_moves = 0

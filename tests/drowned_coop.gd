@@ -26,8 +26,19 @@ func host_run()->void:
 	var primary:=peer_of(guests[0]);var guest:Dictionary=game.players[primary];var own:Dictionary=game.players[1];var identity:String=Session.identity_for(guest)
 	guest.frame=2;guest.weapon_kind=0;guest.weapon=0
 	fill_health(game.battlefield.entry)
+	var discovery=preload("res://boss_discovery.gd")
+	var hidden:=Case.at_range(game,game.tactics.position,9.5)
+	if not require(hidden.is_finite(),"valid outside-sight position"):return
+	fill_health(hidden)
 	mark("entry")
 	if not require(await until(func():return all_marked("entry")),"all guests see opening water, two real causeways and lobe"):return
+	guest.pos=Case.at_range(game,game.tactics.position,6.0)
+	if not require(Vector3(guest.pos).is_finite(),"guest approaches surfaced lobe"):return
+	Case.step(game)
+	if not require(discovery.revealed(game) and Vector3(own.pos).distance_to(game.tactics.position)>8.7,"guest first reveals shared life while host is outside sight"):return
+	game._process(.05)
+	mark("discovery",{"hp":game.enemy_health(),"maximum":game.encounter_health()})
+	if not require(game.ui._player_hud.boss_panel.visible and await until(func():return all_marked("discovery")),"host and every guest show actual shared boss health"):return
 	fill_health(Vector3(7.3,0,-2.2))
 	if not require(BasinCase.cast(game,BasinHazards.BREACH),"actual moving swell commits next surface"):return
 	var breach:=BasinCase.entry(game,BasinHazards.BREACH)
@@ -107,8 +118,10 @@ func guest_run()->void:
 	if not require(game.session_world.join()==OK,"guest connects"):return
 	if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()),"guest registered"):return
 	var identity:String=game.guest_character.identity
-	if not require(await until(func():return marked("entry") and game.stage.visual_field.boss_phase==Basin.OPENING and game.stage.terrain.has_node("DrownedBasin") and game.stage.visual_field.generated.layout.crossings.size()==2 and game.stage.foe_model.get("drowned_presentation",false)),"opening basin/lobe visible and shared topology"):return
+	if not require(await until(func():return marked("entry") and game.stage.visual_field.boss_phase==Basin.OPENING and game.stage.terrain.has_node("DrownedBasin") and game.stage.visual_field.generated.layout.crossings.size()==2 and game.stage.foe_model.get("drowned_presentation",false) and not game.ui._player_hud.boss_panel.visible),"opening topology, no premature HUD"):return
 	mark("entry-"+role)
+	if not require(await until(func():return marked("discovery") and game.ui._player_hud.boss_panel.visible and game.ui._player_hud.boss_panel.view.hp==read("discovery").hp and game.ui._player_hud.boss_panel.view.maximum==read("discovery").maximum),"accepted shared HP/max visible after guest-first sight"):return
+	mark("discovery-"+role)
 	if not require(await until(func():return marked("breach") and hints().any(func(h):return h.role==BasinHazards.BREACH and h.to==Basin.pack(read("breach").point) and h.from==Basin.pack(read("breach").from)) and game.tactics.position.distance_to(read("breach").from)<.02),"next lobe tell with old surfaced origin"):return
 	mark("breach-"+role)
 	if not require(await until(func():return marked("breached") and game.tactics.position.distance_to(read("breach").point)<.02 and game.enemy_health()==read("breach").hp and (role!=guests[0] or Case.hp(game.players[game.local_player_id()])<100)),"shared HP, relocated lobe and actual damage received"):return
@@ -120,14 +133,16 @@ func guest_run()->void:
 	if role==guests[0]:
 		if not require(await until(func():return marked("park")),"park before causeway closes"):return
 		game.session_world.leave("Drowned reconnect")
+		if not require(await until(func():return not game.ui._player_hud.boss_panel.visible),"departing active boss encounter clears the guest HUD"):return
 		if not require(await until(func():return marked("rejoin")),"host changes route while absent"):return
 		if not require(game.session_world.join()==OK,"same character reconnects"):return
 		if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()) and game.guest_character.identity==identity,"same persistent identity returned"):return
-	if not require(await until(func():return marked("rejoin") and game.stage.visual_field.boss_phase==Basin.FLOODED and game.stage.visual_field.generated.layout.crossings.size()==1 and game.stage.visual_field.occupied(read("rejoin").point,.34) and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.40) and game.stage.visual_field.connected()),"real closed route, safe alternate and rejoin position agree"):return
+	if not require(await until(func():return marked("rejoin") and game.stage.visual_field.boss_phase==Basin.FLOODED and game.stage.visual_field.generated.layout.crossings.size()==1 and game.stage.visual_field.occupied(read("rejoin").point,.34) and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.40) and game.stage.visual_field.connected() and game.ui._player_hud.boss_panel.visible),"real closed route, safe alternate and rejoined boss HUD agree"):return
 	mark("rejoin-"+role)
+	if role==guests[0] and not require(game.ui._player_hud.boss_panel.last_reveal=="restored","rejoining discovered encounter restores directly, without another awakening"):return
 	if not require(await until(func():return marked("collapse") and hints().any(func(h):return h.role==BasinFight.COLLAPSE) and not game.stage.visual_field.occupied(Vector3(0,0,Basin.CROSSING_Z[1]),.34)),"actual collapse tell before second crossing disappears"):return
 	mark("collapse-"+role)
-	if not require(await until(func():return marked("vortex") and game.stage.visual_field.boss_phase==Basin.WHIRLPOOL and hints().any(func(h):return h.role==BasinFight.VORTEX) and game.stage.visual_field.generated.layout.crossings.is_empty() and game.stage.visual_field.occupied(Vector3(0,0,Basin.CROSSING_Z[1]),.34)),"shared actual lake and vortex"):return
+	if not require(await until(func():return marked("vortex") and game.stage.visual_field.boss_phase==Basin.WHIRLPOOL and hints().any(func(h):return h.role==BasinFight.VORTEX) and game.stage.visual_field.generated.layout.crossings.is_empty() and game.stage.visual_field.occupied(Vector3(0,0,Basin.CROSSING_Z[1]),.34) and game.ui._player_hud.boss_panel.visible and game.ui._player_hud.boss_panel.view.hp==game.enemy_health()),"shared lake, vortex and unchanged shared HP HUD through submergence"):return
 	mark("vortex-"+role)
 	if not require(await until(func():return marked("final") and game.stage.visual_field.boss_phase==Basin.FINAL and game.stage.foe_model.model.get_node("MainCongregation").visible and game.stage.visual_field.connected() and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.40)),"emerged main body and preserved legal bank"):return
 	mark("final-"+role)
@@ -135,7 +150,7 @@ func guest_run()->void:
 	mark("slam-"+role)
 	if not require(await until(func():return marked("crest") and hints().any(func(h):return h.role==BasinHazards.SLAM and h.active and h.front>Basin.SLAM_RADIUS) and (role!=guests[0] or Case.hp(game.players[game.local_player_id()])<100)),"active traveling crest and health received"):return
 	mark("crest-"+role)
-	if not require(await until(func():return marked("victory") and game.enemy_health()==0 and game.living_scout_count()==0 and game.players[game.local_player_id()].get("ground_items",[]).any(func(drop):return drop.item=="boss_mystery_seed") and game.players[game.local_player_id()].get("ground_items",[]).any(func(drop):return drop.item==game.Items.part_id(game.Parts.monster_part(Basin.KIND)))),"actual clear and historical private rewards"):return
+	if not require(await until(func():return marked("victory") and game.enemy_health()==0 and game.living_scout_count()==0 and not game.ui._player_hud.boss_panel.visible and game.players[game.local_player_id()].get("ground_items",[]).any(func(drop):return drop.item=="boss_mystery_seed") and game.players[game.local_player_id()].get("ground_items",[]).any(func(drop):return drop.item==game.Items.part_id(game.Parts.monster_part(Basin.KIND)))),"actual clear hides boss HUD and historical private rewards remain"):return
 	mark("reward-"+role)
 	if not require(await until(func():return marked("done") and marked("leave-"+role)),"host confirms final departure"):return
 	game.session_world.leave("Drowned test complete")

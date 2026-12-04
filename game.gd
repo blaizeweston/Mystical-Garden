@@ -813,13 +813,13 @@ func campaign_snapshot() -> PackedInt32Array:
 	for i in progress.campaign.cleared.size():
 		if progress.campaign.cleared[i]:
 			flags |= 1 << i
-	# Protocol 41 reserves campaign words 2–5 and 17. Active biomes use none of them.
+	# Protocol 41 reserves campaign words 2–5. Word 17 is the boss discovery flag.
 	var result := PackedInt32Array([participation.route(), flags, 0, 0, 0, 0,
 		roundi(tactics.active_radius * 100.0), 0, participation.seed(), participation.floor(),
 		participation.cycle(), maxi(0, ceili((pressure_at - CombatClock.now()) / 1000.0)),
 		progress.campaign.best_clear, progress.campaign.best_extraction,
 		progress.campaign.memories[0], progress.campaign.memories[1], progress.campaign.memories[2],
-		0, Enemies.encode(enemy_kind, enemy_mutations, enemy_growth) | (Enemies.ORCHARD_PRESENTATION if preload("res://orchard_moves.gd").modern(self) else 0) | (Enemies.BLOOM_PRESENTATION if preload("res://bloom_moves.gd").modern(self) else 0) | (Enemies.MATRIARCH_PRESENTATION if preload("res://matriarch_moves.gd").modern(self) else 0) | (Enemies.DROWNED_PRESENTATION if preload("res://drowned_moves.gd").modern(self) else 0)])
+		int(preload("res://boss_discovery.gd").revealed(self)), Enemies.encode(enemy_kind, enemy_mutations, enemy_growth) | (Enemies.ORCHARD_PRESENTATION if preload("res://orchard_moves.gd").modern(self) else 0) | (Enemies.BLOOM_PRESENTATION if preload("res://bloom_moves.gd").modern(self) else 0) | (Enemies.MATRIARCH_PRESENTATION if preload("res://matriarch_moves.gd").modern(self) else 0) | (Enemies.DROWNED_PRESENTATION if preload("res://drowned_moves.gd").modern(self) else 0)])
 	result.append_array(encounter.scout_codes(CombatClock.now(),preload("res://enemy_support_fields.gd").active_strains(self)))
 	result.append(roundi(tactics.landing.x * 100.0))
 	result.append(roundi(tactics.landing.z * 100.0))
@@ -1642,6 +1642,7 @@ func _physics_process(delta: float) -> void:
 ## Legacy enemies and supported botanical kits share the host roster and
 ## combat owners, but no individual actor is executed by both.
 func tick_enemies(delta: float, now: int) -> void:
+	preload("res://boss_discovery.gd").observe(self)
 	LeaderBehavior.tick(self, delta, now)
 	if not participation.active():
 		if enemy_framework != null:
@@ -1662,6 +1663,7 @@ func tick_enemies(delta: float, now: int) -> void:
 
 
 func prepare_resumed_enemy_framework() -> bool:
+	if not preload("res://boss_discovery.gd").valid_saved(self):return false
 	if not preload("res://enemy_expanding_waves.gd").valid_saved(self):return false
 	if not preload("res://enemy_runner_paths.gd").valid_saved(self):return false
 	if not preload("res://orchard_hazards.gd").valid_saved(self):return false
@@ -2270,7 +2272,9 @@ func _process(_delta: float) -> void:
 	if multiplayer.is_server() and not persistence_session.is_blocked(): PartyTravel.validate(self)
 	session_world.update()
 	if returning_to_title: return
-	if not multiplayer.is_server() and not guest_replication.has_details(): return
+	if not multiplayer.is_server() and not guest_replication.has_details():
+		ui.clear_boss_health()
+		return
 	renew_legacy_slot()
 	var local_id := multiplayer.get_unique_id()
 	var view_id: int=spectator_view.focus_id(local_id)
@@ -2387,6 +2391,7 @@ func _process(_delta: float) -> void:
 		"look":Array(p.get("character",{}).get("appearance",p.get("appearance",[0,0,0,0,0])))})
 	ui.present_context(prompt,details)
 	ui.present_hud({"party":preload("res://party_hud.gd").members(players,local_id,travel.get("members",[])),
+		"boss":preload("res://boss_discovery.gd").view(self,campaign_state,wild),
 		"location": Campaign.NAMES[participation.route()] if wild else "Mystical Garden",
 		"floor":participation.floor(),
 		"encounter": "%d foes" % [int(enemy_health() > 0) + living_scout_count()] if wild else "Your living sanctuary",

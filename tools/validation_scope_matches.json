@@ -3,11 +3,15 @@
   "game_regions": {
     "attack_hints_snapshot": {"botanical_mantle_hints":{"match":"\tresult.append_array(preload(\"res://mob_sim/abilities/directional_screen.gd\").hints(self))\n","baseline":""},"botanical_wicker_hints":{"match":"\tresult.append_array(preload(\"res://enemy_perches.gd\").hints(self))\n","baseline":""}},
     "campaign_snapshot": {
+      "boss_reveal_comment":{"match":"\t# Protocol 41 reserves campaign words 2–5. Word 17 is the boss discovery flag.\n","baseline":"\t# Protocol 41 reserves campaign words 2–5 and 17. Active biomes use none of them.\n"},
+      "boss_reveal_flag":{"match":"\t\tint(preload(\"res://boss_discovery.gd\").revealed(self)), Enemies.encode","baseline":"\t\t0, Enemies.encode"},
       "botanical_pollen": {
         "match": "\tresult.append_array(encounter.scout_codes(CombatClock.now(),preload(\"res://enemy_support_fields.gd\").active_strains(self)))\n",
         "baseline": "\tresult.append_array(encounter.scout_codes(CombatClock.now()))\n"
       }
     },
+    "tick_enemies":{"boss_reveal_observe":{"match":"\tpreload(\"res://boss_discovery.gd\").observe(self)\n","baseline":""}},
+    "prepare_resumed_enemy_framework":{"boss_reveal_saved":{"match":"\tif not preload(\"res://boss_discovery.gd\").valid_saved(self):return false\n","baseline":""}},
     "_queue_monster_reward": {
       "ar08_lifecycle_1": {
         "match": "\t\t\t\t\"profile_ready\": Session.ready_for(player,false), \"wild\": Participation.is_wild(player), \"fallen\": PlayerLifecycle.fallen(player),\n",
@@ -94,6 +98,8 @@
       }
     },
     "_process": {
+      "boss_reveal_view":{"match":"\t\t\"boss\":preload(\"res://boss_discovery.gd\").view(self,campaign_state,wild),\n","baseline":""},
+      "boss_reveal_binding":{"match":"\tif not multiplayer.is_server() and not guest_replication.has_details():\n\t\tui.clear_boss_health()\n\t\treturn\n","baseline":"\tif not multiplayer.is_server() and not guest_replication.has_details(): return\n"},
       "botanical_mantle_stale":{"match":"\"perch_pose\",\"mantle_screen_pose\"]","baseline":"\"perch_pose\"]"},
       "botanical_wicker_stale": {"match":"\"glasscap_feint\",\"perch_pose\"]","baseline":"\"glasscap_feint\"]"},
 
@@ -542,6 +548,10 @@
     }
   },
   "file_regions": {
+    "world_snapshot.gd":{"boss_reveal_decode":{"match":"\tvar discovered := campaign[Encounter.BOSS_DISCOVERED]\n\tif discovered not in [0,1]: return {}\n\tif discovered == 1 and (not preload(\"res://boss_discovery.gd\").supported(campaign[Encounter.BOSS_KIND]) or bytes.decode_s32(32) <= 0 or bytes.decode_s32(36) <= 0): return {}\n","baseline":""}},
+    "network_contract.gd":{"boss_reveal_capability":{"match":"\t\"boss_health_discovery\": 1,\n","baseline":""}},
+    "encounter_config.gd":{"boss_reveal_word":{"match":"const BOSS_DISCOVERED:=17 # Encounter-local party reveal in the existing campaign header.\n","baseline":""}},
+    "enemy_tactics.gd":{"boss_reveal_reset":{"match":"\tmemory.erase(\"boss_discovered\")\n","baseline":""}},
     "encounter_roster.gd": {
       "botanical_grave_defeat_proof":{"match":"\t# A despawn is not a confirmed defeat. A revived life has a fresh\n\t# contact token but refers to the one already-paid original defeat.\n\tvar defeated:bool=false\n\tvar revived_from:int=0\n","baseline":""},
       "botanical_grave_slot":{"match":"func first_open_scout_slot(preserve_corpses:=false) -> int:\n\tfor slot in _scouts.size():\n\t\tif _scouts[slot].hp <= 0 and (not preserve_corpses or not can_reanimate(slot)):\n\t\t\treturn slot\n\treturn _scouts.size()\n\n","baseline":"func first_open_scout_slot() -> int:\n\tfor slot in _scouts.size():\n\t\tif _scouts[slot].hp <= 0:\n\t\t\treturn slot\n\treturn _scouts.size()\n\n"},
@@ -589,6 +599,8 @@
       }
     },
     "stage.gd": {
+      "boss_reveal_margin":{"match":"\tvar modern: bool = foe_model.get(\"orchard_presentation\",false) or foe_model.get(\"bloom_presentation\",false) or foe_model.get(\"matriarch_presentation\",false) or foe_model.get(\"drowned_presentation\",false)\n\tfoe.visible = foe.visible and foe.position.distance_to(observer) <= radius+preload(\"res://boss_discovery.gd\").body_margin(int(foe_model.kind),int(foe_model.get(\"drowned_phase\",3)),modern)\n","baseline":"\tfoe.visible = foe.visible and foe.position.distance_to(observer) <= radius+(preload(\"res://orchard_moves.gd\").BODY_RADIUS if foe_model.get(\"orchard_presentation\",false) else preload(\"res://bloom_moves.gd\").BODY_RADIUS if foe_model.get(\"bloom_presentation\",false) else preload(\"res://matriarch_moves.gd\").BODY_RADIUS if foe_model.get(\"matriarch_presentation\",false) else preload(\"res://drowned_moves.gd\").body_radius(int(foe_model.get(\"drowned_phase\",3))) if foe_model.get(\"drowned_presentation\",false) else 0.0)\n"},
+      "boss_reveal_screen":{"match":"\treturn preload(\"res://boss_discovery.gd\").screen_hidden(observer-WILD_OFFSET,point-WILD_OFFSET,target,poses)\n","baseline":"\tconst Screen=preload(\"res://mob_sim/abilities/directional_screen.gd\")\n\tfor slot in poses:\n\t\tvar pose:Dictionary=poses[slot]\n\t\tif slot==target or not pose.has(\"screen_direction\"):continue\n\t\tvar fraction:=Screen.entry({\"direction\":Screen.xz(pose.screen_direction)},Screen.xz(pose.screen_origin),Screen.xz(observer-WILD_OFFSET),Screen.xz(point-WILD_OFFSET),0.0)\n\t\tif fraction!=INF:return true\n\treturn false\n"},
       "botanical_grave_pose":{"match":"\t\tif int(actor.kind)==15:\n\t\t\tif winding:actor.grave_pose=\"grave_rite\" if cue.get(\"mode\",\"\")==\"chant\" else \"grave_lash\"\n\t\t\telif not actor.botanical_recovery:actor.erase(\"grave_pose\")\n\t\t\taction_key=str(actor.get(\"grave_pose\",\"grave_idle\"))\n","baseline":""},
       "botanical_wilt_mode":{"match":"\t\tif int(actor.kind)==18:\n\t\t\taction_key=\"copy\" if actor.get(\"wilt_copy\",false) else \"wilt_manifest\" if winding and (cue.get(\"mode\",\"\")==\"wilt_manifest\" or cue.has(\"manifest_sites\")) else \"wilt_link\" if winding and cue.get(\"mode\",\"\")==\"wilt_link\" else \"wilt_windup\" if winding else \"wilt_recovery\"\n","baseline":"\t\tif int(actor.kind)==18:action_key=\"wilt_windup\" if winding else \"wilt_recovery\"\n"},
       "botanical_wilt_copy":{"match":"\tif botanical and int(data.kind)==18:\n\t\tactor.wilt_copy=(code&Enemies.BOTANICAL_WILT_COPY)!=0\n\t\tactor.botanical_core_tint=Color(\"#8d819c\") if actor.wilt_copy else Color(\"#615d71\")\n\t\tactor.model.get_node(\"TwistedTree/WiltCrown/OriginalBloom\").visible=not actor.wilt_copy\n","baseline":""},
@@ -1387,8 +1399,11 @@
       }
     },
     "root_ui.gd": {
+      "boss_hud_field":{"match":"var boss_panel=preload(\"res://boss_health_hud.gd\").new()\n","baseline":""},
+      "boss_hud_child":{"match":"\tadd_child(boss_panel)\n","baseline":""},
+      "boss_hud_state":{"match":"\tboss_panel.update_view(state.get(\"boss\",{}))\n","baseline":""},
       "unmounted_hud_cleanup": {
-        "match": "func _notification(what: int) -> void:\n\tif what == NOTIFICATION_PREDELETE:\n\t\t# A scene can be discarded before _ready parents its prepared HUD nodes.\n\t\tfor prepared in [party_panel, floor_track, health_pool, pool_vitals, pool_capacity]:\n\t\t\tif is_instance_valid(prepared) and prepared.get_parent() == null:\n\t\t\t\tprepared.free()\n\n",
+        "match": "func _notification(what: int) -> void:\n\tif what == NOTIFICATION_PREDELETE:\n\t\t# A scene can be discarded before _ready parents its prepared HUD nodes.\n\t\tfor prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, pool_capacity]:\n\t\t\tif is_instance_valid(prepared) and prepared.get_parent() == null:\n\t\t\t\tprepared.free()\n\n",
         "baseline": ""
       },
       "cr04c_void_hud_1": {

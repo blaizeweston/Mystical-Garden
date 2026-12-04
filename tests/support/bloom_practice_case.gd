@@ -13,6 +13,10 @@ static func verify(session:Node)->String:
 	if not Case.garden_view(arena.stage,Rules.OPENING) or not range(6).all(func(slot):return Case.bed_state(arena.stage,slot,1)):return "Bloom practice must display the same six planted guardian beds"
 	arena.restore_health();arena.set_control("invincible",true);arena.set_control("movement",false);arena.set_control("attacks",true)
 	Clock.begin_stepped(Clock.now())
+	arena.set_control("attacks",false);arena.players[1].pos=Vector3(0,0,-4)
+	Common.step(arena);arena._process(.05)
+	if not arena.ui._player_hud.boss_panel.visible:Clock.end_stepped();return "Bloom discovery works while practice attacks are disabled"
+	arena.set_control("attacks",true)
 	var error:=exercise(arena)
 	if not error.is_empty():Clock.end_stepped();return error
 	var remaining:int=arena.encounter.scout(0).bloom_guardian.regrow_at-Clock.now()
@@ -23,6 +27,7 @@ static func verify(session:Node)->String:
 	arena=session.combat
 	if not Fight.valid_saved(arena) or arena.tactics.boss_phase!=Rules.FINAL or arena.encounter.hp(0)!=0 or absi(int(arena.encounter.scout(0).bloom_guardian.regrow_at)-Clock.now()-remaining)>2 or not arena.enemy_hazards.is_empty():Clock.end_stepped();return "Bloom effects reset must keep the final guardian defeat and regrowth timer, without active old attacks"
 	arena._process(.05)
+	if not arena.ui._player_hud.boss_panel.visible or arena.ui._player_hud.boss_panel.last_reveal!="restored":Clock.end_stepped();return "Clear Effects must restore discovered boss HUD directly"
 	if not Case.garden_view(arena.stage,Rules.FINAL) or not Case.bed_state(arena.stage,0,0):Clock.end_stepped();return "Bloom effects reset must restore the empty bed on the same authored floor"
 	Clock.end_stepped()
 	arena.set_control("invincible",false);arena.set_control("movement",true);arena.set_control("attacks",true)

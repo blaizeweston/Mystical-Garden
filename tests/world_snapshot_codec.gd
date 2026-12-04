@@ -98,7 +98,20 @@ func run() -> void:
 	var retired_route := frame.duplicate()
 	retired_route.encode_s32(Codec.HEADER, 3)
 	check(Codec.decode(retired_route).is_empty(), "retired route fails before any actor projection")
-	check(campaign[2] == 0 and campaign[3] == 0 and campaign[4] == 0 and campaign[5] == 0 and campaign[17] == 0, "retired protocol-41 fields stay reserved")
+	check(campaign[2] == 0 and campaign[3] == 0 and campaign[4] == 0 and campaign[5] == 0 and campaign[Encounter.BOSS_DISCOVERED] == 0, "retired fields stay reserved and ordinary encounter has no boss reveal")
+	for kind in [20,21,22,23]:
+		var boss_campaign := campaign.duplicate()
+		boss_campaign[Encounter.BOSS_KIND]=kind
+		boss_campaign[Encounter.BOSS_DISCOVERED]=1
+		var boss_frame := Codec.encode(10,people,boss_campaign,scouts,leader,487,500,drop,74,25)
+		check(boss_frame.size()==frame.size() and Codec.decode(boss_frame).get("campaign",PackedInt32Array()) == boss_campaign,"boss discovery round-trips without expanding the frame")
+		var invalid := boss_frame.duplicate()
+		invalid.encode_s32(Codec.HEADER+4*Encounter.BOSS_DISCOVERED,2)
+		check(Codec.decode(invalid).is_empty(),"nonboolean boss discovery rejected")
+		invalid=boss_frame.duplicate();invalid.encode_s32(Codec.HEADER+4*Encounter.BOSS_KIND,-1)
+		check(Codec.decode(invalid).is_empty(),"nonboss reveal rejected")
+		invalid=boss_frame.duplicate();invalid.encode_s32(32,0)
+		check(Codec.decode(invalid).is_empty(),"defeated boss cannot be revealed")
 	var viewer := Codec.for_viewer(frame, 317, true, true)
 	check(frame.size() == Codec.MAX_FRAME and frame.size() <= Codec.PAYLOAD_BUDGET, "full four-player and twenty-scout frame fits the budget")
 	var decoded := Codec.decode(viewer)

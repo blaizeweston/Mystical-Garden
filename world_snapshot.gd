@@ -89,6 +89,9 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 		return {}
 	if not preload("res://matriarch_moves.gd").valid_word(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE]):return {}
 	if not preload("res://drowned_moves.gd").valid_phase(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE]):return {}
+	var discovered := campaign[Encounter.BOSS_DISCOVERED]
+	if discovered not in [0,1]: return {}
+	if discovered == 1 and (not preload("res://boss_discovery.gd").supported(campaign[Encounter.BOSS_KIND]) or bytes.decode_s32(32) <= 0 or bytes.decode_s32(36) <= 0): return {}
 	var people := {}
 	for i in people_count:
 		var id := bytes.decode_u32(offset)
