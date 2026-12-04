@@ -752,6 +752,10 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			if winding:actor.chorus_pose=str(cue.get("mode","choir"))
 			elif not actor.botanical_recovery:actor.erase("chorus_pose")
 			action_key=str(actor.get("chorus_pose","choir"))
+		if int(actor.kind)==15:
+			if winding:actor.grave_pose="grave_rite" if cue.get("mode","")=="chant" else "grave_lash"
+			elif not actor.botanical_recovery:actor.erase("grave_pose")
+			action_key=str(actor.get("grave_pose","grave_idle"))
 		if int(actor.kind)==12:
 			if winding:actor.lantern_pose=cue.get("mode","lure")
 			elif not actor.botanical_recovery:actor.erase("lantern_pose")

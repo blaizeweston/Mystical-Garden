@@ -152,7 +152,7 @@ func _set_attack(kind: int, slot: int, row: int) -> void:
 		attack_delivery[at] = Contract.Delivery.ANY
 	attack_sight[at] = int(tables.row_sight[row] != Enums.Sight.NONE)
 	if support[kind] != 0 and not relay_kit(kind):
-		attack_escort[at] = Escort.ALONE if row == tables.fallback_row[kind] else (Escort.ESCORTED if slot == Enums.Slot.BASIC else Escort.ANY)
+		attack_escort[at] = Escort.ALONE if row == tables.fallback_row[kind] else (Escort.ESCORTED if slot == Enums.Slot.BASIC and not revival_kit(kind) else Escort.ANY)
 	if slot == Enums.Slot.SIGNATURE and int(tables.row_relay[row].get("chain_count",0))<=1:
 		attack_mutation[at] = UNLOCK_SIGNATURE
 	elif slot == Enums.Slot.COUNTER and tables.row_manifest[row].get("mode","")!="link":
@@ -199,6 +199,11 @@ func manifest_kit(kind:int)->bool:
 	if tables==null:return false
 	var row:int=tables.row(kind,Enums.Slot.BASIC)
 	return row>=0 and tables.row_manifest[row].get("mode","")=="spell"
+
+func revival_kit(kind:int)->bool:
+	if tables==null:return false
+	var row:int=tables.row(kind,Enums.Slot.BASIC)
+	return row>=0 and not tables.row_revival[row].is_empty()
 
 
 ## Later independent abilities remain available outside a base sequence.

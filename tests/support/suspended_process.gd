@@ -22,6 +22,7 @@ var chorusreed := false
 var lanternmaw := false
 var wiltshade := false
 var sporemidden:=false
+var gravegraft:=false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -34,7 +35,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend","lanternmaw_suspend","wiltshade_suspend","sporemidden_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend","lanternmaw_suspend","wiltshade_suspend","sporemidden_suspend","gravegraft_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -53,6 +54,7 @@ func run() -> void:
 	lanternmaw=fixture=="lanternmaw_suspend"
 	wiltshade=fixture=="wiltshade_suspend"
 	sporemidden=fixture=="sporemidden_suspend"
+	gravegraft=fixture=="gravegraft_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -105,6 +107,7 @@ func run() -> void:
 		if lanternmaw and not prepare_lanternmaw(game,actor):return
 		if wiltshade and not prepare_wiltshade(game,actor):return
 		if sporemidden and not prepare_sporemidden(game,actor):return
+		if gravegraft and not prepare_gravegraft(game,actor):return
 		if brambleknot or mouldmass or rootwrought or thornweft:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -134,6 +137,7 @@ func run() -> void:
 		if lanternmaw and not check_lanternmaw(game,true):return
 		if wiltshade and not check_wiltshade(game):return
 		if sporemidden and not check_sporemidden(game):return
+		if gravegraft and not check_gravegraft(game):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -166,6 +170,7 @@ func run() -> void:
 		if lanternmaw and not release_lanternmaw(game,actor):return
 		if wiltshade and not release_wiltshade(game,actor):return
 		if sporemidden and not release_sporemidden(game,actor):return
+		if gravegraft and not release_gravegraft(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -188,6 +193,7 @@ func run() -> void:
 		if lanternmaw and not settle_lanternmaw(game,actor):return
 		if wiltshade and not settle_wiltshade(game,actor):return
 		if sporemidden and not settle_sporemidden(game,actor):return
+		if gravegraft and not settle_gravegraft(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -1155,3 +1161,52 @@ func settle_sporemidden(game:Node,actor:Dictionary)->bool:
 	Roll.advance(game,int(e.due))
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(game.encounter.position(e.slot).is_equal_approx(point) and MantleVitals.current_hp(actor)<hp and game.encounter.scout(e.parent).summons==1,"resumed Stalkling landing applies real contact once without replaying hatch")
+
+const GraveWorld=preload("res://tests/support/gravegraft_world_case.gd")
+const GraveCase=preload("res://tests/support/gravegraft_case.gd")
+
+func grave_count(game:Node)->Array:
+	var r:=GraveCase.receipts(game)
+	return [r.kills,r.defeats,r.xp]
+
+func prepare_gravegraft(game:Node,actor:Dictionary)->bool:
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var setup:=GraveWorld.generate(game,actor)
+	if not check(not setup.is_empty(),"real generated Gravegraft and ally"):return false
+	var source:int=setup.caster;var fallen:int=setup.fighter
+	var old:int=game.encounter.token(fallen)
+	if not check(GraveCase.die(game,fallen) and game.encounter.can_reanimate(fallen,old),"actual confirmed defeated ally"):return false
+	if not check(GraveCase.lock(game,source),"actual exact health-funded warned reanimation"):return false
+	var body:Dictionary=game.encounter.scout(source)
+	game.tactics.memory.grave_expected={"source":source,"source_token":game.encounter.token(source),"source_hp":game.encounter.hp(source),"fallen":fallen,"old":old,"point":game.encounter.position(fallen),"observer":setup.observer,"capture":body.attack.duplicate(true),"due":body.windup,"count":grave_count(game),"stage":0}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_gravegraft(game)
+
+func check_gravegraft(game:Node)->bool:
+	var e:Dictionary=game.tactics.memory.grave_expected
+	var body:Dictionary=game.encounter.scout(e.source)
+	if not check(game.prepare_resumed_enemy_framework() and game.encounter.token(e.source)==e.source_token and game.encounter.hp(e.source)==e.source_hp and grave_count(game)==e.count and game.encounter.position(e.fallen)==e.point,"same caster HP, original reward/defeat totals and actual body position after rollback/restart"):return false
+	if e.stage==0:return check(game.encounter.can_reanimate(e.fallen,e.old) and body.attack==e.capture and body.windup==e.due,"same genuine defeated token and exact reanimation capture")
+	return check(game.encounter.reanimated(e.fallen) and game.encounter.token(e.fallen)==e.new_token and game.encounter.hp(e.fallen)==e.new_hp and not game.encounter.can_reanimate(e.fallen),"new restored identity, reduced HP and spent original defeat retained")
+
+func release_gravegraft(game:Node,actor:Dictionary)->bool:
+	if not check_gravegraft(game):return false
+	var e:Dictionary=game.tactics.memory.grave_expected
+	var body:Dictionary=game.encounter.scout(e.source)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(e.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=e.observer
+	var captured:Dictionary=body.attack.framework_release.revival
+	Roll.advance(game,int(e.due))
+	if not check(game.encounter.reanimated(e.fallen) and game.encounter.token(e.fallen)!=e.old and game.encounter.hp(e.source)==e.source_hp-int(captured.cost) and grave_count(game)==e.count,"actual in-place restored body, exact caster health spend, no replay of first death reward"):return false
+	e.new_token=game.encounter.token(e.fallen);e.new_hp=game.encounter.hp(e.fallen);e.source_hp=game.encounter.hp(e.source);e.stage=1
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_gravegraft(game)
+
+func settle_gravegraft(game:Node,_actor:Dictionary)->bool:
+	if not check_gravegraft(game):return false
+	var e:Dictionary=game.tactics.memory.grave_expected
+	var receipts:=GraveCase.receipts(game)
+	var stale:=preload("res://outgoing_hits.gd").hit_world(game,1,e.fallen,e.point,{"damage":1000.0},game.CombatClock.now(),e.old)
+	if not check(stale.is_empty() and game.encounter.hp(e.fallen)==e.new_hp,"stale original token rejected after real restart"):return false
+	return check(GraveCase.die(game,e.fallen) and not game.encounter.can_reanimate(e.fallen) and GraveCase.receipts(game)==receipts,"restored life can be defeated but cannot duplicate original reward, stats or another corpse")

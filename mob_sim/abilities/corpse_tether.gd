@@ -7,9 +7,20 @@ const REACH := 5.0
 const LONG_REACH := 7.0
 ## The tether breaks when the corpse is farther than this at release.
 const HOLD_REACH := 7.0
+const Rite=preload("res://mob_sim/abilities/reanimation.gd")
+const Loader=preload("res://mob_sim/definitions/definition_loader.gd")
 
 
 func plan(port: Port, release: Release) -> bool:
+	var config:Dictionary=Loader.shared().ability(release.ability).revival
+	if not config.is_empty() and port.revival_enabled(release.slot):
+		var targets:=port.revival_targets(release.slot,config)
+		if targets.is_empty():return false
+		var captured:=Rite.capture(port.position(release.slot),targets[0],port.revival_maximum(release.slot),config)
+		release.data.revival=captured
+		release.aim=captured.point
+		release.data.presentation={"role":"corpse_tether","to":captured.point,"corpse":{"token":captured.token,"point":captured.point},"revival":captured}
+		return true
 	var exclude := -1
 	var radius := REACH
 	if release.legacy == "spare_tether":
@@ -27,6 +38,13 @@ func plan(port: Port, release: Release) -> bool:
 
 
 func resolve(port: Port, release: Release) -> bool:
+	var config:Dictionary=Loader.shared().ability(release.ability).revival
+	if not config.is_empty() and port.revival_enabled(release.slot):
+		var record:Dictionary=release.data.get("revival",{})
+		release.data.revival_applied=not record.is_empty() and port.reanimate(release.slot,record,config)
+		# Both an accepted rite and a failed/obsolete capture stop here;
+		# the retained legacy self-heal and haste are never applied.
+		return false
 	var corpse: Dictionary = release.data.get("corpse", {})
 	var origin := port.position(release.slot)
 	if corpse.is_empty() or not port.corpse_still_there(int(corpse.id), corpse.point) \

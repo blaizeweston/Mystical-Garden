@@ -9,6 +9,7 @@ const CombatClock = preload("res://combat_clock.gd")
 const Support = preload("res://enemy_support.gd")
 const Wilt=preload("res://enemy_wiltshade.gd")
 const Brood=preload("res://enemy_sporemidden.gd")
+const Grave=preload("res://enemy_gravegraft.gd")
 
 var game: Node
 var bridge: RefCounted
@@ -106,7 +107,7 @@ func corpses(slot: int, radius: float, exclude: int = -1) -> Array:
 	for other in game.encounter.scout_count():
 		var dead: Dictionary = game.encounter.scout(other)
 		var token: int = game.encounter.token(other)
-		if game.encounter.hp(other) > 0 or dead.get("escaped", false) or dead.get("summoned", false) or token == exclude or consumed.has(token):
+		if game.encounter.hp(other) > 0 or dead.get("escaped", false) or dead.get("summoned", false) or game.encounter.reanimated(other) or token == exclude or consumed.has(token):
 			continue
 		var at := _v2(dead.pos)
 		if origin.distance_to(at) <= radius and line_clear(origin, at):
@@ -122,7 +123,7 @@ func corpse_still_there(id: int, point: Vector2) -> bool:
 	for other in game.encounter.scout_count():
 		var dead: Dictionary = game.encounter.scout(other)
 		if game.encounter.token(other) == id:
-			return game.encounter.hp(other) <= 0 and not dead.get("escaped", false) and not dead.get("summoned", false) \
+			return game.encounter.hp(other) <= 0 and not dead.get("escaped", false) and not dead.get("summoned", false) and not game.encounter.reanimated(other) \
 				and _v2(dead.pos).is_equal_approx(point)
 	return false
 
@@ -144,6 +145,22 @@ func heal_from_corpse(slot: int, spare: bool) -> int:
 		sim.events.push(sim.Events.Kind.HEALED, tick(), slot, sim.pool.generation[slot], slot, 0, sim.pool.xz[slot * 2],
 			sim.pool.xz[slot * 2 + 1], healed - before)
 	return healed - before
+
+func revival_enabled(_slot:int)->bool:
+	return bridge.persist_locked_releases()
+
+func revival_maximum(slot:int)->float:
+	return float(_scout(slot).get("max_hp",0))
+
+func revival_targets(slot:int,config:Dictionary)->Array:
+	return Grave.targets(game,slot,config)
+
+func reanimate(slot:int,record:Dictionary,config:Dictionary)->bool:
+	if not bridge.can_mutate() or not Grave.revive(game,slot,record,config):return false
+	# Resource expenditure is not an inferred player damage event at the
+	# next native mirror boundary.
+	bridge.sim.pool.hp[slot]=float(game.encounter.hp(slot))
+	return true
 
 
 func haste(slot: int, ms: int) -> void:

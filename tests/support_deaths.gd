@@ -93,6 +93,11 @@ func run():
  WorldViewCase.component(game,"deaths").sync(variants,"variants",p.pos)
  WorldViewCase.component(game,"deaths").step(.1)
  check(WorldViewCase.component(game,"deaths").corpses.size()==game.Enemies.all().size(),"all enemy forms animate with variant morphology")
+ var retired:Dictionary=variants[0].duplicate(true);retired.retired=true
+ WorldViewCase.component(game,"deaths").sync([retired],"variants",p.pos)
+ check(not WorldViewCase.component(game,"deaths").corpses.has(retired.id) and WorldViewCase.component(game,"deaths").corpses.size()==game.Enemies.all().size()-1,"accepted reanimation retires just the original visual body")
+ WorldViewCase.component(game,"deaths").sync([variants[0]],"variants",p.pos)
+ check(not WorldViewCase.component(game,"deaths").corpses.has(retired.id),"delayed original visual cannot recreate a retired reanimation body")
  WorldViewCase.component(game,"deaths").sync([],"next-floor",p.pos)
  check(WorldViewCase.component(game,"deaths").corpses.is_empty(),"floor transition clears old visual bodies")
  var other: Dictionary=game.player_snapshot(999)[1]

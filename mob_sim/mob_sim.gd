@@ -321,7 +321,7 @@ func _kill(slot: int, source_player: int) -> void:
 	status.clear_slot(slot)
 	events.push(Events.Kind.DEATH, clock.tick, slot, pool.generation[slot], source_player, 0, pool.xz[slot * 2], pool.xz[slot * 2 + 1])
 	locomotion.remove(slot)
-	pool.despawn(slot)
+	pool.despawn(slot,true)
 
 
 func _decide(now: int) -> void:

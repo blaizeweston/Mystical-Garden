@@ -77,6 +77,7 @@ var row_motion_trail_slow:=PackedFloat32Array()
 var row_runner:Array[Dictionary]=[]
 var row_relay:Array[Dictionary]=[]
 var row_manifest:Array[Dictionary]=[]
+var row_revival:Array[Dictionary]=[]
 var row_radius := PackedFloat32Array()
 var row_width := PackedFloat32Array()
 var row_span := PackedFloat32Array()
@@ -245,6 +246,7 @@ func _append_row(definitions: DefinitionSet, kind: int, id: String) -> void:
 	row_runner.append(ability.runner.duplicate(true))
 	row_relay.append(ability.relay.duplicate(true))
 	row_manifest.append(ability.manifest.duplicate(true))
+	row_revival.append(ability.revival.duplicate(true))
 	row_radius.append(float(entry.radius) if is_nan(shape.radius) else shape.radius)
 	row_width.append(shape.width)
 	row_span.append(shape.span)

@@ -13,6 +13,10 @@ class Member extends RefCounted:
 	var token: int
 	var hp: int
 	var ended: bool = false
+	# A despawn is not a confirmed defeat. A revived life has a fresh
+	# contact token but refers to the one already-paid original defeat.
+	var defeated:bool=false
+	var revived_from:int=0
 	var tactics: Dictionary
 
 	func _init(spawn_token: int, starting_hp: int, behavior: Dictionary) -> void:
@@ -85,9 +89,9 @@ func _register(authored: Dictionary) -> Member:
 func scout_count() -> int:
 	return _scouts.size()
 
-func first_open_scout_slot() -> int:
+func first_open_scout_slot(preserve_corpses:=false) -> int:
 	for slot in _scouts.size():
-		if _scouts[slot].hp <= 0:
+		if _scouts[slot].hp <= 0 and (not preserve_corpses or not can_reanimate(slot)):
 			return slot
 	return _scouts.size()
 
@@ -214,6 +218,41 @@ func confirm_death(slot: int) -> bool:
 	if not death_pending(slot):
 		return false
 	_member(slot).ended = true
+	_member(slot).defeated=true
+	return true
+
+func reanimated(slot:int)->bool:
+	var member:=_member(slot)
+	return slot>=0 and member!=null and member.revived_from>0
+
+func can_reanimate(slot:int,expected_token:=-1)->bool:
+	var member:=_member(slot)
+	return (slot>=0 and member!=null and member.hp==0 and member.ended and member.defeated and member.revived_from==0
+		and (expected_token<0 or member.token==expected_token) and not member.tactics.get("summoned",false)
+		and not member.tactics.get("escaped",false) and not member.tactics.get("gate_elite",false))
+
+func valid_reanimation_records()->bool:
+	var origins:Dictionary={}
+	for member in _scouts:
+		if member.revived_from<0 or (member.defeated and not member.ended):return false
+		if member.revived_from==0:continue
+		if member.revived_from>=member.token or member.tactics.get("summoned",false) or origins.has(member.revived_from):return false
+		if _scouts.any(func(other):return other.token==member.revived_from):return false
+		origins[member.revived_from]=true
+	return true
+
+## A single in-memory roster operation spends surviving caster health and
+## replaces only the actual confirmed-dead life with a fresh combat token.
+## Neither a host save nor a reward is independently published here.
+func reanimate(source:int,source_token:int,slot:int,dead_token:int,plan:Dictionary,cost:int,restored:int)->bool:
+	if source<0 or source==slot or source_token<=0 or dead_token<=0 or not alive(source,source_token) or not can_reanimate(slot,dead_token) or cost<=0 or restored<=0:return false
+	var caster:=_member(source);var dead:=_member(slot)
+	if int(caster.tactics.get("kind",-1))!=15 or caster.hp<=cost or int(plan.get("kind",-1))!=int(dead.tactics.get("kind",-2)) or plan.get("pos")!=dead.tactics.get("pos") or restored>int(dead.tactics.get("max_hp",0)) or int(plan.get("max_hp",0))!=int(dead.tactics.get("max_hp",0)) or plan.get("summoned",false):return false
+	plan.hp=restored
+	var body:=_register(plan)
+	body.revived_from=dead.token
+	caster.hp-=cost
+	_scouts[slot]=body
 	return true
 
 func living_scout_count() -> int:
@@ -283,11 +322,15 @@ func savepoint() -> Dictionary:
 	return {"leader": _capture(_leader), "scouts": members, "last_token": _last_token}
 
 func _capture(member: Member) -> Dictionary:
-	return {"token": member.token, "hp": member.hp, "ended": member.ended, "tactics": member.tactics.duplicate(true)}
+	return {"token": member.token, "hp": member.hp, "ended": member.ended, "defeated":member.defeated,"revived_from":member.revived_from,"tactics": member.tactics.duplicate(true)}
 
 func _restore_member(state: Dictionary) -> Member:
 	var member := Member.new(int(state.token), int(state.hp), state.tactics.duplicate(true))
 	member.ended = bool(state.ended)
+	# Old suspended bodies lack reliable proof of defeated-vs-despawned;
+	# they are never retroactively made eligible for a new rewardless life.
+	member.defeated=bool(state.get("defeated",false))
+	member.revived_from=int(state.get("revived_from",0))
 	return member
 
 func restore_savepoint(state: Dictionary) -> void:

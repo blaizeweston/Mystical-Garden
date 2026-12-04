@@ -6,6 +6,7 @@ const Catalog = preload("res://enemy_catalog.gd")
 const Clock = preload("res://mob_sim/mob_clock.gd")
 const Pool = preload("res://mob_sim/mob_pool.gd")
 const Manifest=preload("res://mob_sim/abilities/manifestations.gd")
+const Rite=preload("res://mob_sim/abilities/reanimation.gd")
 
 ## Share of a mob's maximum health a corpse restores, from the shared balance. A spare tether restores half.
 var corpse_fraction := 0.25
@@ -54,7 +55,11 @@ func manifest_nodes(slot:int)->Array:
 
 
 func can_manifest(slot:int)->bool:
-	return manifest_nodes(slot).size()==1 and sim.pool.capacity-sim.pool.active.size()>=2
+	if manifest_nodes(slot).size()!=1:return false
+	var available:=0
+	for other in sim.pool.capacity:
+		available+=int(sim.pool.free_preserving_corpses(other))
+	return available>=2
 
 
 func manifest_site(point:Vector2)->bool:
@@ -70,7 +75,7 @@ func manifest_create(slot:int,points:PackedVector2Array,fraction:float)->bool:
 		var request:=Pool.Spawn.new()
 		request.species=sim.pool.species[slot];request.at=point;request.hp=maxf(1.0,sim.pool.max_hp[slot]*fraction)
 		request.damage=0.0;request.flags=Pool.FLAG_SUMMONED
-		var child:int=sim.spawn(request)
+		var child:int=sim.spawn_at(sim.pool.first_free_preserving_corpses(),request)
 		if child<0:
 			for prior in added:
 				sim.locomotion.remove(prior);sim.pool.despawn(prior)
@@ -124,7 +129,7 @@ func corpses(slot: int, radius: float, exclude: int = -1) -> Array:
 	var consumed: Array = memory(slot).get("consumed", [])
 	var found := []
 	for other in sim.pool.capacity:
-		if sim.pool.alive[other] != 0 or sim.pool.generation[other] == 0 or sim.pool.flags[other] & Pool.FLAG_SUMMONED != 0:
+		if sim.pool.alive[other] != 0 or sim.pool.generation[other] == 0 or sim.pool.flags[other] & (Pool.FLAG_SUMMONED|Pool.FLAG_REVIVED) != 0:
 			continue
 		var id := _corpse_id(other)
 		var at := position(other)
@@ -140,7 +145,7 @@ func corpses(slot: int, radius: float, exclude: int = -1) -> Array:
 
 func corpse_still_there(id: int, point: Vector2) -> bool:
 	var slot := id >> 16
-	return slot >= 0 and slot < sim.pool.capacity and sim.pool.alive[slot] == 0 and _corpse_id(slot) == id \
+	return slot >= 0 and slot < sim.pool.capacity and sim.pool.alive[slot] == 0 and sim.pool.flags[slot]&(Pool.FLAG_SUMMONED|Pool.FLAG_REVIVED)==0 and _corpse_id(slot) == id \
 		and position(slot).is_equal_approx(point)
 
 
@@ -160,6 +165,52 @@ func heal_from_corpse(slot: int, spare: bool) -> int:
 		sim.events.push(sim.Events.Kind.HEALED, tick(), slot, sim.pool.generation[slot], slot, 0, sim.pool.xz[slot * 2], sim.pool.xz[slot * 2 + 1],
 			healed)
 	return healed
+
+
+func revival_enabled(_slot:int)->bool:
+	return true
+
+func revival_maximum(slot:int)->float:
+	return sim.pool.max_hp[slot]
+
+func revival_targets(slot:int,config:Dictionary)->Array:
+	if not alive(slot) or sim.pool.hp[slot]<=Rite.cost(sim.pool.max_hp[slot],config):return []
+	var origin:=position(slot)
+	var result:Array=[]
+	for other in sim.pool.capacity:
+		if sim.pool.alive[other]!=0 or sim.pool.defeat_confirmed[other]==0 or sim.pool.flags[other]&(Pool.FLAG_SUMMONED|Pool.FLAG_REVIVED|Pool.FLAG_LEADER|Pool.FLAG_ELITE)!=0:continue
+		var at:=position(other)
+		if origin.distance_to(at)>float(config.reach) or not hatch_safe(at) or not line_clear(origin,at):continue
+		var corpse_id:=_corpse_id(other)
+		var consumed:=false
+		for actor in sim.pool.active:
+			if memory(actor).get("consumed",[]).has(corpse_id):consumed=true;break
+		if consumed:continue
+		result.append({"slot":other,"token":int(sim.pool.generation[other]),"point":at,"max_hp":float(sim.pool.max_hp[other])})
+	result.sort_custom(func(a,b):return origin.distance_squared_to(a.point)<origin.distance_squared_to(b.point) or (is_equal_approx(origin.distance_squared_to(a.point),origin.distance_squared_to(b.point)) and a.slot<b.slot))
+	return result
+
+func reanimate(slot:int,record:Dictionary,config:Dictionary)->bool:
+	if not alive(slot) or not Rite.valid(record,record.origin,sim.pool.max_hp[slot],config) or position(slot).distance_to(record.origin)>=Rite.EPS:return false
+	if not revival_targets(slot,config).any(func(node):return Rite.matches(node,record)):return false
+	var target:int=record.slot
+	var request:=Pool.Spawn.new()
+	request.species=sim.pool.species[target];request.at=record.point;request.hp=record.restored
+	request.damage=sim.pool.damage[target];request.mutations=sim.pool.mutations[target];request.flags=sim.pool.flags[target]|Pool.FLAG_REVIVED
+	request.intelligence=sim.pool.intelligence[target];request.windup_scale=sim.pool.windup_scale[target];request.recovery_scale=sim.pool.recovery_scale[target]
+	request.speed_scale=sim.pool.speed[target]/maxf(.01,Catalog.movement_speed(sim.species.speed[request.species],request.mutations))
+	request.support_strain=sim.pool.support_strain[target];request.dormant=0;request.ready_delay_ticks=Clock.from_ms(900)
+	var births:int=memory(target).get("summons",0)
+	if sim.spawn_at(target,request)!=target:return false
+	sim.pool.max_hp[target]=float(record.max_hp)
+	sim.pool.hp[slot]-=float(record.cost)
+	if sim.species.ids[request.species]=="broodmother":memory(target).summons=births
+	if not sim.pool.pressure[target].is_empty():
+		var pressure=preload("res://mob_sim/abilities/health_pressure.gd")
+		var thresholds:PackedFloat32Array=sim.species.tables.species_health_pressure[request.species].thresholds
+		sim.pool.pressure[target].reached=pressure.reached(thresholds,0,sim.pool.hp[target],sim.pool.max_hp[target])
+		sim.pool.pressure[target].spent=sim.pool.pressure[target].reached
+	return true
 
 
 func haste(slot: int, ms: int) -> void:
@@ -210,7 +261,7 @@ func hatch(slot: int, point: Vector2) -> bool:
 
 
 func stalkling_room(slot:int)->bool:
-	return alive(slot) and int(memory(slot).get("summons",0))<preload("res://mob_sim/abilities/brood_hatch.gd").LIMIT and sim.pool.first_free()>=0
+	return alive(slot) and int(memory(slot).get("summons",0))<preload("res://mob_sim/abilities/brood_hatch.gd").LIMIT and sim.pool.first_free_preserving_corpses()>=0
 
 
 func stalkling_site(slot:int,point:Vector2)->bool:
@@ -227,7 +278,7 @@ func hatch_stalkling(slot:int,point:Vector2)->bool:
 	child.mutations=Catalog.JUVENILE
 	child.flags=Pool.FLAG_SUMMONED
 	child.intelligence=sim.pool.intelligence[slot]
-	return sim.spawn(child)>=0
+	return sim.spawn_at(sim.pool.first_free_preserving_corpses(),child)>=0
 
 
 func memory(slot: int) -> Dictionary:

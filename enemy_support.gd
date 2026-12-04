@@ -46,7 +46,7 @@ static func corpse(game: Node, actor: Dictionary, radius: float, exclude: int=-1
  for slot in game.encounter.scout_count():
   var dead: Dictionary=game.encounter.scout(slot)
   var token: int=game.encounter.token(slot)
-  if game.encounter.hp(slot)>0 or dead.get("escaped",false) or dead.get("summoned",false) or token==exclude or actor.get("consumed_corpses",[]).has(token):continue
+  if game.encounter.hp(slot)>0 or dead.get("escaped",false) or dead.get("summoned",false) or game.encounter.reanimated(slot) or token==exclude or actor.get("consumed_corpses",[]).has(token):continue
   var distance:=origin.distance_to(dead.pos)
   if distance>best or not game.battlefield.clear_line(origin,dead.pos):continue
   best=distance
@@ -244,7 +244,8 @@ static func count_elite_brood(game: Node) -> int:
 
 static func spawn_brood_at(game: Node, position: Vector3, from_broodmother: bool=false) -> int:
  if not hatch_safe(game,position):return -1
- var slot: int=game.encounter.first_open_scout_slot()
+ var preserve:bool=game.encounter.scout_tactics().any(func(s):return int(s.get("kind",-1))==15 and s.get("framework_kit","")=="botanical_base_v1" and game.encounter.hp_for(s)>0)
+ var slot: int=game.encounter.first_open_scout_slot(preserve)
  if slot>=game.EncounterConfig.MAX_SCOUTS:return -1
  var child: Dictionary=game.make_scout(0,position,slot+1,0,0,true)
  child.summoned=true

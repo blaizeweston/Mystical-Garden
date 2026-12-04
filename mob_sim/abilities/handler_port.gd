@@ -72,6 +72,18 @@ func consume_corpse(_slot: int, _id: int) -> void:
 func heal_from_corpse(_slot: int, _spare: bool) -> int:
 	return 0
 
+func revival_enabled(_slot:int)->bool:
+	return false
+
+func revival_maximum(_slot:int)->float:
+	return 0.0
+
+func revival_targets(_slot:int,_config:Dictionary)->Array:
+	return []
+
+func reanimate(_slot:int,_record:Dictionary,_config:Dictionary)->bool:
+	return false
+
 
 func haste(_slot: int, _ms: int) -> void:
 	pass

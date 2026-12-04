@@ -4,12 +4,12 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow", "root_choir","lantern_lure","glasscap","broodmother","stalkling"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow", "root_choir","lantern_lure","glasscap","broodmother","stalkling","pallbearer"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
 const PREVIEW_LABELS:Dictionary={}
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge","broodmother":"broodmother_hatch","stalkling":"stalkling_lunge"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge","broodmother":"broodmother_hatch","stalkling":"stalkling_lunge","pallbearer":"pallbearer_tether"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
 const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
@@ -18,6 +18,7 @@ const SonicRelay=preload("res://mob_sim/abilities/sonic_relay.gd")
 const Lantern=preload("res://enemy_lanternmaw.gd")
 const Wilt=preload("res://enemy_wiltshade.gd")
 const Brood=preload("res://enemy_sporemidden.gd")
+const Grave=preload("res://enemy_gravegraft.gd")
 const Manifest=preload("res://mob_sim/abilities/manifestations.gd")
 const MobActions = preload("res://mob_sim/mob_actions.gd")
 const MobContract = preload("res://mob_sim/mob_contract.gd")
@@ -42,7 +43,7 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow","root_choir","lantern_lure","glasscap","broodmother","stalkling"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow","root_choir","lantern_lure","glasscap","broodmother","stalkling","pallbearer"]:
 			scout.variant=""
 		if identity=="lantern_lure":scout[Lantern.KEY]=Lantern.fresh()
 		if identity=="root_choir":scout.framework_chorus_remaining=0
@@ -72,6 +73,9 @@ func owns(slot: int) -> bool:
 ## Rebuild only on floor/rollback changes; no independent persistent actor
 ## state. All committed geometry and ready times belong to EncounterRoster.
 func prepare() -> bool:
+	if not game.encounter.valid_reanimation_records():
+		error="The saved defeated/reanimated identities are inconsistent; keep the original suspended expedition."
+		return false
 	var any := false
 	for slot in game.encounter.scout_count():
 		if not game.encounter.alive(slot):
@@ -186,6 +190,7 @@ func _valid_wilt(slot:int)->bool:
 static func ability_at(identity:String,slot:int) -> String:
 	if identity=="willow":return "willow_snare" if slot==Enums.Slot.BASIC else "mantlefern_grasp" if slot==Enums.Slot.SPECIAL else ""
 	if slot==0:return BASE_ABILITY.get(identity,"")
+	if identity=="pallbearer":return "support_desperate_lash" if slot==Enums.Slot.SPECIAL else ""
 	if identity=="glasscap":return "glasscap_crossfire" if slot==Enums.Slot.COUNTER else ""
 	if identity=="root_choir":return "root_choir_split_chorus" if slot==Enums.Slot.SIGNATURE else "root_choir_charged" if slot==Enums.Slot.SPECIAL else ""
 	if slot==Enums.Slot.SPECIAL and identity=="nightbloom":return "nightbloom_second_lob"
@@ -401,6 +406,17 @@ func _valid_capture(slot: int) -> bool:
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
+	if allowed=="pallbearer_tether":
+		var record:Variant=capture.get("revival")
+		var spec=Definitions.shared().ability(allowed)
+		if not Grave.Rite.valid(record,capture.origin,float(scout.max_hp),spec.revival):return false
+		var projected:Dictionary=record.duplicate()
+		projected.point=Grave.v3(record.point);projected.origin=Grave.v3(record.origin)
+		return record.slot!=slot and record.slot<game.encounter.scout_count() and capture.landing==capture.origin and capture.aim==record.point and points.size()==1 and points[0]==capture.origin and plan.get("revival")==projected and plan.get("corpse")=={"token":record.token,"point":projected.point} and plan.get("to")==projected.point and plan.get("from")==projected.origin and plan.get("role")=="corpse_tether" and plan.get("mode")=="chant" and plan.get("cue")==spec.cue
+	if allowed=="support_desperate_lash":
+		var spec=Definitions.shared().ability(allowed)
+		var circle:Dictionary=capture.get("circle",{})
+		return points.size()==1 and points[0]==capture.origin and capture.landing==capture.origin and circle.get("center")==capture.origin and is_equal_approx(float(circle.get("radius",0)),spec.shape.radius) and plan.get("role")=="desperate" and plan.get("mode")=="desperate" and plan.get("from")==Grave.v3(capture.origin) and plan.get("to")==plan.from and is_equal_approx(float(plan.get("radius",0)),spec.shape.radius)
 	if allowed=="broodmother_hatch":
 		var hatch:Variant=capture.get("hatch")
 		var spec=Definitions.shared().ability(allowed)

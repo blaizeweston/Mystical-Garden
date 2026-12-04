@@ -149,7 +149,7 @@ func render_practice_previews() -> bool:
 	arena.set_process(false);arena.set_physics_process(false)
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
-	var kits: Array=[1,4,7,8,9,11,12,13,14,17,18,19]
+	var kits: Array=[1,4,7,8,9,11,12,13,14,15,17,18,19]
 	if OS.get_environment("MYSTICAL_BOTANICAL_BRAMBLEKNOT")=="1":kits=[0]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_MOULDMASS")=="1":kits=[2]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_POLLENVEIL")=="1":kits=[3]
@@ -161,6 +161,7 @@ func render_practice_previews() -> bool:
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDERBOLE")=="1":kits=[17]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_WILTSHADE")=="1":kits=[18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SPOREMIDDEN")=="1":kits=[9]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_GRAVEGRAFT")=="1":kits=[15]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SEAMROOT")=="1":kits=[13]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_COILPOD")=="1":kits=[11]
@@ -196,7 +197,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,9,11,12,13,14,17,18,19] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,9,11,12,13,14,15,17,18,19] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -210,6 +211,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	if kind==12:return await render_lanternmaw(arena,scout,player)
 	if kind==13:return await render_seamroot(arena,scout,player)
 	if kind==14:return await render_thornweft(arena,scout,player)
+	if kind==15:return await render_gravegraft(arena)
 	if kind==17:return await render_cinderbole(arena,scout,player)
 	if kind==18:return await render_wiltshade(arena,scout,player)
 	if kind==19:return await render_chorusreed(arena,scout,player)
@@ -542,6 +544,31 @@ func render_cinder_wilt(arena:Node,scout:Dictionary,player:Dictionary,kind:int) 
 	if not await capture(arena,name+"-recovery"):return false
 	Clock.end_stepped()
 	return true
+
+func render_gravegraft(arena:Node)->bool:
+	const GraveCase=preload("res://tests/support/gravegraft_case.gd")
+	Clock.begin_stepped(26000)
+	arena.set_control("movement",true)
+	var setup:=GraveCase.practice_setup(arena)
+	if setup.is_empty() or not await capture(arena,"gravegraft-and-living-ally"):return false
+	if not GraveCase.die(arena,setup.fighter) or not arena.encounter.can_reanimate(setup.fighter):return false
+	arena.status="Gravegraft · the actual defeated body is eligible exactly once."
+	if not await capture(arena,"gravegraft-original-defeat",3):return false
+	if not GraveCase.lock(arena,setup.caster):return false
+	var caster:Dictionary=arena.encounter.scout(setup.caster)
+	var due:int=caster.windup;var hp:int=arena.encounter.hp(setup.caster)
+	var record:Dictionary=caster.attack.framework_release.revival
+	arena.status="Reanimation · the fungal body wilts while the outward tether travels."
+	advance_to(arena,due-1050)
+	if not await capture(arena,"gravegraft-tether-start"):return false
+	advance_to(arena,due-230)
+	if not await capture(arena,"gravegraft-tether-wilting"):return false
+	advance_to(arena,due)
+	if not arena.encounter.reanimated(setup.fighter) or arena.encounter.hp(setup.caster)!=hp-int(record.cost):return false
+	arena.status="Actual restore · the caster paid health; the ally has reduced HP and a fresh combat life."
+	if not await capture(arena,"gravegraft-real-reanimation",3):return false
+	advance_to(arena,due+650)
+	return await capture(arena,"gravegraft-recovery",3)
 
 func render_sporemidden(arena:Node,parent:Dictionary,player:Dictionary)->bool:
 	const BroodCase=preload("res://tests/support/sporemidden_case.gd")

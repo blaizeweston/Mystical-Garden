@@ -166,8 +166,9 @@
 			"shape": {"kind": "spots", "along": 0.7, "offsets": [[-1.4, 0], [1.4, 0]], "spot_radius": 0.8},
 			"effects": [{"kind": "hazard", "hazard": "web", "ms": 2300, "delay_ms": 750}], "unlock": {"floor": 9, "evidence": "cast_denial"}, "legacy": "web_pockets"},
 
-		{"id": "pallbearer_tether", "slot": "basic", "mana_cost": 25, "delivery": "rite", "target": "corpse", "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "interruptible": true,
+		{"id": "pallbearer_tether", "cue": "Reanimation tether", "slot": "basic", "mana_cost": 25, "delivery": "rite", "target": "corpse", "range": 6.5, "windup_ms": "catalog", "recovery_ms": "catalog", "cooldown_ms": 4800, "interruptible": true,
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
+			"revival": {"reach": 5.0, "cost_fraction": 0.20, "restore_fraction": 0.35},
 			"effects": [{"kind": "heal"}, {"kind": "haste_allies", "ms": 3000}], "handler": "corpse_tether", "legacy": "corpse_tether"},
 		{"id": "pallbearer_long_tether", "slot": "signature", "mana_cost": 35, "delivery": "rite", "target": "corpse", "range": "catalog", "windup_ms": "catalog", "windup_bonus_ms": 380, "recovery_ms": "catalog", "interruptible": true,
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},

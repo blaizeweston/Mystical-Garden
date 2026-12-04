@@ -9,6 +9,7 @@ const FLAG_LEADER := 1
 const FLAG_ELITE := 2
 ## Hatched or otherwise summoned. Summoned mobs leave no corpse.
 const FLAG_SUMMONED := 4
+const FLAG_REVIVED:=8
 const NO_PLAYER := 255
 const REACH_BONUS := 0.65
 const NEVER_SENSED := -1000000
@@ -100,6 +101,8 @@ var chorus_remaining:=PackedByteArray()
 var concealment:=PackedByteArray()
 var manifest_count:=PackedByteArray()
 var hatch_available:=PackedByteArray()
+var revival_available:=PackedByteArray()
+var defeat_confirmed:=PackedByteArray()
 var copy_parent:=PackedInt32Array()
 var copy_parent_generation:=PackedInt32Array()
 ## Continuous committed movement and braking lock, not a second wind-up.
@@ -167,7 +170,7 @@ func _init(slots: int, attack_slots: int) -> void:
 	for slot in slots:screens.append({})
 	for slot in slots:pressure.append({})
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
-			windup_attack, sequence_step, runner_phase, chorus_remaining, concealment, manifest_count, hatch_available, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
+			windup_attack, sequence_step, runner_phase, chorus_remaining, concealment, manifest_count, hatch_available, revival_available, defeat_confirmed, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
 		table.fill(0)
 	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
@@ -194,6 +197,14 @@ func first_free() -> int:
 		if alive[slot] == 0:
 			return slot
 	return -1
+
+func first_free_preserving_corpses()->int:
+	for slot in capacity:
+		if free_preserving_corpses(slot):return slot
+	return -1
+
+func free_preserving_corpses(slot:int)->bool:
+	return alive[slot]==0 and (defeat_confirmed[slot]==0 or flags[slot]&(FLAG_SUMMONED|FLAG_REVIVED|FLAG_LEADER|FLAG_ELITE)!=0)
 
 
 func spawn(request: Spawn, table: Species, tick: int, interval: int) -> int:
@@ -253,6 +264,8 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	concealment[slot]=0
 	manifest_count[slot]=0
 	hatch_available[slot]=1
+	revival_available[slot]=0
+	defeat_confirmed[slot]=0
 	copy_parent[slot]=-1;copy_parent_generation[slot]=-1
 	motion_active[slot] = 0
 	support_rooted[slot]=0
@@ -309,8 +322,9 @@ func mark_decided(slot: int, tick: int) -> void:
 	next_decision[slot] = tick + decision_interval[slot]
 
 
-func despawn(slot: int) -> void:
+func despawn(slot: int,confirmed:=false) -> void:
 	alive[slot] = 0
+	defeat_confirmed[slot]=int(confirmed)
 	windup_until[slot] = 0
 	aim_player[slot] = NO_PLAYER
 	_rebuild_active()
@@ -338,7 +352,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,runner_phase,chorus_remaining,concealment,manifest_count,hatch_available,copy_parent,copy_parent_generation,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens,pressure])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,runner_phase,chorus_remaining,concealment,manifest_count,hatch_available,revival_available,defeat_confirmed,copy_parent,copy_parent_generation,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens,pressure])
 
 
 func _rebuild_active() -> void:

@@ -5,6 +5,8 @@ const Elite = preload("res://elite_enemy.gd")
 const FORMATIONS := ["Single", "Line", "Cluster", "Ring"]
 const CHORUSREED_KIND := 19
 const CHORUSREED_ESCORT_KIND := 16
+const GRAVEGRAFT_KIND:=15
+const GRAVEGRAFT_ESCORT_KIND:=0
 const POLLENVEIL_KIND := 3
 const MOULDMASS_KIND := 2
 const POLLENVEIL_ESCORT_KIND := 0
@@ -36,6 +38,7 @@ static func entries() -> Array[Dictionary]:
 			var practice_title:String=preload("res://enemy_framework_encounter.gd").PREVIEW_LABELS.get(row.id,title)
 			if kind==POLLENVEIL_KIND:practice_title="Pollenveil · includes a Brambleknot escort"
 			if kind==CHORUSREED_KIND:practice_title="Chorusreed · includes a Hookthief escort"
+			if kind==GRAVEGRAFT_KIND:practice_title="Gravegraft · includes a Brambleknot ally"
 			if kind==4:practice_title="Wickerthorn · perches on real terrain seeds"
 			result.append({"type":"Enemy","kind":kind,"name":practice_title})
 			if not Catalog.is_support(kind) and row.role!="lure":
@@ -49,6 +52,8 @@ static func selection_error(type: String, kind: int, count: int, formation: Stri
 		return "Invalid quantity or arrangement."
 	if type=="Enemy" and kind==CHORUSREED_KIND and (count!=1 or formation!="Single"):
 		return "Chorusreed practice requires Single and adds one real Hookthief escort."
+	if type=="Enemy" and kind==GRAVEGRAFT_KIND and (count!=1 or formation!="Single"):
+		return "Gravegraft practice requires Single and adds one real Brambleknot ally."
 	if type=="Enemy" and kind==POLLENVEIL_KIND and count>=Roster.Config.MAX_SCOUTS:
 		return "Leave one roster slot for Pollenveil's real Brambleknot escort."
 	if (type in ["Elite","Boss"] or formation=="Single") and count!=1:
@@ -78,10 +83,11 @@ static func formation_points(ground: RefCounted, origin: Vector3, facing: Vector
 ## Shared by the actual spawn and scenario inspection. A paired preview
 ## is admitted only if both real bodies fit and have a clear escort link.
 static func selection_points(ground: RefCounted, origin: Vector3, facing: Vector3, type: String, kind: int, count: int, formation: String) -> Array[Vector3]:
-	var paired:=type=="Enemy" and kind==CHORUSREED_KIND
+	var paired:=type=="Enemy" and kind in [CHORUSREED_KIND,GRAVEGRAFT_KIND]
 	var points:=formation_points(ground,origin,facing,2 if paired else count,"Line" if paired else formation)
-	if paired and (points.size()!=2 or points[0].distance_to(points[1])>Catalog.radius(CHORUSREED_KIND) or not ground.clear_line(points[0],points[1])):
-		return []
+	if paired:
+		var reach:float=Catalog.radius(CHORUSREED_KIND) if kind==CHORUSREED_KIND else preload("res://mob_sim/definitions/definition_loader.gd").shared().ability("pallbearer_tether").revival.reach
+		if points.size()!=2 or points[0].distance_to(points[1])>reach or not ground.clear_line(points[0],points[1]):return []
 	if type=="Enemy" and kind==POLLENVEIL_KIND:
 		if points.size()!=count:return []
 		var best:=Vector3.INF
@@ -104,7 +110,7 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 	if not error.is_empty(): return error
 	var previews=preload("res://enemy_framework_encounter.gd")
 	var identity:String=Catalog.get_kind(kind).id
-	var paired:=type=="Enemy" and kind==CHORUSREED_KIND
+	var paired:=type=="Enemy" and kind in [CHORUSREED_KIND,GRAVEGRAFT_KIND]
 	var pollen:=type=="Enemy" and kind==POLLENVEIL_KIND
 	if (pollen or (type=="Enemy" and kind==MOULDMASS_KIND)) and not previews.NavWorld.support_available():
 		return "This botanical kit needs the current shared support executor."
@@ -124,7 +130,7 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		# both are independently registered and execute their real actions.
 		points=selection_points(ground,origin,actor.facing.normalized(),type,kind,count,formation)
 		if points.size()!=(2 if paired else count+int(pollen)):
-			return "Chorusreed needs room for a reachable escort. Move to another spot." if paired else "Insufficient clear space for this arrangement. Move or use fewer enemies."
+			return "This paired kit needs room for a reachable ally. Move to another spot." if paired else "Insufficient clear space for this arrangement. Move or use fewer enemies."
 	world.boss_floors[str(world.participation.floor())]=kind if type=="Boss" else -1
 	world.reset_encounter(world.session.terrain_seed)
 	world.encounter.clear_scouts()
@@ -138,7 +144,7 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		actor.pos=origin
 		world.encounter.despawn(-1)
 		for index in points.size():
-			var body_kind:=CHORUSREED_ESCORT_KIND if paired and index==1 else POLLENVEIL_ESCORT_KIND if pollen and index==count else kind
+			var body_kind:=(CHORUSREED_ESCORT_KIND if kind==CHORUSREED_KIND else GRAVEGRAFT_ESCORT_KIND) if paired and index==1 else POLLENVEIL_ESCORT_KIND if pollen and index==count else kind
 			var body: Dictionary=world.make_scout(body_kind,points[index],index+1)
 			if type!="Target": preload("res://enemy_framework_encounter.gd").mark_new(body,true)
 			# Reproducible practice scenarios use the displayed spawn order;

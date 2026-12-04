@@ -209,6 +209,9 @@ static func scout_hints(roster: RefCounted, epoch: int, now: int, fallback: Call
     continue
   else:
    attack = fallback.call(actor)
+  if attack.has("revival"):
+   var corpse:Dictionary=attack.revival
+   if not roster.can_reanimate(int(corpse.slot),int(corpse.token)) or not roster.position(int(corpse.slot)).is_equal_approx(corpse.point):continue
   if attack.has("manifest_links"):
    # A destroyed or displaced end erases only its own visible warning.
    # Keep the authoritative original capture intact for release/recovery.

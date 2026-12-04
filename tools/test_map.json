@@ -8,6 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
+    "corpse_reanimation":{"label":"Confirmed defeated life, captured interruptible rite, atomic caster health expenditure and fresh no-reward combat identity","files":["enemy_gravegraft.gd","mob_sim/abilities/reanimation.gd","mob_sim/abilities/corpse_tether.gd","mob_sim/abilities/handler_port.gd","mob_sim/abilities/sim_handler_port.gd","mob_sim/data/abilities.json","mob_sim/definitions/ability_def.gd","mob_sim/definitions/definition_loader.gd","mob_sim/definitions/definition_tables.gd","mob_sim/mob_abilities.gd","mob_sim/mob_pool.gd","mob_sim/mob_rules.gd","mob_sim/mob_sim.gd","mob_sim/mob_species.gd","mob_sim/tests/mob_definition_checks.gd","mob_sim/tests/mob_handler_checks.gd","encounter_roster.gd","enemy_framework_encounter.gd","enemy_framework_bridge.gd","enemy_framework_abilities.gd","enemy_framework_handler_port.gd","enemy_death_effects.gd","enemy_move_feedback.gd","enemy_redesign_prototype_models.gd","developer_arena/practice_encounter.gd","tests/support/gravegraft_case.gd","tests/support/gravegraft_world_case.gd","tests/support/suspended_process.gd","tests/support/cinder_wilt_preview_case.gd","tests/support/botanical_render.gd"]},
     "bounded_brood":{"label":"Encounter-only independently defined offspring, captured hatch and certified child contact, bounded no-reward source budget","files":["assets/enemies/summoned.json","enemy_sporemidden.gd","enemy_catalog.gd","wilds_composition.gd","mob_sim/abilities/brood_hatch.gd","mob_sim/abilities/handler_port.gd","mob_sim/abilities/sim_handler_port.gd","mob_sim/data/abilities.json","mob_sim/data/species.json","mob_sim/definitions/definition_loader.gd","mob_sim/mob_abilities.gd","mob_sim/mob_pool.gd","mob_sim/mob_rules.gd","mob_sim/mob_species.gd","mob_sim/tests/mob_definition_checks.gd","mob_sim/tests/mob_sim_contracts.gd","mob_sim/tests/mob_handler_checks.gd","enemy_framework_encounter.gd","enemy_framework_bridge.gd","enemy_framework_abilities.gd","enemy_framework_handler_port.gd","enemy_redesign_prototype_models.gd","tests/support/sporemidden_world_case.gd","tests/support/sporemidden_case.gd","tests/support/cinder_wilt_preview_case.gd","tests/support/botanical_render.gd","tests/support/suspended_process.gd"]},
     "manifestations":{"label":"Living damageable copies, exact swaps, captured linked attack endpoints and reward exclusion","files":["enemy_wiltshade.gd","mob_sim/abilities/manifestations.gd","enemy_framework_abilities.gd","enemy_framework_encounter.gd","enemy_framework_handler_port.gd","mob_sim/abilities/handler_port.gd","mob_sim/abilities/sim_handler_port.gd","mob_sim/data/abilities.json","mob_sim/definitions/ability_def.gd","mob_sim/definitions/definition_loader.gd","mob_sim/definitions/definition_tables.gd","mob_sim/mob_abilities.gd","mob_sim/mob_pool.gd","mob_sim/mob_rules.gd","mob_sim/mob_sim.gd","mob_sim/mob_species.gd","mob_sim/mob_sustained_support.gd","mob_sim/tests/mob_definition_checks.gd","mob_sim/tests/mob_handler_checks.gd","mob_sim/tests/mob_native_parity.gd","enemy_move_feedback.gd","enemy_support_fields.gd","enemy_catalog.gd","tests/support/wiltshade_case.gd","tests/support/wiltshade_world_case.gd","tests/support/cinder_wilt_preview_case.gd","tests/support/botanical_render.gd","tests/support/suspended_process.gd"]},
     "lantern_bait":{"label":"Roster-owned concealed flora imitation, separate appendage contact, genuine harvest isolation and shared reveal","files":["enemy_lanternmaw.gd","enemy_framework_encounter.gd","enemy_framework_abilities.gd","encounter_roster.gd","mob_sim/mob_pool.gd","mob_sim/mob_rules.gd","mob_sim/tests/mob_handler_checks.gd","world_replication_source.gd","developer_arena/practice_encounter.gd","stage.gd","tests/support/lanternmaw_case.gd","tests/support/lanternmaw_world_case.gd","tests/support/botanical_render.gd","tests/support/suspended_process.gd"]},
@@ -1603,12 +1604,14 @@
       "seeds"
     ],
     "record_enemy_death": [
+      "corpse_reanimation",
       "manifestations",
       "enemies",
       "loot",
       "encounter_roster", "sustained_support", "committed_front_trail"
     ],
     "death_events_snapshot": [
+      "corpse_reanimation",
       "presentation"
     ],
     "attack_animation_snapshot": ["player_weapon_actions", "presentation", "ranged_release", "warden_progression", "weapon_attacks", "ranger_progression", "world_snapshot"],
@@ -1682,7 +1685,7 @@
     "inventory_custody":{"profile":"terrain","kind":"unit","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","persistence_save_access","menus"],"package":false},
     "inventory_custody_coop":{"profile":"terrain","kind":"pair","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","network_session","connection_flow","expedition_statistics","wild_flora","expeditions","departure_settlement","expedition_continuation","party_ui"],"package":false},
     "inventory_custody_party":{"profile":"terrain","kind":"party","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","network_session","connection_flow","expedition_statistics","wild_flora","expeditions","departure_settlement","expedition_continuation","party_ui"],"package":false},
-    "dev02_lifecycle": {"kind":"unit","systems":["bounded_brood","manifestations","lantern_bait","sonic_relay","runner_path","health_pressure","certified_landing","phase_shell","expanding_wave","enemy_native_backend","sustained_support","developer_scenarios","developer_live_tuning","developer_testing_arena","wild_flora","garden_development","world_presentation","expedition_continuation","developer_garden","affinity_cards","expedition_statistics","incoming_player_hit","network_session","inventory_custody","persistence_operations"],"package":false},
+    "dev02_lifecycle": {"kind":"unit","systems":["corpse_reanimation","bounded_brood","manifestations","lantern_bait","sonic_relay","runner_path","health_pressure","certified_landing","phase_shell","expanding_wave","enemy_native_backend","sustained_support","developer_scenarios","developer_live_tuning","developer_testing_arena","wild_flora","garden_development","world_presentation","expedition_continuation","developer_garden","affinity_cards","expedition_statistics","incoming_player_hit","network_session","inventory_custody","persistence_operations"],"package":false},
     "expedition_suspend": {"kind":"unit","systems":["expedition_continuation","expedition_participation","network_session","departure_settlement","persistence_operations"],"package":false},
     "enemy_framework_suspend": {"kind":"unit","systems":["enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
     "nightbloom_suspend": {"kind":"unit","systems":["enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
@@ -1698,6 +1701,7 @@
     "cinderbole_suspend": {"kind":"unit","systems":["health_pressure","enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","incoming_player_hit"],"package":false},
     "thornweft_suspend": {"kind":"unit","systems":["runner_path","enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","incoming_player_hit"],"package":false},
     "chorusreed_suspend": {"kind":"unit","systems":["sonic_relay","enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","incoming_player_hit"],"package":false},
+    "gravegraft_suspend":{"kind":"unit","systems":["corpse_reanimation","enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","loot","expedition_statistics"],"package":false},
     "sporemidden_suspend":{"kind":"unit","systems":["bounded_brood","enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","incoming_player_hit"],"package":false},
     "wiltshade_suspend":{"kind":"unit","systems":["manifestations","enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","incoming_player_hit"],"package":false},
     "lanternmaw_suspend": {"kind":"unit","systems":["lantern_bait","wild_flora","enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","incoming_player_hit"],"package":false},
@@ -1709,7 +1713,7 @@
     "legacy_departure_rejoin": {"kind":"pair","systems":["expedition_statistics","expedition_participation","departure_settlement","network_session","persistence_operations"],"package":false},
     "legacy_departure_outcomes": {"kind":"unit","systems":["living_archive","knowledge", "garden_returns", "expedition_statistics","expedition_participation","departure_settlement","loot","persistence_operations"],"package":false},
     "expedition_results_rejoin": {"kind":"pair","systems":["living_archive","expedition_statistics","expedition_participation","departure_settlement","network_session","persistence_operations"],"package":false},
-    "expedition_statistics": {"kind":"unit","systems":["living_archive","expedition_statistics","expedition_participation","combat","incoming_player_hit","life","loot"],"package":false},
+    "expedition_statistics": {"kind":"unit","systems":["corpse_reanimation","living_archive","expedition_statistics","expedition_participation","combat","incoming_player_hit","life","loot"],"package":false},
     "staff_attacks": {"kind": "unit", "systems": ["weapons", "weapon_attacks", "player_weapon_actions", "avatar_motion_view", "presentation", "combat", "hex_terrain", "world_snapshot", "network_session", "guest_replication"], "profile": "standard", "package": false},
     "staff_attacks_coop": {"kind": "pair", "systems": ["weapons", "weapon_attacks", "player_weapon_actions", "avatar_motion_view", "presentation", "combat", "hex_terrain", "world_snapshot", "network_session", "guest_replication", "expedition_continuation", "garden_returns"], "profile": "standard", "package": false},
 
@@ -1858,15 +1862,17 @@
     "thornweft_live_coop": {"kind":"pair","systems":["runner_path","enemy_framework_live","enemies","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation"],"package":false},
     "chorusreed_live": {"kind":"unit","systems":["sonic_relay","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_presentation","terrain","loot"],"package":false},
     "chorusreed_live_coop": {"kind":"pair","systems":["sonic_relay","enemy_framework_live","enemies","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation"],"package":false},
+    "gravegraft_live":{"kind":"unit","systems":["corpse_reanimation","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","combat","world_presentation","terrain","loot","expedition_statistics"],"package":false},
+    "gravegraft_live_coop":{"kind":"pair","systems":["corpse_reanimation","enemy_framework_live","enemies","encounter_roster","world_snapshot","guest_replication","network_session","world_presentation","loot","expedition_statistics"],"package":false},
     "sporemidden_live":{"kind":"unit","systems":["bounded_brood","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_presentation","terrain","loot"],"package":false},
     "sporemidden_live_coop":{"kind":"pair","systems":["bounded_brood","enemy_framework_live","enemies","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation"],"package":false},
     "wiltshade_live":{"kind":"unit","systems":["manifestations","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_presentation","terrain","loot","expedition_statistics"],"package":false},
     "wiltshade_live_coop":{"kind":"pair","systems":["manifestations","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation"],"package":false},
     "lanternmaw_live": {"kind":"unit","systems":["lantern_bait","wild_flora","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_presentation","terrain","loot"],"package":false},
     "lanternmaw_live_coop": {"kind":"pair","systems":["lantern_bait","wild_flora","enemy_framework_live","enemies","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation"],"package":false},
-    "enemy_framework_mixed_party": {"kind":"party","systems":["bounded_brood","sustained_support","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","guest_replication","terrain","network_session"],"package":false},
+    "enemy_framework_mixed_party": {"kind":"party","systems":["corpse_reanimation","bounded_brood","sustained_support","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","guest_replication","terrain","network_session"],"package":false},
     "enemy_framework_player_attacks": {"kind":"unit","systems":["enemy_framework_live","arena_combat_bridge","enemies","weapon_attacks","player_weapon_actions","ranged_release","enemy_attack_plan","encounter_roster","terrain","combat","loot"],"package":false},
-    "enemy_framework_definition_contract": {"kind":"unit","systems":["bounded_brood","manifestations","lantern_bait","sonic_relay","runner_path","health_pressure","certified_landing","phase_shell","expanding_wave","enemy_native_backend","sustained_support","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan"],"package":false},
+    "enemy_framework_definition_contract": {"kind":"unit","systems":["corpse_reanimation","bounded_brood","manifestations","lantern_bait","sonic_relay","runner_path","health_pressure","certified_landing","phase_shell","expanding_wave","enemy_native_backend","sustained_support","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan"],"package":false},
     "hookthief_live": {"kind":"unit","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","thief_escape","loot","terrain"],"package":false},
     "native_class_actions": {"kind":"unit", "systems":["classes","combat","class_balance","combat_affinity_contracts","life","player_lifecycle","player_cooldowns","player_protection","ability_aim"], "package":false},
     "modern_terrain_cutover": {"kind": "unit", "systems": ["garden_development", "garden_development", "garden_development", "garden_development", "garden_development", "garden_heart_view", "garden_canopy", "hex_terrain", "terrain", "garden", "boss_lair_fights", "boss_phase_fights", "connection_flow", "actor_collision"], "package": false},
@@ -1892,7 +1898,7 @@
       ],
       "package": false
     },
-    "encounter_roster": {"kind":"unit","systems":["encounter_roster","enemies","combat","world_snapshot", "enemy_tactics"],"package":true},
+    "encounter_roster": {"kind":"unit","systems":["corpse_reanimation","encounter_roster","enemies","combat","world_snapshot", "enemy_tactics"],"package":true},
     "ec01_affinity_cards_party": {"profile": "affinity", "kind": "party", "systems": ["player_cooldowns", "expedition_wallet", "ui_copy", "expedition_summary", "expedition_grafts", "affinity_cards", "expeditions", "combat_affinity_contracts", "classes", "combat", "connection_flow", "world_snapshot", "hex_terrain", "encounter_roster", "expedition_participation", "network_session", "player_protection", "player_hit_conditions", "gameplay_ui", "player_build_ui", "progression_ui"], "package": false},
     "ec01_affinity_cards": {"kind": "unit", "systems": ["player_vitals", "player_cooldowns", "expedition_wallet", "ui_copy", "expedition_summary", "expedition_grafts", "affinity_cards", "expeditions", "combat_affinity_contracts", "classes", "combat", "life", "weapons", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "player_protection", "player_hit_conditions", "gameplay_ui", "player_build_ui", "progression_ui"], "package": false},
     "ct05_oracle": {"kind": "unit", "systems": ["player_lifecycle", "player_cooldowns", "oracle_progression", "classes", "class_tree_access", "combat_affinity_contracts", "combat", "life", "ability_aim", "enemy_tactics", "incoming_player_hit", "player_protection", "player_hit_conditions", "player_build_ui", "progression_ui"], "package": false},
@@ -2831,6 +2837,7 @@
     "enemy_support": {
       "kind": "unit",
       "systems": [
+        "corpse_reanimation",
         "sustained_support",
         "enemy_attack_plan",
         "enemies",
@@ -3983,6 +3990,7 @@
     "support_deaths": {
       "kind": "unit",
       "systems": [
+        "corpse_reanimation",
         "enemies",
         "combat",
         "presentation",
@@ -3995,6 +4003,7 @@
     "support_rite_responses": {
       "kind": "unit",
       "systems": [
+        "corpse_reanimation",
         "wilds_skill_tactics",
         "enemy_attack_plan",
         "combat",
@@ -6857,6 +6866,7 @@
       "botanical_cinder_identity":{"id":"ashen_hart","fields":["name","description"],"systems":["health_pressure","enemy_framework_live","enemy_redesign_models","gameplay_ui","enemies","living_archive","expedition_statistics"]},
       "botanical_thornweft_identity":{"id":"spore_widow","fields":["name","description"],"systems":["runner_path","enemy_framework_live","enemy_redesign_models","gameplay_ui","enemies","living_archive","expedition_statistics"]},
       "botanical_chorus_identity":{"id":"root_choir","fields":["name"],"systems":["sonic_relay","enemy_framework_live","enemy_redesign_models","gameplay_ui","enemies","living_archive","expedition_statistics"]},
+      "botanical_grave_identity":{"id":"pallbearer","fields":["name","description"],"systems":["corpse_reanimation","enemy_framework_live","enemy_redesign_models","gameplay_ui","enemies","living_archive","expedition_statistics"]},
       "botanical_sporemidden_identity":{"id":"broodmother","fields":["name","description"],"systems":["bounded_brood","enemy_framework_live","enemy_redesign_models","gameplay_ui","enemies","living_archive","expedition_statistics"]},
       "botanical_wilt_identity":{"id":"glasscap","fields":["name","description"],"systems":["manifestations","enemy_framework_live","enemy_redesign_models","gameplay_ui","enemies","living_archive","expedition_statistics"]},
       "botanical_lantern_identity":{"id":"lantern_lure","fields":["name","description"],"systems":["lantern_bait","enemy_framework_live","enemy_redesign_models","gameplay_ui","enemies","living_archive","expedition_statistics"]}
@@ -6869,6 +6879,11 @@
     "encounter_roster.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_grave_defeat_proof":{"systems":["corpse_reanimation","encounter_roster","loot","expedition_continuation"]},
+        "botanical_grave_slot":{"systems":["corpse_reanimation","encounter_roster","bounded_brood"]},
+        "botanical_grave_restore":{"systems":["corpse_reanimation","encounter_roster","loot","expedition_continuation","combat"]},
+        "botanical_grave_capture":{"systems":["corpse_reanimation","encounter_roster","expedition_continuation"]},
+        "botanical_grave_migrate":{"systems":["corpse_reanimation","encounter_roster","expedition_continuation"]},
         "botanical_wilt_copy_code":{"systems":["manifestations","enemy_framework_live","world_snapshot","guest_replication"]},
         "botanical_lantern_reveal":{"systems":["lantern_bait","encounter_roster","enemy_framework_live","combat","expedition_continuation"]},
         "framework_channel_query": {
@@ -6946,6 +6961,7 @@
     "stage.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_grave_pose":{"systems":["corpse_reanimation","enemy_redesign_models","world_presentation"]},
         "botanical_wilt_mode":{"systems":["manifestations","enemy_redesign_models","world_presentation"]},
         "botanical_wilt_copy":{"systems":["manifestations","enemy_redesign_models","guest_replication","world_presentation"]},
         "botanical_lantern_cache":{"systems":["lantern_bait","world_presentation"]},
@@ -6987,6 +7003,10 @@
     "combat_effects.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_grave_local":{"systems":["corpse_reanimation","world_presentation","world_snapshot"]},
+        "botanical_grave_geometry":{"systems":["corpse_reanimation","enemy_move_feedback","world_presentation","world_snapshot"]},
+        "botanical_grave_color":{"systems":["corpse_reanimation","world_presentation","world_snapshot"]},
+        "botanical_grave_visibility":{"systems":["corpse_reanimation","world_presentation","world_snapshot"]},
         "botanical_wilt_link_geometry":{"systems":["manifestations","enemy_move_feedback","world_presentation","world_snapshot"]},
         "botanical_wilt_link_countdown":{"systems":["manifestations","world_presentation","world_snapshot"]},
         "botanical_wilt_link_visibility":{"systems":["manifestations","world_presentation","world_snapshot"]},
@@ -9042,6 +9062,7 @@
     "enemy_attack.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_grave_projection":{"systems":["corpse_reanimation","enemy_attack_plan","world_snapshot"]},
         "botanical_wilt_link_warning":{"systems":["manifestations","enemy_attack_plan","world_snapshot"]},
         "botanical_wilt_birth_pose":{"systems":["manifestations","enemy_attack_plan","world_snapshot"]},
         "botanical_wilt_birth_warnings":{"systems":["manifestations","enemy_attack_plan","world_snapshot"]},
@@ -9353,6 +9374,8 @@
     "enemy_support.gd": {
       "newline": "lf",
       "regions": {
+        "botanical_grave_legacy_corpse":{"systems":["corpse_reanimation","enemy_tactics","encounter_roster"]},
+        "botanical_grave_legacy_brood":{"systems":["corpse_reanimation","bounded_brood","encounter_roster"]},
         "botanical_chorus_interrupt": {"systems": ["enemy_framework_live", "enemy_attack_execution", "enemy_attack_plan", "developer_testing_arena"]},
         "ar12_choir_hit": {"systems": ["incoming_player_hit"]},
         "ar12_choir_life": {"systems": ["incoming_player_hit"]},

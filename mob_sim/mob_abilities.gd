@@ -99,6 +99,15 @@ func refresh_support(tick:int=-1)->void:
 	refresh_dormancy(tick)
 	refresh_manifest()
 	refresh_hatches()
+	refresh_reanimation()
+
+func refresh_reanimation()->void:
+	for slot in pool.active:
+		var kind:int=pool.species[slot]
+		if not species.revival_kit(kind):continue
+		var config:Dictionary=species.tables.row_revival[species.tables.row(kind,Enums.Slot.BASIC)]
+		var ready:bool=port!=null and (not port.revival_targets(slot,config).is_empty() if port.revival_enabled(slot) else not port.corpses(slot,float(config.reach)).is_empty())
+		pool.revival_available[slot]=int(ready)
 
 func refresh_hatches()->void:
 	for slot in pool.active:
@@ -358,8 +367,9 @@ func _release(slot: int, tick: int) -> void:
 	var relay:=is_relay(species.attack_row[at])
 	var manifest:=is_manifest(species.attack_row[at])
 	var hatch:=species.ids[pool.species[slot]]=="broodmother" and attack==Enums.Slot.BASIC
+	var revival:=species.revival_kit(pool.species[slot]) and attack==Enums.Slot.BASIC
 	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
-	if (paired or moving or opening or certified or blast or runner or relay or manifest or hatch) and (committed == null or committed.generation != pool.generation[slot]
+	if (paired or moving or opening or certified or blast or runner or relay or manifest or hatch or revival) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)

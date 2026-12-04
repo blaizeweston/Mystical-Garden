@@ -3309,14 +3309,15 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	var kind: int = enemy_kind if target == -1 else int(encounter.scout(target).get("kind", 0))
 	var mask: int = enemy_mutations if target == -1 else int(encounter.scout(target).get("mutations", 0))
 	var summoned := target >= 0 and bool(encounter.scout(target).get("summoned", false))
-	if not _queue_monster_reward(spawn_token, kind, mask, world_position, target == -1, summoned):
+	var revived:=encounter.reanimated(target)
+	if not revived and not _queue_monster_reward(spawn_token, kind, mask, world_position, target == -1, summoned):
 		return
 	encounter.confirm_death(target)
 	var boss := target == -1 and tactics.boss_kind >= 0
 	# LeaderBehavior dispatches this role even before its lazy elite body exists.
 	var elite := target == -1 and not boss
-	expedition_statistics.defeat(participation.run_id(),finisher,elite,boss)
-	if not summoned:
+	if not revived:expedition_statistics.defeat(participation.run_id(),finisher,elite,boss)
+	if not summoned and not revived:
 		encounter_kills.append(kind)
 		encounter_kill_records.append({"kind":kind,"mask":mask})
 	if target>=0: EnemyBehaviors.death(self,encounter.scout(target),world_position)
@@ -3331,7 +3332,7 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 		var strain:int=preload("res://enemy_support_fields.gd").strain(encounter.scout(target))
 		if strain>=0:visual_code|=(strain+1)<<Enemies.BOTANICAL_POLLEN_SHIFT
 		if kind==2 and int(encounter.scout(target).get("framework_dormancy",0))==1:visual_code|=Enemies.BOTANICAL_MOULD_DORMANT
-	enemy_death_events.append({"id":enemy_death_serial,"position":[world_position.x,world_position.y,world_position.z],"direction":[direction.x,0,direction.z],"code":visual_code,"scale":scale_value,"born":CombatClock.now()})
+	enemy_death_events.append({"id":enemy_death_serial,"source_token":encounter.spawn_identity(target),"position":[world_position.x,world_position.y,world_position.z],"direction":[direction.x,0,direction.z],"code":visual_code,"scale":scale_value,"born":CombatClock.now()})
 	while enemy_death_events.size()>24: enemy_death_events.pop_front()
 
 func death_events_snapshot() -> Array:
@@ -3340,7 +3341,7 @@ func death_events_snapshot() -> Array:
 	for index in range(enemy_death_events.size()-1,-1,-1):
 		if now-int(enemy_death_events[index].born)>2300: enemy_death_events.remove_at(index)
 	for event in enemy_death_events:
-		var copy: Dictionary=event.duplicate();copy.erase("born");copy.age=maxf(0,(now-int(event.born))/1000.0);result.append(copy)
+		var copy: Dictionary=event.duplicate();copy.erase("born");copy.erase("source_token");copy.age=maxf(0,(now-int(event.born))/1000.0);result.append(copy)
 	return result
 
 

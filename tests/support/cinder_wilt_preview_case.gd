@@ -49,6 +49,15 @@ static func verify(arena:Node) -> String:
 	arena.encounter.scout(0).rooted_until=Clock.now()+60000
 	error=preload("res://tests/support/sporemidden_case.gd").exercise(arena,0)
 	Clock.end_stepped()
+	if not error.is_empty():return error
+	error=setup(arena,15,"Gravegraft · includes a Brambleknot ally",true)
+	if not error.is_empty():return error
+	Clock.begin_stepped(96000)
+	arena.set_control("movement",true)
+	var grave_case=preload("res://tests/support/gravegraft_case.gd")
+	var grave_setup:Dictionary=grave_case.practice_setup(arena)
+	error="actual Gravegraft practice pair setup" if grave_setup.is_empty() else grave_case.exercise(arena,grave_setup)
+	Clock.end_stepped()
 	arena.set_control("movement",true);arena.set_control("attacks",true)
 	return error
 

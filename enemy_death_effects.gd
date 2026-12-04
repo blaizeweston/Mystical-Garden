@@ -14,6 +14,13 @@ func sync(events: Array,key: String,world_position: Vector3,radius: float=6.8) -
  observer=world_position;sight=radius
  for event in events:
   var id:=int(event.get("id",-1))
+  # A true reanimation retires only its original, already-seen body.
+  # A delayed death packet must not recreate the retired visual.
+  if id>=0 and event.get("retired",false):
+   if corpses.has(id):
+    corpses[id].root.queue_free();corpses.erase(id)
+   seen[id]=true
+   continue
   if id<0 or seen.has(id): continue
   seen[id]=true
   if float(event.get("age",0))>=LIFETIME: continue

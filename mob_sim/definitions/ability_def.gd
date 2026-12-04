@@ -9,7 +9,7 @@ const Shape = preload("res://mob_sim/definitions/shape_def.gd")
 
 const FIELDS := ["id", "cue", "slot", "delivery", "target", "sight", "lead", "range", "range_min", "windup_ms",
 	"windup_bonus_ms", "min_windup_ms", "recovery_ms", "recovery_bonus_ms", "cooldown_ms", "mana_cost",
-	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing", "runner", "relay","manifest"]
+	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing", "runner", "relay","manifest","revival"]
 const MOTION_FIELDS := ["distance", "duration_ms", "front_depth", "trail_slow"]
 const UNLOCK_FIELDS := ["floor", "evidence"]
 const ELITE_FIELDS := ["radius_bonus", "span_bonus"]
@@ -46,6 +46,7 @@ var motion_trail_slow:=1.0
 var runner:Dictionary={}
 var relay:Dictionary={}
 var manifest:Dictionary={}
+var revival:Dictionary={}
 var shape: Shape
 var effects: Array[Effect] = []
 ## Earliest floor where the ability can appear.
@@ -143,6 +144,19 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 			if ability.slot!=Enums.Slot.COUNTER or ability.shape.kind!=Enums.Shape.LINE or ability.shape.width<=0.0:reader.fail("manifest links use the counter slot and one explicit lane width")
 		else:reader.fail("unknown manifestation mode")
 		if ability.delivery!=Enums.Delivery.AIMED or ability.effects.size()!=1 or ability.effects[0].kind!=Enums.Effect.DAMAGE or not ability.handler.is_empty():reader.fail("manifest actions require independent aimed damage, no competing handler")
+		reader.pop()
+	if data.has("revival"):
+		reader.push("revival")
+		var config:=reader.dictionary(data,"revival",true)
+		reader.only(config,["reach","cost_fraction","restore_fraction"])
+		ability.revival={"reach":reader.number(config,"reach",5.0,1.0,8.0,true),
+			"cost_fraction":reader.number(config,"cost_fraction",.20,.05,.65,true),
+			"restore_fraction":reader.number(config,"restore_fraction",.35,.05,.80,true)}
+		# The old heal/haste pair is retained only for the existing legacy
+		# world port. An accepted reanimation consumes the shared handler
+		# and never falls into generic healing, haste or damage effects.
+		if ability.slot!=Enums.Slot.BASIC or ability.target!=Enums.Target.CORPSE or ability.delivery!=Enums.Delivery.RITE or not ability.interruptible or ability.handler!="corpse_tether" or ability.shape.kind!=Enums.Shape.CIRCLE or ability.shape.anchor!=Enums.Anchor.SELF or ability.effects.size()!=2 or ability.effects[0].kind!=Enums.Effect.HEAL or ability.effects[1].kind!=Enums.Effect.HASTE_ALLIES:
+			reader.fail("reanimation requires an interruptible corpse rite and preserved legacy-only effects")
 		reader.pop()
 	var unlock := reader.dictionary(data, "unlock")
 	reader.push("unlock")

@@ -798,9 +798,12 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			runners.rotation.y = -0.22 * w + 0.25 * r
 			runners.scale = Vector3.ONE * (1.0 - 0.19 * w + 0.08 * r)
 		"pallbearer":
-			var bloom := model.get_node("FungalBody/TetherBloom") as Node3D
-			bloom.rotation.x = -0.38 * w + 0.55 * r
-			bloom.scale = Vector3(1.0, 1.0 + 0.17 * w - 0.22 * r, 1.0)
+			var body:=model.get_node("FungalBody") as Node3D
+			var bloom := body.get_node("TetherBloom") as Node3D
+			var rite:=action_key=="grave_rite"
+			body.scale=Vector3(1.0+.09*w,1.0-.32*w-.16*r,1.0+.09*w) if rite else Vector3.ONE
+			bloom.rotation.x = -0.65 * w + 0.38 * r if rite else -.3*w+.4*r
+			bloom.scale = Vector3(1.0-.14*w, 1.0-.16*w-.10*r, 1.0-.14*w) if rite else Vector3.ONE
 		"graft_thief":
 			var claw := model.get_node("LowBody/GrabClaw") as Node3D
 			claw.rotation.x = -0.5 * w + 0.32 * r

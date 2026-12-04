@@ -87,6 +87,31 @@ static func paint_wilt_link(fx:Node,mesh:ImmediateMesh,from:Vector3,to:Vector3,w
 		drawn=_runner_line(fx,mesh,tail,head,observer,sight,.14) or drawn
 	return drawn
 
+## The outward revival strand is non-damaging. Draw only the real
+## source/corpse connection and its endpoint; no inferred radius or impact.
+static func paint_reanimation(fx:Node,mesh:ImmediateMesh,from:Vector3,to:Vector3,progress:float,observer:Vector3,sight:float)->bool:
+	var direction:Vector3=(to-from).normalized()
+	if direction.is_zero_approx():return false
+	var side:=direction.cross(Vector3.UP)
+	var drawn:=false
+	for i in 12:
+		var a:=float(i)/12.0;var b:=float(i+1)/12.0
+		var p:=from.lerp(to,a)+side*sin(a*TAU*2.0)*.10
+		var q:=from.lerp(to,b)+side*sin(b*TAU*2.0)*.10
+		drawn=_runner_line(fx,mesh,p,q,observer,sight,.05) or drawn
+	var head:=from.lerp(to,progress);var tail:=from.lerp(to,maxf(0,progress-.28))
+	drawn=_runner_line(fx,mesh,tail,head,observer,sight,.13) or drawn
+	# The actual corpse gets a little germination rosette only within sight.
+	if to.distance_to(observer)<=sight:
+		for i in 16:
+			var a:=to+Vector3(cos(i*TAU/16),0,sin(i*TAU/16))*.54
+			var b:=to+Vector3(cos((i+1)*TAU/16),0,sin((i+1)*TAU/16))*.54
+			drawn=_runner_line(fx,mesh,a,b,observer,sight,.045) or drawn
+		for i in 5:
+			var radial:=Vector3(cos(i*TAU/5),0,sin(i*TAU/5))
+			drawn=_runner_line(fx,mesh,to+radial*.16,to+radial*.39,observer,sight,.055) or drawn
+	return drawn
+
 ## The hazard's actual timer and accepted heading project a visual-only
 ## strand within its own circular section. It remains danger until expiry.
 static func runner_hint(entry:Dictionary,hint:Dictionary,now:int) -> void:

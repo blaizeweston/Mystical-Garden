@@ -98,6 +98,9 @@ func relay_allows(slot:int,attack:int)->bool:
 
 func manifest_allows(slot:int,attack:int)->bool:
 	if species.ids[pool.species[slot]]=="broodmother" and attack==Enums.Slot.BASIC:return pool.hatch_available[slot]!=0
+	if species.revival_kit(pool.species[slot]):
+		if attack==Enums.Slot.BASIC:return pool.revival_available[slot]!=0
+		if attack==Enums.Slot.SPECIAL and pool.revival_available[slot]!=0:return false
 	return not species.manifest_kit(pool.species[slot]) or attack!=Enums.Slot.COUNTER or pool.manifest_count[slot]>0
 
 
@@ -195,7 +198,7 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 		var screen:bool=species.tables!=null and species.tables.species_directional_screen[kind]!=0
 		var pressure:=not pool.pressure[slot].is_empty()
 		var grounded:=Landing.grounded(species.tables.species_stationary_followup[kind]!=0,pool.sequence_step[slot],pool.stationary_until[slot],tick)
-		if (not passive and not one_shot and not screen and not pressure and not species.relay_kit(kind) and not species.manifest_kit(kind) and species.ids[kind]!="broodmother" and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
+		if (not passive and not one_shot and not screen and not pressure and not species.relay_kit(kind) and not species.manifest_kit(kind) and not species.revival_kit(kind) and species.ids[kind]!="broodmother" and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
 		for behaviour in contract.behaviour_count:
 			var attack := contract.attack_slot[behaviour]
 			var disallowed_opening:bool=not opening_allows(slot,attack) if attack>=0 else pool.opening_pending[slot]!=0 and behaviour!=contract.id("idle_wander")

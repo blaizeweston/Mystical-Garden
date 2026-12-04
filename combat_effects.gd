@@ -704,6 +704,7 @@ func draw_hint(hint: Dictionary) -> void:
 	var from:=point(event.from)+Vector3.UP*.055;var to:=point(event.to)+Vector3.UP*.055
 	var role:=str(event.role);var radius:=float(event.radius)
 	var runner_visible:=false
+	var clipped_revival:bool=role=="corpse_tether" and event.get("cue","")=="Reanimation tether"
 	var hazard: Dictionary=EnemyFeedback.HAZARDS.get(event.get("hazard_kind",""),{})
 	if role=="core_lured":
 		var surface: StandardMaterial3D=hint.mesh.material_override
@@ -793,6 +794,12 @@ func draw_hint(hint: Dictionary) -> void:
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var phase:=clampf(1.0-remaining/float(hint.total),0.0,1.0)
 		runner_visible=EnemyFeedback.paint_wilt_link(self,mesh,from,to,float(event.width),phase,observer,sight)
+		if not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)
+	elif clipped_revival:
+		var remaining:=maxf(0.0,float(event.remaining))
+		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
+		var phase:=clampf(1.0-remaining/float(hint.total),0.0,1.0)
+		runner_visible=EnemyFeedback.paint_reanimation(self,mesh,from,to,phase,observer,sight)
 		if not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)
 	elif role=="mould_rush":
 		var direction:Vector3=(to-from).normalized()
@@ -967,6 +974,7 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="ember_preview":color=Color("#e5683f")
 	if role in ["hatch","canopy_sector","rally_link"]:color=Color("#abd98e")
 	if role in ["corpse_tether","trophy_grab"]:color=Color("#eac894")
+	if clipped_revival:color=Color("#bfd19c")
 	if role=="aftershock":color=Color("#f9c675")
 	if event.get("field",false):color=Color("#d2a6ee")
 	if role=="canopy":color=Color("#8ab58b")
@@ -1003,8 +1011,8 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="nursery_exit":color=Color("#afc994")
 	if not hazard.is_empty():color=Color(hazard.active if event.active else hazard.warning)
 	color.a=.38 if role=="mould_trail" else .62 if role=="mould_edge" else .8+.12*sin(float(Time.get_ticks_msec())*.012);effect_material.albedo_color=color;effect_material.emission=color
-	hint.root.visible=runner_visible if role in ["runner_path","wilt_link"] else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
-	if role in ["runner_path","wilt_link"] and hint.has("label"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()
+	hint.root.visible=runner_visible if role in ["runner_path","wilt_link"] or clipped_revival else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
+	if (role in ["runner_path","wilt_link"] or clipped_revival) and hint.has("label"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()
 
 
 ## The real hazard snapshot owns the flight phase and lifetime. Do not start

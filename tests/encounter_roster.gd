@@ -67,6 +67,36 @@ func _initialize() -> void:
 	check(roster.spawn_identity(-1)==leader_identity and roster.hp(-1)==leader_hp,
 		"late role-body attachment preserves the same leader identity and health")
 
+	# Gravegraft's actual resource debit and fresh combat token are one
+	# roster operation. A rollback restores both with no token reuse.
+	roster.begin_floor(30)
+	var source:=spawn_plan(roster,20);source.kind=15;source.max_hp=20
+	var fallen:=spawn_plan(roster,10);fallen.kind=0;fallen.max_hp=10
+	roster.register_scout(source);roster.register_scout(fallen)
+	var source_token:=roster.token(0);var dead_token:=roster.token(1)
+	roster.apply_damage(1,10,dead_token)
+	check(not roster.can_reanimate(1,dead_token),"unconfirmed HP loss is not a genuine defeated life")
+	roster.confirm_death(1)
+	check(roster.can_reanimate(1,dead_token),"confirmed original defeat eligible")
+	var before_rite:=roster.savepoint()
+	var historical:=before_rite.duplicate(true)
+	for row in historical.scouts:
+		row.erase("defeated");row.erase("revived_from")
+	roster.restore_savepoint(historical)
+	check(not roster.can_reanimate(1,dead_token),"historical ended body without defeat proof is not fabricated as an eligible corpse")
+	roster.restore_savepoint(before_rite)
+	var returned:=spawn_plan(roster,4);returned.kind=0;returned.max_hp=10
+	check(not roster.reanimate(0,source_token,1,dead_token,returned,20,4) and roster.hp(0)==20 and roster.hp(1)==0,"fatal self cost refused atomically")
+	check(roster.reanimate(0,source_token,1,dead_token,returned,4,4) and roster.hp(0)==16 and roster.hp(1)==4 and roster.reanimated(1),"actual fresh restored life and exact caster debit")
+	var revived_token:=roster.token(1)
+	check(revived_token>dead_token and roster.apply_damage(1,100,dead_token)==0 and not roster.reanimate(0,source_token,1,dead_token,returned,4,4),"stale contact and duplicate rite cannot target the fresh life")
+	roster.restore_savepoint(before_rite)
+	check(roster.hp(0)==20 and roster.can_reanimate(1,dead_token),"verified rollback restores original corpse and caster health together")
+	returned=spawn_plan(roster,4);returned.kind=0;returned.max_hp=10
+	check(roster.reanimate(0,source_token,1,dead_token,returned,4,4) and roster.token(1)>revived_token and roster.valid_reanimation_records(),"retry admits a fresh non-recycled combat token once")
+	roster.apply_damage(1,4,roster.token(1));roster.confirm_death(1)
+	check(not roster.can_reanimate(1) and roster.valid_reanimation_records(),"second life never yields another eligible corpse")
+
 	if not failed:
 		print("PASS: encounter roster membership, detached projections, damage, death, stale token, clearance and rollback")
 	quit(int(failed))

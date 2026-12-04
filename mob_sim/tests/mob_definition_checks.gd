@@ -212,6 +212,9 @@ func check_catalog_inheritance(tables) -> void:
 		if entry.id=="stalkling":
 			check(tables.row_certified_landing[basic]!=0 and tables.row_anchor[basic]==Enums.Anchor.LANDING and is_equal_approx(tables.row_reach[basic],3.0) and is_equal_approx(tables.row_radius[basic],.65) and tables.row_windup_ms[basic]==850 and tables.row_recovery_ms[basic]==1250 and tables.row_cooldown_ms[basic]==2400,"Stalkling has an independently authored certified lunge")
 			continue
+		if entry.id=="pallbearer":
+			check(tables.row_revival[basic]=={"reach":5.0,"cost_fraction":.20,"restore_fraction":.35} and is_equal_approx(tables.row_reach[basic],6.5) and tables.row_windup_ms[basic]==int(entry.windup) and tables.row_recovery_ms[basic]==int(entry.recovery) and tables.row_cooldown_ms[basic]==4800 and tables.row_mana_cost[basic]==25,"Gravegraft captures one true corpse and always spends the explicit self-health fraction on accepted restoration")
+			continue
 		if entry.id=="wasp":
 			var ring:int=tables.row(kind,Enums.Slot.SPECIAL)
 			check(tables.row_delivery[basic]==Enums.Delivery.LEAP and tables.row_anchor[basic]==Enums.Anchor.LANDING

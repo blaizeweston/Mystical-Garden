@@ -29,6 +29,7 @@ func _initialize() -> void:
 		return
 	test_registry()
 	test_corpse_tether()
+	test_reanimation()
 	test_shepherd()
 	test_echo_toll()
 	test_hatch()
@@ -606,20 +607,57 @@ func test_corpse_tether() -> void:
 	var bearer := add_mob(sim, "pallbearer", Vector2(0, 5))
 	var escort := add_mob(sim, "rootbound", Vector2(1.5, 5))
 	place_player(sim, Vector2(0, 8), [bearer])
-	check(not sim.abilities.begin(bearer, BASIC, 0, sim.clock.tick), "with no corpse in reach, the tether is not cast")
+	check(not sim.abilities.begin(bearer, SIGNATURE, 0, sim.clock.tick), "with no corpse in reach, the legacy learned tether is not cast")
 	check(sim.pool.ready_at[bearer] > sim.clock.tick, "a refused tether waits before trying again")
 	var fallen := add_mob(sim, "rootbound", Vector2(-2, 5))
 	sim.damage_mob(fallen, 1000.0)
 	sim.pool.hp[bearer] = 20.0
 	sim.pool.ready_at[bearer] = 0
 	place_player(sim, Vector2(0, 8), [bearer])
-	check(sim.abilities.begin(bearer, BASIC, 0, sim.clock.tick), "a corpse in reach lets the tether start")
+	check(sim.abilities.begin(bearer, SIGNATURE, 0, sim.clock.tick), "a corpse in reach lets the legacy learned tether start")
 	release(sim, bearer)
 	check(sim.pool.hp[bearer] > 20.0, "the tether heals the Pallbearer (%.1f)" % sim.pool.hp[bearer])
 	check(sim.pool.haste_until[escort] > sim.clock.tick, "a successful tether hastes nearby fighters")
 	sim.pool.ready_at[bearer] = 0
-	sim.pool.cooldown_until[bearer * sim.pool.attacks] = 0
-	check(not sim.abilities.begin(bearer, BASIC, 0, sim.clock.tick), "a consumed corpse cannot be tethered again")
+	sim.pool.cooldown_until[bearer * sim.pool.attacks+SIGNATURE] = 0
+	check(not sim.abilities.begin(bearer, SIGNATURE, 0, sim.clock.tick), "a consumed corpse cannot be tethered again")
+
+func test_reanimation()->void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var bearer:=add_mob(sim,"pallbearer",Vector2(0,5),60)
+	var fallen:=add_mob(sim,"rootbound",Vector2(-2,5),60)
+	var despawned:=add_mob(sim,"rootbound",Vector2(2,5),60)
+	sim.pool.despawn(despawned)
+	place_player(sim,Vector2(0,9),[bearer])
+	sim.abilities.refresh_reanimation()
+	check(not sim.rules.attack_ready(bearer,BASIC,sim.clock.tick),"despawn and living ally are not confirmed defeated")
+	var token:int=sim.pool.generation[fallen]
+	sim.damage_mob(fallen,1000.0)
+	sim.pool.hp[bearer]=12.0;sim.abilities.refresh_reanimation()
+	check(not sim.rules.attack_ready(bearer,BASIC,sim.clock.tick),"caster must survive exact health expenditure")
+	sim.pool.hp[bearer]=30.0;sim.abilities.refresh_reanimation()
+	if not sim.abilities.begin(bearer,BASIC,0,sim.clock.tick):check(false,"actual confirmed corpse enables the independent base rite even alone");return
+	var record:Dictionary=sim.abilities._pending[bearer].data.revival
+	check(record.slot==fallen and record.token==token and record.cost==12 and record.restored==21 and sim.pool.hp[bearer]==30,"exact corpse generation, restored HP and health cost are captured, not applied early")
+	sim.abilities.interrupt(bearer,1,sim.clock.tick)
+	advance(sim,120)
+	check(sim.pool.alive[fallen]==0 and sim.pool.hp[bearer]==30,"interrupt leaves original defeated, no cost")
+	sim.pool.ready_at[bearer]=0;sim.pool.cooldown_until[bearer*sim.pool.attacks+BASIC]=0
+	sim.abilities.refresh_reanimation()
+	if not sim.abilities.begin(bearer,BASIC,0,sim.clock.tick):check(false,"fresh warned rite after interruption");return
+	place_player(sim,record.point,[bearer])
+	release(sim,bearer)
+	check(sim.pool.alive[fallen]==0 and sim.pool.hp[bearer]==30,"newly occupied true corpse site rejects with no health cost")
+	sim.pool.ready_at[bearer]=0;sim.pool.cooldown_until[bearer*sim.pool.attacks+BASIC]=0
+	place_player(sim,Vector2(0,9),[bearer]);sim.abilities.refresh_reanimation()
+	if not sim.abilities.begin(bearer,BASIC,0,sim.clock.tick):check(false,"fresh admitted corpse rite");return
+	release(sim,bearer)
+	check(sim.pool.alive[fallen]!=0 and sim.pool.generation[fallen]>token and sim.pool.hp[fallen]==21 and sim.pool.max_hp[fallen]==60 and sim.pool.hp[bearer]==18 and sim.pool.flags[fallen]&Pool.FLAG_REVIVED!=0,"accepted rite spends 12 health and restores the actual same species as a fresh generation at 21/60")
+	check(sim.pool.haste_until[fallen]<=sim.clock.tick,"base reanimation does not heal the caster or grant legacy haste")
+	sim.damage_mob(fallen,1000.0)
+	sim.abilities.refresh_reanimation()
+	check(not sim.rules.manifest_allows(bearer,BASIC) and sim.abilities.port.corpses(bearer,10).all(func(c):return int(c.id)>>16!=fallen),"reanimated life cannot become a second eligible corpse")
 
 
 func test_shepherd() -> void:

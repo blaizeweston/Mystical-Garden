@@ -558,7 +558,7 @@
     "id": "pallbearer",
     "preview_hp": 44,
     "preview_hit_hp": 8,
-    "name": "Pallbearer Bloom",
+    "name": "Gravegraft",
     "form": "pallbearer",
     "role": "chant",
     "motion": "sway",
@@ -571,7 +571,7 @@
     "damage": 1,
     "core": "#71666a",
     "glow": "#c5b5a8",
-    "description": "Consumes nearby fallen corruption once to empower its allies. Interrupt its funeral rite.",
+    "description": "A fungal bloom spends its own health to reanimate a defeated ally through a vulnerable tether.",
     "biomes": [
       0,
       1,
