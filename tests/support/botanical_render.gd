@@ -143,12 +143,13 @@ func render_practice_previews() -> bool:
 	arena.set_process(false);arena.set_physics_process(false)
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
-	var kits: Array=[1,4,7,11,12,13,17,18]
+	var kits: Array=[1,4,7,11,12,13,14,17,18]
 	if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SEAMROOT")=="1":kits=[13]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_COILPOD")=="1":kits=[11]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_THORNWEFT")=="1":kits=[14]
 	for kind in kits:
 		if kind!=kits[0]:
 			var old:Node=arena
@@ -183,6 +184,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	if kind==11:return await render_coilpod(arena,scout,player)
 	if kind==12:return await render_lanternmaw(arena,scout,player)
 	if kind==13:return await render_seamroot(arena,scout,player)
+	if kind==14:return await render_thornweft(arena,scout,player)
 	if kind in [17,18]:return await render_cinder_wilt(arena,scout,player,kind)
 	player.pos=near(arena,scout.pos,1.3)
 	if not player.pos.is_finite():return false
@@ -415,6 +417,44 @@ func render_coilpod(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	if not await capture(arena,"coilpod-closed-after-recovery"):return false
 	Clock.end_stepped()
 	arena.set_control("attacks",true)
+	return true
+
+func render_thornweft(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+	const Runner=preload("res://tests/support/thornweft_case.gd")
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	const Cast=preload("res://tests/support/lanternmaw_case.gd")
+	const Cond=preload("res://player_hit_conditions.gd")
+	player.pos=Runner.at_range(arena,scout.pos)
+	if not player.pos.is_finite():return false
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	Clock.begin_stepped(140000)
+	scout.engaged=true
+	arena.status="Practice-only Thornweft: staggered hazard sections; continuous runner pending."
+	if not await capture(arena,"thornweft-rest"):return false
+	if not Cast.lock_attack(arena,scout,"spore_widow_web"):return false
+	var due:int=scout.windup
+	var points:Array=scout.attack.patches.duplicate()
+	if not await capture(arena,"thornweft-warning-start"):return false
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.65))
+	if not await capture(arena,"thornweft-warning"):return false
+	player.pos=points[0]
+	var hp:float=Vitals.current_hp(player)
+	Lob.advance_to(arena,due)
+	if arena.enemy_hazards.size()!=3 or Vitals.current_hp(player)!=hp:return false
+	var sections:Array=arena.enemy_hazards.duplicate()
+	Lob.advance_to(arena,int(sections[0].activate)+180)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"thornweft-first-section"):return false
+	player.pos=Vector3(points[1]).lerp(points[2],.5)
+	hp=Vitals.current_hp(player)
+	Lob.advance_to(arena,int(sections[2].activate)+180)
+	if Vitals.current_hp(player)!=hp or not await capture(arena,"thornweft-all-sections-safe-gap"):return false
+	Lob.advance_to(arena,int(sections[0].until)-100)
+	if not await capture(arena,"thornweft-retract"):return false
+	Lob.advance_to(arena,int(sections[0].until))
+	if Runner.hints(arena).size()!=2 or not await capture(arena,"thornweft-first-expired"):return false
+	Lob.advance_to(arena,int(sections[2].until))
+	if not arena.enemy_hazards.is_empty() or not await capture(arena,"thornweft-clear"):return false
+	Clock.end_stepped()
 	return true
 
 func step(game: Node) -> void:

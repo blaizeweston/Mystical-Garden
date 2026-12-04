@@ -29,7 +29,7 @@
         "stage.gd",
         "combat_effects.gd"
       ]},
-    "developer_testing_arena": {"label":"Isolated Developer Testing Arena","files":["developer_arena/session.gd","developer_arena/practice_world.gd","developer_arena/practice_encounter.gd","developer_arena/workbench.gd","developer_arena/build_editor.gd","developer_arena/build_plan.gd","developer_arena/session.gd.uid","developer_arena/practice_world.gd.uid","developer_arena/practice_encounter.gd.uid","developer_arena/workbench.gd.uid","developer_arena/build_editor.gd.uid","developer_arena/build_plan.gd.uid","tools/dev02_release_probe.py","tests/support/dev02_combat_case.gd","tests/support/dev02_build_case.gd","tests/support/dev02_release_boundary.gd","tests/support/rootwrought_sweep_case.gd","tests/support/nightbloom_lob_case.gd","tests/support/cinder_wilt_preview_case.gd","tests/support/lanternmaw_case.gd","tests/support/seamroot_case.gd","tests/support/coilpod_case.gd"]},
+    "developer_testing_arena": {"label":"Isolated Developer Testing Arena","files":["developer_arena/session.gd","developer_arena/practice_world.gd","developer_arena/practice_encounter.gd","developer_arena/workbench.gd","developer_arena/build_editor.gd","developer_arena/build_plan.gd","developer_arena/session.gd.uid","developer_arena/practice_world.gd.uid","developer_arena/practice_encounter.gd.uid","developer_arena/workbench.gd.uid","developer_arena/build_editor.gd.uid","developer_arena/build_plan.gd.uid","tools/dev02_release_probe.py","tests/support/dev02_combat_case.gd","tests/support/dev02_build_case.gd","tests/support/dev02_release_boundary.gd","tests/support/rootwrought_sweep_case.gd","tests/support/nightbloom_lob_case.gd","tests/support/cinder_wilt_preview_case.gd","tests/support/lanternmaw_case.gd","tests/support/seamroot_case.gd","tests/support/coilpod_case.gd","tests/support/thornweft_case.gd"]},
     "living_archive": {"label":"Living Archive records and character copies","files":["living_archive.gd", "living_archive.gd.uid", "living_archive_view.gd", "living_archive_view.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd", "altar_service.gd"]},
     "wild_flora": {"label":"Natural Wilds specimens, deterministic selection, party-wide harvest and individual Returning Roots","files":["returning_root.gd", "returning_root.gd.uid", "wild_flora.gd", "wild_flora.gd.uid", "wild_flora_generation.gd", "wild_flora_generation.gd.uid", "stage.gd"]},
     "expedition_statistics": {"label":"Host expedition statistics, committed results and summary tabs","files":["expedition_statistics.gd","expedition_statistics.gd.uid","ui/gameplay/expedition_summary.gd","ui/gameplay/expedition_summary.gd.uid"]},
@@ -8569,6 +8569,7 @@
     "boss_encounters.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_runner_hint": {"systems": ["enemy_move_feedback", "enemy_framework_live", "boss_lair_fights", "boss_phase_fights"]},
         "botanical_hazard_port": {"systems": ["enemy_framework_live","enemy_attack_execution","enemy_balance","boss_lair_fights","boss_phase_fights","enemies","encounter_roster"]},
         "ar11_execution_1": {"systems": ["enemy_attack_execution"]},
         "ar11_execution_2": {"systems": ["enemy_attack_execution"]},

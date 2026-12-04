@@ -125,6 +125,10 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 			return false
 		release.points = points
 		release.areas = areas
+	if bridge.persist_locked_releases() and release.ability=="spore_widow_web" and not _runner_route_valid(release,scout):
+		# A partially obstructed sequence is not a legitimate shorter or
+		# reordered runner. All three exact sections must be admissible.
+		return false
 	var now := CombatClock.now()
 	var windup_ms := maxi(int(tables.row_min_windup_ms[row]), int(game.Director.windup(game, int(tables.row_windup_ms[row]))))
 	var mode := _mode(slot, definition, row)
@@ -268,6 +272,8 @@ func _mode(slot: int, definition: Dictionary, row: int) -> String:
 		return "lash" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "burrow"
 	if bridge.persist_locked_releases() and definition.id=="hollowback":
 		return "coil_lash_right" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "coil_lash_left"
+	if bridge.persist_locked_releases() and definition.id=="spore_widow":
+		return "runner"
 	return str(definition.role)
 
 
@@ -447,6 +453,10 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 	var base_damage := float(game.Director.Balance.scout_hit(game, definition, scout))
 	var commitment: Dictionary = attack.get(Attacks.SCOUT_COMMIT, {})
+	if bridge.persist_locked_releases() and release.ability=="spore_widow_web" and not _runner_route_valid(release,scout):
+		Feedback.stopped(game,scout.pos)
+		game.Journal.event("combat","thornweft_runner_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+		return
 	if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
 		# A captured exit is consumed once. Losing the committed approach
 		# (displacement, root, movement disabled or changed clearance) cannot
@@ -492,7 +502,8 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			Enums.Effect.REPEAT:
 				_pulses.append([release, int(tables.effect_count[effect]), int(tables.effect_interval_ms[effect]),
 					now + int(tables.effect_interval_ms[effect]), base_damage * maxf(damage_scale, 0.0)])
-	for hazard in release.hazards:
+	for index in release.hazards.size():
+		var hazard=release.hazards[index]
 		var authored_scale: float = hazard.damage / release.damage if bridge.persist_locked_releases() and release.damage > 0.0 else 1.0
 		var serial:int=game.enemy_hazard_serial
 		game.Bosses.hazard(game, _v3(hazard.point), hazard.radius, now, hazard.duration_ms, Enums.HAZARD_NAMES[hazard.kind],
@@ -502,6 +513,12 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		if release.ability=="nightbloom_volley" and game.enemy_hazard_serial!=serial:
 			var accepted:Dictionary=game.enemy_hazards.back()
 			accepted.lob_flight={"from":preload("res://enemy_redesign_prototype_models.gd").nightbloom_emitter(_v3(release.origin),_v3(hazard.point),int(scout.get("growth",0))),"ms":hazard.delay_ms}
+		if bridge.persist_locked_releases() and release.ability=="spore_widow_web" and game.enemy_hazard_serial!=serial:
+			var accepted:Dictionary=game.enemy_hazards.back()
+			# Existing hazard records own activation, expiry and HP. This
+			# cosmetic marker only changes how that real area is rendered.
+			accepted.runner={"heading":_v3((release.aim-release.origin).normalized()),"segment":index}
+			game.Journal.event("combat","thornweft_runner_section",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor(),"segment":index,"hazard":accepted.id,"activate":accepted.activate,"until":accepted.until})
 	if damage_scale >= 0.0 or pull > 0.0:
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
@@ -527,6 +544,18 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 
 func _seamroot_can_move(scout:Dictionary,now:int) -> bool:
 	return now>=int(scout.rooted_until) and not Frost.rooted(scout,now) and (not game.is_practice_world() or game.session.settings.movement)
+
+
+func _runner_route_valid(release:Release,scout:Dictionary) -> bool:
+	var origin:=_v3(release.origin)
+	if release.points.size()!=int(species.tables.row_area_count[release.row]) or Vector3(scout.pos).distance_to(origin)>.05:
+		return false
+	var radius:float=species.tables.row_spot_radius[release.row]
+	for point in release.points:
+		var world_point:=_v3(point)
+		if game.battlefield.occupied(world_point,radius) or not game.battlefield.clear_line(origin,world_point,.12):
+			return false
+	return true
 
 
 func _damage_scale(row: int) -> float:

@@ -796,7 +796,7 @@ func draw_hint(hint: Dictionary) -> void:
 	elif role in ["nursery_rib","nursery_exit","nursery_site"]:
 		preload("res://boss_phase_visuals.gd").draw_warning(self,mesh,event,to)
 	elif not hazard.is_empty():
-		EnemyFeedback.paint_hazard(self,mesh,event.hazard_kind,to,radius,event.active)
+		EnemyFeedback.paint_hazard(self,mesh,event.hazard_kind,to,radius,event.active,event)
 	elif role in ["orchard_sweep","orchard_cage","orchard_anchor","lair_zone","lair_phase","lair_open"] or (role=="hazard" and event.has("lair")):
 		preload("res://boss_lair_visuals.gd").draw_warning(self,mesh,event,from,to)
 	elif role in ["enemy_sweep","canopy_sector"]:

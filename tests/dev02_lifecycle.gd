@@ -112,6 +112,8 @@ func run() -> void:
 		if not check(seam_error.is_empty(),seam_error):return
 		var coil_error:String=preload("res://tests/support/coilpod_case.gd").verify(arena)
 		if not check(coil_error.is_empty(),coil_error):return
+		var runner_error:String=preload("res://tests/support/thornweft_case.gd").verify(arena)
+		if not check(runner_error.is_empty(),runner_error):return
 		session.rebuild()
 		await process_frame
 		await process_frame

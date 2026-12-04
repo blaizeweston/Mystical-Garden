@@ -75,6 +75,8 @@ The isolated Seamroot preview records `seamroot_emergence` after the canonical c
 
 The isolated Coilpod preview records `coilpod_lash_released` only at an accepted separately warned sector release. Stable species/move, actor token, intended participant peer/life and floor identify it. An evaded release can be legitimate; an interrupted cast is not a release. Compare the separate applied damage event, never infer a hit or permanent record from this diagnostic. No per-frame shell or motion logging is added.
 
+The isolated Thornweft preview records `thornweft_runner_section` once per accepted existing hazard record (actor, move, floor, ordered segment, hazard ID, activation and expiry). This proves placement/reservation only, not HP contact; compare `damage_applied` for the actual participant. `thornweft_runner_blocked` identifies a committed attempt which failed canonical release clearance and placed no sections. Pending, active and retracting hints consume those actual records. No per-frame runner logging is added.
+
 ## Garden observations
 
 The `garden` category records `observation_recorded` only after the existing transaction commits, with actor, stable point/observation IDs and world revision. `interaction_rejected` records a rejected Garden intent and reason. These events neither mutate progression nor drive presentation; the committed versioned projection drives the view. No crop tick, creature motion or per-frame pulse is logged.

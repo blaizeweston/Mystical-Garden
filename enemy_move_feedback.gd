@@ -6,9 +6,24 @@ const HAZARDS := {
 	"spores": {"label": "Spores", "warning": "#e1d78d", "active": "#c8df67"},
 	"ember": {"label": "Embers", "warning": "#f6ae69", "active": "#ff633b"},
 	"nightbloom_lob": {"label": "Spore impact", "warning": "#dac0f8", "active": "#d38cff"},
+	"thornweft_runner": {"label": "Thorn runner", "warning": "#e9bd87", "active": "#b7ce78"},
 }
 const THREAT := Color("#ffbd83")
 const SUPPORT := Color("#abd98e")
+
+## The hazard's actual timer and accepted heading project a visual-only
+## strand within its own circular section. It remains danger until expiry.
+static func runner_hint(entry:Dictionary,hint:Dictionary,now:int) -> void:
+	var runner:Variant=entry.get("runner",{})
+	if not runner is Dictionary or not runner.get("heading") is Vector3 or not runner.heading.is_finite():return
+	var heading:Vector3=runner.heading.normalized()
+	if heading.is_zero_approx():return
+	hint.hazard_kind="thornweft_runner"
+	hint.runner_heading=[heading.x,0,heading.z]
+	hint.runner_phase=clampf(float(now-int(entry.activate))/maxf(1.0,float(int(entry.until)-int(entry.activate))),0.0,1.0)
+	# The full sequence was labeled at the initial lock. No repeated
+	# captions over every still-pending patch.
+	hint.erase("cue")
 
 
 ## Decorate only a real, already accepted delayed-impact record. The same
@@ -121,7 +136,7 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 			fx.circle(mesh, to + height, maxf(.03, reach * phase * .68), .045)
 
 
-static func paint_hazard(fx: Node, mesh: ImmediateMesh, kind: String, at: Vector3, radius: float, active: bool) -> void:
+static func paint_hazard(fx: Node, mesh: ImmediateMesh, kind: String, at: Vector3, radius: float, active: bool, hint:Dictionary={}) -> void:
 	fx.circle(mesh, at, radius, .105 if active else .055)
 	if not active:
 		return
@@ -144,3 +159,21 @@ static func paint_hazard(fx: Node, mesh: ImmediateMesh, kind: String, at: Vector
 			for i in 8:
 				var ray:=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/8.0)*radius
 				fx.ribbon(mesh,at+ray*.27,at+ray*.9+Vector3.UP*.18,.075)
+		"thornweft_runner":
+			var raw:Array=hint.get("runner_heading",[0,0,1])
+			var forward:=Vector3(float(raw[0]),0,float(raw[2])).normalized() if raw.size()==3 else Vector3.FORWARD
+			if forward.is_zero_approx():forward=Vector3.FORWARD
+			var side:=forward.cross(Vector3.UP)
+			var phase:=clampf(float(hint.get("runner_phase",0.0)),0.0,1.0)
+			var growth:=smoothstep(0.0,.13,phase)*(1.0-smoothstep(.70,1.0,phase))
+			var length:=radius*.85*maxf(.12,growth)
+			# Keep the danger ring at its exact radius. The internal twig
+			# curls out and retracts with this individual hazard's lifetime.
+			var previous:=at-forward*length
+			for i in 4:
+				var direction:=(-1.0 if i%2==0 else 1.0)
+				var point:=at+forward*lerpf(-length,length,float(i+1)/4.0)+side*radius*.14*direction*growth
+				fx.ribbon(mesh,previous,point,.09)
+				var branch:=point-forward*radius*.15*growth+side*radius*.22*direction*growth
+				fx.ribbon(mesh,point,branch,.055)
+				previous=point

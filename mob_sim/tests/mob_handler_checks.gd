@@ -39,6 +39,7 @@ func _initialize() -> void:
 	test_lanternmaw_exposed()
 	test_seamroot_emergence_arc()
 	test_coilpod_lashes()
+	test_thornweft_runner_sections()
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
@@ -461,6 +462,57 @@ func test_coilpod_lashes() -> void:
 	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.slot==pod and e.tick==sim.clock.tick and e.value>0.0)
 		and sim.pool.xz[pod*2]==0.0 and sim.pool.xz[pod*2+1]==0.0,"right lash resolves newly aimed geometry with no movement or rear contact")
 	check(sim.pool.cooldown_until[pod*sim.pool.attacks+BASIC]==deadline and other_deadline>sim.pool.ready_at[pod],"separate real slot deadlines persist through each release")
+
+
+func test_thornweft_runner_sections() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var weft:=add_mob(sim,"spore_widow",Vector2.ZERO)
+	sim.pool.mutations[weft]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	place_player(sim,Vector2(0,3.7),[weft])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(weft,BASIC,0,sim.clock.tick):
+		check(false,"Thornweft's legal runner sections lock")
+		return
+	# A different occupant leaves the aim; the first release retains its path.
+	place_player(sim,Vector2(0,1.0),[weft])
+	sim.party.set_player(1,Vector2(0,2.35),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,Vector2(0,3.7),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,Vector2(0,1.675),Vector2.ZERO,100.0,100.0)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"no hit before Thornweft's actual release")
+	release(sim,weft)
+	var released:=sim.clock.tick
+	var sections:Array=sim.abilities.hazards.duplicate()
+	check(sections.size()==3 and sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"three placed but inactive runner sections at release")
+	if sections.size()!=3:return
+	for index in sections.size():
+		var section=sections[index]
+		var at:=Vector2(0,1.0+index*1.35)
+		check(section.point.is_equal_approx(at) and is_equal_approx(section.radius,.56)
+			and section.activate==released+12+18*index and section.until==section.activate+102
+			and section.slot==weft and section.damage>0.0,"section %d retains its distinct actual placement, activation and expiry"%index)
+	for index in sections.size():
+		var section=sections[index]
+		advance(sim,int(section.activate)-sim.clock.tick-1)
+		var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+		check(hits.size()==index,"no contact before the next section is active")
+		advance(sim,1)
+		hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+		check(hits.size()==index+1 and hits.back().a==index and hits.back().tick==section.activate and hits.back().b==0,
+			"advancing section hits the actual enclosed player, with no Slow/root or gap contact")
+		# Remove the already-tested life so its independent native 500 ms
+		# periodic interval does not mask the following section's timing.
+		sim.party.set_player(index,Vector2(3.0+index,3.0),Vector2.ZERO,100.0,100.0)
+	# Re-enter the first active patch once its actual native interval has
+	# passed. This is the existing per-life cadence, not a host parity claim.
+	var first=sections[0]
+	sim.party.set_player(0,first.point,Vector2.ZERO,100.0,100.0)
+	advance(sim,maxi(1,int(first.next_hit[0])-sim.clock.tick))
+	var persistent:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(persistent.size()==4 and persistent.back().a==0,"the first section remains hazardous on its actual native per-life cadence")
+	advance(sim,int(sections[2].until)-sim.clock.tick)
+	check(sim.abilities.hazards.is_empty() and sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT and e.a==3).is_empty(),"all actual sections expire and the gaps never deal damage")
 
 
 ## Elites use their species' kit with the elite size bonuses: a wider sweep for an elite Rootbound.

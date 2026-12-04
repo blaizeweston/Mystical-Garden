@@ -8,8 +8,8 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)"}
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
 
@@ -121,7 +121,7 @@ func _valid_capture(slot: int) -> bool:
 		or not capture.get("points") is PackedVector2Array):
 		return false
 	var points: PackedVector2Array = capture.points
-	var expected_slots:=points.size() if identity in ["orchid","nightbloom"] else 0
+	var expected_slots:=points.size() if identity in ["orchid","nightbloom","spore_widow"] else 0
 	if not capture.get("hazard_slots",points.size()) is int or int(capture.get("hazard_slots",points.size()))!=expected_slots:
 		return false
 	for key in ["origin","aim","landing"]:
@@ -153,6 +153,16 @@ func _valid_capture(slot: int) -> bool:
 	var patches: Array = plan.get("patches",[])
 	if points.is_empty() or points.size()>3 or points.size()!=patches.size():
 		return false
+	if identity=="spore_widow":
+		var shape=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed).shape
+		var forward:Vector2=(capture.aim-capture.origin).normalized()
+		if points.size()!=shape.offsets.size() or plan.get("mode","")!="runner" or forward.is_zero_approx() or not is_equal_approx(float(plan.get("radius",0.0)),shape.spot_radius):
+			return false
+		var midpoint:Vector2=capture.origin.lerp(capture.aim,shape.along)
+		var side:=Vector2(-forward.y,forward.x)*(-1.0 if slot%2==1 else 1.0)
+		for index in points.size():
+			var offset:Vector2=shape.offsets[index]
+			if not points[index].is_equal_approx(midpoint+side*offset.x+forward*offset.y):return false
 	if identity in ["nightbloom","glasscap"] and (points.size()!=1 or not points[0].is_equal_approx(capture.aim)):
 		return false
 	for i in points.size():

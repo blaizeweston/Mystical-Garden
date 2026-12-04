@@ -157,6 +157,14 @@ func check_catalog_inheritance(tables) -> void:
 				and tables.row_windup_ms[right]==800 and tables.row_recovery_ms[right]==1450
 				and tables.row_cooldown_ms[right]==3000,"exact Coilpod separately available tendril geometry, recovery and cooldowns")
 			continue
+		if entry.id=="spore_widow":
+			var effect:int=tables.row_effect_start[basic]
+			check(is_equal_approx(tables.row_reach[basic],4.20) and is_equal_approx(tables.row_spot_radius[basic],.56)
+				and tables.row_area_count[basic]==3 and tables.row_cooldown_ms[basic]==3600
+				and tables.effect_kind[effect]==Enums.Effect.HAZARD and tables.effect_delay_ms[effect]==200
+				and tables.effect_step_ms[effect]==300 and tables.effect_duration_ms[effect]==1700,
+				"exact Thornweft three-section staggered hazard contract")
+			continue
 		if kind not in [3, 10, 15, 19] and not is_equal_approx(tables.row_reach[basic], float(entry.range)):
 			mismatched.append("%s range" % entry.id)
 		if tables.row_windup_ms[basic] != int(entry.windup):

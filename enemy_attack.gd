@@ -226,6 +226,10 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
    affinity_hint.actor=id;affinity_hint.pose=attack.mode;affinity_hint.face=[facing_direction.x,0,facing_direction.z]
    if not attack.patches.is_empty():affinity_hint.field=true
    if index==0:affinity_hint.cue=attack.cue
+   if attack.mode=="runner":
+    affinity_hint.role="hazard";affinity_hint.hazard_kind="thornweft_runner";affinity_hint.active=false
+    affinity_hint.from=affinity_hint.to.duplicate()
+    affinity_hint.erase("field")
    command_result.append(affinity_hint)
   return command_result
  var padding := CONTACT_PADDING if attack.role == "charge" else 0.0
