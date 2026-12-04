@@ -172,6 +172,10 @@ func check_catalog_inheritance(tables) -> void:
 				and tables.row_windup_ms[right]==800 and tables.row_recovery_ms[right]==1450
 				and tables.row_cooldown_ms[right]==3000 and tables.species_phase_shell[kind]!=0 and tables.species_sequence[kind]==PackedInt32Array([Enums.Slot.BASIC,Enums.Slot.SPECIAL]),"exact Coilpod conditional shell, success-gated tendril geometry, recovery and cooldowns")
 			continue
+		if entry.id=="seamroot":
+			var lash:int=tables.row(kind,Enums.Slot.SPECIAL)
+			check(tables.row_certified_landing[basic]!=0 and tables.species_sequence[kind]==PackedInt32Array([Enums.Slot.BASIC,Enums.Slot.SPECIAL]) and tables.row_anchor[basic]==Enums.Anchor.LANDING and is_equal_approx(tables.row_radius[basic],1.0) and tables.row_cooldown_ms[basic]==5800 and is_equal_approx(tables.row_radius[lash],2.8) and is_equal_approx(tables.row_span[lash],2.35) and tables.row_windup_ms[lash]==1050 and tables.row_recovery_ms[lash]==1600,"Seamroot exact certified landing circle, sequence and independently warned arc")
+			continue
 		if entry.id=="spore_widow":
 			var effect:int=tables.row_effect_start[basic]
 			check(is_equal_approx(tables.row_reach[basic],4.20) and is_equal_approx(tables.row_spot_radius[basic],.56)
@@ -312,6 +316,7 @@ func check_rejections() -> void:
 		"a sequence with a missing slot": ["must have an ability", func(_a,s,_m):s.species[0].sequence=["basic","special"]],
 		"a sequence conflicting with support fallback": ["cannot replace the support fallback", func(_a,s,_m):s.species[3].sequence=["basic","special"]],
 		"a shell without its two-phase sequence": ["phase shell requires",func(_a,s,_m):s.species[11].erase("sequence")],
+		"a certified landing on a moving damage lane": ["a certified landing requires",func(a,_s,_m):a.abilities[0].certified_landing=true],
 	}
 	var base: Array = []
 	for path in [Loader.ABILITIES_PATH, Loader.SPECIES_PATH, Loader.MODIFIERS_PATH]:

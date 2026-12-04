@@ -21,6 +21,7 @@ const Motion = preload("res://mob_sim/abilities/committed_motion.gd")
 const SustainedSupport=preload("res://mob_sim/mob_sustained_support.gd")
 const DirectionalScreen=preload("res://mob_sim/abilities/directional_screen.gd")
 const Wave=preload("res://mob_sim/abilities/expanding_wave.gd")
+const Landing=preload("res://mob_sim/abilities/certified_landing.gd")
 const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
@@ -129,7 +130,7 @@ func refresh_dormancy(tick:int=-1)->void:
 var _dormant_points:Dictionary={}
 func constrain_dormancy(authoritative:Callable=Callable())->void:
 	for slot:int in _dormant_points:
-		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty()):continue
+		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty() and not landing_recovery(slot,locomotion.last_step_tick())):continue
 		var at:Vector2=authoritative.call(slot) if authoritative.is_valid() else _dormant_points[slot]
 		if at.is_finite() and not _motion_position(slot).is_equal_approx(at):locomotion.snap(slot,at)
 
@@ -219,6 +220,10 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		return false
 	if is_motion(release.row) and not _lock_motion_path(release,tick):return false
 	if is_opening(slot,attack) and not _lock_opening_path(release,tick):return false
+	if certified_landing(release.row):
+		if not _certified_landing_valid(release,tick):return false
+		release.build(species.tables,locomotion.world,_radius_growth(slot),pool.flags[slot]&Pool.FLAG_ELITE!=0,slot%2==1)
+		release.data.locked=true
 	_pending[slot] = release
 	if rules.actions != null:
 		rules.actions.spend(slot, attack)
@@ -308,8 +313,9 @@ func _release(slot: int, tick: int) -> void:
 	var committed: Release = _pending.get(slot)
 	var moving := is_motion(species.attack_row[at])
 	var opening:=is_opening(slot,attack)
+	var certified:=certified_landing(species.attack_row[at])
 	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
-	if (paired or moving or opening) and (committed == null or committed.generation != pool.generation[slot]
+	if (paired or moving or opening or certified) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)
@@ -322,7 +328,15 @@ func _release(slot: int, tick: int) -> void:
 	var recovery_ticks:=roundi(species.attack_recovery[at]*pool.recovery_scale[slot]*pool.support_recovery[slot])
 	pool.ready_at[slot] = tick + recovery_ticks
 	pool.cooldown_until[slot * pool.attacks + attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
-	if opening:
+	if certified:
+		# The warning has already spent this action. A newly blocked landing
+		# retains its nominal recovery/cooldown, but does not damage or move.
+		if not _certified_landing_valid(committed,tick):
+			_pending.erase(slot);rules.finish_sequence(slot,attack,false)
+			events.push(Events.Kind.INTERRUPT,tick,slot,pool.generation[slot])
+			return
+		locomotion.snap(slot,committed.landing)
+	elif opening:
 		if not _execute_opening(committed,tick):
 			_pending.erase(slot)
 			return
@@ -370,6 +384,37 @@ func _radius_growth(slot: int) -> float:
 
 func is_motion(row:int)->bool:
 	return row>=0 and species.tables.row_motion_ms[row]>0
+
+func certified_landing(row:int)->bool:
+	return row>=0 and species.tables.row_certified_landing[row]!=0
+
+func certified_base(slot:int)->bool:
+	return certified_landing(species.tables.row(pool.species[slot],Enums.Slot.BASIC))
+
+func has_landing_followup(slot:int)->bool:
+	return pool.sequence_step[slot]==1 and certified_base(slot)
+
+func landing_recovery(slot:int,tick:int)->bool:
+	return has_landing_followup(slot) and pool.windup_until[slot]==0 and tick<pool.ready_at[slot]
+
+## Shared post-intent movement admission. It does not pick a target or an
+## attack for the brain. Hold the genuine landing recovery; then an accepted
+## attack seek command fits its selected actual reach, in either beat.
+func fit_certified_motion(tick:int)->void:
+	for slot in pool.active:
+		if not certified_base(slot) or pool.windup_until[slot]>0:continue
+		if landing_recovery(slot,tick):
+			locomotion.hold(slot)
+			_dormant_points[slot]=_motion_position(slot)
+			continue
+		var attack:=rules.contract.attack_slot[pool.behaviour[slot]]
+		if attack in [Enums.Slot.BASIC,Enums.Slot.SPECIAL] and species.sequence_allows(pool.species[slot],attack,pool.sequence_step[slot]):
+			var reach:float=species.attack_range[pool.species[slot]*Species.ATTACKS+attack]+pool.reach_bonus[slot]
+			locomotion.fit_player_seek(slot,reach)
+
+func _certified_landing_valid(release:Release,tick:int)->bool:
+	return Landing.valid(release.origin,release.aim,release.landing,_motion_position(release.slot),_motion_allowed(release.slot,tick),
+		func(a:Vector2,b:Vector2):return locomotion.world.clearance(b.x,b.y)>Species.BODY_RADIUS and locomotion.world.line_clear(a.x,a.y,b.x,b.y,Species.BODY_RADIUS)!=0)
 
 
 func _motion_position(slot:int)->Vector2:

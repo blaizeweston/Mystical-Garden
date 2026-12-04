@@ -109,6 +109,19 @@ func is_holding(slot: int) -> bool:
 	return commands[slot * STRIDE + AT_MODE] == NavWorld.Mode.HOLD
 
 
+## An accepted follow-up's seek target needs room for its own stopping
+## tolerance: 98% of a short reach plus the normal .2 m stop can otherwise
+## strand the creature permanently just outside legal contact distance.
+func fit_player_seek(slot:int,reach:float)->void:
+	var at:=slot*STRIDE
+	if commands[at+AT_MODE]!=NavWorld.Mode.SEEK or commands[at+AT_TARGET]<0 or commands[at+AT_TARGET]>=players:return
+	var offset:=Vector2(commands[at+AT_OFFSET_X],commands[at+AT_OFFSET_Z])
+	var limit:=maxf(0.0,reach-commands[at+AT_STOP]-.04)
+	if offset.length()>limit:
+		offset=offset.limit_length(limit)
+		commands[at+AT_OFFSET_X]=offset.x;commands[at+AT_OFFSET_Z]=offset.y
+
+
 func seek_player(slot: int, player: int, offset: Vector2, stop: float) -> void:
 	var at := slot * STRIDE
 	commands[at + AT_STOP] = stop

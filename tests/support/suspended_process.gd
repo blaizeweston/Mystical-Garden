@@ -14,6 +14,7 @@ var wickerthorn := false
 var mantlefern := false
 var rootwrought := false
 var coilpod := false
+var seamroot := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -26,7 +27,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -37,6 +38,7 @@ func run() -> void:
 	mantlefern=fixture=="mantlefern_suspend"
 	rootwrought=fixture=="rootwrought_suspend"
 	coilpod=fixture=="coilpod_suspend"
+	seamroot=fixture=="seamroot_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -81,6 +83,7 @@ func run() -> void:
 		if mantlefern and not prepare_mantlefern(game,actor):return
 		if rootwrought and not prepare_rootwrought(game,actor):return
 		if coilpod and not prepare_coilpod(game,actor):return
+		if seamroot and not prepare_seamroot(game,actor):return
 		if brambleknot or mouldmass or rootwrought:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -102,6 +105,7 @@ func run() -> void:
 		if mantlefern and not check_mantlefern(game,true):return
 		if rootwrought and not check_rootwrought(game,true):return
 		if coilpod and not check_coilpod(game,true):return
+		if seamroot and not check_seamroot(game,true):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -126,6 +130,7 @@ func run() -> void:
 		if mantlefern and not release_mantlefern(game,actor):return
 		if rootwrought and not release_rootwrought(game,actor):return
 		if coilpod and not release_coilpod(game,actor):return
+		if seamroot and not release_seamroot(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -140,6 +145,7 @@ func run() -> void:
 		if mantlefern and not check_mantlefern(game,false):return
 		if rootwrought and not check_rootwrought(game,false):return
 		if coilpod and not settle_coilpod(game,actor):return
+		if seamroot and not settle_seamroot(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -676,3 +682,52 @@ func settle_coilpod(game:Node,actor:Dictionary)->bool:
 	var closed:=PhaseShell.host_closed(game.encounter.scout(expected.slot),game.CombatClock.now())
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(closed and MantleVitals.current_hp(actor)==hp and Coil.attack(game,1,expected.slot,4)==3,"resumed recovery recloses at original deadline and cannot replay strike")
+
+
+const Seam=preload("res://tests/support/seamroot_world_case.gd")
+
+func prepare_seamroot(game:Node,actor:Dictionary)->bool:
+	var slot:=Seam.generate(game,actor)
+	if not check(slot>=0,"actual generated Seamroot available"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(Wicker.lock(game,slot,Seam.EMERGE) and scout.framework_sequence==0,"actual certified first exit before suspension"):return false
+	game.tactics.memory.seam_expected={"slot":slot,"token":game.encounter.token(slot),"origin":scout.pos,"exit":scout.attack.to,"attack":scout.attack.duplicate(true),"due":scout.windup}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_seamroot(game,true)
+
+func check_seamroot(game:Node,locked:bool)->bool:
+	var expected:Dictionary=game.tactics.memory.seam_expected
+	var slot:int=expected.slot;var scout:Dictionary=game.encounter.scout(slot)
+	if not check(game.encounter.token(slot)==expected.token and game.enemy_framework.prepare(),"compatible source token and adapter reconstruction"):return false
+	if locked:return check(scout.framework_sequence==0 and scout.pos==expected.origin and scout.attack==expected.attack and scout.windup==expected.due,"exact certified origin, exit, source and first deadline survive rollback/restart")
+	return check(scout.framework_sequence==1 and scout.pos.distance_to(expected.exit)<.05 and int(scout.windup)==0 and scout.framework_recovery==expected.recovery and scout.framework_cooldowns==expected.cooldowns,"successful emergence consumed and pending second beat at exact landing survives second restart")
+
+func release_seamroot(game:Node,actor:Dictionary)->bool:
+	if not check_seamroot(game,true):return false
+	var expected:Dictionary=game.tactics.memory.seam_expected;var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=expected.exit;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(expected.due))
+	if not check(MantleVitals.current_hp(actor)<hp and scout.framework_sequence==1 and scout.pos.distance_to(expected.exit)<.05,"resumed first commitment lands exactly once and enables second beat"):return false
+	expected.recovery=scout.framework_recovery;expected.cooldowns=scout.framework_cooldowns.duplicate(true)
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_seamroot(game,false)
+
+func settle_seamroot(game:Node,actor:Dictionary)->bool:
+	if not check_seamroot(game,false):return false
+	var expected:Dictionary=game.tactics.memory.seam_expected;var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.recovery)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var near:=Wicker.near(game,scout.pos,1.4)
+	if not check(near.is_finite(),"reachable actual follow-up on restored floor"):return false
+	actor.pos=near
+	if not check(Wicker.lock(game,expected.slot,Seam.LASH),"restored second beat uses a new separately selected arc"):return false
+	var direction:=Roll.v3(scout.attack.framework_release.sector.facing)
+	actor.pos=Vector3(scout.pos)+direction*1.0;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(scout.windup))
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(MantleVitals.current_hp(actor)<hp and scout.framework_sequence==0 and scout.framework_cooldowns.seamroot_burrow==expected.cooldowns.seamroot_burrow,"actual follow-up contacts once and cannot replay or retime the original emergence")

@@ -1,6 +1,5 @@
 extends RefCounted
-## Real isolated seam emergence and separately selected close arc. The
-## approved discrete landing primitive does not enforce a combo sequence.
+## Real certified emergence followed by one independent success-gated arc.
 const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
 const Conditions=preload("res://player_hit_conditions.gd")
@@ -11,7 +10,7 @@ const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 const Preview=preload("res://tests/support/cinder_wilt_preview_case.gd")
 const Lantern=preload("res://tests/support/lanternmaw_case.gd")
 
-const LABEL:="Seamroot · emergence and root arc preview"
+const LABEL:="Seamroot"
 
 static func exit_at(arena:Node,origin:Vector3) -> Vector3:
 	for i in 16:
@@ -21,7 +20,7 @@ static func exit_at(arena:Node,origin:Vector3) -> Vector3:
 	return Vector3.INF
 
 static func verify(arena:Node) -> String:
-	var reason:=Preview.setup(arena,13,LABEL)
+	var reason:=Preview.setup(arena,13,LABEL,true)
 	if not reason.is_empty():return reason
 	Clock.begin_stepped(100000)
 	reason=exercise(arena)
@@ -30,6 +29,7 @@ static func verify(arena:Node) -> String:
 	return reason
 
 static func fresh_cast(arena:Node,scout:Dictionary) -> bool:
+	if scout.framework_sequence!=0:return false
 	arena.set_control("attacks",false);arena.set_control("movement",false)
 	var deadline:int=int(scout.get("framework_cooldowns",{}).get("seamroot_burrow",0))
 	Lob.advance_to(arena,maxi(deadline,int(scout.ready))+40)
@@ -83,7 +83,7 @@ static func exercise(arena:Node) -> String:
 	player.pos=mark
 	Lob.advance_to(arena,due)
 	var events:=Preview.release_events(arena,event_start)
-	if scout.pos.distance_to(mark)>.05 or Vitals.current_hp(player)>=hp or events.size()!=1 or events[0].shape!="burst" or not Lob.world_point(events[0].to).is_equal_approx(mark) or not is_equal_approx(float(events[0].reach),1.0):
+	if scout.pos.distance_to(mark)>.05 or Vitals.current_hp(player)>=hp or scout.framework_sequence!=1 or events.size()!=1 or events[0].shape!="burst" or not Lob.world_point(events[0].to).is_equal_approx(mark) or not is_equal_approx(float(events[0].reach),1.0):
 		return "real canonical emergence and one accepted target-local impact"
 	var recovery:int=scout.ready
 	var deadline:int=scout.framework_cooldowns.seamroot_burrow
@@ -116,7 +116,7 @@ static func exercise(arena:Node) -> String:
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	Lob.advance_to(arena,due)
 	events=Preview.release_events(arena,event_start)
-	if Vitals.current_hp(player)>=hp or scout.pos.distance_to(origin)>.05 or events.size()!=1 or events[0].shape!="sector" or not is_equal_approx(float(events[0].span),2.35) or scout.framework_cooldowns.seamroot_burrow!=deadline:return "grounded arc contacts once without retiming emergence"
+	if Vitals.current_hp(player)>=hp or scout.pos.distance_to(origin)>.05 or events.size()!=1 or events[0].shape!="sector" or not is_equal_approx(float(events[0].span),2.35) or scout.framework_cooldowns.seamroot_burrow!=deadline or scout.framework_sequence!=0:return "grounded arc contacts once and completes the emergence sequence without retiming cooldown"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25)
 	if not braid.visible or braid.rotation.x<=.5:return "extended braided root during real recovery"
@@ -125,16 +125,7 @@ static func exercise(arena:Node) -> String:
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25)
 	if not arena.stage.scout_models[0].botanical_recovery or braid.scale.y>=extended-.25:return "braided root begins unwinding within actual recovery"
-	hp=Vitals.current_hp(player)
-	Lob.advance_to(arena,int(scout.ready))
-	if not Lantern.lock_attack(arena,scout,"seamroot_root_arc"):return "second independent close arc"
-	sector=scout.attack.framework_release.sector
-	origin=Vector3(sector.from.x,0,sector.from.y)
-	direction=Vector3(sector.facing.x,0,sector.facing.y)
-	player.pos=origin-direction*1.4
-	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
-	Lob.advance_to(arena,int(scout.windup))
-	if Vitals.current_hp(player)!=hp:return "moving behind the arc avoids contact"
+	if arena.enemy_framework.sim.rules.attack_ready(0,3,arena.enemy_framework.sim.clock.tick):return "new lash is never available before another actual emergence"
 	# A second settled emergence is avoidable even if a player stands in
 	# the dashed approach. The next three casts test actual interruption.
 	if not fresh_cast(arena,scout):return "next separately selected emergence"
@@ -142,19 +133,29 @@ static func exercise(arena:Node) -> String:
 	player.pos=origin.lerp(mark,.4)
 	hp=Vitals.current_hp(player);event_start=arena.combat_event_serial
 	Lob.advance_to(arena,int(scout.windup))
-	if Vitals.current_hp(player)!=hp or scout.pos.distance_to(mark)>.05 or Preview.release_events(arena,event_start).size()!=1:return "dashed seam is not a damage lane"
+	if Vitals.current_hp(player)!=hp or scout.pos.distance_to(mark)>.05 or Preview.release_events(arena,event_start).size()!=1 or scout.framework_sequence!=1:return "dashed seam is not a damage lane; actual successful evade still gates follow-up"
+	var near:=preload("res://tests/support/wickerthorn_world_case.gd").near(arena,scout.pos,1.4)
+	if not near.is_finite():return "reachable second arc approach"
+	player.pos=near;arena.set_control("movement",false)
+	if not Lantern.lock_attack(arena,scout,"seamroot_root_arc"):return "second successful emergence enables another independent lash"
+	sector=scout.attack.framework_release.sector
+	origin=Vector3(sector.from.x,0,sector.from.y)
+	direction=Vector3(sector.facing.x,0,sector.facing.y)
+	player.pos=origin-direction*1.4;player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	Lob.advance_to(arena,int(scout.windup))
+	if Vitals.current_hp(player)!=hp or scout.framework_sequence!=0:return "evading behind arc completes the actual second beat without damage"
 	if not fresh_cast(arena,scout):return "movement-toggle cast"
 	origin=scout.attack.from;player.pos=scout.attack.to
 	hp=Vitals.current_hp(player);event_start=arena.combat_event_serial
 	arena.set_control("movement",false)
 	Lob.advance_to(arena,int(scout.windup))
-	if scout.pos.distance_to(origin)>.05 or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty():return "disabled movement cancels the distant impact"
+	if scout.pos.distance_to(origin)>.05 or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty() or scout.framework_sequence!=0:return "disabled movement cancels distant impact and follow-up"
 	if not fresh_cast(arena,scout):return "root-control cast"
 	origin=scout.attack.from;player.pos=scout.attack.to
 	hp=Vitals.current_hp(player);event_start=arena.combat_event_serial
 	scout.rooted_until=int(scout.windup)+200
 	Lob.advance_to(arena,int(scout.windup))
-	if scout.pos.distance_to(origin)>.05 or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty():return "rooted source cannot strike at an unreachable marked exit"
+	if scout.pos.distance_to(origin)>.05 or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty() or scout.framework_sequence!=0:return "rooted source cannot strike at an unreachable marked exit or unlock a follow-up"
 	if not fresh_cast(arena,scout):return "terrain-altered cast"
 	origin=scout.attack.from;mark=scout.attack.to
 	player.pos=mark
@@ -163,6 +164,6 @@ static func exercise(arena:Node) -> String:
 	if Attacks.landing_is_clear(arena,scout,scout.attack,Clock.now()):return "fixture truly invalidates canonical approach"
 	hp=Vitals.current_hp(player);event_start=arena.combat_event_serial
 	Lob.advance_to(arena,int(scout.windup))
-	if scout.pos.distance_to(origin)>.05 or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty():return "no teleport or remote hit when actual locked terrain approach fails"
+	if scout.pos.distance_to(origin)>.05 or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty() or scout.framework_sequence!=0:return "no teleport, remote hit or follow-up when actual locked terrain approach fails"
 	arena.clear_enemies()
 	return ""

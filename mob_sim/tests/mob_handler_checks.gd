@@ -39,6 +39,7 @@ func _initialize() -> void:
 	test_lantern()
 	test_lanternmaw_exposed()
 	test_seamroot_emergence_arc()
+	test_seamroot_followup_seek()
 	test_coilpod_lashes()
 	test_thornweft_runner_sections()
 	test_chorusreed_direct_pulse()
@@ -780,6 +781,7 @@ func test_seamroot_emergence_arc() -> void:
 	sim.pool.mutations[root]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
 	var mark:=Vector2(0,4)
 	place_player(sim,mark,[root])
+	check(not sim.rules.attack_ready(root,SPECIAL,sim.clock.tick),"fresh Seamroot cannot lash before certified emergence")
 	var cursor:=sim.events.head
 	if not sim.abilities.begin(root,BASIC,0,sim.clock.tick):
 		check(false,"Seamroot's shared emergence starts")
@@ -796,7 +798,7 @@ func test_seamroot_emergence_arc() -> void:
 	check(landed.distance_to(mark)<.05 and hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.tick==sim.clock.tick and e.slot==root and e.value>0.0),"the shared grounded landing hits at the exit, never along the seam")
 	var deadline:int=sim.pool.cooldown_until[root*sim.pool.attacks+BASIC]
 	var recovered:int=sim.pool.ready_at[root]
-	check(deadline>recovered and not sim.rules.attack_ready(root,SPECIAL,sim.clock.tick),"emergence recovery prevents an immediate unannounced root arc")
+	check(deadline>recovered and not sim.rules.attack_ready(root,SPECIAL,sim.clock.tick) and sim.pool.sequence_step[root]==1,"emergence recovery prevents an immediate unannounced root arc")
 	advance(sim,recovered-sim.clock.tick)
 	place_player(sim,landed+Vector2(0,1.8),[root])
 	var batch=sim._awake_batch
@@ -815,7 +817,47 @@ func test_seamroot_emergence_arc() -> void:
 	release(sim,root)
 	hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
 	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.tick==sim.clock.tick and e.value>0.0)
-		and Vector2(sim.pool.xz[root*2],sim.pool.xz[root*2+1])==landed,"root arc uses the separately aimed sector, hits all intersecting targets and stays grounded")
+		and Vector2(sim.pool.xz[root*2],sim.pool.xz[root*2+1])==landed and sim.pool.sequence_step[root]==0,"root arc uses separately aimed sector, hits every intersecting target, stays grounded and completes sequence")
+	advance(sim,maxi(0,maxi(deadline,sim.pool.ready_at[root])-sim.clock.tick))
+	place_player(sim,landed+Vector2(4,0),[root]);cursor=sim.events.head
+	if not sim.abilities.begin(root,BASIC,0,sim.clock.tick):
+		check(false,"a second separate emergence starts")
+		return
+	sim.pool.root_until[root]=sim.pool.windup_until[root]+30
+	release(sim,root)
+	check(Vector2(sim.pool.xz[root*2],sim.pool.xz[root*2+1])==landed and sim.pool.sequence_step[root]==0 and not sim.events.read_since(cursor).any(func(e):return e.kind in [Events.Kind.HIT,Events.Kind.RELEASE]),"native late root refuses landing without partial travel, remote impact or new lash")
+
+
+func test_seamroot_followup_seek()->void:
+	var sim:=make_sim()
+	var body:=add_mob(sim,"seamroot",Vector2.ZERO)
+	# add_mob uses the standalone training floor-zero all-unlocks fixture.
+	# Match the ordinary base-only adapter, which explicitly returns 0.
+	sim.pool.mutations[body]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	var at:=Vector2(0,7.2)
+	place_player(sim,at,[body])
+	var first:=false
+	for _i in 420:
+		sim.tick()
+		if sim.pool.windup_until[body]>0:
+			first=sim.pool.windup_attack[body]==BASIC;break
+	if not first:
+		var point:=Vector2(sim.pool.xz[body*2],sim.pool.xz[body*2+1])
+		print("SEAM native first diagnostic ",{"body":point,"player":at,"distance":point.distance_to(at),"ready":sim.rules.attack_ready(body,BASIC,sim.clock.tick),"reach":sim.abilities.in_reach(body,BASIC,0),"sees":sim.perception.sees(body,0),"knows":sim.perception.knows(body,0),"engaged":sim.pool.engaged[body],"behaviour":sim.pool.behaviour[body],"manoeuvre":sim.pool.manoeuvre[body],"command":sim.locomotion.commands.slice(body*7,body*7+7),"route":sim.locomotion.world.line_clear(point.x,point.y,at.x,at.y,.34),"clearance":sim.locomotion.world.clearance(at.x,at.y),"windup":sim.pool.windup_until[body]})
+	check(first and sim.abilities.in_reach(body,BASIC,0),"real native first approach enters a long legal emergence range")
+	if not first:return
+	release(sim,body)
+	var mark:=Vector2(sim.pool.xz[body*2],sim.pool.xz[body*2+1])
+	place_player(sim,mark+Vector2(4,0),[body])
+	var ready:int=sim.pool.ready_at[body]
+	while sim.clock.tick<ready-1:sim.tick()
+	check(Vector2(sim.pool.xz[body*2],sim.pool.xz[body*2+1]).distance_to(mark)<.05,"native successful landing holds its full recovery even if the target moves")
+	var locked:=false
+	for _i in 420:
+		sim.tick()
+		if sim.pool.windup_until[body]>0:
+			locked=sim.pool.windup_attack[body]==SPECIAL;break
+	check(locked and sim.abilities.in_reach(body,SPECIAL,0),"real native decision/executor seek enters the legal close arc rather than stopping just outside reach")
 
 
 func test_coilpod_lashes() -> void:

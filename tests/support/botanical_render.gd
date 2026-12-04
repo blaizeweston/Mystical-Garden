@@ -193,7 +193,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,11] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,11,13] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -595,7 +595,7 @@ func render_seamroot(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
 	Clock.begin_stepped(100000)
 	scout.engaged=true
-	arena.status="Practice-only Seamroot: actual emergence and separate arc."
+	arena.status="Seamroot · certified emergence, then one separately warned braided root lash."
 	if not await capture(arena,"seamroot-rest"):return false
 	if not Cast.lock_attack(arena,scout,"seamroot_burrow"):return false
 	var due:int=scout.windup

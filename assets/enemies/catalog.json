@@ -484,7 +484,7 @@
     "id": "seamroot",
     "preview_hp": 41,
     "preview_hit_hp": 13,
-    "name": "Seamroot Burrower",
+    "name": "Seamroot",
     "form": "burrower",
     "role": "charge",
     "motion": "crawl",
@@ -497,7 +497,7 @@
     "damage": 1,
     "core": "#745447",
     "glow": "#c3aa70",
-    "description": "Follows a marked seam and erupts at the exit. Step outside the emergence circle.",
+    "description": "A twisted mass of roots erupts at the end of a marked seam. After a successful emergence it braids itself into a separately warned frontal lash.",
     "biomes": [
       0,
       1,

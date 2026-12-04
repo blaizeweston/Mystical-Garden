@@ -161,14 +161,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var release := _preview(slot, attack, player, row, scout, tick)
 	if release == null:
 		return false
-	if bridge.persist_locked_releases() and release.ability in ["seamroot_burrow","wasp_skirmish"]:
-		# Both prototypes require a real ground landing. Huskwhorl may
-		# approach it through canonical air clearance rather than ground travel.
-		if not _grounded_leap_can_move(scout,CombatClock.now()) or release.landing.distance_to(release.aim)>.05 or release.landing.distance_to(release.origin)<.1:
-			return false
-		if game.battlefield.occupied(_v3(release.landing),game.Battlefield.CLEARANCE):
-			return false
-		if release.ability=="wasp_skirmish" and not bridge.huskwhorl_landing_clear(slot,_v3(release.origin),_v3(release.landing)):return false
+	if bridge.persist_locked_releases() and (certified_landing(row) or release.ability=="wasp_skirmish") and not _host_landing_valid(release,scout,CombatClock.now()):return false
 	var hazard_slots:=0
 	var wave_effect:=Wave.effect_index(tables,row)
 	if bridge.persist_locked_releases() and wave_effect>=0:
@@ -608,16 +601,11 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		if not _execute_opening(release,bridge.sim.clock.tick):
 			Feedback.stopped(game,scout.pos)
 			return
-	elif bridge.persist_locked_releases() and release.ability in ["seamroot_burrow","wasp_skirmish"]:
+	elif bridge.persist_locked_releases() and (certified_landing(row) or release.ability=="wasp_skirmish"):
 		# A captured exit is consumed once. Losing the committed approach
 		# (displacement, root, movement disabled or changed clearance) cannot
 		# produce damage at the distant exit or retarget the original warning.
-		var valid:=_grounded_leap_can_move(scout,now) and Vector3(scout.pos).distance_to(_v3(release.origin))<.05
-		if release.ability=="wasp_skirmish":
-			valid=valid and bridge.huskwhorl_landing_clear(release.slot,scout.pos,_v3(release.landing))
-		else:
-			valid=valid and Attacks.landing_is_clear(game,scout,attack,now)
-		if not valid:
+		if not _host_landing_valid(release,scout,now):
 			_finish_sequence(release.slot,release.attack,false)
 			Feedback.stopped(game,scout.pos)
 			game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="wasp_skirmish" else "seamroot_emergence_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
@@ -743,7 +731,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 
 
 func _grounded_leap_can_move(scout:Dictionary,now:int) -> bool:
-	return now>=int(scout.rooted_until) and not Frost.rooted(scout,now) and (not game.is_practice_world() or game.session.settings.movement)
+	return now>=int(scout.rooted_until) and now>=int(scout.get("stagger_until",0)) and not Frost.rooted(scout,now) and (not game.is_practice_world() or game.session.settings.movement)
+
+func _host_landing_valid(release:Release,scout:Dictionary,now:int)->bool:
+	return Landing.valid(release.origin,release.aim,release.landing,Vector2(scout.pos.x,scout.pos.z),_grounded_leap_can_move(scout,now),
+		func(a:Vector2,b:Vector2):
+			if game.battlefield.occupied(_v3(b),game.Battlefield.CLEARANCE):return false
+			if release.ability=="wasp_skirmish":return bridge.huskwhorl_landing_clear(release.slot,_v3(a),_v3(b))
+			return game.battlefield.dash(_v3(a),_v3(b)).distance_to(_v3(b))<Landing.EPS)
 
 
 ## Live committed motion uses the actual terrain sweep, current roster and

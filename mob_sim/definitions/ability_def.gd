@@ -9,7 +9,7 @@ const Shape = preload("res://mob_sim/definitions/shape_def.gd")
 
 const FIELDS := ["id", "cue", "slot", "delivery", "target", "sight", "lead", "range", "range_min", "windup_ms",
 	"windup_bonus_ms", "min_windup_ms", "recovery_ms", "recovery_bonus_ms", "cooldown_ms", "mana_cost",
-	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion"]
+	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing"]
 const MOTION_FIELDS := ["distance", "duration_ms", "front_depth", "trail_slow"]
 const UNLOCK_FIELDS := ["floor", "evidence"]
 const ELITE_FIELDS := ["radius_bonus", "span_bonus"]
@@ -35,6 +35,7 @@ var recovery_bonus_ms := 0
 var cooldown_ms := 0
 var mana_cost := 0.0
 var interruptible := false
+var certified_landing:=false
 ## Optional committed continuous movement after the wind-up, not a leap.
 var motion_distance := 0.0
 var motion_ms := 0
@@ -77,6 +78,7 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 	ability.cooldown_ms = int(reader.number(data, "cooldown_ms", 0, 0, 60000))
 	ability.mana_cost = reader.number(data, "mana_cost", 0.0, 0.0, 100.0)
 	ability.interruptible = reader.flag(data, "interruptible")
+	ability.certified_landing=reader.flag(data,"certified_landing")
 	ability.handler = reader.text(data, "handler")
 	ability.legacy = reader.text(data, "legacy")
 	reader.push("shape")
@@ -124,6 +126,8 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 		if effect.kind!=Enums.Effect.WAVE:continue
 		if ability.effects.size()!=2 or ability.effects[0].kind!=Enums.Effect.DAMAGE or ability.effects[1]!=effect or ability.shape.kind!=Enums.Shape.CIRCLE or ability.shape.anchor!=Enums.Anchor.TARGET or is_nan(ability.shape.radius) or effect.radius<=ability.shape.radius+ability.elite_radius_bonus or effect.scale>=ability.effects[0].scale or effect.duration_ms>3000 or not ability.handler.is_empty():
 			reader.fail("a moving outer wave requires one stronger fixed target-centered impact and one weaker outer radius")
+	if ability.certified_landing and (ability.delivery!=Enums.Delivery.LEAP or ability.shape.kind!=Enums.Shape.CIRCLE or ability.shape.anchor!=Enums.Anchor.LANDING or ability.motion_ms>0 or ability.effects.size()!=1 or ability.effects[0].kind!=Enums.Effect.DAMAGE or not ability.handler.is_empty()):
+		reader.fail("a certified landing requires one fixed landing circle and one damage effect")
 	if not is_nan(ability.reach) and ability.range_min > ability.reach:
 		reader.fail("'range_min' is larger than 'range'")
 	if ability.slot != Enums.Slot.BASIC and ability.unlock_floor <= 1 and ability.unlock_evidence == Enums.Evidence.NONE and ability.slot != Enums.Slot.SPECIAL:

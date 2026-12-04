@@ -143,7 +143,7 @@
 			"shape": {"kind": "sector", "radius": 1.65, "span": 1.25, "anchor": "self"},
 			"effects": [{"kind": "damage"}], "legacy": "bite"},
 
-		{"id": "seamroot_burrow", "cue": "Marked emergence", "slot": "basic", "delivery": "leap", "lead": 0.18, "range": "catalog", "range_min": 3.0, "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 500, "cooldown_ms": 5800,
+		{"id": "seamroot_burrow", "cue": "Marked emergence", "slot": "basic", "delivery": "leap", "certified_landing": true, "lead": 0.18, "range": "catalog", "range_min": 3.0, "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 500, "cooldown_ms": 5800,
 			"shape": {"kind": "circle", "radius": 1.0, "anchor": "landing"},
 			"effects": [{"kind": "damage"}], "legacy": "burrow"},
 		{"id": "seamroot_bent_seam", "slot": "signature", "delivery": "leap", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 500,
