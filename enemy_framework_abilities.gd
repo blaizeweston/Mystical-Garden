@@ -82,6 +82,7 @@ func refresh_support(tick:int=-1)->void:
 	support.refresh(projection,SupportFields.sight(game))
 	support.refresh_players(SupportFields.sight(game),func(at:Vector2)->float:return MotionFields.scale(game,at))
 	refresh_dormancy(tick)
+	refresh_manifest()
 	if not bridge.persist_locked_releases():return
 	var active:Dictionary={}
 	for field in projection.fields:
@@ -152,6 +153,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 			return false
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 	if bridge.persist_locked_releases() and preload("res://enemy_lanternmaw.gd").concealed(scout):return false
+	if scout.has("framework_copy"):return false
 	# A carrier can take the ordinary rake decision only when its own
 	# current route really is cut off. The normal chase stays the owner.
 	var carrying:bool=bridge.persist_locked_releases() and int(scout.kind)==Thief.KIND and not scout.get("stolen",[]).is_empty()
@@ -204,6 +206,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		if is_relay(row):
 			plan.framework_release.relay=release.data.relay.duplicate()
 			plan.framework_release.chain_before=int(release.data.chain_before)
+		if is_manifest(row):plan.framework_release.manifest=release.data.manifest.duplicate(true)
 		if wave_effect>=0:
 			plan.framework_release.wave={"outer":float(tables.effect_radius[wave_effect]),"duration":int(tables.effect_duration_ms[wave_effect]),"scale":float(tables.effect_scale[wave_effect])}
 		if is_motion(row):
@@ -274,8 +277,9 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
 	var moving:=is_motion(row)
 	var runner:=is_runner(row)
+	var manifested:=is_manifest(row)
 	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp","cinderbole_threshold_blast"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
-	if not moving and not runner and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
+	if not moving and not runner and not manifested and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
 	if spec.id != saved.ability:
@@ -297,6 +301,8 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 		release.data.locked=true
 	elif moving:
 		release.build(species.tables,FieldSight.new(game.battlefield,false),0.0,false,false)
+	elif manifested and species.tables.row_manifest[row].mode=="link":
+		pass
 	elif is_pull:
 		var pull:Dictionary=saved.get("pull",{})
 		if pull.is_empty():return
@@ -329,6 +335,10 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 		release.data.chain_before=int(saved.chain_before)
 		append_relay_area(release)
 		release.data.locked=true
+	if manifested:
+		release.data.manifest=saved.manifest.duplicate(true)
+		append_manifest_links(release)
+		release.data.locked=true
 	var target: int = int(scout.get("attack",{}).get(Attacks.SCOUT_COMMIT,{}).get("target",0))
 	release.player = bridge._party_slot(target)
 	pool.windup_attack[slot] = attack
@@ -351,6 +361,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 	release.landing = release.origin
 	if is_runner(row) and not lock_runner(release):return null
 	if is_relay(row) and not lock_relay(release):return null
+	if is_manifest(row) and not lock_manifest(release):return null
 	if is_motion(row) and not _lock_motion_path(release,tick):return null
 	if is_opening(slot,attack):
 		if not _lock_opening_path(release,tick):return null
@@ -382,6 +393,7 @@ func _mode(slot: int, definition: Dictionary, row: int) -> String:
 		return "runner"
 	if bridge.persist_locked_releases() and definition.id=="root_choir":
 		return "choir_chain" if row==species.tables.row(pool.species[slot],Enums.Slot.SIGNATURE) else "choir_charged" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "choir"
+	if is_manifest(row) and species.tables.row_manifest[row].mode=="link":return "wilt_link"
 	if bridge.persist_locked_releases() and definition.id=="wasp":
 		return "husk_ring" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "husk_drop"
 	return str(definition.role)
@@ -402,6 +414,10 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 		"via": Vector3.INF, "radius": radius, "width": tables.row_width[row], "spots": no_spots,
 		"spot_radius": tables.row_spot_radius[row], "trail": no_trail, "patches": no_patches,
 		"role": mode, "span": 0.0, "recovery_bonus": 0, "cue": ability.cue, "pulse": 0}
+	if is_manifest(row) and tables.row_manifest[row].mode=="spell" and not release.data.manifest.sites.is_empty():
+		var sites:Array[Vector3]=[]
+		for point in release.data.manifest.sites:sites.append(_v3(point))
+		plan.manifest_sites=sites
 	var wave_effect:=Wave.effect_index(tables,row)
 	if wave_effect>=0:plan.outer_radius=float(tables.effect_radius[wave_effect])
 	for index in tables.row_effect_count[row]:
@@ -439,6 +455,9 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 				plan.to=spots[-1]
 				plan.runner_pattern=int(release.data.runner_pattern)
 				plan.runner_points=spots
+			if is_manifest(row):
+				plan.role="wilt_link";plan.mode="wilt_link";plan.to=_v3(release.origin)
+				plan.manifest_links=release.data.manifest.links.duplicate(true)
 			if tables.row_motion_front_depth[row]>0:
 				plan.role="mould_rush"
 				plan.front_depth=tables.row_motion_front_depth[row]+Release.CONTACT_PADDING
@@ -619,6 +638,9 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	if bridge.persist_locked_releases() and release.ability=="lantern_lure_pull" and release.origin.distance_to(Vector2(scout.pos.x,scout.pos.z))>=Landing.EPS:
 		Feedback.stopped(game,scout.pos)
 		return
+	if is_manifest(row) and not authorize_manifest(release):
+		Feedback.stopped(game,scout.pos)
+		return
 	if release.ability=="cinderbole_threshold_blast" and not DirectionalScreen.source_aligned(release.origin,DirectionalScreen.xz(scout.pos)):
 		Feedback.stopped(game,scout.pos)
 		return
@@ -786,10 +808,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			elif release.ability=="glasscap_volley":
 				var circle: Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(release.origin),_v3(circle.center),circle.radius,Color("#b9a2d6"))
+			elif is_manifest(row) and tables.row_manifest[row].mode=="link":
+				for area:Release.Area in release.areas:
+					Feedback.release(game,"wilt_link",_v3(area.from),_v3(area.to),area.width+Release.CONTACT_PADDING,Color("#b5a0d5"),area.width+Release.CONTACT_PADDING)
 			elif release.ability=="lantern_lure_pull":
 				var area:Release.Area=release.areas[0]
 				Feedback.release(game,"pull_pulse",_v3(area.anchor),_v3(area.center),area.radius,Color("#f0d09a"))
 		_strike(release, base_damage * maxf(damage_scale, 0.0), root_ms, pull, now, commitment)
+		if is_manifest(row) and bridge.can_mutate():finish_manifest(release)
 
 
 func _grounded_leap_can_move(scout:Dictionary,now:int) -> bool:

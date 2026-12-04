@@ -42,6 +42,7 @@ class DryAbilities extends Abilities:
 		if is_motion(species.attack_row[at]) and not _lock_motion_path(preview(slot,attack,player),tick):return false
 		if is_runner(species.attack_row[at]) and not lock_runner(preview(slot,attack,player)):return false
 		if is_relay(species.attack_row[at]) and not lock_relay(preview(slot,attack,player)):return false
+		if is_manifest(species.attack_row[at]) and not lock_manifest(preview(slot,attack,player)):return false
 		attackers[player] += 1
 		started.append(slot)
 		locomotion.hold(slot)

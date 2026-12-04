@@ -548,6 +548,8 @@ func test_wiltshade_spell() -> void:
 	if not sim.abilities.begin(tree,BASIC,0,sim.clock.tick):
 		check(false,"Wiltshade's shared ground spell starts")
 		return
+	var planned:PackedVector2Array=sim.abilities._pending[tree].data.manifest.sites
+	check(planned.size()==2,"Wiltshade commits exactly two valid copy sites before release")
 	place_player(sim,Vector2(3,4),[tree])
 	sim.party.set_player(1,mark,Vector2.ZERO,100.0,100.0)
 	sim.party.set_player(2,mark+Vector2(.75,0),Vector2.ZERO,100.0,100.0)
@@ -557,9 +559,45 @@ func test_wiltshade_spell() -> void:
 	release(sim,tree)
 	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
 	check(hits.size()==2 and hits.all(func(e):return e.tick==sim.clock.tick and e.slot==tree and e.a in [1,2]),"locked ground spell hits every remaining occupant, not the evading initial target")
-	check(sim.pool.xz[tree*2]==0 and sim.pool.xz[tree*2+1]==0 and sim.abilities.hazards.is_empty(),"basic spell does not fabricate a copy, swap or persistent hazard")
+	var nodes:Array=sim.abilities.port.manifest_nodes(tree)
+	check(nodes.size()==3 and sim.pool.xz[tree*2]==0 and sim.pool.xz[tree*2+1]==0 and sim.abilities.hazards.is_empty(),"real basic spell creates exactly two independent copies, no phantom damage or hazard")
+	if nodes.size()!=3:return
+	check(nodes.slice(1).all(func(n):return sim.pool.copy_parent[n.slot]==tree and sim.pool.hp[n.slot]==sim.pool.max_hp[tree]*.25 and sim.pool.concealment[n.slot]!=0),"copies have actual reduced HP and no independent attack")
 	advance(sim,30)
 	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==2,"Wiltshade spell does not repeat")
+	advance(sim,maxi(0,sim.pool.ready_at[tree]-sim.clock.tick))
+	place_player(sim,Vector2(0,4),[tree])
+	sim.abilities.refresh_manifest()
+	check(sim.abilities.begin(tree,COUNTER,0,sim.clock.tick),"actual legal linked move with living copies")
+	if not sim.abilities._pending.has(tree):return
+	var links:Array=sim.abilities._pending[tree].data.manifest.links.duplicate(true)
+	check(links.size()==2,"nearest neighbors produce exactly two locked link bands")
+	if links.size()!=2:return
+	var broken:int=-1
+	for node in nodes.slice(1):
+		var degree:=links.filter(func(edge):return edge.a.slot==node.slot or edge.b.slot==node.slot).size()
+		if degree==1:broken=node.slot;break
+	if broken<0:check(false,"one real copy is leaf of committed links");return
+	var retained:Array=links.filter(func(edge):return edge.a.slot!=broken and edge.b.slot!=broken)
+	var removed:Array=links.filter(func(edge):return edge.a.slot==broken or edge.b.slot==broken)
+	check(retained.size()==1,"destroyed endpoint cancels its own leg only")
+	sim.damage_mob(broken,1000)
+	var at:Vector2=retained[0].a.point.lerp(retained[0].b.point,.5)
+	var old:Vector2=removed[0].a.point if removed[0].a.slot==broken else removed[0].b.point
+	sim.party.set_player(0,at,Vector2.ZERO,100,100);sim.party.set_player(1,old,Vector2.ZERO,100,100)
+	sim.party.set_player(2,Vector2(20,20),Vector2.ZERO,100,100);sim.party.set_player(3,Vector2(-20,-20),Vector2.ZERO,100,100)
+	cursor=sim.events.head
+	release(sim,tree)
+	hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==1 and hits[0].a==0,"only the surviving captured link hits at release, no phantom copy")
+	advance(sim,sim.pool.ready_at[tree]-sim.clock.tick)
+	place_player(sim,Vector2(0,4),[tree]);sim.abilities.refresh_manifest()
+	var survivor:Array=sim.abilities.port.manifest_nodes(tree)
+	if not sim.abilities.begin(tree,BASIC,0,sim.clock.tick):check(false,"fresh spell can lock one surviving swap");return
+	release(sim,tree)
+	check(sim.abilities.port.position(tree).distance_to(survivor[1].point)<.001 and sim.abilities.port.position(survivor[1].slot).is_zero_approx(),"original identity swaps with actual surviving copy after spell")
+	sim.damage_mob(tree,1000)
+	check(sim.pool.active.is_empty(),"original defeat removes every remaining copy")
 
 
 func test_corpse_tether() -> void:

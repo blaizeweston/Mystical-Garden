@@ -175,6 +175,9 @@ static func _check_references(reader: Reader, result: DefinitionSet) -> void:
 			var chain:=result.ability(species.kit[Enums.Slot.SIGNATURE])
 			var charged:=result.ability(species.kit[Enums.Slot.SPECIAL])
 			if not bool(entry.get("support",false)) or species.sustained_support or not species.sequence.is_empty() or chain==null or charged==null or int(chain.relay.get("chain_count",0))!=3 or int(charged.relay.get("chain_count",0))!=1 or not species.traits.uses_mana():reader.fail("a relay kit requires a direct pulse, three independently aimed beats and a charged pulse with a mana owner")
+		if basic!=null and basic.manifest.get("mode","")=="spell":
+			var link:=result.ability(species.kit[Enums.Slot.COUNTER])
+			if link==null or link.manifest.get("mode","")!="link" or not species.sequence.is_empty():reader.fail("manifest spell needs a real independently available link attack")
 		if species.sustained_support and (not bool(entry.get("support",false)) or float(entry.get("escort_radius",0.0))<=0.0 or not species.sequence.is_empty() or basic==null or basic.target!=Enums.Target.ALLY or basic.delivery!=Enums.Delivery.RITE):
 			reader.fail("sustained support needs a catalog escort radius, support role and ally rite, without an attack sequence")
 		if species.dormant_wake_ms>0 and (species.sustained_support or bool(entry.get("support",false)) or species.traits.layer!=Enums.Layer.GROUND or basic==null):

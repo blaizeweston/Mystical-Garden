@@ -24,6 +24,27 @@ func relay_token(_slot:int)->int:
 	return -1
 
 
+## Real source and living copy identities. The host port returns only
+## ordinary admitted manifestations; the simulation owns its own roster.
+func manifest_nodes(_slot:int)->Array:
+	return []
+
+func can_manifest(_slot:int)->bool:
+	return false
+
+func manifest_site(_point:Vector2)->bool:
+	return false
+
+func manifest_create(_slot:int,_points:PackedVector2Array,_fraction:float)->bool:
+	return false
+
+func manifest_swap(_slot:int,_node:Dictionary)->bool:
+	return false
+
+func manifest_clear(_slot:int)->void:
+	pass
+
+
 func reach(_slot: int) -> float:
 	return 0.0
 

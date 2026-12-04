@@ -70,7 +70,7 @@ func attack_ready(slot: int, attack: int, tick: int) -> bool:
 	if not pool.pressure[slot].is_empty():
 		var queued:bool=pool.pressure[slot].spent<pool.pressure[slot].reached
 		if (attack==Enums.Slot.SPECIAL)!=queued:return false
-	if not opening_allows(slot,attack) or not screen_allows(slot,attack) or not relay_allows(slot,attack):return false
+	if not opening_allows(slot,attack) or not screen_allows(slot,attack) or not relay_allows(slot,attack) or not manifest_allows(slot,attack):return false
 	if not species.has_attack(kind, attack, pool.mutations[slot]):
 		return false
 	if species.has_sequences and not species.sequence_allows(kind, attack, pool.sequence_step[slot]):
@@ -95,6 +95,9 @@ func relay_allows(slot:int,attack:int)->bool:
 	var at:int=kind*Species.ATTACKS+attack
 	var row:int=species.attack_row[at]
 	return row>=0 and pool.mana[slot]+.0001>=species.attack_mana_cost[at]*int(species.tables.row_relay[row].get("chain_count",1))
+
+func manifest_allows(slot:int,attack:int)->bool:
+	return not species.manifest_kit(pool.species[slot]) or attack!=Enums.Slot.COUNTER or pool.manifest_count[slot]>0
 
 
 ## If a visible participant is within another presently available sonic
@@ -191,7 +194,7 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 		var screen:bool=species.tables!=null and species.tables.species_directional_screen[kind]!=0
 		var pressure:=not pool.pressure[slot].is_empty()
 		var grounded:=Landing.grounded(species.tables.species_stationary_followup[kind]!=0,pool.sequence_step[slot],pool.stationary_until[slot],tick)
-		if (not passive and not one_shot and not screen and not pressure and not species.relay_kit(kind) and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
+		if (not passive and not one_shot and not screen and not pressure and not species.relay_kit(kind) and not species.manifest_kit(kind) and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
 		for behaviour in contract.behaviour_count:
 			var attack := contract.attack_slot[behaviour]
 			var disallowed_opening:bool=not opening_allows(slot,attack) if attack>=0 else pool.opening_pending[slot]!=0 and behaviour!=contract.id("idle_wander")
@@ -204,7 +207,7 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 			var disallowed_pressure:bool=pressure and attack>=0 and (attack==Enums.Slot.SPECIAL or pool.pressure[slot].spent<pool.pressure[slot].reached)
 			var between_bursts:bool=pool.chorus_remaining[slot]>0 and behaviour in [_channel,contract.id("flee"),contract.id("defend_ally")]
 			var concealed:bool=pool.concealment[slot]!=0 and behaviour!=contract.id("idle_wander")
-			if disallowed_opening or disallowed_screen or disallowed_pressure or between_bursts or concealed or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]) or not relay_allows(slot,attack) or not relay_reach_allows(slot,attack,tick))):
+			if disallowed_opening or disallowed_screen or disallowed_pressure or between_bursts or concealed or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]) or not relay_allows(slot,attack) or not relay_reach_allows(slot,attack,tick) or not manifest_allows(slot,attack))):
 				batch.masks[index * contract.mask_size + behaviour] = 0
 
 

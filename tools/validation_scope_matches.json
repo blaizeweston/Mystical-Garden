@@ -542,6 +542,7 @@
   },
   "file_regions": {
     "encounter_roster.gd": {
+      "botanical_wilt_copy_code":{"match":"\t\t\tif int(behavior.get(\"kind\",-1))==18 and behavior.has(\"framework_copy\"):code|=Catalog.BOTANICAL_WILT_COPY\n","baseline":""},
       "botanical_lantern_reveal":{"match":"\tif applied>0 and member.tactics.has(\"framework_lantern\"):\n\t\tpreload(\"res://enemy_lanternmaw.gd\").reveal(member.tactics,Clock.now())\n","baseline":""},
       "framework_channel_query": {
         "match": "## The marked host adapter captured this native intent in the same roster\n## savepoint as the release and mana. Neither rendering nor wall time decides\n## when vulnerability starts or ends; an invalidated executor cannot change\n## the restored fact. Legacy and dead participants never qualify.\nfunc framework_channeling(slot:int) -> bool:\n\tif slot<0 or not alive(slot):return false\n\tvar actor:=scout(slot)\n\tvar mana:Variant=actor.get(\"framework_mana\",{})\n\treturn actor.get(\"framework_kit\",\"\") in [\"botanical_base_v1\",\"botanical_preview_v1\"] \\\n\t\tand int(actor.get(\"windup\",0))<=0 and mana is Dictionary and mana.get(\"channel\") is bool and mana.channel\n\n",
@@ -549,6 +550,7 @@
       }
     },
     "outgoing_hit_context.gd": {
+      "botanical_wilt_copy_contact":{"match":"\t\tif scout.has(\"framework_copy\"):point=scout.pos\n","baseline":""},
       "botanical_shell_fact":{"match":"\"channel_damage_scale\":channel_scale,\n\t\t\"closed_shell\":not leader and preload(\"res://mob_sim/abilities/phase_shell.gd\").host_closed(body,now)}","baseline":"\"channel_damage_scale\":channel_scale}"},
       "framework_channel_fact": {
         "match": "\tvar channel_scale := 1.0\n\tif _roster.framework_channeling(target):\n\t\t# The accepted native definition is also the host's source of truth.\n\t\t# Apply it in the canonical contact, before any HP/reward/stat receipt.\n\t\tvar table:RefCounted=load(\"res://mob_sim/definitions/definition_tables.gd\").shared()\n\t\tvar kind:=int(body.get(\"kind\",-1))\n\t\tif table!=null and kind>=0 and kind<table.species_count:\n\t\t\tchannel_scale=float(table.species_channel_damage_taken[kind])\n",
@@ -577,6 +579,8 @@
       }
     },
     "stage.gd": {
+      "botanical_wilt_mode":{"match":"\t\tif int(actor.kind)==18:\n\t\t\taction_key=\"copy\" if actor.get(\"wilt_copy\",false) else \"wilt_manifest\" if winding and (cue.get(\"mode\",\"\")==\"wilt_manifest\" or cue.has(\"manifest_sites\")) else \"wilt_link\" if winding and cue.get(\"mode\",\"\")==\"wilt_link\" else \"wilt_windup\" if winding else \"wilt_recovery\"\n","baseline":"\t\tif int(actor.kind)==18:action_key=\"wilt_windup\" if winding else \"wilt_recovery\"\n"},
+      "botanical_wilt_copy":{"match":"\tif botanical and int(data.kind)==18:\n\t\tactor.wilt_copy=(code&Enemies.BOTANICAL_WILT_COPY)!=0\n\t\tactor.botanical_core_tint=Color(\"#8d819c\") if actor.wilt_copy else Color(\"#615d71\")\n\t\tactor.model.get_node(\"TwistedTree/WiltCrown/OriginalBloom\").visible=not actor.wilt_copy\n","baseline":""},
       "botanical_lantern_cache":{"match":"var _lantern_visuals:Dictionary={}\n","baseline":""},
       "botanical_chorus_mode":{"match":"\t\tif int(actor.kind)==19:\n\t\t\tif winding:actor.chorus_pose=str(cue.get(\"mode\",\"choir\"))\n\t\t\telif not actor.botanical_recovery:actor.erase(\"chorus_pose\")\n\t\t\taction_key=str(actor.get(\"chorus_pose\",\"choir\"))\n","baseline":""},
       "botanical_cinder_pose":{"match":"\t\tif int(actor.kind)==17:\n\t\t\tif winding:actor.cinder_pose=cue.get(\"mode\",\"charge\")\n\t\t\telif not actor.botanical_recovery:actor.erase(\"cinder_pose\")\n\t\t\taction_key=actor.get(\"cinder_pose\",\"cinder_idle\")\n","baseline":""},
@@ -618,6 +622,9 @@
       }
     },
     "combat_effects.gd": {
+      "botanical_wilt_link_geometry":{"match":"\telif role==\"wilt_link\":\n\t\tvar remaining:=maxf(0.0,float(event.remaining))\n\t\tif not hint.has(\"total\") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)\n\t\tvar phase:=clampf(1.0-remaining/float(hint.total),0.0,1.0)\n\t\trunner_visible=EnemyFeedback.paint_wilt_link(self,mesh,from,to,float(event.width),phase,observer,sight)\n\t\tif not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)\n","baseline":""},
+      "botanical_wilt_link_countdown":{"match":"\"runner_path\",\"wilt_link\"]:","baseline":"\"runner_path\"]:"},
+      "botanical_wilt_link_visibility":{"match":"\thint.root.visible=runner_visible if role in [\"runner_path\",\"wilt_link\"] else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius\n\tif role in [\"runner_path\",\"wilt_link\"] and hint.has(\"label\"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()\n","baseline":"\thint.root.visible=runner_visible if role==\"runner_path\" else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius\n\tif role==\"runner_path\" and hint.has(\"label\"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()\n"},
       "botanical_runner_path_local":{"match":"\tvar runner_visible:=false\n","baseline":""},
       "botanical_runner_path_geometry":{"match":"\tif role==\"runner_path\":\n\t\trunner_visible=EnemyFeedback.paint_runner_path(self,mesh,event,observer,sight)\n\t\tif not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)\n\telif role==\"mould_rush\":\n","baseline":"\tif role==\"mould_rush\":\n"},
       "botanical_runner_path_countdown":{"match":"\"rootwrought_wave\",\"runner_path\"]:","baseline":"\"rootwrought_wave\"]:"},
@@ -2450,6 +2457,7 @@
       }
     },
     "enemy_behaviors.gd": {
+      "botanical_wilt_clear":{"match":" if int(scout.kind)==18 and scout.get(\"framework_kit\",\"\")==\"botanical_base_v1\" and not scout.has(\"framework_copy\"):\n  preload(\"res://enemy_wiltshade.gd\").clear(game,game.encounter.scout_slot(scout))\n","baseline":""},
       "botanical_interrupt_chorus":{"match":" if actor.has(\"framework_chorus_remaining\"):actor.framework_chorus_remaining=0\n","baseline":""},
       "botanical_interrupt_sequence":{"match":" if actor.has(\"framework_sequence\"):actor.framework_sequence=0\n","baseline":""},
       "ar11_execution_1": {
@@ -2943,6 +2951,11 @@
       }
     },
     "enemy_attack.gd": {
+      "botanical_wilt_link_warning":{"match":" if attack.has(\"manifest_links\"):\n  var links:Array=[]\n  for index in attack.manifest_links.size():\n   var edge:Dictionary=attack.manifest_links[index]\n   var a:=Vector3(edge.a.point.x,0,edge.a.point.y);var b:=Vector3(edge.b.point.x,0,edge.b.point.y)\n   var width:=float(attack.width)+CONTACT_PADDING\n   var link:=warning(3600+(id+1)*8+index,\"wilt_link\",a,b,width,width,remaining)\n   if index==0:link.actor=id;link.pose=\"wilt_link\";link.face=[attack.face.x,0,attack.face.z];link.cue=attack.cue\n   links.append(link)\n  return links\n","baseline":""},
+      "botanical_wilt_birth_pose":{"match":"   if index==0 and attack.has(\"manifest_sites\"):affinity_hint.pose=\"wilt_manifest\"\n","baseline":""},
+      "botanical_wilt_birth_warnings":{"match":"  if attack.has(\"manifest_sites\"):\n   for index in attack.manifest_sites.size():\n    var at:Vector3=attack.manifest_sites[index]\n    var bloom:=warning(3800+(id+1)*8+index,\"hatch\",from,at,.48,0.0,remaining)\n    bloom.cue=\"Copy bloom\"\n    command_result.append(bloom)\n","baseline":""},
+      "botanical_wilt_link_projection":{"match":"  if attack.has(\"manifest_links\"):\n   # A destroyed or displaced end erases only its own visible warning.\n   # Keep the authoritative original capture intact for release/recovery.\n   attack=attack.duplicate()\n   attack.manifest_links=attack.manifest_links.filter(func(edge):return manifest_end_current(roster,edge.a) and manifest_end_current(roster,edge.b))\n","baseline":""},
+      "botanical_wilt_link_helper":{"match":"static func manifest_end_current(roster:RefCounted,node:Dictionary)->bool:\n if not roster.alive(int(node.slot),int(node.token)):return false\n var point:Vector3=roster.position(int(node.slot))\n return Vector2(point.x,point.z).distance_to(node.point)<=preload(\"res://mob_sim/abilities/manifestations.gd\").EPS\n\n","baseline":""},
       "botanical_sonic_relay_warning":{"match":" if attack.has(\"relay_path\"):\n  var leg:Dictionary=attack.relay_path\n  var branch:=warning(base+14,\"enemy_sweep\",leg.point,leg.point,float(leg.radius),0.0,remaining)\n  branch.face=[leg.face.x,0,leg.face.z];branch.span=float(leg.span);branch.cue=\"Relay\"\n  result.append(branch)\n  result.append(warning(base+13,\"rally_link\",from,leg.point,.22,0.0,remaining))\n","baseline":""},
       "botanical_runner_path_warning":{"match":" if attack.has(\"runner_points\"):\n  const Paths=preload(\"res://enemy_runner_paths.gd\")\n  const Runner=preload(\"res://mob_sim/abilities/runner_path.gd\")\n  var path:=PackedVector2Array()\n  for point in attack.runner_points:path.append(Paths.xz(point))\n  var pattern:int=attack.runner_pattern\n  var trace:=warning(id,\"runner_path\",from,to,float(attack.width),float(attack.width),remaining)\n  trace.actor=id;trace.pose=\"runner\";trace.face=[attack.face.x,0,attack.face.z]\n  trace.runner_points=Paths.transport(path);trace.runner_pattern=pattern;trace.runner_phase=0;trace.runner_length=Runner.length(path)\n  trace.cue=\"Thorn runners · \"+Runner.PATTERNS[pattern].capitalize()\n  return [trace]\n","baseline":""},
       "botanical_rootwrought_wave_warning":{"match":" if attack.has(\"outer_radius\") and attack.role==\"slam\":\n  var outer:=warning(base+15,\"rootwrought_wave_preview\",to,to,float(attack.outer_radius),0.0,remaining)\n  outer.inner=display_radius\n  result.append(outer)\n","baseline":""},

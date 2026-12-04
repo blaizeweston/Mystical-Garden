@@ -209,8 +209,18 @@ static func scout_hints(roster: RefCounted, epoch: int, now: int, fallback: Call
     continue
   else:
    attack = fallback.call(actor)
+  if attack.has("manifest_links"):
+   # A destroyed or displaced end erases only its own visible warning.
+   # Keep the authoritative original capture intact for release/recovery.
+   attack=attack.duplicate()
+   attack.manifest_links=attack.manifest_links.filter(func(edge):return manifest_end_current(roster,edge.a) and manifest_end_current(roster,edge.b))
   result.append_array(hints(attack, slot, maxf(0, (due-now)/1000.0)))
  return result
+
+static func manifest_end_current(roster:RefCounted,node:Dictionary)->bool:
+ if not roster.alive(int(node.slot),int(node.token)):return false
+ var point:Vector3=roster.position(int(node.slot))
+ return Vector2(point.x,point.z).distance_to(node.point)<=preload("res://mob_sim/abilities/manifestations.gd").EPS
 
 static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  var from: Vector3 = attack.from
@@ -240,6 +250,16 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
   trace.runner_points=Paths.transport(path);trace.runner_pattern=pattern;trace.runner_phase=0;trace.runner_length=Runner.length(path)
   trace.cue="Thorn runners · "+Runner.PATTERNS[pattern].capitalize()
   return [trace]
+ if attack.has("manifest_links"):
+  var links:Array=[]
+  for index in attack.manifest_links.size():
+   var edge:Dictionary=attack.manifest_links[index]
+   var a:=Vector3(edge.a.point.x,0,edge.a.point.y);var b:=Vector3(edge.b.point.x,0,edge.b.point.y)
+   var width:=float(attack.width)+CONTACT_PADDING
+   var link:=warning(3600+(id+1)*8+index,"wilt_link",a,b,width,width,remaining)
+   if index==0:link.actor=id;link.pose="wilt_link";link.face=[attack.face.x,0,attack.face.z];link.cue=attack.cue
+   links.append(link)
+  return links
  var zones: Array=attack.spots if not attack.spots.is_empty() else attack.patches
  if attack.mode=="husk_ring" and zones.size()==8:
   # The actual overlapping circles form a single ring, not eight damage
@@ -261,11 +281,18 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
    affinity_hint.actor=id;affinity_hint.pose=attack.mode;affinity_hint.face=[facing_direction.x,0,facing_direction.z]
    if not attack.patches.is_empty():affinity_hint.field=true
    if index==0:affinity_hint.cue=attack.cue
+   if index==0 and attack.has("manifest_sites"):affinity_hint.pose="wilt_manifest"
    if attack.mode=="runner":
     affinity_hint.role="hazard";affinity_hint.hazard_kind="thornweft_runner";affinity_hint.active=false
     affinity_hint.from=affinity_hint.to.duplicate()
     affinity_hint.erase("field")
    command_result.append(affinity_hint)
+  if attack.has("manifest_sites"):
+   for index in attack.manifest_sites.size():
+    var at:Vector3=attack.manifest_sites[index]
+    var bloom:=warning(3800+(id+1)*8+index,"hatch",from,at,.48,0.0,remaining)
+    bloom.cue="Copy bloom"
+    command_result.append(bloom)
   return command_result
  var padding := CONTACT_PADDING if attack.role == "charge" else 0.0
  var display_radius:=.54 if attack.role in ["corpse_tether","trophy_grab"] else float(attack.radius)+padding

@@ -5,6 +5,7 @@ extends "res://mob_sim/abilities/handler_port.gd"
 const Catalog = preload("res://enemy_catalog.gd")
 const Clock = preload("res://mob_sim/mob_clock.gd")
 const Pool = preload("res://mob_sim/mob_pool.gd")
+const Manifest=preload("res://mob_sim/abilities/manifestations.gd")
 
 ## Share of a mob's maximum health a corpse restores, from the shared balance. A spare tether restores half.
 var corpse_fraction := 0.25
@@ -43,6 +44,61 @@ func relay_token(slot:int)->int:
 	return int(sim.pool.generation[slot]) if alive(slot) else -1
 
 
+func manifest_nodes(slot:int)->Array:
+	if not alive(slot) or sim.pool.copy_parent[slot]>=0:return []
+	var result:Array=[{"slot":slot,"token":relay_token(slot),"point":position(slot)}]
+	for other in sim.pool.active:
+		if sim.pool.copy_parent[other]==slot and sim.pool.copy_parent_generation[other]==sim.pool.generation[slot]:
+			result.append({"slot":other,"token":relay_token(other),"point":position(other)})
+	return result
+
+
+func can_manifest(slot:int)->bool:
+	return manifest_nodes(slot).size()==1 and sim.pool.capacity-sim.pool.active.size()>=2
+
+
+func manifest_site(point:Vector2)->bool:
+	return hatch_safe(point)
+
+
+func manifest_create(slot:int,points:PackedVector2Array,fraction:float)->bool:
+	if not can_manifest(slot) or points.size()!=2:return false
+	for point in points:
+		if not manifest_site(point) or not line_clear(position(slot),point,.45):return false
+	var added:Array[int]=[]
+	for point in points:
+		var request:=Pool.Spawn.new()
+		request.species=sim.pool.species[slot];request.at=point;request.hp=maxf(1.0,sim.pool.max_hp[slot]*fraction)
+		request.damage=0.0;request.flags=Pool.FLAG_SUMMONED
+		var child:int=sim.spawn(request)
+		if child<0:
+			for prior in added:
+				sim.locomotion.remove(prior);sim.pool.despawn(prior)
+			return false
+		sim.pool.copy_parent[child]=slot
+		sim.pool.copy_parent_generation[child]=sim.pool.generation[slot]
+		sim.pool.concealment[child]=1
+		added.append(child)
+	return true
+
+
+func manifest_swap(slot:int,node:Dictionary)->bool:
+	if not Manifest.current(node,manifest_nodes(slot)) or node.slot==slot:return false
+	var from:=position(slot);var to:=position(int(node.slot))
+	if not line_clear(from,to,.45) or sim.locomotion.world.clearance(from.x,from.y)<.45 or sim.locomotion.world.clearance(to.x,to.y)<.45:return false
+	for player in sim.party.count:
+		var at:=player_position(player)
+		if at.is_finite() and minf(at.distance_to(from),at.distance_to(to))<1.1:return false
+	sim.locomotion.snap(slot,to);sim.locomotion.snap(int(node.slot),from)
+	return true
+
+
+func manifest_clear(slot:int)->void:
+	for other in sim.pool.active.duplicate():
+		if sim.pool.copy_parent[other]==slot and sim.pool.copy_parent_generation[other]==sim.pool.generation[slot]:
+			sim.abilities.cancel(other);sim.status.clear_slot(other);sim.locomotion.remove(other);sim.pool.despawn(other)
+
+
 func reach(slot: int) -> float:
 	return Catalog.radius(sim.pool.species[slot], sim.pool.mutations[slot] & 31)
 
@@ -50,7 +106,7 @@ func reach(slot: int) -> float:
 func fighters(slot: int, center: Vector2, radius: float) -> PackedInt32Array:
 	var found := []
 	for other in sim.pool.active:
-		if other == slot or sim.species.support[sim.pool.species[other]] != 0:
+		if other == slot or sim.pool.copy_parent[other]>=0 or sim.species.support[sim.pool.species[other]] != 0:
 			continue
 		var at := position(other)
 		var distance := center.distance_to(at)

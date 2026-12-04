@@ -7,6 +7,7 @@ extends "res://mob_sim/abilities/handler_port.gd"
 const Catalog = preload("res://enemy_catalog.gd")
 const CombatClock = preload("res://combat_clock.gd")
 const Support = preload("res://enemy_support.gd")
+const Wilt=preload("res://enemy_wiltshade.gd")
 
 var game: Node
 var bridge: RefCounted
@@ -52,6 +53,29 @@ func relay_token(slot:int)->int:
 	return game.encounter.token(slot) if slot>=0 and slot<game.encounter.scout_count() and game.encounter.alive(slot) else -1
 
 
+func manifest_nodes(slot:int)->Array:
+	return Wilt.nodes(game,slot) if bridge.persist_locked_releases() else []
+
+
+func can_manifest(slot:int)->bool:
+	return bridge.persist_locked_releases() and bridge.can_mutate() and Wilt.can_create(game,slot)
+
+
+func manifest_site(point:Vector2)->bool:
+	return Wilt.site(game,_v3(point))
+
+
+func manifest_create(slot:int,points:PackedVector2Array,fraction:float)->bool:
+	return can_manifest(slot) and Wilt.create(game,slot,points,fraction)
+
+
+func manifest_swap(slot:int,node:Dictionary)->bool:
+	if not bridge.persist_locked_releases() or not bridge.can_mutate() or not Wilt.swap(game,slot,node):return false
+	bridge.place(slot,game.encounter.position(slot))
+	bridge.place(int(node.slot),game.encounter.position(int(node.slot)))
+	return true
+
+
 func reach(slot: int) -> float:
 	var scout := _scout(slot)
 	return Catalog.radius(int(scout.get("kind", 0)), int(scout.get("mutations", 0))) if not scout.is_empty() else 0.0
@@ -61,7 +85,7 @@ func fighters(slot: int, center: Vector2, radius: float) -> PackedInt32Array:
 	var found := []
 	for other in game.encounter.scout_count():
 		var scout: Dictionary = game.encounter.scout(other)
-		if other == slot or not game.encounter.alive(other) or Catalog.is_support(int(scout.get("kind", 0))):
+		if other == slot or not game.encounter.alive(other) or Wilt.copy(scout) or Catalog.is_support(int(scout.get("kind", 0))):
 			continue
 		var at := _v2(scout.pos)
 		var distance := center.distance_to(at)

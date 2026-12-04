@@ -263,6 +263,7 @@ func scout_codes(now: int=0,pollen:Dictionary={}) -> PackedInt32Array:
 				code|=Catalog.BOTANICAL_HUSK_GROUNDED
 			if int(behavior.get("kind",-1))==17 and behavior.has("framework_pressure"):
 				code|=int(behavior.framework_pressure.reached)<<Catalog.BOTANICAL_CINDER_CRACK_SHIFT
+			if int(behavior.get("kind",-1))==18 and behavior.has("framework_copy"):code|=Catalog.BOTANICAL_WILT_COPY
 		result.append(code)
 	return result
 

@@ -199,13 +199,13 @@
 
 		{"id": "glasscap_volley", "cue": "Wilt spell", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "sight": "combat", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "spots", "offsets": [[0, 0]], "spot_radius": 1.25},
-			"effects": [{"kind": "damage"}], "legacy": "volley"},
+			"manifest":{"mode":"spell","copy_hp_fraction":0.25},"effects": [{"kind": "damage"}], "legacy": "volley"},
 		{"id": "glasscap_early_decoys", "cue": "Glass feint", "slot": "signature", "mana_cost": 35, "delivery": "aimed", "sight": "combat", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "windup_bonus_ms": 300, "recovery_ms": "catalog",
 			"shape": {"kind": "circle", "radius": "catalog"},
 			"effects": [{"kind": "damage"}, {"kind": "decoy", "handler": "glass_feint"}], "unlock": {"floor": 8, "evidence": "ranged"}, "legacy": "early_decoys"},
-		{"id": "glasscap_crossfire", "cue": "Glass crossfire", "slot": "counter", "mana_cost": 35, "delivery": "aimed", "sight": "combat", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "min_windup_ms": 1150, "recovery_ms": "catalog", "recovery_bonus_ms": 320,
-			"shape": {"kind": "spots", "offsets": [[-1.5, 0.5], [1.5, -0.5]], "spot_radius": 0.75},
-			"effects": [{"kind": "damage"}], "unlock": {"floor": 9, "evidence": "cast_denial"}, "legacy": "glass_crossfire"},
+		{"id": "glasscap_crossfire", "cue": "Wilting links", "slot": "counter", "mana_cost": 35, "delivery": "aimed", "sight": "combat", "lead": 0.0, "range": "catalog", "windup_ms": 1750, "recovery_ms": 2600, "cooldown_ms": 4500, "interruptible":true,
+			"shape": {"kind": "line", "radius": 0.65, "width": 0.65, "anchor":"self"},
+			"manifest":{"mode":"link"},"effects": [{"kind": "damage","scale":0.85}], "legacy": "glass_crossfire"},
 
 		{"id": "root_choir_pulse", "cue": "Sonic pulse", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "sight":"combat", "lead": 0.18, "range": 4.20, "range_min": 0.60, "windup_ms": "catalog", "recovery_ms": "catalog", "cooldown_ms": 3800, "interruptible": true,
 			"shape": {"kind": "sector", "radius": 4.20, "span": 1.25, "anchor": "self"},

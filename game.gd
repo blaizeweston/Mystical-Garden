@@ -3299,6 +3299,12 @@ func update_garden_altar(data: Dictionary) -> void:
 func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expected_token: int = -1, finisher: String = "") -> void:
 	if not encounter.death_pending(target, expected_token):
 		return
+	# A damageable manifestation is not another defeated monster. Its
+	# actual HP/damage still used the existing outgoing contact owner.
+	if target>=0 and encounter.scout(target).has("framework_copy"):
+		encounter.confirm_death(target)
+		preload("res://enemy_move_feedback.gd").release(self,"burst",world_position,world_position,.4,Color("#a193c5"))
+		return
 	var spawn_token := "leader" if target == -1 else str(encounter.token(target))
 	var kind: int = enemy_kind if target == -1 else int(encounter.scout(target).get("kind", 0))
 	var mask: int = enemy_mutations if target == -1 else int(encounter.scout(target).get("mutations", 0))

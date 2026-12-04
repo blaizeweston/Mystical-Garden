@@ -159,6 +159,7 @@ func render_practice_previews() -> bool:
 	elif OS.get_environment("MYSTICAL_BOTANICAL_ROOTWROUGHT")=="1":kits=[7]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDERBOLE")=="1":kits=[17]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_WILTSHADE")=="1":kits=[18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SEAMROOT")=="1":kits=[13]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_COILPOD")=="1":kits=[11]
@@ -194,7 +195,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,12,13,14,17,19] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,12,13,14,17,18,19] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -208,7 +209,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	if kind==13:return await render_seamroot(arena,scout,player)
 	if kind==14:return await render_thornweft(arena,scout,player)
 	if kind==17:return await render_cinderbole(arena,scout,player)
-	if kind==18:return await render_cinder_wilt(arena,scout,player,kind)
+	if kind==18:return await render_wiltshade(arena,scout,player)
 	if kind==19:return await render_chorusreed(arena,scout,player)
 	player.pos=near(arena,scout.pos,1.3)
 	if not player.pos.is_finite():return false
@@ -537,6 +538,57 @@ func render_cinder_wilt(arena:Node,scout:Dictionary,player:Dictionary,kind:int) 
 	if Vitals.current_hp(player)>=hp or not await capture(arena,name+"-release"):return false
 	Lob.advance_to(arena,due+650)
 	if not await capture(arena,name+"-recovery"):return false
+	Clock.end_stepped()
+	return true
+
+func render_wiltshade(arena:Node,scout:Dictionary,player:Dictionary)->bool:
+	const Wilt=preload("res://enemy_wiltshade.gd")
+	const Practice=preload("res://tests/support/wiltshade_case.gd")
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	const Outgoing=preload("res://outgoing_hits.gd")
+	const Cond=preload("res://player_hit_conditions.gd")
+	var origin:Vector3=scout.pos
+	player.pos=Practice.point_for(arena,origin)
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	Clock.begin_stepped(56000)
+	scout.engaged=true
+	arena.status="Wiltshade · real damageable copies, joining links and actual swap."
+	if not Vector3(player.pos).is_finite() or not await capture(arena,"wiltshade-original"):return false
+	if not Practice.lock(arena,0,Practice.BASIC):return false
+	var due:int=scout.windup
+	var point:Vector3=scout.attack.patches[0]
+	player.pos=point
+	if not await capture(arena,"wiltshade-bloom-warning-start"):return false
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.65))
+	if not await capture(arena,"wiltshade-bloom-warning"):return false
+	Lob.advance_to(arena,due)
+	var nodes:=Wilt.nodes(arena,0)
+	if nodes.size()!=3 or not await capture(arena,"wiltshade-real-copies",3):return false
+	player.pos=Practice.point_for(arena,origin,nodes)
+	if not Practice.lock(arena,0,Practice.LINK):return false
+	var links:Array=scout.attack.framework_release.manifest.links.duplicate(true)
+	due=scout.windup
+	if links.size()!=2 or not await capture(arena,"wiltshade-two-links-start"):return false
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.56))
+	if not await capture(arena,"wiltshade-inward-links"):return false
+	var broken:=Practice.leaf(nodes,links)
+	if broken<0:return false
+	var keep:=Practice.survives(links,broken)
+	Outgoing.hit_world(arena,1,broken,arena.encounter.position(broken),{"damage":1000.0,"knockback":0.0},Clock.now())
+	if Practice.warns(arena).size()!=1 or not await capture(arena,"wiltshade-broken-link"):return false
+	var edge:Dictionary=keep[0]
+	player.pos=Wilt.v3(edge.a.point.lerp(edge.b.point,.5));player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	var hp:=Vitals.current_hp(player)
+	Lob.advance_to(arena,due)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"wiltshade-petal-band",3):return false
+	nodes=Wilt.nodes(arena,0);var copy:Dictionary=nodes[1]
+	arena.set_control("movement",true);scout.rooted_until=Clock.now()+20000
+	player.pos=Practice.point_for(arena,origin,nodes,point)
+	if not Vector3(player.pos).is_finite() or not Practice.lock(arena,0,Practice.BASIC):return false
+	if not await capture(arena,"wiltshade-swap-spell"):return false
+	player.pos=scout.attack.patches[0]
+	Lob.advance_to(arena,int(scout.windup))
+	if not scout.pos.is_equal_approx(Wilt.v3(copy.point)) or not await capture(arena,"wiltshade-swapped-original",3):return false
 	Clock.end_stepped()
 	return true
 

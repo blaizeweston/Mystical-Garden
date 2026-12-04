@@ -157,4 +157,6 @@ static func interrupt(game: Node, actor: Dictionary, at: Vector3, now: int) -> b
  return true
 
 static func death(game: Node,scout: Dictionary,point: Vector3) -> void:
+ if int(scout.kind)==18 and scout.get("framework_kit","")=="botanical_base_v1" and not scout.has("framework_copy"):
+  preload("res://enemy_wiltshade.gd").clear(game,game.encounter.scout_slot(scout))
  Thief.recover(game,scout,point)

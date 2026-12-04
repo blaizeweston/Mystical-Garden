@@ -36,7 +36,7 @@ static func verify(arena:Node) -> String:
 	error=cinderbole(arena)
 	Clock.end_stepped()
 	if not error.is_empty():return error
-	error=setup(arena,18,"Wiltshade · ground spell preview")
+	error=setup(arena,18,"Wiltshade",true)
 	if not error.is_empty():return error
 	Clock.begin_stepped(56000)
 	error=wiltshade(arena)
@@ -95,54 +95,6 @@ static func cinderbole(arena:Node) -> String:
 	return ""
 
 static func wiltshade(arena:Node) -> String:
-	var scout:Dictionary=arena.encounter.scout(0)
-	var player:Dictionary=arena.players[1]
-	var origin:Vector3=scout.pos
-	player.pos=Lob.at_range(arena,origin)
-	if not player.pos.is_finite() or not Lob.lock_lob(arena,scout):return "Wiltshade real scripted marked spell"
-	var point:Vector3=scout.attack.patches[0]
-	var commitment:Dictionary=scout.attack.framework_release.duplicate(true)
-	if scout.attack.cue!="Wilt spell" or not is_equal_approx(float(scout.attack.radius),1.25) or commitment.hazard_slots!=0 or arena.Bosses.free_hazard_slots(arena)!=32:return "direct spell captures one ground circle, not a hazard reservation"
-	if scout.has("glass_feint"):return "obsolete phantom copies must not masquerade as the new spell"
-	var hints:Array=arena.attack_hints_snapshot().filter(func(h):return h.get("cue","")=="Wilt spell")
-	if hints.size()!=1 or not Lob.world_point(hints[0].to).is_equal_approx(point) or not is_equal_approx(float(hints[0].radius),1.25):return "direct spell's actual warning matches captured circle"
-	var visual:Dictionary=arena.stage.scout_models[0]
-	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
-	if visual.model.get_meta("prototype_enemy_id","")!="glasscap":return "Wiltshade actual Stage prototype"
-	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,scout.attack)
-	var charge:Node3D=visual.model.get_node("TwistedTree/WiltCrown/SpellCharge")
-	if not charge.visible:return "actual crown charge visual"
-	player.pos=Lob.at_range(arena,origin,point)
-	if not player.pos.is_finite():return "alternate target position while spell winds"
-	arena.enemy_framework.invalidate()
-	if not arena.enemy_framework.prepare() or scout.attack.framework_release!=commitment:return "direct circle reconstructs the same capture despite target movement"
-	var hp:float=Vitals.current_hp(player)
-	var due:int=scout.windup
-	var before:int=arena.combat_event_serial
-	player.pos=point
-	Lob.advance_to(arena,due-20)
-	if Vitals.current_hp(player)!=hp or not release_events(arena,before).is_empty():return "no early direct spell damage"
-	Lob.advance_to(arena,due)
-	if Vitals.current_hp(player)>=hp or scout.pos!=origin or scout.has("glass_feint") or not arena.enemy_hazards.is_empty() or int(scout.framework_recovery)<=Clock.now():return "real direct spell hit/recovery, no fake copy, swap or field"
-	var events:=release_events(arena,before)
-	if events.size()!=1 or events[0].shape!="burst" or not Lob.world_point(events[0].to).is_equal_approx(point) or not is_equal_approx(float(events[0].reach),1.25):return "one release depicts actual locked circle"
-	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
-	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
-	if charge.visible:return "cast charge clears on release"
-	hp=Vitals.current_hp(player)
-	Lob.advance_to(arena,int(scout.ready))
-	# Fill the actual generic hazard owner with not-yet-active entries. A
-	# direct spell is still legal even when persistent hazard capacity is full.
-	for _i in 32:arena.Bosses.hazard(arena,Vector3.ZERO,.2,Clock.now(),200,"web",100000)
-	if arena.Bosses.free_hazard_slots(arena)!=0 or arena.enemy_hazards.size()!=32:return "full hazard owner fixture"
-	player.pos=Lob.at_range(arena,origin,point)
-	if not player.pos.is_finite() or not Lob.lock_lob(arena,scout):return "direct spell is not blocked by full unrelated hazard owner"
-	var next:Vector3=scout.attack.patches[0]
-	if next.distance_to(point)<2.0 or scout.attack.framework_release.hazard_slots!=0:return "independent next aim and no reservation"
-	player.pos=point
-	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
-	Lob.advance_to(arena,int(scout.windup))
-	if Vitals.current_hp(player)!=hp or arena.enemy_hazards.size()!=32 or scout.has("glass_feint"):return "evade of changed mark, unrelated hazards unchanged"
-	arena.clear_enemies()
-	if not arena.enemy_hazards.is_empty() or arena.encounter.scout_count()!=0:return "practice clear retires unfinished round state"
-	return ""
+	var reason:=preload("res://tests/support/wiltshade_case.gd").exercise(arena)
+	if reason.is_empty():arena.clear_enemies()
+	return reason

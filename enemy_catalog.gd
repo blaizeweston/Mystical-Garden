@@ -20,6 +20,7 @@ const BOTANICAL_MOULD_WAKING:=1<<27
 const BOTANICAL_HUSK_GROUNDED:=1<<26
 const BOTANICAL_CINDER_CRACK_SHIFT:=26
 const BOTANICAL_CINDER_CRACK_MASK:=3<<BOTANICAL_CINDER_CRACK_SHIFT
+const BOTANICAL_WILT_COPY:=1<<26
 const MOBILITY_SPEED_SCALE := 1.18
 const JUVENILE_SPEED_SCALE := 1.15
 const HASTE_SPEED_SCALE := 1.22
@@ -77,7 +78,8 @@ static func decode(value: int) -> Dictionary:
 	var mould:bool=kind==2 and (value&BOTANICAL_PRESENTATION)!=0
 	var husk:bool=kind==8 and (value&BOTANICAL_PRESENTATION)!=0
 	var cinder:bool=kind==17 and (value&BOTANICAL_PRESENTATION)!=0
-	var tier_bits:=value&~(BOTANICAL_POLLEN_MASK|BOTANICAL_POLLEN_ACTIVE) if pollen else value&~(BOTANICAL_MOULD_DORMANT|BOTANICAL_MOULD_WAKING) if mould else value&~BOTANICAL_HUSK_GROUNDED if husk else value&~BOTANICAL_CINDER_CRACK_MASK if cinder else value
+	var wilt:bool=kind==18 and (value&BOTANICAL_PRESENTATION)!=0
+	var tier_bits:=value&~(BOTANICAL_POLLEN_MASK|BOTANICAL_POLLEN_ACTIVE) if pollen else value&~(BOTANICAL_MOULD_DORMANT|BOTANICAL_MOULD_WAKING) if mould else value&~BOTANICAL_HUSK_GROUNDED if husk else value&~BOTANICAL_CINDER_CRACK_MASK if cinder else value&~BOTANICAL_WILT_COPY if wilt else value
 	return {"kind":kind,"mask":(value>>16)&31,"tier":(tier_bits>>24)&127}
 
 ## Regular scouts, arena adapters and simulated spawns use these same mutation

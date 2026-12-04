@@ -127,6 +127,7 @@ func _compare(definitions, kind: int, legacy: String, floor_number: int, tactic:
 	# The approved Chorusreed base chain replaces the old learned split
 	# chorus for newly admitted actors; the historical variant remains.
 	var promoted:bool=ability.id=="root_choir_split_chorus" and ability.unlock_floor==1 and ability.unlock_evidence==Enums.Evidence.NONE and ability.relay.get("chain_count",0)==3
+	promoted=promoted or (ability.id=="glasscap_crossfire" and ability.unlock_floor==1 and ability.unlock_evidence==Enums.Evidence.NONE and ability.manifest.get("mode","")=="link")
 	if not promoted and (ability.unlock_floor != floor_number or Enums.EVIDENCE_NAMES[ability.unlock_evidence] != LEGACY_EVIDENCE.get(tactic, "?")):
 		wrong_unlock.append("%s (floor %d %s, legacy floor %d %s)" % [legacy, ability.unlock_floor, Enums.EVIDENCE_NAMES[ability.unlock_evidence], floor_number, tactic])
 	if definitions.species[kind].kit[slot] != ability.id:
@@ -200,6 +201,10 @@ func check_catalog_inheritance(tables) -> void:
 				and float(tables.row_relay[basic].extension)==2.4 and tables.row_relay[chain].chain_count==3 and tables.row_windup_ms[chain]==720 and tables.row_recovery_ms[chain]==650
 				and is_equal_approx(tables.row_radius[charged],5.10) and is_equal_approx(tables.row_span[charged],1.80),
 				"exact Chorusreed directed, charged and three independent relay-capable beats")
+			continue
+		if entry.id=="glasscap":
+			var link:int=tables.row(kind,Enums.Slot.COUNTER)
+			check(tables.row_manifest[basic].mode=="spell" and is_equal_approx(float(tables.row_manifest[basic].copy_hp_fraction),.25) and tables.row_manifest[link].mode=="link" and is_equal_approx(tables.row_width[link],.65) and tables.row_windup_ms[link]==1750 and tables.row_cooldown_ms[link]==4500,"real Wiltshade spell and independently available linked manifestation contract")
 			continue
 		if entry.id=="wasp":
 			var ring:int=tables.row(kind,Enums.Slot.SPECIAL)

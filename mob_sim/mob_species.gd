@@ -153,7 +153,7 @@ func _set_attack(kind: int, slot: int, row: int) -> void:
 		attack_escort[at] = Escort.ALONE if row == tables.fallback_row[kind] else (Escort.ESCORTED if slot == Enums.Slot.BASIC else Escort.ANY)
 	if slot == Enums.Slot.SIGNATURE and int(tables.row_relay[row].get("chain_count",0))<=1:
 		attack_mutation[at] = UNLOCK_SIGNATURE
-	elif slot == Enums.Slot.COUNTER:
+	elif slot == Enums.Slot.COUNTER and tables.row_manifest[row].get("mode","")!="link":
 		attack_mutation[at] = UNLOCK_COUNTER
 	attack_range[at] = tables.row_reach[row]
 	attack_min_range[at] = tables.row_range_min[row]
@@ -191,6 +191,12 @@ func relay_kit(kind:int)->bool:
 	if tables==null:return false
 	var row:int=tables.row(kind,Enums.Slot.BASIC)
 	return row>=0 and not tables.row_relay[row].is_empty()
+
+
+func manifest_kit(kind:int)->bool:
+	if tables==null:return false
+	var row:int=tables.row(kind,Enums.Slot.BASIC)
+	return row>=0 and tables.row_manifest[row].get("mode","")=="spell"
 
 
 ## Later independent abilities remain available outside a base sequence.

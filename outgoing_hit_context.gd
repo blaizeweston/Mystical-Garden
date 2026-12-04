@@ -191,6 +191,7 @@ func install_hit(target: int, token: int, point: Vector3, applied: int, recovery
 		if enemy_hp(-1) == 0: _world.tactics.winding_up = false
 	else:
 		var scout: Dictionary = _roster.scout(target)
+		if scout.has("framework_copy"):point=scout.pos
 		scout.pos = point
 		scout.engaged = true
 		_roster.apply_damage(target, applied, token)

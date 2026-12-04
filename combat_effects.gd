@@ -788,6 +788,12 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="runner_path":
 		runner_visible=EnemyFeedback.paint_runner_path(self,mesh,event,observer,sight)
 		if not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)
+	elif role=="wilt_link":
+		var remaining:=maxf(0.0,float(event.remaining))
+		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
+		var phase:=clampf(1.0-remaining/float(hint.total),0.0,1.0)
+		runner_visible=EnemyFeedback.paint_wilt_link(self,mesh,from,to,float(event.width),phase,observer,sight)
+		if not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)
 	elif role=="mould_rush":
 		var direction:Vector3=(to-from).normalized()
 		var side:=direction.cross(Vector3.UP)*float(event.width)
@@ -944,7 +950,7 @@ func draw_hint(hint: Dictionary) -> void:
 				ribbon(mesh,tip-forward*.32-side*.23,tip,.07)
 				circle(mesh,anchor,.31,.055)
 			for axis in [Vector3.RIGHT,Vector3.FORWARD]: ribbon(mesh,center-axis*radius*1.15,center+axis*radius*1.15,.045)
-	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field","mould_rush","mould_trail","mould_edge","rootwrought_wave_preview","rootwrought_wave","runner_path"]:
+	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field","mould_rush","mould_trail","mould_edge","rootwrought_wave_preview","rootwrought_wave","runner_path","wilt_link"]:
 		var remaining:=maxf(0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var progress:=clampf(1-remaining/float(hint.total),0,1)
@@ -997,8 +1003,8 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="nursery_exit":color=Color("#afc994")
 	if not hazard.is_empty():color=Color(hazard.active if event.active else hazard.warning)
 	color.a=.38 if role=="mould_trail" else .62 if role=="mould_edge" else .8+.12*sin(float(Time.get_ticks_msec())*.012);effect_material.albedo_color=color;effect_material.emission=color
-	hint.root.visible=runner_visible if role=="runner_path" else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
-	if role=="runner_path" and hint.has("label"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()
+	hint.root.visible=runner_visible if role in ["runner_path","wilt_link"] else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
+	if role in ["runner_path","wilt_link"] and hint.has("label"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()
 
 
 ## The real hazard snapshot owns the flight phase and lifetime. Do not start

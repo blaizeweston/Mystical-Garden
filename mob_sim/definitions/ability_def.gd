@@ -9,7 +9,7 @@ const Shape = preload("res://mob_sim/definitions/shape_def.gd")
 
 const FIELDS := ["id", "cue", "slot", "delivery", "target", "sight", "lead", "range", "range_min", "windup_ms",
 	"windup_bonus_ms", "min_windup_ms", "recovery_ms", "recovery_bonus_ms", "cooldown_ms", "mana_cost",
-	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing", "runner", "relay"]
+	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing", "runner", "relay","manifest"]
 const MOTION_FIELDS := ["distance", "duration_ms", "front_depth", "trail_slow"]
 const UNLOCK_FIELDS := ["floor", "evidence"]
 const ELITE_FIELDS := ["radius_bonus", "span_bonus"]
@@ -45,6 +45,7 @@ var motion_front_depth:=0.0
 var motion_trail_slow:=1.0
 var runner:Dictionary={}
 var relay:Dictionary={}
+var manifest:Dictionary={}
 var shape: Shape
 var effects: Array[Effect] = []
 ## Earliest floor where the ability can appear.
@@ -129,6 +130,20 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 			reader.fail("a sonic relay requires one independently aimed self sector and one damage effect")
 		if ability.relay.chain_count>1 and ability.slot!=Enums.Slot.SIGNATURE:reader.fail("the independently aimed chain uses the existing signature slot")
 		reader.pop()
+	if data.has("manifest"):
+		reader.push("manifest")
+		var config:=reader.dictionary(data,"manifest",true)
+		reader.only(config,["mode","copy_hp_fraction"])
+		var mode:=reader.text(config,"mode","",true)
+		ability.manifest={"mode":mode}
+		if mode=="spell":
+			ability.manifest.copy_hp_fraction=reader.number(config,"copy_hp_fraction",.25,.10,.50,true)
+			if ability.slot!=Enums.Slot.BASIC or ability.shape.kind!=Enums.Shape.SPOTS or ability.shape.offsets.size()!=1:reader.fail("manifest spell needs one direct marked ground circle")
+		elif mode=="link":
+			if ability.slot!=Enums.Slot.COUNTER or ability.shape.kind!=Enums.Shape.LINE or ability.shape.width<=0.0:reader.fail("manifest links use the counter slot and one explicit lane width")
+		else:reader.fail("unknown manifestation mode")
+		if ability.delivery!=Enums.Delivery.AIMED or ability.effects.size()!=1 or ability.effects[0].kind!=Enums.Effect.DAMAGE or not ability.handler.is_empty():reader.fail("manifest actions require independent aimed damage, no competing handler")
+		reader.pop()
 	var unlock := reader.dictionary(data, "unlock")
 	reader.push("unlock")
 	reader.only(unlock, UNLOCK_FIELDS)
@@ -149,7 +164,7 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 		reader.fail("a certified landing requires one fixed landing circle and one damage effect")
 	if not is_nan(ability.reach) and ability.range_min > ability.reach:
 		reader.fail("'range_min' is larger than 'range'")
-	if ability.slot != Enums.Slot.BASIC and ability.unlock_floor <= 1 and ability.unlock_evidence == Enums.Evidence.NONE and ability.slot != Enums.Slot.SPECIAL and (ability.relay.is_empty() or ability.relay.chain_count<=1):
+	if ability.slot != Enums.Slot.BASIC and ability.unlock_floor <= 1 and ability.unlock_evidence == Enums.Evidence.NONE and ability.slot != Enums.Slot.SPECIAL and (ability.relay.is_empty() or ability.relay.chain_count<=1) and ability.manifest.get("mode","")!="link":
 		reader.fail("signature and counter abilities need an unlock rule")
 	return ability
 

@@ -40,7 +40,7 @@ func refresh_native(perception:RefCounted)->void:
 		refresh({"fields":[],"goals":{}},clear);return
 	var fighters:Array=[]
 	for slot in pool.active:
-		if species.support[pool.species[slot]]==0:
+		if pool.copy_parent[slot]<0 and species.support[pool.species[slot]]==0:
 			fighters.append({"key":slot,"point":point(slot)})
 	refresh(Support.project(sources,fighters,clear),clear)
 

@@ -65,6 +65,28 @@ static func paint_runner_path(fx:Node,mesh:ImmediateMesh,event:Dictionary,observ
 				drawn=_runner_line(fx,mesh,a,b,observer,sight,.10 if phase==1 else .045) or drawn
 	return drawn
 
+
+## Exact capsule outline and two simultaneous inward strands. Clipping
+## never introduces a false endpoint at the edge of the observer's sight.
+static func paint_wilt_link(fx:Node,mesh:ImmediateMesh,from:Vector3,to:Vector3,width:float,progress:float,observer:Vector3,sight:float)->bool:
+	var direction:Vector3=(to-from).normalized()
+	if direction.is_zero_approx():return false
+	var side:=direction.cross(Vector3.UP)*width
+	var drawn:=_runner_line(fx,mesh,from-side,to-side,observer,sight,.055)
+	drawn=_runner_line(fx,mesh,from+side,to+side,observer,sight,.055) or drawn
+	for cap in [from,to]:
+		var outward:= -direction if cap==from else direction
+		for i in 16:
+			var a:Vector3=cap+outward.rotated(Vector3.UP,PI*(i/16.0-.5))*width
+			var b:Vector3=cap+outward.rotated(Vector3.UP,PI*((i+1)/16.0-.5))*width
+			drawn=_runner_line(fx,mesh,a,b,observer,sight,.055) or drawn
+	var middle:=from.lerp(to,.5)
+	for origin in [from,to]:
+		var head:Vector3=origin.lerp(middle,maxf(.04,progress))
+		var tail:Vector3=origin.lerp(middle,maxf(0.0,progress-.30))
+		drawn=_runner_line(fx,mesh,tail,head,observer,sight,.14) or drawn
+	return drawn
+
 ## The hazard's actual timer and accepted heading project a visual-only
 ## strand within its own circular section. It remains danger until expiry.
 static func runner_hint(entry:Dictionary,hint:Dictionary,now:int) -> void:
@@ -235,6 +257,17 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 					var a:=forward.rotated(Vector3.UP,lerpf(-half,half,i/20.0))
 					var b:=forward.rotated(Vector3.UP,lerpf(-half,half,(i+1)/20.0))
 					fx.ribbon(mesh,from+height+a*arc,from+height+b*arc,.10 if band==0 else .065)
+		"wilt_link":
+			var heading:Vector3=(to-from).normalized()
+			var side:=heading.cross(Vector3.UP)
+			var count:=maxi(4,ceili(from.distance_to(to)/.48))
+			for i in count:
+				var center:=from.lerp(to,(i+.5)/count)+height
+				var spread:float=reach*(.18+.68*phase)
+				for flip in [-1.0,1.0]:
+					var tip:Vector3=center+side*spread*float(flip)+Vector3.UP*(.12+.26*sin(phase*PI))
+					fx.ribbon(mesh,center-heading*.12,tip+heading*.08,.12)
+					fx.ribbon(mesh,center+heading*.12,tip-heading*.08,.08)
 		"shell_ring":
 			var centers:=shell_centers(from+height,to+height)
 			# Both true boundaries remain visible, with a pair of brief

@@ -30,7 +30,7 @@ static func project(game:Node,preferred:Dictionary={})->Dictionary:
 	var fighters:Array=[]
 	if game.encounter.alive(-1) and not Catalog.is_support(game.enemy_kind):fighters.append({"key":-1,"point":planar(game.tactics.position)})
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and not Catalog.is_support(int(game.encounter.scout(slot).kind)):
+		if game.encounter.alive(slot) and not game.encounter.scout(slot).has("framework_copy") and not Catalog.is_support(int(game.encounter.scout(slot).kind)):
 			fighters.append({"key":slot,"point":planar(game.encounter.scout(slot).pos)})
 	return Support.project(sources,fighters,sight(game),not game.is_practice_world() or game.session.settings.attacks)
 

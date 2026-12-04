@@ -25,6 +25,7 @@ const Landing=preload("res://mob_sim/abilities/certified_landing.gd")
 const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
 const Runner=preload("res://mob_sim/abilities/runner_path.gd")
 const SonicRelay=preload("res://mob_sim/abilities/sonic_relay.gd")
+const Manifest=preload("res://mob_sim/abilities/manifestations.gd")
 const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
@@ -96,6 +97,16 @@ func refresh_support(tick:int=-1)->void:
 	support.refresh_native(rules.perception)
 	support.refresh_players(support.clear,_committed_trail_scale)
 	refresh_dormancy(tick)
+	refresh_manifest()
+
+func refresh_manifest()->void:
+	for slot in pool.active:
+		if not species.manifest_kit(pool.species[slot]):continue
+		if pool.concealment[slot]!=0:
+			locomotion.hold(slot)
+			_dormant_points[slot]=_motion_position(slot)
+			pool.manifest_count[slot]=0
+		else:pool.manifest_count[slot]=clampi(port.manifest_nodes(slot).size()-1,0,2) if port!=null else 0
 
 
 ## A dormant creature does not spend an attack or roam. The ordinary sensory
@@ -137,7 +148,7 @@ func refresh_dormancy(tick:int=-1)->void:
 var _dormant_points:Dictionary={}
 func constrain_dormancy(authoritative:Callable=Callable())->void:
 	for slot:int in _dormant_points:
-		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty() and not landing_recovery(slot,locomotion.last_step_tick()) and not grounded_ring(slot,locomotion.last_step_tick()) and not pressure_held(slot,locomotion.last_step_tick())):continue
+		if pool.alive[slot]==0 or (pool.concealment[slot]==0 and pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty() and not landing_recovery(slot,locomotion.last_step_tick()) and not grounded_ring(slot,locomotion.last_step_tick()) and not pressure_held(slot,locomotion.last_step_tick())):continue
 		var at:Vector2=authoritative.call(slot) if authoritative.is_valid() else _dormant_points[slot]
 		if at.is_finite() and not _motion_position(slot).is_equal_approx(at):locomotion.snap(slot,at)
 
@@ -229,6 +240,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	if is_motion(release.row) and not _lock_motion_path(release,tick):return false
 	if is_runner(release.row) and not lock_runner(release):return false
 	if is_relay(release.row) and not lock_relay(release):return false
+	if is_manifest(release.row) and not lock_manifest(release):return false
 	if is_opening(slot,attack) and not _lock_opening_path(release,tick):return false
 	if certified_landing(release.row):
 		if stationary_species(slot) and not choose_air_landing(release):return false
@@ -338,8 +350,9 @@ func _release(slot: int, tick: int) -> void:
 	var blast:=pressure_blast(slot,attack)
 	var runner:=is_runner(species.attack_row[at])
 	var relay:=is_relay(species.attack_row[at])
+	var manifest:=is_manifest(species.attack_row[at])
 	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
-	if (paired or moving or opening or certified or blast or runner or relay) and (committed == null or committed.generation != pool.generation[slot]
+	if (paired or moving or opening or certified or blast or runner or relay or manifest) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)
@@ -358,6 +371,10 @@ func _release(slot: int, tick: int) -> void:
 	if relay and not authorize_relay(committed,origin):
 		_pending.erase(slot)
 		finish_relay_chain(slot,attack,false)
+		events.push(Events.Kind.INTERRUPT,tick,slot,pool.generation[slot])
+		return
+	if manifest and not authorize_manifest(committed):
+		_pending.erase(slot)
 		events.push(Events.Kind.INTERRUPT,tick,slot,pool.generation[slot])
 		return
 	if runner:
@@ -416,6 +433,7 @@ func _release(slot: int, tick: int) -> void:
 	finish_relay_chain(slot,attack,generic and not release.areas.is_empty())
 	if generic:
 		_apply_effects(release, tick, true)
+		if manifest:finish_manifest(release)
 	for follow in release.follow_ups:
 		var delay := Clock.from_ms(float(follow.data.get("delay_ms", 0)))
 		_repeats.append([follow, 1, delay, tick + delay])
@@ -443,6 +461,65 @@ func is_runner(row:int)->bool:
 
 func is_relay(row:int)->bool:
 	return row>=0 and not species.tables.row_relay[row].is_empty()
+
+
+func is_manifest(row:int)->bool:
+	return row>=0 and not species.tables.row_manifest[row].is_empty()
+
+
+func lock_manifest(release:Release)->bool:
+	var row:=release.row
+	var mode:String=species.tables.row_manifest[row].mode
+	var record:={"sites":PackedVector2Array(),"swaps":[],"links":[]}
+	var nodes:Array=port.manifest_nodes(release.slot) if port!=null else []
+	if mode=="spell":
+		release.build(species.tables,locomotion.world,0.0,false,false)
+		if nodes.size()>1:
+			for node in nodes:
+				if node.slot!=release.slot:record.swaps.append(node)
+		elif port!=null and port.can_manifest(release.slot):
+			record.sites=Manifest.sites(release.origin,release.aim,port.manifest_site,port.line_clear)
+	else:
+		if port==null:return false
+		record.links=Manifest.links(nodes,float(species.tables.row_width[row])+Release.CONTACT_PADDING,port.line_clear)
+		if record.links.is_empty():return false
+	release.data.manifest=record
+	append_manifest_links(release)
+	release.data.locked=true
+	return true
+
+
+func append_manifest_links(release:Release)->void:
+	for edge in release.data.manifest.links:
+		var area:=Release.Area.new()
+		area.part=Release.Part.LANE;area.from=edge.a.point;area.to=edge.b.point
+		area.width=species.tables.row_width[release.row]
+		release.areas.append(area)
+
+
+func authorize_manifest(release:Release)->bool:
+	if species.tables.row_manifest[release.row].mode=="spell":return true
+	if port==null:return false
+	var nodes:Array=port.manifest_nodes(release.slot)
+	var surviving:Array=[]
+	for edge in release.data.manifest.links:
+		if Manifest.current(edge.a,nodes) and Manifest.current(edge.b,nodes) and port.line_clear(edge.a.point,edge.b.point,float(species.tables.row_width[release.row])+Release.CONTACT_PADDING):
+			surviving.append(edge)
+	release.data.manifest.links=surviving
+	release.areas.clear()
+	append_manifest_links(release)
+	return not surviving.is_empty()
+
+
+func finish_manifest(release:Release)->void:
+	var config:Dictionary=species.tables.row_manifest[release.row]
+	if config.mode!="spell" or port==null:return
+	var record:Dictionary=release.data.manifest
+	if not record.sites.is_empty():
+		if port.position(release.slot).distance_to(release.origin)<Manifest.EPS:port.manifest_create(release.slot,record.sites,float(config.copy_hp_fraction))
+	elif port.position(release.slot).distance_to(release.origin)<Manifest.EPS:
+		for node in record.swaps:
+			if port.manifest_swap(release.slot,node):break
 
 
 func lock_relay(release:Release)->bool:

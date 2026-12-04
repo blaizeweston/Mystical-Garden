@@ -672,7 +672,7 @@
     "id": "glasscap",
     "preview_hp": 34,
     "preview_hit_hp": 9,
-    "name": "Glasscap Watcher",
+    "name": "Wiltshade",
     "form": "glasscap",
     "role": "volley",
     "motion": "sway",
@@ -685,7 +685,7 @@
     "damage": 1,
     "core": "#839a9c",
     "glow": "#bfdfe1",
-    "description": "A glassy cap projects two false silhouettes before firing at its chosen target.",
+    "description": "Wilted flowers create destructible copies. Watch for the original blossom, locked spell and joining light between surviving trees.",
     "biomes": [
       0,
       1,

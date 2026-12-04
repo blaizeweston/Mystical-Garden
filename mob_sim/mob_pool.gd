@@ -98,6 +98,9 @@ var sequence_step := PackedByteArray()
 var runner_phase:=PackedByteArray()
 var chorus_remaining:=PackedByteArray()
 var concealment:=PackedByteArray()
+var manifest_count:=PackedByteArray()
+var copy_parent:=PackedInt32Array()
+var copy_parent_generation:=PackedInt32Array()
 ## Continuous committed movement and braking lock, not a second wind-up.
 var motion_active := PackedByteArray()
 var support_strain:=PackedInt32Array()
@@ -163,7 +166,7 @@ func _init(slots: int, attack_slots: int) -> void:
 	for slot in slots:screens.append({})
 	for slot in slots:pressure.append({})
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
-			windup_attack, sequence_step, runner_phase, chorus_remaining, concealment, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
+			windup_attack, sequence_step, runner_phase, chorus_remaining, concealment, manifest_count, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
 		table.fill(0)
 	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
@@ -171,6 +174,8 @@ func _init(slots: int, attack_slots: int) -> void:
 			dot_until, dot_next, dodge_until, channel_until, approach_until, command_until, channel_from, dodge_ready_at, hurt_at,support_strain,wake_until,shell_open_until,stationary_until]:
 		table.resize(slots)
 		table.fill(0)
+	copy_parent.resize(slots);copy_parent.fill(-1)
+	copy_parent_generation.resize(slots);copy_parent_generation.fill(-1)
 	cooldown_until.resize(slots * attack_slots)
 	cooldown_until.fill(0)
 	for table: PackedFloat32Array in [spawn_x, spawn_z, hp, max_hp, speed, damage, reach_bonus, windup_scale, recovery_scale,
@@ -244,6 +249,8 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	runner_phase[slot]=0
 	chorus_remaining[slot]=0
 	concealment[slot]=0
+	manifest_count[slot]=0
+	copy_parent[slot]=-1;copy_parent_generation[slot]=-1
 	motion_active[slot] = 0
 	support_rooted[slot]=0
 	support_mode[slot]=0
@@ -328,7 +335,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,runner_phase,chorus_remaining,concealment,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens,pressure])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,runner_phase,chorus_remaining,concealment,manifest_count,copy_parent,copy_parent_generation,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens,pressure])
 
 
 func _rebuild_active() -> void:

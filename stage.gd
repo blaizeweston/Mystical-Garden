@@ -746,7 +746,8 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		actor.recovery_pose = lerpf(float(actor.get("recovery_pose",0.0)),float(actor.botanical_recovery),minf(1.0,12.0*delta))
 		var action_key: String="grab" if cue.get("mode","")=="trophy_grab" else "rake" if int(actor.kind)==16 else ""
 		if int(actor.kind)==1:action_key="spore_windup" if winding else "spore_recovery"
-		if int(actor.kind)==18:action_key="wilt_windup" if winding else "wilt_recovery"
+		if int(actor.kind)==18:
+			action_key="copy" if actor.get("wilt_copy",false) else "wilt_manifest" if winding and (cue.get("mode","")=="wilt_manifest" or cue.has("manifest_sites")) else "wilt_link" if winding and cue.get("mode","")=="wilt_link" else "wilt_windup" if winding else "wilt_recovery"
 		if int(actor.kind)==19:
 			if winding:actor.chorus_pose=str(cue.get("mode","choir"))
 			elif not actor.botanical_recovery:actor.erase("chorus_pose")
@@ -954,6 +955,10 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 		actor.mould_dormancy=1 if (code&Enemies.BOTANICAL_MOULD_DORMANT)!=0 else 2 if (code&Enemies.BOTANICAL_MOULD_WAKING)!=0 else 0
 	if botanical and int(data.kind)==8:actor.husk_grounded=(code&Enemies.BOTANICAL_HUSK_GROUNDED)!=0
 	if botanical and int(data.kind)==17:actor.cinder_cracks=(code&Enemies.BOTANICAL_CINDER_CRACK_MASK)>>Enemies.BOTANICAL_CINDER_CRACK_SHIFT
+	if botanical and int(data.kind)==18:
+		actor.wilt_copy=(code&Enemies.BOTANICAL_WILT_COPY)!=0
+		actor.botanical_core_tint=Color("#8d819c") if actor.wilt_copy else Color("#615d71")
+		actor.model.get_node("TwistedTree/WiltCrown/OriginalBloom").visible=not actor.wilt_copy
 	actor.mask = data.mask
 	actor.growth = data.tier
 	for group in ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]:

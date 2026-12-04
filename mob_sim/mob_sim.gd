@@ -315,6 +315,8 @@ func state_hash() -> int:
 
 
 func _kill(slot: int, source_player: int) -> void:
+	if abilities.resolve_hits and abilities.port!=null and species.manifest_kit(pool.species[slot]) and pool.copy_parent[slot]<0:
+		abilities.port.manifest_clear(slot)
 	abilities.cancel(slot)
 	status.clear_slot(slot)
 	events.push(Events.Kind.DEATH, clock.tick, slot, pool.generation[slot], source_player, 0, pool.xz[slot * 2], pool.xz[slot * 2 + 1])

@@ -20,6 +20,7 @@ var cinderbole := false
 var thornweft := false
 var chorusreed := false
 var lanternmaw := false
+var wiltshade := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -32,7 +33,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend","lanternmaw_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend","lanternmaw_suspend","wiltshade_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -49,6 +50,7 @@ func run() -> void:
 	thornweft=fixture=="thornweft_suspend"
 	chorusreed=fixture=="chorusreed_suspend"
 	lanternmaw=fixture=="lanternmaw_suspend"
+	wiltshade=fixture=="wiltshade_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -99,6 +101,7 @@ func run() -> void:
 		if thornweft and not prepare_thornweft(game,actor):return
 		if chorusreed and not prepare_chorusreed(game,actor):return
 		if lanternmaw and not prepare_lanternmaw(game,actor):return
+		if wiltshade and not prepare_wiltshade(game,actor):return
 		if brambleknot or mouldmass or rootwrought or thornweft:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -126,6 +129,7 @@ func run() -> void:
 		if thornweft and not check_thornweft(game):return
 		if chorusreed and not check_chorusreed(game):return
 		if lanternmaw and not check_lanternmaw(game,true):return
+		if wiltshade and not check_wiltshade(game):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -156,6 +160,7 @@ func run() -> void:
 		if thornweft and not release_thornweft(game,actor):return
 		if chorusreed and not release_chorusreed(game,actor):return
 		if lanternmaw and not release_lanternmaw(game,actor):return
+		if wiltshade and not release_wiltshade(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -176,6 +181,7 @@ func run() -> void:
 		if thornweft and not settle_thornweft(game,actor):return
 		if chorusreed and not settle_chorusreed(game,actor):return
 		if lanternmaw and not settle_lanternmaw(game,actor):return
+		if wiltshade and not settle_wiltshade(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -1033,3 +1039,63 @@ func settle_lanternmaw(game:Node,actor:Dictionary)->bool:
 	Roll.step(game)
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(actor.pos.distance_to(expected.contact)>1.2 and actor.carried_items==expected.cargo and game.wild_flora.savepoint()==expected.natural,"actual later contact pull after leaving; no invented claim or cargo")
+
+
+const WiltWorld=preload("res://tests/support/wiltshade_world_case.gd")
+const WiltCase=preload("res://tests/support/wiltshade_case.gd")
+const WiltOwner=preload("res://enemy_wiltshade.gd")
+
+func prepare_wiltshade(game:Node,actor:Dictionary)->bool:
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var slot:=WiltWorld.generate(game,actor)
+	if not check(slot>=0,"actual generated Wiltshade"):return false
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(WiltCase.lock(game,slot,WiltCase.BASIC) and scout.attack.framework_release.manifest.sites.size()==2,"actual ground and two planned copy sites"):return false
+	game.tactics.memory.wilt_expected={"slot":slot,"token":game.encounter.token(slot),"capture":scout.attack.duplicate(true),"due":scout.windup,"nodes":WiltOwner.nodes(game,slot),"stage":0}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_wiltshade(game)
+
+func check_wiltshade(game:Node)->bool:
+	var expected:Dictionary=game.tactics.memory.wilt_expected
+	var body:Dictionary=game.encounter.scout(expected.slot)
+	if not check(game.prepare_resumed_enemy_framework() and game.encounter.token(expected.slot)==expected.token and body.attack==expected.capture and body.windup==expected.due and WiltOwner.nodes(game,expected.slot)==expected.nodes,"same original token, exact captured sites/link geometry and independently registered live copies after rollback/restart"):return false
+	return check(expected.stage==0 or (not game.encounter.alive(expected.broken,expected.broken_token) and WiltCase.warns(game).size()==1),"broken captured endpoint remains canceled")
+
+func release_wiltshade(game:Node,actor:Dictionary)->bool:
+	if not check_wiltshade(game):return false
+	var expected:Dictionary=game.tactics.memory.wilt_expected;var body:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=body.attack.patches[0];actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(expected.due))
+	var nodes:=WiltOwner.nodes(game,expected.slot)
+	if not check(MantleVitals.current_hp(actor)<hp and nodes.size()==3,"restored direct spell strikes and creates exactly two real copies once"):return false
+	actor.pos=WiltCase.point_for(game,body.pos,nodes)
+	if not check(WiltCase.lock(game,expected.slot,WiltCase.LINK) and body.attack.framework_release.manifest.links.size()==2,"actual new two-link capture"):return false
+	var links:Array=body.attack.framework_release.manifest.links
+	var broken:=WiltCase.leaf(nodes,links)
+	if not check(broken>=0,"one real copy endpoint can be broken"):return false
+	expected.broken=broken;expected.broken_token=game.encounter.token(broken)
+	preload("res://outgoing_hits.gd").hit_world(game,1,broken,game.encounter.position(broken),{"damage":1000.0,"knockback":0.0},game.CombatClock.now())
+	expected.capture=body.attack.duplicate(true);expected.due=body.windup;expected.nodes=WiltOwner.nodes(game,expected.slot);expected.stage=1;expected.keep=WiltCase.survives(links,broken)
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_wiltshade(game)
+
+func settle_wiltshade(game:Node,actor:Dictionary)->bool:
+	if not check_wiltshade(game):return false
+	var expected:Dictionary=game.tactics.memory.wilt_expected;var body:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var edge:Dictionary=expected.keep[0]
+	actor.pos=WiltOwner.v3(edge.a.point.lerp(edge.b.point,.5));actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor);var start:int=game.combat_event_serial
+	Roll.advance(game,int(expected.due))
+	if not check(MantleVitals.current_hp(actor)<hp and WiltCase.releases(game,start).filter(func(e):return e.shape=="wilt_link").size()==1,"restored surviving exact band has one actual outcome, broken band not replayed"):return false
+	var nodes:=WiltOwner.nodes(game,expected.slot);var old:Vector3=body.pos
+	actor.pos=WiltCase.point_for(game,old,nodes)
+	if not check(WiltCase.lock(game,expected.slot,WiltCase.BASIC),"fresh ground spell can still swap with surviving copy"):return false
+	actor.pos=body.attack.patches[0]
+	Roll.advance(game,int(body.windup))
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(game.encounter.token(expected.slot)==expected.token and body.pos==WiltOwner.v3(nodes[1].point) and game.encounter.position(nodes[1].slot)==old,"same registered original swaps after actual resumed spell; no duplicate roster or reward")

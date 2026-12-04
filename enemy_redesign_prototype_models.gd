@@ -807,8 +807,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			crown.scale = Vector3.ONE * (1.0 + 0.19 * w - 0.07 * r)
 			crown.get_node("OriginalBloom").visible = action_key != "copy"
 			var charge:=crown.get_node("SpellCharge") as Node3D
-			charge.visible=action_key=="wilt_windup" and w>.04
-			charge.scale=Vector3.ONE*(.20+.20*w)
+			charge.visible=action_key in ["wilt_windup","wilt_manifest","wilt_link"] and w>.04
+			charge.scale=Vector3.ONE*(.20+.20*w)* (1.75 if action_key=="wilt_manifest" else 1.25 if action_key=="wilt_link" else 1.0)
 		"root_choir":
 			var bundle := model.get_node("ReedBundle") as Node3D
 			var weight:=1.35 if action_key=="choir_charged" else .7 if action_key=="choir_chain" else 1.0
