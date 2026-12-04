@@ -32,7 +32,7 @@ func consume(event: Dictionary) -> void:
   var icon:=MeshInstance3D.new();root.add_child(icon);var mesh:=ImmediateMesh.new();icon.mesh=mesh
   var material:=StandardMaterial3D.new();material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED;material.no_depth_test=true;material.albedo_color=tint;icon.material_override=material;icon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-  var count:=4 if event.shape=="marked" else 6 if event.shape in ["brittle","core_strike_mark"] else 24
+  var count:=3 if event.shape=="botanical_channel" else 4 if event.shape=="marked" else 6 if event.shape in ["brittle","core_strike_mark"] else 24
   for i in count:
    var a:=i*TAU/count;var b:=(i+1)*TAU/count
    for vertex in [Vector3(cos(a),sin(a),0)*.17,Vector3(cos(b),sin(b),0)*.17,Vector3(cos(a),sin(a),0)*.12,Vector3(cos(b),sin(b),0)*.17,Vector3(cos(b),sin(b),0)*.12,Vector3(cos(a),sin(a),0)*.12]:mesh.surface_add_vertex(vertex)
@@ -78,8 +78,9 @@ func step(delta: float) -> void:
   var visible_age: float=item.age-float(item.get("first_seen",item.age))
   item.node.visible=in_view and (item.enemy or item.has("shelter") or item.has("astral") or visible_age<1.35)
   item.node.position=target.position+Vector3(0.0,float(event.height)+slot*(.48 if item.enemy else .30),0)
-  item.label.visible=visible_age<1.35 or event.shape in ["brittle","burning","drenched"]
-  var text_color:=Color(event.color);text_color.a=1.0 if event.shape in ["brittle","burning","drenched"] else 1-smoothstep(.95,1.35,visible_age);item.label.modulate=text_color
+  var persistent:bool=event.shape in ["brittle","burning","drenched","botanical_channel"]
+  item.label.visible=visible_age<1.35 or persistent
+  var text_color:=Color(event.color);text_color.a=1.0 if persistent else 1-smoothstep(.95,1.35,visible_age);item.label.modulate=text_color
   item.node.scale=Vector3.ONE*(1+.07*sin(item.age*5))
   if item.has("astral") and item.node.visible:
    var travel:Vector3=stage.avatar_models.get(int(event.combo),{}).get("gait_vector",Vector3.ZERO)

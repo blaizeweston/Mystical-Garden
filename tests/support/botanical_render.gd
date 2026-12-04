@@ -145,6 +145,7 @@ func render_practice_previews() -> bool:
 	var ok:=true
 	var kits: Array=[1,4,7,8,11,12,13,14,17,18,19]
 	if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_ROOTWROUGHT")=="1":kits=[7]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
@@ -183,7 +184,9 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
 	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return false
-	if kind==1:return await render_nightbloom(arena,scout,player)
+	if kind==1:
+		if OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":return await render_nightbloom_channel(arena,scout,player)
+		return await render_nightbloom(arena,scout,player)
 	if kind==8:return await render_huskwhorl(arena,scout,player)
 	if kind==11:return await render_coilpod(arena,scout,player)
 	if kind==12:return await render_lanternmaw(arena,scout,player)
@@ -281,6 +284,46 @@ func render_nightbloom(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	var since:int=arena.combat_event_serial
 	Lob.advance_to(arena,int(entry.activate))
 	if Vitals.current_hp(player)!=before or Lob.impact_events(arena,since,second_point).size()!=1 or not await capture(arena,"nightbloom-second-evaded",3):return false
+	Clock.end_stepped()
+	return true
+
+
+func render_nightbloom_channel(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	const Status=preload("res://combat_status.gd")
+	const Outgoing=preload("res://outgoing_hits.gd")
+	Clock.begin_stepped(42000)
+	scout.engaged=true
+	arena.set_control("invincible",true)
+	var near_point:=Lob.at_range(arena,scout.pos)
+	var far:=Lob.at_range(arena,scout.pos,Vector3.INF,8.5)
+	var inspect_at:=Lob.at_range(arena,scout.pos,Vector3.INF,3.3)
+	if not near_point.is_finite() or not far.is_finite() or not inspect_at.is_finite():return false
+	player.pos=near_point
+	for cast in 3:
+		if cast==2:Lob.advance_to(arena,maxi(int(scout.ready),int(scout.framework_cooldowns.nightbloom_volley))-20)
+		if not Lob.lock_lob(arena,scout,"nightbloom_second_lob" if cast==1 else "nightbloom_volley"):return false
+		if cast==2:player.pos=far
+		Lob.advance_to(arena,int(scout.windup))
+		if cast<2:Lob.advance_to(arena,int(scout.ready))
+	for _i in 360:
+		Lob.step(arena)
+		if arena.encounter.framework_channeling(0):break
+	if not arena.encounter.framework_channeling(0):return false
+	player.pos=inspect_at
+	arena.status="Actual channel; damage vulnerability and status cue."
+	Status.sync(arena,Clock.now())
+	if not await capture(arena,"nightbloom-channel-held"):return false
+	var before:int=arena.encounter.hp(0)
+	var hit:=Outgoing.affinity_world(arena,1,0,4,Clock.now(),Color.WHITE)
+	if hit.get("applied_hp",-1)!=6 or arena.encounter.hp(0)!=before-6 or not await capture(arena,"nightbloom-channel-contact",3):return false
+	for _i in 180:
+		Lob.step(arena)
+		if not arena.encounter.framework_channeling(0):break
+	if arena.encounter.framework_channeling(0):return false
+	Status.sync(arena,Clock.now())
+	if not await capture(arena,"nightbloom-channel-ended"):return false
+	arena.set_control("invincible",false)
 	Clock.end_stepped()
 	return true
 

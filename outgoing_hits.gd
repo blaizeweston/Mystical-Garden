@@ -85,6 +85,8 @@ static func hit(source: Context, target: int, origin: Vector3, stats: Dictionary
 		push *= BARK_PUSH_SCALE
 		damage = Preview.armor(damage)
 	if facts.exposed: damage += source.exposed_bonus(damage)
+	if damage>0 and facts.channel_damage_scale!=1.0:
+		damage=roundi(float(damage)*float(facts.channel_damage_scale))
 	if winding: push *= WINDUP_PUSH_SCALE
 	if pull <= 0 or winding:
 		var direction: Vector3 = (point - origin).normalized() if distance > DIRECTION_EPSILON_METRES else facts.facing

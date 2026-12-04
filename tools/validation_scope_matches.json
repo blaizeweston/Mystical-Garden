@@ -530,6 +530,28 @@
     }
   },
   "file_regions": {
+    "encounter_roster.gd": {
+      "framework_channel_query": {
+        "match": "## The marked host adapter captured this native intent in the same roster\n## savepoint as the release and mana. Neither rendering nor wall time decides\n## when vulnerability starts or ends; an invalidated executor cannot change\n## the restored fact. Legacy and dead participants never qualify.\nfunc framework_channeling(slot:int) -> bool:\n\tif slot<0 or not alive(slot):return false\n\tvar actor:=scout(slot)\n\tvar mana:Variant=actor.get(\"framework_mana\",{})\n\treturn actor.get(\"framework_kit\",\"\") in [\"botanical_base_v1\",\"botanical_preview_v1\"] \\\n\t\tand int(actor.get(\"windup\",0))<=0 and mana is Dictionary and mana.get(\"channel\") is bool and mana.channel\n\n",
+        "baseline": ""
+      }
+    },
+    "outgoing_hit_context.gd": {
+      "framework_channel_fact": {
+        "match": "\tvar channel_scale := 1.0\n\tif _roster.framework_channeling(target):\n\t\t# The accepted native definition is also the host's source of truth.\n\t\t# Apply it in the canonical contact, before any HP/reward/stat receipt.\n\t\tvar table:RefCounted=load(\"res://mob_sim/definitions/definition_tables.gd\").shared()\n\t\tvar kind:=int(body.get(\"kind\",-1))\n\t\tif table!=null and kind>=0 and kind<table.species_count:\n\t\t\tchannel_scale=float(table.species_channel_damage_taken[kind])\n",
+        "baseline": ""
+      },
+      "framework_channel_result": {
+        "match": "\t\t\"bark\":bool(mutations & _world.Enemies.BARK), \"exposed\":leader and _world.Bosses.exposed(_world, now), \"channel_damage_scale\":channel_scale}\n",
+        "baseline": "\t\t\"bark\":bool(mutations & _world.Enemies.BARK), \"exposed\":leader and _world.Bosses.exposed(_world, now)}\n"
+      }
+    },
+    "outgoing_hits.gd": {
+      "framework_channel_damage": {
+        "match": "\tif damage>0 and facts.channel_damage_scale!=1.0:\n\t\tdamage=roundi(float(damage)*float(facts.channel_damage_scale))\n",
+        "baseline": ""
+      }
+    },
     "enemy_redesign_prototype_models.gd": {
       "rootwrought_contact": {
         "match": "## Reuse the actual attached boulder and root binding. The locked mark is a\n## presentation input only; this does not produce an attack or hit geometry.\n## Keep the stone scale constant while the connecting root flexes to the mark.\nstatic func rootwrought_ground_contact(model:Node3D,mark:Vector3,strength:float) -> void:\n\tvar arm:Node3D=model.get_node(\"RootTorso/BoulderArm\")\n\tvar stone:MeshInstance3D=arm.get_node(\"HeavyStone\")\n\tvar center:=arm.to_local(mark+Vector3.UP*.295*model.global_basis.get_scale().y)\n\tstone.position=stone.position.lerp(center,clampf(strength,0.0,1.0))\n\tvar span:Vector3=stone.position\n\tvar binding:MeshInstance3D=arm.get_node(\"Binding0\")\n\tif span.length()>.001:\n\t\tbinding.position=span*.5\n\t\tbinding.scale=Vector3(.15,span.length(),.15)\n\t\tbinding.quaternion=Quaternion(Vector3.UP,span.normalized())\n\tarm.get_node(\"ImpactOrigin\").position=stone.position+arm.to_local(mark)-center\n\n\n",
@@ -2525,6 +2547,22 @@
       }
     },
     "combat_status.gd": {
+      "botanical_channel_label": {
+        "match": "const LABELS={\"oracle_foreboding\":\"Foreboding\",\"oracle_guided_strike\":\"Guided Strike\",\"oracle_second_breath\":\"Second Breath\",\"oracle_quiet_ground\":\"Quiet Ground\",\"oracle_mercy\":\"Portent of Mercy\",\"oracle_ritual_verdict\":\"Ritual Verdict ready\",\"oracle_chime_prepared\":\"Chime prepared\",\"reaper_veil_momentum\":\"Veil Momentum\",\"reaper_siphon_prepared\":\"Siphon Cut prepared\",\"ranger_tracked_prey\":\"Tracked Prey\",\"ranger_follow_through\":\"Follow-Through ready\",\"ranger_double_draw\":\"Double Draw ready\",\"spirit_stride\":\"Spiritstride\",\"spirit_prepared\":\"Spirit follow-up prepared\",\"spirit_ready\":\"Spirit follow-up ready\",\"storm_charge\":\"Storm Charge\",\"subclass_follow_ready\":\"Follow-up ready\",\"warden_quake_ready\":\"Quake prepared\",\"holdfast\":\"Holdfast\",\"protective_filaments\":\"Protective Filaments\",\"slow\":\"Slowed\",\"guard\":\"Warded\",\"counter\":\"Counter ready\",\"prepared_mark\":\"Mark ready\",\"grave\":\"Death charge\",\"echo\":\"Echo charge\",\"marked\":\"Marked\",\"core_strike_mark\":\"Core Mark\",\"crown_link\":\"Crownlink\",\"brittle\":\"Brittle\",\"burning\":\"Burning\",\"bleeding\":\"Bleeding\",\"thorn_slow\":\"Thorn growth\",\"drenched\":\"Drenched\",\"vitality\":\"Vitality\",\"bark_armor\":\"Bark Armor\",\"rooted\":\"Rooted\",\"staggered\":\"Staggered\",\"haste\":\"Hastened\",\"bark_guard\":\"Bark Guard\",\"sheltered\":\"Sheltered\",\"trophy_carrier\":\"Carrying trophy\",\"rallied\":\"Rallied\",\"uprooting\":\"Uprooting\",\"core_exposed\":\"Core exposed\",\"nursery_lull\":\"Nursery lull\",\"memory_exposed\":\"Memory exposed\",\"botanical_channel\":\"Channeling\"}\n",
+        "baseline": "const LABELS={\"oracle_foreboding\":\"Foreboding\",\"oracle_guided_strike\":\"Guided Strike\",\"oracle_second_breath\":\"Second Breath\",\"oracle_quiet_ground\":\"Quiet Ground\",\"oracle_mercy\":\"Portent of Mercy\",\"oracle_ritual_verdict\":\"Ritual Verdict ready\",\"oracle_chime_prepared\":\"Chime prepared\",\"reaper_veil_momentum\":\"Veil Momentum\",\"reaper_siphon_prepared\":\"Siphon Cut prepared\",\"ranger_tracked_prey\":\"Tracked Prey\",\"ranger_follow_through\":\"Follow-Through ready\",\"ranger_double_draw\":\"Double Draw ready\",\"spirit_stride\":\"Spiritstride\",\"spirit_prepared\":\"Spirit follow-up prepared\",\"spirit_ready\":\"Spirit follow-up ready\",\"storm_charge\":\"Storm Charge\",\"subclass_follow_ready\":\"Follow-up ready\",\"warden_quake_ready\":\"Quake prepared\",\"holdfast\":\"Holdfast\",\"protective_filaments\":\"Protective Filaments\",\"slow\":\"Slowed\",\"guard\":\"Warded\",\"counter\":\"Counter ready\",\"prepared_mark\":\"Mark ready\",\"grave\":\"Death charge\",\"echo\":\"Echo charge\",\"marked\":\"Marked\",\"core_strike_mark\":\"Core Mark\",\"crown_link\":\"Crownlink\",\"brittle\":\"Brittle\",\"burning\":\"Burning\",\"bleeding\":\"Bleeding\",\"thorn_slow\":\"Thorn growth\",\"drenched\":\"Drenched\",\"vitality\":\"Vitality\",\"bark_armor\":\"Bark Armor\",\"rooted\":\"Rooted\",\"staggered\":\"Staggered\",\"haste\":\"Hastened\",\"bark_guard\":\"Bark Guard\",\"sheltered\":\"Sheltered\",\"trophy_carrier\":\"Carrying trophy\",\"rallied\":\"Rallied\",\"uprooting\":\"Uprooting\",\"core_exposed\":\"Core exposed\",\"nursery_lull\":\"Nursery lull\",\"memory_exposed\":\"Memory exposed\"}\n"
+      },
+      "botanical_channel_refresh": {
+        "match": "const REFRESH_IN_PLACE := [\"spirit_stride\",\"spirit_prepared\",\"spirit_ready\",\"storm_charge\",\"grave\",\"echo\",\"sheltered\",\"trophy_carrier\",\"subclass_follow_ready\",\"reaper_siphon_prepared\",\"oracle_chime_prepared\",\"burning\",\"drenched\",\"vitality\",\"bark_armor\",\"bleeding\",\"thorn_slow\",\"botanical_channel\"]\n",
+        "baseline": "const REFRESH_IN_PLACE := [\"spirit_stride\",\"spirit_prepared\",\"spirit_ready\",\"storm_charge\",\"grave\",\"echo\",\"sheltered\",\"trophy_carrier\",\"subclass_follow_ready\",\"reaper_siphon_prepared\",\"oracle_chime_prepared\",\"burning\",\"drenched\",\"vitality\",\"bark_armor\",\"bleeding\",\"thorn_slow\"]\n"
+      },
+      "botanical_channel_tint": {
+        "match": " if kind==\"botanical_channel\":return Color(\"#e9d4ff\")\n",
+        "baseline": ""
+      },
+      "botanical_channel_projection": {
+        "match": "  if game.encounter.framework_channeling(target):add(desired,game,\"botanical_channel\",target,true,now+60000,1,now)\n",
+        "baseline": ""
+      },
         "vfx06_162": {"match":" var art:={\"height\":height}\n if not source.is_empty():art.form=source\n game.emit_combat_event(\"proc\",kind,from,to,.55,tint(kind),reach,target,art)\n","baseline":" game.emit_combat_event(\"proc\",kind,from,to,.55,tint(kind),reach,target,{\"height\":height})\n"},
         "vfx05b_bark_capacity": {"match":"  if player.has(\"affinity_bark_grants\"):\n   var wood=preload(\"res://wood_affinity.gd\")\n   var remaining:int=wood.capacity(wood.live_grants(player,preload(\"res://affinity_time.gd\").now(game)))\n   if remaining>0:add(desired,game,\"bark_armor\",id,false,now+60000,remaining,now)\n","baseline":"  if player.has(\"affinity_bark_grants\"):add(desired,game,\"bark_armor\",id,false,now+60000,1,now)\n"},
       "ct05_oracle_1": {
@@ -2955,6 +2993,14 @@
       }
     },
     "status_feedback.gd": {
+      "botanical_channel_icon": {
+        "match": "  var count:=3 if event.shape==\"botanical_channel\" else 4 if event.shape==\"marked\" else 6 if event.shape in [\"brittle\",\"core_strike_mark\"] else 24\n",
+        "baseline": "  var count:=4 if event.shape==\"marked\" else 6 if event.shape in [\"brittle\",\"core_strike_mark\"] else 24\n"
+      },
+      "botanical_channel_caption": {
+        "match": "  var persistent:bool=event.shape in [\"brittle\",\"burning\",\"drenched\",\"botanical_channel\"]\n  item.label.visible=visible_age<1.35 or persistent\n  var text_color:=Color(event.color);text_color.a=1.0 if persistent else 1-smoothstep(.95,1.35,visible_age);item.label.modulate=text_color\n",
+        "baseline": "  item.label.visible=visible_age<1.35 or event.shape in [\"brittle\",\"burning\",\"drenched\"]\n  var text_color:=Color(event.color);text_color.a=1.0 if event.shape in [\"brittle\",\"burning\",\"drenched\"] else 1-smoothstep(.95,1.35,visible_age);item.label.modulate=text_color\n"
+      },
 
       "await_status_actor_snapshot": {
         "match": "  if item.age>=float(event.duration):item.node.queue_free();active.erase(id);continue\n  # Reliable status events and actor snapshots may arrive in either order.\n  if not is_instance_valid(target):item.node.hide();continue\n",

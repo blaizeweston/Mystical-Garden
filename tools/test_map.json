@@ -6775,6 +6775,59 @@
     }
   },
   "file_regions": {
+    "encounter_roster.gd": {
+      "newline": "crlf",
+      "regions": {
+        "framework_channel_query": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "arena_combat_bridge",
+            "encounter_roster",
+            "expedition_statistics",
+            "enemy_move_feedback",
+            "world_presentation"
+          ]
+        }
+      }
+    },
+    "outgoing_hit_context.gd": {
+      "newline": "crlf",
+      "regions": {
+        "framework_channel_fact": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "arena_combat_bridge",
+            "encounter_roster",
+            "expedition_statistics"
+          ]
+        },
+        "framework_channel_result": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "arena_combat_bridge",
+            "encounter_roster",
+            "expedition_statistics"
+          ]
+        }
+      }
+    },
+    "outgoing_hits.gd": {
+      "newline": "crlf",
+      "regions": {
+        "framework_channel_damage": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "arena_combat_bridge",
+            "encounter_roster",
+            "expedition_statistics"
+          ]
+        }
+      }
+    },
     "enemy_redesign_prototype_models.gd": {
       "newline": "lf",
       "regions": {
@@ -8565,6 +8618,42 @@
     "combat_status.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_channel_label": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "enemy_move_feedback",
+            "world_presentation",
+            "world_snapshot"
+          ]
+        },
+        "botanical_channel_refresh": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "enemy_move_feedback",
+            "world_presentation",
+            "world_snapshot"
+          ]
+        },
+        "botanical_channel_tint": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "enemy_move_feedback",
+            "world_presentation",
+            "world_snapshot"
+          ]
+        },
+        "botanical_channel_projection": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "enemy_move_feedback",
+            "world_presentation",
+            "world_snapshot"
+          ]
+        },
           "vfx06_162": {"systems":["presentation"]},
           "vfx05b_bark_capacity": {"systems":["presentation"]},
         "ct05_oracle_1": {"systems": ["oracle_progression"]},
@@ -9006,6 +9095,24 @@
     "status_feedback.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_channel_icon": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "enemy_move_feedback",
+            "world_presentation",
+            "world_snapshot"
+          ]
+        },
+        "botanical_channel_caption": {
+          "systems": [
+            "enemy_framework_live",
+            "developer_testing_arena",
+            "enemy_move_feedback",
+            "world_presentation",
+            "world_snapshot"
+          ]
+        },
 
         "await_status_actor_snapshot": {
           "systems": [

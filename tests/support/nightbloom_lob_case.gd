@@ -7,6 +7,9 @@ const Vitals=preload("res://player_vitals.gd")
 const Conditions=preload("res://player_hit_conditions.gd")
 const Feedback=preload("res://enemy_move_feedback.gd")
 const Codec=preload("res://expedition_suspend_codec.gd")
+const Outgoing=preload("res://outgoing_hits.gd")
+const Status=preload("res://combat_status.gd")
+const NativeEvents=preload("res://mob_sim/mob_events.gd")
 
 static func step(arena:Node) -> void:
 	Clock.step()
@@ -297,6 +300,87 @@ static func verify_mana_channel(arena:Node) -> String:
 	if not settled.channel or not is_equal_approx(float(settled.value),expected) or settled.elapsed_ticks!=0:
 		return "rebased channel settles through native resource owner exactly once"
 	print("NIGHTBLOOM_CHANNEL_REBUILD ",sample," -> ",resumed," -> ",settled)
+	# Approach while the original real channel is still held. Its existing
+	# native multiplier, not a second armor or hit owner, determines damage.
+	player.pos=at
+	Status.sync(arena,Clock.now())
+	var channel:=Status.snapshot(arena,Clock.now()).filter(func(event):return event.shape=="botanical_channel")
+	if channel.size()!=1 or channel[0].combo!=0 or channel[0].target_token!=arena.encounter.token(0):return "actual host channel has a single token-bound presentation status"
+	var cue:Dictionary=channel[0]
+	var root:Node3D=arena.stage.support_models[0]
+	root.position=arena.stage.WILD_OFFSET+scout.pos
+	root.show()
+	var effects:Node=arena.stage.get_node("CombatEffects")
+	effects.sync([cue],[],"nightbloom-channel-check",player.pos,6.8)
+	effects.statuses.step(.01)
+	effects.statuses.step(1.60)
+	var view:Dictionary=effects.statuses.active.get(cue.id,{})
+	if view.is_empty() or not view.node.visible or not view.label.visible or view.label.text!="Channeling":return "channel indication remains visible after ordinary transient caption lifetime"
+	# The same cue is never visible beyond the observing player's sight.
+	effects.statuses.observer=far
+	effects.statuses.step(.01)
+	if view.node.visible:return "channel cue preserves sight with no remote status leak"
+	effects.statuses.observer=player.pos
+	effects.statuses.step(.01)
+	if not view.node.visible:return "approaching again reveals the same active channel"
+	# The native channel explicitly makes this species vulnerable. Its
+	# canonical host contact must apply that multiplier before HP settlement.
+	var before_hp:int=arena.encounter.hp(0)
+	var before_stats:Dictionary=arena.round_stats()
+	var cursor:int=arena.enemy_framework.sim.events.head
+	var contact:=Outgoing.affinity_world(arena,1,0,4,Clock.now(),Color.WHITE,false,{"stat_affinity":"Brittle rupture"})
+	print("NIGHTBLOOM_CHANNEL_CONTACT ",before_hp," -> ",arena.encounter.hp(0)," applied=",contact.get("applied_hp",-1))
+	if contact.get("applied_hp",-1)!=6 or arena.encounter.hp(0)!=before_hp-6:return "active native channel must scale a canonical host affinity contact before HP settlement"
+	var report:Dictionary=arena.round_stats()
+	if report.party.damage!=before_stats.party.damage+6 or report.players[report.personal_index].damage!=before_stats.players[before_stats.personal_index].damage+6 or int(report.party.get("affinity",{}).get("Brittle rupture",0))!=int(before_stats.party.get("affinity",{}).get("Brittle rupture",0))+6:
+		return "actual amplified HP, source and affinity count exactly once in ER01"
+	step(arena)
+	var receipts:Array=arena.enemy_framework.sim.events.read_since(cursor).filter(func(event):return event.kind==NativeEvents.Kind.DAMAGE_TAKEN and event.slot==0)
+	if receipts.size()!=1 or not is_equal_approx(float(receipts[0].value),6.0) or arena.enemy_framework.peer_of(int(receipts[0].a))!=1 or not is_equal_approx(arena.enemy_framework.sim.pool.hp[0],float(arena.encounter.hp(0))):return "native mirror receives exactly the already settled amplified HP with its real source, no re-multiplication"
+	Status.sync(arena,Clock.now())
+	channel=Status.snapshot(arena,Clock.now()).filter(func(event):return event.shape=="botanical_channel")
+	if channel.size()!=1 or channel[0].id!=cue.id:return "holding channel refreshes the same status, never repeated labels"
+	var native_stats:={"damage":.2,"knockback":-.35,"preview_roll_delta":0,"trait_secondary":true,"core_hit":true}
+	before_hp=arena.encounter.hp(0)
+	contact=Outgoing.hit_world(arena,1,0,player.pos,native_stats,Clock.now())
+	if contact.get("applied_hp",-1)!=3 or arena.encounter.hp(0)!=before_hp-3:return "the native damage path also reads the active channel trait"
+	for _i in 180:
+		step(arena)
+		if not arena.encounter.framework_channeling(0):break
+	if arena.encounter.framework_channeling(0):return "actual shared decision eventually leaves its channel"
+	Status.sync(arena,Clock.now())
+	if Status.snapshot(arena,Clock.now()).any(func(event):return event.shape=="botanical_channel") or not arena.combat_events.any(func(event):return event.kind=="status_end" and int(event.shape)==cue.id):return "ending the actual channel retires the existing token-bound status"
+	effects.sync(arena.combat_events_snapshot(),[],"nightbloom-channel-check",player.pos,6.8)
+	if effects.statuses.active.has(cue.id):return "actual status retirement clears the rendered cue"
+	before_hp=arena.encounter.hp(0)
+	contact=Outgoing.hit_world(arena,1,0,player.pos,native_stats,Clock.now())
+	if contact.get("applied_hp",-1)!=2 or arena.encounter.hp(0)!=before_hp-2:return "non-channel contact restores the original exact damage"
+	# Re-enter a second real channel by spending another independently legal
+	# lob, not by injecting a state flag or a health value. The extra damage
+	# must be allowed to kill through normal HP clamp and defeat settlement.
+	if not lock_lob(arena,scout):return "next real cast after channel ends"
+	player.pos=far
+	advance_to(arena,int(scout.windup))
+	for _i in 360:
+		step(arena)
+		if arena.encounter.framework_channeling(0):break
+	if not arena.encounter.framework_channeling(0):return "a second actual low-mana channel starts"
+	player.pos=at
+	Status.sync(arena,Clock.now())
+	before_hp=arena.encounter.hp(0)
+	var base_lethal:=ceili(float(before_hp)/1.5)
+	if base_lethal>=before_hp:return "fixture needs a hit that is lethal only during channel"
+	before_stats=arena.round_stats()
+	var pending_rewards:int=arena.monster_rewards.pending_count()
+	var death_token:int=arena.encounter.token(0)
+	contact=Outgoing.affinity_world(arena,1,0,base_lethal,Clock.now(),Color.WHITE)
+	print("NIGHTBLOOM_CHANNEL_LETHAL base=",base_lethal," applied=",contact.get("applied_hp",-1)," before=",before_hp)
+	if contact.get("applied_hp",-1)!=before_hp or arena.encounter.hp(0)!=0 or arena.encounter.framework_channeling(0) or arena.encounter.death_pending(0,death_token):return "a channel-amplified lethal contact is clamped and confirms actual defeat"
+	if not Outgoing.affinity_world(arena,1,0,base_lethal,Clock.now(),Color.WHITE).is_empty():return "dead-channel duplicate cannot apply another contact"
+	report=arena.round_stats()
+	if report.party.damage!=before_stats.party.damage+before_hp or report.party.kills!=before_stats.party.kills+1 or report.players[report.personal_index].kills!=before_stats.players[before_stats.personal_index].kills+1 or arena.monster_rewards.pending_count()!=pending_rewards:return "actual amplified lethal HP and defeat count once without practice reward contamination"
+	Status.sync(arena,Clock.now())
+	if Status.snapshot(arena,Clock.now()).any(func(event):return event.shape=="botanical_channel"):return "dead caster retires its actual channel presentation"
 	arena.clear_enemies()
 	arena.set_control("invincible",false)
 	return ""

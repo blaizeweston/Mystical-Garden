@@ -103,6 +103,16 @@ func run() -> void:
 	var contacts := Outgoing.skill_world(world, 1, targets, {"mode":"nova","damage":1.0}, {"damage":1.0,"stagger":0,"recovery":0}, now)
 	world.outgoing_contact_requested.disconnect(replacing)
 	check(contacts == 1 and world.encounter.hp(0) == 90 and world.encounter.hp(1) == 100, "a native batch damages only its captured occupants and counts one real drain contact")
+	# Historical ordinary actors even with unrelated similarly named metadata
+	# never inherit a redesigned channel vulnerability or presentation state.
+	var legacy:Dictionary=world.make_scout(1,Vector3(3,0,0),4)
+	legacy.hp=100
+	var legacy_slot:int=world.encounter.register_scout(legacy)
+	world.encounter.scout(legacy_slot).framework_mana={"channel":true}
+	var legacy_hit:=Outgoing.affinity_world(world,1,legacy_slot,4,now,Color.WHITE)
+	check(not world.encounter.framework_channeling(legacy_slot) and legacy_hit.applied_hp==4 and world.encounter.hp(legacy_slot)==96,"unmarked historical caster cannot acquire the native channel trait")
+	preload("res://combat_status.gd").sync(world,now)
+	check(not preload("res://combat_status.gd").snapshot(world,now).any(func(e):return e.shape=="botanical_channel"),"unmarked actor does not display a channel status")
 	var receipts: int = world.monster_rewards.pending_count()
 	Outgoing.hit_world(world, 1, 0, actor.pos, {"damage":20.0,"knockback":-.35}, now)
 	var killed_count: int = world.monster_rewards.pending_count()

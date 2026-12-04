@@ -100,12 +100,20 @@ func target_facts(target: int, stats: Dictionary, origin: Vector3, now: int) -> 
 	if bark_guard:
 		if _variants == null: _variants = load("res://enemy_variants.gd")
 		guards = _variants.guards(body, origin, now)
+	var channel_scale := 1.0
+	if _roster.framework_channeling(target):
+		# The accepted native definition is also the host's source of truth.
+		# Apply it in the canonical contact, before any HP/reward/stat receipt.
+		var table:RefCounted=load("res://mob_sim/definitions/definition_tables.gd").shared()
+		var kind:=int(body.get("kind",-1))
+		if table!=null and kind>=0 and kind<table.species_count:
+			channel_scale=float(table.species_channel_damage_taken[kind])
 	var facts := {"point":target_position(target), "facing":_actor.get("facing", Vector3.FORWARD),
 		"winding":bool(stats.get("was_winding", _world.tactics.winding_up if leader else float(body.windup) > 0)),
 		"boss":leader and _world.tactics.boss_kind >= 0,
 		"guardian":leader and _world.participation.depth() == _world.ROUTE_ROOMS,
 		"bark_guard":bark_guard, "guards":guards,
-		"bark":bool(mutations & _world.Enemies.BARK), "exposed":leader and _world.Bosses.exposed(_world, now)}
+		"bark":bool(mutations & _world.Enemies.BARK), "exposed":leader and _world.Bosses.exposed(_world, now), "channel_damage_scale":channel_scale}
 	facts.make_read_only()
 	return facts
 

@@ -13,8 +13,8 @@ const Warden = preload("res://warden_combat.gd")
 const Ranger = preload("res://ranger_combat.gd")
 const Reaper = preload("res://reaper_combat.gd")
 const Oracle = preload("res://oracle_combat.gd")
-const LABELS={"oracle_foreboding":"Foreboding","oracle_guided_strike":"Guided Strike","oracle_second_breath":"Second Breath","oracle_quiet_ground":"Quiet Ground","oracle_mercy":"Portent of Mercy","oracle_ritual_verdict":"Ritual Verdict ready","oracle_chime_prepared":"Chime prepared","reaper_veil_momentum":"Veil Momentum","reaper_siphon_prepared":"Siphon Cut prepared","ranger_tracked_prey":"Tracked Prey","ranger_follow_through":"Follow-Through ready","ranger_double_draw":"Double Draw ready","spirit_stride":"Spiritstride","spirit_prepared":"Spirit follow-up prepared","spirit_ready":"Spirit follow-up ready","storm_charge":"Storm Charge","subclass_follow_ready":"Follow-up ready","warden_quake_ready":"Quake prepared","holdfast":"Holdfast","protective_filaments":"Protective Filaments","slow":"Slowed","guard":"Warded","counter":"Counter ready","prepared_mark":"Mark ready","grave":"Death charge","echo":"Echo charge","marked":"Marked","core_strike_mark":"Core Mark","crown_link":"Crownlink","brittle":"Brittle","burning":"Burning","bleeding":"Bleeding","thorn_slow":"Thorn growth","drenched":"Drenched","vitality":"Vitality","bark_armor":"Bark Armor","rooted":"Rooted","staggered":"Staggered","haste":"Hastened","bark_guard":"Bark Guard","sheltered":"Sheltered","trophy_carrier":"Carrying trophy","rallied":"Rallied","uprooting":"Uprooting","core_exposed":"Core exposed","nursery_lull":"Nursery lull","memory_exposed":"Memory exposed"}
-const REFRESH_IN_PLACE := ["spirit_stride","spirit_prepared","spirit_ready","storm_charge","grave","echo","sheltered","trophy_carrier","subclass_follow_ready","reaper_siphon_prepared","oracle_chime_prepared","burning","drenched","vitality","bark_armor","bleeding","thorn_slow"]
+const LABELS={"oracle_foreboding":"Foreboding","oracle_guided_strike":"Guided Strike","oracle_second_breath":"Second Breath","oracle_quiet_ground":"Quiet Ground","oracle_mercy":"Portent of Mercy","oracle_ritual_verdict":"Ritual Verdict ready","oracle_chime_prepared":"Chime prepared","reaper_veil_momentum":"Veil Momentum","reaper_siphon_prepared":"Siphon Cut prepared","ranger_tracked_prey":"Tracked Prey","ranger_follow_through":"Follow-Through ready","ranger_double_draw":"Double Draw ready","spirit_stride":"Spiritstride","spirit_prepared":"Spirit follow-up prepared","spirit_ready":"Spirit follow-up ready","storm_charge":"Storm Charge","subclass_follow_ready":"Follow-up ready","warden_quake_ready":"Quake prepared","holdfast":"Holdfast","protective_filaments":"Protective Filaments","slow":"Slowed","guard":"Warded","counter":"Counter ready","prepared_mark":"Mark ready","grave":"Death charge","echo":"Echo charge","marked":"Marked","core_strike_mark":"Core Mark","crown_link":"Crownlink","brittle":"Brittle","burning":"Burning","bleeding":"Bleeding","thorn_slow":"Thorn growth","drenched":"Drenched","vitality":"Vitality","bark_armor":"Bark Armor","rooted":"Rooted","staggered":"Staggered","haste":"Hastened","bark_guard":"Bark Guard","sheltered":"Sheltered","trophy_carrier":"Carrying trophy","rallied":"Rallied","uprooting":"Uprooting","core_exposed":"Core exposed","nursery_lull":"Nursery lull","memory_exposed":"Memory exposed","botanical_channel":"Channeling"}
+const REFRESH_IN_PLACE := ["spirit_stride","spirit_prepared","spirit_ready","storm_charge","grave","echo","sheltered","trophy_carrier","subclass_follow_ready","reaper_siphon_prepared","oracle_chime_prepared","burning","drenched","vitality","bark_armor","bleeding","thorn_slow","botanical_channel"]
 static func affinity_feedback(game: Node, player: Dictionary) -> String:
  var elapsed:=preload("res://affinity_time.gd").now(game)
  var lines: PackedStringArray=[]
@@ -33,6 +33,7 @@ static func tint(kind: String) -> Color:
  if kind=="burning":return Color("#f29b57")
  if kind=="drenched":return Color("#82d7ec")
  if kind=="bleeding":return preload("res://thorn_affinity.gd").COLOR
+ if kind=="botanical_channel":return Color("#e9d4ff")
  return Color("#e6c079") if kind in ["guard","counter","grave","bark_guard","sheltered","trophy_carrier","cast_break"] else Color("#d8a2ed") if kind in ["marked","prepared_mark","echo","mark_break","core_strike_mark"] else Color("#95d7ed") if kind in ["brittle","slow","shatter"] else Color("#a6d695")
 static func add(result: Dictionary,game: Node,kind: String,owner: int,enemy: bool,until: int,stacks: int,now: int) -> void:
  if until<=now or stacks<0 or (stacks==0 and kind!="drenched"):return
@@ -122,6 +123,7 @@ static func sync(game: Node,now: int) -> void:
   var cover: Dictionary=support.shelter_source(game,target,point,point+Vector3.RIGHT,now,true)
   if not cover.is_empty():add(desired,game,"sheltered",target,true,now+60000,1,now)
   if not actor.get("stolen",[]).is_empty():add(desired,game,"trophy_carrier",target,true,now+60000,1,now)
+  if game.encounter.framework_channeling(target):add(desired,game,"botanical_channel",target,true,now+60000,1,now)
   var command: Dictionary=game.tactics.memory if target<0 else actor
   add(desired,game,"rallied",target,true,int(command.get("command_until",0)),1,now)
   if target==-1:

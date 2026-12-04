@@ -898,6 +898,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_ready` | developer_game_settings | developer_garden |
 | `game.gd::restore_class_loadout` | ar07_vitals_1 | player_vitals |
 | `game.gd::_init` | preview_guest_storage | combat_balance_preview |
+| `encounter_roster.gd` | framework_channel_query | enemy_framework_live, developer_testing_arena, arena_combat_bridge, encounter_roster, expedition_statistics, enemy_move_feedback, world_presentation |
+| `outgoing_hit_context.gd` | framework_channel_fact | enemy_framework_live, developer_testing_arena, arena_combat_bridge, encounter_roster, expedition_statistics |
+| `outgoing_hit_context.gd` | framework_channel_result | enemy_framework_live, developer_testing_arena, arena_combat_bridge, encounter_roster, expedition_statistics |
+| `outgoing_hits.gd` | framework_channel_damage | enemy_framework_live, developer_testing_arena, arena_combat_bridge, encounter_roster, expedition_statistics |
 | `enemy_redesign_prototype_models.gd` | rootwrought_contact | enemy_redesign_models, developer_testing_arena, enemy_framework_live |
 | `enemy_redesign_prototype_models.gd` | rootwrought_slam_pose | enemy_redesign_models, developer_testing_arena, enemy_framework_live |
 | `stage.gd` | botanical_rootwrought_tell | developer_testing_arena, enemy_framework_live, enemy_move_feedback, world_presentation |
@@ -1442,6 +1446,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `wilds_learning.gd` | thorn_learning_key | thorn_adaptation |
 | `wilds_learning.gd` | enemy_attack_plan_1 | enemy_attack_plan |
 | `wilds_learning.gd` | enemy_attack_plan_0 | enemy_attack_plan |
+| `combat_status.gd` | botanical_channel_label | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_presentation, world_snapshot |
+| `combat_status.gd` | botanical_channel_refresh | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_presentation, world_snapshot |
+| `combat_status.gd` | botanical_channel_tint | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_presentation, world_snapshot |
+| `combat_status.gd` | botanical_channel_projection | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_presentation, world_snapshot |
 | `combat_status.gd` | vfx06_162 | presentation |
 | `combat_status.gd` | vfx05b_bark_capacity | presentation |
 | `combat_status.gd` | ct05_oracle_1 | oracle_progression |
@@ -1545,6 +1553,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `network_settings.gd` | expanded_core_protocol | core_combat |
 | `network_settings.gd` | ability_aim_protocol | ability_aim |
 | `network_settings.gd` | core_protocol | core_combat |
+| `status_feedback.gd` | botanical_channel_icon | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_presentation, world_snapshot |
+| `status_feedback.gd` | botanical_channel_caption | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_presentation, world_snapshot |
 | `status_feedback.gd` | await_status_actor_snapshot | enemy_move_feedback |
 | `status_feedback.gd` | strike_mark_shape | core_combat |
 | `mouse_combat.gd` | held_input_cursor_serial | combat, weapon_attacks, player_weapon_actions, network_session, ranged_release, core_combat |

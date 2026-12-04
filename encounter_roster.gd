@@ -151,6 +151,17 @@ func alive(slot: int, expected_token: int = -1) -> bool:
 	var member := _member(slot)
 	return member != null and member.hp > 0 and (expected_token < 0 or member.token == expected_token)
 
+## The marked host adapter captured this native intent in the same roster
+## savepoint as the release and mana. Neither rendering nor wall time decides
+## when vulnerability starts or ends; an invalidated executor cannot change
+## the restored fact. Legacy and dead participants never qualify.
+func framework_channeling(slot:int) -> bool:
+	if slot<0 or not alive(slot):return false
+	var actor:=scout(slot)
+	var mana:Variant=actor.get("framework_mana",{})
+	return actor.get("framework_kit","") in ["botanical_base_v1","botanical_preview_v1"] \
+		and int(actor.get("windup",0))<=0 and mana is Dictionary and mana.get("channel") is bool and mana.channel
+
 func position(slot: int) -> Vector3:
 	return scout(slot).get("pos", Vector3.INF)
 
