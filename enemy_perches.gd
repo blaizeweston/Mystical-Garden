@@ -6,6 +6,8 @@ const Clock=preload("res://combat_clock.gd")
 const Attacks=preload("res://enemy_attack.gd")
 const KIND:=4
 const SEARCH_RADIUS:=12.0
+## A normal initial scout may never be relocated into the entry safety lane.
+const INITIAL_ENTRY_CLEARANCE:=8.0
 const TREE_FACE_OFFSETS:=[.40,.60,.80,1.0]
 ## Normal gameplay camera's horizontal offset per metre of elevation. Used
 ## only to prefer a readable initial perch; never changes collision/sight.
@@ -55,7 +57,7 @@ static func readable_clearance(trees:Array,point:Vector2,height_offset:=0.0)->fl
 	return result
 
 static func anchor_available(game:Node,slot:int,at:Vector3)->bool:
-	if not game.is_practice_world() and (at.distance_to(game.battlefield.entry)<5.0 or at.distance_to(game.battlefield.advance)<2.4):return false
+	if not game.is_practice_world() and (at.distance_to(game.battlefield.entry)<INITIAL_ENTRY_CLEARANCE or at.distance_to(game.battlefield.advance)<2.4):return false
 	for other in range(-1,game.encounter.scout_count()):
 		if other!=slot and game.encounter.alive(other) and game.enemy_position(other).distance_to(at)<1.0:return false
 	return true

@@ -105,7 +105,7 @@ func depth_curves() -> void:
 			check(game.encounter_party_size==size and game.encounter.scout_count()<=budget,"party population fits the generated floor and snapshot")
 			for scout in game.encounter.scout_tactics():
 				total_hp+=int(scout.max_hp)
-				check(game.encounter.hp_for(scout)==scout.max_hp and scout.pos.distance_to(game.battlefield.entry)>=8.0,"fresh scout capacity and arrival spacing")
+				check(game.encounter.hp_for(scout)==scout.max_hp and scout.pos.distance_to(game.battlefield.entry)>=8.0,"fresh scout capacity and arrival spacing (floor %d, party %d, %s; HP %d/%d, distance %.3f, perch %s)"%[floor_number,size,game.Enemies.get_kind(scout.kind).id,game.encounter.hp_for(scout),scout.max_hp,scout.pos.distance_to(game.battlefield.entry),scout.get("framework_perch",{})])
 			rows.append([floor_number,size,game.encounter.scout_count(),game.enemy_health(),total_hp])
 			check(game.enemy_health()==game.encounter_health(),"leader capacity uses the selected elite species")
 			if floor_number==1 and size==4:

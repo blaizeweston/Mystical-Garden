@@ -50,7 +50,7 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	var origin:Vector3=perch.anchor
 	var approach:=Wicker.approach(game,scout)
 	actor.pos=game.battlefield.entry
-	if not require(Perches.valid(game.battlefield,perch) and scout.pos==origin and game.prepare_resumed_enemy_framework(),"perch owns a valid generated tree identity and actual grounded adjacent anchor"):return
+	if not require(Perches.valid(game.battlefield,perch) and scout.pos==origin and origin.distance_to(game.battlefield.entry)>=Perches.INITIAL_ENTRY_CLEARANCE and game.prepare_resumed_enemy_framework(),"perch owns a valid generated tree identity and grounded adjacent anchor beyond the ordinary entry safety lane"):return
 	for _i in 20:Roll.step(game)
 	if not require(scout.framework_perched and scout.pos==origin and int(scout.windup)==0,"no premature roaming or opening before approach"):return
 	actor.pos=approach
