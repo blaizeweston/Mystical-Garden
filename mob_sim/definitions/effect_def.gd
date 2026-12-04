@@ -71,4 +71,7 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 		Enums.Effect.PULL:
 			if effect.distance <= 0.0:
 				reader.fail("a pull needs 'distance'")
+		Enums.Effect.WAVE:
+			if effect.duration_ms<=0 or effect.radius<=0.0 or effect.scale<=0.0:
+				reader.fail("a moving wave needs radius, ms and a positive damage scale")
 	return effect

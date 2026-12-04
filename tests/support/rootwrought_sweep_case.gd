@@ -1,5 +1,5 @@
 extends RefCounted
-## Incomplete kit: real approved submove, authorized practice only.
+## Real sweep and two-part slam through the ordinary/practice shared owners.
 const Framework=preload("res://enemy_framework_encounter.gd")
 const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
@@ -11,6 +11,7 @@ const Codec=preload("res://expedition_suspend_codec.gd")
 static func step(arena: Node) -> void:
 	Clock.step()
 	arena.tick_enemies(1.0/60.0,Clock.now())
+	arena.Bosses.tick_hazards(arena,Clock.now())
 
 static func advance_to(arena: Node,due: int) -> void:
 	while Clock.now()<due:step(arena)
@@ -52,9 +53,9 @@ static func verify(arena: Node) -> String:
 	if not Framework.available():return "native extension missing for Rootwrought sweep preview"
 	var normal:={"kind":7,"variant":""}
 	Framework.mark_new(normal)
-	if Framework.marked(normal):return "incomplete Rootwrought admitted by ordinary spawn"
-	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==7 and row.name=="Rootwrought Colossus · sweep and slam center (wave pending)"):
-		return "Rootwrought center-only preview explicitly describes missing shockwave"
+	if not Framework.marked(normal):return "complete Rootwrought not admitted by ordinary spawn"
+	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==7 and row.name=="Rootwrought Colossus"):
+		return "Rootwrought ordinary practice label"
 	if not arena.is_practice_world() or arena.persistence_session.can_write():return "practice authority"
 	arena.set_physics_process(false)
 	arena.set_control("attacks",true)
@@ -70,7 +71,7 @@ static func verify(arena: Node) -> String:
 
 static func exercise(arena: Node) -> String:
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return "practice-only preview marker"
+	if scout.get(Framework.MARKER,"")!=Framework.KIT:return "ordinary kit marker"
 	var player:Dictionary=arena.players[1]
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	scout.engaged=true
@@ -97,12 +98,14 @@ static func exercise(arena: Node) -> String:
 	var captured:Dictionary=scout.attack.framework_release.duplicate(true)
 	var origin:Vector3=scout.pos
 	var due:int=scout.windup
-	if not mark.is_equal_approx(player.pos) or scout.attack.cue!="Boulder slam (center)" or scout.attack.role!="slam" or not is_equal_approx(float(circle.radius),1.65):
+	if not mark.is_equal_approx(player.pos) or scout.attack.cue!="Boulder slam" or scout.attack.role!="slam" or not is_equal_approx(float(circle.radius),1.65):
 		return "actual locked target-local center and radius"
 	var warnings:Array=arena.attack_hints_snapshot()
 	var center_warnings:=warnings.filter(func(h):return h.role=="slam")
 	if center_warnings.size()!=1 or not Vector3(center_warnings[0].to[0],0,center_warnings[0].to[2]).is_equal_approx(mark) or not is_equal_approx(float(center_warnings[0].radius),1.65):
-		return "one exact center warning, no fictitious outer danger"
+		return "one exact center warning"
+	var outer_warnings:=warnings.filter(func(h):return h.role=="rootwrought_wave_preview")
+	if outer_warnings.size()!=1 or not Vector3(outer_warnings[0].to[0],0,outer_warnings[0].to[2]).is_equal_approx(mark) or not is_equal_approx(float(outer_warnings[0].radius),4.10):return "outer warning projects committed maximum wave extent"
 	var visual:Dictionary=arena.stage.scout_models[0]
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,Attacks.poses(warnings)[0])
@@ -113,6 +116,11 @@ static func exercise(arena: Node) -> String:
 	scout.attack.framework_release.circle.center+=Vector2(.3,0)
 	arena.enemy_framework.invalidate()
 	if arena.enemy_framework.prepare():return "retargeted center refuses rebuild"
+	arena.encounter.restore_savepoint(Codec.new().decode(encoded))
+	arena.enemy_framework.invalidate()
+	scout=arena.encounter.scout(0)
+	scout.attack.framework_release.wave.outer+=.3
+	if arena.enemy_framework.prepare():return "corrupted outer capture refuses rebuild"
 	arena.encounter.restore_savepoint(Codec.new().decode(encoded))
 	arena.enemy_framework.invalidate()
 	scout=arena.encounter.scout(0)
@@ -127,16 +135,22 @@ static func exercise(arena: Node) -> String:
 	var since:int=arena.combat_event_serial
 	var sequence:int=player.get("damage_seq",0)
 	advance_to(arena,due)
-	if hp-Vitals.current_hp(player)<=sweep_damage or int(player.get("damage_seq",0))!=sequence+1 or scout.pos!=origin or scout.framework_recovery<=Clock.now() or not arena.enemy_hazards.is_empty():
-		return "actual center heavy damage exactly once, grounded recovery, no artificial shockwave"
+	if hp-Vitals.current_hp(player)<=sweep_damage or int(player.get("damage_seq",0))!=sequence+1 or scout.pos!=origin or scout.framework_recovery<=Clock.now() or arena.enemy_hazards.size()!=1:
+		print("Rootwrought center result ",{"hp_before":hp,"hp_after":Vitals.current_hp(player),"sweep_damage":sweep_damage,"sequence":sequence,"after_sequence":player.get("damage_seq",0),"position":scout.pos,"origin":origin,"recovery":scout.framework_recovery,"now":Clock.now(),"hazards":arena.enemy_hazards,"plan":captured})
+		return "actual center heavy damage exactly once, grounded recovery, one expanding band"
+	var heavy_damage:float=hp-Vitals.current_hp(player)
+	var life:int=preload("res://player_lifecycle.gd").generation(player)
+	if not arena.enemy_hazards[0].wave.contacts.has(life) or not is_equal_approx(float(arena.enemy_hazards[0].wave.front),1.65):return "center life receipt and outer wave starts at center edge"
 	if center_receipts(arena,since,mark).size()!=1:return "one real center impact projection"
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
 	if arm.get_node("ImpactOrigin").global_position.distance_to(arena.stage.WILD_OFFSET+mark)>.05:return "actual boulder lands at the captured ground mark"
 	var slam_ready:int=scout.framework_cooldowns.colossus_boulder_slam
 	hp=Vitals.current_hp(player)
-	step(arena)
-	if center_receipts(arena,since,mark).size()!=1 or Vitals.current_hp(player)!=hp:return "center release cannot repeat"
+	player.pos=escape
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	advance_to(arena,due+720)
+	if center_receipts(arena,since,mark).size()!=1 or Vitals.current_hp(player)!=hp or not arena.enemy_hazards.is_empty():return "center contact cannot repeat even if the life moves into the expanding wave"
 	hp=Vitals.current_hp(player)
 	advance_to(arena,int(scout.ready)-20)
 	if not lock_sweep(arena,scout,player):return "independent next sweep"
@@ -155,8 +169,14 @@ static func exercise(arena: Node) -> String:
 	player.pos=escape
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	since=arena.combat_event_serial
-	advance_to(arena,int(scout.windup))
-	if Vitals.current_hp(player)!=hp or center_receipts(arena,since,mark).size()!=1 or not arena.enemy_hazards.is_empty():return "moving outside real center avoids the slam; no fictitious outer-wave hit"
+	due=int(scout.windup)
+	advance_to(arena,due)
+	if Vitals.current_hp(player)!=hp or center_receipts(arena,since,mark).size()!=1 or arena.enemy_hazards.size()!=1:return "outer recipient avoids center and waits for expanding band"
+	sequence=int(player.get("damage_seq",0))
+	advance_to(arena,due+720)
+	var weak_damage:float=hp-Vitals.current_hp(player)
+	if weak_damage<=0 or weak_damage>=heavy_damage or int(player.get("damage_seq",0))!=sequence+1 or not arena.enemy_hazards.is_empty():return "outer swept band delivers one weaker actual contact and expires"
+	hp=Vitals.current_hp(player)
 	advance_to(arena,int(scout.ready)-20)
 	if not lock_sweep(arena,scout,player):return "interruptible third sweep"
 	due=int(scout.windup)
@@ -201,7 +221,7 @@ static func verify_slam_interrupt(arena:Node) -> String:
 	if not Behaviors.interrupt(arena,scout,scout.pos,Clock.now()) or int(scout.windup)!=0:
 		return "existing heavy attack interruption cancels the committed center"
 	advance_to(arena,due)
-	if Vitals.current_hp(player)!=hp or not center_receipts(arena,since,mark).is_empty() or scout.get("framework_cooldowns",{}).has("colossus_boulder_slam"):
+	if Vitals.current_hp(player)!=hp or not center_receipts(arena,since,mark).is_empty() or not arena.enemy_hazards.is_empty() or scout.get("framework_cooldowns",{}).has("colossus_boulder_slam"):
 		return "interrupted center must not hit, project a release or commit a cooldown"
 	arena.clear_enemies()
 	arena.set_control("movement",true)

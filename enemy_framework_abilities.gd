@@ -170,6 +170,10 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 			return false
 		if release.ability=="wasp_skirmish" and not bridge.huskwhorl_landing_clear(slot,_v3(release.origin),_v3(release.landing)):return false
 	var hazard_slots:=0
+	var wave_effect:=Wave.effect_index(tables,row)
+	if bridge.persist_locked_releases() and wave_effect>=0:
+		hazard_slots=1
+		if game.Bosses.free_hazard_slots(game)<hazard_slots:return false
 	if bridge.persist_locked_releases() and tables.row_shape[row]==Enums.Shape.SPOTS:
 		# Omit points that cannot land on the real host's terrain before the
 		# warning is committed, including obstacles and water.
@@ -202,6 +206,8 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		# rollback and suspension. Never serialize the live Release object.
 		plan.framework_release = {"ability":release.ability, "attack":attack, "origin":release.origin,
 			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate(), "hazard_slots":hazard_slots}
+		if wave_effect>=0:
+			plan.framework_release.wave={"outer":float(tables.effect_radius[wave_effect]),"duration":int(tables.effect_duration_ms[wave_effect]),"scale":float(tables.effect_scale[wave_effect])}
 		if is_motion(row):
 			plan.framework_release.motion={"distance":tables.row_motion_distance[row],"duration_ms":tables.row_motion_ms[row],"radius":tables.row_width[row]+Release.CONTACT_PADDING,
 				"target_identity":game.Session.identity_for(game.players[peer])}
@@ -382,6 +388,8 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 		"via": Vector3.INF, "radius": radius, "width": tables.row_width[row], "spots": no_spots,
 		"spot_radius": tables.row_spot_radius[row], "trail": no_trail, "patches": no_patches,
 		"role": mode, "span": 0.0, "recovery_bonus": 0, "cue": ability.cue, "pulse": 0}
+	var wave_effect:=Wave.effect_index(tables,row)
+	if wave_effect>=0:plan.outer_radius=float(tables.effect_radius[wave_effect])
 	for index in tables.row_effect_count[row]:
 		if tables.effect_kind[tables.row_effect_start[row] + index] == Enums.Effect.REPEAT:
 			plan.pulse = 1
@@ -632,6 +640,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	var damage_scale := -1.0
 	var root_ms := 0
 	var pull := 0.0
+	var wave_effect:=-1
 	for index in tables.row_effect_count[row]:
 		var effect: int = tables.row_effect_start[row] + index
 		match int(tables.effect_kind[effect]):
@@ -647,6 +656,8 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 					if bridge.persist_locked_releases():
 						scout.framework_screen=state
 						game.Journal.event("combat","mantlefern_screen_plant",{"actor":bridge.actor_token(release.slot),"direction":state.direction,"capacity":state.capacity,"floor":game.participation.floor()})
+			Enums.Effect.WAVE:
+				wave_effect=effect
 			Enums.Effect.PULL:
 				pull = tables.effect_distance[effect]
 			Enums.Effect.HAZARD:
@@ -686,6 +697,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			accepted.runner={"heading":_v3((release.aim-release.origin).normalized()),"segment":index}
 			game.Journal.event("combat","thornweft_runner_section",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor(),"segment":index,"hazard":accepted.id,"activate":accepted.activate,"until":accepted.until})
 	_finish_sequence(release.slot,release.attack,not release.areas.is_empty() and admitted_hazards==release.hazards.size())
+	if wave_effect>=0 and not release.areas.is_empty():
+		var circle:Release.Area=release.areas[0]
+		var source:Dictionary=commitment.duplicate()
+		if source.is_empty():
+			var peer:int=bridge.peer_of(release.player)
+			source={"slot":bridge.game_slot(release.slot),"token":bridge.actor_token(release.slot),"epoch":game.participation.epoch(),"target":peer,"target_life":PlayerLifecycle.generation(game.players.get(peer,{}))}
+		if not preload("res://enemy_expanding_waves.gd").admit(game,_v3(release.origin),_v3(circle.center),circle.radius,float(tables.effect_radius[wave_effect]),now,int(tables.effect_duration_ms[wave_effect]),base_damage*damage_scale,base_damage*float(tables.effect_scale[wave_effect]),source):Feedback.stopped(game,scout.pos)
+		return
 	if damage_scale >= 0.0 or pull > 0.0 or root_ms>0:
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
@@ -716,10 +735,6 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			elif release.ability=="glasscap_volley":
 				var circle: Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(release.origin),_v3(circle.center),circle.radius,Color("#b9a2d6"))
-			elif release.ability=="colossus_boulder_slam":
-				var circle: Release.Area=release.areas[0]
-				Feedback.release(game,"boulder_center",_v3(release.origin),_v3(circle.center),circle.radius,Color("#d5b58d"))
-				game.Journal.event("combat","rootwrought_slam_center",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			elif release.ability=="lantern_lure_pull":
 				var area:Release.Area=release.areas[0]
 				Feedback.release(game,"pull_pulse",_v3(area.anchor),_v3(area.center),area.radius,Color("#f0d09a"))

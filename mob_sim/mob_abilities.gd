@@ -20,6 +20,7 @@ const Species = preload("res://mob_sim/mob_species.gd")
 const Motion = preload("res://mob_sim/abilities/committed_motion.gd")
 const SustainedSupport=preload("res://mob_sim/mob_sustained_support.gd")
 const DirectionalScreen=preload("res://mob_sim/abilities/directional_screen.gd")
+const Wave=preload("res://mob_sim/abilities/expanding_wave.gd")
 const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
@@ -45,6 +46,7 @@ class Hazard extends RefCounted:
 	var slot := -1
 	var generation := 0
 	var next_hit := PackedInt32Array()
+	var wave:Dictionary={}
 
 var pool: Pool
 var party: Party
@@ -545,6 +547,7 @@ func _apply_effects(release: Release, tick: int, first: bool) -> void:
 	var root_ticks := 0
 	var pull := 0.0
 	var damage_scale := -1.0
+	var wave_effect:=-1
 	for index in tables.row_effect_count[release.row]:
 		var effect: int = start + index
 		match int(tables.effect_kind[effect]):
@@ -554,6 +557,8 @@ func _apply_effects(release: Release, tick: int, first: bool) -> void:
 				root_ticks = Clock.from_ms(float(tables.effect_duration_ms[effect]))
 			Enums.Effect.SCREEN:
 				pool.screens[release.slot]=DirectionalScreen.begin(release.areas[0].facing,pool.max_hp[release.slot]) if not release.areas.is_empty() else {}
+			Enums.Effect.WAVE:
+				wave_effect=effect
 			Enums.Effect.PULL:
 				pull = tables.effect_distance[effect]
 			Enums.Effect.HAZARD:
@@ -565,8 +570,46 @@ func _apply_effects(release: Release, tick: int, first: bool) -> void:
 				if first:
 					_repeats.append([release, int(tables.effect_count[effect]), Clock.from_ms(float(tables.effect_interval_ms[effect])),
 						tick + Clock.from_ms(float(tables.effect_interval_ms[effect]))])
-	if resolve_hits and (damage_scale >= 0.0 or pull > 0.0 or root_ticks>0):
+	if resolve_hits and wave_effect>=0:
+		_start_wave(release,tick,wave_effect,damage_scale)
+	elif resolve_hits and (damage_scale >= 0.0 or pull > 0.0 or root_ticks>0):
 		_hit_party(release, maxf(damage_scale, 0.0), root_ticks, pull, tick)
+
+
+func _start_wave(release:Release,tick:int,effect:int,center_scale:float)->void:
+	if release.areas.size()!=1:return
+	var tables=species.tables
+	var area:Release.Area=release.areas[0]
+	var hazard:=Hazard.new()
+	hazard.point=area.center;hazard.radius=tables.effect_radius[effect]
+	hazard.activate=tick;hazard.until=tick+Clock.from_ms(float(tables.effect_duration_ms[effect]))
+	hazard.duration_ms=tables.effect_duration_ms[effect];hazard.kind=Enums.Hazard.AFTERSHOCK
+	hazard.damage=release.damage*float(tables.effect_scale[effect]);hazard.slot=release.slot;hazard.generation=release.generation
+	hazard.wave=Wave.begin(area.radius,hazard.radius)
+	for player in party.count:
+		if not party.targetable(player):continue
+		var at:=Vector2(party.x[player],party.z[player])
+		if not release.hits(at,locomotion.world):continue
+		Wave.queue(hazard.wave,player,true)
+		events.push(Events.Kind.HIT,tick,release.slot,release.generation,player,0,at.x,at.y,release.damage*center_scale,0.0,area.center.x,area.center.y)
+		Wave.claim(hazard.wave)
+	hazards.append(hazard);release.hazards.append(hazard)
+	if fields!=null:fields.add(0,hazard.point,hazard.radius,hazard.activate,hazard.until)
+
+
+func _advance_wave(hazard:Hazard,tick:int)->bool:
+	if pool.generation[hazard.slot]!=hazard.generation:return false
+	var wave:Dictionary=hazard.wave
+	var next:=Wave.next_front(wave,float(tick-hazard.activate)/float(maxi(1,hazard.until-hazard.activate)))
+	for player in party.count:
+		if not party.targetable(player) or not Wave.is_new(wave,player):continue
+		var at:=Vector2(party.x[player],party.z[player])
+		if not Wave.intersects(wave,hazard.point,at,next) or locomotion.world.line_clear(hazard.point.x,hazard.point.y,at.x,at.y,0.0)==0:continue
+		Wave.queue(wave,player,false)
+		events.push(Events.Kind.HIT,tick,hazard.slot,hazard.generation,player,0,at.x,at.y,hazard.damage,0.0,hazard.point.x,hazard.point.y)
+		Wave.claim(wave)
+	wave.front=next
+	return next<float(wave.outer)
 
 
 func _hit_party(release: Release, scale: float, root_ticks: int, pull: float, tick: int) -> void:
@@ -614,6 +657,9 @@ func _place_hazards(release: Release, effect: int, tick: int) -> void:
 func _tick_hazards(tick: int) -> void:
 	var kept: Array[Hazard] = []
 	for hazard in hazards:
+		if not hazard.wave.is_empty():
+			if _advance_wave(hazard,tick):kept.append(hazard)
+			continue
 		if tick >= hazard.until:
 			continue
 		kept.append(hazard)

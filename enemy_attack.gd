@@ -279,6 +279,10 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  if attack.variant!="bark_guard":hint.cue=attack.cue
  var result: Array=[hint]
  var base:=2000+(id+1)*16
+ if attack.has("outer_radius") and attack.role=="slam":
+  var outer:=warning(base+15,"rootwrought_wave_preview",to,to,float(attack.outer_radius),0.0,remaining)
+  outer.inner=display_radius
+  result.append(outer)
  if bent_charge:result.append(warning(base+14,"charge",attack.via,to,display_radius,display_width,remaining))
  if attack.mode=="canopy_shift":result.append(warning(base+13,"rally_link",from,to,.24,0.0,remaining))
  for index in attack.trail.size():

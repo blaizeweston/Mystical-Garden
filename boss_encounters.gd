@@ -7,6 +7,7 @@ const Lair=preload("res://boss_lair_fights.gd")
 const Phases=preload("res://boss_phase_fights.gd")
 const Orchard=preload("res://orchard_moves.gd")
 const Hits=preload("res://enemy_attack_hits.gd")
+const ExpandingWaves=preload("res://enemy_expanding_waves.gd")
 static func choose(floor_number: int,seed_value: int,used: Array) -> int:
  if floor_number<FIRST_FLOOR: return -1
  var preview=preload("res://combat_balance_preview.gd")
@@ -122,6 +123,11 @@ static func tick_hazards(game: Node,now: int) -> void:
  var floor_hits := Hits.for_world(game)
  for entry in game.enemy_hazards.duplicate():
   if not floor_hits.source_is_current(): return
+  if entry.get("kind","")==ExpandingWaves.KIND:
+   if not ExpandingWaves.present(game,entry):continue
+   if not ExpandingWaves.tick(game,entry,now):ExpandingWaves.retire(game,entry)
+   if game.persistence_session.is_blocked():return
+   continue
   var once:bool=entry.get("impact_once",false)
   if not once and now>=int(entry.until): game.enemy_hazards.erase(entry);continue
   var commitment: Dictionary = entry.get("source_commitment",{})
@@ -144,6 +150,9 @@ static func hints(game: Node) -> Array:
  var result:=Lair.hints(game,now)
  result.append_array(Phases.hints(game,now))
  for entry in game.enemy_hazards:
+  if entry.get("kind","")==ExpandingWaves.KIND:
+   if ExpandingWaves.valid(entry):result.append(ExpandingWaves.hint(entry,now))
+   continue
   var at: Vector3=entry.point
   var hint: Dictionary={"id":-1000-int(entry.id),"role":"hazard","from":[at.x,0,at.z],"to":[at.x,0,at.z],"radius":entry.radius,"active":now>=int(entry.activate)}
   if str(entry.kind).begins_with("lair_"):

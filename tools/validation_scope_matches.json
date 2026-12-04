@@ -608,6 +608,9 @@
       }
     },
     "combat_effects.gd": {
+      "botanical_rootwrought_wave_countdown":{"match":"\"mould_edge\",\"rootwrought_wave_preview\",\"rootwrought_wave\"]:","baseline":"\"mould_edge\"]:"},
+      "botanical_rootwrought_wave_geometry":{"match":"\telif role==\"rootwrought_wave_preview\":\n\t\t# The outer mark is a forecast, not a filled damage disk. The\n\t\t# separate heavy-center warning keeps its established danger marks.\n\t\tfor i in 32:\n\t\t\tvar a:=i*TAU/32.0;var b:=a+TAU/32.0*.65\n\t\t\tvar start:=Vector3(cos(a),0,sin(a));var finish:=Vector3(cos(b),0,sin(b))\n\t\t\tribbon(mesh,to+start*radius,to+finish*radius,.065)\n\telif role==\"rootwrought_wave\":\n\t\t# The accepted front is sampled by the existing hazard timeline.\n\t\t# No shader or animation independently decides where damage lands.\n\t\tcircle(mesh,to,radius,.12)\n\t\tcircle(mesh,to,maxf(float(event.inner),radius-.12),.035)\n","baseline":""},
+      "botanical_rootwrought_wave_color":{"match":"\tif role in [\"rootwrought_wave_preview\",\"rootwrought_wave\"]:color=Color(\"#e4bf80\")\n","baseline":""},
       "botanical_mantle_pose_skip":{"match":"\"perch_pose\",\"mantle_screen_pose\"]","baseline":"\"perch_pose\"]"},
       "botanical_wicker_pose_skip":{"match":"\"mould_wake\",\"perch_pose\"]","baseline":"\"mould_wake\"]"},
       "botanical_mould_wake": {
@@ -2751,6 +2754,9 @@
       }
     },
     "boss_encounters.gd": {
+      "botanical_rootwrought_wave_owner":{"match":"const ExpandingWaves=preload(\"res://enemy_expanding_waves.gd\")\n","baseline":""},
+      "botanical_rootwrought_wave_timeline":{"match":"  if entry.get(\"kind\",\"\")==ExpandingWaves.KIND:\n   if not ExpandingWaves.present(game,entry):continue\n   if not ExpandingWaves.tick(game,entry,now):ExpandingWaves.retire(game,entry)\n   if game.persistence_session.is_blocked():return\n   continue\n","baseline":""},
+      "botanical_rootwrought_wave_hint":{"match":"  if entry.get(\"kind\",\"\")==ExpandingWaves.KIND:\n   if ExpandingWaves.valid(entry):result.append(ExpandingWaves.hint(entry,now))\n   continue\n","baseline":""},
       "botanical_single_impact_expiry": {
         "match": "  var once:bool=entry.get(\"impact_once\",false)\n  if not once and now>=int(entry.until): game.enemy_hazards.erase(entry);continue\n",
         "baseline": "  if now>=int(entry.until): game.enemy_hazards.erase(entry);continue\n"
@@ -2917,6 +2923,7 @@
       }
     },
     "enemy_attack.gd": {
+      "botanical_rootwrought_wave_warning":{"match":" if attack.has(\"outer_radius\") and attack.role==\"slam\":\n  var outer:=warning(base+15,\"rootwrought_wave_preview\",to,to,float(attack.outer_radius),0.0,remaining)\n  outer.inner=display_radius\n  result.append(outer)\n","baseline":""},
       "botanical_slam_pose": {
         "match": " hint.pose=attack.role if attack.role in [\"burrow\",\"slam\"] else attack.mode\n",
         "baseline": " hint.pose=\"burrow\" if attack.role==\"burrow\" else attack.mode\n"

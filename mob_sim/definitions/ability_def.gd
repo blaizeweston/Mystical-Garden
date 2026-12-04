@@ -120,6 +120,10 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 	ability.elite_radius_bonus = reader.number(elite, "radius_bonus", 0.0, 0.0, 3.0)
 	ability.elite_span_bonus = reader.number(elite, "span_bonus", 0.0, 0.0, 1.5)
 	reader.pop()
+	for effect in ability.effects:
+		if effect.kind!=Enums.Effect.WAVE:continue
+		if ability.effects.size()!=2 or ability.effects[0].kind!=Enums.Effect.DAMAGE or ability.effects[1]!=effect or ability.shape.kind!=Enums.Shape.CIRCLE or ability.shape.anchor!=Enums.Anchor.TARGET or is_nan(ability.shape.radius) or effect.radius<=ability.shape.radius+ability.elite_radius_bonus or effect.scale>=ability.effects[0].scale or effect.duration_ms>3000 or not ability.handler.is_empty():
+			reader.fail("a moving outer wave requires one stronger fixed target-centered impact and one weaker outer radius")
 	if not is_nan(ability.reach) and ability.range_min > ability.reach:
 		reader.fail("'range_min' is larger than 'range'")
 	if ability.slot != Enums.Slot.BASIC and ability.unlock_floor <= 1 and ability.unlock_evidence == Enums.Evidence.NONE and ability.slot != Enums.Slot.SPECIAL:

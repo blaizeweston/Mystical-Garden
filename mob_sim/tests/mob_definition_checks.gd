@@ -210,11 +210,13 @@ func check_catalog_inheritance(tables) -> void:
 				"Nightbloom two separate one-tick delayed impacts retain the authored mark and recovery")
 		if entry.id=="colossus":
 			var center:int=tables.row(kind,Enums.Slot.SPECIAL)
+			var wave:int=tables.row_effect_start[center]+1
 			check(tables.has_ability(center) and tables.row_shape[center]==Enums.Shape.CIRCLE and tables.row_anchor[center]==Enums.Anchor.TARGET
 				and is_equal_approx(tables.row_radius[center],1.65) and is_equal_approx(tables.row_reach[center],1.7)
 				and tables.row_windup_ms[center]==1750 and tables.row_recovery_ms[center]==2900 and tables.row_cooldown_ms[basic]==6200 and tables.row_cooldown_ms[center]==6200
-				and tables.row_effect_count[center]==1 and is_equal_approx(tables.effect_scale[tables.row_effect_start[center]],1.55),
-				"Rootwrought independent center-only heavy slam is an exact authored target circle, without an outer band")
+				and tables.row_effect_count[center]==2 and is_equal_approx(tables.effect_scale[tables.row_effect_start[center]],1.55)
+				and tables.effect_kind[wave]==Enums.Effect.WAVE and is_equal_approx(tables.effect_radius[wave],4.10) and tables.effect_duration_ms[wave]==700 and is_equal_approx(tables.effect_scale[wave],.60),
+				"Rootwrought independent heavy center and weaker expanding band retain their exact authored geometry and timing")
 		if kind not in [3, 10, 15, 19] and not is_equal_approx(tables.row_reach[basic], float(entry.range)):
 			mismatched.append("%s range" % entry.id)
 		if tables.row_windup_ms[basic] != int(entry.windup):

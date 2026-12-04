@@ -232,6 +232,16 @@ func credit_hits(slot: int, before: PackedFloat32Array) -> void:
 			sim.record_hit(slot, sim.pool.generation[slot], player, lost)
 
 
+## A delayed owner has already settled one exact applied receipt. Do not
+## re-infer it from the party's earlier fixed-tick HP projection.
+func credit_applied_contact(world_slot:int,token:int,peer:int,amount:int)->void:
+	if sim==null or amount<=0 or not can_mutate():return
+	var slot:=leader_slot if world_slot==-1 else world_slot
+	if slot<0 or slot>=capacity or _tokens[slot]!=token:return
+	var player:=_party_slot(peer)
+	if player>=0:sim.record_hit(slot,sim.pool.generation[slot],player,float(amount))
+
+
 func place(slot: int, at: Vector3) -> void:
 	sim.locomotion.world.place_agents(PackedFloat32Array([slot, at.x, at.z, Species.BODY_RADIUS, 1.0]))
 	sim.pool.xz[slot * 2] = at.x

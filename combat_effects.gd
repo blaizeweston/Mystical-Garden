@@ -833,6 +833,18 @@ func draw_hint(hint: Dictionary) -> void:
 		var centers:=EnemyFeedback.shell_hint_centers(event)
 		for i in centers.size():centers[i]+=Vector3.UP*.055
 		EnemyFeedback.paint_shell_outline(self,mesh,centers,float(event.width),.075)
+	elif role=="rootwrought_wave_preview":
+		# The outer mark is a forecast, not a filled damage disk. The
+		# separate heavy-center warning keeps its established danger marks.
+		for i in 32:
+			var a:=i*TAU/32.0;var b:=a+TAU/32.0*.65
+			var start:=Vector3(cos(a),0,sin(a));var finish:=Vector3(cos(b),0,sin(b))
+			ribbon(mesh,to+start*radius,to+finish*radius,.065)
+	elif role=="rootwrought_wave":
+		# The accepted front is sampled by the existing hazard timeline.
+		# No shader or animation independently decides where damage lands.
+		circle(mesh,to,radius,.12)
+		circle(mesh,to,maxf(float(event.inner),radius-.12),.035)
 	elif role in ["orchard_sweep","orchard_cage","orchard_anchor","lair_zone","lair_phase","lair_open"] or (role=="hazard" and event.has("lair")):
 		preload("res://boss_lair_visuals.gd").draw_warning(self,mesh,event,from,to)
 	elif role in ["enemy_sweep","canopy_sector"]:
@@ -928,7 +940,7 @@ func draw_hint(hint: Dictionary) -> void:
 				ribbon(mesh,tip-forward*.32-side*.23,tip,.07)
 				circle(mesh,anchor,.31,.055)
 			for axis in [Vector3.RIGHT,Vector3.FORWARD]: ribbon(mesh,center-axis*radius*1.15,center+axis*radius*1.15,.045)
-	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field","mould_rush","mould_trail","mould_edge"]:
+	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field","mould_rush","mould_trail","mould_edge","rootwrought_wave_preview","rootwrought_wave"]:
 		var remaining:=maxf(0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var progress:=clampf(1-remaining/float(hint.total),0,1)
@@ -951,6 +963,7 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="pollen_field":color=Color(preload("res://mob_sim/abilities/sustained_support.gd").COLORS[clampi(int(event.get("strain",0)),0,2)])
 	if role=="mould_trail":color=Color("#867844")
 	if role=="mould_edge":color=Color("#e8b34d")
+	if role in ["rootwrought_wave_preview","rootwrought_wave"]:color=Color("#e4bf80")
 	var cue: String=event.get("cue","")
 	if role=="reinforcement":cue="Reinforcements\n%.1fs" % maxf(0,float(event.get("remaining",0)))
 	if not cue.is_empty():

@@ -4,11 +4,11 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep and slam center (wave pending)", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
+const PREVIEW_LABELS := {"ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
@@ -35,7 +35,7 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus"]:
 			scout.variant=""
 		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
 		if identity=="gallhorn":scout.framework_dormancy=int(posmod(int(scout.get("spawn_token",1)),3)==0)
@@ -330,7 +330,7 @@ func _valid_capture(slot: int) -> bool:
 		or not capture.get("points") is PackedVector2Array):
 		return false
 	var points: PackedVector2Array = capture.points
-	var expected_slots:=points.size() if identity in ["orchid","nightbloom","spore_widow"] else 0
+	var expected_slots:=1 if allowed=="colossus_boulder_slam" else points.size() if identity in ["orchid","nightbloom","spore_widow"] else 0
 	if not capture.get("hazard_slots",points.size()) is int or int(capture.get("hazard_slots",points.size()))!=expected_slots:
 		return false
 	for key in ["origin","aim","landing"]:
@@ -388,8 +388,11 @@ func _valid_capture(slot: int) -> bool:
 	if allowed=="colossus_boulder_slam":
 		var circle:Dictionary=capture.get("circle",{})
 		var ability=Definitions.shared().ability(allowed)
+		var authored=ability.effects[1]
+		var wave:Dictionary=capture.get("wave",{})
 		var reach:float=ability.reach+(Pool.REACH_BONUS if int(scout.get("mutations",0))&Catalog.REACH else 0.0)
 		return (points.size()==1 and points[0]==capture.aim and circle.get("center")==capture.aim
+			and wave.size()==3 and is_equal_approx(float(wave.get("outer",0)),float(authored.radius)) and wave.get("duration")==authored.duration_ms and is_equal_approx(float(wave.get("scale",0)),float(authored.scale)) and is_equal_approx(float(plan.get("outer_radius",0)),float(authored.radius))
 			and capture.landing==capture.origin and capture.origin.distance_to(capture.aim)<=reach+.001
 			and is_equal_approx(float(circle.get("radius",0)),ability.shape.radius) and is_equal_approx(float(plan.get("radius",0)),ability.shape.radius)
 			and plan.get("mode","")=="stomp" and plan.get("role","")=="slam" and plan.get("cue","")==ability.cue

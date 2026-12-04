@@ -193,7 +193,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -214,7 +214,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	scout.engaged=true
 	Clock.begin_stepped(20000)
 	var name:="wickerthorn" if kind==4 else "rootwrought"
-	arena.status="Actual detached Wickerthorn needle stab on flat practice ground." if kind==4 else "Practice-only %s submove; incomplete base kit."%name.capitalize()
+	arena.status="Actual detached Wickerthorn needle stab on flat practice ground." if kind==4 else "Rootwrought · heavy grounded log sweep and boulder slam."
 	if not await capture(arena,name+"-rest"):return false
 	for _i in 240:
 		step(arena)
@@ -231,7 +231,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	if Vitals.current_hp(player)>=before or not await capture(arena,name+"-recovery"):return false
 	if kind==7:
 		const Sweep=preload("res://tests/support/rootwrought_sweep_case.gd")
-		arena.status="Practice-only Rootwrought center slam; outer wave pending."
+		arena.status="Rootwrought · heavy center slam and weaker expanding outer wave."
 		advance_to(arena,int(scout.ready)-20)
 		if not Sweep.lock_slam(arena,scout,player):return false
 		due=int(scout.windup)
@@ -244,6 +244,8 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 		var since:int=arena.combat_event_serial
 		advance_to(arena,due)
 		if Vitals.current_hp(player)>=before or Sweep.center_receipts(arena,since,mark).size()!=1 or not await capture(arena,"rootwrought-slam-impact",3):return false
+		advance_to(arena,due+350)
+		if arena.enemy_hazards.size()!=1 or float(arena.enemy_hazards[0].wave.front)<=1.65 or float(arena.enemy_hazards[0].wave.front)>=4.10 or not await capture(arena,"rootwrought-wave-expanding"):return false
 		advance_to(arena,due+650)
 		if not await capture(arena,"rootwrought-slam-pry"):return false
 	Clock.end_stepped()
@@ -850,6 +852,7 @@ func render_huskwhorl(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 func step(game: Node) -> void:
 	Clock.step()
 	game.tick_enemies(1.0/60.0,Clock.now())
+	game.Bosses.tick_hazards(game,Clock.now())
 
 func advance_to(game: Node, deadline: int) -> void:
 	while Clock.now()<deadline:

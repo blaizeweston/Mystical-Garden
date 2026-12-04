@@ -262,7 +262,7 @@
     "id": "colossus",
     "preview_hp": 68,
     "preview_hit_hp": 19,
-    "name": "Gravebud Colossus",
+    "name": "Rootwrought Colossus",
     "form": "brute",
     "biomes": [
       1,
@@ -281,7 +281,7 @@
     "core": "#9a965d",
     "glow": "#7b853c",
     "affinity": 2,
-    "description": "A heavy root-and-stone body winds up a broad stomp.",
+    "description": "A massive root-and-stone body sweeps with a log and slams a boulder, sending a weaker shockwave outward from the heavy center.",
     "loot_tags": [
       "colossus",
       "eldritch",

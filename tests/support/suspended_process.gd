@@ -12,6 +12,7 @@ var pollenveil := false
 var mouldmass := false
 var wickerthorn := false
 var mantlefern := false
+var rootwrought := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -24,7 +25,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -33,6 +34,7 @@ func run() -> void:
 	mouldmass=fixture=="mouldmass_suspend"
 	wickerthorn=fixture=="wickerthorn_suspend"
 	mantlefern=fixture=="mantlefern_suspend"
+	rootwrought=fixture=="rootwrought_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -75,7 +77,8 @@ func run() -> void:
 		if pollenveil and not prepare_pollenveil(game,actor):return
 		if wickerthorn and not prepare_wickerthorn(game,actor):return
 		if mantlefern and not prepare_mantlefern(game,actor):return
-		if brambleknot or mouldmass:actor=game.players[1]
+		if rootwrought and not prepare_rootwrought(game,actor):return
+		if brambleknot or mouldmass or rootwrought:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
 		actor.carried_items["seed_thorn_bloom"] = 2
@@ -94,6 +97,7 @@ func run() -> void:
 		if pollenveil and not check_pollenveil(game,true):return
 		if wickerthorn and not check_wickerthorn(game,true):return
 		if mantlefern and not check_mantlefern(game,true):return
+		if rootwrought and not check_rootwrought(game,true):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -116,6 +120,7 @@ func run() -> void:
 		if pollenveil and not uproot_pollenveil(game):return
 		if wickerthorn and not release_wickerthorn(game,actor):return
 		if mantlefern and not release_mantlefern(game,actor):return
+		if rootwrought and not release_rootwrought(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -128,6 +133,7 @@ func run() -> void:
 		if pollenveil and not check_pollenveil(game,false):return
 		if wickerthorn and not settle_wickerthorn(game,actor):return
 		if mantlefern and not check_mantlefern(game,false):return
+		if rootwrought and not check_rootwrought(game,false):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -555,3 +561,53 @@ func release_mantlefern(game:Node,actor:Dictionary)->bool:
 	expected.root_until=actor[MantleConditions.STATE].root_until_ms()
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check_mantlefern(game,false)
+
+
+const Rootwrought=preload("res://tests/support/rootwrought_world_case.gd")
+const Waves=preload("res://enemy_expanding_waves.gd")
+
+func prepare_rootwrought(game:Node,actor:Dictionary)->bool:
+	var slot:=Rootwrought.generate(game,actor)
+	if not check(slot>=0,"normal generated Rootwrought for guarded suspension"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	if not check(Rootwrought.lock_slam(game,slot,actor),"real independent heavy center lock on generated floor"):return false
+	var scout:Dictionary=game.encounter.scout(slot)
+	var at:Vector3=scout.attack.to;var due:int=scout.windup
+	var outside:=Wicker.near(game,at,3.0)
+	if not check(outside.is_finite(),"real outer band position"):return false
+	var hp:=MantleVitals.current_hp(actor)
+	actor.pos=at;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace();actor[MantleVitals.STATE]=actor[MantleVitals.STATE].with_hp(1)
+	game.set_meta(&"guarded_gameplay_test_fault",func(step:String,path:String):return ERR_FILE_CANT_WRITE if step=="stage" and path==G+".txn_stage" else OK)
+	Roll.advance(game,due)
+	actor=game.players[1]
+	var wave:=Rootwrought.hazard(game)
+	if not check(game.participation.active() and MantleVitals.current_hp(actor)==1 and not wave.is_empty() and Waves.valid(wave) and wave.wave.contacts.is_empty() and wave.wave.pending.size()==1 and wave.wave.pending[0].heavy,"verified lethal-center rollback retains exact unspent contact and active hazard"):return false
+	game.remove_meta(&"guarded_gameplay_test_fault")
+	actor[MantleVitals.STATE]=actor[MantleVitals.STATE].with_hp(hp)
+	Roll.step(game)
+	wave=Rootwrought.hazard(game)
+	if not check(MantleVitals.current_hp(actor)<hp and wave.wave.contacts.size()==1 and wave.wave.pending.is_empty(),"retry consumes original captured contact once"):return false
+	actor.pos=outside;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	Roll.advance(game,due+220)
+	game.tactics.memory.rootwrought_expected={"wave":wave.duplicate(true),"slot":slot,"token":game.encounter.token(slot),"outside":outside}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_rootwrought(game,true)
+
+func check_rootwrought(game:Node,active:bool)->bool:
+	var expected:Dictionary=game.tactics.memory.rootwrought_expected
+	var wave:=Rootwrought.hazard(game)
+	if not check(game.encounter.token(expected.slot)==expected.token and game.enemy_framework.prepare(),"original source identity survives restart"):return false
+	return check((not wave.is_empty() and Waves.valid(wave) and wave==expected.wave) if active else wave.is_empty(),"exact active wave receipts and front survive guarded restore, or consumed band stays retired")
+
+func release_rootwrought(game:Node,actor:Dictionary)->bool:
+	if not check_rootwrought(game,true):return false
+	var expected:Dictionary=game.tactics.memory.rootwrought_expected
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.wave.until)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=expected.outside;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(expected.wave.until)+30)
+	if not check(MantleVitals.current_hp(actor)==hp and Rootwrought.hazard(game).is_empty(),"resumed moving band cannot replay its original center life"):return false
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_rootwrought(game,false)
