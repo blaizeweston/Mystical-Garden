@@ -16,9 +16,9 @@ static func step(arena:Node) -> void:
 static func advance_to(arena:Node,due:int) -> void:
 	while Clock.now()<due:step(arena)
 
-static func at_range(arena:Node,origin:Vector3,avoid:Vector3=Vector3.INF) -> Vector3:
+static func at_range(arena:Node,origin:Vector3,avoid:Vector3=Vector3.INF,distance:=4.0) -> Vector3:
 	for i in 16:
-		var at:=origin+Vector3(cos(i*TAU/16.0),0,sin(i*TAU/16.0))*4.0
+		var at:=origin+Vector3(cos(i*TAU/16.0),0,sin(i*TAU/16.0))*distance
 		if avoid.is_finite() and at.distance_to(avoid)<3.0:continue
 		if not arena.battlefield.occupied(at,.4) and arena.battlefield.clear_line(origin,at):return at
 	return Vector3.INF
@@ -64,6 +64,7 @@ static func verify(arena:Node) -> String:
 	arena.set_control("attacks",true);arena.set_control("movement",false);arena.set_control("invincible",false)
 	Clock.begin_stepped(20000)
 	var result:=exercise(arena)
+	if result.is_empty():result=verify_mana_channel(arena)
 	Clock.end_stepped()
 	arena.set_control("movement",true)
 	return result
@@ -96,8 +97,18 @@ static func exercise(arena:Node) -> String:
 	# actual landing must not shift to this new position.
 	player.pos=at_range(arena,scout.pos,point)
 	if not player.pos.is_finite():return "independent alternate position"
+	var spent_mana:float=arena.enemy_framework.sim.pool.mana[0]
+	if not is_equal_approx(spent_mana,75.0):return "actual first warning charges its native 25 mana"
+	var saved_mana:Dictionary=scout.framework_mana.duplicate(true)
+	scout.erase("framework_mana")
 	arena.enemy_framework.invalidate()
+	if arena.enemy_framework.prepare():return "active mana-spending commitment without resource history must not refill"
+	scout.framework_mana=saved_mana
 	if not arena.enemy_framework.prepare() or scout.attack.patches!=captured:return "same committed landing after adapter rebuild"
+	step(arena)
+	var rebuilt_mana:float=arena.enemy_framework.sim.pool.mana[0]
+	print("NIGHTBLOOM_MANA_REBUILD ",spent_mana," -> ",rebuilt_mana)
+	if not is_equal_approx(rebuilt_mana,spent_mana):return "committed wind-up must not refund native mana on rebuild"
 	advance_to(arena,due-20)
 	if not arena.enemy_hazards.is_empty() or Vitals.current_hp(player)!=hp:return "no damage or impact before launch"
 	advance_to(arena,due)
@@ -148,6 +159,7 @@ static func exercise(arena:Node) -> String:
 	advance_to(arena,int(scout.ready)-20)
 	if int(scout.windup)>0 or Clock.now()>=first_ready:return "actual pause before the independently legal second warning"
 	if not lock_lob(arena,scout,"nightbloom_second_lob"):return "scripted second slot, not an old repeated basic"
+	if not is_equal_approx(float(scout.framework_mana.value),50.0):return "second native spend remains cumulative"
 	var next_point:Vector3=scout.attack.patches[0]
 	var second_capture:Dictionary=scout.attack.framework_release.duplicate(true)
 	if next_point.distance_to(point)<2.0 or second_capture.attack!=3 or int(scout.framework_cooldowns.nightbloom_volley)!=first_ready or scout.attack.cue!="Spore lob II":return "independent next cast acquires changed aim and separate slot"
@@ -164,6 +176,8 @@ static func exercise(arena:Node) -> String:
 	arena.enemy_framework.invalidate()
 	scout=arena.encounter.scout(0)
 	if not arena.enemy_framework.prepare() or scout.attack.framework_release!=second_capture:return "exact captured second aim restored"
+	step(arena)
+	if not is_equal_approx(arena.enemy_framework.sim.pool.mana[0],50.0):return "value-only second capture retains the actual mana cost"
 	player.pos=point
 	advance_to(arena,int(scout.windup))
 	if arena.enemy_hazards.size()!=1:return "one next admitted lob"
@@ -193,6 +207,7 @@ static func exercise(arena:Node) -> String:
 	if not player.pos.is_finite():return "third cast needs reachable ranged position"
 	advance_to(arena,maxi(int(scout.ready),int(scout.framework_cooldowns.nightbloom_volley))-20)
 	if not lock_lob(arena,scout,"nightbloom_volley"):return "next genuine first slot after both cooldowns"
+	if not is_equal_approx(float(scout.framework_mana.value),25.0):return "third cast leaves a low native mana pool"
 	advance_to(arena,int(scout.windup))
 	if arena.enemy_hazards.size()!=1:return "third delayed impact"
 	var third:Dictionary=arena.enemy_hazards[0]
@@ -211,4 +226,77 @@ static func exercise(arena:Node) -> String:
 	arena.clear_enemies()
 	effects.sync([],arena.attack_hints_snapshot(),"nightbloom-preview-check",player.pos,6.8)
 	if not arena.enemy_hazards.is_empty() or not flight_hint(arena).is_empty() or effects.hints.has(-1000-int(third.id)):return "practice clear removes stale flight state"
+	return ""
+
+
+## Real native decisions, not injected resource values: three casts exhaust
+## most of the pool, the distant player permits a genuine channel, then the
+## host roster is round-tripped and the ephemeral simulation rebuilt.
+static func verify_mana_channel(arena:Node) -> String:
+	var player:Dictionary=arena.players[1]
+	player.pos=Vector3.ZERO
+	arena.restore_health()
+	arena.set_control("invincible",true)
+	var error:String=arena.spawn_selection("Enemy",1,1,"Single",false)
+	if not error.is_empty():return "Nightbloom mana channel setup: "+error
+	var scout:Dictionary=arena.encounter.scout(0)
+	var at:=at_range(arena,scout.pos)
+	var far:=at_range(arena,scout.pos,Vector3.INF,8.5)
+	if not at.is_finite() or not far.is_finite():return "safe genuine channel test positions"
+	player.pos=at
+	scout.engaged=true
+	for cast in 3:
+		if cast==2:advance_to(arena,maxi(int(scout.ready),int(scout.framework_cooldowns.nightbloom_volley))-20)
+		if not lock_lob(arena,scout,"nightbloom_second_lob" if cast==1 else "nightbloom_volley"):
+			return "native channel setup must spend three legal lob casts"
+		if not is_equal_approx(float(scout.framework_mana.value),100.0-25.0*(cast+1)):
+			return "native channel setup must not manufacture mana"
+		if cast==2:player.pos=far
+		advance_to(arena,int(scout.windup))
+		if cast<2:advance_to(arena,int(scout.ready))
+	var sample:Dictionary={}
+	for _i in 360:
+		step(arena)
+		var mana:Dictionary=scout.framework_mana
+		if mana.channel and mana.elapsed_ticks>0 and mana.decision_ticks>1 and mana.hold_ticks>mana.decision_ticks:
+			sample=mana.duplicate(true)
+			break
+	if sample.is_empty():
+		print("NIGHTBLOOM_CHANNEL_NO_SAMPLE ",scout.framework_mana," behaviour=",arena.enemy_framework.sim.contract.names[arena.enemy_framework.sim.pool.behaviour[0]]," player_range=",player.pos.distance_to(scout.pos))
+		return "real scripted channel must start with unsettled native accrual and a remaining hold"
+	var encoded:=Codec.new().encode(arena.encounter.savepoint())
+	if encoded.is_empty():return "native channel roster is value-only encodable"
+	var state:=Codec.new().decode(encoded)
+	var rate:float=arena.enemy_framework.sim.species.mana_per_tick[1]
+	for _i in 12:step(arena)
+	# A rollback may replace the roster while the old native executor is
+	# still on the call stack. Its discarded channel cannot write back.
+	arena.encounter.restore_savepoint(state)
+	arena.enemy_framework.invalidate()
+	scout=arena.encounter.scout(0)
+	arena.enemy_framework.capture_native_mana(arena.enemy_framework.sim.clock.tick)
+	if scout.framework_mana!=sample:return "discarded executor must not overwrite restored mana"
+	for bad in [-1.0,101.0,NAN]:
+		scout.framework_mana.value=bad
+		if arena.enemy_framework.prepare():return "invalid native mana must refuse rebuild"
+		scout.framework_mana=sample.duplicate(true)
+	scout.framework_mana.elapsed_ticks=10000
+	if arena.enemy_framework.prepare():return "invalid native channel timing must refuse rebuild"
+	scout.framework_mana=sample.duplicate(true)
+	if not arena.enemy_framework.prepare():return "valid native channel record must rebuild"
+	# No mana arrives for the abandoned twelve ticks or non-simulated time.
+	step(arena)
+	var resumed:Dictionary=scout.framework_mana
+	if (not resumed.channel or not is_equal_approx(float(resumed.value),float(sample.value)) or resumed.elapsed_ticks!=sample.elapsed_ticks+1
+		or resumed.decision_ticks!=sample.decision_ticks-1 or resumed.decision_age!=sample.decision_age+1
+		or resumed.hold_ticks!=sample.hold_ticks-1 or resumed.channel_age!=sample.channel_age+1):
+		return "resumed channel must preserve raw mana and relative native timing"
+	for _i in range(1,int(sample.decision_ticks)):step(arena)
+	var settled:Dictionary=scout.framework_mana
+	var expected:=minf(100.0,float(sample.value)+rate*(int(sample.elapsed_ticks)+int(sample.decision_ticks)))
+	if not settled.channel or not is_equal_approx(float(settled.value),expected) or settled.elapsed_ticks!=0:
+		return "rebased channel settles through native resource owner exactly once"
+	print("NIGHTBLOOM_CHANNEL_REBUILD ",sample," -> ",resumed," -> ",settled)
+	arena.clear_enemies()
+	arena.set_control("invincible",false)
 	return ""

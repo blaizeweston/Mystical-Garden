@@ -119,6 +119,10 @@ func exercise(game: Node, actor: Dictionary, slot: int) -> void:
 	check(scout.attack.framework_release.hazard_slots==patches.size() and game.enemy_framework.prepare(),"new reservation survives the codec and adapter rebuild")
 	# Historical locked pool commitments did not have an explicit count.
 	scout.attack.framework_release.erase("hazard_slots")
+	# The ordinary Blightbell basic costs zero, and is the only admitted
+	# slot. Older marked pool commitments with no native mana record can
+	# therefore restore without crediting an unproven historical spend.
+	scout.erase("framework_mana")
 	game.enemy_framework.invalidate()
 	check(game.enemy_framework.prepare() and game.Bosses.free_hazard_slots(game)==32-patches.size(),"historical commitment retains the same reservation after adapter rebuild")
 	while Clock.now()<due:

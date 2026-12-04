@@ -11,6 +11,10 @@ const PREVIEW_KIT := "botanical_preview_v1"
 const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · two lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish"}
 const Attacks = preload("res://enemy_attack.gd")
+const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
+const MobActions = preload("res://mob_sim/mob_actions.gd")
+const MobContract = preload("res://mob_sim/mob_contract.gd")
+const MobClock = preload("res://mob_sim/mob_clock.gd")
 const MARKER := "framework_kit"
 
 var _field: RefCounted
@@ -67,8 +71,9 @@ func prepare() -> bool:
 		return false
 	if sim != null and not _invalidated and _field == game.battlefield and _epoch == game.participation.epoch():
 		return true
+	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -99,6 +104,82 @@ func _valid_cooldowns(slot:int) -> bool:
 		for attack in Species.ATTACKS:
 			if ability_at(identity,attack)==ability:known=true
 		if not known:return false
+	return true
+
+
+## The native resource owner settles channeling lazily, on decisions. Preserve
+## its raw mana and relative channel timing, not a second accrual formula or
+## wall-clock deadline. A suspended or rolled-back interval earns no mana.
+func _valid_mana(slot:int,contract:MobContract) -> bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	var cap:float=Definitions.shared().species[int(scout.kind)].traits.mana_pool
+	if not scout.has("framework_mana"):
+		if cap<=0.0:return true
+		# Previously admitted Blightbell commitments predate this record. Its
+		# ordinary basic is free and no other slot is admitted: full mana is
+		# its only possible historical state. Do not invalidate those saves.
+		var identity:String=Catalog.get_kind(int(scout.kind)).id
+		var spends:=false
+		for attack in Species.ATTACKS:
+			var ability:=Definitions.shared().ability(ability_at(identity,attack))
+			if ability!=null and ability.mana_cost>0.0:spends=true
+		if not spends:return true
+		# A fresh mana-bearing kit has not yet entered the native executor.
+		return int(scout.windup)<=0 and not scout.has("framework_recovery") and not scout.has("framework_cooldowns")
+	var saved:Variant=scout.framework_mana
+	if cap<=0.0 or not saved is Dictionary or saved.size()!=7:return false
+	var value:Variant=saved.get("value")
+	if not (value is int or value is float) or not is_finite(float(value)) or float(value)<0.0 or float(value)>cap:return false
+	if not saved.get("channel") is bool:return false
+	var longest:=maxi(int(contract.rules.decision_ticks_smart),int(contract.rules.decision_ticks_dim))
+	for key in ["elapsed_ticks","decision_ticks","decision_age","hold_ticks","channel_age"]:
+		if not saved.get(key) is int or saved[key]<0:return false
+	if not saved.channel:return saved.elapsed_ticks==0 and saved.decision_ticks==0 and saved.decision_age==0 and saved.hold_ticks==0 and saved.channel_age==0
+	var channel_id:=contract.id("channel")
+	return (channel_id>=0 and int(scout.windup)<=0 and saved.elapsed_ticks<=saved.channel_age and saved.elapsed_ticks<=longest
+		and saved.channel_age<=MobActions.CHANNEL_OPEN-longest and saved.decision_ticks<=longest and saved.decision_age<=longest
+		and saved.decision_ticks+saved.decision_age<=longest
+		and saved.hold_ticks==maxi(0,MobClock.from_ms(float(contract.hold_ms[channel_id]))-saved.channel_age))
+
+
+func capture_mana(slot:int,tick:int) -> void:
+	if not can_mutate() or sim==null or not actor_alive(slot) or sim.pool.alive[slot]==0 or _tokens[slot]!=actor_token(slot):return
+	var pool:=sim.pool
+	if sim.species.mana_pool[pool.species[slot]]<=0.0:return
+	var channel:=sim.actions.channeling(slot,tick)
+	var snapshot:={"value":float(pool.mana[slot]),"channel":channel,"elapsed_ticks":0,"decision_ticks":0,"decision_age":0,"hold_ticks":0,"channel_age":0}
+	if channel:
+		snapshot.elapsed_ticks=tick-pool.channel_from[slot]
+		snapshot.decision_ticks=maxi(0,pool.next_decision[slot]-tick)
+		snapshot.decision_age=tick-pool.decided_at[slot]
+		snapshot.hold_ticks=maxi(0,pool.hold_until[slot]-tick)
+		snapshot.channel_age=tick-pool.behaviour_since[slot]
+	actor(slot).framework_mana=snapshot
+
+
+func capture_native_mana(tick:int) -> void:
+	for slot in sim.pool.active:
+		capture_mana(slot,tick)
+
+
+func _adopt(slot:int,token:int) -> bool:
+	if not super(slot,token):return false
+	var saved:Dictionary=actor(slot).get("framework_mana",{})
+	if saved.is_empty():return true
+	var pool:=sim.pool
+	var tick:=sim.clock.tick
+	pool.mana[slot]=float(saved.value)
+	if saved.channel:
+		# The original channel remains committed for its remaining hold; the
+		# next native decision settles the original accrual on the new clock.
+		pool.behaviour[slot]=sim.actions.channel_id
+		pool.channel_until[slot]=MobActions.CHANNEL_OPEN
+		pool.channel_from[slot]=tick-int(saved.elapsed_ticks)
+		pool.hold_until[slot]=tick+int(saved.hold_ticks)
+		pool.behaviour_since[slot]=tick-int(saved.channel_age)
+		pool.hold_start[slot]=pool.behaviour_since[slot]
+		pool.next_decision[slot]=tick+int(saved.decision_ticks)
+		pool.decided_at[slot]=tick-int(saved.decision_age)
 	return true
 
 

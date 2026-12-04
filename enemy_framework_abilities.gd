@@ -170,6 +170,8 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	_pending[slot] = release
 	if rules.actions != null:
 		rules.actions.spend(slot, attack)
+	if bridge.persist_locked_releases():
+		bridge.capture_mana(slot,tick)
 	party.attackers[player] += 1
 	pool.windup_until[slot] = tick + maxi(MIN_WINDUP_TICKS, ceili((int(scout.windup) - now) / MS_PER_TICK))
 	pool.windup_attack[slot] = attack
@@ -377,6 +379,11 @@ func tick_windups(tick: int) -> void:
 	releases.clear()
 	if not bridge.can_mutate():
 		return
+	# All native decisions and accepted spends precede host outcome callbacks.
+	# A rollback during a callback must restore the matching roster snapshot,
+	# never write the discarded executor's newer resources back over it.
+	if bridge.persist_locked_releases():
+		bridge.capture_native_mana(tick)
 	var now := CombatClock.now()
 	for slot in pool.active.duplicate():
 		var scout: Dictionary = bridge.actor(slot)
