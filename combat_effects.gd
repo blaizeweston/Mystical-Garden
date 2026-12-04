@@ -1074,5 +1074,3 @@ func step(delta: float) -> void:
 		else: pose(effect)
 func _process(delta: float) -> void:
 	step(delta)
-
-

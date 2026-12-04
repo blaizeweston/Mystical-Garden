@@ -21,12 +21,12 @@
 	"basic_variants": [{"clip": "Attack_rootblade_forehand"}, {"clip": "Attack_rootblade_backhand"}]
   },
   "bulwark": {
-    "duration": 0.34, "shape": "root_front", "release": 0.0,
-    "delivery": "crescent", "span": 1.407, "width": 0.15,
-    "projectile_radius": 0.15, "projectile": false, "height": 0.1,
-    "clip": "", "ready": "", "grip": "left", "muzzle_forward": 0.0, "muzzle_side": 0.0, "speed": 0,
-    "variants": {}, "basic_variants": [],
-    "maintained": {"inner_fraction": 0.5, "minimum_damage": 0.1}
+	"duration": 0.34, "shape": "root_front", "release": 0.0,
+	"delivery": "crescent", "span": 1.407, "width": 0.15,
+	"projectile_radius": 0.15, "projectile": false, "height": 0.1,
+	"clip": "", "ready": "", "grip": "left", "muzzle_forward": 0.0, "muzzle_side": 0.0, "speed": 0,
+	"variants": {}, "basic_variants": [],
+	"maintained": {"inner_fraction": 0.5, "minimum_damage": 0.1}
   },
   "spear": {
 	"duration": 0.42,
@@ -53,7 +53,7 @@
 	]
   },
   "hammer": {
-    "charge": {"max_ms": 800, "bonus_damage": 1.1, "bonus_reach": 0.9, "bonus_stagger_ms": 150, "hold_phase": 0.22},
+	"charge": {"max_ms": 800, "bonus_damage": 1.1, "bonus_reach": 0.9, "bonus_stagger_ms": 150, "hold_phase": 0.22},
 	"duration": 0.62,
 	"shape": "wide_arc",
 	"release": 0.48,
@@ -99,13 +99,13 @@
 	"basic_variants": [{"clip": "Attack_staff_forward"}, {"clip": "Attack_staff_side"}]
   },
   "threadbloom": {
-    "duration": 0.28, "shape": "silk_tether", "release": 0.0,
-    "core_release": 0.32, "core_delivery": "projectile", "delivery": "tether",
-    "span": 0, "width": 0.065, "projectile_radius": 0.065, "projectile": false,
-    "clip": "Attack_wand_forward", "ready": "Ready_wand", "grip": "right",
-    "height": 1.25, "muzzle_forward": 0.7, "muzzle_side": 0, "speed": 30,
-    "variants": {}, "basic_variants": [],
-    "maintained": {"tether": true, "cursor_padding": 0.18, "acquire_dot": 0.94, "keep_dot": 0.65}
+	"duration": 0.28, "shape": "silk_tether", "release": 0.0,
+	"core_release": 0.32, "core_delivery": "projectile", "delivery": "tether",
+	"span": 0, "width": 0.065, "projectile_radius": 0.065, "projectile": false,
+	"clip": "Attack_wand_forward", "ready": "Ready_wand", "grip": "right",
+	"height": 1.25, "muzzle_forward": 0.7, "muzzle_side": 0, "speed": 30,
+	"variants": {}, "basic_variants": [],
+	"maintained": {"tether": true, "cursor_padding": 0.18, "acquire_dot": 0.94, "keep_dot": 0.65}
   },
   "wand": {
 	"duration": 0.28,
