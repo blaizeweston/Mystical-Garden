@@ -119,6 +119,8 @@ func exercise(game:Node)->void:
 	if not check(Case.lock(game,"orchard_cage_rise",8000),"grove drags toward the arena's central anchor before final transition"):return
 	if not check(game.tactics.boss_phase==1 and game.battlefield.inside_floor(actor.pos,.34) and game.attack_hints_snapshot().any(func(h):return h.role=="orchard_cage_rise" and h.radius==Rules.CAGE_RADIUS),"old perimeter remains usable while future inner wall is warned"):return
 	var old:Vector3=actor.pos
+	Case.advance(game,int(game.tactics.memory.lair_plan.began)+roundi(float(game.tactics.memory.lair_plan.windup)*.75))
+	if not check(Vector3(actor.pos).length()<old.length()-2.0 and game.tactics.boss_phase==1 and game.battlefield.orchard_cage_radius>Rules.CAGE_RADIUS and Case.hp(actor)==100,"actual closing wall carries an idle perimeter player inward before permanent closure"):return
 	Case.advance(game,game.tactics.strike_at)
 	if not check(game.tactics.boss_phase==Rules.CAGED_PHASE and game.tactics.position==Vector3.ZERO and not game.battlefield.inside_floor(old,.34) and not game.battlefield.occupied(actor.pos,.34) and Case.hp(actor)==100,"late player is safely brought inside, no transition damage; real arena shrinks"):return
 	var slots:=Case.wall_slots(game)

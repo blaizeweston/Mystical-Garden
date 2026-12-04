@@ -132,21 +132,22 @@ static func dress_bank(bank:MeshInstance3D,weights:Vector3)->void:
 	bank.material_override=Landforms.coat(weights)
 	bank.material_override.set_shader_parameter("tint",Color("#6c553a"))
 
-static func update_rise(stage:Node,phase:int,cue:Dictionary)->void:
+static func update_rise(stage:Node,radius:float)->void:
 	var orchard:Node3D=stage.terrain.get_node_or_null("TornOrchard")
 	if orchard==null:return
 	var rise:MeshInstance3D=orchard.get_node_or_null("EmergingRoots")
-	if phase!=1 or cue.get("mode","")!="orchard_cage_rise":
+	if radius<=0.0:
 		if rise!=null:orchard.remove_child(rise);rise.queue_free()
 		return
-	var progress:=clampf(float(cue.get("elapsed",0.0))/maxf(.001,float(cue.get("total",1.0))),0.0,1.0)
-	if progress<.12:return
+	var progress:=clampf((Rules.CAGE_START_RADIUS-radius)/(Rules.CAGE_START_RADIUS-Rules.CAGE_RADIUS),0.0,1.0)
 	if rise==null:
 		rise=MeshInstance3D.new();rise.name="EmergingRoots";rise.mesh=Cage.wall_mesh(Layout.inner_outline(Rules.CAGE_RADIUS))
 		rise.material_override=Model.bark_material();orchard.add_child(rise)
-	# Roots uncoil through the dirt only to step-over height until the host's
-	# real closure. The warning is still the indication to move inward.
-	rise.scale.y=lerpf(.02,.13,smoothstep(.12,1.0,progress));rise.position.y=-.021
+	# The roots emerge from the surroundings and contract at the very same
+	# authoritative radius used for movement. They are fully raised at closure.
+	var size:=radius/Rules.CAGE_RADIUS
+	rise.scale=Vector3(size,lerpf(.13,1.0,smoothstep(0.0,.25,progress)),size)
+	rise.set_meta("radius",radius)
 
 static func build(stage:Node,parent:Node3D,field:RefCounted)->void:
 	var orchard:=Node3D.new();orchard.name="TornOrchard";parent.add_child(orchard);orchard.position=stage.WILD_OFFSET

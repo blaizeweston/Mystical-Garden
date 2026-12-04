@@ -54,4 +54,9 @@ func apply_world(state: Dictionary) -> void:
 	_world.tactics.project(state.enemy,(flags&1)!=0,(flags&16)!=0,landing,
 		"vault" if campaign[Encounter.ATTACK_MODE]!=0 else "",campaign[Encounter.BOSS_KIND],
 		Matriarch.view_phase(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE]),campaign[6]/100.0)
+	# Apply the accepted moving-wall sample before replaying unacknowledged
+	# movement. No client can predict a walk through the received root front.
+	var field:RefCounted=_world.stage.visual_field
+	if field!=null and field.configured_key==Vector3i(campaign[0],state.depth,campaign[8]):
+		field.orchard_cage_radius=preload("res://orchard_moves.gd").projected_radius(campaign[Encounter.BOSS_KIND],_world.tactics.boss_phase,Enemies.orchard_presentation(campaign[18]),(flags&1)!=0,campaign[6]/100.0)
 	_world.net_motion.receive(_world,local_peer(),before,Clock.now())

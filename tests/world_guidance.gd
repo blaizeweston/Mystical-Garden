@@ -95,6 +95,11 @@ func run() -> void:
 	check(Guidance.project(f).prompt=="Dodge out of the marked attack!","charge uses segment distance and existing margin")
 	f.position=Vector3(0,0,2)
 	check(Guidance.project(f).prompt=="","outside charge corridor has no warning")
+	f.leader.boss_kind=20;f.leader.winding_up=true;f.campaign[18]=Enemies.encode(20,0,0)|Enemies.ORCHARD_PRESENTATION
+	f.scouts=PackedFloat32Array();f.warnings=[{"role":"orchard_cage_rise","from":[0,0,0],"to":[0,0,0],"radius":13.8}];f.position=Vector3(20,0,0)
+	check(Guidance.project(f).prompt=="Root Cage is closing. Move inward.","non-damaging moving root wall gives inward guidance, not a dodge warning")
+	f.position=Vector3.ZERO
+	check(Guidance.project(f).prompt=="","inside final cage needs no extra warning")
 	f.role="Host";f.party_size=4
 	check(Guidance.project(f).session_text=="Host  ·  4 player(s)\nHosting on UDP 24576","host port remains host-only presentation")
 	f.role="Guest"

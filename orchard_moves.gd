@@ -8,6 +8,9 @@ const VERSION := "walking_grove_v1"
 const CAGED_PHASE := 3 # 2 is the historical temporary-cage phase.
 const RELEASED_PHASE := 4
 const CAGE_RADIUS := 13.8
+const CAGE_START_RADIUS := 26.5 # Encloses even the corners of the original approaches.
+const CAGE_EDGES := 48 # The authored final floor's exact polygon.
+const CAGE_NETWORK_VERSION := 2
 const BODY_RADIUS := 2.65
 const WALL_RADIUS := 11.65
 const WALL_HURT_RADIUS := .72
@@ -54,6 +57,29 @@ static func ring_point(index:int,count:int,seed_value:int,radius:float=WALL_RADI
 
 static func inside_final(at:Vector3,clearance:float=.65)->Vector3:
 	return Vector3(at.x,0,at.z).limit_length(CAGE_RADIUS-clearance)
+
+## Radius in metres, quantized exactly as the existing campaign active-radius
+## word. Keep the final plan radius separate from the moving front.
+static func closing_radius(plan:Dictionary,now:int)->float:
+	var progress:=clampf(float(now-int(plan.began))/maxf(1.0,float(plan.windup)),0.0,1.0)
+	return snappedf(lerpf(CAGE_START_RADIUS,CAGE_RADIUS,smoothstep(.10,1.0,progress)),.01)
+
+static func projected_radius(kind:int,phase:int,marked:bool,winding:bool,radius:float)->float:
+	# No other walking-grove phase-one attack uses this range of radii.
+	return radius if kind==20 and phase==1 and marked and winding and radius>=CAGE_RADIUS-.001 and radius<=CAGE_START_RADIUS+.001 else 0.0
+
+static func inside_closing(at:Vector3,radius:float)->Vector3:
+	if radius<=0.0:return at
+	var point:=Vector2(at.x,at.z)
+	if point.length_squared()<.000001:return at
+	# The swept wall is a scaled copy of the final polygon, not an unrelated
+	# circular hitbox. Allow clearance for feet and the scaled visible wood.
+	var angle_step:=TAU/float(CAGE_EDGES)
+	var relative:=fposmod(point.angle(),angle_step)-angle_step*.5
+	var clearance:=.34+.44*radius/CAGE_RADIUS
+	var limit:float=(radius*cos(angle_step*.5)-clearance)/cos(relative)
+	point=point.limit_length(limit)
+	return Vector3(point.x,at.y,point.y)
 
 
 static func next_move(opening: Array, phase: int, casts: int, phase_start: int) -> String:

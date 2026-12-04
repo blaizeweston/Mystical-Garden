@@ -86,6 +86,7 @@ static func commit(game:Node,mode:String,target:Vector3,now:int)->bool:
 	game.tactics.memory.lair_plan=plan
 	game.tactics.attack_mode=mode;game.tactics.landing=plan.to;game.tactics.active_radius=plan.radius
 	game.tactics.strike_at=now+int(plan.windup);game.tactics.winding_up=true
+	if mode=="orchard_cage_rise":advance_cage(game,plan,now)
 	if mode in ["root_sweep","orchard_slam"]:Omens.begin_attack(game,game.tactics.memory,plan,now)
 	Audio.enemy(game,plan,false)
 	game.tactics.boss_moves+=1
@@ -107,8 +108,10 @@ static func tick(game:Node,delta:float,now:int)->void:
 			var progress:=clampf(float(now-int(plan.began))/float(plan.windup),0,1)
 			var heave:=smoothstep(.40,.79,progress)
 			game.tactics.position=Vector3(plan.origin).lerp(plan.to,heave)
+		elif plan.get("mode","")=="orchard_cage_rise":advance_cage(game,plan,now)
 		if now>=game.tactics.strike_at:game.tactics.resolve_attack_from(-1,game.Bosses.resolve.bind(game,now))
 		return
+	game.battlefield.orchard_cage_radius=0.0
 	if memory.has("orchard_recovery_start") and now>=int(memory.orchard_recovery_start):
 		if now<game.tactics.ready_at:memory.lair_open={"kind":"uprooting","until":game.tactics.ready_at}
 		memory.erase("orchard_recovery_start")
@@ -230,6 +233,33 @@ static func cage_position(field:RefCounted,at:Vector3,sites:Array)->Vector3:
 		return candidate
 	return Vector3.ZERO
 
+static func advance_cage(game:Node,plan:Dictionary,now:int)->void:
+	var radius:=Rules.closing_radius(plan,now)
+	# The active-radius campaign word already travels in every accepted frame.
+	# Host collision, guest prediction and the visible wall share this sample.
+	game.tactics.active_radius=radius
+	game.battlefield.boss_phase=game.tactics.boss_phase
+	game.battlefield.orchard_cage_radius=radius
+	constrain_players(game)
+
+static func restore_cage(game:Node,now:int)->void:
+	var plan:Dictionary=game.tactics.memory.get("lair_plan",{})
+	if Rules.modern(game) and game.tactics.winding_up and plan.get("mode","")=="orchard_cage_rise":advance_cage(game,plan,now)
+
+static func constrain_players(game:Node)->void:
+	if not Rules.modern(game):return
+	var field:RefCounted=game.battlefield
+	for player in game.players.values():
+		if not Participation.is_wild(player):continue
+		var before:Vector3=player.pos
+		var inside:Vector3=field.clamp_orchard_cage(before)
+		# Also catch a captured movement ability released after the final
+		# terrain swap; the old destination must not strand a player outside.
+		if game.tactics.boss_phase==Rules.CAGED_PHASE and field.occupied(inside,.34):
+			inside=cage_position(field,inside,wall_points(game))
+		if not inside.is_equal_approx(before):
+			player.pos=inside;player.velocity=Vector3.ZERO
+
 static func close_cage(game:Node,plan:Dictionary,now:int)->void:
 	var field:RefCounted=game.Battlefield.new()
 	field.configure(game.participation.route(),game.participation.depth(),game.participation.seed(),game.tactics.boss_kind,Rules.CAGED_PHASE)
@@ -291,6 +321,8 @@ static func tick_wall(game:Node,slot:int,now:int)->void:
 
 static func defeated(game:Node)->void:
 	if not Rules.modern(game):return
+	if game.battlefield.orchard_cage_radius>0.0:game.tactics.active_radius=0.0
+	game.battlefield.orchard_cage_radius=0.0
 	for slot in game.encounter.scout_count():
 		if game.encounter.scout(slot).has("orchard_wall") and game.encounter.alive(slot):game.encounter.despawn(slot)
 	game.enemy_hazards.clear()

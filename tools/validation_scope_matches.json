@@ -284,6 +284,7 @@
       "crop_care_adapter": {"match": "\telif event.is_action_pressed(\"flower\"):\n\t\tget_node(\"GardenInteractions\").flower_shortcut()\n", "baseline": "\telif event.is_action_pressed(\"flower\"):\n\t\tsend_garden_action(\"flower\")\n"}
     },
     "_physics_process": {
+      "orchard_cage_movement":{"match":"\t\tif battlefield.orchard_cage_radius>0.0 or (tactics.boss_kind==20 and tactics.boss_phase==preload(\"res://orchard_moves.gd\").CAGED_PHASE):\n\t\t\tpreload(\"res://orchard_fight.gd\").constrain_players(self)\n","baseline":""},
       "build_camera_input": {
         "match": "\tvar building: bool = stage.experimental_garden != null and stage.experimental_garden.blocks_local_movement()\n\tvar direction := Vector2.ZERO if ui.is_overlay_open() or ui.cinematic_active() or building else Input.get_vector(\"left\", \"right\", \"up\", \"down\")\n",
         "baseline": "\tvar direction := Vector2.ZERO if ui.is_overlay_open() or ui.cinematic_active() else Input.get_vector(\"left\", \"right\", \"up\", \"down\")\n"

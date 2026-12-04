@@ -36,6 +36,9 @@ static func exercise(arena:Node)->String:
 	arena.set_control("movement",true);arena.set_control("attacks",true)
 	if not Case.hit_to(arena,1,floori(float(arena.encounter_health())*.29)):return "Orchard practice takes actual threshold damage"
 	if not Case.lock(arena,"orchard_cage_rise",7000):return "Orchard practice reaches the ordinary final cage transition"
+	arena.players[1].pos=Vector3(0,0,-21.0)
+	Case.advance(arena,arena.tactics.strike_at-550);arena._process(.016)
+	if Vector3(arena.players[1].pos).length()>=18.0 or arena.battlefield.orchard_cage_radius<=Rules.CAGE_RADIUS or not arena.stage.terrain.has_node("TornOrchard/EmergingRoots"):return "Orchard practice uses actual gradual wall displacement and the moving view"
 	Case.advance(arena,arena.tactics.strike_at)
 	arena._process(.016)
 	if not arena.stage.terrain.has_node("TornOrchard/OldPerimeter") or not arena.stage.terrain.has_node("OrchardRootCage"):return "Orchard practice visual cage follows physical closure"

@@ -28,7 +28,7 @@ static func open_outline(radius:float)->PackedVector2Array:
 
 static func inner_outline(radius:float)->PackedVector2Array:
 	var rim:=PackedVector2Array()
-	for index in 48:rim.append(Vector2.from_angle(TAU*index/48.0)*radius)
+	for index in Orchard.CAGE_EDGES:rim.append(Vector2.from_angle(TAU*index/float(Orchard.CAGE_EDGES))*radius)
 	return rim
 
 static func build(kind: int, phase: int, seed_value: int, floor_number: int, practice: bool = false) -> Dictionary:

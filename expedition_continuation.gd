@@ -68,6 +68,8 @@ static func rejoin(game, peer: int, identity: String) -> void:
 				if game.encounter.alive(slot) and game.encounter.scout(slot).has("orchard_wall"):sites.append(game.encounter.position(slot))
 			if game.battlefield.occupied(actor.pos,.48) or sites.any(func(site):return Vector3(site).distance_to(actor.pos)<1.25):
 				actor.pos=preload("res://orchard_fight.gd").cage_position(game.battlefield,actor.pos,sites)
+		elif preload("res://orchard_moves.gd").modern(game) and game.battlefield.orchard_cage_radius>0.0:
+			actor.pos=game.battlefield.clamp_orchard_cage(actor.pos);actor.velocity=Vector3.ZERO
 		if preload("res://matriarch_moves.gd").modern(game) and game.battlefield.occupied(actor.pos,.40):
 			actor.pos=preload("res://matriarch_fight.gd").legal_point(game.battlefield,actor.pos,.40)
 		if preload("res://drowned_moves.gd").modern(game) and game.battlefield.occupied(actor.pos,.40):
@@ -227,6 +229,7 @@ static func _restore_world(game, point: Dictionary) -> bool:
 	game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed(),game.tactics.boss_kind,game.tactics.boss_phase)
 	if not game.prepare_resumed_enemy_framework():
 		return false
+	preload("res://orchard_fight.gd").restore_cage(game,int(point.clock))
 	game.battlefield.routes = point.routes
 	game.battlefield.retry_at = point.repath_at
 	game.wild_flora.restore(point.flora)

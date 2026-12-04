@@ -294,6 +294,7 @@ func cancel_enemy_attacks() -> void:
 	tactics.stop_attack()
 	if preload("res://orchard_moves.gd").modern(self):
 		for key in ["lair_plan","orchard_rock_launch","orchard_recovery_start","lair_open"]:tactics.memory.erase(key)
+		battlefield.orchard_cage_radius=0.0
 	if preload("res://bloom_moves.gd").modern(self):
 		for key in ["phase_plan","bloom_pulse_until","lair_open"]:tactics.memory.erase(key)
 	enemy_hazards.clear()

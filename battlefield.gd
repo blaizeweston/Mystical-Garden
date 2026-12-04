@@ -4,6 +4,7 @@ extends RefCounted
 const Authored = preload("res://assets/terrain_m02/wilds_boss_layout.gd")
 const CoverShape = preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
 const CombatClock = preload("res://combat_clock.gd")
+const Orchard = preload("res://orchard_moves.gd")
 const REGION := Rect2i(-29,-28,59,57)
 const CLEARANCE := 0.34
 const SIGNATURE := "modern-terrain-4-water-banks"
@@ -20,6 +21,7 @@ const CACHE_CHANCE := 0.20
 var configured_key := Vector3i(-1,-1,-1)
 var boss_kind := -1
 var boss_phase := 0
+var orchard_cage_radius := 0.0 # Temporary movement boundary; zero outside the committed sweep.
 var barriers: Array = [] # Authored Nest rib rectangles, also used by its phase presentation.
 var matriarch_mask:=0
 var matriarch_stride_surface:Surface
@@ -53,6 +55,7 @@ func _init(initialize_practice:bool=true) -> void:
 
 func configure(site: int, encounter: int, map_seed: int = 0, boss: int = -1, phase: int = 0) -> void:
 	ground=null;navigation_graph=null;generated={}
+	orchard_cage_radius=0.0
 	matriarch_mask=0;matriarch_stride_surface=null
 	_seed_cache_present=false
 	var normal_floor := map_seed!=0 and boss<0
@@ -309,11 +312,14 @@ func projectile_endpoint(from: Vector3, to: Vector3, radius: float) -> Vector3:
 func combat_sight(from: Vector3, to: Vector3) -> bool:
 	return ground.combat_sight(planar(from),planar(to))
 
+func clamp_orchard_cage(at:Vector3)->Vector3:
+	return Orchard.inside_closing(at,orchard_cage_radius)
+
 func slide(from: Vector3, to: Vector3) -> Vector3:
-	return world(ground.slide(planar(from),planar(to-from)))
+	return clamp_orchard_cage(world(ground.slide(planar(from),planar(to-from))))
 
 func dash(from: Vector3, to: Vector3) -> Vector3:
-	return world(ground.travel(planar(from),planar(to)))
+	return clamp_orchard_cage(world(ground.travel(planar(from),planar(to))))
 
 func connected() -> bool:
 	return navigation_graph.room_reachable("arrival","exit_gate")

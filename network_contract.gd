@@ -25,7 +25,7 @@ const CAPABILITIES := {
 	"shared_inventory_access": 1,
 	"portable_inventory_custody": 1,
 	"expedition_resume": 1,
-	"orchard_walking_grove": 1,
+	"orchard_walking_grove": preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION,
 	"nameless_root_garden": 1,
 	"hollow_nursery": 1,
 	"drowned_basin": 1,

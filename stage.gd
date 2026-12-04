@@ -373,7 +373,9 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	longlimb_legs.visible = longlimb
 	foe.visible = hp > 0
 	var attack_poses: Dictionary=get_meta("enemy_attack_poses",{})
-	if orchard_environment:preload("res://orchard_arena_environment.gd").update_rise(self,phase,attack_poses.get(-1,{}))
+	var closing_radius:=preload("res://orchard_moves.gd").projected_radius(boss,phase,orchard_environment,winding_up,campaign[6]/100.0)
+	if not multiplayer.is_server():visual_field.orchard_cage_radius=closing_radius
+	if orchard_environment:preload("res://orchard_arena_environment.gd").update_rise(self,closing_radius)
 	foe_model.orchard_phase=phase
 	foe_model.bloom_phase=phase
 	foe_model.matriarch_phase=phase

@@ -152,10 +152,18 @@ func host_run()->void:
 	if not require(Case.lock(game,"orchard_cage_rise",12000),"boss returns to center and commits cage while guest absent"):return
 	mark("cage-preview")
 	if not require(await until(func():return all_marked("cage-preview",true)),"remaining clients see future ring before actual collision"):return
-	# Host takes the warning seriously and walks inward. Other players are
-	# deliberately held at old sides to check the non-stranding fallback.
+	# Host walks inward. Other connected players stay at the old sides and
+	# receive the moving wall's displacement without making an input.
 	var inward:Vector3=Rules.inside_final(own.pos,2.0)
 	if not require(Case.walk(game,1,inward,game.tactics.strike_at),"warning leaves a real reachable path across the future boundary"):return
+	Case.advance(game,game.tactics.strike_at-600)
+	var moving:float=game.battlefield.orchard_cage_radius
+	if not require(moving>Rules.CAGE_RADIUS and moving<18.0 and game.players.values().all(func(actor):return game.battlefield.clamp_orchard_cage(actor.pos).distance_to(actor.pos)<.002 and Case.hp(actor)==100),"host moves connected stationary guests ahead of the closing root wall without damage"):return
+	mark("cage-moving",moving)
+	if count==4:
+		if not require(await until(func():return game.players.size()==count and not game.parked_explorers.has(original_identity) and all_marked("cage-moving")),"all guests receive matching wall radius, including rejoin during the contraction"):return
+		primary=peer_of(guests[0]);guest=game.players[primary]
+		if not require(game.battlefield.clamp_orchard_cage(guest.pos).distance_to(guest.pos)<.002 and Vector3(guest.pos).length()<20.0,"parked perimeter guest safely admitted before closure"):return
 	Case.advance(game,game.tactics.strike_at)
 	if not require(game.tactics.boss_phase==Rules.CAGED_PHASE and game.tactics.position==Vector3.ZERO and game.players.values().all(func(actor):return not game.battlefield.occupied(actor.pos,.34)) and Case.wall_slots(game).size()==count+2,"actual smaller arena, legal party placement and captured tendril budget"):return
 	mark("cage-closed",{"count":count+2,"seed":game.participation.seed()})
@@ -218,12 +226,17 @@ func guest_run()->void:
 	if role==guests[0]:
 		if not require(await until(func():return marked("park") and game.players[game.local_player_id()].pos.length()>20.0),"old perimeter guest position received before park"):return
 		game.session_world.leave("Practice reconnect fixture")
-		if not require(await until(func():return marked("cage-closed")),"party continued while this client was absent"):return
+		if not require(await until(func():return marked("cage-moving" if count==4 else "cage-closed")),"party continued while this client was absent"):return
 		if not require(game.session_world.join()==OK,"same character attempts ordinary rejoin"):return
 		if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()) and game.guest_character.identity==identity,"same persistent guest reconnects"):return
 	else:
 		if not require(await until(func():return marked("cage-preview") and game.stage.visual_field.boss_phase==1 and hints().any(func(h):return h.role=="orchard_cage_rise" and h.radius==Rules.CAGE_RADIUS)),"old arena plus future root-cage warning synchronize"):return
 		mark("cage-preview-"+role)
+	if count==4:
+		if not require(await until(func():return marked("cage-moving") and game.stage.visual_field.boss_phase==1 and is_equal_approx(game.stage.visual_field.orchard_cage_radius,float(read("cage-moving"))) and game.stage.terrain.has_node("TornOrchard/EmergingRoots") and is_equal_approx(float(game.stage.terrain.get_node("TornOrchard/EmergingRoots").get_meta("radius")),float(read("cage-moving"))) and game.stage.visual_field.clamp_orchard_cage(game.players[game.local_player_id()].pos).distance_to(game.players[game.local_player_id()].pos)<.004),"received actual shrinking radius, visible wood and legal guest projection"):return
+		var field:RefCounted=game.stage.visual_field;var at:Vector3=game.players[game.local_player_id()].pos
+		if not require(field.clamp_orchard_cage(field.dash(at,at.normalized()*24.0)).is_equal_approx(field.dash(at,at.normalized()*24.0)),"guest movement prediction cannot pass the published front"):return
+		mark("cage-moving-"+role)
 	if not require(await until(func():return marked("cage-closed") and game.stage.visual_field.boss_phase==Rules.CAGED_PHASE and game.tactics.boss_phase==Rules.CAGED_PHASE and game.stage.terrain.has_node("OrchardRootCage") and game.stage.terrain.has_node("TornOrchard/OldPerimeter") and not game.stage.terrain.has_node("TornOrchard/EmergingRoots") and game.stage.terrain.get_node("OrchardRootCage").get_meta("rim")==game.stage.visual_field.generated.layout.boundary.playable.outline and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.34) and game.stage.scout_models.filter(func(actor):return actor.get("orchard_presentation",false)).size()==int(read("cage-closed").count)),"same closed terrain, old orchard exterior and targetable wall models after transition/rejoin"):return
 	mark("cage-"+role)
 	if not require(await until(func():return marked("wall-dead") and game.enemy_health(int(read("wall-dead")))==0 and not game.stage.support_models[int(read("wall-dead"))].visible and game.stage.terrain.has_node("OrchardRootCage")),"wall enemy disappears while ring persists"):return

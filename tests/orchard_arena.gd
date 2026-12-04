@@ -83,7 +83,7 @@ func verify_presentation(game:Node)->void:
 func escape_and_melee(game:Node,index:int)->void:
 	var angle:=float(index)*PI*.5+(.33 if index%2==1 else 0.0)
 	var ray:=Vector3.FORWARD.rotated(Vector3.UP,angle)
-	var actor:Dictionary=game.players[1];actor.pos=ray*20.0;Case.reset_hp(actor)
+	var actor:Dictionary=game.players[1];actor.pos=ray*(24.3 if index==0 else 20.8);Case.reset_hp(actor)
 	var stage:Node=game.stage
 	game._process(.016)
 	var orchard:Node3D=stage.terrain.get_node_or_null("TornOrchard")
@@ -95,14 +95,37 @@ func escape_and_melee(game:Node,index:int)->void:
 	game.tactics.boss_phase=1;game.tactics.position=Vector3.ZERO
 	game.tactics.memory.orchard_middle_slam=true
 	if not check(Fight.commit(game,"orchard_cage_rise",Vector3.ZERO,Clock.now()),"real host commits timed final cage %d"%index):return
-	var due:int=game.tactics.strike_at
+	var due:int=game.tactics.strike_at;var origin:Vector3=actor.pos
 	Case.advance(game,Clock.now()+500);game._process(.016)
-	if not check(orchard.has_node("EmergingRoots") and game.battlefield.inside_floor(actor.pos,.34),"low emerging roots from committed cue do not prematurely close the route %d"%index):return
-	if not check(Case.walk(game,1,ray*11.45,due),"actual walking escapes before closure from old perimeter angle %d"%index):return
+	var rise:Node3D=orchard.get_node_or_null("EmergingRoots")
+	if not check(rise!=null and is_equal_approx(float(rise.get_meta("radius")),game.battlefield.orchard_cage_radius) and game.battlefield.inside_floor(actor.pos,.34),"visible root front shares the active movement radius %d"%index):return
+	if index in [1,3]:
+		if not check(Case.walk(game,1,ray*11.45,due),"actual walking escapes before closure from old perimeter angle %d"%index):return
+	else:
+		# One player never moves at the far end of the entrance; another
+		# persists in walking outward. The root front carries both inward.
+		var max_step:=0.0;var nudged:=false;var tried_dodge:=false
+		while Clock.now()<due:
+			var before:Vector3=actor.pos
+			if index==2:game.move_player(1,Case.world_input(ray),1.0/60.0)
+			Case.step(game)
+			nudged=nudged or Vector3(actor.pos).length()<origin.length()-1.0
+			max_step=maxf(max_step,before.distance_to(actor.pos))
+			if game.tactics.boss_phase==1:
+				if not check_boundary(game,actor.pos):return
+				if index==2 and nudged and not tried_dodge:
+					tried_dodge=true;game.dodge_player(1,Case.world_input(ray))
+					if not check(check_boundary(game,actor.pos),"outward dodge cannot cross moving root boundary"):return
+		if not check(nudged and max_step<.30 and Case.hp(actor)==100 and (index==0 or tried_dodge),"wall continuously carries %s inward (max individual step %.3fm), no damage or final teleport"%["stationary entrance player" if index==0 else "outward-walking player",max_step]):return
 	Case.advance(game,due);game._process(.016)
 	var wall:Node3D=stage.terrain.get_node_or_null("OrchardRootCage")
 	var field:RefCounted=game.battlefield
-	if not check(wall!=null and wall.get_meta("rim")==field.generated.layout.boundary.playable.outline and wall.get_child_count()==1 and field.boss_phase==Rules.CAGED_PHASE and Case.wall_slots(game).size()==3 and not field.inside_floor(ray*20.0,.34) and not field.occupied(actor.pos,.34) and Case.hp(actor)==100,"exact final cage, no premature damage, outer route blocked, actual tendrils %d"%index):return
+	if not check(wall!=null and wall.get_meta("rim")==field.generated.layout.boundary.playable.outline and wall.get_child_count()==1 and field.boss_phase==Rules.CAGED_PHASE and field.orchard_cage_radius==0.0 and Case.wall_slots(game).size()==3 and not field.inside_floor(origin,.34) and not field.occupied(actor.pos,.34) and Case.hp(actor)==100,"exact final cage, no premature damage, outer route blocked, actual tendrils %d"%index):return
 	var now_orchard:Node3D=stage.terrain.get_node_or_null("TornOrchard")
 	if not check(now_orchard!=null and now_orchard.has_node("OldPerimeter") and not now_orchard.has_node("EmergingRoots"),"former floor remains visible and rise preview is removed %d"%index):return
 	if not check(Case.walk(game,1,ray*4.1,Clock.now()+2600) and Case.strike(game,1,-1),"actual Warden melee access and contact from angle %d"%index):return
+
+func check_boundary(game:Node,at:Vector3)->bool:
+	if game.battlefield.orchard_cage_radius<=0.0 or game.battlefield.clamp_orchard_cage(at).distance_to(at)>.002 or game.battlefield.occupied(at,.34):
+		return check(false,"player crossed moving wall or original floor")
+	return true

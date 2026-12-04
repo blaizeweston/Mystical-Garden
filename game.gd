@@ -1629,6 +1629,8 @@ func _physics_process(delta: float) -> void:
 		if persistence_session.is_blocked(): return
 		preload("res://core_combat.gd").tick(self,now)
 		if persistence_session.is_blocked(): return
+		if battlefield.orchard_cage_radius>0.0 or (tactics.boss_kind==20 and tactics.boss_phase==preload("res://orchard_moves.gd").CAGED_PHASE):
+			preload("res://orchard_fight.gd").constrain_players(self)
 		update_pressure(now)
 		if persistence_session.can_publish_state():
 			send_expedition_state(delta)

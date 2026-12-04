@@ -44,8 +44,25 @@ func run()->void:
 		if not check(Case.start(game),"normal generated Orchard"):return
 		actor=game.players[1];actor.pos=Case.at_range(game,game.tactics.position,6.0)
 		if not check(Case.hit_to(game,1,floori(float(game.encounter_health())*.29)),"accepted final phase threshold damage"):return
-		actor.pos=Vector3(0,0,-20.0);Case.reset_hp(actor)
+		actor.pos=Vector3(0,0,-24.3);Case.reset_hp(actor)
 		if not check(Case.lock(game,"orchard_cage_rise",12000),"middle sequence and anchor precede cage"):return
+		# The actual preceding wave can already have damaged the actor. Check
+		# the wall's own interval, not the preceding fight's entire HP history.
+		actor=game.players[1];var hp_before:=Case.hp(actor)
+		var plan:Dictionary=game.tactics.memory.lair_plan
+		Case.advance(game,int(plan.began)+roundi(float(plan.windup)*.67))
+		if not check(game.tactics.boss_phase==1 and game.battlefield.orchard_cage_radius>Rules.CAGE_RADIUS and Vector3(actor.pos).length()<20.0 and Case.hp(actor)==hp_before,"stationary edge player pushed inward while wall is still closing; no additional damage"):return
+		actor.carried_items["seed_thorn_bloom"]=2
+		game.tactics.memory.orchard_closing_expected={"position":actor.pos,"radius":game.battlefield.orchard_cage_radius,"due":game.tactics.strike_at,"hp":Case.hp(actor)}
+		var saved_now:int=Clock.now();Clock.end_stepped();Clock.resume_at(saved_now)
+		game.save_and_quit(false)
+		if not check(current_scene!=game,"ordinary Save & Quit during actual moving wall"):return
+	elif phase=="closing":
+		var expected:Dictionary=game.tactics.memory.get("orchard_closing_expected",{})
+		if not check(not expected.is_empty() and game.tactics.winding_up and game.tactics.boss_phase==1 and game.tactics.attack_mode=="orchard_cage_rise" and game.tactics.strike_at==expected.due and absf(game.battlefield.orchard_cage_radius-float(expected.radius))<.25 and Vector3(actor.pos).distance_to(expected.position)<.25 and game.battlefield.clamp_orchard_cage(actor.pos).distance_to(actor.pos)<.002 and actor.carried_items.get("seed_thorn_bloom",0)==2 and Case.hp(actor)==int(expected.hp),"real restart restores active moving wall, bounded actor, loot and remaining timeline"):return
+		game._process(.016)
+		if not check(game.stage.terrain.has_node("TornOrchard/EmergingRoots"),"resumed moving mesh is reconstructed from saved gameplay timing"):return
+		Clock.begin_stepped(Clock.now())
 		Case.advance(game,game.tactics.strike_at)
 		if not check(game.tactics.boss_phase==Rules.CAGED_PHASE and Case.wall_slots(game).size()==3 and Fight.valid_saved(game),"real final terrain and three living tendrils"):return
 		var slot:int=Case.wall_slots(game)[0];var token:int=game.encounter.token(slot)

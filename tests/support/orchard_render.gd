@@ -126,15 +126,20 @@ func exercise(game:Node)->bool:
 	var comparison:=Vector3(-11.45,0,-2.0)
 	player.pos=comparison
 	if not await capture(game,"15a-seam-before-cage",16):return false
-	player.pos=Vector3(0,0,16.0)
+	# Stay completely idle at the extreme entrance. The camera follows the
+	# actual host's non-damaging displacement, not a fixture-set position.
+	player.pos=Vector3(0,0,-24.3)
 	if not Case.lock(game,"orchard_cage_rise",12000):return false
 	plan=game.tactics.memory.lair_plan
-	Case.advance(game,int(plan.began)+750)
+	Case.advance(game,int(plan.began)+roundi(float(plan.windup)*.12))
 	if not await capture(game,"15-future-root-cage"):return false
-	if not Case.walk(game,1,Vector3(0,0,11.0),game.tactics.strike_at):return false
+	for index in 7:
+		Case.advance(game,int(plan.began)+roundi(float(plan.windup)*(.22+.115*index)))
+		if not await capture(game,"cage-contraction-%02d"%index,8):return false
 	Case.advance(game,game.tactics.strike_at-120)
 	if not await capture(game,"15-late-emerging-roots",12):return false
 	Case.advance(game,game.tactics.strike_at)
+	if not await capture(game,"15c-carried-player-inside",12):return false
 	var wall_slots:=Case.wall_slots(game)
 	if wall_slots.size()!=3:return false
 	player.pos=comparison

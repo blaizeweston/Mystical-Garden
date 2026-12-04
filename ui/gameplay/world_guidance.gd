@@ -31,7 +31,7 @@ static func project(facts: Dictionary) -> Dictionary:
 static func _wild(facts: Dictionary, result: Dictionary) -> void:
 	if not facts.cleared:
 		var warning := attack_warning(facts.position,facts.leader,facts.scouts,facts.campaign,facts.warnings)
-		result.prompt="Dodge out of the marked attack!" if warning.danger else "Stand at a hatch site to block it." if warning.hatching else ""
+		result.prompt="Dodge out of the marked attack!" if warning.danger else "Root Cage is closing. Move inward." if warning.closing else "Stand at a hatch site to block it." if warning.hatching else ""
 	elif facts.depth<Encounter.BIOME_LENGTH: result.prompt="E  Continue"
 	else: result.prompt="Continue to %s"%Campaign.NAMES[(facts.route+1)%Campaign.BIOME_COUNT]
 	if facts.upgrade_open and facts.offer_floor!=facts.floor:
@@ -79,6 +79,7 @@ static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32A
 	var modern_drowned:bool=leader.boss_kind==21 and campaign.size()>18 and Enemies.drowned_presentation(campaign[18])
 	hatching=hatching or (modern_matriarch and hints.any(func(hint):return hint.role=="matriarch_hatch"))
 	var warning: bool=not hatching and not modern_orchard and not modern_bloom and not modern_matriarch and not modern_drowned and leader.winding_up and (leader.landing if leader.attack_mode=="vault" else leader.position).distance_to(at)<float(leader.radius)+WARNING_MARGIN_METERS
+	var closing:=false
 	var exact_actors:Dictionary={}
 	for hint in hints:
 		if modern_drowned:
@@ -110,7 +111,7 @@ static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32A
 				"orchard_wave_pending":warning=warning or (not hint.get("future",false) or float(hint.remaining)<=1.5) and at.distance_to(origin)<=float(hint.inner)
 				"orchard_wave":warning=warning or absf(at.distance_to(origin)-float(hint.radius))<WARNING_MARGIN_METERS+.3
 				"orchard_rockfall":warning=warning or at.distance_to(origin)<=float(hint.radius)
-				"orchard_cage_rise":warning=warning or at.length()>float(hint.radius)-.5
+				"orchard_cage_rise":closing=closing or at.length()>float(hint.radius)-.5
 		if hint.get("role","")=="shell_ring" and hint.has("actor") and hint.get("ring_points",[]).size()==8:
 			exact_actors[hint.actor]=true
 			# A catalogue-radius disk would warn the deliberately safe
@@ -132,5 +133,5 @@ static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32A
 		if hint.role=="charge":
 			var start:=Vector3(hint.from[0],0,hint.from[2]);var finish:=Vector3(hint.to[0],0,hint.to[2])
 			warning=warning or at.distance_to(Geometry3D.get_closest_point_to_segment(at,start,finish))<=float(hint.width)+CHARGE_MARGIN_METERS
-	return {"danger":warning,"hatching":hatching}
+	return {"danger":warning,"hatching":hatching,"closing":closing}
 @warning_ignore_restore("integer_division")
