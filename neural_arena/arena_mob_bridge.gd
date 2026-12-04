@@ -9,6 +9,7 @@ const Catalog = preload("res://enemy_catalog.gd")
 const CombatClock = preload("res://combat_clock.gd")
 const Config = preload("res://neural_arena/arena_config.gd")
 const Frost = preload("res://frost_combat.gd")
+const Pace = preload("res://ai/game_pace.gd")
 const NavWorld = preload("res://mob_sim/mob_nav_world.gd")
 const NeuralBrain = preload("res://ai/mob_neural_brain.gd")
 const Participation = preload("res://expedition_participation.gd")
@@ -62,6 +63,7 @@ var _host_owned := PackedByteArray()
 var _unlock_cache := {}
 ## The game's speed for each species this tick, shared by every enemy of that species.
 var _speed_cache := {}
+var _pace_cache := {}
 var _speed_tick := -1
 
 
@@ -322,7 +324,7 @@ func _mirror_slot(slot: int, next: int, now: int) -> void:
 	var at: Vector3 = scout.pos
 	if not at.is_equal_approx(_written[slot]):
 		place(slot, at)
-	pool.speed[slot] = _speed(scout, now)
+	pool.speed[slot] = _speed(scout, now) * _pace(int(scout.kind))
 	pool.ready_at[slot] = next + _ticks_until(int(scout.ready), now)
 	pool.stun_until[slot] = next + _ticks_until(int(scout.get("stagger_until", 0)), now)
 	# Flyers cannot be rooted.
@@ -413,6 +415,16 @@ func _unlocks(kind: int, floor_number: int, evidence: int) -> int:
 	return _unlock_cache[key]
 
 
+## How much faster than the game's current enemies a framework enemy moves on this floor (ai/game_pace.gd).
+func _pace(kind: int) -> float:
+	var key := kind | (int(game.participation.floor()) << 8)
+	if not _pace_cache.has(key):
+		var base := float(game.Enemies.get_kind(kind).speed)
+		_pace_cache[key] = base * Pace.speed_scale(base, game.participation.floor()) / game.Director.speed(game, base) if base > 0.0 else 1.0
+	return _pace_cache[key]
+
+
+## The game's speed for this enemy now, without its haste, which the simulation times itself.
 func _speed(scout: Dictionary, now: int) -> float:
 	var kind := int(scout.kind)
 	if _speed_tick != now:

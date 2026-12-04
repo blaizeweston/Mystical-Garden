@@ -1,23 +1,27 @@
 extends RefCounted
-## The game's floor scaling of mob speed, wind-ups and recovery (combat_director.gd speed, windup and recovery),
-## as the scales a training spawn request takes. Training reads the same balance values (assets/content/
-## balance.json "combat") so mobs train at the pace they will have in the game. ai/tests/training_checks.gd
-## compares these against combat_director.gd on a stand-in game for every floor.
+## How fast framework enemies move, wind up and recover on each floor, in training and in the arena, as the scales a
+## training spawn request takes. Wind-ups, recovery and the growth of speed per floor are the game's own
+## (combat_director.gd and assets/content/balance.json "combat"). Their speed multiplier and cap are set here: they are
+## quicker than the game's current enemies, which keep the values in balance.json. ai/tests/training_checks.gd compares
+## these against combat_director.gd on a stand-in game for every floor.
 ##
 ## The game's 420 ms floors on wind-up and recovery are not applied here: every catalog wind-up and recovery is
 ## long enough that the floor scaling never reaches them.
 
 const GameBalance = preload("res://game_balance.gd")
 
+## Melee mobs and chargers reach 70-90% of player speed. The cap in m/s stays under the slowest class.
+const SPEED_MULTIPLIER := 1.9
+const SPEED_CAP := 4.2
 
-## The factor a species' base speed is multiplied by on this floor: the game's multiplier and per-floor growth,
-## with its speed cap applied to the scaled speed.
+
+## The factor a species' base speed is multiplied by on this floor: the multiplier and the game's per-floor
+## growth, with the cap applied to the scaled speed.
 static func speed_scale(base_speed: float, floor_number: int) -> float:
 	if base_speed <= 0.0:
 		return 1.0
-	var combat: Dictionary = GameBalance.values.combat
-	var growth := minf(0.5, (floor_number - 1) * float(combat.speed_per_floor))
-	return minf(float(combat.speed_cap), base_speed * (float(combat.speed_multiplier) + growth)) / base_speed
+	var growth := minf(0.5, (floor_number - 1) * float(GameBalance.values.combat.speed_per_floor))
+	return minf(SPEED_CAP, base_speed * (SPEED_MULTIPLIER + growth)) / base_speed
 
 
 ## Wind-ups shorten by 0.7% a floor, to at most 22% shorter.

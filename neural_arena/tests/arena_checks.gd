@@ -4,6 +4,7 @@ extends SceneTree
 const MobNavWorld = preload("res://mob_sim/mob_nav_world.gd")
 const Characters = preload("res://neural_arena/arena_characters.gd")
 const CombatClock = preload("res://combat_clock.gd")
+const Pace = preload("res://ai/game_pace.gd")
 const Config = preload("res://neural_arena/arena_config.gd")
 const Entry = preload("res://neural_arena/arena_entry.gd")
 const PlayerVitals = preload("res://player_vitals.gd")
@@ -373,6 +374,22 @@ func test_presentation() -> void:
 	await close_world(world)
 
 
+## Framework enemies move at the pace they were trained at, whatever speed the game's current enemies have.
+func test_pace() -> void:
+	var world := make_world(make_config(Config.SCRIPTED_BRAIN, {"rootbound": 2, "wasp": 1}, 1))
+	for tick in 3:
+		world.step_once()
+	var bridge = world.bridge
+	var pool = bridge.sim.pool
+	var paced: bool = pool.active.size() >= 3
+	for slot in pool.active:
+		var base := float(world.Enemies.get_kind(pool.species[slot]).speed)
+		var expected: float = world.Enemies.movement_speed(base * Pace.speed_scale(base, world.participation.floor()), pool.mutations[slot])
+		paced = paced and absf(pool.speed[slot] - expected) < 0.001
+	check(paced, "arena enemies have the speed the network was trained with")
+	await close_world(world)
+
+
 ## The gate elite under the framework: a leader-flagged elite mob in the simulation, driven by its kit with
 ## its signature, moving and attacking through the game's own elite record while the game's leader code rests.
 func test_elite() -> void:
@@ -549,6 +566,7 @@ func run() -> void:
 	await test_darkness()
 	await test_fields()
 	await test_presentation()
+	await test_pace()
 	await test_elite()
 	await test_round_outcomes()
 	await test_species()
