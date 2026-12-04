@@ -2,9 +2,9 @@
 	"version": 1,
 	"note": "Each ability reproduces a legacy attack, variant or learned response named in 'legacy'. 'catalog' values come from assets/enemies/catalog.json. Distances are world units, angles radians, times milliseconds.",
 	"abilities": [
-		{"id": "rootbound_sweep", "slot": "basic", "delivery": "melee", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
-			"shape": {"kind": "sector", "radius": "catalog", "span": 2.25, "anchor": "self"},
-			"effects": [{"kind": "damage"}], "elite": {"span_bonus": 0.24}, "legacy": "swipe"},
+		{"id": "rootbound_sweep", "cue": "Bramble roll", "slot": "basic", "delivery": "melee", "lead": 0.0, "range": 2.6, "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 450, "cooldown_ms": 3200,
+			"motion": {"distance": 3.6, "duration_ms": 600}, "shape": {"kind": "line", "width": 0.48, "radius": 0.48, "anchor": "self"},
+			"effects": [{"kind": "damage"}], "legacy": "swipe"},
 		{"id": "rootbound_bark_guard", "cue": "Bark Guard", "slot": "signature", "delivery": "melee", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "sector", "radius": "catalog", "span": 2.25, "anchor": "self"},
 			"effects": [{"kind": "damage"}, {"kind": "guard", "arc": 0.65}], "unlock": {"floor": 5, "evidence": "ranged"}, "legacy": "bark_guard"},

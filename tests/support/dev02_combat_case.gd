@@ -56,7 +56,9 @@ static func verify(arena: Node) -> String:
 	if actor[Cooldowns.STATE].deadline(Cooldowns.Q)!=0 or actor.core_cast_until!=500 or actor.card_active_state.actions.singularity!={"sequence":11,"ready":0}: return "cooldown isolation"
 	arena.reset_statistics()
 	if arena.round_stats().party.damage!=0: return "statistics reset"
-	if not arena.spawn_selection("Enemy",0,2,"Ring",false).is_empty(): return "ordinary roster"
+	# Hookthief has a stationary basic; Brambleknot now needs real movement
+	# for its roll. Exercise independent controls on the applicable move.
+	if not arena.spawn_selection("Enemy",16,2,"Ring",false).is_empty(): return "ordinary roster"
 	arena.set_control("movement",false)
 	arena.set_control("attacks",false)
 	var point: Vector3=arena.encounter.position(0)
@@ -67,16 +69,24 @@ static func verify(arena: Node) -> String:
 	body.pos=actor.pos+Vector3(4,0,0)
 	body.engaged=true
 	var distance: float=body.pos.distance_to(actor.pos)
-	arena.tick_enemies(.20,arena.CombatClock.now())
+	# The shared native controller advances one tick per call, not the old
+	# frame delta. Give its actual scheduled decision a chance to move.
+	for _i in 60:
+		arena.tick_enemies(1.0/60,arena.CombatClock.now())
+		if body.pos.distance_to(actor.pos)<distance:break
 	if body.pos.distance_to(actor.pos)>=distance or body.windup>0: return "enemy movement without attacks"
 	arena.set_control("attacks",true)
 	arena.set_control("movement",false)
 	body.pos=actor.pos+Vector3(.72,0,0)
 	point=body.pos
 	body.ready=0
-	arena.tick_enemies(.2,arena.CombatClock.now()+5000)
+	for _i in 120:
+		arena.tick_enemies(1.0/60,arena.CombatClock.now()+5000)
+		if body.windup>0:break
 	if body.pos!=point or body.windup==0: return "stationary enemy attack"
 	arena.set_control("movement",true)
+	var roll_error:=verify_roll_controls(arena,actor)
+	if not roll_error.is_empty():return roll_error
 	if not arena.spawn_selection("Elite",0,1,"Single",false).is_empty() or not arena.encounter.leader_tactics().get("gate_elite",false): return "elite owner"
 	for row in arena.PracticeEncounter.entries():
 		if row.type=="Boss":
@@ -93,3 +103,35 @@ static func verify(arena: Node) -> String:
 	if arena.round_stats().party.kills!=1 or actor.character.xp!=experience or actor.carried_parts!=trophies or arena.progress.archive.garden!=archive or not actor.carried_seeds.is_empty():
 		return "practice defeat or reward isolation"
 	return ""
+
+
+static func verify_roll_controls(arena:Node,actor:Dictionary)->String:
+	const Roll=preload("res://tests/support/brambleknot_world_case.gd")
+	if not arena.spawn_selection("Enemy",Roll.KIND,1,"Single",false).is_empty():return "ordinary Brambleknot practice roster"
+	var scout:Dictionary=arena.encounter.scout(0)
+	scout.pos=actor.pos+Vector3(0,0,2)
+	scout.engaged=true
+	var point:Vector3=scout.pos
+	arena.set_control("movement",false)
+	var now:int=arena.CombatClock.now()
+	arena.CombatClock.begin_stepped(now)
+	for _i in 60:Roll.step(arena)
+	var error:=""
+	if scout.pos!=point or int(scout.windup)>0 or not Roll.motion(scout).is_empty():error="disabled movement must not manufacture a stationary roll"
+	if error.is_empty():
+		arena.set_control("movement",true)
+		if not Roll.lock(arena,0):error="movement restores real roll admission"
+	if error.is_empty():
+		Roll.advance(arena,int(scout.windup))
+		Roll.step(arena)
+		if Roll.motion(scout).is_empty() or scout.pos==point:error="real practice roll did not begin movement"
+	if error.is_empty():
+		point=scout.pos
+		var hp:float=arena.PlayerVitals.current_hp(actor)
+		arena.set_control("attacks",false)
+		Roll.step(arena)
+		if scout.pos!=point or arena.PlayerVitals.current_hp(actor)!=hp or int(Roll.motion(scout).get("brake_left",-1))<0:error="attack disable must stop the active roll without a hit"
+	arena.set_control("attacks",true);arena.set_control("movement",true)
+	now=arena.CombatClock.now()
+	arena.CombatClock.end_stepped();arena.CombatClock.resume_at(now)
+	return error

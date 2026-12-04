@@ -16,6 +16,7 @@ const Conditions=preload("res://player_hit_conditions.gd")
 const THIEF:=16
 const ORCHID:=6
 const NIGHTBLOOM:=1
+const BRAMBLE:=0
 var failed:=false
 
 func _initialize() -> void:call_deferred("run")
@@ -33,7 +34,7 @@ func run() -> void:
 		quit(1)
 		return
 	if not check(Framework.available(),"native framework available"):quit(1);return
-	for kind in [THIEF,ORCHID,NIGHTBLOOM]:
+	for kind in [THIEF,ORCHID,NIGHTBLOOM,BRAMBLE]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var base:="user://release-fixtures/botanical-player-"+Crypto.new().generate_random_bytes(8).hex_encode()
 		game.progress.path=base+".garden"
@@ -48,7 +49,7 @@ func run() -> void:
 		var slot:=generate(game,int(kind))
 		if check(slot>=0,"ordinary generator admits stable kit %d"%kind):
 			configure(game,actor,slot,int(kind))
-			if kind==THIEF:melee(game,actor,slot)
+			if kind==THIEF or kind==BRAMBLE:melee(game,actor,slot,kind)
 			else:ranged(game,actor,slot,kind)
 		Clock.end_stepped()
 		game.free()
@@ -57,7 +58,7 @@ func run() -> void:
 	quit(1 if failed else 0)
 
 func generate(game:Node,kind:int) -> int:
-	var biome:=0 if kind==THIEF else 1
+	var biome:=0 if kind in [THIEF,BRAMBLE] else 1
 	Case.set_world(game,{"destination":biome,"encounter_number":7,"depth":1})
 	for seed in range(1,300):
 		Case.set_world(game,{"map_seed":seed})
@@ -76,13 +77,13 @@ func configure(game:Node,actor:Dictionary,slot:int,kind:int) -> void:
 	Terrain.walls(game.battlefield,[])
 	var scout:Dictionary=game.encounter.scout(slot)
 	scout.pos=Vector3.ZERO;scout.engaged=true
-	actor.frame=0 if kind==THIEF else 2
-	actor.weapon_kind=1 if kind==THIEF else 0
+	actor.frame=0 if kind in [THIEF,BRAMBLE] else 2
+	actor.weapon_kind=1 if kind in [THIEF,BRAMBLE] else 0
 	actor.weapon=0;actor.secondary=0;actor.catalyst=0
 	actor[Actions.STATE]=Actions.State.new()
 	actor[Vitals.STATE]=actor[Vitals.STATE].with_hp(100)
 	actor[Conditions.STATE]=actor[Conditions.STATE].clear_grace()
-	actor.pos=Vector3(0,0,-4.5 if kind==THIEF else -7.0)
+	actor.pos=Vector3(0,0,-4.5 if kind in [THIEF,BRAMBLE] else -7.0)
 	actor.mouse_aim=true;actor.facing=Vector3.BACK;actor.aim_direction=Vector3.BACK
 
 func tick(game:Node) -> void:
@@ -114,10 +115,10 @@ func approach(game:Node,actor:Dictionary,slot:int,distance:float) -> bool:
 func advance_to(game:Node,due:int) -> void:
 	while Clock.now()<due:tick(game)
 
-func melee(game:Node,actor:Dictionary,slot:int) -> void:
+func melee(game:Node,actor:Dictionary,slot:int,kind:int) -> void:
 	if not check(approach(game,actor,slot,2.1),"Warden walks into spear reach"):return
 	var first_hp:int=game.encounter.hp(slot)
-	if not check(first_hp>0,"real initial Hookthief health"):return
+	if not check(first_hp>0,"real initial botanical health"):return
 	for strike in 12:
 		if not game.encounter.alive(slot):break
 		var due:int=actor[Actions.STATE].ready_at_ms()
@@ -136,11 +137,16 @@ func melee(game:Node,actor:Dictionary,slot:int) -> void:
 		while Clock.now()<int(shot.release):
 			aim(actor,scout.pos)
 			tick(game)
+		if game.encounter.hp(slot)==before and kind==BRAMBLE:
+			# A real committed roll may move outside the captured spear shape.
+			# Verify the action did not leak, then approach again after the pass.
+			if not check(game.weapon_attacks.is_empty(),"missed spear against moving Brambleknot terminates"):return
+			continue
 		if not check(game.encounter.hp(slot)<before,"real melee contact decreases marked enemy health"):return
 		var after:int=game.encounter.hp(slot)
 		game.weapon_attacks.advance(game.weapon_attack_world,Clock.now())
 		if not check(game.encounter.hp(slot)==after,"same accepted action cannot hit twice"):return
-	check(game.encounter.hp(slot)==0 and game.encounter_kill_records.any(func(row):return row.kind==THIEF),"melee defeat records original Hookthief reward identity")
+	check(game.encounter.hp(slot)==0 and game.encounter_kill_records.any(func(row):return row.kind==kind),"melee defeat records original botanical reward identity %d"%kind)
 
 func ranged(game:Node,actor:Dictionary,slot:int,kind:int) -> void:
 	if not check(approach(game,actor,slot,4.0),"Ranger walks into bow reach"):return

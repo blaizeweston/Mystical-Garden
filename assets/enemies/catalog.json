@@ -3,7 +3,7 @@
     "id": "rootbound",
     "preview_hp": 32,
     "preview_hit_hp": 10,
-    "name": "Rootbound Pilgrim",
+    "name": "Brambleknot",
     "form": "walker",
     "biomes": [
       0,
@@ -23,7 +23,7 @@
     "core": "#92764d",
     "glow": "#667c39",
     "affinity": 1,
-    "description": "A hollow bark pilgrim drags a hooked root arm into a close sweep.",
+    "description": "A knot of living canes tightens, rolls through a committed lane, then braces itself against the ground.",
     "loot_tags": [
       "rootbound",
       "eldritch",

@@ -155,6 +155,12 @@ func displace(slot: int, x: float, z: float) -> void:
 	pool.xz = world.positions()
 
 
+func snap(slot:int,point:Vector2)->void:
+	world.place_agents(PackedFloat32Array([slot,point.x,point.y,Species.BODY_RADIUS,1.0]))
+	pool.xz[slot*2]=point.x
+	pool.xz[slot*2+1]=point.y
+
+
 func step(tick: int) -> void:
 	_tick = tick
 	var timed: PackedFloat32Array = world.exec_speeds([PackedInt32Array([tick]), pool.active, pool.speed, pool.windup_until,

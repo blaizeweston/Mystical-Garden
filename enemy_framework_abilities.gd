@@ -65,6 +65,7 @@ func disconnect_game() -> void:
 	port = null
 	_pending.clear()
 	_pulses.clear()
+	_motions.clear()
 
 
 static func _v3(point: Vector2) -> Vector3:
@@ -146,6 +147,9 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		# rollback and suspension. Never serialize the live Release object.
 		plan.framework_release = {"ability":release.ability, "attack":attack, "origin":release.origin,
 			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate(), "hazard_slots":hazard_slots}
+		if is_motion(row):
+			plan.framework_release.motion={"distance":tables.row_motion_distance[row],"duration_ms":tables.row_motion_ms[row],"radius":tables.row_width[row]+Release.CONTACT_PADDING,
+				"target_identity":game.Session.identity_for(game.players[peer])}
 		if tables.row_delivery[row]==Enums.Delivery.PULL:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.pull={"center":area.center,"anchor":area.anchor,"radius":area.radius}
@@ -202,8 +206,9 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	if row < 0:
 		return
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
+	var moving:=is_motion(row)
 	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
-	if not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
+	if not moving and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
 	if spec.id != saved.ability:
@@ -220,7 +225,9 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	release.landing = saved.landing
 	release.damage = pool.damage[slot]
 	release.points = saved.points
-	if is_pull:
+	if moving:
+		release.build(species.tables,FieldSight.new(game.battlefield,false),0.0,false,false)
+	elif is_pull:
 		var pull:Dictionary=saved.get("pull",{})
 		if pull.is_empty():return
 		var area:=Release.Area.new()
@@ -265,6 +272,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 	if not gate(release, tick):
 		return null
 	release.landing = release.origin
+	if is_motion(row) and not _lock_motion_path(release,tick):return null
 	if tables.row_delivery[row] == Enums.Delivery.LEAP:
 		if bridge.persist_locked_releases() and release.ability=="wasp_skirmish":
 			if not bridge.huskwhorl_landing_clear(slot,scout.pos,_v3(release.aim)):return null
@@ -278,6 +286,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 
 
 func _mode(slot: int, definition: Dictionary, row: int) -> String:
+	if is_motion(row):return "bramble_roll"
 	if row == species.tables.fallback_row[pool.species[slot]]:
 		return "desperate"
 	if definition.id=="lantern_lure" and row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL):
@@ -391,6 +400,8 @@ func tick_windups(tick: int) -> void:
 	# never write the discarded executor's newer resources back over it.
 	if bridge.persist_locked_releases():
 		bridge.capture_native_mana(tick)
+	_tick_motions(tick)
+	if not bridge.can_mutate():return
 	var now := CombatClock.now()
 	for slot in pool.active.duplicate():
 		var scout: Dictionary = bridge.actor(slot)
@@ -496,6 +507,17 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 	var base_damage := float(game.Director.Balance.scout_hit(game, definition, scout))
 	var commitment: Dictionary = attack.get(Attacks.SCOUT_COMMIT, {})
+	if is_motion(row):
+		# The same shared motion advances on subsequent fixed ticks. At
+		# launch there is no instantaneous whole-lane hit or teleport.
+		preload("res://event_audio.gd").enemy(game,attack,true)
+		if not commitment.is_empty():
+			commitment=commitment.duplicate()
+			# A reconnect between the warning and launch must not change the
+			# original recipient identity. Arena-only casts need no save record.
+			commitment.target_identity=attack.get("framework_release",{}).get("motion",{}).get("target_identity",game.Session.identity_for(game.players.get(int(commitment.get("target",0)),{})))
+		_start_motion(release,bridge.sim.clock.tick,Clock.from_ms(float(maxi(1,int(scout.ready)-now))),base_damage,commitment)
+		return
 	if bridge.persist_locked_releases() and release.ability in ["spore_widow_web","huskwhorl_shell_ring"] and not _spot_route_valid(release,scout):
 		_finish_sequence(release.slot,release.attack,false)
 		Feedback.stopped(game,scout.pos)
@@ -622,6 +644,116 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 
 func _grounded_leap_can_move(scout:Dictionary,now:int) -> bool:
 	return now>=int(scout.rooted_until) and not Frost.rooted(scout,now) and (not game.is_practice_world() or game.session.settings.movement)
+
+
+## Live committed motion uses the actual terrain sweep, current roster and
+## existing HP settlement. The shared base class owns its phase and geometry.
+func _motion_travel(slot:int,from:Vector2,to:Vector2)->Vector2:
+	var radius:=maxf(game.Battlefield.CLEARANCE,species.hit_radius[pool.species[slot]])
+	return game.battlefield.ground.travel(from,to,radius)
+
+
+func _motion_clear(from:Vector2,to:Vector2)->bool:
+	return game.battlefield.clear_line(_v3(from),_v3(to))
+
+
+func _motion_allowed(slot:int,tick:int)->bool:
+	var scout:Dictionary=bridge.actor(slot)
+	var now:=CombatClock.now()
+	return super(slot,tick) and bridge.can_mutate() and not scout.is_empty() and now>=int(scout.get("stagger_until",0)) \
+		and _grounded_leap_can_move(scout,now) and (not game.is_practice_world() or game.session.settings.attacks)
+
+
+func _motion_current(slot:int,generation:int)->bool:
+	return super(slot,generation) and bridge.can_mutate() and bridge.actor_alive(slot)
+
+
+func _move_motion(slot:int,at:Vector2)->Vector2:
+	if not bridge.can_mutate() or not bridge.actor_alive(slot):return _motion_position(slot)
+	bridge.actor(slot).pos=_v3(at)
+	bridge.place(slot,_v3(at))
+	return at
+
+
+func _motion_authoritative_point(slot:int,state:Dictionary)->Vector2:
+	if not bridge.can_mutate() or not bridge.actor_alive(slot):return state.point
+	var at:Vector3=bridge.actor(slot).pos
+	return Vector2(at.x,at.z)
+
+
+func _motion_candidates(slot:int,state:Dictionary,from:Vector2,to:Vector2)->Array:
+	var result:Array=[]
+	if not bridge.can_mutate() or not bridge.actor_alive(slot):return result
+	var source:Dictionary=state.source
+	if not source.is_empty() and not Hits.commitment_is_current(game,source):return result
+	for player in party.count:
+		var peer:int=bridge.peer_of(player)
+		var actor:Dictionary=game.players.get(peer,{})
+		var life:=PlayerLifecycle.generation(actor)
+		# A life generation is globally unique within the host and reserved
+		# across restore; the same parked life may return in a different slot.
+		if not party.targetable(player) or life<=0 or not Life.alive(actor) or state.contacts.has(life):continue
+		var intended:String=source.get("target_identity","")
+		var is_intended:bool=game.Session.identity_for(actor)==intended if not intended.is_empty() else peer==int(source.get("target",0))
+		if is_intended and life!=int(source.get("target_life",-1)):continue
+		var point:Vector3=actor.pos
+		var nearest:=Motion.contact(from,to,Vector2(point.x,point.z),state.radius,_motion_clear)
+		if nearest.is_finite():result.append({"key":life,"origin":nearest})
+	return result
+
+
+func _motion_deliver(slot:int,state:Dictionary,candidate:Dictionary,tick:int)->bool:
+	if not _motion_current(slot,pool.generation[slot]):return false
+	var source:Dictionary=state.source
+	if not source.is_empty() and not Hits.commitment_is_current(game,source):return false
+	var life:int=candidate.key
+	var player:=-1
+	var peer:=0
+	for index in party.count:
+		var current:int=bridge.peer_of(index)
+		var recipient:Dictionary=game.players.get(current,{})
+		if Life.alive(recipient) and PlayerLifecycle.matches(recipient,life):
+			player=index;peer=current;break
+	if player<0:return true
+	var outcome:Dictionary={}
+	game.tactics.resolve_attack_from(bridge.game_slot(slot),func():outcome.merge(IncomingHit.resolve_world(game,peer,life,CombatClock.now(),state.damage,0,_v3(candidate.origin),true)))
+	if int(outcome.get("kind",IncomingHit.Outcome.REJECTED))==IncomingHit.Outcome.UNCOMMITTED:
+		# Existing contact settlement distinguishes a recoverable failure
+		# from blocked/uncertain durability. On verified rollback return the
+		# candidate to the exact restored roster, never the discarded sim.
+		if bridge.persist_locked_releases() and not game.persistence_session.is_blocked() and game.participation.active() \
+			and not source.is_empty() and Hits.commitment_is_current(game,source) and game.encounter.alive(slot):
+			var restored:Dictionary=game.encounter.scout(slot).get("framework_motion",{})
+			if restored==state:
+				restored.contacts.erase(candidate.key)
+				restored.pending.push_front(candidate.duplicate(true))
+				if bridge.can_mutate():
+					state.contacts.erase(candidate.key);state.pending.push_front(candidate)
+		return false
+	if bridge.can_mutate() and int(outcome.get("applied_hp",0))>0:
+		bridge.sim.record_hit(slot,pool.generation[slot],player,float(outcome.applied_hp))
+	return _motion_current(slot,pool.generation[slot])
+
+
+func _motion_publish(slot:int,state:Dictionary,_tick:int)->void:
+	if not bridge.can_mutate() or not bridge.actor_alive(slot):return
+	var scout:Dictionary=bridge.actor(slot)
+	var now:=CombatClock.now()
+	var previous:Dictionary=scout.get("framework_motion",{})
+	if state.is_empty():
+		scout.erase("framework_motion")
+		scout.erase("framework_motion_committed")
+		scout.ready=now
+		scout.framework_recovery=now
+		return
+	var braking:bool=int(state.brake_left)>=0
+	scout.ready=now+ceili(Motion.remaining(state)*MS_PER_TICK)
+	scout.framework_recovery=scout.ready if braking else 0
+	if bridge.persist_locked_releases():
+		scout.framework_motion_committed=true
+		scout.framework_motion=state.duplicate(true)
+		if previous.is_empty() or (int(previous.brake_left)<0 and braking):
+			game.Journal.event("combat","enemy_committed_motion",{"actor":bridge.actor_token(slot),"move":state.ability,"phase":"brake" if braking else "travel","point":_v3(state.point),"end":_v3(state.end),"floor":game.participation.floor()})
 
 
 func _spot_route_valid(release:Release,scout:Dictionary) -> bool:

@@ -563,6 +563,10 @@
       }
     },
     "stage.gd": {
+      "botanical_bramble_roll": {
+        "match": "\t\tif int(actor.kind)==0:\n\t\t\t# The bramble knot rolls with visible travel, not an idle time\n\t\t\t# loop. Its canes hold it still during the real braking opening.\n\t\t\tvar roll:float=actor.get(\"bramble_roll_phase\",0.0)\n\t\t\tif not winding and not actor.botanical_recovery:roll+=motion.length()/.42\n\t\t\tactor.bramble_roll_phase=roll\n\t\t\tphase=roll\n",
+        "baseline": ""
+      },
       "botanical_rootwrought_tell": {
         "match": "\t\tif int(actor.kind)==7:\n\t\t\tif winding:\n\t\t\t\tactor.rootwrought_pose=\"slam\" if cue.get(\"role\",\"\")==\"slam\" else cue.get(\"mode\",\"\")\n\t\t\t\tactor.rootwrought_mark=cue.get(\"target\",cue.get(\"to\",Vector3.INF))\n\t\t\t\tactor.erase(\"rootwrought_pry_start\")\n\t\t\telif not actor.botanical_recovery:\n\t\t\t\tactor.erase(\"rootwrought_pose\")\n\t\t\t\tactor.erase(\"rootwrought_mark\")\n\t\t\t\tactor.erase(\"rootwrought_pry_start\")\n\t\t\tif actor.get(\"rootwrought_pose\",\"\")==\"slam\":\n\t\t\t\taction_key=\"slam\" if winding else \"slam_recovery\"\n\t\t\t\tif not winding:\n\t\t\t\t\tvar now:int=preload(\"res://combat_clock.gd\").now()\n\t\t\t\t\tif not actor.has(\"rootwrought_pry_start\"):actor.rootwrought_pry_start=now\n\t\t\t\t\tretract=1.0-smoothstep(250.0,1200.0,float(now-int(actor.rootwrought_pry_start)))\n\t\t\t\t\trecovery_pose=retract\n",
         "baseline": ""

@@ -7,6 +7,7 @@ var phase: String
 var botanical := false
 var carrier := false
 var nightbloom := false
+var brambleknot := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -19,10 +20,11 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
+	brambleknot=fixture=="brambleknot_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -61,6 +63,8 @@ func run() -> void:
 		if botanical and not prepare_botanical(game,actor): return
 		if carrier and not prepare_hookthief(game,actor):return
 		if nightbloom and not prepare_nightbloom(game,actor):return
+		if brambleknot and not prepare_brambleknot(game,actor):return
+		if brambleknot:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
 		actor.carried_items["seed_thorn_bloom"] = 2
@@ -75,6 +79,7 @@ func run() -> void:
 		game.set_meta(&"guarded_gameplay_test_fault",func(step: String,path: String):return ERR_FILE_CANT_WRITE if step=="stage" and path==G+".txn_stage" else OK)
 		if not check(not game.Continuation.suspend(game) and game.progress.suspended_expedition.is_empty() and game.participation.active(),"failed save keeps fight playable"): return
 		if nightbloom and not check_nightbloom_phase(game,1):return
+		if brambleknot and not check_brambleknot_phase(game):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -93,6 +98,7 @@ func run() -> void:
 		if botanical and not release_botanical(game): return
 		if carrier and not release_hookthief(game,actor):return
 		if nightbloom and not release_nightbloom(game,actor):return
+		if brambleknot and not release_brambleknot(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -101,6 +107,7 @@ func run() -> void:
 			if not check(game.enemy_hazards.size()==3,"committed pools persisted through the second process restart"): return
 		if carrier and not recover_hookthief(game):return
 		if nightbloom and not settle_reopened_nightbloom(game,actor):return
+		if brambleknot and not settle_reopened_brambleknot(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -312,3 +319,83 @@ func settle_reopened_nightbloom(game:Node,actor:Dictionary)->bool:
 	game.Bosses.tick_hazards(game,game.CombatClock.now())
 	return check(Flower.impact(game,slot).is_empty() and scout.framework_sequence==0 and preload("res://player_vitals.gd").current_hp(actor)==hp,
 		"reopened second flight is consumed once at its independent mark, with no stale first impact")
+
+
+const Roll=preload("res://tests/support/brambleknot_world_case.gd")
+
+func prepare_brambleknot(game:Node,actor:Dictionary)->bool:
+	const Vitals=preload("res://player_vitals.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	var slot:=Roll.generate(game,actor)
+	if not check(slot>=0,"normal procedural terrain admits complete Brambleknot"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var scout:Dictionary=game.encounter.scout(slot)
+	actor[Conditions.STATE]=actor[Conditions.STATE].clear_grace()
+	if not check(Roll.lock(game,slot),"real committed roll warning before save"):return false
+	var from:Vector3=scout.attack.from
+	var direction:Vector3=(scout.attack.to-from).normalized()
+	actor.pos=from+direction*.9
+	var hp:=Vitals.current_hp(actor)
+	Roll.advance(game,int(scout.windup))
+	# A lethal contact uses the real guarded transaction boundary. Inject a
+	# verified write rollback, then retry the same pending swept receipt.
+	actor[Vitals.STATE]=actor[Vitals.STATE].with_hp(1)
+	game.set_meta(&"guarded_gameplay_test_fault",func(step:String,path:String):return ERR_FILE_CANT_WRITE if step=="stage" and path==G+".txn_stage" else OK)
+	for _i in 5:
+		Roll.step(game)
+		scout=game.encounter.scout(slot)
+		if Roll.motion(scout).get("pending",[]).size()==1:break
+	actor=game.players[1]
+	if not check(game.participation.active() and Vitals.current_hp(actor)==1 and Roll.motion(scout).get("contacts",[]).is_empty() and Roll.motion(scout).get("pending",[]).size()==1,"verified lethal-contact rollback restores HP and the exact unspent segment receipt"):return false
+	game.remove_meta(&"guarded_gameplay_test_fault")
+	actor[Vitals.STATE]=actor[Vitals.STATE].with_hp(hp)
+	var stopped_at:Vector3=scout.pos
+	Roll.step(game)
+	scout=game.encounter.scout(slot)
+	if not check(scout.pos==stopped_at and Roll.motion(scout).pending.is_empty(),"retry resolves the original pending segment without another displacement"):return false
+	for _i in 3:Roll.step(game)
+	if not check(Vitals.current_hp(actor)<hp and Roll.motion(scout).contacts.size()==1 and Roll.motion(scout).brake_left<0,"one actual contact in a mid-travel committed roll"):return false
+	game.tactics.memory.bramble_expected={"slot":slot,"token":game.encounter.token(slot),"state":Roll.motion(scout).duplicate(true),"position":scout.pos}
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return true
+
+func check_brambleknot_phase(game:Node)->bool:
+	var expected:Dictionary=game.tactics.memory.bramble_expected
+	var slot:int=expected.slot
+	var scout:Dictionary=game.encounter.scout(slot)
+	return check(game.encounter.token(slot)==expected.token and Roll.motion(scout)==expected.state and scout.pos==expected.position and game.enemy_framework.prepare(),"original token, committed path, position, receipts and remaining brake preserved")
+
+func release_brambleknot(game:Node,actor:Dictionary)->bool:
+	if not check_brambleknot_phase(game):return false
+	const Vitals=preload("res://player_vitals.gd")
+	var expected:Dictionary=game.tactics.memory.bramble_expected
+	var slot:int=expected.slot
+	var scout:Dictionary=game.encounter.scout(slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(scout.ready)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var hp:=Vitals.current_hp(actor)
+	var direction:Vector3=Roll.v3((Vector2(expected.state.end)-Vector2(expected.state.origin)).normalized())
+	for _i in 5:
+		actor.pos=scout.pos+direction*.2
+		Roll.step(game)
+	if not check(Vitals.current_hp(actor)==hp and Roll.motion(scout).contacts.size()==1,"restored pass cannot repeat its already applied contact"):return false
+	actor.pos=game.battlefield.entry
+	if not check(Roll.brake(game,scout) and scout.pos.distance_to(Roll.v3(expected.state.end))<.01,"resumed actual roll reaches the unchanged endpoint and brakes"):return false
+	expected.state=Roll.motion(scout).duplicate(true);expected.position=scout.pos
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return true
+
+func settle_reopened_brambleknot(game:Node,actor:Dictionary)->bool:
+	if not check_brambleknot_phase(game):return false
+	var expected:Dictionary=game.tactics.memory.bramble_expected
+	var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=game.battlefield.entry
+	for _i in int(expected.state.brake_left)+1:
+		Roll.step(game)
+		if not check(scout.pos==expected.position,"restored brake remains stationary"):return false
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(Roll.motion(scout).is_empty(),"restored recovery expires once without a new roll or contact")

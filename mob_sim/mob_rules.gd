@@ -63,6 +63,7 @@ func set_darkness(enabled: bool) -> void:
 
 
 func attack_ready(slot: int, attack: int, tick: int) -> bool:
+	if pool.motion_active[slot]!=0:return false
 	var kind := pool.species[slot]
 	if not species.has_attack(kind, attack, pool.mutations[slot]):
 		return false

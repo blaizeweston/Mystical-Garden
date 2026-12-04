@@ -221,6 +221,7 @@ func tick() -> void:
 	abilities.tick_windups(now)
 	tick_status(now)
 	locomotion.step(now)
+	abilities.constrain_motions()
 
 
 ## Applies the damage over time and the player fields due this tick. Damage goes through damage_mob, so
@@ -267,6 +268,7 @@ func _timed_tick(now: int) -> void:
 	tick_status(now)
 	timers.lap(SystemTimers.System.STATUS)
 	locomotion.step(now)
+	abilities.constrain_motions()
 	timers.lap(SystemTimers.System.MOVEMENT)
 	timers.end_tick()
 

@@ -683,6 +683,13 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			action_key=("bite" if winding else "bite_recovery") if biting else "lantern_pull"
 		var recovery_pose:float=actor.recovery_pose
 		var retract:=0.0
+		if int(actor.kind)==0:
+			# The bramble knot rolls with visible travel, not an idle time
+			# loop. Its canes hold it still during the real braking opening.
+			var roll:float=actor.get("bramble_roll_phase",0.0)
+			if not winding and not actor.botanical_recovery:roll+=motion.length()/.42
+			actor.bramble_roll_phase=roll
+			phase=roll
 		if int(actor.kind)==7:
 			if winding:
 				actor.rootwrought_pose="slam" if cue.get("role","")=="slam" else cue.get("mode","")

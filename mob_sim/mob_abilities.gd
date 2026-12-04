@@ -17,6 +17,8 @@ const Pool = preload("res://mob_sim/mob_pool.gd")
 const Release = preload("res://mob_sim/mob_release.gd")
 const Rules = preload("res://mob_sim/mob_rules.gd")
 const Species = preload("res://mob_sim/mob_species.gd")
+const Motion = preload("res://mob_sim/abilities/committed_motion.gd")
+const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
 const BUFF_NEIGHBOURS := 16
@@ -60,6 +62,9 @@ var handlers := HandlerRegistry.new()
 var port: RefCounted
 ## The release planned at each wind-up, by slot.
 var _pending := {}
+## Sparse active committed motions; the live adapter retains the value
+## snapshot in the authoritative encounter roster for rollback/suspension.
+var _motions := {}
 ## Where hazards are registered for observation. MobSim sets it.
 var fields: RefCounted
 
@@ -93,10 +98,11 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var release := preview(slot, attack, player)
 	if not gate(release, tick):
 		return false
+	if is_motion(release.row) and not _lock_motion_path(release,tick):return false
 	_pending[slot] = release
 	if rules.actions != null:
 		rules.actions.spend(slot, attack)
-	var aim := release.aim
+	var aim := release.landing if is_motion(release.row) else release.aim
 	var ticks := maxi(maxi(MIN_WINDUP_TICKS, species.attack_min_windup[at]), roundi(species.attack_windup[at] * pool.windup_scale[slot]))
 	party.attackers[player] += 1
 	pool.windup_until[slot] = tick + ticks
@@ -162,6 +168,7 @@ func _aim(slot: int, at: int, player: int) -> Vector2:
 
 func tick_windups(tick: int) -> void:
 	releases.clear()
+	_tick_motions(tick)
 	for slot in pool.active:
 		if pool.windup_until[slot] > 0 and tick >= pool.windup_until[slot]:
 			_release(slot, tick)
@@ -179,7 +186,8 @@ func _release(slot: int, tick: int) -> void:
 	var origin := Vector2(pool.xz[slot * 2], pool.xz[slot * 2 + 1])
 	var paired: bool = species.has_sequences and not species.tables.species_sequence[pool.species[slot]].is_empty()
 	var committed: Release = _pending.get(slot)
-	if paired and (committed == null or committed.generation != pool.generation[slot]
+	var moving := is_motion(species.attack_row[at])
+	if (paired or moving) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)
@@ -192,6 +200,12 @@ func _release(slot: int, tick: int) -> void:
 		locomotion.displace(slot, pool.aim_x[slot], pool.aim_z[slot])
 	var release: Release = _pending.get(slot)
 	_pending.erase(slot)
+	if moving:
+		events.push(Events.Kind.RELEASE,tick,slot,pool.generation[slot],attack,shape|(player<<8),release.landing.x,release.landing.y,
+			pool.damage[slot],species.attack_area[at],release.origin.x,release.origin.y)
+		releases.append(release)
+		_start_motion(release,tick,roundi(species.attack_recovery[at]*pool.recovery_scale[slot]),pool.damage[slot],{})
+		return
 	if release == null or release.generation != pool.generation[slot]:
 		release = preview(slot, attack, player)
 	release.origin = origin
@@ -221,6 +235,170 @@ func _radius_growth(slot: int) -> float:
 		if mutations & (1 << bit) != 0 and bit < species.tables.mutation_radius_bonus.size():
 			grow += species.tables.mutation_radius_bonus[bit]
 	return grow
+
+
+func is_motion(row:int)->bool:
+	return row>=0 and species.tables.row_motion_ms[row]>0
+
+
+func _motion_position(slot:int)->Vector2:
+	return Vector2(pool.xz[slot*2],pool.xz[slot*2+1])
+
+
+func _motion_clear(from:Vector2,to:Vector2)->bool:
+	return locomotion.world.line_clear(from.x,from.y,to.x,to.y,0.0)!=0
+
+
+## Native certification uses the same sampled continuous terrain travel
+## contract. The live port supplies the actual Battlefield queries instead.
+func _motion_travel(slot:int,from:Vector2,to:Vector2)->Vector2:
+	var radius:=maxf(Species.BODY_RADIUS,species.hit_radius[pool.species[slot]])
+	return TerrainMotion.travel(from,to,radius,
+		func(at:Vector2,r:float):return locomotion.world.clearance(at.x,at.y)>r,
+		func(a:Vector2,b:Vector2,r:float):return locomotion.world.line_clear(a.x,a.y,b.x,b.y,r)!=0)
+
+
+func _motion_allowed(slot:int,tick:int)->bool:
+	return tick>=pool.stun_until[slot] and tick>=pool.root_until[slot]
+
+
+func _lock_motion_path(release:Release,tick:int)->bool:
+	if not _motion_allowed(release.slot,tick):return false
+	var distance:float=species.tables.row_motion_distance[release.row]
+	release.landing=Motion.endpoint(release.origin,release.aim,distance,
+		func(a:Vector2,b:Vector2):return _motion_travel(release.slot,a,b))
+	return Motion.valid_path(release.origin,release.aim,release.landing,distance)
+
+
+func _move_motion(slot:int,at:Vector2)->Vector2:
+	locomotion.displace(slot,at.x,at.y)
+	return _motion_position(slot)
+
+
+func _motion_current(slot:int,generation:int)->bool:
+	return pool.alive[slot]!=0 and pool.generation[slot]==generation
+
+
+func _start_motion(release:Release,tick:int,brake_ticks:int,base_damage:float,source:Dictionary)->void:
+	var row:=release.row
+	var tables=species.tables
+	var state:=Motion.make_state(release,tables.row_motion_distance[row],Clock.from_ms(float(tables.row_motion_ms[row])),
+		float(tables.row_width[row])+Release.CONTACT_PADDING,maxi(1,brake_ticks),base_damage*float(tables.effect_scale[tables.row_effect_start[row]]),source)
+	if not _motion_allowed(release.slot,tick) or not _motion_position(release.slot).is_equal_approx(release.origin):
+		state.point=_motion_position(release.slot)
+		state.brake_left=state.brake_ticks
+		state.stop_after=true
+	restore_motion(release.slot,state,tick)
+	_motion_publish(release.slot,state,tick)
+
+
+## Restore only a previously validated value snapshot, retaining actual
+## next segment and contact receipts. The native generation is temporary.
+func restore_motion(slot:int,state:Dictionary,tick:int)->void:
+	_motions[slot]={"generation":pool.generation[slot],"state":state.duplicate(true)}
+	pool.motion_active[slot]=1
+	_hold_motion(slot,state,tick)
+
+
+func _hold_motion(slot:int,state:Dictionary,tick:int)->void:
+	var hold:=maxi(2,Motion.remaining(state)+1)
+	pool.ready_at[slot]=tick+hold
+	pool.hold_until[slot]=tick+hold
+	locomotion.hold(slot)
+
+
+## Geometric candidates are captured once per actually traversed segment.
+## A live recipient uses the stable party slot and its current life.
+func _motion_candidates(_slot:int,state:Dictionary,from:Vector2,to:Vector2)->Array:
+	var result:Array=[]
+	for player in party.count:
+		var key:=Vector2i(player,0)
+		if not party.targetable(player) or state.contacts.has(key):continue
+		var nearest:=Motion.contact(from,to,Vector2(party.x[player],party.z[player]),state.radius,_motion_clear)
+		if nearest.is_finite():result.append({"key":key,"origin":nearest})
+	return result
+
+
+## A receipt is consumed before callbacks. Hosts persist the candidate
+## queue, so a later recipient cannot be skipped when a callback rebuilds.
+func _motion_deliver(slot:int,state:Dictionary,candidate:Dictionary,tick:int)->bool:
+	var player:int=candidate.key.x
+	if resolve_hits and party.targetable(player):
+		var at:Vector2=candidate.origin
+		events.push(Events.Kind.HIT,tick,slot,pool.generation[slot],player,0,party.x[player],party.z[player],state.damage,0.0,at.x,at.y)
+	return true
+
+
+func _motion_publish(_slot:int,_state:Dictionary,_tick:int)->void:
+	pass
+
+
+func _tick_motions(tick:int)->void:
+	if _motions.is_empty():return
+	for slot:int in _motions.keys():
+		var record:Dictionary=_motions[slot]
+		if not _motion_current(slot,int(record.generation)):
+			if pool.generation[slot]==record.generation:pool.motion_active[slot]=0
+			_motions.erase(slot)
+			continue
+		var state:Dictionary=record.state
+		if not _advance_motion(slot,state,tick):return
+
+
+func _advance_motion(slot:int,state:Dictionary,tick:int)->bool:
+	locomotion.hold(slot)
+	if int(state.brake_left)>=0:
+		if state.brake_left==0:
+			_motions.erase(slot)
+			pool.motion_active[slot]=0
+			pool.ready_at[slot]=tick
+			pool.hold_until[slot]=tick
+			pool.prompt_decision(slot,tick)
+			_motion_publish(slot,{},tick)
+			return true
+		state.brake_left-=1
+		state.point=_motion_position(slot)
+	else:
+		if state.pending.is_empty() and not state.stop_after:
+			var from:=_motion_position(slot)
+			if not _motion_allowed(slot,tick) or from.distance_to(state.point)>Motion.EPSILON:
+				# Root/stagger or an external displacement stops the committed
+				# path; the gap is never credited as swept damage.
+				state.point=from
+				state.stop_after=true
+			else:
+				var desired:=from.move_toward(state.end,float(state.stride))
+				var reached:=_move_motion(slot,_motion_travel(slot,from,desired))
+				state.point=reached
+				state.stop_after=reached.distance_to(desired)>Motion.EPSILON or reached.distance_to(state.end)<=Motion.EPSILON
+				if from.distance_to(reached)>Motion.EPSILON:
+					state.pending=_motion_candidates(slot,state,from,reached)
+			_motion_publish(slot,state,tick)
+		while not state.pending.is_empty():
+			var candidate:Dictionary=state.pending.pop_front()
+			if state.contacts.has(candidate.key):continue
+			state.contacts.append(candidate.key)
+			_motion_publish(slot,state,tick)
+			if not _motion_deliver(slot,state,candidate,tick):return false
+		if state.stop_after:
+			state.brake_left=state.brake_ticks
+	_hold_motion(slot,state,tick)
+	_motion_publish(slot,state,tick)
+	return true
+
+
+func _motion_authoritative_point(_slot:int,state:Dictionary)->Vector2:
+	return state.point
+
+
+## Native crowd separation may displace a held agent. A committed path has
+## exactly one movement owner, so publish its accepted point after the pass.
+func constrain_motions()->void:
+	for slot:int in _motions:
+		var record:Dictionary=_motions[slot]
+		if not _motion_current(slot,int(record.generation)):continue
+		var point:=_motion_authoritative_point(slot,record.state)
+		if not _motion_position(slot).is_equal_approx(point):locomotion.snap(slot,point)
 
 
 func _apply_effects(release: Release, tick: int, first: bool) -> void:
@@ -353,6 +531,8 @@ func interrupt(slot: int, delay_ticks: int, tick: int) -> void:
 ## Clears attack state for a mob that died during a wind-up.
 func cancel(slot: int) -> void:
 	_pending.erase(slot)
+	_motions.erase(slot)
+	pool.motion_active[slot]=0
 	pool.sequence_step[slot] = 0
 	if pool.windup_until[slot] > 0:
 		_finish_windup(slot)

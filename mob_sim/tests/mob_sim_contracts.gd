@@ -340,7 +340,9 @@ func test_attack_timing() -> void:
 	check(releases.size() == 1 and releases[0].tick == start + windup, "the attack releases on the telegraphed tick")
 	check(locked.is_equal_approx(Vector2(releases[0].x, releases[0].z)), "the release uses the locked aim")
 	check(sim.party.attackers[0] == 0, "the attacker is released after the hit")
-	check(sim.pool.ready_at[slot] == start + windup + sim.species.attack_recovery[kind * Species.ATTACKS], "recovery starts at release")
+	check(sim.pool.motion_active[slot]!=0 and sim.pool.ready_at[slot]>start+windup+sim.species.attack_recovery[kind*Species.ATTACKS],"the launch commits continuous movement before the braking recovery")
+	var motion:Dictionary=sim.abilities._motions[slot].state
+	check(motion.point.is_equal_approx(held) and motion.end.is_equal_approx(locked),"launch does not teleport to the locked endpoint")
 
 
 func test_interrupt_and_death() -> void:

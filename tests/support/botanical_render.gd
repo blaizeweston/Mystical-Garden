@@ -144,7 +144,8 @@ func render_practice_previews() -> bool:
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
 	var kits: Array=[1,4,7,8,11,12,13,14,17,18,19]
-	if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
+	if OS.get_environment("MYSTICAL_BOTANICAL_BRAMBLEKNOT")=="1":kits=[0]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_ROOTWROUGHT")=="1":kits=[7]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
@@ -183,7 +184,8 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind==1 else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1] else Framework.PREVIEW_KIT):return false
+	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==1:
 		if OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":return await render_nightbloom_channel(arena,scout,player)
 		return await render_nightbloom(arena,scout,player)
@@ -232,6 +234,38 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 		if Vitals.current_hp(player)>=before or Sweep.center_receipts(arena,since,mark).size()!=1 or not await capture(arena,"rootwrought-slam-impact",3):return false
 		advance_to(arena,due+650)
 		if not await capture(arena,"rootwrought-slam-pry"):return false
+	Clock.end_stepped()
+	return true
+
+func render_brambleknot(arena:Node,scout:Dictionary,player:Dictionary)->bool:
+	const Roll=preload("res://tests/support/brambleknot_world_case.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	player.pos=Roll.position_at(arena,scout.pos)
+	if not Vector3(player.pos).is_finite():return false
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	arena.set_control("movement",true)
+	Clock.begin_stepped(20000)
+	scout.engaged=true
+	arena.status="Brambleknot · committed roll-through and stationary braking."
+	if not await capture(arena,"brambleknot-rest"):return false
+	if not Roll.lock(arena,0):return false
+	var from:Vector3=scout.attack.from
+	var to:Vector3=scout.attack.to
+	var direction:Vector3=(to-from).normalized()
+	var side:=Vector3(-direction.z,0,direction.x)
+	var due:int=scout.windup
+	Roll.advance(arena,Clock.now()+int((due-Clock.now())*.6))
+	if not await capture(arena,"brambleknot-warning"):return false
+	player.pos=from+direction*1.8+side*1.25
+	var hp:=Vitals.current_hp(player)
+	Roll.advance(arena,due)
+	for _i in 12:Roll.step(arena)
+	if Vitals.current_hp(player)!=hp or scout.pos.distance_to(from)<1.0 or not await capture(arena,"brambleknot-roll",3):return false
+	player.pos=scout.pos+direction*.45
+	Roll.step(arena)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"brambleknot-contact",3):return false
+	player.pos=to+side*1.6
+	if not Roll.brake(arena,scout) or not await capture(arena,"brambleknot-brake"):return false
 	Clock.end_stepped()
 	return true
 

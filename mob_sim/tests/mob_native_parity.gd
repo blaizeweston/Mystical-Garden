@@ -39,6 +39,7 @@ class DryAbilities extends Abilities:
 		if species.attack_sight[at] != 0 and locomotion.world.sight_clear(pool.xz[slot * 2], pool.xz[slot * 2 + 1],
 				party.x[player], party.z[player], 0.0) == 0:
 			return false
+		if is_motion(species.attack_row[at]) and not _lock_motion_path(preview(slot,attack,player),tick):return false
 		attackers[player] += 1
 		started.append(slot)
 		locomotion.hold(slot)
@@ -128,6 +129,7 @@ func compare(seed_value: int, mobs: int, totals: Dictionary) -> void:
 		sim.locomotion.speeds_reference(now)
 		sim.locomotion.commands = saved
 		sim.locomotion.step(now)
+		sim.abilities.constrain_motions()
 		if sim.locomotion.commands != expected_speeds:
 			problem = "tick %d: movement speeds differ" % tick
 			break

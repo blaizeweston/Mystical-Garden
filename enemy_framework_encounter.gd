@@ -4,17 +4,19 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
 const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep and slam center (wave pending)", "thornmaw":"Wickerthorn · ground stab preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
 const MobActions = preload("res://mob_sim/mob_actions.gd")
 const MobContract = preload("res://mob_sim/mob_contract.gd")
 const MobClock = preload("res://mob_sim/mob_clock.gd")
+const Motion=preload("res://mob_sim/abilities/committed_motion.gd")
+const MobRelease=preload("res://mob_sim/mob_release.gd")
 const MARKER := "framework_kit"
 
 var _field: RefCounted
@@ -30,7 +32,7 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available():
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom"]:
+		if identity in ["graft_thief","nightbloom","rootbound"]:
 			scout.variant=""
 	elif allow_preview and identity in PREVIEW_LABELS and available():
 		scout[MARKER]=PREVIEW_KIT
@@ -75,7 +77,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -189,6 +191,8 @@ func capture_native_mana(tick:int) -> void:
 
 func _adopt(slot:int,token:int) -> bool:
 	if not super(slot,token):return false
+	if actor(slot).has("framework_motion"):
+		sim.abilities.restore_motion(slot,actor(slot).framework_motion,sim.clock.tick)
 	if not sim.species.tables.species_sequence[sim.pool.species[slot]].is_empty():
 		sim.pool.sequence_step[slot]=int(actor(slot).framework_sequence)
 	var saved:Dictionary=actor(slot).get("framework_mana",{})
@@ -208,6 +212,44 @@ func _adopt(slot:int,token:int) -> bool:
 		pool.next_decision[slot]=tick+int(saved.decision_ticks)
 		pool.decided_at[slot]=tick-int(saved.decision_age)
 	return true
+
+
+## The live roster retains only a bounded value snapshot of the committed
+## path, receipts and unprocessed segment candidates, scoped to its token.
+func _valid_motion(slot:int)->bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not scout.has("framework_motion"):return not scout.has("framework_motion_committed")
+	var state:Variant=scout.framework_motion
+	if not state is Dictionary or not scout.get("framework_motion_committed",false) or int(scout.windup)>0:return false
+	if state.size()!=15 or not state.has_all(["ability","attack","origin","aim","end","point","stride","radius","brake_ticks","brake_left","damage","contacts","pending","stop_after","source"]):return false
+	var identity:String=Catalog.get_kind(int(scout.kind)).id
+	if not state.attack is int or ability_at(identity,state.attack)!=state.ability:return false
+	var ability=Definitions.shared().ability(state.ability)
+	if ability==null or ability.motion_ms<=0:return false
+	for key in ["origin","aim","end","point"]:
+		if not state[key] is Vector2 or not state[key].is_finite():return false
+	if not Motion.valid_path(state.origin,state.aim,state.end,ability.motion_distance):return false
+	for key in ["stride","radius","damage"]:
+		if not (state[key] is int or state[key] is float) or not is_finite(float(state[key])) or state[key]<0:return false
+	var ticks:=MobClock.from_ms(float(ability.motion_ms))
+	if not is_equal_approx(float(state.stride),ability.motion_distance/float(ticks)) or not is_equal_approx(float(state.radius),ability.shape.width+MobRelease.CONTACT_PADDING):return false
+	if not state.brake_ticks is int or state.brake_ticks<=0 or state.brake_ticks>MobClock.from_ms(12000) or not state.brake_left is int or state.brake_left< -1 or state.brake_left>state.brake_ticks:return false
+	if not state.stop_after is bool or not state.contacts is Array or not state.pending is Array or not state.source is Dictionary:return false
+	var source:Dictionary=state.source
+	if source.get("slot",-1)!=slot or source.get("token",-1)!=game.encounter.token(slot) or source.get("epoch",-1)!=game.participation.epoch():return false
+	if not source.get("target") is int or not source.get("target_life") is int or not source.get("target_identity") is String:return false
+	if state.contacts.size()>4*(ticks+1) or state.pending.size()>4:return false
+	var keys:=[]
+	for key in state.contacts:
+		if not key is int or key<=0 or keys.has(key):return false
+		keys.append(key)
+	for candidate in state.pending:
+		if not candidate is Dictionary or candidate.size()!=2 or not candidate.get("key") is int or not candidate.get("origin") is Vector2:return false
+		var key:int=candidate.key
+		if key<=0 or keys.has(key) or not candidate.origin.is_finite() or candidate.origin.distance_to(Geometry2D.get_closest_point_to_segment(candidate.origin,state.origin,state.end))>Motion.EPSILON:return false
+		keys.append(key)
+	if state.brake_left>=0:return state.stop_after and state.pending.is_empty()
+	return state.point.distance_to(Geometry2D.get_closest_point_to_segment(state.point,state.origin,state.end))<=Motion.EPSILON
 
 
 func _valid_capture(slot: int) -> bool:
@@ -237,6 +279,16 @@ func _valid_capture(slot: int) -> bool:
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
+	if allowed=="rootbound_sweep":
+		var spec=Definitions.shared().ability(allowed)
+		var motion:Dictionary=capture.get("motion",{})
+		return (points.is_empty() and Motion.valid_path(capture.origin,capture.aim,capture.landing,spec.motion_distance)
+			and is_equal_approx(float(motion.get("distance",0)),spec.motion_distance) and motion.get("duration_ms") == spec.motion_ms
+			and is_equal_approx(float(motion.get("radius",0)),spec.shape.width+MobRelease.CONTACT_PADDING)
+			and motion.get("target_identity") is String
+			and plan.get("role")=="charge" and plan.get("mode")=="bramble_roll" and plan.get("cue")==spec.cue
+			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y) and plan.get("to")==Vector3(capture.landing.x,0,capture.landing.y)
+			and is_equal_approx(float(plan.get("width",0)),spec.shape.width) and is_equal_approx(float(plan.get("radius",0)),spec.shape.radius))
 	if allowed=="lantern_lure_pull":
 		var pull:Dictionary=capture.get("pull",{})
 		return (points.is_empty() and pull.get("center") is Vector2 and pull.center==capture.aim

@@ -137,6 +137,13 @@ func check_catalog_inheritance(tables) -> void:
 		var basic: int = tables.row(kind, Enums.Slot.BASIC)
 		if entry.get("boss", false):
 			continue
+		if entry.id=="rootbound":
+			check(is_equal_approx(tables.row_reach[basic],2.6) and tables.row_windup_ms[basic]==int(entry.windup)
+				and tables.row_recovery_ms[basic]==int(entry.recovery)+450 and tables.row_cooldown_ms[basic]==3200
+				and tables.row_shape[basic]==Enums.Shape.LINE and is_equal_approx(tables.row_width[basic],.48)
+				and is_equal_approx(tables.row_motion_distance[basic],3.6) and tables.row_motion_ms[basic]==600,
+				"exact Brambleknot warning, continuous path and braking contract")
+			continue
 		if entry.id=="thornmaw":
 			# Deliberate prototype values; the saved legacy catalog is intact.
 			check((is_equal_approx(tables.row_reach[basic],1.55) and tables.row_windup_ms[basic]==620 and tables.row_recovery_ms[basic]==1000
@@ -209,7 +216,8 @@ func check_catalog_inheritance(tables) -> void:
 	check(mismatched.is_empty(), "basic abilities inherit catalog range, wind-up and recovery %s" % mismatched)
 	check(tables.row_recovery_ms[tables.row(2, Enums.Slot.BASIC)] == int(Catalog.get_kind(2).recovery) + 300, "authored recovery bonuses add to the catalog value")
 	check(tables.row_windup_ms[tables.row(15, Enums.Slot.SIGNATURE)] == int(Catalog.get_kind(15).windup) + 380, "authored wind-up bonuses add to the catalog value")
-	check(tables.row_flags[tables.row(0, Enums.Slot.BASIC)] & Tables.ROW_RADIUS_GROWS != 0, "catalog radii grow with mutations")
+	check(tables.row_flags[tables.row(0, Enums.Slot.SIGNATURE)] & Tables.ROW_RADIUS_GROWS != 0, "catalog radii grow with mutations")
+	check(tables.row_flags[tables.row(0,Enums.Slot.BASIC)] & Tables.ROW_RADIUS_GROWS==0,"Brambleknot's marked roll uses its authored capsule")
 	check(tables.row_flags[tables.row(13, Enums.Slot.BASIC)] & Tables.ROW_RADIUS_GROWS == 0, "authored radii do not grow with mutations")
 	check(is_equal_approx(tables.species_sight[0], float(preload("res://game_balance.gd").values.combat.aggro_radius)), "catalog sight uses the shared aggro radius")
 
@@ -287,6 +295,8 @@ func check_rejections() -> void:
 		"a non-hovering species that flies": ["hover", func(_a, s, _m): s.species[0].traits.layer = "air"],
 		"an unknown shape kind": ["expected one of", func(a, _s, _m): a.abilities[0].shape.kind = "cone"],
 		"a wrong schema version": ["version must be", func(a, _s, _m): a.version = 2],
+		"a motion with mismatched cap and lane": ["motion requires",func(a,_s,_m):a.abilities[0].shape.radius=.9],
+		"a motion with an unrelated effect": ["motion requires",func(a,_s,_m):a.abilities[0].effects.append({"kind":"damage"})],
 		"an out-of-order base sequence": ["base sequence must be", func(_a,s,_m):s.species[1].sequence=["special","basic"]],
 		"a repeated sequence slot": ["repeated slot", func(_a,s,_m):s.species[1].sequence=["basic","basic"]],
 		"a sequence with a missing slot": ["must have an ability", func(_a,s,_m):s.species[0].sequence=["basic","special"]],

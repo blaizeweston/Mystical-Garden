@@ -46,6 +46,7 @@ func _initialize() -> void:
 	test_trail_charge()
 	test_nightbloom_lob()
 	test_sequence_legality()
+	test_bramble_roll()
 	test_rootwrought_center()
 	test_cinderbole_sweep()
 	test_wiltshade_spell()
@@ -113,6 +114,61 @@ func test_registry() -> void:
 	listed.sort()
 	registered.sort()
 	check(listed == registered, "every handler the data names has a registered class, and no other")
+
+
+func test_bramble_roll()->void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var bramble:=add_mob(sim,"rootbound",Vector2.ZERO)
+	place_player(sim,Vector2(2,0),[bramble])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(bramble,BASIC,0,sim.clock.tick):check(false,"Brambleknot actual roll starts");return
+	var captured=sim.abilities._pending[bramble]
+	check(captured.landing.is_equal_approx(Vector2(3.6,0)),"wind-up locks travel beyond the initial target")
+	place_player(sim,Vector2(2,1.5),[bramble])
+	sim.party.set_player(1,Vector2(1.5,0),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,Vector2(3,0),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,Vector2(3.0,1.4),Vector2.ZERO,100.0,100.0)
+	release(sim,bramble)
+	check(sim.pool.motion_active[bramble]!=0 and sim.abilities._motion_position(bramble).is_zero_approx(),"release begins at origin with no instantaneous movement")
+	check(sim.events.read_since(cursor).all(func(e):return e.kind!=Events.Kind.HIT),"wind-up and launch cause no whole-lane hit")
+	advance(sim,10)
+	var first:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(first.size()==1 and first[0].a==1 and sim.abilities._motion_position(bramble).is_equal_approx(Vector2(1,0)),"first swept segment hits only a real intersecting life")
+	# The same already-hit player catches up to the roll, but is not hit twice.
+	sim.party.set_player(1,Vector2(3.1,0),Vector2.ZERO,100.0,100.0)
+	advance(sim,26)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits[0].a==1 and hits[1].a==2 and hits[1].tick>hits[0].tick,"two distinct intersecting lives hit exactly once, aimed and outside lives evade")
+	check(sim.abilities._motion_position(bramble).is_equal_approx(Vector2(3.6,0)) and sim.abilities._motions[bramble].state.brake_left>0,"fixed heading overshoots into real braking")
+	var point:=sim.abilities._motion_position(bramble)
+	check(not sim.rules.attack_ready(bramble,BASIC,sim.clock.tick),"brake cannot start another cast")
+	advance(sim,60)
+	check(sim.abilities._motion_position(bramble)==point and sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==2,"braking is stationary with no lingering hit")
+	advance(sim,60)
+	check(sim.pool.motion_active[bramble]==0 and not sim.abilities._motions.has(bramble),"brake expires and retires the commitment")
+	var field=Battlefield.new();field.configure(0,1)
+	preload("res://tests/support/terrain_case.gd").walls(field,[Rect2(2,-1.5,.5,3)])
+	var blocked:=Sim.new(2);blocked.configure(field);blocked.abilities.resolve_hits=true
+	var stop:=add_mob(blocked,"rootbound",Vector2.ZERO)
+	place_player(blocked,Vector2(1.1,0),[stop])
+	if not blocked.abilities.begin(stop,BASIC,0,blocked.clock.tick):check(false,"native clipped roll starts");return
+	var end:Vector2=blocked.abilities._pending[stop].landing
+	check(end.x<2.0 and end.x>=.25,"wall clips the committed warning before the obstacle")
+	blocked.party.set_player(1,Vector2(3,0),Vector2.ZERO,100.0,100.0)
+	cursor=blocked.events.head
+	release(blocked,stop);advance(blocked,40)
+	check(blocked.abilities._motion_position(stop).distance_to(end)<.02 and blocked.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT and e.a==1).is_empty(),"native continuous movement stops at the wall and cannot hit through it")
+	var interrupted:=make_sim();interrupted.abilities.resolve_hits=true
+	var controlled:=add_mob(interrupted,"rootbound",Vector2.ZERO)
+	place_player(interrupted,Vector2(2.5,0),[controlled])
+	if not interrupted.abilities.begin(controlled,BASIC,0,interrupted.clock.tick):check(false,"root interruption setup starts");return
+	release(interrupted,controlled);advance(interrupted,5)
+	point=interrupted.abilities._motion_position(controlled)
+	interrupted.apply_status(controlled,Sim.Status.ROOT,30)
+	cursor=interrupted.events.head
+	advance(interrupted,40)
+	check(interrupted.abilities._motion_position(controlled)==point and interrupted.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"a real root stops the roll at its actual position without phantom contact")
 
 
 func test_nightbloom_lob() -> void:
@@ -722,24 +778,25 @@ func test_thornweft_runner_sections() -> void:
 	check(sim.abilities.hazards.is_empty() and sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT and e.a==3).is_empty(),"all actual sections expire and the gaps never deal damage")
 
 
-## Elites use their species' kit with the elite size bonuses: a wider sweep for an elite Rootbound.
+## Elites use their species' kit with configured size bonuses. The regular
+## Brambleknot roll has a fixed swept width; Wickerthorn retains a sector bonus.
 func test_elite_kit() -> void:
 	var sim := make_sim()
-	var plain := add_mob(sim, "rootbound", Vector2(0, 0))
+	var plain := add_mob(sim, "thornmaw", Vector2(0, 0))
 	var request := Pool.Spawn.new()
-	request.species = sim.species.ids.find("rootbound")
+	request.species = sim.species.ids.find("thornmaw")
 	request.at = Vector2(4, 0)
 	request.hp = 60.0
 	request.damage = 2.0
 	request.flags = Pool.FLAG_ELITE | Pool.FLAG_LEADER
 	var elite := sim.spawn(request)
 	place_player(sim, Vector2(0, 2), [plain, elite])
-	var spans := []
+	var radii := []
 	for slot in [plain, elite]:
 		var release = sim.abilities.preview(slot, BASIC, 0)
 		release.build(sim.species.tables, sim.locomotion.world, 0.0, sim.pool.flags[slot] & Pool.FLAG_ELITE != 0, false)
-		spans.append(release.areas[0].span)
-	check(sim.pool.is_leader(elite) and spans[1] > spans[0], "an elite's sweep is wider than its species' (%.2f against %.2f)" % [spans[1], spans[0]])
+		radii.append(release.areas[0].radius)
+	check(sim.pool.is_leader(elite) and radii[1] > radii[0], "Wickerthorn has an authored elite sector radius bonus (%.2f against %.2f)" % [radii[1], radii[0]])
 
 
 ## A trail is a charge: the retained legacy signature hits along its lane and at its landing,
