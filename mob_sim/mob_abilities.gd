@@ -98,6 +98,12 @@ func refresh_support(tick:int=-1)->void:
 	support.refresh_players(support.clear,_committed_trail_scale)
 	refresh_dormancy(tick)
 	refresh_manifest()
+	refresh_hatches()
+
+func refresh_hatches()->void:
+	for slot in pool.active:
+		if species.ids[pool.species[slot]]=="broodmother":
+			pool.hatch_available[slot]=int(port!=null and port.stalkling_room(slot))
 
 func refresh_manifest()->void:
 	for slot in pool.active:
@@ -351,8 +357,9 @@ func _release(slot: int, tick: int) -> void:
 	var runner:=is_runner(species.attack_row[at])
 	var relay:=is_relay(species.attack_row[at])
 	var manifest:=is_manifest(species.attack_row[at])
+	var hatch:=species.ids[pool.species[slot]]=="broodmother" and attack==Enums.Slot.BASIC
 	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
-	if (paired or moving or opening or certified or blast or runner or relay or manifest) and (committed == null or committed.generation != pool.generation[slot]
+	if (paired or moving or opening or certified or blast or runner or relay or manifest or hatch) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)

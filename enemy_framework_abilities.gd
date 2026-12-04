@@ -83,6 +83,7 @@ func refresh_support(tick:int=-1)->void:
 	support.refresh_players(SupportFields.sight(game),func(at:Vector2)->float:return MotionFields.scale(game,at))
 	refresh_dormancy(tick)
 	refresh_manifest()
+	refresh_hatches()
 	if not bridge.persist_locked_releases():return
 	var active:Dictionary={}
 	for field in projection.fields:
@@ -207,6 +208,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 			plan.framework_release.relay=release.data.relay.duplicate()
 			plan.framework_release.chain_before=int(release.data.chain_before)
 		if is_manifest(row):plan.framework_release.manifest=release.data.manifest.duplicate(true)
+		if release.ability=="broodmother_hatch":plan.framework_release.hatch=release.data.sites.duplicate()
 		if wave_effect>=0:
 			plan.framework_release.wave={"outer":float(tables.effect_radius[wave_effect]),"duration":int(tables.effect_duration_ms[wave_effect]),"scale":float(tables.effect_scale[wave_effect])}
 		if is_motion(row):
@@ -221,7 +223,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		elif tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
-		elif release.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp","cinderbole_threshold_blast"]:
+		elif release.ability in ["seamroot_burrow","wasp_skirmish","stalkling_lunge","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp","cinderbole_threshold_blast"]:
 			var area:Release.Area=release.areas[0]
 			plan.framework_release.circle={"center":area.center,"radius":area.radius}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
@@ -278,8 +280,9 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	var moving:=is_motion(row)
 	var runner:=is_runner(row)
 	var manifested:=is_manifest(row)
-	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp","cinderbole_threshold_blast"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
-	if not moving and not runner and not manifested and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
+	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","stalkling_lunge","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp","cinderbole_threshold_blast"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
+	var hatch:bool=saved.ability=="broodmother_hatch"
+	if not moving and not runner and not manifested and not is_pull and not is_circle and not hatch and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
 	if spec.id != saved.ability:
@@ -298,6 +301,10 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	release.points = saved.points
 	if runner:
 		release.data.runner_pattern=int(saved.runner_pattern)
+		release.data.locked=true
+	elif hatch:
+		release.data.sites=saved.hatch.duplicate()
+		release.data.hatch_origin=saved.origin
 		release.data.locked=true
 	elif moving:
 		release.build(species.tables,FieldSight.new(game.battlefield,false),0.0,false,false)
@@ -442,7 +449,7 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 				plan.to = _v3(release.landing)
 				if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
 					plan.role="burrow"
-				elif bridge.persist_locked_releases() and release.ability=="wasp_skirmish":
+				elif bridge.persist_locked_releases() and release.ability in ["wasp_skirmish","stalkling_lunge"]:
 					plan.role="pounce"
 				elif bridge.persist_locked_releases() and release.ability=="thornmaw_perch_launch":
 					plan.role="pounce"

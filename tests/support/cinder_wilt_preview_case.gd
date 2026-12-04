@@ -41,6 +41,14 @@ static func verify(arena:Node) -> String:
 	Clock.begin_stepped(56000)
 	error=wiltshade(arena)
 	Clock.end_stepped()
+	if not error.is_empty():return error
+	error=setup(arena,9,"Sporemidden",true)
+	if not error.is_empty():return error
+	Clock.begin_stepped(76000)
+	arena.set_control("movement",true)
+	arena.encounter.scout(0).rooted_until=Clock.now()+60000
+	error=preload("res://tests/support/sporemidden_case.gd").exercise(arena,0)
+	Clock.end_stepped()
 	arena.set_control("movement",true);arena.set_control("attacks",true)
 	return error
 

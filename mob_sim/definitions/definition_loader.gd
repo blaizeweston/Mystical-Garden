@@ -30,7 +30,7 @@ static var _cached: DefinitionSet
 ## Returns the project's definitions, loading them on first use.
 static func shared() -> DefinitionSet:
 	if _cached == null:
-		_cached = load_files(ABILITIES_PATH, SPECIES_PATH, MODIFIERS_PATH, Catalog.all())
+		_cached = load_files(ABILITIES_PATH, SPECIES_PATH, MODIFIERS_PATH, Catalog.combat_all())
 	return _cached
 
 

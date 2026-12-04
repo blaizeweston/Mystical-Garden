@@ -111,7 +111,13 @@ static func validate() -> Array[String]:
   if entry.role not in ["swipe","volley","charge","chant","pounce","snare","stomp","artillery","brood","skirmish","shepherd","lure"]: errors.append("Unknown enemy role "+str(entry.id))
   if not ResourceLoader.exists("res://assets/enemies/"+str(entry.id)+".glb"): errors.append("Missing enemy model "+str(entry.id))
  if boss_count!=4: errors.append("Expected four expedition bosses")
- errors.append_array(preload("res://enemy_balance.gd").errors(Enemies.all()))
+ var combat_enemies:Array=Enemies.combat_all()
+ errors.append_array(unique(combat_enemies,"combat enemy"))
+ for kind in range(Enemies.all().size(),combat_enemies.size()):
+  var offspring:Dictionary=combat_enemies[kind]
+  if not offspring.get("summoned_only",false) or Enemies.ordinary_spawnable(offspring) or offspring.get("boss",false) or not offspring.get("loot_tags",[]).is_empty() or not preload("res://enemy_redesign_prototype_models.gd").supports(str(offspring.id)):
+   errors.append("Invalid encounter-only offspring "+str(offspring.id))
+ errors.append_array(preload("res://enemy_balance.gd").errors(combat_enemies))
  var combat=preload("res://game_balance.gd").values.get("combat",{})
  for field in ["base_scouts","floors_per_extra_scout","aggro_radius","group_alert_radius","spawn_entry_clearance","speed_multiplier","speed_per_floor","speed_cap","minimum_windup_ms","trophy_chance","trophy_depth_step","trophy_depth_cap","trophy_guardian_bonus","trophy_adapted_bonus","trophy_cap","hit_grace_ms","kill_essence_sparks","leader_essence_sparks","essence_sparks_per_point","kill_class_xp","leader_class_xp"]:
   if not (combat.get(field) is int or combat.get(field) is float): errors.append("Missing/nonnumeric combat balance field "+field)
@@ -120,5 +126,5 @@ static func validate() -> Array[String]:
  if int(combat.get("base_scouts",0))<1 or int(combat.get("base_scouts",0))>preload("res://encounter_config.gd").MAX_SCOUTS: errors.append("Combat spawn budget exceeds protocol capacity")
  if float(combat.get("trophy_chance",0))<0 or float(combat.get("trophy_cap",2))>1 or float(combat.get("trophy_cap",0))<float(combat.get("trophy_chance",1)): errors.append("Invalid trophy probability bounds")
  if float(combat.get("minimum_windup_ms",0))<300: errors.append("Enemy telegraph budget is too short")
- if Enemies.all().size()>65536: errors.append("Enemy count exceeds protocol capacity")
+ if Enemies.combat_all().size()>65536: errors.append("Enemy count exceeds protocol capacity")
  return errors

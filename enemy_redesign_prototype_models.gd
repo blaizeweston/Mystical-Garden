@@ -27,7 +27,7 @@ static var _wicker_bark_patches:Dictionary={}
 
 
 static func supports(identity: String) -> bool:
-	return identity in ROSTER_IDS
+	return identity in ROSTER_IDS or identity=="stalkling"
 
 
 static func make_model(identity: String) -> Node3D:
@@ -50,6 +50,7 @@ static func make_model(identity: String) -> Node3D:
 		"colossus": _rootwrought(model)
 		"wasp": _huskwhorl(model)
 		"broodmother": _sporemidden(model)
+		"stalkling": _stalkling(model)
 		"hollowback": _coilpod(model)
 		"lantern_lure": _lanternmaw(model)
 		"seamroot": _seamroot(model)
@@ -461,6 +462,15 @@ static func _sporemidden(model: Node3D) -> void:
 	_oval(hatch, "BroodCap", Vector3.ZERO, Vector3(0.58, 0.29, 0.60), Color("#ca9dba"))
 	_pivot(model, "HatchOrigin", Vector3(0, 0.04, 0.82))
 
+static func _stalkling(model:Node3D)->void:
+	var stem:=_pivot(model,"Stalk",Vector3(0,.30,0))
+	_cane(stem,"Stem",[Vector3.ZERO,Vector3(.08,.60,-.09),Vector3(0,1.10,.07)],.14,ROOT_TIP)
+	_oval(stem,"EnemyCore",Vector3(0,1.11,.08),Vector3(.42,.30,.40),Color("#b590a5"))
+	_oval(stem,"Cap",Vector3(0,1.28,.08),Vector3(.59,.21,.56),Color("#8d566f"))
+	for side in [-1.0,1.0]:
+		var leg:=_pivot(model,"LegLeft" if side<0 else "LegRight",Vector3(side*.10,.33,0))
+		_cane(leg,"Root",[Vector3.ZERO,Vector3(side*.27,-.12,.17),Vector3(side*.36,-.30,.33)],.07,BARK)
+		_cane(leg,"Shoot",[Vector3(0,.12,0),Vector3(side*.22,.46,.11),Vector3(side*.35,.35,.33)],.045,THORN)
 
 static func _coilpod(model: Node3D) -> void:
 	_root_base(model, 6, 0.72, BARK)
@@ -738,6 +748,13 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			var hatch := model.get_node("Mound/HatchCap") as Node3D
 			hatch.position.y = 0.48 + 0.22 * w - 0.10 * r
 			hatch.scale = Vector3.ONE * (1.0 + 0.32 * w - 0.12 * r)
+		"stalkling":
+			var stem:=model.get_node("Stalk") as Node3D
+			stem.rotation.x=-.48*w+.24*r
+			stem.position.y=.30-.20*w+.08*r
+			for side in [-1.0,1.0]:
+				var leg:=model.get_node("LegLeft" if side<0 else "LegRight") as Node3D
+				leg.rotation.x=sin(roll_radians*2.25)*side*.42*(1.0-maxf(w,r))-.40*w+.20*r
 		"hollowback":
 			var pod := model.get_node("Pod") as Node3D
 			var directional:=action_key in ["coil_lash_left","coil_lash_right"]

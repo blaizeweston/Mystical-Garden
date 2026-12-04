@@ -149,7 +149,7 @@ func render_practice_previews() -> bool:
 	arena.set_process(false);arena.set_physics_process(false)
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
-	var kits: Array=[1,4,7,8,11,12,13,14,17,18,19]
+	var kits: Array=[1,4,7,8,9,11,12,13,14,17,18,19]
 	if OS.get_environment("MYSTICAL_BOTANICAL_BRAMBLEKNOT")=="1":kits=[0]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_MOULDMASS")=="1":kits=[2]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_POLLENVEIL")=="1":kits=[3]
@@ -160,6 +160,7 @@ func render_practice_previews() -> bool:
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDERBOLE")=="1":kits=[17]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_WILTSHADE")=="1":kits=[18]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_SPOREMIDDEN")=="1":kits=[9]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SEAMROOT")=="1":kits=[13]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_COILPOD")=="1":kits=[11]
@@ -195,7 +196,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,12,13,14,17,18,19] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,9,11,12,13,14,17,18,19] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -204,6 +205,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 		if OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":return await render_nightbloom_channel(arena,scout,player)
 		return await render_nightbloom(arena,scout,player)
 	if kind==8:return await render_huskwhorl(arena,scout,player)
+	if kind==9:return await render_sporemidden(arena,scout,player)
 	if kind==11:return await render_coilpod(arena,scout,player)
 	if kind==12:return await render_lanternmaw(arena,scout,player)
 	if kind==13:return await render_seamroot(arena,scout,player)
@@ -540,6 +542,35 @@ func render_cinder_wilt(arena:Node,scout:Dictionary,player:Dictionary,kind:int) 
 	if not await capture(arena,name+"-recovery"):return false
 	Clock.end_stepped()
 	return true
+
+func render_sporemidden(arena:Node,parent:Dictionary,player:Dictionary)->bool:
+	const BroodCase=preload("res://tests/support/sporemidden_case.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	Clock.begin_stepped(26000)
+	arena.set_control("movement",true)
+	parent.rooted_until=Clock.now()+60000;parent.engaged=true
+	player.pos=BroodCase.target(arena,parent.pos,5.3)
+	if not Vector3(player.pos).is_finite() or not await capture(arena,"sporemidden-rest"):return false
+	if not BroodCase.lock(arena,0,BroodCase.HATCH):return false
+	var due:int=parent.windup;var at:Vector3=parent.attack.hatch[0]
+	arena.status="Sporemidden · swelling cap and actual marked hatch site."
+	advance_to(arena,due-500)
+	if not await capture(arena,"sporemidden-hatch-tell"):return false
+	advance_to(arena,due)
+	var children:=BroodCase.children(arena)
+	if children.size()!=1 or not await capture(arena,"sporemidden-real-stalkling",3):return false
+	var child:int=children[0];var actor:Dictionary=arena.encounter.scout(child)
+	player.pos=BroodCase.target(arena,at,2.0)
+	if not Vector3(player.pos).is_finite() or not BroodCase.lock(arena,child,BroodCase.LUNGE):return false
+	due=actor.windup;player.pos=actor.attack.to;player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	arena.status="Stalkling · separate certified lunge; the parent does not strike."
+	advance_to(arena,due-220)
+	if not await capture(arena,"stalkling-lunge-warning"):return false
+	var hp:=Vitals.current_hp(player)
+	advance_to(arena,due)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"stalkling-actual-contact",3):return false
+	advance_to(arena,due+540)
+	return await capture(arena,"stalkling-recovery",3)
 
 func render_wiltshade(arena:Node,scout:Dictionary,player:Dictionary)->bool:
 	const Wilt=preload("res://enemy_wiltshade.gd")

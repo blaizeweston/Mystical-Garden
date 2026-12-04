@@ -64,7 +64,7 @@ func ability_for_legacy(definitions, legacy: String) -> Object:
 
 
 func check_catalog_coverage(definitions, tables) -> void:
-	check(definitions.species.size() == Catalog.all().size(), "every catalog species has a framework entry")
+	check(definitions.species.size() == Catalog.combat_all().size() and Catalog.all().size()==24, "every combat species has a framework entry, permanent species IDs are unchanged")
 	var missing := PackedStringArray()
 	for kind in tables.species_count:
 		if not tables.has_ability(tables.row(kind, Enums.Slot.BASIC)):
@@ -206,6 +206,12 @@ func check_catalog_inheritance(tables) -> void:
 			var link:int=tables.row(kind,Enums.Slot.COUNTER)
 			check(tables.row_manifest[basic].mode=="spell" and is_equal_approx(float(tables.row_manifest[basic].copy_hp_fraction),.25) and tables.row_manifest[link].mode=="link" and is_equal_approx(tables.row_width[link],.65) and tables.row_windup_ms[link]==1750 and tables.row_cooldown_ms[link]==4500,"real Wiltshade spell and independently available linked manifestation contract")
 			continue
+		if entry.id=="broodmother":
+			check(is_equal_approx(tables.row_reach[basic],7.0) and tables.row_delivery[basic]==Enums.Delivery.SUMMON and tables.row_cooldown_ms[basic]==4000 and tables.row_windup_ms[basic]==int(entry.windup) and tables.row_recovery_ms[basic]==int(entry.recovery),"Sporemidden holds longer initiation range and the original hatch tell/recovery with independent cooldown")
+			continue
+		if entry.id=="stalkling":
+			check(tables.row_certified_landing[basic]!=0 and tables.row_anchor[basic]==Enums.Anchor.LANDING and is_equal_approx(tables.row_reach[basic],3.0) and is_equal_approx(tables.row_radius[basic],.65) and tables.row_windup_ms[basic]==850 and tables.row_recovery_ms[basic]==1250 and tables.row_cooldown_ms[basic]==2400,"Stalkling has an independently authored certified lunge")
+			continue
 		if entry.id=="wasp":
 			var ring:int=tables.row(kind,Enums.Slot.SPECIAL)
 			check(tables.row_delivery[basic]==Enums.Delivery.LEAP and tables.row_anchor[basic]==Enums.Anchor.LANDING
@@ -267,8 +273,8 @@ func check_kits(definitions, tables) -> void:
 	var summon_ok := false
 	var start: int = tables.row_effect_start[tables.row(9, Enums.Slot.BASIC)]
 	for index in tables.row_effect_count[tables.row(9, Enums.Slot.BASIC)]:
-		summon_ok = summon_ok or (tables.effect_kind[start + index] == Enums.Effect.SUMMON and tables.effect_species[start + index] == 0)
-	check(summon_ok, "Broodmother hatches resolve to the Rootbound species index")
+		summon_ok = summon_ok or (tables.effect_kind[start + index] == Enums.Effect.SUMMON and Catalog.get_kind(tables.effect_species[start + index]).id=="stalkling")
+	check(summon_ok, "Sporemidden hatches resolve to an encounter-only Stalkling species index")
 	var flying := PackedStringArray()
 	for kind in tables.species_count:
 		if tables.species_layer[kind] == Enums.Layer.AIR:
@@ -290,7 +296,7 @@ func check_movement(definitions, tables) -> void:
 		var entry := Catalog.get_kind(kind)
 		# The grounded Hookthief, Cinderbole and Seamroot omit legacy species vaults;
 		# other still-legacy species retain the matching movement definitions.
-		var legacy_vault: bool = Attacks.VAULT_ROLES.has(str(entry.role)) and not entry.get("boss", false) and entry.id not in ["graft_thief","ashen_hart","seamroot"]
+		var legacy_vault: bool = Attacks.VAULT_ROLES.has(str(entry.role)) and not entry.get("boss", false) and not entry.get("summoned_only",false) and entry.id not in ["graft_thief","ashen_hart","seamroot"]
 		if legacy_vault != (tables.species_movement[kind] & (1 << Enums.Movement.VAULT) != 0):
 			wrong.append(str(entry.id))
 	check(wrong.is_empty(), "exactly the legacy vault roles can vault %s" % wrong)
@@ -299,10 +305,10 @@ func check_movement(definitions, tables) -> void:
 
 func check_compile(definitions) -> void:
 	var started := Time.get_ticks_usec()
-	var fresh := Loader.load_files(Loader.ABILITIES_PATH, Loader.SPECIES_PATH, Loader.MODIFIERS_PATH, Catalog.all())
+	var fresh := Loader.load_files(Loader.ABILITIES_PATH, Loader.SPECIES_PATH, Loader.MODIFIERS_PATH, Catalog.combat_all())
 	var first = Tables.compile(fresh, 11.5)
 	var elapsed_ms := (Time.get_ticks_usec() - started) / 1000.0
-	var second = Tables.compile(Loader.load_files(Loader.ABILITIES_PATH, Loader.SPECIES_PATH, Loader.MODIFIERS_PATH, Catalog.all()), 11.5)
+	var second = Tables.compile(Loader.load_files(Loader.ABILITIES_PATH, Loader.SPECIES_PATH, Loader.MODIFIERS_PATH, Catalog.combat_all()), 11.5)
 	check(first.fingerprint() == second.fingerprint(), "compiling the same data twice gives identical tables")
 	check(elapsed_ms < COMPILE_BUDGET_MS, "loading and compiling takes %.1f ms, under %d ms" % [elapsed_ms, COMPILE_BUDGET_MS])
 	check(first.row_count == first.species_count * Enums.SLOTS + first.species_count, "every species has four slot rows and a fallback row")
@@ -342,7 +348,7 @@ func check_rejections() -> void:
 		var species: Dictionary = base[1].duplicate(true)
 		var modifiers: Dictionary = base[2].duplicate(true)
 		cases[label][1].call(abilities, species, modifiers)
-		var result := Loader.parse(abilities, species, modifiers, Catalog.all())
+		var result := Loader.parse(abilities, species, modifiers, Catalog.combat_all())
 		var named := false
 		for error in result.errors:
 			named = named or error.contains(cases[label][0])

@@ -4,12 +4,12 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow", "root_choir","lantern_lure","glasscap"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow", "root_choir","lantern_lure","glasscap","broodmother","stalkling"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
 const PREVIEW_LABELS:Dictionary={}
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge","broodmother":"broodmother_hatch","stalkling":"stalkling_lunge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
 const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
@@ -17,6 +17,7 @@ const Runner=preload("res://mob_sim/abilities/runner_path.gd")
 const SonicRelay=preload("res://mob_sim/abilities/sonic_relay.gd")
 const Lantern=preload("res://enemy_lanternmaw.gd")
 const Wilt=preload("res://enemy_wiltshade.gd")
+const Brood=preload("res://enemy_sporemidden.gd")
 const Manifest=preload("res://mob_sim/abilities/manifestations.gd")
 const MobActions = preload("res://mob_sim/mob_actions.gd")
 const MobContract = preload("res://mob_sim/mob_contract.gd")
@@ -41,7 +42,7 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow","root_choir","lantern_lure","glasscap"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow","root_choir","lantern_lure","glasscap","broodmother","stalkling"]:
 			scout.variant=""
 		if identity=="lantern_lure":scout[Lantern.KEY]=Lantern.fresh()
 		if identity=="root_choir":scout.framework_chorus_remaining=0
@@ -93,7 +94,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot) or not _valid_runner(slot) or not _valid_chorus(slot) or not _valid_lantern(slot) or not _valid_wilt(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot) or not _valid_runner(slot) or not _valid_chorus(slot) or not _valid_lantern(slot) or not _valid_wilt(slot) or not Brood.valid(game,slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -400,6 +401,10 @@ func _valid_capture(slot: int) -> bool:
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
+	if allowed=="broodmother_hatch":
+		var hatch:Variant=capture.get("hatch")
+		var spec=Definitions.shared().ability(allowed)
+		return hatch is PackedVector2Array and hatch.size()==1 and Brood.Hatch.valid_site(capture.origin,hatch[0]) and capture.landing==capture.origin and points.size()==1 and points[0]==capture.origin and plan.get("hatch")==[Vector3(hatch[0].x,0,hatch[0].y)] and plan.get("mode")=="brood" and plan.get("role")=="brood" and plan.get("cue")==spec.cue
 	if identity=="glasscap":
 		var spec=Definitions.shared().ability(allowed)
 		var mode:String=spec.manifest.get("mode","")
@@ -467,13 +472,13 @@ func _valid_capture(slot: int) -> bool:
 			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y)
 			and plan.get("to")==Vector3(capture.landing.x,0,capture.landing.y)
 			and is_equal_approx(float(circle.radius),float(plan.radius)))
-	if allowed=="wasp_skirmish":
+	if allowed in ["wasp_skirmish","stalkling_lunge"]:
 		var circle:Dictionary=capture.get("circle",{})
 		var shape=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed).shape
 		return (points.size()==1 and points[0]==capture.landing and circle.get("center")==capture.landing
 			and capture.landing.distance_to(capture.aim)<=.05
 			and is_equal_approx(float(circle.get("radius",0)),shape.radius) and is_equal_approx(float(plan.get("radius",0)),shape.radius)
-			and plan.get("role","")=="pounce" and plan.get("mode","")=="husk_drop"
+			and plan.get("role","")=="pounce" and plan.get("mode","")==("husk_drop" if allowed=="wasp_skirmish" else "pounce")
 			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y) and plan.get("to")==Vector3(capture.landing.x,0,capture.landing.y))
 	if allowed=="cinderbole_threshold_blast":
 		var circle:Dictionary=capture.get("circle",{})

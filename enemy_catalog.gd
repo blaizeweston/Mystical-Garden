@@ -25,19 +25,29 @@ const MOBILITY_SPEED_SCALE := 1.18
 const JUVENILE_SPEED_SCALE := 1.15
 const HASTE_SPEED_SCALE := 1.22
 static var definitions: Array = []
+static var encounter_definitions: Array = []
 
 static func all() -> Array:
 	if definitions.is_empty():
 		definitions = JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/catalog.json"))
 	return definitions
 
+## Encounter-only offspring append after all historic trophy-bearing IDs.
+## They participate in combat snapshots and the shared executor, but never
+## enter permanent collection/profile indexes or ordinary generation.
+static func combat_all() -> Array:
+	if encounter_definitions.is_empty():
+		encounter_definitions=all()+JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/summoned.json"))
+	return encounter_definitions
+
 static func get_kind(kind: int) -> Dictionary:
-	return all()[clampi(kind, 0, all().size() - 1)]
+	var rows:=combat_all()
+	return rows[kind] if kind>=0 and kind<rows.size() else all()[clampi(kind,0,all().size()-1)]
 
 ## The reserved identity remains valid in historical saves, trophies, and
 ## explicitly selected test builds; only new ordinary roster selection omits it.
 static func ordinary_spawnable(definition: Dictionary) -> bool:
-	return not definition.get("boss",false) and definition.get("id","")!="root_shepherd"
+	return not definition.get("boss",false) and not definition.get("summoned_only",false) and definition.get("id","")!="root_shepherd"
 
 static func choose(site: int, encounter: int, slot: int, seed_value: int) -> int:
 	var pool: Array[int] = []

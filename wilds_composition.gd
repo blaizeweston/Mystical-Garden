@@ -4,11 +4,11 @@ const Catalog=preload("res://enemy_catalog.gd")
 const PURSUIT=["swipe","charge","pounce","skirmish","stomp"]
 const CONTROL=["volley","artillery","snare"]
 const PREFERRED={
- "swipe":[12,3,5,14],
- "charge":[3,10,11,18],
- "pounce":[11,3,1,15],
+ "swipe":[12,3,5,14,9],
+ "charge":[3,10,11,18,9],
+ "pounce":[11,3,1,15,9],
  "skirmish":[10,11,1,19],
- "stomp":[1,12,3,15],
+ "stomp":[1,12,3,15,9],
  "volley":[0,11,8,10],
  "artillery":[4,11,0,15],
  "snare":[0,2,8,10],

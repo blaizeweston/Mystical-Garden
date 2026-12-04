@@ -368,6 +368,7 @@ func _adopt(slot: int, token: int) -> bool:
 	request.hp = float(game.encounter.hp(game_slot(slot)))
 	if slot == leader_slot:
 		request.flags = Pool.FLAG_LEADER | Pool.FLAG_ELITE
+	elif scout.get("summoned",false):request.flags=Pool.FLAG_SUMMONED
 	request.damage = float(game.Director.Balance.scout_hit(game, game.Enemies.get_kind(int(scout.kind)), scout))
 	request.mutations = int(scout.get("mutations", 0))
 	request.intelligence = intelligence

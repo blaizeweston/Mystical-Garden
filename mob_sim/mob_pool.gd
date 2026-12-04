@@ -99,6 +99,7 @@ var runner_phase:=PackedByteArray()
 var chorus_remaining:=PackedByteArray()
 var concealment:=PackedByteArray()
 var manifest_count:=PackedByteArray()
+var hatch_available:=PackedByteArray()
 var copy_parent:=PackedInt32Array()
 var copy_parent_generation:=PackedInt32Array()
 ## Continuous committed movement and braking lock, not a second wind-up.
@@ -166,7 +167,7 @@ func _init(slots: int, attack_slots: int) -> void:
 	for slot in slots:screens.append({})
 	for slot in slots:pressure.append({})
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
-			windup_attack, sequence_step, runner_phase, chorus_remaining, concealment, manifest_count, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
+			windup_attack, sequence_step, runner_phase, chorus_remaining, concealment, manifest_count, hatch_available, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
 		table.fill(0)
 	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
@@ -202,8 +203,9 @@ func spawn(request: Spawn, table: Species, tick: int, interval: int) -> int:
 ## Fills one chosen slot, so an outside roster can keep its own slot numbers.
 func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: int) -> int:
 	if slot < 0 or slot >= capacity or alive[slot] != 0 or request.species < 0 or request.species >= table.count \
-			or table.spawnable[request.species] == 0 or request.hp <= 0.0:
+			or request.hp <= 0.0:
 		return -1
+	if table.spawnable[request.species]==0 and (table.summoned_only[request.species]==0 or request.flags&FLAG_SUMMONED==0):return -1
 	var has_support:bool=table.tables!=null and table.tables.species_sustained_support[request.species]!=0
 	if request.support_strain < -2 or request.support_strain >= 3 or (request.support_strain>=0 and not has_support):return -1
 	var can_sleep:bool=table.tables!=null and table.tables.species_dormant_wake_ms[request.species]>0
@@ -250,6 +252,7 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	chorus_remaining[slot]=0
 	concealment[slot]=0
 	manifest_count[slot]=0
+	hatch_available[slot]=1
 	copy_parent[slot]=-1;copy_parent_generation[slot]=-1
 	motion_active[slot] = 0
 	support_rooted[slot]=0
@@ -335,7 +338,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,runner_phase,chorus_remaining,concealment,manifest_count,copy_parent,copy_parent_generation,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens,pressure])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,runner_phase,chorus_remaining,concealment,manifest_count,hatch_available,copy_parent,copy_parent_generation,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens,pressure])
 
 
 func _rebuild_active() -> void:

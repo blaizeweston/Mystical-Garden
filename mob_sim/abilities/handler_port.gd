@@ -94,6 +94,18 @@ func hatch(_slot: int, _point: Vector2) -> bool:
 	return false
 
 
+func stalkling_room(_slot:int)->bool:
+	return false
+
+
+func stalkling_site(_slot:int,_point:Vector2)->bool:
+	return false
+
+
+func hatch_stalkling(_slot:int,_point:Vector2)->bool:
+	return false
+
+
 ## Per-mob scratch that lasts for the mob's life, for handler state such as a used cover step.
 func memory(_slot: int) -> Dictionary:
 	return {}

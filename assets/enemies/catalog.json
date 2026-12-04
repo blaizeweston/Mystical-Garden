@@ -335,7 +335,7 @@
     "id": "broodmother",
     "preview_hp": 50,
     "preview_hit_hp": 8,
-    "name": "Mycelial Broodmother",
+    "name": "Sporemidden",
     "form": "brood",
     "biomes": [
       1,
@@ -354,7 +354,7 @@
     "core": "#ab9d85",
     "glow": "#748951",
     "affinity": 2,
-    "description": "A fungus-engulfed slug shelters a finite brood of two rootbound seedlings.",
+    "description": "A mound of decaying foliage hatches thin Stalklings from swelling fungal caps.",
     "loot_tags": [
       "broodmother",
       "eldritch",

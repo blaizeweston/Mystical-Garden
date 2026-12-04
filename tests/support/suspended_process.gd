@@ -21,6 +21,7 @@ var thornweft := false
 var chorusreed := false
 var lanternmaw := false
 var wiltshade := false
+var sporemidden:=false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -33,7 +34,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend","lanternmaw_suspend","wiltshade_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend","lanternmaw_suspend","wiltshade_suspend","sporemidden_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -51,6 +52,7 @@ func run() -> void:
 	chorusreed=fixture=="chorusreed_suspend"
 	lanternmaw=fixture=="lanternmaw_suspend"
 	wiltshade=fixture=="wiltshade_suspend"
+	sporemidden=fixture=="sporemidden_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -102,6 +104,7 @@ func run() -> void:
 		if chorusreed and not prepare_chorusreed(game,actor):return
 		if lanternmaw and not prepare_lanternmaw(game,actor):return
 		if wiltshade and not prepare_wiltshade(game,actor):return
+		if sporemidden and not prepare_sporemidden(game,actor):return
 		if brambleknot or mouldmass or rootwrought or thornweft:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -130,6 +133,7 @@ func run() -> void:
 		if chorusreed and not check_chorusreed(game):return
 		if lanternmaw and not check_lanternmaw(game,true):return
 		if wiltshade and not check_wiltshade(game):return
+		if sporemidden and not check_sporemidden(game):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -161,6 +165,7 @@ func run() -> void:
 		if chorusreed and not release_chorusreed(game,actor):return
 		if lanternmaw and not release_lanternmaw(game,actor):return
 		if wiltshade and not release_wiltshade(game,actor):return
+		if sporemidden and not release_sporemidden(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -182,6 +187,7 @@ func run() -> void:
 		if chorusreed and not settle_chorusreed(game,actor):return
 		if lanternmaw and not settle_lanternmaw(game,actor):return
 		if wiltshade and not settle_wiltshade(game,actor):return
+		if sporemidden and not settle_sporemidden(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -1099,3 +1105,53 @@ func settle_wiltshade(game:Node,actor:Dictionary)->bool:
 	Roll.advance(game,int(body.windup))
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(game.encounter.token(expected.slot)==expected.token and body.pos==WiltOwner.v3(nodes[1].point) and game.encounter.position(nodes[1].slot)==old,"same registered original swaps after actual resumed spell; no duplicate roster or reward")
+
+const BroodWorld=preload("res://tests/support/sporemidden_world_case.gd")
+const BroodCase=preload("res://tests/support/sporemidden_case.gd")
+const BroodOwner=preload("res://enemy_sporemidden.gd")
+
+func prepare_sporemidden(game:Node,actor:Dictionary)->bool:
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var slot:=BroodWorld.generate(game,actor)
+	if not check(slot>=0,"actual generated Sporemidden"):return false
+	var body:Dictionary=game.encounter.scout(slot)
+	if not check(BroodCase.lock(game,slot,BroodCase.HATCH),"actual warned Stalkling hatch"):return false
+	game.tactics.memory.brood_expected={"parent":slot,"parent_token":game.encounter.token(slot),"slot":slot,"token":game.encounter.token(slot),"attack":body.attack.duplicate(true),"due":body.windup,"born":0}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_sporemidden(game)
+
+func check_sporemidden(game:Node)->bool:
+	var e:Dictionary=game.tactics.memory.brood_expected
+	var body:Dictionary=game.encounter.scout(e.slot);var parent:Dictionary=game.encounter.scout(e.parent)
+	return check(game.prepare_resumed_enemy_framework() and game.encounter.token(e.parent)==e.parent_token and game.encounter.token(e.slot)==e.token and parent.summons==e.born and body.attack==e.attack and body.windup==e.due and BroodCase.children(game).size()==e.born,"exact source/child identity, birth budget and captured warning retained on rollback/restart")
+
+func release_sporemidden(game:Node,actor:Dictionary)->bool:
+	if not check_sporemidden(game):return false
+	var e:Dictionary=game.tactics.memory.brood_expected
+	var parent:Dictionary=game.encounter.scout(e.parent)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(e.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=BroodCase.target(game,parent.pos,5.3)
+	var site:Vector3=parent.attack.hatch[0]
+	Roll.advance(game,int(e.due))
+	var children:=BroodCase.children(game)
+	if not check(children.size()==1 and parent.summons==1 and game.encounter.position(children[0])==site,"actual restored hatch births only one Stalkling at exact site"):return false
+	parent.ready=game.CombatClock.now()+60000
+	e.slot=children[0];e.token=game.encounter.token(e.slot);e.born=1
+	var child:Dictionary=game.encounter.scout(e.slot)
+	actor.pos=BroodCase.target(game,site,2.0)
+	if not check(Vector3(actor.pos).is_finite() and BroodCase.lock(game,e.slot,BroodCase.LUNGE),"actual independent child lunge committed"):return false
+	e.attack=child.attack.duplicate(true);e.due=child.windup
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_sporemidden(game)
+
+func settle_sporemidden(game:Node,actor:Dictionary)->bool:
+	if not check_sporemidden(game):return false
+	var e:Dictionary=game.tactics.memory.brood_expected;var body:Dictionary=game.encounter.scout(e.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(e.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=body.attack.to;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor);var point:Vector3=actor.pos
+	Roll.advance(game,int(e.due))
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(game.encounter.position(e.slot).is_equal_approx(point) and MantleVitals.current_hp(actor)<hp and game.encounter.scout(e.parent).summons==1,"resumed Stalkling landing applies real contact once without replaying hatch")

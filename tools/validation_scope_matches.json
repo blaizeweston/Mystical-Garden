@@ -1200,6 +1200,7 @@
       }
     },
     "combat_ruleset.gd": {
+      "botanical_offspring_signature":{"match":"\tpreload(\"res://enemy_catalog.gd\").combat_all(),\n","baseline":""},
       "ga01a_2": {
         "match": "const Grafts = preload(\"res://native_grafts.gd\")\nconst Improvements = preload(\"res://expedition_grafts.gd\")\nconst FORMS := {\"frost\":\"brittle_strikes\", \"fire\":\"burning_strikes\", \"water\":\"drenching_strikes\",\n",
         "baseline": "const Grafts = preload(\"res://native_grafts.gd\")\nconst FORMS := {\"frost\":\"brittle_strikes\", \"fire\":\"burning_strikes\", \"water\":\"drenching_strikes\",\n"
@@ -1684,6 +1685,9 @@
       }
     },
     "content_validator.gd": {
+      "botanical_offspring_validation":{"match":" var combat_enemies:Array=Enemies.combat_all()\n errors.append_array(unique(combat_enemies,\"combat enemy\"))\n for kind in range(Enemies.all().size(),combat_enemies.size()):\n  var offspring:Dictionary=combat_enemies[kind]\n  if not offspring.get(\"summoned_only\",false) or Enemies.ordinary_spawnable(offspring) or offspring.get(\"boss\",false) or not offspring.get(\"loot_tags\",[]).is_empty() or not preload(\"res://enemy_redesign_prototype_models.gd\").supports(str(offspring.id)):\n   errors.append(\"Invalid encounter-only offspring \"+str(offspring.id))\n","baseline":""},
+      "botanical_offspring_count":{"match":" if Enemies.combat_all().size()>65536: errors.append(\"Enemy count exceeds protocol capacity\")\n","baseline":" if Enemies.all().size()>65536: errors.append(\"Enemy count exceeds protocol capacity\")\n"},
+      "botanical_offspring_balance":{"match":" errors.append_array(preload(\"res://enemy_balance.gd\").errors(combat_enemies))","baseline":" errors.append_array(preload(\"res://enemy_balance.gd\").errors(Enemies.all()))"},
       "ct01_whole_xp_1": {
         "match": " var combat=preload(\"res://game_balance.gd\").values.get(\"combat\",{})\n for field in [\"base_scouts\",\"floors_per_extra_scout\",\"aggro_radius\",\"group_alert_radius\",\"spawn_entry_clearance\",\"speed_multiplier\",\"speed_per_floor\",\"speed_cap\",\"minimum_windup_ms\",\"trophy_chance\",\"trophy_depth_step\",\"trophy_depth_cap\",\"trophy_guardian_bonus\",\"trophy_adapted_bonus\",\"trophy_cap\",\"hit_grace_ms\",\"kill_essence_sparks\",\"leader_essence_sparks\",\"essence_sparks_per_point\",\"kill_class_xp\",\"leader_class_xp\"]:\n  if not (combat.get(field) is int or combat.get(field) is float): errors.append(\"Missing/nonnumeric combat balance field \"+field)\n",
         "baseline": " var combat=preload(\"res://game_balance.gd\").values.get(\"combat\",{})\n for field in [\"base_scouts\",\"floors_per_extra_scout\",\"aggro_radius\",\"group_alert_radius\",\"spawn_entry_clearance\",\"speed_multiplier\",\"speed_per_floor\",\"speed_cap\",\"minimum_windup_ms\",\"trophy_chance\",\"trophy_depth_step\",\"trophy_depth_cap\",\"trophy_guardian_bonus\",\"trophy_adapted_bonus\",\"trophy_cap\",\"hit_grace_ms\",\"kill_essence_sparks\",\"leader_essence_sparks\",\"essence_sparks_per_point\",\"kill_xp_tenths\",\"leader_xp_tenths\"]:\n  if not (combat.get(field) is int or combat.get(field) is float): errors.append(\"Missing/nonnumeric combat balance field \"+field)\n"

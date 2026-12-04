@@ -1,0 +1,27 @@
+[
+  {
+    "id": "stalkling",
+    "name": "Stalkling",
+    "description": "A thin fungal shoot that pursues and lunges at nearby threats.",
+    "summoned_only": true,
+    "form": "stalkling",
+    "role": "pounce",
+    "motion": "crawl",
+    "speed": 3.15,
+    "hp": 1,
+    "preview_hp": 12,
+    "preview_hit_hp": 4,
+    "radius": 0.65,
+    "range": 3.0,
+    "windup": 850,
+    "recovery": 1250,
+    "damage": 1,
+    "core": "#967d53",
+    "glow": "#e0bf9a",
+    "affinity": 0,
+    "biomes": [],
+    "unlock": 0,
+    "loot_tags": [],
+    "hitbox": {"shape": "body_circle", "radius": 0.36, "projectile_padding": 0.10}
+  }
+]

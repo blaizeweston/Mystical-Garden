@@ -32,6 +32,7 @@ func _initialize() -> void:
 	test_shepherd()
 	test_echo_toll()
 	test_hatch()
+	test_stalkling()
 	test_side_approach()
 	test_cover_first()
 	test_side_sting()
@@ -677,6 +678,43 @@ func test_hatch() -> void:
 	sim.damage_mob(juvenile, 1000.0)
 	var corpses: Array = sim.abilities.port.corpses(mother, 20.0)
 	check(corpses.is_empty(), "a hatchling leaves no corpse")
+
+func test_stalkling()->void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var mother:=add_mob(sim,"broodmother",Vector2(0,5),60.0)
+	place_player(sim,Vector2(0,10),[mother])
+	check(add_mob(sim,"stalkling",Vector2(1,2))<0,"an encounter-only child cannot spawn as ordinary enemy")
+	if not sim.abilities.begin(mother,BASIC,0,sim.clock.tick):check(false,"Sporemidden commits real hatch");return
+	var hatch:Vector2=sim.abilities._pending[mother].data.sites[0]
+	place_player(sim,hatch,[mother])
+	release(sim,mother)
+	check(sim.pool.active.size()==1 and int(sim.abilities.port.memory(mother).get("summons",0))==0,"newly occupied hatch site refuses with no birth/budget spend")
+	sim.pool.ready_at[mother]=0;sim.pool.cooldown_until[mother*sim.pool.attacks+BASIC]=0
+	place_player(sim,Vector2(0,10),[mother])
+	if not sim.abilities.begin(mother,BASIC,0,sim.clock.tick):check(false,"real hatch retries later");return
+	hatch=sim.abilities._pending[mother].data.sites[0]
+	release(sim,mother)
+	var child:=-1
+	for slot in sim.pool.active:
+		if sim.species.ids[sim.pool.species[slot]]=="stalkling":child=slot
+	if child<0:check(false,"actual separate Stalkling appears at its captured site");return
+	check(sim.abilities.port.position(child).is_equal_approx(hatch) and sim.pool.hp[child]==15 and sim.pool.flags[child]&Pool.FLAG_SUMMONED!=0,"Stalkling has independent reduced HP/token and summon identity")
+	var landing:=hatch+Vector2(0,2)
+	place_player(sim,landing,[child])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(child,BASIC,0,sim.clock.tick):check(false,"Stalkling uses real certified lunge");return
+	release(sim,child)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(sim.abilities.port.position(child).is_equal_approx(landing) and hits.size()==1 and hits[0].slot==child,"actual committed child landing emits one real damage receipt")
+	sim.damage_mob(child,1000)
+	check(sim.abilities.port.corpses(mother,20).is_empty(),"Stalkling is not a legacy reanimation corpse")
+	sim.pool.ready_at[mother]=0;sim.pool.cooldown_until[mother*sim.pool.attacks+BASIC]=0
+	place_player(sim,Vector2(0,10),[mother])
+	if not sim.abilities.begin(mother,BASIC,0,sim.clock.tick):check(false,"second lifetime hatch admission");return
+	release(sim,mother)
+	sim.abilities.refresh_hatches()
+	check(int(sim.abilities.port.memory(mother).summons)==2 and not sim.rules.manifest_allows(mother,BASIC),"two accepted births exhaust the original source's lifetime budget")
 
 
 func test_side_approach() -> void:

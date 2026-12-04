@@ -100,9 +100,11 @@
 			"effects": [{"kind": "damage"}], "unlock": {"floor": 6, "evidence": "ranged"}, "handler": "side_approach", "legacy": "wide_flank"},
 		{"id": "wasp_side_sting", "cue": "Side sting", "slot": "counter", "delivery": "leap", "lead": 0.18, "range": 3.6, "windup_ms": "catalog", "min_windup_ms": 1150, "recovery_ms": "catalog", "recovery_bonus_ms": 320, "shape": {"kind": "circle", "radius": "catalog", "anchor": "landing"}, "effects": [{"kind": "damage"}], "unlock": {"floor": 7, "evidence": "route_denial"}, "handler": "learned_approach", "legacy": "side_sting", "range_min": 1.3},
 
-		{"id": "broodmother_hatch", "cue": "Hatch", "slot": "basic", "mana_cost": 25, "delivery": "summon", "target": "self", "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "interruptible": true,
+		{"id": "broodmother_hatch", "cue": "Stalkling hatch", "slot": "basic", "mana_cost": 25, "delivery": "summon", "target": "self", "range": 7.0, "windup_ms": "catalog", "recovery_ms": "catalog", "cooldown_ms": 4000, "interruptible": true,
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
-			"effects": [{"kind": "summon", "count": 1, "species": "rootbound"}], "handler": "brood_hatch", "legacy": "brood"},
+			"effects": [{"kind": "summon", "count": 1, "species": "stalkling"}], "handler": "brood_hatch", "legacy": "brood"},
+		{"id": "stalkling_lunge", "cue": "Stalkling lunge", "slot": "basic", "delivery": "leap", "certified_landing": true, "sight": "combat", "range": 3.0, "windup_ms": 850, "recovery_ms": 1250, "cooldown_ms": 2400,
+			"shape": {"kind": "circle", "radius": 0.65, "anchor": "landing"}, "effects": [{"kind": "damage"}]},
 		{"id": "broodmother_split_nursery", "cue": "Split hatch", "slot": "signature", "mana_cost": 35, "delivery": "summon", "target": "self", "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "interruptible": true,
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
 			"effects": [{"kind": "summon", "count": 2, "species": "rootbound"}], "unlock": {"floor": 11, "evidence": "late"}, "handler": "brood_hatch", "legacy": "split_nursery"},

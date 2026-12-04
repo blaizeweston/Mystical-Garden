@@ -32,6 +32,7 @@ const FORMS := {"frost":"brittle_strikes", "fire":"burning_strikes", "water":"dr
 
 # All peers must agree on modern gameplay definitions and behavior version.
 static var definition_signature := JSON.stringify([
+	preload("res://enemy_catalog.gd").combat_all(),
 	SHARED_STATUS_VERSION, WeaponMotion.ACTION_VERSION, WeaponMotion.PROFILES, Cards.REQUIREMENT_VERSION, Plants.BY_SPECIES, Plants.CORE_SKILL_BY_PRIMARY, Plants.SUPPORTING_ONLY, Conditions.rules_contract(),
 	Catalyst.KITS, Catalyst.FOCUS_Q, Catalyst.ADAPTERS, Catalyst.RESPONSES, Catalyst.CONFLICTS,
 	Classes.DEFINITIONS, Classes.Warden.FOCUSES, Classes.Subclasses.FOCUSES, ConnectedWarden.VERSION_DATA, Classes.Weaver.VERSION_DATA, Classes.Ranger.VERSION_DATA, Classes.Reaper.VERSION_DATA, Classes.Oracle.VERSION_DATA,

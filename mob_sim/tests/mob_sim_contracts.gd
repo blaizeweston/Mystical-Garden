@@ -128,16 +128,18 @@ func test_clock() -> void:
 
 func test_species() -> void:
 	var table := Species.new()
-	check(table.count == Catalog.all().size(), "every catalog species is compiled")
+	check(table.count == Catalog.combat_all().size(), "every combat species is compiled")
 	var bosses := 0
 	for kind in table.count:
-		bosses += int(table.spawnable[kind] == 0)
-		if table.spawnable[kind] != 0:
+		bosses += int(table.spawnable[kind] == 0 and table.summoned_only[kind]==0)
+		if table.spawnable[kind] != 0 or table.summoned_only[kind]!=0:
 			var attacks := 0
 			for slot in Species.ATTACKS:
 				attacks += table.attack_exists[kind * Species.ATTACKS + slot]
 			check(attacks > 0, "%s has an attack" % table.ids[kind])
 	check(bosses == 4, "the four bosses stay outside the pool")
+	var child:=table.ids.find("stalkling")
+	check(child==24 and table.spawnable[child]==0 and table.summoned_only[child]==1,"Stalkling is an appended encounter-only combat identity")
 	var root := table.ids.find("rootbound")
 	check(table.attack_delivery[root * Species.ATTACKS] == Contract.Delivery.MELEE, "a swipe is a basic melee attack")
 	var bloom := table.ids.find("nightbloom")

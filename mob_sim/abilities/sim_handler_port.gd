@@ -209,6 +209,27 @@ func hatch(slot: int, point: Vector2) -> bool:
 	return sim.spawn(request) >= 0
 
 
+func stalkling_room(slot:int)->bool:
+	return alive(slot) and int(memory(slot).get("summons",0))<preload("res://mob_sim/abilities/brood_hatch.gd").LIMIT and sim.pool.first_free()>=0
+
+
+func stalkling_site(slot:int,point:Vector2)->bool:
+	return stalkling_room(slot) and hatch_safe(point)
+
+
+func hatch_stalkling(slot:int,point:Vector2)->bool:
+	if not stalkling_site(slot,point):return false
+	var child:=Pool.Spawn.new()
+	child.species=sim.species.ids.find("stalkling")
+	child.at=point
+	child.hp=maxf(1.0,roundf(sim.pool.max_hp[slot]*preload("res://mob_sim/abilities/brood_hatch.gd").CHILD_HP_FRACTION))
+	child.damage=sim.pool.damage[slot]*.5
+	child.mutations=Catalog.JUVENILE
+	child.flags=Pool.FLAG_SUMMONED
+	child.intelligence=sim.pool.intelligence[slot]
+	return sim.spawn(child)>=0
+
+
 func memory(slot: int) -> Dictionary:
 	var generation: int = sim.pool.generation[slot]
 	var record: Dictionary = _memory.get(slot, {})

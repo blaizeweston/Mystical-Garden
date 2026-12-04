@@ -8,6 +8,7 @@ const Catalog = preload("res://enemy_catalog.gd")
 const CombatClock = preload("res://combat_clock.gd")
 const Support = preload("res://enemy_support.gd")
 const Wilt=preload("res://enemy_wiltshade.gd")
+const Brood=preload("res://enemy_sporemidden.gd")
 
 var game: Node
 var bridge: RefCounted
@@ -175,6 +176,18 @@ func hatch_safe(point: Vector2) -> bool:
 
 func hatch(_slot: int, point: Vector2) -> bool:
 	return Support.spawn_brood_at(game, _v3(point), true) >= 0
+
+
+func stalkling_room(slot:int)->bool:
+	return Brood.room(game,slot) if bridge.persist_locked_releases() else int(memory(slot).get("summons",0))<Brood.Hatch.LIMIT
+
+
+func stalkling_site(slot:int,point:Vector2)->bool:
+	return Brood.safe(game,slot,_v3(point)) if bridge.persist_locked_releases() else hatch_safe(point)
+
+
+func hatch_stalkling(slot:int,point:Vector2)->bool:
+	return Brood.hatch(game,slot,_v3(point)) if bridge.persist_locked_releases() else hatch(slot,point)
 
 
 func memory(slot: int) -> Dictionary:

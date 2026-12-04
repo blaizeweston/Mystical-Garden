@@ -46,6 +46,7 @@
 		{"id": "orchard", "kit": {"basic": "orchard_boss_plan"}, "traits": {"sight": "catalog", "darkvision": 6, "hearing": 14}},
 		{"id": "drowned", "kit": {"basic": "drowned_boss_plan"}, "traits": {"sight": "catalog", "darkvision": 8, "hearing": 14}},
 		{"id": "matriarch", "kit": {"basic": "matriarch_boss_plan"}, "traits": {"sight": "catalog", "darkvision": 8, "hearing": 14, "smell": 12}},
-		{"id": "nameless", "kit": {"basic": "nameless_boss_plan"}, "traits": {"sight": "catalog", "darkvision": 10, "hearing": 14}}
+		{"id": "nameless", "kit": {"basic": "nameless_boss_plan"}, "traits": {"sight": "catalog", "darkvision": 10, "hearing": 14}},
+		{"id": "stalkling", "kit": {"basic": "stalkling_lunge"}, "traits": {"sight": "catalog", "darkvision": 5, "hearing": 8, "smell": 8}}
 	]
 }
