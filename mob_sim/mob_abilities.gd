@@ -130,7 +130,7 @@ func refresh_dormancy(tick:int=-1)->void:
 var _dormant_points:Dictionary={}
 func constrain_dormancy(authoritative:Callable=Callable())->void:
 	for slot:int in _dormant_points:
-		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty() and not landing_recovery(slot,locomotion.last_step_tick())):continue
+		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty() and not landing_recovery(slot,locomotion.last_step_tick()) and not grounded_ring(slot,locomotion.last_step_tick())):continue
 		var at:Vector2=authoritative.call(slot) if authoritative.is_valid() else _dormant_points[slot]
 		if at.is_finite() and not _motion_position(slot).is_equal_approx(at):locomotion.snap(slot,at)
 
@@ -198,6 +198,7 @@ func constrain_support()->void:
 
 
 func in_reach(slot: int, attack: int, player: int) -> bool:
+	if stationary_ring(slot,attack):return party.targetable(player)
 	var at := pool.species[slot] * Species.ATTACKS + attack
 	var distance := pool.distance_to(slot, party.x[player], party.z[player])
 	return distance <= species.attack_range[at] + pool.reach_bonus[slot] and distance >= species.attack_min_range[at]
@@ -221,8 +222,13 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	if is_motion(release.row) and not _lock_motion_path(release,tick):return false
 	if is_opening(slot,attack) and not _lock_opening_path(release,tick):return false
 	if certified_landing(release.row):
+		if stationary_species(slot) and not choose_air_landing(release):return false
 		if not _certified_landing_valid(release,tick):return false
 		release.build(species.tables,locomotion.world,_radius_growth(slot),pool.flags[slot]&Pool.FLAG_ELITE!=0,slot%2==1)
+		release.data.locked=true
+	if stationary_ring(slot,attack):
+		if not _ring_fits_at(slot,release.origin):return false
+		release.build(species.tables,locomotion.world,0.0,false,slot%2==1)
 		release.data.locked=true
 	_pending[slot] = release
 	if rules.actions != null:
@@ -252,6 +258,7 @@ func preview(slot: int, attack: int, player: int) -> Release:
 	release.player = player
 	release.origin = Vector2(pool.xz[slot * 2], pool.xz[slot * 2 + 1])
 	release.aim = _aim(slot, at, player)
+	if stationary_ring(slot,attack):release.aim=release.origin+Vector2.RIGHT
 	var shape := species.attack_shape[at]
 	release.landing = release.aim if shape == Species.Shape.DASH or shape == Species.Shape.LEAP else release.origin
 	release.damage = pool.damage[slot]
@@ -314,6 +321,7 @@ func _release(slot: int, tick: int) -> void:
 	var moving := is_motion(species.attack_row[at])
 	var opening:=is_opening(slot,attack)
 	var certified:=certified_landing(species.attack_row[at])
+	var grounded_attack:=stationary_ring(slot,attack)
 	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
 	if (paired or moving or opening or certified) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
@@ -328,6 +336,12 @@ func _release(slot: int, tick: int) -> void:
 	var recovery_ticks:=roundi(species.attack_recovery[at]*pool.recovery_scale[slot]*pool.support_recovery[slot])
 	pool.ready_at[slot] = tick + recovery_ticks
 	pool.cooldown_until[slot * pool.attacks + attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
+	if grounded_attack:
+		pool.stationary_until[slot]=pool.ready_at[slot]
+		if committed.origin.distance_to(origin)>=Landing.EPS or not _ring_fits_at(slot,origin):
+			_pending.erase(slot);rules.finish_sequence(slot,attack,false)
+			events.push(Events.Kind.INTERRUPT,tick,slot,pool.generation[slot])
+			return
 	if certified:
 		# The warning has already spent this action. A newly blocked landing
 		# retains its nominal recovery/cooldown, but does not damage or move.
@@ -391,6 +405,15 @@ func certified_landing(row:int)->bool:
 func certified_base(slot:int)->bool:
 	return certified_landing(species.tables.row(pool.species[slot],Enums.Slot.BASIC))
 
+func stationary_species(slot:int)->bool:
+	return species.tables.species_stationary_followup[pool.species[slot]]!=0
+
+func stationary_ring(slot:int,attack:int)->bool:
+	return attack==Enums.Slot.SPECIAL and stationary_species(slot) and pool.sequence_step[slot]==1
+
+func grounded_ring(slot:int,tick:int)->bool:
+	return Landing.grounded(stationary_species(slot),pool.sequence_step[slot],pool.stationary_until[slot],tick)
+
 func has_landing_followup(slot:int)->bool:
 	return pool.sequence_step[slot]==1 and certified_base(slot)
 
@@ -402,7 +425,19 @@ func landing_recovery(slot:int,tick:int)->bool:
 ## attack seek command fits its selected actual reach, in either beat.
 func fit_certified_motion(tick:int)->void:
 	for slot in pool.active:
-		if not certified_base(slot) or pool.windup_until[slot]>0:continue
+		if not certified_base(slot):continue
+		if grounded_ring(slot,tick):
+			locomotion.hold(slot);_dormant_points[slot]=_motion_position(slot)
+			if pool.sequence_step[slot]==1 and pool.windup_until[slot]==0 and rules.attack_ready(slot,Enums.Slot.SPECIAL,tick):
+				# Completion of a self-centered ring is a mechanic of the
+				# accepted landing, not another target-selection strategy.
+				if not _ring_fits_at(slot,_motion_position(slot)):
+					_stationary_refused(slot,tick)
+				else:
+					var player:=_stationary_target(slot)
+					if player>=0:begin(slot,Enums.Slot.SPECIAL,player,tick)
+			continue
+		if pool.windup_until[slot]>0:continue
 		if landing_recovery(slot,tick):
 			locomotion.hold(slot)
 			_dormant_points[slot]=_motion_position(slot)
@@ -412,9 +447,42 @@ func fit_certified_motion(tick:int)->void:
 			var reach:float=species.attack_range[pool.species[slot]*Species.ATTACKS+attack]+pool.reach_bonus[slot]
 			locomotion.fit_player_seek(slot,reach)
 
+func _stationary_target(slot:int)->int:
+	var selected:=int(pool.enemy_target[slot])-1
+	if selected>=0 and selected<party.count and party.targetable(selected):return selected
+	var nearest:=-1;var best:=INF
+	for player in party.count:
+		if not party.targetable(player):continue
+		var distance:=pool.distance_to(slot,party.x[player],party.z[player])
+		if distance<best:nearest=player;best=distance
+	return nearest
+
+func _stationary_refused(slot:int,tick:int)->void:
+	if rules.finish_sequence(slot,Enums.Slot.SPECIAL,false):events.push(Events.Kind.INTERRUPT,tick,slot,pool.generation[slot])
+
+func _ring_fits_at(slot:int,at:Vector2)->bool:
+	if locomotion.world.clearance(at.x,at.y)<=Species.BODY_RADIUS:return false
+	return Landing.ring_fits(species.tables,species.tables.row(pool.species[slot],Enums.Slot.SPECIAL),at,locomotion.world,
+		func(a:Vector2,b:Vector2,radius:float):return locomotion.world.clearance(b.x,b.y)>radius and locomotion.world.line_clear(a.x,a.y,b.x,b.y,.12)!=0)
+
+func _landing_clear(slot:int,a:Vector2,b:Vector2)->bool:
+	if locomotion.world.clearance(b.x,b.y)<=Species.BODY_RADIUS:return false
+	if stationary_species(slot):
+		var radius:=maxf(Species.BODY_RADIUS,species.hit_radius[pool.species[slot]])
+		return locomotion.world.sight_clear(a.x,a.y,b.x,b.y,radius)!=0 and _ring_fits_at(slot,b)
+	return locomotion.world.line_clear(a.x,a.y,b.x,b.y,Species.BODY_RADIUS)!=0
+
+func choose_air_landing(release:Release)->bool:
+	var at:=pool.species[release.slot]*Species.ATTACKS+release.attack
+	var mark:=Landing.choose(release.origin,release.aim,species.attack_min_range[at],species.attack_range[at]+pool.reach_bonus[release.slot],
+		func(a:Vector2,b:Vector2):return _landing_clear(release.slot,a,b))
+	if not mark.is_finite():return false
+	release.aim=mark;release.landing=mark
+	return true
+
 func _certified_landing_valid(release:Release,tick:int)->bool:
 	return Landing.valid(release.origin,release.aim,release.landing,_motion_position(release.slot),_motion_allowed(release.slot,tick),
-		func(a:Vector2,b:Vector2):return locomotion.world.clearance(b.x,b.y)>Species.BODY_RADIUS and locomotion.world.line_clear(a.x,a.y,b.x,b.y,Species.BODY_RADIUS)!=0)
+		func(a:Vector2,b:Vector2):return _landing_clear(release.slot,a,b))
 
 
 func _motion_position(slot:int)->Vector2:

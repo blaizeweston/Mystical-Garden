@@ -33,6 +33,7 @@ var species_dormant_wake_ms:=PackedInt32Array()
 var species_opening_slot:=PackedInt32Array()
 var species_directional_screen:=PackedByteArray()
 var species_phase_shell:=PackedByteArray()
+var species_stationary_followup:=PackedByteArray()
 var species_boss := PackedByteArray()
 var species_movement := PackedByteArray()
 var species_sight := PackedFloat32Array()
@@ -172,6 +173,7 @@ func _build(definitions: DefinitionSet, aggro_radius: float) -> void:
 		species_opening_slot.append(species.opening_slot)
 		species_directional_screen.append(int(species.directional_screen))
 		species_phase_shell.append(int(species.phase_shell))
+		species_stationary_followup.append(int(species.stationary_followup))
 		species_boss.append(int(bool(entry.get("boss", false))))
 		var movement := 0
 		for kind_value in species.movement:

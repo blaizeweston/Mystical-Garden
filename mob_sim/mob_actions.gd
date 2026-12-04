@@ -13,6 +13,7 @@ const Party = preload("res://mob_sim/mob_party.gd")
 const Perception = preload("res://mob_sim/mob_perception.gd")
 const Pool = preload("res://mob_sim/mob_pool.gd")
 const Species = preload("res://mob_sim/mob_species.gd")
+const Landing=preload("res://mob_sim/abilities/certified_landing.gd")
 
 ## channel_until while a channel lasts. The channel ends when the behaviour changes.
 const CHANNEL_OPEN := 0x7FFFFFFF
@@ -79,7 +80,7 @@ func can_channel(slot: int) -> bool:
 
 func can_dodge(slot: int, tick: int) -> bool:
 	return species.can_dodge[pool.species[slot]] != 0 and tick >= pool.dodge_ready_at[slot] and pool.windup_until[slot] <= 0 \
-		and tick >= pool.stun_until[slot] and tick >= pool.root_until[slot]
+		and tick >= pool.stun_until[slot] and tick >= pool.root_until[slot] and not Landing.grounded(species.tables.species_stationary_followup[pool.species[slot]]!=0,pool.sequence_step[slot],pool.stationary_until[slot],tick)
 
 
 ## Called by MobRules after a committed behaviour changes.
@@ -97,6 +98,7 @@ func on_change(slot: int, previous: int, behaviour: int, tick: int) -> void:
 ## Sidesteps across the nearest known threat, or straight away from it when both sides are blocked, and
 ## ignores hits for the species' dodge window. The next decision comes when the dodge's hold ends.
 func dodge(slot: int, tick: int) -> void:
+	if Landing.grounded(species.tables.species_stationary_followup[pool.species[slot]]!=0,pool.sequence_step[slot],pool.stationary_until[slot],tick):return
 	var kind := pool.species[slot]
 	var origin := Vector2(pool.xz[slot * 2], pool.xz[slot * 2 + 1])
 	var away := origin - _threat(slot, origin)

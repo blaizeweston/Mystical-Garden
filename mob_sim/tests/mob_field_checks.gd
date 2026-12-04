@@ -85,6 +85,9 @@ func test_control() -> void:
 	check(sim.pool.root_until[walker] > tick and sim.pool.slow_until[walker] > tick, "a binding field roots and slows a walker")
 	check(sim.pool.root_until[flyer] <= tick and sim.pool.slow_until[flyer] <= tick, "a flyer passes over a binding ground field")
 	check(sim.fields.in_player_field(walker, tick) and not sim.fields.in_player_field(flyer, tick), "the registry knows who stands in a field")
+	sim.pool.sequence_step[flyer]=1
+	run_status(sim,15)
+	check(sim.pool.root_until[flyer]>sim.clock.tick and sim.fields.in_player_field(flyer,sim.clock.tick),"a grounded Huskwhorl is exposed to the actual binding field")
 
 
 func test_expiry_and_nearest() -> void:

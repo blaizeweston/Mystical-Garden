@@ -112,7 +112,7 @@ func test_roots_and_crowd() -> void:
 	var flyer := add_mob(sim, "wasp", Vector2(-10, 4))
 	sim.apply_status(flyer, Sim.Status.ROOT, 60)
 	sim.apply_status(walker, Sim.Status.ROOT, 60)
-	check(sim.pool.root_until[flyer] == 0, "a flyer cannot be rooted")
+	check(sim.pool.root_until[flyer] > sim.clock.tick, "a directly applied root holds Huskwhorl even while airborne")
 	check(sim.pool.root_until[walker] > sim.clock.tick, "a walker can be rooted")
 	sim.locomotion.step(sim.clock.tick)
 	var nearest: PackedFloat32Array = sim.locomotion.world.nearest_batch(PackedFloat32Array([walker]), 3.0, 4)

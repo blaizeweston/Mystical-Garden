@@ -1,6 +1,6 @@
 extends RefCounted
 ## Real air navigation, ground-certified seed drop and overlapping shell
-## ring. The enforced combo remains a distinct gap.
+## ring. A successful drop alone enables the stationary follow-up.
 const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
 const Conditions=preload("res://player_hit_conditions.gd")
@@ -14,7 +14,7 @@ const Status=preload("res://combat_status.gd")
 const Preview=preload("res://tests/support/cinder_wilt_preview_case.gd")
 const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 const Cast=preload("res://tests/support/lanternmaw_case.gd")
-const LABEL:="Huskwhorl · flight, drop + ring preview"
+const LABEL:="Huskwhorl"
 
 static func clear_ring(arena:Node,at:Vector3) -> bool:
 	if not arena.battlefield.can_spawn(at):return false
@@ -29,7 +29,7 @@ static func drop_point(arena:Node,origin:Vector3) -> Vector3:
 	return Vector3.INF
 
 static func verify(arena:Node) -> String:
-	var reason:=Preview.setup(arena,8,LABEL)
+	var reason:=Preview.setup(arena,8,LABEL,true)
 	if not reason.is_empty():return reason
 	Clock.begin_stepped(180000)
 	reason=flight(arena)
@@ -114,8 +114,8 @@ static func exercise_flight(arena:Node) -> String:
 	var wall_end:=Vector3(3,0,4.9)
 	if not bridge.huskwhorl_air_clear(0,wall_start,wall_start) or not bridge.huskwhorl_air_clear(0,wall_end,wall_end) or bridge.huskwhorl_air_clear(0,wall_start,wall_end) or bridge._admit_movement(0,wall_start,wall_end)!=wall_start:return "continuous air admission cannot tunnel through tall cover"
 	if bridge.huskwhorl_air_clear(0,Vector3(11,0,0),Vector3(12.5,0,0)):return "air clearance retains the arena edge"
-	# Native ignores ROOT for fliers. The host deliberately still honors
-	# the existing applied player-root ownership until parity is reviewed.
+	# Directly applied root holds the marked flyer; ground fields use the
+	# separate airborne/grounded state.
 	var held:Vector3=scout.pos
 	Status.root(arena,0,Clock.now()+220)
 	for _i in 10:Lob.step(arena)
@@ -132,7 +132,7 @@ static func exercise_flight(arena:Node) -> String:
 		var at:Vector3=scout.pos
 		if not bridge.huskwhorl_air_clear(0,prior,at):return "every admitted native step retains continuous air clearance"
 		if at.x>-2.8 and at.x<-2.2 and absf(at.z)<4.8:over_low=field.occupied(at,.34)
-		if absf(at.x)<.35 and absf(at.z)<4.5 and field.occupied(at,.34):water_pos=at
+		if at.x>0 and at.x<.75 and absf(at.z)<4.5 and field.occupied(at,.34):water_pos=at
 		if at.x>1.35:break
 	if not over_low or not water_pos.is_finite() or float(scout.pos.x)<=1.35:
 		print("HUSKWHORL_FLIGHT_OBSERVED ",scout.pos," rubble=",over_low," water=",water_pos)
@@ -141,7 +141,7 @@ static func exercise_flight(arena:Node) -> String:
 	# Re-create a real airborne pose sampled during the successful chase.
 	# No artificial ready/cooldown or selected release is injected.
 	scout.pos=water_pos
-	player.pos=water_pos+Vector3.RIGHT*2.75
+	player.pos=water_pos+Vector3.RIGHT*3.25
 	arena.enemy_framework.invalidate()
 	arena.set_control("attacks",true)
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
@@ -160,6 +160,14 @@ static func exercise_flight(arena:Node) -> String:
 	var releases:=Preview.release_events(arena,since)
 	if not Vector3(scout.pos).is_equal_approx(mark) or Vitals.current_hp(player)>=hp or releases.size()!=1 or releases[0].shape!="seed_drop":return "actual air-to-ground landing and accepted contact"
 	print("HUSKWHORL_LANDING ",origin," -> ",mark," hp=",hp," -> ",Vitals.current_hp(player))
+	# The grounded second beat must occur even when the player leaves reach.
+	player.pos=Vector3(8,0,-8)
+	if not Cast.lock_attack(arena,scout,"huskwhorl_shell_ring"):return "mandatory ground ring after airborne landing"
+	if not Vector3(scout.pos).is_equal_approx(mark):return "grounded recovery never follows a retreating player"
+	player.pos=mark
+	hp=Vitals.current_hp(player)
+	Lob.advance_to(arena,int(scout.windup))
+	if Vitals.current_hp(player)!=hp:return "safe center after an actual airborne drop"
 	# Independently reproduce an obstructed committed air-to-ground path
 	# after its genuine cooldown; never force a new legal attack.
 	arena.set_control("attacks",false)
@@ -167,7 +175,7 @@ static func exercise_flight(arena:Node) -> String:
 	player.pos=Vector3(-8,0,-8)
 	Lob.advance_to(arena,maxi(int(scout.ready),int(scout.framework_cooldowns.wasp_skirmish)))
 	scout.pos=water_pos
-	player.pos=water_pos+Vector3.RIGHT*2.75
+	player.pos=water_pos+Vector3.RIGHT*3.25
 	arena.enemy_framework.invalidate()
 	arena.set_control("movement",true)
 	arena.set_control("attacks",true)
@@ -231,10 +239,9 @@ static func exercise(arena:Node) -> String:
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25)
 	if root.position.distance_to(arena.stage.WILD_OFFSET+mark)>.05 or seed.position.y>.52:return "accepted body is visibly low at the actual landing"
 	hp=Vitals.current_hp(player)
-	arena.set_control("movement",false)
-	player.pos=mark+direction*1.60
+	player.pos=mark+direction*5.0
 	Lob.advance_to(arena,drop_recovery-20)
-	if int(scout.windup)>0 or Vitals.current_hp(player)!=hp:return "full independent ring opening"
+	if int(scout.windup)>0 or Vitals.current_hp(player)!=hp or not Vector3(scout.pos).is_equal_approx(mark):return "full grounded ring opening"
 	if not Cast.lock_attack(arena,scout,"huskwhorl_shell_ring"):return "real scripted close ring slot"
 	capture=scout.attack.framework_release.duplicate(true)
 	var spots:Array=scout.attack.patches.duplicate()
@@ -294,7 +301,6 @@ static func exercise(arena:Node) -> String:
 	since=arena.combat_event_serial
 	Lob.advance_to(arena,int(scout.windup))
 	if Vitals.current_hp(player)!=hp or scout.pos.distance_to(mark)>.05 or Preview.release_events(arena,since).size()!=1:return "evading the second drop's actual landing"
-	arena.set_control("movement",false)
 	player.pos=mark+direction*1.60
 	var next_ring_at:=maxi(ring_deadline,int(scout.ready))
 	if next_ring_at>=int(scout.framework_cooldowns.wasp_skirmish):return "real ring availability within next drop cooldown"
@@ -324,13 +330,18 @@ static func exercise(arena:Node) -> String:
 	arena.set_control("movement",false)
 	Lob.advance_to(arena,int(scout.windup))
 	if scout.pos.distance_to(origin)>.05 or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,since).is_empty():return "movement-disabled drop cannot strike at a distant mark"
-	# The blocked drop still consumes its real recovery/cooldown. The
-	# ring remains independently selectable; the enforced previous-beat
-	# requirement is not yet a shared capability.
-	if not clear_ring(arena,origin):return "clear current ring before obstruction"
-	player.pos=origin+Vector3.BACK*1.60
-	Lob.advance_to(arena,int(scout.ready)-20)
-	if not Cast.lock_attack(arena,scout,"huskwhorl_shell_ring"):return "fresh independent ring before obstruction"
+	# The blocked drop consumes recovery, but cannot enable a ring.
+	if int(scout.get("framework_sequence",0))!=0:return "blocked drop cannot enable a ring"
+	arena.set_control("movement",true)
+	arena.set_control("attacks",false)
+	Lob.advance_to(arena,int(scout.framework_cooldowns.wasp_skirmish)-20)
+	arena.set_control("attacks",true)
+	player.pos=drop_point(arena,scout.pos)
+	if not Vector3(player.pos).is_finite() or not Cast.lock_attack(arena,scout,"wasp_skirmish"):return "fresh accepted drop for obstructed ring"
+	mark=scout.attack.to
+	player.pos=mark
+	Lob.advance_to(arena,int(scout.windup))
+	if not Cast.lock_attack(arena,scout,"huskwhorl_shell_ring"):return "fresh grounded ring before obstruction"
 	spots=scout.attack.patches.duplicate()
 	var blocked:Vector3=spots[0]
 	Terrain.add_wall(arena.battlefield,Rect2(Vector2(blocked.x-.25,blocked.z-.25),Vector2(.5,.5)))

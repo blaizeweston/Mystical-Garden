@@ -161,7 +161,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var release := _preview(slot, attack, player, row, scout, tick)
 	if release == null:
 		return false
-	if bridge.persist_locked_releases() and (certified_landing(row) or release.ability=="wasp_skirmish") and not _host_landing_valid(release,scout,CombatClock.now()):return false
+	if certified_landing(row) and not _host_landing_valid(release,scout,CombatClock.now()):return false
 	var hazard_slots:=0
 	var wave_effect:=Wave.effect_index(tables,row)
 	if bridge.persist_locked_releases() and wave_effect>=0:
@@ -326,6 +326,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 	var tables = species.tables
 	var release := preview(slot, attack, player)
 	release.origin = Vector2(scout.pos.x, scout.pos.z)
+	if stationary_ring(slot,attack):release.aim=release.origin+Vector2.RIGHT
 	if release.ability=="willow_snare" and release.origin.distance_squared_to(release.aim)<.0001:return null
 	if not gate(release, tick):
 		return null
@@ -334,9 +335,8 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 	if is_opening(slot,attack):
 		if not _lock_opening_path(release,tick):return null
 	elif tables.row_delivery[row] == Enums.Delivery.LEAP:
-		if bridge.persist_locked_releases() and release.ability=="wasp_skirmish":
-			if not bridge.huskwhorl_landing_clear(slot,scout.pos,_v3(release.aim)):return null
-			release.landing=release.aim
+		if release.ability=="wasp_skirmish":
+			if not choose_air_landing(release):return null
 		else:
 			var landed: Vector3 = game.battlefield.dash(scout.pos, _v3(release.aim))
 			release.landing = Vector2(landed.x, landed.z)
@@ -557,6 +557,7 @@ func _settle(slot: int, release: Release, tick: int, now: int, scout: Dictionary
 			scout.framework_cooldowns=cooldowns
 	pool.ready_at[slot] = tick + ceili((int(scout.ready) - now) / MS_PER_TICK)
 	if not attack.is_empty() and tables.species_phase_shell[pool.species[slot]]!=0:pool.shell_open_until[slot]=pool.ready_at[slot]
+	if not attack.is_empty() and stationary_ring(slot,release.attack):pool.stationary_until[slot]=pool.ready_at[slot]
 	pool.cooldown_until[slot * pool.attacks + release.attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
 
 
@@ -592,7 +593,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			commitment.target_identity=attack.get("framework_release",{}).get("motion",{}).get("target_identity",game.Session.identity_for(game.players.get(int(commitment.get("target",0)),{})))
 		_start_motion(release,bridge.sim.clock.tick,Clock.from_ms(float(maxi(1,int(scout.ready)-now))),base_damage,commitment)
 		return
-	if bridge.persist_locked_releases() and release.ability in ["spore_widow_web","huskwhorl_shell_ring"] and not _spot_route_valid(release,scout):
+	if (bridge.persist_locked_releases() and release.ability in ["spore_widow_web","huskwhorl_shell_ring"] and not _spot_route_valid(release,scout)) or (stationary_ring(release.slot,release.attack) and (release.origin.distance_to(Vector2(scout.pos.x,scout.pos.z))>=Landing.EPS or not _ring_fits_at(release.slot,release.origin))):
 		_finish_sequence(release.slot,release.attack,false)
 		Feedback.stopped(game,scout.pos)
 		game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="huskwhorl_shell_ring" else "thornweft_runner_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
@@ -601,7 +602,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		if not _execute_opening(release,bridge.sim.clock.tick):
 			Feedback.stopped(game,scout.pos)
 			return
-	elif bridge.persist_locked_releases() and (certified_landing(row) or release.ability=="wasp_skirmish"):
+	elif certified_landing(row):
 		# A captured exit is consumed once. Losing the committed approach
 		# (displacement, root, movement disabled or changed clearance) cannot
 		# produce damage at the distant exit or retarget the original warning.
@@ -735,10 +736,27 @@ func _grounded_leap_can_move(scout:Dictionary,now:int) -> bool:
 
 func _host_landing_valid(release:Release,scout:Dictionary,now:int)->bool:
 	return Landing.valid(release.origin,release.aim,release.landing,Vector2(scout.pos.x,scout.pos.z),_grounded_leap_can_move(scout,now),
-		func(a:Vector2,b:Vector2):
-			if game.battlefield.occupied(_v3(b),game.Battlefield.CLEARANCE):return false
-			if release.ability=="wasp_skirmish":return bridge.huskwhorl_landing_clear(release.slot,_v3(a),_v3(b))
-			return game.battlefield.dash(_v3(a),_v3(b)).distance_to(_v3(b))<Landing.EPS)
+		func(a:Vector2,b:Vector2):return _landing_clear(release.slot,a,b))
+
+func _landing_clear(slot:int,a:Vector2,b:Vector2)->bool:
+	if not bridge.persist_locked_releases():return super(slot,a,b)
+	if game.battlefield.occupied(_v3(b),game.Battlefield.CLEARANCE):return false
+	if stationary_species(slot):return bridge.huskwhorl_landing_clear(slot,_v3(a),_v3(b)) and _ring_fits_at(slot,b)
+	return game.battlefield.dash(_v3(a),_v3(b)).distance_to(_v3(b))<Landing.EPS
+
+func _ring_fits_at(slot:int,at:Vector2)->bool:
+	if not bridge.persist_locked_releases():return super(slot,at)
+	if not bridge.can_mutate() or not bridge.actor_alive(slot) or not game.battlefield.can_spawn(_v3(at)):return false
+	return Landing.ring_fits(species.tables,species.tables.row(pool.species[slot],Enums.Slot.SPECIAL),at,FieldSight.new(game.battlefield,false),
+		func(a:Vector2,b:Vector2,radius:float):return not game.battlefield.occupied(_v3(b),radius) and game.battlefield.clear_line(_v3(a),_v3(b),.12))
+
+func _stationary_refused(slot:int,tick:int)->void:
+	if not bridge.persist_locked_releases():super(slot,tick);return
+	_finish_sequence(slot,Enums.Slot.SPECIAL,false)
+	if bridge.can_mutate() and bridge.actor_alive(slot):
+		var body:Dictionary=bridge.actor(slot)
+		Feedback.stopped(game,body.pos)
+		game.Journal.event("combat","huskwhorl_ring_refused",{"actor":bridge.actor_token(slot),"floor":game.participation.floor()})
 
 
 ## Live committed motion uses the actual terrain sweep, current roster and

@@ -193,12 +193,12 @@ func check_catalog_inheritance(tables) -> void:
 		if entry.id=="wasp":
 			var ring:int=tables.row(kind,Enums.Slot.SPECIAL)
 			check(tables.row_delivery[basic]==Enums.Delivery.LEAP and tables.row_anchor[basic]==Enums.Anchor.LANDING
-				and tables.species_layer[kind]==Enums.Layer.AIR and tables.row_sight[basic]==Enums.Sight.COMBAT
+				and tables.species_layer[kind]==Enums.Layer.AIR and tables.row_sight[basic]==Enums.Sight.COMBAT and tables.species_stationary_followup[kind]!=0 and tables.row_certified_landing[basic]!=0
 				and is_equal_approx(tables.row_reach[basic],3.40) and is_equal_approx(tables.row_radius[basic],1.15)
 				and tables.row_windup_ms[basic]==1050 and tables.row_recovery_ms[basic]==1300 and tables.row_cooldown_ms[basic]==3600
 				and tables.row_shape[ring]==Enums.Shape.SPOTS and tables.row_area_count[ring]==8 and is_equal_approx(tables.row_spot_radius[ring],.75)
 				and tables.row_windup_ms[ring]==850 and tables.row_recovery_ms[ring]==1400 and tables.row_cooldown_ms[ring]==4000,
-				"exact Huskwhorl independently legal drop and connected clear-center spots")
+				"exact Huskwhorl certified drop and stationary follow-up with connected clear-center spots")
 			continue
 		if entry.id=="nightbloom":
 			var second:int=tables.row(kind,Enums.Slot.SPECIAL)

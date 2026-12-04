@@ -298,7 +298,7 @@
     "id": "wasp",
     "preview_hp": 21,
     "preview_hit_hp": 7,
-    "name": "Wicker Wasp",
+    "name": "Huskwhorl",
     "form": "wasp",
     "biomes": [
       0,
@@ -318,7 +318,7 @@
     "core": "#d1a660",
     "glow": "#a37b35",
     "affinity": 8,
-    "description": "A flying wicker parasite circles its target and darts into a short sting.",
+    "description": "A floating seed held by two orbiting shells descends to marked dry ground. After a brief opening it spins a low shell ring, leaving the center reachable.",
     "loot_tags": [
       "wasp",
       "eldritch",

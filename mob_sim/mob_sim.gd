@@ -220,8 +220,9 @@ func apply_status(slot: int, kind: Status, ticks: int, scale: float = 1.0) -> vo
 		Status.STUN:
 			pool.stun_until[slot] = maxi(pool.stun_until[slot], until)
 		Status.ROOT:
-			# Flyers cannot be rooted.
-			if species.layer[pool.species[slot]] == 0:
+			# The certified stationary landing kit honours direct roots on
+			# either layer. Other flyers retain the historical rule.
+			if species.layer[pool.species[slot]] == 0 or species.tables.species_stationary_followup[pool.species[slot]]!=0:
 				pool.root_until[slot] = maxi(pool.root_until[slot], until)
 		Status.SLOW:
 			pool.slow_until[slot] = maxi(pool.slow_until[slot], until)

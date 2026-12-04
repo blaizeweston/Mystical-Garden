@@ -252,6 +252,8 @@ func scout_codes(now: int=0,pollen:Dictionary={}) -> PackedInt32Array:
 			if int(behavior.get("kind",-1))==2:
 				if int(behavior.get("framework_dormancy",0))==1:code|=Catalog.BOTANICAL_MOULD_DORMANT
 				if int(behavior.get("framework_dormancy",0))==2:code|=Catalog.BOTANICAL_MOULD_WAKING
+			if int(behavior.get("kind",-1))==8 and (int(behavior.get("framework_sequence",0))==1 or (behavior.get("mode","")=="husk_ring" and now<int(behavior.get("framework_recovery",0)))):
+				code|=Catalog.BOTANICAL_HUSK_GROUNDED
 		result.append(code)
 	return result
 

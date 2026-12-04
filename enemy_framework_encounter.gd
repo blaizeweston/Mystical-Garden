@@ -4,11 +4,11 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
+const PREVIEW_LABELS := {"ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
@@ -35,7 +35,7 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp"]:
 			scout.variant=""
 		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
 		if identity=="gallhorn":scout.framework_dormancy=int(posmod(int(scout.get("spawn_token",1)),3)==0)
@@ -166,13 +166,13 @@ func _valid_sequence(slot:int) -> bool:
 	if sequence.is_empty():return not scout.has("framework_sequence")
 	var step:Variant=scout.get("framework_sequence",null)
 	if not step is int or step<0 or step>=sequence.size():return false
-	if spec.phase_shell:
+	if spec.phase_shell or spec.stationary_followup:
 		var recovery:Variant=scout.get("framework_recovery",0)
 		if not recovery is int or recovery<0 or (step>0 and recovery<=0):return false
 	if step>0:
 		var previous=Definitions.shared().ability(spec.kit[sequence[step-1]])
 		if previous.cooldown_ms>0 and not scout.get("framework_cooldowns",{}).has(previous.id):return false
-		if spec.phase_shell and int(scout.framework_recovery)>int(scout.framework_cooldowns[previous.id]):return false
+		if (spec.phase_shell or spec.stationary_followup) and int(scout.framework_recovery)>int(scout.framework_cooldowns[previous.id]):return false
 	return int(scout.windup)<=0 or int(scout.get("attack",{}).get("framework_release",{}).get("attack",-1))==sequence[step]
 
 
@@ -249,6 +249,8 @@ func _adopt(slot:int,token:int) -> bool:
 		sim.pool.sequence_step[slot]=int(actor(slot).framework_sequence)
 	if sim.species.tables.species_phase_shell[sim.pool.species[slot]]!=0:
 		sim.pool.shell_open_until[slot]=sim.clock.tick+_ticks_until(int(actor(slot).get("framework_recovery",0)),CombatClock.now())
+	if sim.species.tables.species_stationary_followup[sim.pool.species[slot]]!=0 and actor(slot).get("mode","")=="husk_ring" and int(actor(slot).get("windup",0))==0:
+		sim.pool.stationary_until[slot]=sim.clock.tick+_ticks_until(int(actor(slot).get("framework_recovery",0)),CombatClock.now())
 	var saved:Dictionary=actor(slot).get("framework_mana",{})
 	if saved.is_empty():return true
 	var pool:=sim.pool
@@ -441,7 +443,7 @@ func _valid_capture(slot: int) -> bool:
 		var mode:="husk_ring" if allowed=="huskwhorl_shell_ring" else "runner"
 		if points.size()!=shape.offsets.size() or plan.get("mode","")!=mode or forward.is_zero_approx() or not is_equal_approx(float(plan.get("radius",0.0)),shape.spot_radius):
 			return false
-		if mode=="husk_ring" and (plan.get("role","")!="shell_ring" or plan.get("from")!=Vector3(capture.origin.x,0,capture.origin.y) or plan.get("to")!=plan.from):return false
+		if mode=="husk_ring" and (not Vector2(capture.aim).is_equal_approx(Vector2(capture.origin)+Vector2.RIGHT) or plan.get("role","")!="shell_ring" or plan.get("from")!=Vector3(capture.origin.x,0,capture.origin.y) or plan.get("to")!=plan.from):return false
 		var midpoint:Vector2=capture.origin.lerp(capture.aim,shape.along)
 		var side:=Vector2(-forward.y,forward.x)*(-1.0 if slot%2==1 else 1.0)
 		for index in points.size():
@@ -541,16 +543,17 @@ func _admit_movement(slot:int,from:Vector3,to:Vector3) -> Vector3:
 		# wall. Preserve real host movement restrictions in this preview.
 		var scout:Dictionary=actor(slot)
 		var now:=CombatClock.now()
-		if not game.session.settings.movement or now<int(scout.rooted_until) or Frost.rooted(scout,now):return from
+		if (game.is_practice_world() and not game.session.settings.movement) or now<int(scout.rooted_until) or Frost.rooted(scout,now):return from
+		if int(scout.get("framework_sequence",0))==1 or (scout.get("mode","")=="husk_ring" and now<int(scout.get("framework_recovery",0))):return from
 		return to if huskwhorl_air_clear(slot,from,to) else from
 	return super(slot,from,to)
 
 
 func _huskwhorl_flier(slot:int) -> bool:
-	if not game.is_practice_world() or sim==null or not actor_alive(slot):return false
+	if sim==null or not actor_alive(slot):return false
 	var scout:Dictionary=actor(slot)
 	var kind:int=scout.kind
-	return scout.get(MARKER,"")==PREVIEW_KIT and Catalog.get_kind(kind).id=="wasp" and sim.species.layer[kind]!=0
+	return marked(scout) and Catalog.get_kind(kind).id=="wasp" and sim.species.layer[kind]!=0
 
 
 ## Same tall-cover/arena geometry as the shared native air layer, queried

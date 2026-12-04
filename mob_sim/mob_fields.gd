@@ -14,6 +14,7 @@ extends RefCounted
 const Clock = preload("res://mob_sim/mob_clock.gd")
 const Pool = preload("res://mob_sim/mob_pool.gd")
 const Species = preload("res://mob_sim/mob_species.gd")
+const Landing=preload("res://mob_sim/abilities/certified_landing.gd")
 
 enum Owner { MOBS, PLAYERS }
 
@@ -76,7 +77,9 @@ func active(index: int, tick: int) -> bool:
 
 ## Whether an entry reaches a mob, which needs it to be active and not a ground area under a flyer.
 func reaches(index: int, slot: int, tick: int) -> bool:
-	if not active(index, tick) or (flags[index] & FLAG_GROUND != 0 and species.layer[pool.species[slot]] != 0):
+	var kind:=pool.species[slot]
+	var grounded:=Landing.grounded(species.tables.species_stationary_followup[kind]!=0,pool.sequence_step[slot],pool.stationary_until[slot],tick)
+	if not active(index, tick) or (flags[index] & FLAG_GROUND != 0 and species.layer[kind] != 0 and not grounded):
 		return false
 	var dx: float = pool.xz[slot * 2] - x[index]
 	var dz: float = pool.xz[slot * 2 + 1] - z[index]

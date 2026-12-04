@@ -616,6 +616,7 @@ func test_huskwhorl_drop_and_ring() -> void:
 	sim.pool.mutations[husk]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
 	var mark:=Vector2(0,3.0)
 	place_player(sim,mark,[husk])
+	check(not sim.rules.attack_ready(husk,SPECIAL,sim.clock.tick),"no shell ring before the first accepted drop")
 	var cursor:=sim.events.head
 	if not sim.abilities.begin(husk,BASIC,0,sim.clock.tick):
 		check(false,"shared seed drop locks on open terrain")
@@ -632,15 +633,17 @@ func test_huskwhorl_drop_and_ring() -> void:
 	var recovery:int=sim.pool.ready_at[husk]
 	var deadline:int=sim.pool.cooldown_until[husk*sim.pool.attacks+BASIC]
 	check(deadline>recovery and not sim.rules.attack_ready(husk,SPECIAL,sim.clock.tick),"real separate recovery before shell action")
-	advance(sim,recovery-sim.clock.tick)
-	place_player(sim,landed+Vector2(0,1.60),[husk])
+	place_player(sim,landed+Vector2(0,5.0),[husk])
+	for i in recovery-sim.clock.tick-1:sim.tick()
+	check(Vector2(sim.pool.xz[husk*2],sim.pool.xz[husk*2+1]).distance_to(landed)<.05 and not sim.actions.can_dodge(husk,sim.clock.tick),"grounded recovery holds even against a retreating target")
 	var batch=sim._awake_batch
 	batch.prepare(PackedInt32Array([husk]));sim.rules.build_masks(batch,sim.clock.tick);sim.brain.decide(batch)
-	check(not sim.rules.attack_ready(husk,BASIC,sim.clock.tick) and int(batch.intents[Contract.Head.BEHAVIOUR])==sim.contract.id("ability_3"),"native scripted controller can separately select the shell special after recovery")
 	cursor=sim.events.head
-	if not sim.abilities.begin(husk,SPECIAL,0,sim.clock.tick):
-		check(false,"shared eight-lobe ring locks independently")
+	sim.tick()
+	if sim.pool.windup_until[husk]<=0 or sim.pool.sequence_step[husk]!=1:
+		check(false,"shared eight-lobe ring locks when grounded recovery ends, regardless of target distance")
 		return
+	sim.party.set_player(0,landed+Vector2(0,1.60),Vector2.ZERO,100,100)
 	# An overlapping pair's midpoint belongs to both circles but the
 	# shared release hits each intersecting participant life only once.
 	sim.party.set_player(1,landed+Vector2(.5656854,1.3656854),Vector2.ZERO,100,100)
@@ -657,6 +660,7 @@ func test_huskwhorl_drop_and_ring() -> void:
 	check(connected,"all eight real spots form the authored connected ring")
 	check(hits.size()==2 and hits.all(func(e):return e.slot==husk and e.a in [0,1] and e.tick==sim.clock.tick and e.b==0) and sim.abilities.hazards.is_empty(),"overlap hits once, safe center and outside evade; no lingering hazard")
 	check(sim.pool.cooldown_until[husk*sim.pool.attacks+BASIC]==deadline and Vector2(sim.pool.xz[husk*2],sim.pool.xz[husk*2+1])==landed,"ring does not retime or move the accepted drop")
+	check(sim.pool.sequence_step[husk]==0 and not sim.actions.can_dodge(husk,sim.clock.tick),"accepted ring closes the pair and retains grounded recovery")
 	advance(sim,maxi(int(sim.pool.cooldown_until[husk*sim.pool.attacks+BASIC]),int(sim.pool.cooldown_until[husk*sim.pool.attacks+SPECIAL]))-sim.clock.tick)
 	place_player(sim,landed+Vector2(0,.3),[husk])
 	batch.prepare(PackedInt32Array([husk]));sim.rules.build_masks(batch,sim.clock.tick);sim.brain.decide(batch)

@@ -776,7 +776,7 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 				# readiness changes, and it ends if the host ends recovery.
 				recovery_pose *= 1.0-smoothstep(0.0,850.0,float(now-int(actor.seam_unwind_start)))
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
-			cue.has("screen_direction") if int(actor.kind)==5 else actor.get("botanical_pollen_active",false) if int(actor.kind)==3 else actor.botanical_carry,0,action_key,retract)
+			cue.has("screen_direction") if int(actor.kind)==5 else actor.get("botanical_pollen_active",false) if int(actor.kind)==3 else actor.get("husk_grounded",false) if int(actor.kind)==8 else actor.botanical_carry,0,action_key,retract)
 		if action_key=="slam_recovery" and retract>0.0 and Vector3(actor.get("rootwrought_mark",Vector3.INF)).is_finite():
 			preload("res://enemy_redesign_prototype_models.gd").rootwrought_ground_contact(model,WILD_OFFSET+Vector3(actor.rootwrought_mark),retract)
 		return
@@ -874,6 +874,7 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 		actor.botanical_pollen_active=(code&Enemies.BOTANICAL_POLLEN_ACTIVE)!=0
 	if botanical and int(data.kind)==2:
 		actor.mould_dormancy=1 if (code&Enemies.BOTANICAL_MOULD_DORMANT)!=0 else 2 if (code&Enemies.BOTANICAL_MOULD_WAKING)!=0 else 0
+	if botanical and int(data.kind)==8:actor.husk_grounded=(code&Enemies.BOTANICAL_HUSK_GROUNDED)!=0
 	actor.mask = data.mask
 	actor.growth = data.tier
 	for group in ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]:

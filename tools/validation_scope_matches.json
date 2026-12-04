@@ -576,6 +576,8 @@
       }
     },
     "stage.gd": {
+      "botanical_husk_pose":{"match":"actor.get(\"husk_grounded\",false) if int(actor.kind)==8 else actor.botanical_carry","baseline":"actor.botanical_carry"},
+      "botanical_husk_model":{"match":"\tif botanical and int(data.kind)==8:actor.husk_grounded=(code&Enemies.BOTANICAL_HUSK_GROUNDED)!=0\n","baseline":""},
       "botanical_mantle_pose":{"match":"\t\tif int(actor.kind)==5:\n\t\t\taction_key=str(cue.get(\"mode\",\"mantle_idle\"))\n\t\t\tif cue.has(\"screen_direction\"):\n\t\t\t\tvar screen_direction:Vector3=cue.screen_direction\n\t\t\t\tmodel.rotation.y=atan2(screen_direction.x,screen_direction.z)\n","baseline":""},
       "botanical_mantle_active":{"match":"cue.has(\"screen_direction\") if int(actor.kind)==5 else actor.get(\"botanical_pollen_active\",false)","baseline":"actor.get(\"botanical_pollen_active\",false)"},
       "botanical_wicker_landing":{"match":"\t\t\tif last_cue.mode==\"perch_spring\" and actor.get(\"botanical\",false):root.position=world_position\n","baseline":""},

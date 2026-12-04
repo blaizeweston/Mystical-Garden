@@ -6,6 +6,8 @@ const SCRIPTS:=[
 	"res://mob_sim/tests/mob_definition_checks.gd",
 	"res://mob_sim/tests/mob_action_checks.gd",
 	"res://mob_sim/tests/mob_sim_contracts.gd",
+	"res://mob_sim/tests/mob_layer_checks.gd",
+	"res://mob_sim/tests/mob_field_checks.gd",
 	"res://mob_sim/tests/mob_handler_checks.gd",
 	"res://mob_sim/tests/mob_native_parity.gd",
 ]

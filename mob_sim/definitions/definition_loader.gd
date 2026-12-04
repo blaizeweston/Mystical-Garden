@@ -187,6 +187,10 @@ static func _check_references(reader: Reader, result: DefinitionSet) -> void:
 			var lash:=result.ability(species.kit[Enums.Slot.SPECIAL])
 			if species.sustained_support or species.dormant_wake_ms>0 or species.opening_slot>=0 or species.directional_screen or species.sequence!=PackedInt32Array([Enums.Slot.BASIC,Enums.Slot.SPECIAL]) or species.traits.layer!=Enums.Layer.GROUND or species.traits.armour or basic==null or basic.delivery!=Enums.Delivery.MELEE or lash==null or lash.delivery!=Enums.Delivery.MELEE or basic.cooldown_ms<=0 or lash.cooldown_ms<=0:
 				reader.fail("phase shell requires a grounded two-beat melee kit without a static armour trait")
+		if species.stationary_followup:
+			var ring:=result.ability(species.kit[Enums.Slot.SPECIAL])
+			if species.sustained_support or species.dormant_wake_ms>0 or species.opening_slot>=0 or species.directional_screen or species.phase_shell or species.sequence!=PackedInt32Array([Enums.Slot.BASIC,Enums.Slot.SPECIAL]) or species.traits.layer!=Enums.Layer.AIR or basic==null or not basic.certified_landing or ring==null or ring.shape.kind!=Enums.Shape.SPOTS or ring.shape.offsets.size()!=8 or ring.effects.size()!=1 or ring.effects[0].kind!=Enums.Effect.DAMAGE:
+				reader.fail("a stationary follow-up needs an airborne certified landing and an eight-lobe ground ring")
 		if not species.sequence.is_empty():
 			# A support's fallback owns slot 3 in the existing four-slot contract.
 			if bool(entry.get("support", false)) or str(entry.role) == "chant":

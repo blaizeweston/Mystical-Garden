@@ -1,5 +1,6 @@
 extends RefCounted
 const Enums=preload("res://mob_sim/definitions/definition_enums.gd")
+const Landing=preload("res://mob_sim/abilities/certified_landing.gd")
 ## Game rules that no brain can learn around: legal actions, hold times, cooldowns and attacker caps.
 
 const Batch = preload("res://mob_sim/mob_decision_batch.gd")
@@ -154,6 +155,7 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 		var passive:=pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0
 		var one_shot:bool=species.tables!=null and species.tables.species_opening_slot[kind]>=0
 		var screen:bool=species.tables!=null and species.tables.species_directional_screen[kind]!=0
+		var grounded:=Landing.grounded(species.tables.species_stationary_followup[kind]!=0,pool.sequence_step[slot],pool.stationary_until[slot],tick)
 		if (not passive and not one_shot and not screen and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
 		for behaviour in contract.behaviour_count:
 			var attack := contract.attack_slot[behaviour]
@@ -162,7 +164,7 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 			# exactly as ordinary rooting does. A baseline brain can fall back
 			# to those intents even when an attack is unavailable.
 			var disallowed_screen:bool=not screen_allows(slot,attack) if attack>=0 else screen and not pool.screens[slot].is_empty() and behaviour==_channel
-			if disallowed_opening or disallowed_screen or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]))):
+			if disallowed_opening or disallowed_screen or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]))):
 				batch.masks[index * contract.mask_size + behaviour] = 0
 
 

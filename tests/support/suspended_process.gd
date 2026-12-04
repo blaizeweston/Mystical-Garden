@@ -15,6 +15,7 @@ var mantlefern := false
 var rootwrought := false
 var coilpod := false
 var seamroot := false
+var huskwhorl := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -27,7 +28,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -39,6 +40,7 @@ func run() -> void:
 	rootwrought=fixture=="rootwrought_suspend"
 	coilpod=fixture=="coilpod_suspend"
 	seamroot=fixture=="seamroot_suspend"
+	huskwhorl=fixture=="huskwhorl_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -84,6 +86,7 @@ func run() -> void:
 		if rootwrought and not prepare_rootwrought(game,actor):return
 		if coilpod and not prepare_coilpod(game,actor):return
 		if seamroot and not prepare_seamroot(game,actor):return
+		if huskwhorl and not prepare_huskwhorl(game,actor):return
 		if brambleknot or mouldmass or rootwrought:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -106,6 +109,7 @@ func run() -> void:
 		if rootwrought and not check_rootwrought(game,true):return
 		if coilpod and not check_coilpod(game,true):return
 		if seamroot and not check_seamroot(game,true):return
+		if huskwhorl and not check_huskwhorl(game,true):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -131,6 +135,7 @@ func run() -> void:
 		if rootwrought and not release_rootwrought(game,actor):return
 		if coilpod and not release_coilpod(game,actor):return
 		if seamroot and not release_seamroot(game,actor):return
+		if huskwhorl and not release_huskwhorl(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -146,6 +151,7 @@ func run() -> void:
 		if rootwrought and not check_rootwrought(game,false):return
 		if coilpod and not settle_coilpod(game,actor):return
 		if seamroot and not settle_seamroot(game,actor):return
+		if huskwhorl and not settle_huskwhorl(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -731,3 +737,49 @@ func settle_seamroot(game:Node,actor:Dictionary)->bool:
 	Roll.advance(game,int(scout.windup))
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(MantleVitals.current_hp(actor)<hp and scout.framework_sequence==0 and scout.framework_cooldowns.seamroot_burrow==expected.cooldowns.seamroot_burrow,"actual follow-up contacts once and cannot replay or retime the original emergence")
+
+const Husk=preload("res://tests/support/huskwhorl_world_case.gd")
+func prepare_huskwhorl(game:Node,actor:Dictionary)->bool:
+	var slot:=Husk.generate(game,actor)
+	if not check(slot>=0,"actual generated Huskwhorl available"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(Wicker.lock(game,slot,Husk.DROP) and scout.framework_sequence==0,"actual certified first drop before suspension"):return false
+	game.tactics.memory.husk_expected={"slot":slot,"token":game.encounter.token(slot),"origin":scout.pos,"exit":scout.attack.to,"attack":scout.attack.duplicate(true),"due":scout.windup}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_huskwhorl(game,true)
+
+func check_huskwhorl(game:Node,locked:bool)->bool:
+	var expected:Dictionary=game.tactics.memory.husk_expected
+	var slot:int=expected.slot;var scout:Dictionary=game.encounter.scout(slot)
+	if not check(game.encounter.token(slot)==expected.token and game.enemy_framework.prepare(),"compatible source token and adapter reconstruction"):return false
+	if locked:return check(scout.framework_sequence==0 and scout.pos==expected.origin and scout.attack==expected.attack and scout.windup==expected.due,"exact drop mark, source and deadline survive rollback/restart")
+	return check(scout.framework_sequence==1 and scout.pos.distance_to(expected.exit)<.05 and int(scout.windup)==0 and scout.framework_recovery==expected.recovery and scout.framework_cooldowns==expected.cooldowns,"grounded follow-up retained at the actual landing")
+
+func release_huskwhorl(game:Node,actor:Dictionary)->bool:
+	if not check_huskwhorl(game,true):return false
+	var expected:Dictionary=game.tactics.memory.husk_expected;var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=expected.exit;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(expected.due))
+	if not check(MantleVitals.current_hp(actor)<hp and scout.framework_sequence==1 and scout.pos.distance_to(expected.exit)<.05,"resumed first drop contacts exactly once and grounds body"):return false
+	expected.recovery=scout.framework_recovery;expected.cooldowns=scout.framework_cooldowns.duplicate(true)
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_huskwhorl(game,false)
+
+func settle_huskwhorl(game:Node,actor:Dictionary)->bool:
+	if not check_huskwhorl(game,false):return false
+	var expected:Dictionary=game.tactics.memory.husk_expected;var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.recovery)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=game.battlefield.entry
+	if not check(Wicker.lock(game,expected.slot,Husk.RING) and scout.pos.distance_to(expected.exit)<.05,"restored grounded ring is independent of actor position"):return false
+	var spots:Array=scout.attack.patches
+	actor.pos=Vector3(spots[0]).lerp(spots[1],.5);actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor)
+	var seq:int=actor.get("damage_seq",0)
+	Roll.advance(game,int(scout.windup))
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(MantleVitals.current_hp(actor)<hp and int(actor.get("damage_seq",0))==seq+1 and scout.framework_sequence==0 and scout.framework_cooldowns.wasp_skirmish==expected.cooldowns.wasp_skirmish,"actual ring contacts once without replaying drop")
