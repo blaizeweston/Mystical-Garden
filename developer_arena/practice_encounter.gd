@@ -3,6 +3,8 @@ const Catalog = preload("res://enemy_catalog.gd")
 const Roster = preload("res://encounter_roster.gd")
 const Elite = preload("res://elite_enemy.gd")
 const FORMATIONS := ["Single", "Line", "Cluster", "Ring"]
+const CHORUSREED_KIND := 19
+const CHORUSREED_ESCORT_KIND := 16
 
 class Targets extends Roster:
 	var inexhaustible := false
@@ -38,6 +40,8 @@ static func selection_error(type: String, kind: int, count: int, formation: Stri
 		return "Unknown encounter selection."
 	if count<1 or count>Roster.Config.MAX_SCOUTS or not FORMATIONS.has(formation):
 		return "Invalid quantity or arrangement."
+	if type=="Enemy" and kind==CHORUSREED_KIND and (count!=1 or formation!="Single"):
+		return "Chorusreed pulse preview requires Single and adds one real Hookthief escort."
 	if (type in ["Elite","Boss"] or formation=="Single") and count!=1:
 		return "Choose one for a single target or a dedicated leader encounter."
 	return ""
@@ -62,12 +66,22 @@ static func formation_points(ground: RefCounted, origin: Vector3, facing: Vector
 		if not placed: return []
 	return points
 
+## Shared by the actual spawn and scenario inspection. A paired preview
+## is admitted only if both real bodies fit and have a clear escort link.
+static func selection_points(ground: RefCounted, origin: Vector3, facing: Vector3, type: String, kind: int, count: int, formation: String) -> Array[Vector3]:
+	var paired:=type=="Enemy" and kind==CHORUSREED_KIND
+	var points:=formation_points(ground,origin,facing,2 if paired else count,"Line" if paired else formation)
+	if paired and (points.size()!=2 or points[0].distance_to(points[1])>Catalog.radius(CHORUSREED_KIND) or not ground.clear_line(points[0],points[1])):
+		return []
+	return points
+
 static func place(world: Node, type: String, kind: int, count: int, formation: String, endless: bool) -> String:
 	if not world.is_practice_world(): return "Developer session required."
 	var error:=selection_error(type,kind,count,formation)
 	if not error.is_empty(): return error
 	var previews=preload("res://enemy_framework_encounter.gd")
 	var identity:String=Catalog.get_kind(kind).id
+	var paired:=type=="Enemy" and kind==CHORUSREED_KIND
 	if type=="Enemy" and identity in previews.PREVIEW_LABELS and not previews.available():
 		return "%s requires the shared enemy framework."%previews.PREVIEW_LABELS[identity]
 	var points: Array[Vector3]=[]
@@ -79,8 +93,12 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		ground.configure(world.participation.route(),world.participation.depth(),world.session.terrain_seed)
 		origin=Vector3.ZERO if world.session.terrain_seed==0 else ground.entry
 	if type not in ["Elite","Boss"]:
-		points=formation_points(ground,origin,actor.facing.normalized(),count,formation)
-		if points.size()!=count: return "Insufficient clear space for this arrangement. Move or use fewer enemies."
+		# Chorusreed's current shared legal cast requires a real fighter.
+		# The preview explicitly includes a completed ordinary kit as escort;
+		# both are independently registered and execute their real actions.
+		points=selection_points(ground,origin,actor.facing.normalized(),type,kind,count,formation)
+		if points.size()!=(2 if paired else count):
+			return "Chorusreed needs room for a reachable escort. Move to another spot." if paired else "Insufficient clear space for this arrangement. Move or use fewer enemies."
 	world.boss_floors[str(world.participation.floor())]=kind if type=="Boss" else -1
 	world.reset_encounter(world.session.terrain_seed)
 	world.encounter.clear_scouts()
@@ -94,7 +112,8 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		actor.pos=origin
 		world.encounter.despawn(-1)
 		for index in points.size():
-			var body: Dictionary=world.make_scout(kind,points[index],index+1)
+			var body_kind:=CHORUSREED_ESCORT_KIND if paired and index==1 else kind
+			var body: Dictionary=world.make_scout(body_kind,points[index],index+1)
 			if type!="Target": preload("res://enemy_framework_encounter.gd").mark_new(body,true)
 			if type=="Target" and endless:
 				body.hp=2147483647

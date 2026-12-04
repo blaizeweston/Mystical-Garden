@@ -77,6 +77,8 @@ The isolated Coilpod preview records `coilpod_lash_released` only at an accepted
 
 The isolated Thornweft preview records `thornweft_runner_section` once per accepted existing hazard record (actor, move, floor, ordered segment, hazard ID, activation and expiry). This proves placement/reservation only, not HP contact; compare `damage_applied` for the actual participant. `thornweft_runner_blocked` identifies a committed attempt which failed canonical release clearance and placed no sections. Pending, active and retracting hints consume those actual records. No per-frame runner logging is added.
 
+The isolated Chorusreed preview records `chorusreed_pulse_released` only after the shared handler accepts the committed direct pulse at release (actor, move, floor, intended peer/life); an evaded pulse remains a valid release. `chorusreed_pulse_denied` indicates its required living visible escort was unavailable at release. It is not a hit, damage or settled progression event. Actual applied damage and `enemy_cast_interrupted` retain their own records; the three nested visual wave accents never represent additional attacks.
+
 ## Garden observations
 
 The `garden` category records `observation_recorded` only after the existing transaction commits, with actor, stable point/observation IDs and world revision. `interaction_rejected` records a rejected Garden intent and reason. These events neither mutate progression nor drive presentation; the committed versioned projection drives the view. No crop tick, creature motion or per-frame pulse is logged.

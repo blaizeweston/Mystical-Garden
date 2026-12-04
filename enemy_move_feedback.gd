@@ -114,6 +114,21 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 				var a := forward.rotated(Vector3.UP, lerpf(-half, half, i / 20.0))
 				var b := forward.rotated(Vector3.UP, lerpf(-half, half, (i + 1) / 20.0))
 				fx.ribbon(mesh, from + height + a * sweep, from + height + b * sweep, .16)
+		"sonic_sector":
+			# A single accepted directional pulse. The nested wave accents
+			# stay within its actual sector and are not additional hits.
+			var forward:Vector3=(to-from).normalized()
+			var half:float=float(event.span)*.5
+			for band in 3:
+				var arc:float=reach*smoothstep(0.0,.55,phase-float(band)*.09)
+				# A just-accepted event is also drawn at phase zero. Keep the
+				# leading accent small but nonempty for ImmediateMesh.
+				if band==0:arc=maxf(.08,arc)
+				elif arc<.07:continue
+				for i in 20:
+					var a:=forward.rotated(Vector3.UP,lerpf(-half,half,i/20.0))
+					var b:=forward.rotated(Vector3.UP,lerpf(-half,half,(i+1)/20.0))
+					fx.ribbon(mesh,from+height+a*arc,from+height+b*arc,.10 if band==0 else .065)
 		"pull_pulse":
 			# The actual target-local circle contracts toward the marked point;
 			# the per-player movement ribbon is emitted only on displacement.

@@ -91,6 +91,9 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		if sight.line_clear(scout.pos.x, scout.pos.z, victim.x, victim.z, 0.0) == 0:
 			return false
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
+	# The isolated Choir preview exercises only its approved directed pulse.
+	# Do not silently substitute the legacy escort-less fallback attack.
+	if bridge.persist_locked_releases() and definition.id=="root_choir" and attack!=Enums.Slot.BASIC:return false
 	# A carrier can take the ordinary rake decision only when its own
 	# current route really is cut off. The normal chase stays the owner.
 	var carrying:bool=bridge.persist_locked_releases() and int(scout.kind)==Thief.KIND and not scout.get("stolen",[]).is_empty()
@@ -274,6 +277,8 @@ func _mode(slot: int, definition: Dictionary, row: int) -> String:
 		return "coil_lash_right" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "coil_lash_left"
 	if bridge.persist_locked_releases() and definition.id=="spore_widow":
 		return "runner"
+	if bridge.persist_locked_releases() and definition.id=="root_choir":
+		return "choir"
 	return str(definition.role)
 
 
@@ -476,6 +481,9 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	for follow in release.follow_ups:
 		_pulses.append([follow, 1, 0, now + int(follow.data.get("delay_ms", 0)), base_damage * _damage_scale(row)])
 	if not generic:
+		if bridge.persist_locked_releases() and release.ability=="root_choir_pulse":
+			Feedback.stopped(game,scout.pos)
+			game.Journal.event("combat","chorusreed_pulse_denied",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 		return
 	preload("res://event_audio.gd").enemy(game, attack, true)
 	var damage_scale := -1.0
@@ -523,7 +531,11 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
 		if bridge.persist_locked_releases():
-			if release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash","seamroot_root_arc","hollowback_stomp","hollowback_right_lash"]:
+			if release.ability=="root_choir_pulse":
+				var sector:Release.Area=release.areas[0]
+				Feedback.release(game,"sonic_sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,Color("#e3d2a1"),0.0,sector.span)
+				game.Journal.event("combat","chorusreed_pulse_released",{"actor":bridge.actor_token(release.slot),"move":release.ability,"target_peer":int(commitment.get("target",0)),"target_life":int(commitment.get("target_life",0)),"floor":game.participation.floor()})
+			elif release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash","seamroot_root_arc","hollowback_stomp","hollowback_right_lash"]:
 				var sector: Release.Area=release.areas[0]
 				var color:=Color({"ashen_hart_charge":"#e7a15f","lantern_lure_bite":"#e0c180","graft_thief_slash":"#c8bc7c","seamroot_root_arc":"#d1aa75","hollowback_stomp":"#d3a469","hollowback_right_lash":"#d3a469"}[release.ability])
 				Feedback.release(game,"sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,color,0.0,sector.span)

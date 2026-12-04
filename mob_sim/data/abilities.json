@@ -189,8 +189,8 @@
 			"shape": {"kind": "spots", "offsets": [[-1.5, 0.5], [1.5, -0.5]], "spot_radius": 0.75},
 			"effects": [{"kind": "damage"}], "unlock": {"floor": 9, "evidence": "cast_denial"}, "legacy": "glass_crossfire"},
 
-		{"id": "root_choir_pulse", "cue": "Choir pulse", "slot": "basic", "mana_cost": 25, "delivery": "rite", "target": "ally", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "interruptible": true,
-			"shape": {"kind": "circle", "radius": 4.6, "anchor": "self"},
+		{"id": "root_choir_pulse", "cue": "Sonic pulse", "slot": "basic", "mana_cost": 25, "delivery": "rite", "target": "ally", "lead": 0.18, "range": 4.20, "range_min": 0.60, "windup_ms": "catalog", "recovery_ms": "catalog", "cooldown_ms": 3800, "interruptible": true,
+			"shape": {"kind": "sector", "radius": 4.20, "span": 1.25, "anchor": "self"},
 			"effects": [{"kind": "damage"}], "handler": "choir_pulse", "legacy": "choir"},
 		{"id": "root_choir_split_chorus", "cue": "Split chorus", "slot": "signature", "mana_cost": 35, "delivery": "rite", "target": "ally", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "interruptible": true,
 			"shape": {"kind": "sector", "radius": 4.6, "span": 2.05, "anchor": "self"},

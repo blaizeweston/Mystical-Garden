@@ -143,13 +143,14 @@ func render_practice_previews() -> bool:
 	arena.set_process(false);arena.set_physics_process(false)
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
-	var kits: Array=[1,4,7,11,12,13,14,17,18]
+	var kits: Array=[1,4,7,11,12,13,14,17,18,19]
 	if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SEAMROOT")=="1":kits=[13]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_COILPOD")=="1":kits=[11]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_THORNWEFT")=="1":kits=[14]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_CHORUSREED")=="1":kits=[19]
 	for kind in kits:
 		if kind!=kits[0]:
 			var old:Node=arena
@@ -186,6 +187,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	if kind==13:return await render_seamroot(arena,scout,player)
 	if kind==14:return await render_thornweft(arena,scout,player)
 	if kind in [17,18]:return await render_cinder_wilt(arena,scout,player,kind)
+	if kind==19:return await render_chorusreed(arena,scout,player)
 	player.pos=near(arena,scout.pos,1.3)
 	if not player.pos.is_finite():return false
 	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
@@ -457,6 +459,47 @@ func render_thornweft(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	Clock.end_stepped()
 	return true
 
+func render_chorusreed(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+	const Chorus=preload("res://tests/support/chorusreed_case.gd")
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	const Cast=preload("res://tests/support/lanternmaw_case.gd")
+	const Cond=preload("res://player_hit_conditions.gd")
+	const Outgoing=preload("res://outgoing_hits.gd")
+	if arena.encounter.scout_count()!=2:return false
+	var escort:Dictionary=arena.encounter.scout(1)
+	var point:=Chorus.at_range(arena,scout.pos,escort.pos)
+	if not point.is_finite():return false
+	player.pos=point;player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	Clock.begin_stepped(160000)
+	scout.engaged=true
+	arena.status="Practice-only Chorusreed: one directed pulse, with a real escort."
+	if not await capture(arena,"chorusreed-rest"):return false
+	if not Cast.lock_attack(arena,scout,"root_choir_pulse"):return false
+	var due:int=scout.windup
+	if not await capture(arena,"chorusreed-warning-start"):return false
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.66))
+	if not await capture(arena,"chorusreed-warning"):return false
+	var hp:float=Vitals.current_hp(player)
+	var event_start:int=arena.combat_event_serial
+	Lob.advance_to(arena,due)
+	if Vitals.current_hp(player)>=hp or Chorus.pulses(arena,event_start).size()!=1:return false
+	# Sample the real short release without advancing combat time or waiting
+	# for the entire visual lifetime to elapse before the screenshot.
+	if not await capture(arena,"chorusreed-pulse",3):return false
+	Lob.advance_to(arena,due+600)
+	if not await capture(arena,"chorusreed-recovery"):return false
+	if not Chorus.next_cast(arena,scout,escort,point):return false
+	due=int(scout.windup)
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.54))
+	if not await capture(arena,"chorusreed-next-aim"):return false
+	Outgoing.affinity_world(arena,1,1,arena.encounter.hp(1)+100,Clock.now(),Color.WHITE)
+	hp=Vitals.current_hp(player);event_start=arena.combat_event_serial
+	Lob.advance_to(arena,due)
+	if Vitals.current_hp(player)!=hp or not Chorus.pulses(arena,event_start).is_empty() or arena.encounter.alive(1):return false
+	if not await capture(arena,"chorusreed-escort-denied"):return false
+	Clock.end_stepped()
+	return true
+
 func step(game: Node) -> void:
 	Clock.step()
 	game.tick_enemies(1.0/60.0,Clock.now())
@@ -523,9 +566,9 @@ func generate(game: Node, player: Dictionary, kind: int) -> int:
 					return slot
 	return -1
 
-func capture(game: Node, name: String) -> bool:
+func capture(game: Node, name: String, frames:=10) -> bool:
 	# Settle only visual interpolation, not combat or simulation time.
-	for _i in 10:
+	for _i in frames:
 		game._process(.05)
 		await process_frame
 		await RenderingServer.frame_post_draw

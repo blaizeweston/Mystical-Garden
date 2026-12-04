@@ -10,6 +10,7 @@ const CHOIR_SPAN := 2.05
 const INTERRUPTIBLE := ["corpse_tether", "brood", "chant", "shepherd", "choir", "lure", "trophy_grab"]
 
 static func interruptible(attack: Dictionary) -> bool:
+ if attack.get("mode","")=="choir" and attack.get("framework_release",{}).get("ability","")=="root_choir_pulse":return true
  return str(attack.get("role","")) in INTERRUPTIBLE or (attack.get("mode","")=="shepherd" and (attack.get("variant")==Tactics.ANTIPHON or attack.get("cue","") in ["Split chorus","Second beat"]))
 
 static func visible_allies(game: Node, actor: Dictionary, origin: Vector3, radius: float) -> Array:

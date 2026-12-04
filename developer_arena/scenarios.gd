@@ -178,7 +178,7 @@ func inspect(record: Dictionary) -> Dictionary:
 		var v:=Vector3(coords[0],0,coords[1])
 		if key=="origin": origin=v
 		else: facing=v.normalized()
-	if facing.is_zero_approx() or not field.can_spawn(origin) or Encounters.formation_points(field,origin,facing,int(selection.count),selection.formation).is_empty():
+	if facing.is_zero_approx() or not field.can_spawn(origin) or Encounters.selection_points(field,origin,facing,type,kind,int(selection.count),selection.formation).is_empty():
 		return {"error":"The saved formation does not fit on reachable terrain."}
 	info.encounter.origin=origin
 	info.encounter.facing=facing

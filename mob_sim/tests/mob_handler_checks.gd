@@ -40,6 +40,7 @@ func _initialize() -> void:
 	test_seamroot_emergence_arc()
 	test_coilpod_lashes()
 	test_thornweft_runner_sections()
+	test_chorusreed_direct_pulse()
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
@@ -295,6 +296,42 @@ func test_side_sting() -> void:
 	place_player(sim, Vector2(0, 7.5), [wasp])
 	check(sim.abilities.begin(wasp, COUNTER, 0, sim.clock.tick), "a side sting starts within its range band")
 	check(absf(sim.pool.aim_x[wasp]) > 1.0, "the side sting lands beside the target, not on it")
+
+
+func test_chorusreed_direct_pulse() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var choir:=add_mob(sim,"root_choir",Vector2.ZERO)
+	sim.pool.mutations[choir]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	place_player(sim,Vector2(0,3),[choir])
+	check(not sim.rules.attack_ready(choir,BASIC,sim.clock.tick) and not sim.abilities.begin(choir,BASIC,0,sim.clock.tick),"a direct sonic pulse needs an actual fighting ally")
+	var escort:=add_mob(sim,"graft_thief",Vector2(1.5,0))
+	place_player(sim,Vector2(0,3),[choir,escort])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(choir,BASIC,0,sim.clock.tick):
+		check(false,"the legal pulse opens with a visible escort")
+		return
+	sim.party.set_player(1,Vector2(.7,2.0),Vector2.ZERO,100,100)
+	sim.party.set_player(2,Vector2(3,0),Vector2.ZERO,100,100)
+	sim.party.set_player(3,Vector2(0,4.6),Vector2.ZERO,100,100)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"direct pulse has a real warning before contact")
+	release(sim,choir)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.slot==choir and e.a in [0,1] and e.tick==sim.clock.tick and e.b==0 and e.value>0.0),"direct pulse reaches each frontal life once and excludes rear/outside lives without status")
+	var recovered:int=sim.pool.ready_at[choir]
+	var deadline:int=sim.pool.cooldown_until[choir*sim.pool.attacks+BASIC]
+	check(deadline>recovered and sim.abilities.hazards.is_empty(),"the direct pulse has actual recovery and no invented relay or lingering damage")
+	advance(sim,deadline-sim.clock.tick)
+	place_player(sim,Vector2(0,-3),[choir,escort])
+	cursor=sim.events.head
+	if not sim.abilities.begin(choir,BASIC,0,sim.clock.tick):
+		check(false,"fresh independently aimed pulse starts after recovery and cooldown")
+		return
+	sim.damage_mob(escort,100.0)
+	release(sim,choir)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"defeating the last visible escort before release suppresses all pulse contact")
+	check(sim.abilities.hazards.is_empty(),"lost escort never creates a substitute persistent effect")
 
 
 func test_second_beat() -> void:

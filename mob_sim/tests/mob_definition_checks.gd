@@ -165,6 +165,12 @@ func check_catalog_inheritance(tables) -> void:
 				and tables.effect_step_ms[effect]==300 and tables.effect_duration_ms[effect]==1700,
 				"exact Thornweft three-section staggered hazard contract")
 			continue
+		if entry.id=="root_choir":
+			check(is_equal_approx(tables.row_reach[basic],4.20) and is_equal_approx(tables.row_radius[basic],4.20)
+				and is_equal_approx(tables.row_span[basic],1.25) and tables.row_windup_ms[basic]==int(entry.windup)
+				and tables.row_recovery_ms[basic]==int(entry.recovery) and tables.row_cooldown_ms[basic]==3800,
+				"exact Chorusreed single directed pulse geometry and cadence")
+			continue
 		if kind not in [3, 10, 15, 19] and not is_equal_approx(tables.row_reach[basic], float(entry.range)):
 			mismatched.append("%s range" % entry.id)
 		if tables.row_windup_ms[basic] != int(entry.windup):

@@ -2995,6 +2995,10 @@
 
 
     "enemy_support.gd": {
+      "botanical_chorus_interrupt": {
+        "match": " if attack.get(\"mode\",\"\")==\"choir\" and attack.get(\"framework_release\",{}).get(\"ability\",\"\")==\"root_choir_pulse\":return true\n",
+        "baseline": ""
+      },
       "ar12_choir_hit": {
         "match": "load(\"res://incoming_player_hit.gd\").resolve_world(game,id,PlayerLifecycle.generation(player),now,damage,500,origin)",
         "baseline": "game.apply_enemy_hit(id,player,now,damage,500,origin)"
