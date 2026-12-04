@@ -116,6 +116,7 @@ static func cast_skill(game: Node, id: int, player: Dictionary, skill: Dictionar
 			if offset.length_squared() > .001:
 				aim = offset.normalized()
 	var cast := plan(game,player,game.battlefield,skill,aim,float(player.get("class_aim_distance",-1.0)))
+	if cast.shape in ["dash","retreat"] and player[Conditions.STATE].root_active(now):return
 	if not cast.valid:
 		game.tell(id,"No clear target for %s." % skill.name)
 		return

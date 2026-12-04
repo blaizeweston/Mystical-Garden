@@ -1710,6 +1710,7 @@ func dodge_player(id: int, direction: Vector2) -> void:
 	var p: Dictionary=players[id]
 	var now:=CombatClock.now()
 	var resolved:=combat_build(p)
+	if p[Conditions.STATE].root_active(now):return
 	p[Cooldowns.STATE]=p[Cooldowns.STATE].configure_dodge(resolved.dodge_capacity(),now)
 	if not Life.alive(p) or not p[Cooldowns.STATE].ready(Cooldowns.DODGE,now): return
 	var facing:=world_direction(direction).normalized()
@@ -1769,12 +1770,13 @@ func encounter_cleared() -> bool:
 
 
 func closest_enemy(origin: Vector3, visible_only: bool = false) -> int:
-	var primary_visible := enemy_health() > 0 and (not visible_only or battlefield.clear_line(origin, tactics.position))
+	var screen=preload("res://mob_sim/abilities/directional_screen.gd")
+	var primary_visible := enemy_health() > 0 and (not visible_only or (battlefield.clear_line(origin, tactics.position) and not screen.obscures(self,origin,tactics.position,-1)))
 	var index := -1 if primary_visible else -2
 	var best := origin.distance_squared_to(tactics.position) if primary_visible else INF
 	for i in encounter.scout_count():
 		if encounter.hp(i) > 0 and origin.distance_squared_to(encounter.scout(i).pos) < best and (
-				not visible_only or battlefield.clear_line(origin, encounter.scout(i).pos)):
+				not visible_only or (battlefield.clear_line(origin, encounter.scout(i).pos) and not screen.obscures(self,origin,encounter.scout(i).pos,i))):
 			index = i
 			best = origin.distance_squared_to(encounter.scout(i).pos)
 	return index
@@ -2250,7 +2252,7 @@ func _process(_delta: float) -> void:
 	var wild: bool = Participation.is_wild(p)
 	var warnings: Array=attack_hints_snapshot() if multiplayer.is_server() and wild else p.get("attack_hints",[]) if wild else []
 	if not multiplayer.is_server() and guest_replication.details_key()!=str([participation.route(),participation.floor(),participation.seed()]):
-		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint","perch_pose"])
+		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint","perch_pose","mantle_screen_pose"])
 	world_view.prepare(warnings)
 	var rendered_pack := scout_snapshot(cooldown_now) if multiplayer.is_server() else guest_replication.scouts()
 	stage.draw_state(rendered_players, local_id, tactics.position, enemy_health(), tactics.winding_up, LeaderBehavior.strike_radius(self), data[3], participation.depth(), graft_altar_open(), briar_bound, tactics.longlimb, campaign_state,
@@ -3410,6 +3412,7 @@ func attack_hints_snapshot() -> Array:
 	result.append_array(preload("res://enemy_support_fields.gd").hints(self))
 	result.append_array(preload("res://enemy_motion_fields.gd").hints(self))
 	result.append_array(preload("res://enemy_perches.gd").hints(self))
+	result.append_array(preload("res://mob_sim/abilities/directional_screen.gd").hints(self))
 	result.append_array(preload("res://core_combat.gd").hints(self))
 	result.append_array(preload("res://thorn_affinity.gd").hints(self))
 	result.append_array(preload("res://warden_combat.gd").hints(self,CombatClock.now()))

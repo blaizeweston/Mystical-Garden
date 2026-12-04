@@ -12,7 +12,7 @@
 			"traits": {"sight": "catalog", "darkvision": 3, "hearing": 9, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
 		{"id": "thornmaw", "opening_slot": "special", "kit": {"basic": "thornmaw_pounce", "signature": "thornmaw_leading_pounce", "special": "thornmaw_perch_launch"}, "movement": ["vault", "dodge"],
 			"traits": {"sight": "catalog", "darkvision": 6, "hearing": 12, "smell": 14, "dodge": {"distance": 2.2, "ms": 260, "cooldown_ms": 4500}}},
-		{"id": "willow", "kit": {"basic": "willow_snare", "signature": "willow_root_line", "counter": "willow_forked_roots"},
+		{"id": "willow", "directional_screen": true, "kit": {"basic": "willow_snare", "signature": "willow_root_line", "counter": "willow_forked_roots", "special": "mantlefern_grasp"},
 			"traits": {"sight": "catalog", "darkvision": 4, "hearing": 7, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
 		{"id": "orchid", "kit": {"basic": "orchid_artillery", "signature": "orchid_offset_spores", "counter": "orchid_spore_fan"},
 			"traits": {"sight": "catalog", "darkvision": 9, "hearing": 8, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},

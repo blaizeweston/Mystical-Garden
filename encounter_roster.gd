@@ -5,6 +5,8 @@ extends RefCounted
 
 const Config = preload("res://encounter_config.gd")
 const Catalog = preload("res://enemy_catalog.gd")
+const Screen = preload("res://mob_sim/abilities/directional_screen.gd")
+const Clock = preload("res://combat_clock.gd")
 
 class Member extends RefCounted:
 	var token: int
@@ -178,6 +180,16 @@ func apply_damage(slot: int, damage: int, expected_token: int = -1) -> int:
 	var member := _member(slot)
 	var applied := mini(damage, member.hp)
 	member.hp -= applied
+	var screen:Dictionary=member.tactics.get("framework_screen",{})
+	if not screen.is_empty():
+		var remaining:=Screen.consume(screen,applied)
+		if remaining.is_empty() or member.hp<=0:
+			member.tactics.erase("framework_screen")
+			member.tactics.windup=0
+			member.tactics.erase("attack")
+			member.tactics.ready=maxi(int(member.tactics.ready),Clock.now()+Screen.RECOVERY_MS)
+			member.tactics.framework_recovery=member.tactics.ready
+		else:member.tactics.framework_screen=remaining
 	return applied
 
 func despawn(slot: int) -> void:

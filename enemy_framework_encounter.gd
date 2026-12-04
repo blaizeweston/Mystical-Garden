@@ -4,7 +4,7 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
@@ -19,6 +19,7 @@ const Motion=preload("res://mob_sim/abilities/committed_motion.gd")
 const Pollen=preload("res://mob_sim/abilities/sustained_support.gd")
 const MobRelease=preload("res://mob_sim/mob_release.gd")
 const Perches=preload("res://enemy_perches.gd")
+const Screen=preload("res://mob_sim/abilities/directional_screen.gd")
 const MARKER := "framework_kit"
 
 var _field: RefCounted
@@ -34,7 +35,7 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow"]:
 			scout.variant=""
 		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
 		if identity=="gallhorn":scout.framework_dormancy=int(posmod(int(scout.get("spawn_token",1)),3)==0)
@@ -82,7 +83,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -120,7 +121,16 @@ func _valid_perch(slot:int)->bool:
 	return (scout.get("attack",{}).get("framework_release",{}).get("ability","")=="thornmaw_perch_launch")==scout.framework_perched
 
 
+func _valid_screen(slot:int)->bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	if Catalog.get_kind(int(scout.kind)).id!="willow":return not scout.has("framework_screen")
+	var state:Variant=scout.get("framework_screen",{})
+	if not state is Dictionary or not Screen.valid(state,float(scout.get("max_hp",0))):return false
+	return int(scout.windup)<=0 or (scout.get("attack",{}).get("framework_release",{}).get("ability","")=="mantlefern_grasp")== (not state.is_empty())
+
+
 static func ability_at(identity:String,slot:int) -> String:
+	if identity=="willow":return "willow_snare" if slot==Enums.Slot.BASIC else "mantlefern_grasp" if slot==Enums.Slot.SPECIAL else ""
 	if slot==0:return BASE_ABILITY.get(identity,"")
 	if slot==Enums.Slot.SPECIAL and identity=="nightbloom":return "nightbloom_second_lob"
 	if slot==Enums.Slot.SPECIAL and identity=="lantern_lure":return "lantern_lure_bite"
@@ -225,6 +235,7 @@ func capture_native_mana(tick:int) -> void:
 
 func _adopt(slot:int,token:int) -> bool:
 	if not super(slot,token):return false
+	sim.pool.screens[slot]=actor(slot).get("framework_screen",{}).duplicate()
 	if int(actor(slot).get("framework_dormancy",0))==2:
 		sim.pool.dormancy[slot]=2
 		sim.pool.wake_until[slot]=sim.clock.tick+1+_ticks_until(int(actor(slot).framework_wake_until),CombatClock.now())
@@ -395,6 +406,15 @@ func _valid_capture(slot: int) -> bool:
 			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y) and plan.get("to")==plan.from
 			and plan.get("face")==Vector3(capture.aim.x,0,capture.aim.y)
 			and is_equal_approx(float(plan.get("radius",0)),float(shape.radius)) and is_equal_approx(float(plan.get("span",0)),float(shape.span)))
+	if allowed=="mantlefern_grasp":
+		var circle:Dictionary=capture.get("circle",{})
+		var shape=Definitions.shared().ability(allowed).shape
+		return points.size()==1 and points[0]==capture.origin and circle.get("center")==capture.origin and is_equal_approx(float(circle.get("radius",0)),float(shape.radius)) and plan.get("mode")=="mantle_grasp" and plan.get("to")==Vector3(capture.origin.x,0,capture.origin.y) and is_equal_approx(float(plan.get("radius",0)),float(shape.radius))
+	if allowed=="willow_snare":
+		var sector:Dictionary=capture.get("sector",{})
+		var shape=Definitions.shared().ability(allowed).shape
+		var direction:Vector2=(capture.aim-capture.origin).normalized()
+		return points.is_empty() and not direction.is_zero_approx() and sector.get("from")==capture.origin and sector.get("facing")==direction and is_equal_approx(float(sector.get("radius",0)),float(shape.radius)) and is_equal_approx(float(sector.get("span",0)),float(shape.span)) and plan.get("mode")=="mantle_plant" and plan.get("face")==Vector3(capture.aim.x,0,capture.aim.y) and plan.get("to")==Vector3(capture.origin.x,0,capture.origin.y)
 	if identity in ["graft_thief","colossus","thornmaw","ashen_hart","hollowback"] or allowed in ["lantern_lure_bite","seamroot_root_arc"]:
 		var sector: Dictionary=capture.get("sector",{})
 		return (points.is_empty() and sector.get("from") is Vector2 and sector.from==capture.origin
@@ -438,6 +458,7 @@ func _mirror_slot(slot:int,next:int,now:int) -> void:
 	super(slot,next,now)
 	if not actor_alive(slot) or sim.pool.alive[slot]==0:return
 	var scout:Dictionary=actor(slot)
+	sim.pool.screens[slot]=scout.get("framework_screen",{}).duplicate()
 	var cooldowns:Dictionary=scout.get("framework_cooldowns",{})
 	if cooldowns.is_empty():return
 	var identity:String=Catalog.get_kind(int(scout.kind)).id

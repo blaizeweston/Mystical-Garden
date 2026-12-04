@@ -153,6 +153,7 @@ func render_practice_previews() -> bool:
 	if OS.get_environment("MYSTICAL_BOTANICAL_BRAMBLEKNOT")=="1":kits=[0]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_MOULDMASS")=="1":kits=[2]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_POLLENVEIL")=="1":kits=[3]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_MANTLEFERN")=="1":kits=[5]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_ROOTWROUGHT")=="1":kits=[7]
@@ -192,10 +193,11 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
+	if kind==5:return await render_mantlefern(arena,scout,player)
 	if kind==1:
 		if OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":return await render_nightbloom_channel(arena,scout,player)
 		return await render_nightbloom(arena,scout,player)
@@ -246,6 +248,33 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 		if not await capture(arena,"rootwrought-slam-pry"):return false
 	Clock.end_stepped()
 	return true
+
+func render_mantlefern(arena:Node,scout:Dictionary,player:Dictionary)->bool:
+	const Wicker=preload("res://tests/support/wickerthorn_world_case.gd")
+	const Roll=preload("res://tests/support/brambleknot_world_case.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	Clock.begin_stepped(25000)
+	player.pos=scout.pos+Vector3(0,0,-3.0);scout.engaged=true
+	arena.status="Mantlefern · folds in and plants a directional fern curtain."
+	if not await capture(arena,"mantlefern-folded") or not Wicker.lock(arena,0,"willow_snare"):return false
+	var due:int=scout.windup
+	Roll.advance(arena,Clock.now()+int((due-Clock.now())*.5))
+	if not await capture(arena,"mantlefern-plant-warning"):return false
+	Roll.advance(arena,due)
+	if scout.get("framework_screen",{}).is_empty() or not await capture(arena,"mantlefern-screen"):return false
+	var direction:Vector2=scout.framework_screen.direction
+	player.pos=scout.pos+Vector3(direction.x,0,direction.y)*1.05
+	if not Wicker.lock(arena,0,"mantlefern_grasp"):return false
+	due=int(scout.windup);Roll.advance(arena,Clock.now()+int((due-Clock.now())*.48))
+	if not await capture(arena,"mantlefern-grasp-warning"):return false
+	var hp:=Vitals.current_hp(player)
+	Roll.advance(arena,due)
+	if not player[Conditions.STATE].root_active(Clock.now()) or Vitals.current_hp(player)!=hp or not await capture(arena,"mantlefern-grasp-release"):return false
+	player.pos=scout.pos+Vector3(direction.x,0,direction.y)*2.8
+	preload("res://outgoing_hits.gd").hit_world(arena,1,0,player.pos,{"damage":float(scout.framework_screen.remaining)/10.0+1.0,"knockback":-.35},Clock.now())
+	arena.status="Mantlefern · actual damage breaks cover, recoil before replanting."
+	return scout.get("framework_screen",{}).is_empty() and await capture(arena,"mantlefern-broken")
+
 
 func render_wickerthorn(game:Node,player:Dictionary)->bool:
 	const Wicker=preload("res://tests/support/wickerthorn_world_case.gd")

@@ -42,6 +42,17 @@ static func resolve_world(world: Node, peer_id: int, target_life: int, now: int,
 	return _resolve(contact, recipient.observe(contact), recipient)
 
 
+## A damage-free grasp is not a hit: no grace, armor, ward, retaliation,
+## health transaction, damage or mitigation counter is consulted or changed.
+static func grasp(world:Node,peer_id:int,target_life:int,now:int,duration_ms:int)->bool:
+	if not world.multiplayer.is_server() or not world.persistence_session.can_simulate() or duration_ms<=0:return false
+	if world.is_practice_world() and not world.session.settings.attacks:return false
+	var actor:Dictionary=world.players.get(peer_id,{})
+	if not Life.alive(actor) or not Lifecycle.matches(actor,target_life):return false
+	actor[Conditions.STATE]=actor[Conditions.STATE].with_root_until(now+duration_ms)
+	return true
+
+
 static func _resolve(contact: Contact, observation: Dictionary, recipient: Recipient) -> Dictionary:
 	if observation.is_empty():
 		return Recipient.result(Outcome.REJECTED)

@@ -14,7 +14,7 @@ static func valid(game:Node, origin:Vector3, reach:float, connection:Dictionary)
 	# Resolve the existing sight constant lazily; the map scene's rendering
 	# dependencies must not join the combat/catalog initialization graph.
 	if _sight_radius<=0.0:_sight_radius=float(load("res://exploration.gd").SIGHT)
-	return center.is_finite() and origin.distance_to(edge)<=reach and origin.distance_to(center)<=_sight_radius and game.battlefield.combat_sight(origin,center)
+	return center.is_finite() and origin.distance_to(edge)<=reach and origin.distance_to(center)<=_sight_radius and game.battlefield.combat_sight(origin,center) and not preload("res://mob_sim/abilities/directional_screen.gd").obscures(game,origin,center,id)
 
 static func choose(game:Node,origin:Vector3,aim:Vector3,distance:float,reach:float,previous:Dictionary={}) -> Dictionary:
 	var profile:=Motion.maintained_profile("threadbloom")

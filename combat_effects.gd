@@ -221,7 +221,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 	var layout:Dictionary={}
 	var keep: Array=[]
 	for warning in telegraphs:
-		if warning.role in ["memory_growth","glasscap_feint","mould_wake","perch_pose"]:continue
+		if warning.role in ["memory_growth","glasscap_feint","mould_wake","perch_pose","mantle_screen_pose"]:continue
 		keep.append(warning.id)
 		if not hints.has(warning.id): hints[warning.id]=visual(Color("#ffa766"))
 		var hint: Dictionary=hints[warning.id];hint.event=warning;draw_hint(hint)

@@ -255,7 +255,18 @@ static func volley(game: Node, source: Dictionary, potency: Dictionary, origin: 
 		fragments-=1
 		var hits: Array=[target]
 		var penetration:=int(potency.get("fragment_penetrations",0))
-		if penetration>0 and not offset.is_zero_approx():
+		var screen=preload("res://mob_sim/abilities/directional_screen.gd")
+		var redirects:Dictionary={}
+		var radius:=float(Catalog.DEFINITIONS.hardwood_tips.tuning.lane_radius_m) if penetration>0 else .06
+		var initial_cover:Array=screen.world_contacts(game,origin,at,radius)
+		var body_contact:Dictionary=load("res://enemy_hurtbox.gd").sweep(game,target,origin,at,radius) if not initial_cover.is_empty() else {}
+		if not initial_cover.is_empty() and (body_contact.is_empty() or float(initial_cover[0].fraction)<=float(body_contact.fraction)):
+			# A fragment terminates on the actual curtain, with its normal
+			# full captured damage rather than a new absorption calculation.
+			var contact:Dictionary=initial_cover[0]
+			hits=[int(contact.target)]
+			redirects[contact.target]=contact.point
+		elif penetration>0 and not offset.is_zero_approx():
 			var tuning: Dictionary=Catalog.DEFINITIONS.hardwood_tips.tuning
 			var end: Vector3=game.battlefield.projectile_endpoint(origin,at+offset.normalized()*float(tuning.extra_reach_m),float(tuning.lane_radius_m))
 			var piercing:=[]
@@ -265,12 +276,17 @@ static func volley(game: Node, source: Dictionary, potency: Dictionary, origin: 
 				if collision.is_empty() or not game.battlefield.combat_sight(origin,game.enemy_position(other)):continue
 				if origin.distance_to(game.enemy_position(other))<offset.length():continue
 				piercing.append({"target":other,"fraction":collision.fraction})
-			piercing.sort_custom(func(a,b):return a.fraction<b.fraction or (a.fraction==b.fraction and a.target<b.target))
-			for contact in piercing.slice(0,penetration):hits.append(int(contact.target))
+			piercing.append_array(screen.world_contacts(game,origin,end,float(tuning.lane_radius_m)))
+			piercing.sort_custom(func(a,b):return a.fraction<b.fraction or (a.fraction==b.fraction and (int(a.get("screen",false))>int(b.get("screen",false)) or (a.get("screen",false)==b.get("screen",false) and a.target<b.target))))
+			for contact in piercing.slice(0,penetration):
+				if contact.get("screen",false):
+					if not hits.has(contact.target):hits.append(int(contact.target));redirects[contact.target]=contact.point
+					break
+				hits.append(int(contact.target))
 		for other: int in hits:
 			if used.has(other) or not game.encounter.alive(other):continue
 			used[other]=true
-			var end: Vector3=game.enemy_position(other)
+			var end: Vector3=redirects.get(other,game.enemy_position(other))
 			game.emit_combat_event("link","wood_fragment",origin,end,.32,COLOR,0.0,source.actor)
 			OutgoingHits.affinity_and_clear(game,int(source.actor),other,hp,now,COLOR,true)
 

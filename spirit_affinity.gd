@@ -144,6 +144,7 @@ static func clear(p: Dictionary) -> void:
 
 static func step(game: Node, actor: int, forward: Vector3, distance := STEP_DISTANCE) -> Vector3:
 	var origin: Vector3=game.players[actor].pos
+	if game.players[actor][preload("res://player_hit_conditions.gd").STATE].root_active(preload("res://combat_clock.gd").now()):return origin
 	var end: Vector3=game.battlefield.dash(origin,game.bound_position(origin+forward*distance,true))
 	var stops: Array=[]
 	for id in game.players:

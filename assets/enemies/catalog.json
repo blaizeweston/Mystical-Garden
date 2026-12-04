@@ -188,9 +188,9 @@
   },
   {
     "id": "willow",
-    "preview_hp": 41,
+    "preview_hp": 48,
     "preview_hit_hp": 9,
-    "name": "Mourning Willow",
+    "name": "Mantlefern",
     "form": "willow",
     "biomes": [
       0,
@@ -209,7 +209,7 @@
     "core": "#6f9472",
     "glow": "#5b927d",
     "affinity": 1,
-    "description": "A draped root spirit calls up grasping roots that briefly slow a struck player.",
+    "description": "A rooted curtain of fern fronds intercepts projectiles until broken; nearby grasping roots briefly hold a traveller without damage.",
     "loot_tags": [
       "willow",
       "eldritch",

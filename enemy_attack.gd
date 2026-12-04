@@ -215,6 +215,14 @@ static func scout_hints(roster: RefCounted, epoch: int, now: int, fallback: Call
 static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  var from: Vector3 = attack.from
  var to: Vector3 = attack.to
+ if attack.mode=="mantle_plant":
+  const Screen=preload("res://mob_sim/abilities/directional_screen.gd")
+  var direction:=Screen.xz(Vector3(attack.face)-from).normalized()
+  var ends:=Screen.endpoints(Screen.xz(from),direction)
+  var left:=Vector3(ends[0].x,0,ends[0].y);var right:=Vector3(ends[1].x,0,ends[1].y)
+  var curtain:=warning(id,"rally_link",left,right,Screen.THICKNESS*2,Screen.THICKNESS*2,remaining)
+  curtain.actor=id;curtain.pose="mantle_plant";curtain.cue=attack.cue;curtain.face=[attack.face.x,0,attack.face.z]
+  return [curtain]
  if attack.mode=="mould_rush":
   var width:=float(attack.width)+CONTACT_PADDING
   var rush:=warning(id,"mould_rush",from,to,width,width,remaining)
@@ -297,7 +305,7 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
 static func poses(warnings: Array) -> Dictionary:
  var result := {}
  for hint in warnings:
-  if not hint.has("actor") or hint.role=="perch_pose": continue
+  if not hint.has("actor") or hint.role in ["perch_pose","mantle_screen_pose"]: continue
   var at: Array=hint.get("face",hint.to)
   var entry: Dictionary={"mode":hint.pose,"target":Vector3(at[0],0.0,at[2]),"remaining":hint.remaining}
   if hint.has("via"):entry.via=Vector3(hint.via[0],0.0,hint.via[2])
@@ -310,6 +318,12 @@ static func poses(warnings: Array) -> Dictionary:
   var entry:Dictionary=result[hint.actor]
   entry.perch_trunk=trunk;entry.perch_height=hint.perch_height;entry.perch_active=hint.perch_active
   for key in ["perch_tree","perch_family","perch_variant","perch_tone"]:entry[key]=hint[key]
+ for hint in warnings:
+  if hint.role!="mantle_screen_pose" or not hint.has("actor"):continue
+  var direction:=Vector3(hint.to[0]-hint.from[0],0,hint.to[2]-hint.from[2]).normalized()
+  if not result.has(hint.actor):result[hint.actor]={"mode":hint.pose,"target":Vector3(hint.to[0],0,hint.to[2]),"remaining":0.0}
+  result[hint.actor].screen_direction=direction
+  result[hint.actor].screen_origin=Vector3(hint.from[0],0,hint.from[2])
  for hint in warnings:
   if not hint.has("growth"):continue
   if not result.has(-1):result[-1]={}

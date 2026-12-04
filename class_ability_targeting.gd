@@ -49,6 +49,8 @@ static func pick(game: Node, field: RefCounted, origin: Vector3, facing: Vector3
 
 static func target_clear(game: Node, field: RefCounted, origin: Vector3, point: Vector3, target: int,
 		reach: float, shot: Dictionary, line_width: float) -> bool:
+	if game.multiplayer.is_server() and preload("res://mob_sim/abilities/directional_screen.gd").obscures(game,origin,point,target):return false
+	if not game.multiplayer.is_server() and game.stage.screen_hidden(game.Stage.WILD_OFFSET+origin,game.Stage.WILD_OFFSET+point,target,game.stage.get_meta("enemy_attack_poses",{})):return false
 	if not shot.is_empty():
 		return Mouse.can_shoot(field, origin, point, Hurt.radius(game, target), shot, reach)
 	if line_width >= 0.0:

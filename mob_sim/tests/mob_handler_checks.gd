@@ -50,6 +50,7 @@ func _initialize() -> void:
 	test_bramble_roll()
 	test_mouldmass()
 	test_wicker_opening()
+	test_mantlefern_screen()
 	test_sustained_pollen()
 	test_rootwrought_center()
 	test_cinderbole_sweep()
@@ -270,6 +271,38 @@ func test_wicker_opening()->void:
 	cursor=sim.events.head
 	release(sim,other)
 	check(sim.pool.opening_pending[other]==0 and sim.abilities._motion_position(other).is_equal_approx(Vector2(0,6)) and sim.events.read_since(cursor).all(func(e):return e.kind!=Events.Kind.HIT or e.slot!=other),"displaced opener cancels without a new hit or snapping back to a tree")
+
+
+func test_mantlefern_screen()->void:
+	const Screen=preload("res://mob_sim/abilities/directional_screen.gd")
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var fern:=add_mob(sim,"willow",Vector2.ZERO)
+	var special:=3
+	place_player(sim,Vector2(3,0),[fern])
+	var cursor:=sim.events.head
+	check(not sim.rules.attack_ready(fern,special,sim.clock.tick) and sim.abilities.begin(fern,BASIC,0,sim.clock.tick),"native fern can plant, but cannot grasp before planting")
+	release(sim,fern)
+	var screen:Dictionary=sim.pool.screens[fern]
+	check(not screen.is_empty() and Screen.valid(screen,sim.pool.max_hp[fern]) and sim.events.read_since(cursor).all(func(e):return e.kind!=Events.Kind.HIT),"native plant creates a directional curtain without a hit")
+	var contacts:=sim.screen_contacts(Vector2(3,1),Vector2(-2,1),.05)
+	check(contacts.size()==1 and contacts[0].slot==fern and contacts[0].generation==sim.pool.generation[fern] and sim.screen_contacts(Vector2(3,1.8),Vector2(-2,1.8),.05).is_empty(),"native actual curtain intercepts an off-body ray but not a flanking ray")
+	var before:float=sim.pool.hp[fern]
+	var applied:=sim.damage_mob(fern,1.0,-1,false)
+	check(applied==1.0 and is_equal_approx(sim.pool.hp[fern],before-1.0) and is_equal_approx(float(sim.pool.screens[fern].remaining),float(screen.remaining)-1.0),"intercept HP is fully applied and only accepted loss consumes the fronds")
+	place_player(sim,Vector2(1,0),[fern]);sim.clock.tick=sim.pool.ready_at[fern]
+	cursor=sim.events.head
+	check(not sim.rules.attack_ready(fern,BASIC,sim.clock.tick) and sim.abilities.begin(fern,special,0,sim.clock.tick),"planted native fern admits only the independent grasp")
+	release(sim,fern)
+	var hits:Array=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	if not (hits.size()==1 and hits[0].b>0 and float(hits[0].value)==0.0):print("Native grasp detail ",hits," party ",sim.party.present," source ",sim.abilities._motion_position(fern))
+	check(hits.size()==1 and hits[0].b>0 and float(hits[0].value)==0.0,"native grasp event carries only a root duration, with zero damage")
+	sim.damage_mob(fern,float(sim.pool.screens[fern].remaining),-1,false)
+	check(sim.pool.screens[fern].is_empty() and sim.screen_contacts(Vector2(3,1),Vector2(-2,1),.05).is_empty() and sim.pool.ready_at[fern]>sim.clock.tick,"native accepted damage breaks the actual screen and enforces recovery")
+	place_player(sim,Vector2(0,3),[fern]);sim.clock.tick=sim.pool.ready_at[fern]
+	check(sim.abilities.begin(fern,BASIC,0,sim.clock.tick),"native recovered fern chooses a new planting commitment")
+	sim.locomotion.snap(fern,Vector2(.6,0));release(sim,fern)
+	check(sim.pool.screens[fern].is_empty(),"displaced native planting is canceled rather than silently rotating or sliding its warning")
 
 
 func test_nightbloom_lob() -> void:

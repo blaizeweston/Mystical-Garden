@@ -19,6 +19,7 @@ const Rules = preload("res://mob_sim/mob_rules.gd")
 const Species = preload("res://mob_sim/mob_species.gd")
 const Motion = preload("res://mob_sim/abilities/committed_motion.gd")
 const SustainedSupport=preload("res://mob_sim/mob_sustained_support.gd")
+const DirectionalScreen=preload("res://mob_sim/abilities/directional_screen.gd")
 const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
@@ -94,6 +95,11 @@ func refresh_dormancy(tick:int=-1)->void:
 	if tick<0:tick=locomotion.last_step_tick()+1
 	_dormant_points.clear()
 	for slot in pool.active:
+		if species.tables.species_directional_screen[pool.species[slot]]!=0:
+			# The support HOLD command also refuses every attack proposal;
+			# a planted fern must still be able to start its close grasp.
+			# Effective speed and this crowd constraint are enough.
+			if not pool.screens[slot].is_empty():_dormant_points[slot]=_motion_position(slot)
 		if pool.opening_pending[slot]!=0:
 			var point:=_motion_position(slot)
 			if point.distance_to(_opening_anchor(slot))>Motion.EPSILON and pool.windup_until[slot]<=0:
@@ -121,7 +127,7 @@ func refresh_dormancy(tick:int=-1)->void:
 var _dormant_points:Dictionary={}
 func constrain_dormancy(authoritative:Callable=Callable())->void:
 	for slot:int in _dormant_points:
-		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0):continue
+		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0 and pool.screens[slot].is_empty()):continue
 		var at:Vector2=authoritative.call(slot) if authoritative.is_valid() else _dormant_points[slot]
 		if at.is_finite() and not _motion_position(slot).is_equal_approx(at):locomotion.snap(slot,at)
 
@@ -206,6 +212,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	if species.attack_sight[at] != 0 and locomotion.world.sight_clear(x, z, party.x[player], party.z[player], 0.0) == 0:
 		return false
 	var release := preview(slot, attack, player)
+	if release.ability=="willow_snare" and release.origin.distance_squared_to(release.aim)<.0001:return false
 	if not gate(release, tick):
 		return false
 	if is_motion(release.row) and not _lock_motion_path(release,tick):return false
@@ -299,9 +306,13 @@ func _release(slot: int, tick: int) -> void:
 	var committed: Release = _pending.get(slot)
 	var moving := is_motion(species.attack_row[at])
 	var opening:=is_opening(slot,attack)
+	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
 	if (paired or moving or opening) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
+		interrupt(slot, REFUSE_TICKS, tick)
+		return
+	if screen_kit and (committed==null or committed.generation!=pool.generation[slot] or committed.attack!=attack or not DirectionalScreen.source_aligned(committed.origin,origin) or not rules.screen_allows(slot,attack)):
 		interrupt(slot, REFUSE_TICKS, tick)
 		return
 	_finish_windup(slot)
@@ -541,6 +552,8 @@ func _apply_effects(release: Release, tick: int, first: bool) -> void:
 				damage_scale = tables.effect_scale[effect]
 			Enums.Effect.ROOT:
 				root_ticks = Clock.from_ms(float(tables.effect_duration_ms[effect]))
+			Enums.Effect.SCREEN:
+				pool.screens[release.slot]=DirectionalScreen.begin(release.areas[0].facing,pool.max_hp[release.slot]) if not release.areas.is_empty() else {}
 			Enums.Effect.PULL:
 				pull = tables.effect_distance[effect]
 			Enums.Effect.HAZARD:
@@ -552,7 +565,7 @@ func _apply_effects(release: Release, tick: int, first: bool) -> void:
 				if first:
 					_repeats.append([release, int(tables.effect_count[effect]), Clock.from_ms(float(tables.effect_interval_ms[effect])),
 						tick + Clock.from_ms(float(tables.effect_interval_ms[effect]))])
-	if resolve_hits and (damage_scale >= 0.0 or pull > 0.0):
+	if resolve_hits and (damage_scale >= 0.0 or pull > 0.0 or root_ticks>0):
 		_hit_party(release, maxf(damage_scale, 0.0), root_ticks, pull, tick)
 
 
@@ -656,6 +669,7 @@ func interrupt(slot: int, delay_ticks: int, tick: int) -> void:
 ## Clears attack state for a mob that died during a wind-up.
 func cancel(slot: int) -> void:
 	_pending.erase(slot)
+	pool.screens[slot]={}
 	_motions.erase(slot)
 	pool.motion_active[slot]=0
 	pool.sequence_step[slot] = 0

@@ -111,6 +111,7 @@ static func command(game: Node, peer: int, player: Dictionary, action: String) -
   var target_point: Vector3=game.enemy_position(victim)
   var offset: Vector3=target_point-player.pos
   if offset.length()>float(tuning.range_m) or not game.battlefield.combat_sight(player.pos,target_point):continue
+  if preload("res://mob_sim/abilities/directional_screen.gd").obscures(game,player.pos,target_point,victim):continue
   var potency: int = thorn.current_bleed_units(game,victim)
   if potency<=0:continue
   var dot:=offset.normalized().dot(forward) if offset.length()>.001 else 1.0

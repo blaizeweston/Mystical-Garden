@@ -66,6 +66,7 @@ static func command(game: Node, id: int, player: Dictionary, action: String) -> 
 	if skill.is_empty() or (game.encounter_cleared() and skill.get("affinity_family") != "vital"):
 		return
 	var step: bool = skill.get("affinity_family")=="spirit"
+	if step and player[preload("res://player_hit_conditions.gd").STATE].root_active(now):return
 	var line := aim_cast(game.battlefield, player.pos, forward, skill, distance)
 	if step:
 		var landing := preload("res://spirit_affinity.gd").step(game,id,forward,float(skill.range))

@@ -190,13 +190,13 @@ func effective_speeds(tick:int)->PackedFloat32Array:
 	var speeds:=pool.speed
 	var copied:=false
 	for slot in pool.active:
-		if pool.opening_pending[slot]!=0 or (pool.support_move[slot]>1.0 and tick>=pool.haste_until[slot]):
+		if pool.opening_pending[slot]!=0 or not pool.screens[slot].is_empty() or (pool.support_move[slot]>1.0 and tick>=pool.haste_until[slot]):
 			# Packed arrays are shared by assignment. This projection must
 			# never multiply the authoritative base speed on successive ticks.
 			if not copied:
 				speeds=pool.speed.duplicate()
 				copied=true
-			speeds[slot]=0.0 if pool.opening_pending[slot]!=0 else pool.speed[slot]*pool.support_move[slot]
+			speeds[slot]=0.0 if pool.opening_pending[slot]!=0 or not pool.screens[slot].is_empty() else pool.speed[slot]*pool.support_move[slot]
 	return speeds
 
 

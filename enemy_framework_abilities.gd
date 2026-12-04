@@ -214,7 +214,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		elif tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
-		elif release.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch"]:
+		elif release.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp"]:
 			var area:Release.Area=release.areas[0]
 			plan.framework_release.circle={"center":area.center,"radius":area.radius}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
@@ -265,7 +265,7 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 		return
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
 	var moving:=is_motion(row)
-	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
+	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
 	if not moving and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
@@ -327,6 +327,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 	var tables = species.tables
 	var release := preview(slot, attack, player)
 	release.origin = Vector2(scout.pos.x, scout.pos.z)
+	if release.ability=="willow_snare" and release.origin.distance_squared_to(release.aim)<.0001:return null
 	if not gate(release, tick):
 		return null
 	release.landing = release.origin
@@ -346,6 +347,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 
 
 func _mode(slot: int, definition: Dictionary, row: int) -> String:
+	if bridge.persist_locked_releases() and definition.id=="willow":return "mantle_grasp" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "mantle_plant"
 	if is_motion(row):return "mould_rush" if species.tables.row_motion_front_depth[row]>0 else "bramble_roll"
 	if bridge.persist_locked_releases() and definition.id=="thornmaw":return "perch_spring" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "needle_stab"
 	if row == species.tables.fallback_row[pool.species[slot]]:
@@ -570,6 +572,10 @@ func _finish_sequence(slot:int, attack:int, accepted:bool) -> void:
 func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary) -> void:
 	var tables = species.tables
 	var row := release.row
+	if release.ability in ["willow_snare","mantlefern_grasp"] and (not DirectionalScreen.source_aligned(release.origin,DirectionalScreen.xz(scout.pos)) or not rules.screen_allows(release.slot,release.attack)):
+		Feedback.stopped(game,scout.pos)
+		if bridge.persist_locked_releases():game.Journal.event("combat","mantlefern_commitment_denied",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+		return
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 	var base_damage := float(game.Director.Balance.scout_hit(game, definition, scout))
 	var commitment: Dictionary = attack.get(Attacks.SCOUT_COMMIT, {})
@@ -633,6 +639,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 				damage_scale = tables.effect_scale[effect]
 			Enums.Effect.ROOT:
 				root_ms = tables.effect_duration_ms[effect]
+			Enums.Effect.SCREEN:
+				var direction:Vector2=release.areas[0].facing if not release.areas.is_empty() else Vector2.ZERO
+				var state:=DirectionalScreen.begin(direction,float(scout.max_hp))
+				if not state.is_empty():
+					pool.screens[release.slot]=state
+					if bridge.persist_locked_releases():
+						scout.framework_screen=state
+						game.Journal.event("combat","mantlefern_screen_plant",{"actor":bridge.actor_token(release.slot),"direction":state.direction,"capacity":state.capacity,"floor":game.participation.floor()})
 			Enums.Effect.PULL:
 				pull = tables.effect_distance[effect]
 			Enums.Effect.HAZARD:
@@ -672,7 +686,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			accepted.runner={"heading":_v3((release.aim-release.origin).normalized()),"segment":index}
 			game.Journal.event("combat","thornweft_runner_section",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor(),"segment":index,"hazard":accepted.id,"activate":accepted.activate,"until":accepted.until})
 	_finish_sequence(release.slot,release.attack,not release.areas.is_empty() and admitted_hazards==release.hazards.size())
-	if damage_scale >= 0.0 or pull > 0.0:
+	if damage_scale >= 0.0 or pull > 0.0 or root_ms>0:
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
 		if bridge.persist_locked_releases():
@@ -866,6 +880,9 @@ func _strike(release: Release, damage: float, root_ms: int, pull: float, now: in
 			continue
 		if damage > 0.0:
 			IncomingHit.resolve_world(game, peer, life, now, damage, root_ms, anchor, true)
+		elif root_ms>0 and release.ability=="mantlefern_grasp" and IncomingHit.grasp(game,peer,life,now,root_ms):
+			Feedback.release(game,"burst",actor.pos,actor.pos,.42,Color("#a2b77e"))
+			game.Journal.event("combat","mantlefern_grasp",{"actor":bridge.actor_token(release.slot),"target_peer":peer,"target_life":life,"duration_ms":root_ms,"floor":game.participation.floor()})
 		var survivor: Dictionary = game.players.get(peer, {})
 		if pull > 0.0 and Life.alive(survivor) and PlayerLifecycle.matches(survivor, life):
 			var original:Vector3=survivor.pos

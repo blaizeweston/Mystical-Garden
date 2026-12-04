@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game_regions": {
-    "attack_hints_snapshot": {"botanical_wicker_hints":{"match":"\tresult.append_array(preload(\"res://enemy_perches.gd\").hints(self))\n","baseline":""}},
+    "attack_hints_snapshot": {"botanical_mantle_hints":{"match":"\tresult.append_array(preload(\"res://mob_sim/abilities/directional_screen.gd\").hints(self))\n","baseline":""},"botanical_wicker_hints":{"match":"\tresult.append_array(preload(\"res://enemy_perches.gd\").hints(self))\n","baseline":""}},
     "campaign_snapshot": {
       "botanical_pollen": {
         "match": "\tresult.append_array(encounter.scout_codes(CombatClock.now(),preload(\"res://enemy_support_fields.gd\").active_strains(self)))\n",
@@ -51,6 +51,7 @@
       }
     },
     "dodge_player": {
+      "botanical_mantle_root":{"match":"\tif p[Conditions.STATE].root_active(now):return\n","baseline":""},
       "foot_scuff": {"baseline":"","match":"\tpreload(\"res://weapon_delivery_visuals.gd\").confirmed_dodge(self,id,previous,landing)\n"}
 
 
@@ -93,6 +94,7 @@
       }
     },
     "_process": {
+      "botanical_mantle_stale":{"match":"\"perch_pose\",\"mantle_screen_pose\"]","baseline":"\"perch_pose\"]"},
       "botanical_wicker_stale": {"match":"\"glasscap_feint\",\"perch_pose\"]","baseline":"\"glasscap_feint\"]"},
 
 
@@ -572,6 +574,8 @@
       }
     },
     "stage.gd": {
+      "botanical_mantle_pose":{"match":"\t\tif int(actor.kind)==5:\n\t\t\taction_key=str(cue.get(\"mode\",\"mantle_idle\"))\n\t\t\tif cue.has(\"screen_direction\"):\n\t\t\t\tvar screen_direction:Vector3=cue.screen_direction\n\t\t\t\tmodel.rotation.y=atan2(screen_direction.x,screen_direction.z)\n","baseline":""},
+      "botanical_mantle_active":{"match":"cue.has(\"screen_direction\") if int(actor.kind)==5 else actor.get(\"botanical_pollen_active\",false)","baseline":"actor.get(\"botanical_pollen_active\",false)"},
       "botanical_wicker_landing":{"match":"\t\t\tif last_cue.mode==\"perch_spring\" and actor.get(\"botanical\",false):root.position=world_position\n","baseline":""},
       "botanical_wicker_pose":{"match":"\t\tif int(actor.kind)==4:\n\t\t\tconst Models=preload(\"res://enemy_redesign_prototype_models.gd\")\n\t\t\tvar tree_id:String=str(cue.get(\"perch_tree\",\"\"))\n\t\t\tvar weight:Vector3=visual_field.generated.get(\"climate\",{}).get(\"weights\",Vector3.RIGHT) if visual_field!=null else Vector3.RIGHT\n\t\t\tvar skin_key:String=\"\" if tree_id.is_empty() else str([tree_id,cue.perch_trunk,cue.perch_family,cue.perch_variant,cue.perch_tone,weight])\n\t\t\tif actor.get(\"wicker_skin_key\",\"\")!=skin_key:\n\t\t\t\tactor.wicker_skin_key=skin_key\n\t\t\t\tif skin_key.is_empty():Models.wicker_reset_bark(model)\n\t\t\t\telse:\n\t\t\t\t\tvar trunk:Vector3=cue.perch_trunk\n\t\t\t\t\tvar prop:Dictionary=preload(\"res://enemy_perches.gd\").tree(visual_field,tree_id) if visual_field!=null else {}\n\t\t\t\t\tif prop.is_empty():prop={\"id\":tree_id,\"center\":Vector2(trunk.x,trunk.z),\"family\":cue.perch_family,\"variant\":cue.perch_variant,\"tint\":cue.perch_tone}\n\t\t\t\t\tModels.wicker_bark(model,prop,weight)\n\t\t\tif cue.get(\"perch_active\",false):\n\t\t\t\taction_key=\"perch_spring\" if winding else \"perched\"\n\t\t\t\tvar toward:Vector3=(WILD_OFFSET+Vector3(cue.perch_trunk)-world_position).normalized()\n\t\t\t\tmodel.position=Vector3.UP*float(cue.perch_height)+toward*.20*(1.0-brace)\n\t\t\t\tif not winding:model.rotation.y=atan2(-toward.x,-toward.z)\n\t\t\telse:\n\t\t\t\tmodel.position.x=0.0;model.position.z=0.0\n\t\t\t\taction_key=\"needle_stab\" if winding else \"wicker_ground\"\n","baseline":""},
       "botanical_mould_pose": {
@@ -604,6 +608,7 @@
       }
     },
     "combat_effects.gd": {
+      "botanical_mantle_pose_skip":{"match":"\"perch_pose\",\"mantle_screen_pose\"]","baseline":"\"perch_pose\"]"},
       "botanical_wicker_pose_skip":{"match":"\"mould_wake\",\"perch_pose\"]","baseline":"\"mould_wake\"]"},
       "botanical_mould_wake": {
         "match": "[\"memory_growth\",\"glasscap_feint\",\"mould_wake\"]",
@@ -2611,6 +2616,7 @@
       }
     },
     "combat_status.gd": {
+      "botanical_mantle_root":{"match":"  add(desired,game,\"rooted\",id,false,player[Conditions.STATE].root_until_ms(),1,now)\n","baseline":""},
       "botanical_mould_refresh": {
         "match": "\"pollen_slow\",\"mould_slow\"]\n",
         "baseline": "\"pollen_slow\"]\n"
@@ -3516,6 +3522,7 @@
       }
     },
     "class_ability_targeting.gd": {
+      "botanical_mantle_target_sight":{"match":"\tif game.multiplayer.is_server() and preload(\"res://mob_sim/abilities/directional_screen.gd\").obscures(game,origin,point,target):return false\n\tif not game.multiplayer.is_server() and game.stage.screen_hidden(game.Stage.WILD_OFFSET+origin,game.Stage.WILD_OFFSET+point,target,game.stage.get_meta(\"enemy_attack_poses\",{})):return false\n","baseline":""},
       "ar08_lifecycle_1": {
         "match": "\t\tif field.kind == \"growth\" and field.owner == id and game.Traits.event_in_current_life(game,field) and now < int(field.until):\n",
         "baseline": "\t\tif field.kind == \"growth\" and field.owner == id and field.epoch == game.participation.epoch() and now < int(field.until):\n"

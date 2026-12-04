@@ -23,6 +23,7 @@ const StatusSystem = preload("res://mob_sim/mob_status.gd")
 const SimHandlerPort = preload("res://mob_sim/abilities/sim_handler_port.gd")
 const Actions = preload("res://mob_sim/mob_actions.gd")
 const Fields = preload("res://mob_sim/mob_fields.gd")
+const Screen = preload("res://mob_sim/abilities/directional_screen.gd")
 
 enum Status { STUN, ROOT, SLOW, HASTE }
 
@@ -152,6 +153,12 @@ func damage_mob(slot: int, amount: float, source_player: int = -1, scaled: bool 
 		return 0.0
 	var removed := minf(amount, pool.hp[slot])
 	pool.hp[slot] -= removed
+	if not pool.screens[slot].is_empty():
+		pool.screens[slot]=Screen.consume(pool.screens[slot],removed)
+		if pool.screens[slot].is_empty():
+			abilities.interrupt(slot,Clock.from_ms(Screen.RECOVERY_MS),clock.tick)
+			pool.ready_at[slot]=maxi(pool.ready_at[slot],clock.tick+Clock.from_ms(Screen.RECOVERY_MS))
+			pool.prompt_decision(slot,clock.tick)
 	pool.engaged[slot] = 1
 	pool.last_sensed[slot] = clock.tick
 	if source_player >= 0 and source_player < contract.players and party.present[source_player] != 0:
@@ -164,6 +171,18 @@ func damage_mob(slot: int, amount: float, source_player: int = -1, scaled: bool 
 	if pool.hp[slot] <= 0.0:
 		_kill(slot, source_player)
 	return removed
+
+
+## The projectile consumer supplies one already admitted swept leg, including
+## its own static cover clipping. This query is pure and preserves generation.
+func screen_contacts(from:Vector2,to:Vector2,radius:float)->Array[Dictionary]:
+	var contacts:Array[Dictionary]=[]
+	for slot in pool.active:
+		if pool.alive[slot]==0 or pool.screens[slot].is_empty():continue
+		var fraction:=Screen.entry(pool.screens[slot],Vector2(pool.xz[slot*2],pool.xz[slot*2+1]),from,to,radius)
+		if fraction!=INF:contacts.append({"slot":slot,"generation":pool.generation[slot],"fraction":fraction})
+	contacts.sort_custom(func(a,b):return a.fraction<b.fraction or (a.fraction==b.fraction and a.slot<b.slot))
+	return contacts
 
 
 ## Records damage the host resolved against a player, credited to the mob that released the attack.

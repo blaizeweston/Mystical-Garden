@@ -7,6 +7,7 @@ const Wallet = preload("res://expedition_wallet.gd").Wallet
 const Grafts = preload("res://expedition_grafts.gd").Ledger
 const Cards = preload("res://affinity_card_ledger.gd").Ledger
 const Ward = preload("res://player_protection.gd").WardClaim
+const Conditions = preload("res://player_hit_conditions.gd")
 const TYPES = [Life, Health, Wallet, Grafts, Cards, Ward, preload("res://player_protection.gd").State,
 	preload("res://player_weapon_actions.gd").State, preload("res://player_hit_conditions.gd").State,
 	preload("res://player_cooldowns.gd").Timers, preload("res://combat_action_events.gd")]
@@ -73,7 +74,10 @@ func decode(data: PackedByteArray) -> Dictionary:
 		# Only script data properties on the known local class can be restored.
 		for prop in object.get_property_list():
 			if not (prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE): continue
-			if not entry.fields.has(prop.name): return {}
+			if not entry.fields.has(prop.name):
+				# Old suspended expeditions predate the root-only condition.
+				if object is Conditions.State and prop.name=="_root_until_ms":continue
+				return {}
 			var field: Variant = _unpack(entry.fields[prop.name])
 			if not error.is_empty(): return {}
 			object.set(prop.name,field)

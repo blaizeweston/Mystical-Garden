@@ -1,4 +1,5 @@
 extends RefCounted
+const Enums=preload("res://mob_sim/definitions/definition_enums.gd")
 ## Game rules that no brain can learn around: legal actions, hold times, cooldowns and attacker caps.
 
 const Batch = preload("res://mob_sim/mob_decision_batch.gd")
@@ -65,7 +66,7 @@ func set_darkness(enabled: bool) -> void:
 func attack_ready(slot: int, attack: int, tick: int) -> bool:
 	if pool.motion_active[slot]!=0 or pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0:return false
 	var kind := pool.species[slot]
-	if not opening_allows(slot,attack):return false
+	if not opening_allows(slot,attack) or not screen_allows(slot,attack):return false
 	if not species.has_attack(kind, attack, pool.mutations[slot]):
 		return false
 	if species.has_sequences and not species.sequence_allows(kind, attack, pool.sequence_step[slot]):
@@ -152,11 +153,16 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 		var kind := pool.species[slot]
 		var passive:=pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0
 		var one_shot:bool=species.tables!=null and species.tables.species_opening_slot[kind]>=0
-		if (not passive and not one_shot and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
+		var screen:bool=species.tables!=null and species.tables.species_directional_screen[kind]!=0
+		if (not passive and not one_shot and not screen and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
 		for behaviour in contract.behaviour_count:
 			var attack := contract.attack_slot[behaviour]
 			var disallowed_opening:bool=not opening_allows(slot,attack) if attack>=0 else pool.opening_pending[slot]!=0 and behaviour!=contract.id("idle_wander")
-			if disallowed_opening or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]))):
+			# Search/approach remain intents whilst rooted (zero movement),
+			# exactly as ordinary rooting does. A baseline brain can fall back
+			# to those intents even when an attack is unavailable.
+			var disallowed_screen:bool=not screen_allows(slot,attack) if attack>=0 else screen and not pool.screens[slot].is_empty() and behaviour==_channel
+			if disallowed_opening or disallowed_screen or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]))):
 				batch.masks[index * contract.mask_size + behaviour] = 0
 
 
@@ -164,6 +170,11 @@ func opening_allows(slot:int,attack:int)->bool:
 	if species.tables==null:return true
 	var opening:int=species.tables.species_opening_slot[pool.species[slot]]
 	return opening<0 or ((attack==opening)==(pool.opening_pending[slot]!=0))
+
+
+func screen_allows(slot:int,attack:int)->bool:
+	if species.tables==null or species.tables.species_directional_screen[pool.species[slot]]==0:return true
+	return attack==Enums.Slot.BASIC if pool.screens[slot].is_empty() else attack==Enums.Slot.SPECIAL
 
 
 func build_masks_reference(batch: Batch, tick: int) -> void:
@@ -255,6 +266,7 @@ func _behaviour_legal(slot: int, behaviour: int, has_enemy: bool, has_ally: bool
 	if contract.leader_only[behaviour] != 0 and not pool.is_leader(slot):
 		return false
 	if pool.opening_pending[slot]!=0 and contract.attack_slot[behaviour]<0 and behaviour!=contract.id("idle_wander"):return false
+	if not pool.screens[slot].is_empty() and behaviour==_channel:return false
 	var kind := contract.target_kind[behaviour]
 	if (kind == Contract.TargetKind.ENEMY or kind == Contract.TargetKind.ABILITY) and not has_enemy:
 		return false

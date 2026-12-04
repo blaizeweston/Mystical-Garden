@@ -34,6 +34,13 @@ static func advance(game: Node, _id: int, _player: Dictionary, cast: Dictionary,
 	var fraction := clampf((now - int(cast.release)) / float(cast.flight_ms), 0.0, 1.0)
 	var tip: Vector3 = cast.from.lerp(cast.to, fraction)
 	var previous: Vector3 = cast.previous_point
+	if previous==cast.from and cast.has("cast_origin"):
+		var muzzle:=preload("res://mob_sim/abilities/directional_screen.gd").world_contacts(game,cast.cast_origin,previous,float(cast.skill.radius))
+		if not muzzle.is_empty():
+			var contact:Dictionary=muzzle[0]
+			preload("res://storm_affinity.gd").core_contact(game,cast,contact.target,cast.from,contact.point,now)
+			stop(game,cast,contact.point)
+			return true
 	var cover: float = game.battlefield.projectile_block_fraction(previous, tip, float(cast.skill.radius))
 	var blocked := cover != INF
 	if blocked:
@@ -71,5 +78,8 @@ static func ordered_hits(game: Node, from: Vector3, to: Vector3, radius: float, 
 		var collision := Hurt.sweep(game, target, from, to, radius)
 		if not collision.is_empty():
 			hits.append({"target": target, "token": token, "fraction": collision.fraction, "point": collision.point})
-	hits.sort_custom(func(a, b): return a.fraction < b.fraction or (a.fraction == b.fraction and a.target < b.target))
+	for contact in preload("res://mob_sim/abilities/directional_screen.gd").world_contacts(game,from,to,radius):
+		contact.token=Contact.token(game,contact.target)
+		hits.append(contact)
+	hits.sort_custom(func(a, b): return a.fraction < b.fraction or (a.fraction == b.fraction and (int(a.get("screen",false))>int(b.get("screen",false)) or (a.get("screen",false)==b.get("screen",false) and a.target<b.target))))
 	return hits

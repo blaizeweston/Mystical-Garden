@@ -149,6 +149,14 @@ func check_catalog_inheritance(tables) -> void:
 			check((is_equal_approx(tables.row_reach[basic],1.55) and tables.row_windup_ms[basic]==620 and tables.row_recovery_ms[basic]==1000
 				and is_equal_approx(tables.row_radius[basic],1.65) and is_equal_approx(tables.row_span[basic],0.72)),"exact Wickerthorn ground-stab prototype geometry and cadence")
 			continue
+		if entry.id=="willow":
+			var grasp:int=tables.row(kind,Enums.Slot.SPECIAL)
+			check(tables.species_directional_screen[kind]!=0 and tables.row_windup_ms[basic]==850 and tables.row_recovery_ms[basic]==500
+				and tables.effect_kind[tables.row_effect_start[basic]]==Enums.Effect.SCREEN and tables.row_effect_count[basic]==1
+				and tables.row_windup_ms[grasp]==650 and tables.row_cooldown_ms[grasp]==3900 and is_equal_approx(tables.row_radius[grasp],1.45)
+				and tables.row_effect_count[grasp]==1 and tables.effect_kind[tables.row_effect_start[grasp]]==Enums.Effect.ROOT and tables.effect_duration_ms[tables.row_effect_start[grasp]]==900,
+				"exact directional screen and independent damage-free grasp")
+			continue
 		if entry.id=="ashen_hart":
 			# The legacy catalog still serves unmarked saved/ordinary scouts.
 			check(is_equal_approx(tables.row_reach[basic],2.30) and is_equal_approx(tables.row_radius[basic],2.60)

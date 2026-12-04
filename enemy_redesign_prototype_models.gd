@@ -377,19 +377,20 @@ static func _mantlefern(model: Node3D) -> void:
 	_cane(model, "FernStalk", [Vector3(0, 0.10, 0), Vector3(0, 0.67, 0),
 		Vector3(0, 1.28, 0.08)], 0.16, ROOT_TIP)
 	_oval(model, "EnemyCore", Vector3(0, 0.83, 0), Vector3(0.52, 0.66, 0.44), Color("#4e623b"))
-	var screen := _pivot(model, "FrondScreen", Vector3(0, 1.28, 0.10))
-	for i in 7:
+	var screen := _pivot(model, "FrondScreen", Vector3(0, 1.28, 0.70))
+	for i in 9:
 		var hinge := _pivot(screen, "Frond%d" % i)
-		hinge.rotation.z = deg_to_rad(-65.0 + 130.0 * i / 6.0)
+		var spread:float=lerpf(-1.21,1.21,float(i)/8.0)
 		var rib := _pivot(hinge, "Rib")
-		_cane(rib, "Spine", [Vector3.ZERO, Vector3(0, -0.33, 0.22),
-			Vector3(0, -0.70, 0.36), Vector3(0, -0.96, 0.42)], 0.042, ROOT_TIP)
-		for leaf_index in 3:
-			var y := -0.26 - leaf_index * 0.23
+		_cane(rib, "Spine", [Vector3.ZERO, Vector3(spread*.38, -0.32, -.03),
+			Vector3(spread*.76, -0.80, .015), Vector3(spread, -1.23, .0)], 0.042, ROOT_TIP)
+		for leaf_index in 5:
+			var t:=float(leaf_index+1)/5.0
+			var y := -1.13*t
 			for side in [-1.0, 1.0]:
-				var leaf := _oval(rib, "Leaflet", Vector3(side * 0.12, y, 0.22 + leaf_index * 0.07),
-					Vector3(0.31, 0.16, 0.055), Color("#597843") if leaf_index % 2 == 0 else Color("#819b54"))
-				leaf.rotation.z = side * 0.45
+				var leaf := _oval(rib, "Leaflet", Vector3(spread*t+side*.09, y, .025 if side>0 else -.025),
+					Vector3(0.31, 0.24, 0.08), Color("#597843") if leaf_index % 2 == 0 else Color("#819b54"))
+				leaf.rotation.z = side * 0.36
 	_pivot(screen, "ScreenOrigin", Vector3(0, -0.48, 0.35))
 
 
@@ -696,8 +697,12 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			needles.scale = Vector3(1.0, 1.0, 1.0 - 0.18 * w + 0.75 * r)
 		"willow":
 			var screen := model.get_node("FrondScreen") as Node3D
-			screen.rotation.x = -0.15 - 0.50 * w + 0.86 * r
-			screen.scale = Vector3(1.0 if active_field else 0.65 + 0.22 * w, 1.0, 1.0)
+			var grow:=maxf(.01,model.scale.x)
+			var planting:=w if action_key in ["mantle_plant",""] else 0.0
+			var open:=1.0 if active_field else planting
+			screen.rotation.x = lerpf(-.93+.65*r,0.0,open)
+			screen.position=Vector3(0,1.28,lerpf(.14,.70,open))/grow
+			screen.scale = Vector3(lerpf(.38,1.0,open),lerpf(.75,1.0,open),1.0)/grow
 		"colossus":
 			var torso := model.get_node("RootTorso") as Node3D
 			var slam := action_key in ["slam","slam_recovery"]

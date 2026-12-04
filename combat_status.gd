@@ -85,6 +85,7 @@ static func sync(game: Node,now: int) -> void:
   add(desired,game,"holdfast",id,false,Warden.holdfast_until(game,player,now),1,now)
   add(desired,game,"protective_filaments",id,false,preload("res://weaver_combat.gd").filaments_until(game,player,now),1,now)
   add(desired,game,"slow",id,false,player[Conditions.STATE].slow_until_ms(),1,now)
+  add(desired,game,"rooted",id,false,player[Conditions.STATE].root_until_ms(),1,now)
   if Pollen.contains(pollen_fields,PollenWorld.planar(player.pos),Pollen.Strain.SLOW,pollen_sight):add(desired,game,"pollen_slow",id,false,now+60000,1,now)
   if preload("res://enemy_motion_fields.gd").scale(game,PollenWorld.planar(player.pos))<1.0:add(desired,game,"mould_slow",id,false,now+60000,1,now)
   add(desired,game,"guard",id,false,player[Protection.STATE].guard_until_ms(),1,now)

@@ -107,6 +107,8 @@ var wake_until:=PackedInt32Array()
 ## A supplied stationary opening is generation-scoped and consumed once
 ## on an accepted launch or an actual external displacement off its anchor.
 var opening_pending:=PackedByteArray()
+## Generation-scoped active directional cover; empty means unfolded cover is absent.
+var screens:Array[Dictionary]=[]
 var aim_player := PackedByteArray()
 var aim_x := PackedFloat32Array()
 var aim_z := PackedFloat32Array()
@@ -149,6 +151,7 @@ var command_via := PackedByteArray()
 func _init(slots: int, attack_slots: int) -> void:
 	capacity = slots
 	attacks = attack_slots
+	for slot in slots:screens.append({})
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
 			windup_attack, sequence_step, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
@@ -234,6 +237,7 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	dormancy[slot]=int(can_sleep and (request.dormant==1 or (request.dormant==-1 and posmod(slot+generation[slot],3)==0)))
 	wake_until[slot]=0
 	opening_pending[slot]=int(request.opening)
+	screens[slot]={}
 	support_goal_xz[slot*2]=0.0;support_goal_xz[slot*2+1]=0.0
 	support_strain[slot]=(posmod(slot+generation[slot]-1,3) if has_support else -1) if request.support_strain==-2 else request.support_strain
 	support_move[slot]=1.0;support_recovery[slot]=1.0
@@ -308,7 +312,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens])
 
 
 func _rebuild_active() -> void:

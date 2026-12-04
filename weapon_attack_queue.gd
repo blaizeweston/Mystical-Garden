@@ -422,7 +422,11 @@ func _advance_ray(port, shot: Dictionary, now: int, revision: int) -> bool:
 		if int(shot.remaining) <= 0 or not _current(port, shot): break
 		var target: int = entry.id
 		var point: Vector3 = entry.point
-		if not port.target_current(target, int(entry.token)) or shot.hits.has(port.target_token(target)): continue
+		var screened:bool=entry.get("screen",false)
+		if not port.target_current(target, int(entry.token)) or (screened and not port.screen_current(target)):continue
+		if shot.hits.has(port.target_token(target)):
+			if screened:shot.visual_stop=point;return true
+			continue
 		if not shot.hits.is_empty() and shot.form != "fan": port.pierce(previous, point, target)
 		shot.hits.append(port.target_token(target))
 		shot.remaining -= 1
@@ -450,6 +454,7 @@ func _advance_ray(port, shot: Dictionary, now: int, revision: int) -> bool:
 		if int(shot.remaining) <= 0 and not disc: shot.visual_stop = point
 		port.finish_encounter(shot.player, point)
 		if revision != _revision: return false
+		if screened:shot.visual_stop=point;return true
 	shot.previous = at
 	if disc:
 		var profile:=Motion.returning_profile(str(shot.form))

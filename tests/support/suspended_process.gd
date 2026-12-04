@@ -11,6 +11,7 @@ var brambleknot := false
 var pollenveil := false
 var mouldmass := false
 var wickerthorn := false
+var mantlefern := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -23,7 +24,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -31,6 +32,7 @@ func run() -> void:
 	pollenveil=fixture=="pollenveil_suspend"
 	mouldmass=fixture=="mouldmass_suspend"
 	wickerthorn=fixture=="wickerthorn_suspend"
+	mantlefern=fixture=="mantlefern_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -72,6 +74,7 @@ func run() -> void:
 		if (brambleknot or mouldmass) and not prepare_brambleknot(game,actor):return
 		if pollenveil and not prepare_pollenveil(game,actor):return
 		if wickerthorn and not prepare_wickerthorn(game,actor):return
+		if mantlefern and not prepare_mantlefern(game,actor):return
 		if brambleknot or mouldmass:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -90,6 +93,7 @@ func run() -> void:
 		if (brambleknot or mouldmass) and not check_brambleknot_phase(game):return
 		if pollenveil and not check_pollenveil(game,true):return
 		if wickerthorn and not check_wickerthorn(game,true):return
+		if mantlefern and not check_mantlefern(game,true):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -111,6 +115,7 @@ func run() -> void:
 		if (brambleknot or mouldmass) and not release_brambleknot(game,actor):return
 		if pollenveil and not uproot_pollenveil(game):return
 		if wickerthorn and not release_wickerthorn(game,actor):return
+		if mantlefern and not release_mantlefern(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -122,6 +127,7 @@ func run() -> void:
 		if (brambleknot or mouldmass) and not settle_reopened_brambleknot(game,actor):return
 		if pollenveil and not check_pollenveil(game,false):return
 		if wickerthorn and not settle_wickerthorn(game,actor):return
+		if mantlefern and not check_mantlefern(game,false):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -497,3 +503,55 @@ func settle_wickerthorn(game:Node,actor:Dictionary)->bool:
 	var now:int=game.CombatClock.now()
 	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(passed,"second restart cannot reopen the single perch attack; independent ground stab locks")
+
+
+const Mantle=preload("res://tests/support/mantlefern_case.gd")
+const MantleScreen=preload("res://mob_sim/abilities/directional_screen.gd")
+const MantleConditions=preload("res://player_hit_conditions.gd")
+const MantleVitals=preload("res://player_vitals.gd")
+
+func prepare_mantlefern(game:Node,actor:Dictionary)->bool:
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var selected:=Mantle.generate(game)
+	if not check(selected.size()==2,"ordinary generated fern available for suspend"):return false
+	var slot:int=selected[0];var scout:Dictionary=game.encounter.scout(slot)
+	for other in game.encounter.scout_count():
+		if other!=slot:game.encounter.despawn(other)
+	game.encounter.despawn(-1)
+	# Choose a real clear floor position without replacing its topology; the
+	# next process must regenerate and certify exactly the same terrain.
+	var found:=false
+	for i in 32:
+		var axis:=Vector3(cos(i*TAU/32.0),0,sin(i*TAU/32.0))
+		var point:Vector3=game.battlefield.entry+axis*3.0
+		if game.battlefield.occupied(point,.7) or not game.battlefield.clear_line(point,game.battlefield.entry):continue
+		scout.pos=point;actor.pos=game.battlefield.entry;scout.engaged=true;found=true;break
+	if not check(found and game.prepare_resumed_enemy_framework() and Wicker.lock(game,slot,"willow_snare"),"real plant on certified generated ground before suspension"):return false
+	Roll.advance(game,int(scout.windup))
+	if not check(not scout.get("framework_screen",{}).is_empty(),"actual screen planted"):return false
+	var near:Vector3= Wicker.near(game,scout.pos,1.05)
+	if not check(near.is_finite(),"close approach on actual floor"):return false
+	actor.pos=near
+	if not check(Wicker.lock(game,slot,"mantlefern_grasp"),"committed real root grasp before suspension"):return false
+	game.tactics.memory.mantle_expected={"slot":slot,"token":game.encounter.token(slot),"screen":scout.framework_screen.duplicate(true),"attack":scout.attack.duplicate(true),"due":scout.windup,"victim":near}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return true
+
+func check_mantlefern(game:Node,committed:bool)->bool:
+	var expected:Dictionary=game.tactics.memory.mantle_expected
+	var slot:int=expected.slot;var scout:Dictionary=game.encounter.scout(slot)
+	if not check(game.encounter.token(slot)==expected.token and scout.framework_screen==expected.screen and MantleScreen.valid(scout.framework_screen,scout.max_hp) and game.enemy_framework.prepare(),"screen direction and remaining damage budget survive reconstruction and rollback"):return false
+	if committed:return check(scout.attack==expected.attack and int(scout.windup)==int(expected.due),"locked original grasp survives including source life and geometry")
+	return check(int(scout.windup)==0 and game.players[1][MantleConditions.STATE].root_until_ms()==int(expected.root_until),"consumed grasp and exact damage-free root deadline survive second restart")
+
+func release_mantlefern(game:Node,actor:Dictionary)->bool:
+	if not check_mantlefern(game,true):return false
+	var expected:Dictionary=game.tactics.memory.mantle_expected
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now());actor.pos=expected.victim
+	var hp:=MantleVitals.current_hp(actor);var grace:int=actor[MantleConditions.STATE].grace_until_ms()
+	Roll.advance(game,int(expected.due))
+	if not check(MantleVitals.current_hp(actor)==hp and actor[MantleConditions.STATE].grace_until_ms()==grace and actor[MantleConditions.STATE].root_active(game.CombatClock.now()),"one resumed grasp applies only the original root, no damage or grace"):return false
+	expected.root_until=actor[MantleConditions.STATE].root_until_ms()
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_mantlefern(game,false)

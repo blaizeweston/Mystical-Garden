@@ -718,6 +718,11 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			else:
 				model.position.x=0.0;model.position.z=0.0
 				action_key="needle_stab" if winding else "wicker_ground"
+		if int(actor.kind)==5:
+			action_key=str(cue.get("mode","mantle_idle"))
+			if cue.has("screen_direction"):
+				var screen_direction:Vector3=cue.screen_direction
+				model.rotation.y=atan2(screen_direction.x,screen_direction.z)
 		if int(actor.kind)==7:
 			if winding:
 				actor.rootwrought_pose="slam" if cue.get("role","")=="slam" else cue.get("mode","")
@@ -771,7 +776,7 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 				# readiness changes, and it ends if the host ends recovery.
 				recovery_pose *= 1.0-smoothstep(0.0,850.0,float(now-int(actor.seam_unwind_start)))
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
-			actor.get("botanical_pollen_active",false) if int(actor.kind)==3 else actor.botanical_carry,0,action_key,retract)
+			cue.has("screen_direction") if int(actor.kind)==5 else actor.get("botanical_pollen_active",false) if int(actor.kind)==3 else actor.botanical_carry,0,action_key,retract)
 		if action_key=="slam_recovery" and retract>0.0 and Vector3(actor.get("rootwrought_mark",Vector3.INF)).is_finite():
 			preload("res://enemy_redesign_prototype_models.gd").rootwrought_ground_contact(model,WILD_OFFSET+Vector3(actor.rootwrought_mark),retract)
 		return
@@ -1068,14 +1073,29 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 		experimental_exit.visible = gate_seen
 		deeper_gate.visible = gate_seen
 	foe.visible = foe.visible and foe.position.distance_to(observer) <= radius
+	var poses:Dictionary=get_meta("enemy_attack_poses",{})
+	if foe.visible and screen_hidden(observer,foe.position,-1,poses):foe.visible=false
 	attack_ring.visible = attack_ring.visible and attack_ring.position.distance_to(observer) <= radius
 	briar_vines.visible = briar_vines.visible and briar_vines.position.distance_to(observer) <= radius
 	for i in support_models.size():
 		var nearby := support_models[i].position.distance_to(observer) <= radius
 		support_models[i].visible = support_models[i].visible and nearby
+		if support_models[i].visible and screen_hidden(observer,support_models[i].position,i,poses):support_models[i].visible=false
 		support_rings[i].visible = support_rings[i].visible and support_rings[i].position.distance_to(observer) <= radius
 		support_binds[i].visible = support_binds[i].visible and nearby
 	seed_cache.visible = seed_cache.visible and seed_cache.position.distance_to(observer) <= radius
+
+
+## Presentation uses the exact replicated active curtain. A concealed body
+## does not erase its existing warning or modify any gameplay hit geometry.
+func screen_hidden(observer:Vector3,point:Vector3,target:int,poses:Dictionary)->bool:
+	const Screen=preload("res://mob_sim/abilities/directional_screen.gd")
+	for slot in poses:
+		var pose:Dictionary=poses[slot]
+		if slot==target or not pose.has("screen_direction"):continue
+		var fraction:=Screen.entry({"direction":Screen.xz(pose.screen_direction)},Screen.xz(pose.screen_origin),Screen.xz(observer-WILD_OFFSET),Screen.xz(point-WILD_OFFSET),0.0)
+		if fraction!=INF:return true
+	return false
 
 static func garden_growth(knowledge: int, technologies: int) -> int:
 	return preload("res://garden_growth_catalog.gd").level(knowledge,technologies)

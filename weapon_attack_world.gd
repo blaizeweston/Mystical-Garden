@@ -178,7 +178,12 @@ func release_facts(peer: int, direction: Vector3, sequence: int) -> Dictionary:
 	return {"position":Vector3(actor.pos), "direction":direction,"cursor_distance":float(input.get("cursor_distance",-1.0)) if sequence>=0 and actor.get("mouse_aim",false) else -1.0}
 
 func projectile_path(origin: Vector3, direction: Vector3, form: String, reach: float) -> Dictionary:
-	return Mouse.projectile_path(_world.battlefield, origin, direction, Motion.profile(form), reach)
+	var profile:=Motion.profile(form)
+	var path:=Mouse.projectile_path(_world.battlefield, origin, direction, profile, reach)
+	if not path.muzzle_blocked:
+		var contacts:=preload("res://mob_sim/abilities/directional_screen.gd").world_contacts(_world,origin,path.from,float(profile.projectile_radius))
+		if not contacts.is_empty():path.from=contacts[0].point
+	return path
 
 func projectile_endpoint(origin: Vector3, end: Vector3, radius: float) -> Vector3:
 	return _world.battlefield.projectile_endpoint(origin, end, radius)
@@ -228,6 +233,7 @@ func area_path(facts:Dictionary,stats:Dictionary,profile:Dictionary)->Dictionary
 			var at:Vector3=_world.enemy_position(target)
 			var delta:=at-pos
 			if delta.length()>reach or delta.normalized().dot(forward)<.85 or not _world.battlefield.combat_sight(pos,at):continue
+			if preload("res://mob_sim/abilities/directional_screen.gd").obscures(_world,pos,at,target):continue
 			reach=delta.length();forward=delta.normalized();break
 	var end:=projectile_endpoint(pos,pos+forward*reach,.12)
 	if profile.kind in ["seed","omen"] and _world.battlefield.occupied(end,.10):
@@ -331,8 +337,14 @@ func swept_contacts(previous: Vector3, at: Vector3, radius: float, locked: int, 
 		if target == locked and target_token(target) != locked_token: continue
 		var collision := Hurt.sweep(_world, target, previous, at, radius)
 		if not collision.is_empty(): result.append({"id":target, "token":_world.encounter.token(target), "distance":float(collision.fraction), "point":collision.point})
-	result.sort_custom(func(a,b): return a.distance < b.distance or (a.distance == b.distance and a.id < b.id))
+	for contact in preload("res://mob_sim/abilities/directional_screen.gd").world_contacts(_world,previous,at,radius):
+		var target:int=contact.target
+		result.append({"id":target,"token":_world.encounter.token(target),"distance":contact.fraction,"point":contact.point,"screen":true})
+	result.sort_custom(func(a,b): return a.distance < b.distance or (a.distance == b.distance and (int(a.get("screen",false))>int(b.get("screen",false)) or (a.get("screen",false)==b.get("screen",false) and a.id < b.id))))
 	return result
+
+func screen_current(target:int)->bool:
+	return preload("res://mob_sim/abilities/directional_screen.gd").current(_world,target)
 
 func target_current(target: int, token: int) -> bool:
 	return _world.encounter.alive(target, token)

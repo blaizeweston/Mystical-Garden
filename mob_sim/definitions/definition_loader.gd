@@ -179,6 +179,10 @@ static func _check_references(reader: Reader, result: DefinitionSet) -> void:
 			var opening:=result.ability(species.kit[species.opening_slot])
 			if species.sustained_support or species.dormant_wake_ms>0 or not species.sequence.is_empty() or species.traits.layer!=Enums.Layer.GROUND or bool(entry.get("support",false)) or opening==null or opening.delivery!=Enums.Delivery.LEAP or opening.shape.kind!=Enums.Shape.CIRCLE or opening.shape.anchor!=Enums.Anchor.LANDING or opening.effects.size()!=1 or opening.effects[0].kind!=Enums.Effect.DAMAGE:
 				reader.fail("stationary opening needs a grounded one-shot landing leap with one damage effect and no competing sequence or support")
+		if species.directional_screen:
+			var grasp:=result.ability(species.kit[Enums.Slot.SPECIAL])
+			if species.sustained_support or species.dormant_wake_ms>0 or species.opening_slot>=0 or not species.sequence.is_empty() or species.traits.layer!=Enums.Layer.GROUND or basic==null or basic.effects.size()!=1 or basic.effects[0].kind!=Enums.Effect.SCREEN or grasp==null or grasp.effects.size()!=1 or grasp.effects[0].kind!=Enums.Effect.ROOT:
+				reader.fail("directional screen requires a grounded screen basic and a root-only special")
 		if not species.sequence.is_empty():
 			# A support's fallback owns slot 3 in the existing four-slot contract.
 			if bool(entry.get("support", false)) or str(entry.role) == "chant":
