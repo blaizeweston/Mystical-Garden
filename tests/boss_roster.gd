@@ -58,14 +58,23 @@ func run() -> void:
  game.progress.path="res://.godot/boss-roster-"+str(Time.get_ticks_usec())+".cfg";game.local_character.path=game.progress.path+".character"
  root.add_child(game);game.set_process(false);game.set_physics_process(false)
  var p: Dictionary=game.players[1];ExpeditionCase.set_membership(game, p, true);p[PlayerVitals.STATE] = PlayerVitals.Health.new(100, 100)
- check(game.Enemies.all().size()==24 and game.Parts.MONSTER_DEFINITIONS.size()==24,"twenty regular enemies plus four bosses and matching components")
+ check(game.Enemies.all().size()==24 and game.Parts.MONSTER_DEFINITIONS.size()==24,"twenty historical regular IDs plus four bosses and matching components")
  var normal={}
  for floor_number in range(1,40):
   for seed_value in range(1,40):
    for slot in [0,1,2,4]:
     var kind=game.Enemies.choose(seed_value%3,floor_number,slot,seed_value);normal[kind]=true
     check(kind<20,"boss excluded from normal spawn selector")
- check(normal.size()==20,"all twenty ordinary enemies remain available")
+ # The approved nineteen-enemy redesign reserves Root Shepherd without
+ # reclaiming its historical catalog/trophy identity.
+ var ordinary_expected: Array=[]
+ for kind in range(20):
+  if kind!=10:ordinary_expected.append(kind)
+ check(normal.size()==19 and ordinary_expected.all(func(kind):return normal.has(kind)) and not normal.has(10),
+  "exactly the nineteen approved ordinary enemies remain available")
+ check(game.Enemies.all().size()==24 and game.Enemies.get_kind(10).id=="root_shepherd"
+  and preload("res://weapon_parts.gd").index_of("monster:root_shepherd")==41,
+  "reserved Root Shepherd and all four bosses keep historical identity")
  var selected=0;var used: Array=[]
  for floor_number in range(1,3000):
   var kind=game.Bosses.choose(floor_number,100+floor_number,used)

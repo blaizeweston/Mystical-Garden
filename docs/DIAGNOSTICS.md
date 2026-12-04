@@ -81,6 +81,8 @@ The isolated Chorusreed preview records `chorusreed_pulse_released` only after t
 
 The isolated Huskwhorl preview records `huskwhorl_action_released` for an accepted committed drop or shell ring, or `huskwhorl_action_blocked` for a rejected committed action. Actor, move and floor distinguish the two independently warned slots. Neither is a damage receipt; a ring can legitimately release with the player standing safely at its center. Compare `damage_applied` for actual HP loss. The eight lobes are one committed area, not eight separate attacks.
 
+The isolated Nightbloom preview records `nightbloom_lob_impact` once when an admitted single-tick spore impact is claimed at its first due authoritative host sample. Actor token, hazard ID, floor, scheduled and sampled combat-clock milliseconds identify the arrival (including delayed samples). It is emitted for a genuine evaded impact as well as contact; compare `damage_applied` for HP loss. No persistent hazard or later entrant hit is implied by the fading visual receipt.
+
 ## Garden observations
 
 The `garden` category records `observation_recorded` only after the existing transaction commits, with actor, stable point/observation IDs and world revision. `interaction_rejected` records a rejected Garden intent and reason. These events neither mutate progression nor drive presentation; the committed versioned projection drives the view. No crop tick, creature motion or per-frame pulse is logged.

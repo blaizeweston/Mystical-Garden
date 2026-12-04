@@ -1,11 +1,12 @@
 extends RefCounted
-## Real single-lob submove. The independent second beat is deliberately not
-## synthesized by the host, and this incomplete kit remains practice-only.
+## Two separately legal lob slots with one authoritative arrival sample.
+## The host never manufactures a second beat; strict pairing remains open.
 const Framework=preload("res://enemy_framework_encounter.gd")
 const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
 const Conditions=preload("res://player_hit_conditions.gd")
 const Feedback=preload("res://enemy_move_feedback.gd")
+const Codec=preload("res://expedition_suspend_codec.gd")
 
 static func step(arena:Node) -> void:
 	Clock.step()
@@ -22,11 +23,12 @@ static func at_range(arena:Node,origin:Vector3,avoid:Vector3=Vector3.INF) -> Vec
 		if not arena.battlefield.occupied(at,.4) and arena.battlefield.clear_line(origin,at):return at
 	return Vector3.INF
 
-static func lock_lob(arena:Node,scout:Dictionary) -> bool:
+static func lock_lob(arena:Node,scout:Dictionary,expected: String="") -> bool:
 	for _i in 240:
 		step(arena)
 		if int(scout.windup)>0:
-			return scout.get("attack",{}).get("framework_release",{}).get("points",PackedVector2Array()).size()==1
+			var capture:Dictionary=scout.get("attack",{}).get("framework_release",{})
+			return capture.get("points",PackedVector2Array()).size()==1 and (expected.is_empty() or capture.get("ability","")==expected)
 	return false
 
 static func flight_hint(arena:Node) -> Dictionary:
@@ -37,13 +39,22 @@ static func flight_hint(arena:Node) -> Dictionary:
 static func world_point(value:Array) -> Vector3:
 	return Vector3(float(value[0]),float(value[1]),float(value[2]))
 
+static func impact_events(arena:Node,since:int,point:Vector3) -> Array:
+	return arena.combat_events.filter(func(e):
+		return e.id>since and e.kind=="enemy_release" and e.shape=="spore_impact" and world_point(e.to).is_equal_approx(point) and is_equal_approx(float(e.reach),1.45))
+
+## Simulate a delayed authoritative host sample without fabricating another
+## movement or attack. The first due sample must still claim the impact.
+static func skip_to(due:int) -> void:
+	while Clock.now()<due:Clock.step()
+
 static func verify(arena:Node) -> String:
 	var normal:={"kind":1,"variant":""}
 	Framework.mark_new(normal)
 	if Framework.marked(normal):return "incomplete Nightbloom admitted by ordinary spawn"
 	if not arena.is_practice_world() or arena.persistence_session.can_write():return "Nightbloom practice authority"
-	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==1 and row.name=="Nightbloom · single lob preview"):
-		return "single-lob preview selector label"
+	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==1 and row.name=="Nightbloom · two lob preview"):
+		return "two-lob preview selector label"
 	arena.restore_health()
 	arena.players[1].pos=Vector3.ZERO
 	arena.players[1].facing=Vector3.BACK
@@ -65,7 +76,7 @@ static func exercise(arena:Node) -> String:
 	player.pos=at_range(arena,scout.pos)
 	if not player.pos.is_finite():return "reachable ranged position"
 	scout.engaged=true
-	if not lock_lob(arena,scout):return "real scripted single lob lock"
+	if not lock_lob(arena,scout,"nightbloom_volley"):return "real scripted first lob lock"
 	var captured:Array=scout.attack.patches.duplicate()
 	if captured.size()!=1:return "exact one captured landing"
 	var point:Vector3=captured[0]
@@ -92,8 +103,8 @@ static func exercise(arena:Node) -> String:
 	advance_to(arena,due)
 	if arena.enemy_hazards.size()!=1 or Vitals.current_hp(player)!=hp:return "one delayed impact, no launch damage"
 	var first:Dictionary=arena.enemy_hazards[0]
-	if first.point!=point or first.activate-Clock.now()!=500 or first.until-first.activate!=220 or int(first.source_commitment.token)!=arena.encounter.token(0):
-		return "real captured point, flight deadline, short impact and source token"
+	if first.point!=point or first.activate-Clock.now()!=500 or first.until-first.activate!=16 or not first.get("impact_once",false) or int(first.source_commitment.token)!=arena.encounter.token(0):
+		return "real captured point, flight deadline, one arrival sample and source token"
 	var hint:=flight_hint(arena)
 	if hint.is_empty() or hint.active or not is_equal_approx(float(hint.flight_phase),0.0) or not world_point(hint.to).is_equal_approx(point):
 		return "actual hazard projection starts flight at release"
@@ -121,40 +132,67 @@ static func exercise(arena:Node) -> String:
 	if midpoint.y<=origin.y*.5:return "readable shallow arc above linear descent"
 	effects.sync([], [hint],"nightbloom-preview-check",point,6.8)
 	if not effects.hints[hint.id].root.visible:return "mid-flight actual hint renders"
+	var since:int=arena.combat_event_serial
 	advance_to(arena,int(first.activate))
 	if Vitals.current_hp(player)>=hp or scout.get("framework_recovery",0)<=Clock.now():return "actual landing hit and recovery opening"
 	hint=flight_hint(arena)
-	if hint.is_empty() or not hint.active or float(hint.flight_phase)!=1.0:return "actual active impact replaces airborne spore"
+	if not hint.is_empty() or not arena.enemy_hazards.is_empty() or impact_events(arena,since,point).size()!=1:return "one consumed arrival creates the real non-damaging impact presentation"
 	var after:float=Vitals.current_hp(player)
 	arena.Bosses.tick_hazards(arena,Clock.now())
-	if Vitals.current_hp(player)!=after:return "same tick cannot replay an impact"
-	advance_to(arena,int(first.until))
-	if not arena.enemy_hazards.is_empty() or not flight_hint(arena).is_empty():return "expired impact no longer projects a flight"
-	# A separate subsequent basic cast can aim independently, but it is not
-	# the missing committed two-spore sequence.
+	if Vitals.current_hp(player)!=after or impact_events(arena,since,point).size()!=1:return "same tick cannot replay a consumed impact"
+	# The existing scripted brain selects the separate legal second slot
+	# while the first actually cools down. It must take its own current aim.
+	var first_ready:int=scout.framework_cooldowns.nightbloom_volley
 	player.pos=at_range(arena,scout.pos,point)
 	if not player.pos.is_finite():return "next cast needs a reachable alternate position"
-	advance_to(arena,int(scout.ready))
-	if not lock_lob(arena,scout):return "next independent basic lob"
+	advance_to(arena,int(scout.ready)-20)
+	if int(scout.windup)>0 or Clock.now()>=first_ready:return "actual pause before the independently legal second warning"
+	if not lock_lob(arena,scout,"nightbloom_second_lob"):return "scripted second slot, not an old repeated basic"
 	var next_point:Vector3=scout.attack.patches[0]
-	if next_point.distance_to(point)<2.0:return "independent next cast acquires changed aim"
+	var second_capture:Dictionary=scout.attack.framework_release.duplicate(true)
+	if next_point.distance_to(point)<2.0 or second_capture.attack!=3 or int(scout.framework_cooldowns.nightbloom_volley)!=first_ready or scout.attack.cue!="Spore lob II":return "independent next cast acquires changed aim and separate slot"
+	var second_hints:Array=arena.attack_hints_snapshot().filter(func(h):return h.role=="artillery" and h.get("cue","")=="Spore lob II")
+	if second_hints.size()!=1 or not world_point(second_hints[0].to).is_equal_approx(next_point):return "separate second ground warning"
+	# Verify the second warning uses the actual value-only continuation
+	# contract and refuses retargeted captured geometry on rebuild.
+	var saved:=Codec.new().encode(arena.encounter.savepoint())
+	if saved.is_empty():return "second locked lob serializes"
+	scout.attack.framework_release.points[0]+=Vector2(.3,0)
+	arena.enemy_framework.invalidate()
+	if arena.enemy_framework.prepare():return "corrupted second locked aim refuses restoration"
+	arena.encounter.restore_savepoint(Codec.new().decode(saved))
+	arena.enemy_framework.invalidate()
+	scout=arena.encounter.scout(0)
+	if not arena.enemy_framework.prepare() or scout.attack.framework_release!=second_capture:return "exact captured second aim restored"
+	player.pos=point
 	advance_to(arena,int(scout.windup))
 	if arena.enemy_hazards.size()!=1:return "one next admitted lob"
 	var second:Dictionary=arena.enemy_hazards[0]
-	player.pos=point
+	if second.point!=next_point or not second.get("impact_once",false):return "real second flight uses its independent mark"
+	var pending_bytes:=Codec.new().encode({"enemy_hazards":arena.enemy_hazards})
+	var pending:=Codec.new().decode(pending_bytes)
+	if pending.is_empty() or pending.enemy_hazards!=arena.enemy_hazards:return "pending one-shot impact survives the current value-only codec"
+	arena.enemy_hazards=pending.enemy_hazards
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
-	advance_to(arena,int(second.activate))
-	if Vitals.current_hp(player)!=after:return "evading the actual landing avoids damage"
+	since=arena.combat_event_serial
+	# A delayed frame can be later than the authored one-tick window. It
+	# still consumes the real arrival once, rather than applying expired
+	# persistent hazards or silently dropping the attack.
+	skip_to(int(second.until)+80)
+	hint=flight_hint(arena)
+	if hint.is_empty() or hint.active:return "late-but-unclaimed arrival remains a warning, not fake active damage"
+	arena.Bosses.tick_hazards(arena,Clock.now())
+	if Vitals.current_hp(player)!=after or not arena.enemy_hazards.is_empty() or impact_events(arena,since,next_point).size()!=1:return "evading an overdue real arrival avoids damage"
 	player.pos=next_point
+	arena.Bosses.tick_hazards(arena,Clock.now())
 	step(arena)
-	if Vitals.current_hp(player)!=after:return "late entry into short host impact cannot replay damage"
-	advance_to(arena,int(second.until))
+	if Vitals.current_hp(player)!=after or impact_events(arena,since,next_point).size()!=1:return "late entrant into consumed host impact remains unharmed"
 	# A launched hazard is source-token-owned, not a live caster's ongoing
 	# wind-up. Defeating the caster does not replay or cancel its earlier hit.
 	player.pos=at_range(arena,scout.pos)
 	if not player.pos.is_finite():return "third cast needs reachable ranged position"
-	advance_to(arena,int(scout.ready))
-	if not lock_lob(arena,scout):return "third independent lob"
+	advance_to(arena,maxi(int(scout.ready),int(scout.framework_cooldowns.nightbloom_volley))-20)
+	if not lock_lob(arena,scout,"nightbloom_volley"):return "next genuine first slot after both cooldowns"
 	advance_to(arena,int(scout.windup))
 	if arena.enemy_hazards.size()!=1:return "third delayed impact"
 	var third:Dictionary=arena.enemy_hazards[0]
@@ -162,8 +200,14 @@ static func exercise(arena:Node) -> String:
 	var token:int=arena.encounter.token(0)
 	preload("res://outgoing_hits.gd").hit_world(arena,1,0,scout.pos,{"damage":1000.0,"knockback":0.0},Clock.now())
 	if arena.encounter.hp(0)!=0 or arena.encounter.token(0)!=token:return "real defeated caster retains original source identity"
-	advance_to(arena,int(third.activate))
-	if Vitals.current_hp(player)>=after:return "already launched impact survives source defeat"
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	since=arena.combat_event_serial
+	skip_to(int(third.until)+80)
+	arena.Bosses.tick_hazards(arena,Clock.now())
+	if Vitals.current_hp(player)>=after or not arena.enemy_hazards.is_empty() or impact_events(arena,since,third.point).size()!=1:return "already launched, overdue impact survives source defeat and still hits once"
+	var third_hp:float=Vitals.current_hp(player)
+	arena.Bosses.tick_hazards(arena,Clock.now())
+	if Vitals.current_hp(player)!=third_hp or impact_events(arena,since,third.point).size()!=1:return "overdue arrival cannot replay"
 	arena.clear_enemies()
 	effects.sync([],arena.attack_hints_snapshot(),"nightbloom-preview-check",player.pos,6.8)
 	if not arena.enemy_hazards.is_empty() or not flight_hint(arena).is_empty() or effects.hints.has(-1000-int(third.id)):return "practice clear removes stale flight state"

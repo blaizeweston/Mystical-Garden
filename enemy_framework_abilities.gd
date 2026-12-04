@@ -531,9 +531,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		var serial:int=game.enemy_hazard_serial
 		game.Bosses.hazard(game, _v3(hazard.point), hazard.radius, now, hazard.duration_ms, Enums.HAZARD_NAMES[hazard.kind],
 			hazard.delay_ms, 1.0, "", commitment, authored_scale)
-		# Project the first Nightbloom lob from the actual admitted impact
-		# record. No separate projectile damage or cosmetic impact timer.
-		if release.ability=="nightbloom_volley" and game.enemy_hazard_serial!=serial:
+		# A duration of exactly one shared simulation tick represents an
+		# instantaneous delayed impact. The host claims it on the first due
+		# authoritative sample, even if the frame arrives after that tick.
+		if game.enemy_hazard_serial!=serial and hazard.until-hazard.activate==1:
+			game.enemy_hazards.back().impact_once=true
+		# Both lobs use their actual admitted point and captured crown origin.
+		# No independent projectile-damage or cosmetic impact timer.
+		if release.ability in ["nightbloom_volley","nightbloom_second_lob"] and game.enemy_hazard_serial!=serial:
 			var accepted:Dictionary=game.enemy_hazards.back()
 			accepted.lob_flight={"from":preload("res://enemy_redesign_prototype_models.gd").nightbloom_emitter(_v3(release.origin),_v3(hazard.point),int(scout.get("growth",0))),"ms":hazard.delay_ms}
 		if bridge.persist_locked_releases() and release.ability=="spore_widow_web" and game.enemy_hazard_serial!=serial:

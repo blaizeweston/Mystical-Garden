@@ -2577,6 +2577,14 @@
       }
     },
     "boss_encounters.gd": {
+      "botanical_single_impact_expiry": {
+        "match": "  var once:bool=entry.get(\"impact_once\",false)\n  if not once and now>=int(entry.until): game.enemy_hazards.erase(entry);continue\n",
+        "baseline": "  if now>=int(entry.until): game.enemy_hazards.erase(entry);continue\n"
+      },
+      "botanical_single_impact_claim": {
+        "match": "  if once:\n   # Claim before outcome callbacks. A late frame must not skip the\n   # committed arrival, and later entrants cannot replay this sample.\n   game.enemy_hazards.erase(entry)\n   if entry.has(\"lob_flight\"):\n    preload(\"res://enemy_move_feedback.gd\").release(game,\"spore_impact\",entry.point,entry.point,float(entry.radius),Color(\"#d38cff\"))\n    game.Journal.event(\"combat\",\"nightbloom_lob_impact\",{\"actor\":int(commitment.get(\"token\",-1)),\"hazard\":int(entry.id),\"floor\":game.participation.floor(),\"scheduled_ms\":int(entry.activate),\"sample_ms\":now})\n  else:\n   entry.next=now+1000\n",
+        "baseline": "  entry.next=now+1000\n"
+      },
       "botanical_runner_hint": {
         "match": "  preload(\"res://enemy_move_feedback.gd\").runner_hint(entry,hint,now)\n",
         "baseline": ""
@@ -3755,6 +3763,14 @@
       }
     },
     "enemy_move_feedback.gd": {
+      "botanical_pending_spore": {
+        "match": "\t# Pending single-tick impacts never become decorative persistent\n\t# danger merely because a rendering frame arrives before the host tick.\n\tif entry.get(\"impact_once\",false):hint.active=false\n",
+        "baseline": ""
+      },
+      "botanical_spore_impact": {
+        "match": "\t\t\"spore_impact\":\n\t\t\t# The full marked area is struck at once. Reuse the existing\n\t\t\t# spore fracture as a fading receipt, never a damaging field.\n\t\t\tpaint_hazard(fx,mesh,\"nightbloom_lob\",to+height,reach,true)\n",
+        "baseline": ""
+      },
       "orchard_locked_release": {
         "match": "\t\t\"orchard_cage\":\n\t\t\tvar lift := sin(clampf(phase, 0, 1) * PI) * .7\n\t\t\tpreload(\"res://boss_lair_visuals.gd\").cage(fx, mesh, from + height, (to - from).normalized(),\n\t\t\t\treach, float(event.width), float(event.span), lift)\n\t\t\"orchard_sweep\":\n\t\t\tvar forward := (to - from).normalized()\n\t\t\tvar inner := float(event.width)\n\t\t\tvar half := float(event.span) * .5\n\t\t\tvar sweep := lerpf(inner, reach, smoothstep(0, .65, phase))\n\t\t\tfor i in 32:\n\t\t\t\tvar a := forward.rotated(Vector3.UP, lerpf(-half, half, i / 32.0))\n\t\t\t\tvar b := forward.rotated(Vector3.UP, lerpf(-half, half, (i + 1) / 32.0))\n\t\t\t\tfx.ribbon(mesh, from + height + a * sweep, from + height + b * sweep, .18)\n",
         "baseline": ""

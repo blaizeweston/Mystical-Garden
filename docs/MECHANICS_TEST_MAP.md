@@ -1457,6 +1457,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `combat_status.gd` | core_root_primitive | core_combat |
 | `boss_encounters.gd` | botanical_runner_hint | enemy_move_feedback, enemy_framework_live, boss_lair_fights, boss_phase_fights |
 | `boss_encounters.gd` | botanical_hazard_port | enemy_framework_live, enemy_attack_execution, enemy_balance, boss_lair_fights, boss_phase_fights, enemies, encounter_roster |
+| `boss_encounters.gd` | botanical_single_impact_expiry | enemy_framework_live, enemy_attack_execution, boss_lair_fights, boss_phase_fights, expedition_continuation |
+| `boss_encounters.gd` | botanical_single_impact_claim | enemy_framework_live, enemy_attack_execution, enemy_move_feedback, boss_lair_fights, boss_phase_fights, expedition_continuation, world_snapshot |
 | `boss_encounters.gd` | ar11_execution_1 | enemy_attack_execution |
 | `boss_encounters.gd` | ar11_execution_2 | enemy_attack_execution |
 | `boss_encounters.gd` | ar11_execution_3 | enemy_attack_execution |
@@ -1739,6 +1741,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `boss_phase_fights.gd` | boss_lane_release | event_audio |
 | `boss_phase_fights.gd` | boss_release_state | event_audio |
 | `boss_phase_fights.gd` | boss_windup | event_audio |
+| `enemy_move_feedback.gd` | botanical_pending_spore | enemy_framework_live, enemy_move_feedback, world_snapshot, boss_lair_fights, boss_phase_fights |
+| `enemy_move_feedback.gd` | botanical_spore_impact | enemy_framework_live, enemy_move_feedback, world_snapshot, boss_lair_fights, boss_phase_fights |
 | `enemy_move_feedback.gd` | orchard_locked_release | boss_lair_fights |
 | `combat_audio.gd` | orchard_cage_cast_audio | boss_lair_fights |
 | `subclass_combat.gd` | suspended_expedition_1 | expedition_continuation, player_protection |

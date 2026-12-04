@@ -181,6 +181,18 @@ func check_catalog_inheritance(tables) -> void:
 				and tables.row_windup_ms[ring]==850 and tables.row_recovery_ms[ring]==1400 and tables.row_cooldown_ms[ring]==4000,
 				"exact Huskwhorl independently legal drop and connected clear-center spots")
 			continue
+		if entry.id=="nightbloom":
+			var second:int=tables.row(kind,Enums.Slot.SPECIAL)
+			var first_effect:int=tables.row_effect_start[basic]
+			var second_effect:int=tables.row_effect_start[second]
+			check(tables.has_ability(second) and tables.row_shape[basic]==Enums.Shape.SPOTS and tables.row_shape[second]==Enums.Shape.SPOTS
+				and tables.row_area_count[basic]==1 and tables.row_area_count[second]==1
+				and is_equal_approx(tables.row_spot_radius[basic],1.45) and is_equal_approx(tables.row_spot_radius[second],1.45)
+				and tables.row_recovery_ms[basic]==int(entry.recovery) and tables.row_recovery_ms[second]==int(entry.recovery)
+				and tables.row_cooldown_ms[basic]==4800 and tables.row_cooldown_ms[second]==4800
+				and tables.effect_duration_ms[first_effect]==16 and tables.effect_duration_ms[second_effect]==16
+				and tables.effect_delay_ms[first_effect]==500 and tables.effect_delay_ms[second_effect]==500,
+				"Nightbloom two separate one-tick delayed impacts retain the authored mark and recovery")
 		if kind not in [3, 10, 15, 19] and not is_equal_approx(tables.row_reach[basic], float(entry.range)):
 			mismatched.append("%s range" % entry.id)
 		if tables.row_windup_ms[basic] != int(entry.windup):

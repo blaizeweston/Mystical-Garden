@@ -4,7 +4,7 @@
 	"species": [
 		{"id": "rootbound", "kit": {"basic": "rootbound_sweep", "signature": "rootbound_bark_guard", "counter": "rootbound_rooted_sweep"}, "movement": ["vault"],
 			"traits": {"sight": "catalog", "darkvision": 3, "hearing": 8, "smell": 6}},
-		{"id": "nightbloom", "kit": {"basic": "nightbloom_volley", "signature": "nightbloom_late_pulse", "counter": "nightbloom_echo_bud"},
+		{"id": "nightbloom", "kit": {"basic": "nightbloom_volley", "signature": "nightbloom_late_pulse", "counter": "nightbloom_echo_bud", "special": "nightbloom_second_lob"},
 			"traits": {"sight": "catalog", "darkvision": 8, "glow": 2.5, "hearing": 7, "mana": {"pool": 100, "channel_per_second": 25, "channel_damage_taken": 1.5}}},
 		{"id": "gallhorn", "kit": {"basic": "gallhorn_charge", "signature": "gallhorn_angled_charge", "counter": "gallhorn_antler_hook"}, "movement": ["vault"],
 			"traits": {"sight": "catalog", "darkvision": 4, "hearing": 10, "smell": 8}},

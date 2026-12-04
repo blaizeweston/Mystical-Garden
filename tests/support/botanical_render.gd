@@ -221,23 +221,48 @@ func render_nightbloom(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
 	Clock.begin_stepped(20000)
 	scout.engaged=true
-	arena.status="Practice-only Nightbloom single lob; incomplete base kit."
+	arena.status="Practice-only Nightbloom two independently aimed lobs; paired phase gate pending."
 	if not await capture(arena,"nightbloom-rest"):return false
-	if not Lob.lock_lob(arena,scout):return false
+	if not Lob.lock_lob(arena,scout,"nightbloom_volley"):return false
 	var due:int=scout.windup
 	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.55))
 	if not await capture(arena,"nightbloom-warning"):return false
 	Lob.advance_to(arena,due)
 	if arena.enemy_hazards.size()!=1:return false
 	var entry:Dictionary=arena.enemy_hazards[0]
+	var first_point:Vector3=entry.point
 	Lob.advance_to(arena,int(entry.activate)-250)
 	if not await capture(arena,"nightbloom-flight"):return false
 	player.pos=entry.point
 	var before:float=Vitals.current_hp(player)
 	Lob.advance_to(arena,int(entry.activate))
-	if Vitals.current_hp(player)>=before or not await capture(arena,"nightbloom-impact"):return false
+	if Vitals.current_hp(player)>=before or not await capture(arena,"nightbloom-impact",3):return false
 	Lob.advance_to(arena,int(entry.until))
 	if not await capture(arena,"nightbloom-recovery"):return false
+	player.pos=Lob.at_range(arena,scout.pos,first_point)
+	if not Vector3(player.pos).is_finite():return false
+	Lob.advance_to(arena,int(scout.ready)-20)
+	# Combat time advanced through recovery; let the previous damage and
+	# impact presentation also decay before documenting the next attack.
+	var effects:Node=arena.stage.get_node("CombatEffects")
+	for _i in 16:
+		arena._process(.10)
+		effects.step(.10)
+	if not Lob.lock_lob(arena,scout,"nightbloom_second_lob"):return false
+	due=int(scout.windup)
+	var second_point:Vector3=scout.attack.patches[0]
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.55))
+	if not await capture(arena,"nightbloom-second-warning"):return false
+	Lob.advance_to(arena,due)
+	if arena.enemy_hazards.size()!=1:return false
+	entry=arena.enemy_hazards[0]
+	player.pos=first_point
+	Lob.advance_to(arena,int(entry.activate)-250)
+	if not await capture(arena,"nightbloom-second-flight"):return false
+	before=Vitals.current_hp(player)
+	var since:int=arena.combat_event_serial
+	Lob.advance_to(arena,int(entry.activate))
+	if Vitals.current_hp(player)!=before or Lob.impact_events(arena,since,second_point).size()!=1 or not await capture(arena,"nightbloom-second-evaded",3):return false
 	Clock.end_stepped()
 	return true
 

@@ -122,12 +122,21 @@ static func tick_hazards(game: Node,now: int) -> void:
  var floor_hits := Hits.for_world(game)
  for entry in game.enemy_hazards.duplicate():
   if not floor_hits.source_is_current(): return
-  if now>=int(entry.until): game.enemy_hazards.erase(entry);continue
+  var once:bool=entry.get("impact_once",false)
+  if not once and now>=int(entry.until): game.enemy_hazards.erase(entry);continue
   var commitment: Dictionary = entry.get("source_commitment",{})
   if not commitment.is_empty() and not Hits.commitment_is_current(game,commitment):
    game.enemy_hazards.erase(entry);continue
   if now<int(entry.next): continue
-  entry.next=now+1000
+  if once:
+   # Claim before outcome callbacks. A late frame must not skip the
+   # committed arrival, and later entrants cannot replay this sample.
+   game.enemy_hazards.erase(entry)
+   if entry.has("lob_flight"):
+    preload("res://enemy_move_feedback.gd").release(game,"spore_impact",entry.point,entry.point,float(entry.radius),Color("#d38cff"))
+    game.Journal.event("combat","nightbloom_lob_impact",{"actor":int(commitment.get("token",-1)),"hazard":int(entry.id),"floor":game.participation.floor(),"scheduled_ms":int(entry.activate),"sample_ms":now})
+  else:
+   entry.next=now+1000
   var hits := floor_hits if commitment.is_empty() else Hits.for_commitment(game,commitment)
   hits.area(entry.point,float(entry.radius),now,float(entry.damage),700 if str(entry.kind) in ["nest","lair_pool","web"] else 0,false)
 static func hints(game: Node) -> Array:

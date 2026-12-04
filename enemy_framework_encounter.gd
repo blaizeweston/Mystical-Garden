@@ -8,7 +8,7 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · two lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
@@ -80,6 +80,7 @@ func prepare() -> bool:
 
 static func ability_at(identity:String,slot:int) -> String:
 	if slot==0:return BASE_ABILITY.get(identity,"")
+	if slot==Enums.Slot.SPECIAL and identity=="nightbloom":return "nightbloom_second_lob"
 	if slot==Enums.Slot.SPECIAL and identity=="lantern_lure":return "lantern_lure_bite"
 	if slot==Enums.Slot.SPECIAL and identity=="seamroot":return "seamroot_root_arc"
 	if slot==Enums.Slot.SPECIAL and identity=="hollowback":return "hollowback_right_lash"
@@ -186,7 +187,15 @@ func _valid_capture(slot: int) -> bool:
 		for index in points.size():
 			var offset:Vector2=shape.offsets[index]
 			if not points[index].is_equal_approx(midpoint+side*offset.x+forward*offset.y):return false
-	if identity in ["nightbloom","glasscap"] and (points.size()!=1 or not points[0].is_equal_approx(capture.aim)):
+	if identity=="nightbloom":
+		var ability=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed)
+		if (points.size()!=1 or not points[0].is_equal_approx(capture.aim) or plan.get("mode","")!="volley"
+			or plan.get("role","")!="volley" or plan.get("cue","")!=ability.cue
+			or not is_equal_approx(float(plan.get("radius",0)),ability.shape.spot_radius)
+			or not is_equal_approx(float(plan.get("spot_radius",0)),ability.shape.spot_radius)
+			or plan.get("from")!=Vector3(capture.origin.x,0,capture.origin.y) or plan.get("to")!=Vector3(capture.aim.x,0,capture.aim.y)):
+			return false
+	if identity=="glasscap" and (points.size()!=1 or not points[0].is_equal_approx(capture.aim)):
 		return false
 	for i in points.size():
 		if not points[i].is_finite() or not patches[i] is Vector3 or not patches[i].is_equal_approx(Vector3(points[i].x,0,points[i].y)):

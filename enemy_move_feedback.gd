@@ -37,6 +37,9 @@ static func spore_flight_hint(entry:Dictionary,hint:Dictionary,now:int) -> void:
 	hint.from=[origin.x,origin.y,origin.z]
 	hint.hazard_kind="nightbloom_lob"
 	hint.flight_phase=clampf(1.0-float(int(entry.activate)-now)/duration,0.0,1.0)
+	# Pending single-tick impacts never become decorative persistent
+	# danger merely because a rendering frame arrives before the host tick.
+	if entry.get("impact_once",false):hint.active=false
 	if not hint.active:
 		hint.cue=HAZARDS.nightbloom_lob.label
 		hint.remaining=maxf(0.0,(int(entry.activate)-now)*.001)
@@ -129,6 +132,10 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 	var reach := float(event.reach)
 	var height := Vector3.UP * .09
 	match str(event.shape):
+		"spore_impact":
+			# The full marked area is struck at once. Reuse the existing
+			# spore fracture as a fading receipt, never a damaging field.
+			paint_hazard(fx,mesh,"nightbloom_lob",to+height,reach,true)
 		"orchard_cage":
 			var lift := sin(clampf(phase, 0, 1) * PI) * .7
 			preload("res://boss_lair_visuals.gd").cage(fx, mesh, from + height, (to - from).normalized(),
