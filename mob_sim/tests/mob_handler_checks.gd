@@ -3,6 +3,7 @@ extends SceneTree
 ## anchored tolls, hatching, approach steps, learned landings, the choir's second beat and lantern anchors.
 
 const Battlefield = preload("res://battlefield.gd")
+const Catalog=preload("res://enemy_catalog.gd")
 const Contract = preload("res://mob_sim/mob_contract.gd")
 const Events = preload("res://mob_sim/mob_events.gd")
 const Loader = preload("res://mob_sim/definitions/definition_loader.gd")
@@ -47,6 +48,7 @@ func _initialize() -> void:
 	test_nightbloom_lob()
 	test_sequence_legality()
 	test_bramble_roll()
+	test_sustained_pollen()
 	test_rootwrought_center()
 	test_cinderbole_sweep()
 	test_wiltshade_spell()
@@ -72,12 +74,13 @@ func make_sim(slots := 8) -> Sim:
 	return sim
 
 
-func add_mob(sim: Sim, label: String, at: Vector2, hp := 60.0) -> int:
+func add_mob(sim: Sim, label: String, at: Vector2, hp := 60.0, strain:=-2) -> int:
 	var request := Pool.Spawn.new()
 	request.species = sim.species.ids.find(label)
 	request.at = at
 	request.hp = hp
 	request.damage = 2.0
+	request.support_strain=strain
 	return sim.spawn(request)
 
 
@@ -407,7 +410,7 @@ func test_shepherd() -> void:
 
 func test_echo_toll() -> void:
 	var sim := make_sim()
-	var bell := add_mob(sim, "bellcap", Vector2(0, 5))
+	var bell := add_mob(sim, "bellcap", Vector2(0, 5),60.0,-1) # Legacy echo-toll handler.
 	var near := add_mob(sim, "rootbound", Vector2(1.2, 5))
 	var far := add_mob(sim, "thornmaw", Vector2(3.2, 5))
 	place_player(sim, Vector2(0, 9), [bell])
@@ -450,7 +453,7 @@ func test_side_approach() -> void:
 
 func test_cover_first() -> void:
 	var sim := make_sim()
-	var bell := add_mob(sim, "bellcap", Vector2(0, 5))
+	var bell := add_mob(sim, "bellcap", Vector2(0, 5),60.0,-1) # Legacy covered-bell handler.
 	var guard := add_mob(sim, "rootbound", Vector2(0, 6.5))
 	place_player(sim, Vector2(0, 10), [bell])
 	check(not sim.abilities.begin(bell, SIGNATURE, 0, sim.clock.tick), "a covered bell first steps behind an ally")
@@ -797,6 +800,53 @@ func test_elite_kit() -> void:
 		release.build(sim.species.tables, sim.locomotion.world, 0.0, sim.pool.flags[slot] & Pool.FLAG_ELITE != 0, false)
 		radii.append(release.areas[0].radius)
 	check(sim.pool.is_leader(elite) and radii[1] > radii[0], "Wickerthorn has an authored elite sector radius bonus (%.2f against %.2f)" % [radii[1], radii[0]])
+
+
+func test_sustained_pollen()->void:
+	const Pollen=preload("res://mob_sim/abilities/sustained_support.gd")
+	const Party=preload("res://mob_sim/mob_party.gd")
+	var sim:=make_sim(8)
+	var flower:=add_mob(sim,"bellcap",Vector2.ZERO,60.0,Pollen.Strain.MOVEMENT)
+	var second:=add_mob(sim,"bellcap",Vector2(-1.2,0),60.0,Pollen.Strain.MOVEMENT)
+	var recovery:=add_mob(sim,"bellcap",Vector2(0,1.5),60.0,Pollen.Strain.RECOVERY)
+	var slow:=add_mob(sim,"bellcap",Vector2(0,-1.5),60.0,Pollen.Strain.SLOW)
+	var fighter:=add_mob(sim,"graft_thief",Vector2(1.0,0))
+	place_player(sim,Vector2(2,0),[fighter,flower])
+	sim.party.set_player(1,Vector2(6,0),Vector2.ZERO,100,100)
+	sim.abilities.refresh_support()
+	check(sim.abilities.support.fields.size()==4 and sim.pool.support_rooted[flower]!=0,"all four actual field sources plant only with a living fighter in range")
+	check(is_equal_approx(sim.pool.support_move[fighter],Catalog.HASTE_SPEED_SCALE) and sim.pool.support_move[flower]==1.0 and sim.pool.haste_until[fighter]==0,"overlapping movement fields do not stack or manufacture legacy timers")
+	var base_speed:=sim.pool.speed[fighter]
+	var projected:=0.0
+	for _i in 300:projected=sim.locomotion.effective_speeds(sim.clock.tick)[fighter]
+	check(is_equal_approx(projected,base_speed*Catalog.HASTE_SPEED_SCALE) and sim.pool.speed[fighter]==base_speed,"300 consecutive speed projections never mutate authoritative base speed or compound the multiplier")
+	check(is_equal_approx(sim.pool.support_recovery[fighter],Pollen.RECOVERY_SCALE),"independent recovery field coexists with movement field")
+	check(is_equal_approx(sim.party.field_slow(0),.6) and sim.party.field_slow(1)==1.0 and is_equal_approx(sim.party.stats[Party.Stat.SPEED_SCALE],.6),"slow is player-local and published in the existing movement observation")
+	check(not sim.rules.attack_ready(flower,BASIC,sim.clock.tick) and not sim.abilities.begin(flower,BASIC,0,sim.clock.tick),"passive Pollenveil cannot start the old timed chant")
+	var at:=sim.pool.species[fighter]*Species.ATTACKS+BASIC
+	var now:=sim.clock.tick
+	check(sim.abilities.begin(fighter,BASIC,0,now) and sim.pool.windup_until[fighter]==now+sim.species.attack_windup[at],"recovery field never shortens actual wind-up")
+	var due:=sim.pool.windup_until[fighter]
+	while sim.clock.tick<due:
+		sim.clock.advance();sim.abilities.refresh_support();sim.abilities.tick_windups(sim.clock.tick)
+	check(sim.pool.ready_at[fighter]==due+roundi(sim.species.attack_recovery[at]*Pollen.RECOVERY_SCALE),"actual release uses shorter captured recovery")
+	sim.damage_mob(flower,1000.0)
+	sim.abilities.refresh_support()
+	check(is_equal_approx(sim.pool.support_move[fighter],Catalog.HASTE_SPEED_SCALE) and sim.pool.support_rooted[second]!=0,"remaining overlapping living source retains its effect")
+	sim.damage_mob(second,1000.0)
+	sim.abilities.refresh_support()
+	check(sim.pool.support_move[fighter]==1.0 and is_equal_approx(sim.pool.support_recovery[fighter],Pollen.RECOVERY_SCALE),"loss of last movement source stops only movement haste")
+	sim.locomotion.snap(fighter,Vector2(8,0))
+	sim.abilities.refresh_support()
+	check(sim.pool.support_rooted[recovery]==0 and sim.pool.support_rooted[slow]==0 and sim.pool.support_recovery[fighter]==1.0 and sim.party.field_slow(0)==1.0,"last escort leaving immediately removes root, field and recipient bonuses")
+	var from:=sim.abilities.support.point(recovery)
+	for step in 15:
+		sim.abilities.refresh_support();sim.executors.run(sim.clock.tick+step+1);sim.locomotion.step(sim.clock.tick+step+1)
+		sim.abilities.constrain_support()
+	check(sim.abilities.support.point(recovery).distance_to(Vector2(8,0))<from.distance_to(Vector2(8,0)),"unplanted flower seeks actual outside escort through locomotion")
+	sim.damage_mob(fighter,1000.0)
+	sim.abilities.refresh_support();sim.executors.run(sim.clock.tick)
+	check(sim.abilities.support.fields.is_empty() and sim.locomotion.is_holding(recovery) and not sim.rules.attack_ready(recovery,3,sim.clock.tick),"no escort does not invent a damage attack or persistent field")
 
 
 ## A trail is a charge: the retained legacy signature hits along its lane and at its landing,

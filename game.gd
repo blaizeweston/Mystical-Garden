@@ -819,7 +819,7 @@ func campaign_snapshot() -> PackedInt32Array:
 		progress.campaign.best_clear, progress.campaign.best_extraction,
 		progress.campaign.memories[0], progress.campaign.memories[1], progress.campaign.memories[2],
 		0, Enemies.encode(enemy_kind, enemy_mutations, enemy_growth)])
-	result.append_array(encounter.scout_codes(CombatClock.now()))
+	result.append_array(encounter.scout_codes(CombatClock.now(),preload("res://enemy_support_fields.gd").active_strains(self)))
 	result.append(roundi(tactics.landing.x * 100.0))
 	result.append(roundi(tactics.landing.z * 100.0))
 	result.append(int(tactics.attack_mode == "vault"))
@@ -1682,7 +1682,8 @@ func move_player(id: int, direction: Vector2, delta: float) -> void:
 	var stride := preload("res://spirit_affinity.gd").scale(p,preload("res://affinity_time.gd").now(self)) if p.has("affinity_spirit_strides") else 1.0
 	if p.has("ranger_speed_grants"):
 		stride = maxf(stride,preload("res://ranger_combat.gd").speed_scale(self,p,CombatClock.now()))
-	var desired := bound_position(p.pos + move * WALK_SPEED * guard_speed * stride * p[Conditions.STATE].movement_scale(CombatClock.now()) * delta, Participation.is_wild(p))
+	var slow_scale:=minf(p[Conditions.STATE].movement_scale(CombatClock.now()),preload("res://enemy_support_fields.gd").player_scale(self,p))
+	var desired := bound_position(p.pos + move * WALK_SPEED * guard_speed * stride * slow_scale * delta, Participation.is_wild(p))
 	var previous: Vector3=p.pos
 	if Participation.is_wild(p):
 		p.pos = battlefield.slide(p.pos, desired)
@@ -3294,6 +3295,8 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	var visual_code := Enemies.encode(kind,mask,growth)
 	if target>=0 and EnemyFramework.marked(encounter.scout(target)):
 		visual_code |= Enemies.BOTANICAL_PRESENTATION
+		var strain:int=preload("res://enemy_support_fields.gd").strain(encounter.scout(target))
+		if strain>=0:visual_code|=(strain+1)<<Enemies.BOTANICAL_POLLEN_SHIFT
 	enemy_death_events.append({"id":enemy_death_serial,"position":[world_position.x,world_position.y,world_position.z],"direction":[direction.x,0,direction.z],"code":visual_code,"scale":scale_value,"born":CombatClock.now()})
 	while enemy_death_events.size()>24: enemy_death_events.pop_front()
 
@@ -3402,6 +3405,7 @@ func attack_hints_snapshot() -> Array:
 		if actor.kind==11 and encounter.hp(index)>0 and actor.engaged and preload("res://enemy_support.gd").uses_legacy_canopy(actor) and actor.get("attack",{}).get("variant","")!="planted_canopy":
 			result.append(attacks.warning(-2001-index,"canopy",actor.pos,actor.pos,float(Enemies.get_kind(11).shelter_radius),0,0))
 	result.append_array(preload("res://expedition_pressure.gd").hints(self))
+	result.append_array(preload("res://enemy_support_fields.gd").hints(self))
 	result.append_array(preload("res://core_combat.gd").hints(self))
 	result.append_array(preload("res://thorn_affinity.gd").hints(self))
 	result.append_array(preload("res://warden_combat.gd").hints(self,CombatClock.now()))

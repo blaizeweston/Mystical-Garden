@@ -212,11 +212,11 @@ static void m_exec_configure(World *world, const void *const *args, void *result
 }
 
 /* Returns commands, targets, the request count and the requests, or an empty array on bad input. */
-static void m_exec_run(World *world, const void *const *args, void *result) {
-    const void *items[EI_COUNT];
-    int64_t lengths[EI_COUNT];
+static void run_exec(World *world, const void *const *args, void *result, int with_support) {
+    const void *items[EI_COUNT] = {0};
+    int64_t lengths[EI_COUNT] = {0};
     int64_t values = 0, resized = 0;
-    int ready = world->exec != NULL && world->nav != NULL && read_items(args[0], EI_COUNT, exec_input_kind, items, lengths);
+    int ready = world->exec != NULL && world->nav != NULL && read_items(args[0], with_support ? EI_COUNT : EI_LEGACY_COUNT, exec_input_kind, items, lengths);
     if (ready) values = me_output_size(world->exec);
     GDExtensionConstTypePtr resize_args[] = {&values};
     floats_resize(result, resize_args, &resized, 1);
@@ -224,6 +224,14 @@ static void m_exec_run(World *world, const void *const *args, void *result) {
         values = 0;
         floats_resize(result, resize_args, &resized, 1);
     }
+}
+
+static void m_exec_run(World *world, const void *const *args, void *result) {
+    run_exec(world, args, result, 0);
+}
+
+static void m_exec_run_with_support(World *world, const void *const *args, void *result) {
+    run_exec(world, args, result, 1);
 }
 
 static MoKind decide_config_kind(int index) { return (MoKind)md_config_kind(index); }
@@ -598,6 +606,7 @@ static const Method methods[] = {
     {"obs_build", m_obs_build, KIND_FLOATS, 1, {KIND_ARRAY}, {"inputs"}},
     {"exec_configure", m_exec_configure, KIND_INT, 1, {KIND_ARRAY}, {"config"}},
     {"exec_run", m_exec_run, KIND_FLOATS, 1, {KIND_ARRAY}, {"inputs"}},
+    {"exec_run_with_support", m_exec_run_with_support, KIND_FLOATS, 1, {KIND_ARRAY}, {"inputs"}},
     {"decide_configure", m_decide_configure, KIND_INT, 1, {KIND_ARRAY}, {"config"}},
     {"decide_masks", m_decide_masks, KIND_BYTES, 1, {KIND_ARRAY}, {"inputs"}},
     {"decide_scripted", m_decide_scripted, KIND_BYTES, 1, {KIND_ARRAY}, {"inputs"}},

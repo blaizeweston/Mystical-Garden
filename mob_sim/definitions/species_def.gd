@@ -6,7 +6,7 @@ const Enums = preload("res://mob_sim/definitions/definition_enums.gd")
 const Reader = preload("res://mob_sim/definitions/definition_reader.gd")
 const Traits = preload("res://mob_sim/definitions/trait_set.gd")
 
-const FIELDS := ["id", "kit", "movement", "traits", "sequence"]
+const FIELDS := ["id", "kit", "movement", "traits", "sequence", "sustained_support"]
 
 ## Catalog species id, such as "rootbound".
 var id := ""
@@ -16,6 +16,9 @@ var movement := PackedInt32Array()
 ## Optional base sequence. Every beat is a distinct existing ability slot.
 ## The next beat becomes legal only when its predecessor actually releases.
 var sequence := PackedInt32Array()
+## Escort-bound passive base kit. Unmarked legacy world actors retain their
+## old resolver; spawned support strains replace the legacy timed attack.
+var sustained_support:=false
 var traits: Traits
 
 
@@ -23,6 +26,7 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 	var species: RefCounted = new()
 	reader.only(data, FIELDS)
 	species.id = reader.text(data, "id", "", true)
+	species.sustained_support=reader.flag(data,"sustained_support")
 	var kit := reader.dictionary(data, "kit", true)
 	reader.push("kit")
 	reader.only(kit, Enums.SLOT_NAMES)

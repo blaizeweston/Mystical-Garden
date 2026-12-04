@@ -33,6 +33,9 @@ class Spawn:
 	var floor_number := 0
 	## One bit per DefinitionEnums.Evidence value the party has shown.
 	var evidence := 0
+	## -2 selects a deterministic base strain for simulation spawns; -1 is
+	## an explicitly legacy/unmarked world actor; 0..2 are approved strains.
+	var support_strain:=-2
 
 
 var capacity := 0
@@ -58,6 +61,8 @@ var windup_scale := PackedFloat32Array()
 var recovery_scale := PackedFloat32Array()
 var intelligence := PackedFloat32Array()
 var slow_scale := PackedFloat32Array()
+var support_move:=PackedFloat32Array()
+var support_recovery:=PackedFloat32Array()
 
 var next_decision := PackedInt32Array()
 var decision_interval := PackedInt32Array()
@@ -88,6 +93,11 @@ var windup_attack := PackedByteArray()
 var sequence_step := PackedByteArray()
 ## Continuous committed movement and braking lock, not a second wind-up.
 var motion_active := PackedByteArray()
+var support_strain:=PackedInt32Array()
+var support_rooted:=PackedByteArray()
+## 0: ordinary executor, 1: hold, 2: seek the derived escort goal.
+var support_mode:=PackedByteArray()
+var support_goal_xz:=PackedFloat32Array()
 var aim_player := PackedByteArray()
 var aim_x := PackedFloat32Array()
 var aim_z := PackedFloat32Array()
@@ -131,22 +141,24 @@ func _init(slots: int, attack_slots: int) -> void:
 	capacity = slots
 	attacks = attack_slots
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
-			windup_attack, sequence_step, motion_active, aim_player, engaged, dot_source, armour, command_player, command_via]:
+			windup_attack, sequence_step, motion_active, support_rooted, support_mode, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
 		table.fill(0)
 	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
 			hold_until, hold_start, message_until, behaviour_since, ready_at, windup_until, stun_until, root_until, slow_until, haste_until, last_sensed,
-			dot_until, dot_next, dodge_until, channel_until, approach_until, command_until, channel_from, dodge_ready_at, hurt_at]:
+			dot_until, dot_next, dodge_until, channel_until, approach_until, command_until, channel_from, dodge_ready_at, hurt_at,support_strain]:
 		table.resize(slots)
 		table.fill(0)
 	cooldown_until.resize(slots * attack_slots)
 	cooldown_until.fill(0)
 	for table: PackedFloat32Array in [spawn_x, spawn_z, hp, max_hp, speed, damage, reach_bonus, windup_scale, recovery_scale,
-			intelligence, slow_scale, aim_x, aim_z, dot_dps, approach_x, approach_z, command_via_x, command_via_z, mana]:
+			intelligence, slow_scale, aim_x, aim_z, dot_dps, approach_x, approach_z, command_via_x, command_via_z, mana,support_move,support_recovery]:
 		table.resize(slots)
 		table.fill(0.0)
 	xz.resize(slots * 2)
 	xz.fill(0.0)
+	support_goal_xz.resize(slots*2)
+	support_goal_xz.fill(0.0)
 
 
 func first_free() -> int:
@@ -165,6 +177,8 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	if slot < 0 or slot >= capacity or alive[slot] != 0 or request.species < 0 or request.species >= table.count \
 			or table.spawnable[request.species] == 0 or request.hp <= 0.0:
 		return -1
+	var has_support:bool=table.tables!=null and table.tables.species_sustained_support[request.species]!=0
+	if request.support_strain < -2 or request.support_strain >= 3 or (request.support_strain>=0 and not has_support):return -1
 	alive[slot] = 1
 	generation[slot] += 1
 	species[slot] = request.species
@@ -203,6 +217,11 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	windup_until[slot] = 0
 	sequence_step[slot] = 0
 	motion_active[slot] = 0
+	support_rooted[slot]=0
+	support_mode[slot]=0
+	support_goal_xz[slot*2]=0.0;support_goal_xz[slot*2+1]=0.0
+	support_strain[slot]=(posmod(slot+generation[slot]-1,3) if has_support else -1) if request.support_strain==-2 else request.support_strain
+	support_move[slot]=1.0;support_recovery[slot]=1.0
 	aim_player[slot] = NO_PLAYER
 	stun_until[slot] = 0
 	root_until[slot] = 0
@@ -274,7 +293,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,motion_active])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,motion_active,support_strain,support_rooted,support_move,support_recovery])
 
 
 func _rebuild_active() -> void:

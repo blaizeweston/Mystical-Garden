@@ -8,6 +8,7 @@ var botanical := false
 var carrier := false
 var nightbloom := false
 var brambleknot := false
+var pollenveil := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -20,11 +21,12 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
 	brambleknot=fixture=="brambleknot_suspend"
+	pollenveil=fixture=="pollenveil_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -64,6 +66,7 @@ func run() -> void:
 		if carrier and not prepare_hookthief(game,actor):return
 		if nightbloom and not prepare_nightbloom(game,actor):return
 		if brambleknot and not prepare_brambleknot(game,actor):return
+		if pollenveil and not prepare_pollenveil(game,actor):return
 		if brambleknot:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -80,6 +83,7 @@ func run() -> void:
 		if not check(not game.Continuation.suspend(game) and game.progress.suspended_expedition.is_empty() and game.participation.active(),"failed save keeps fight playable"): return
 		if nightbloom and not check_nightbloom_phase(game,1):return
 		if brambleknot and not check_brambleknot_phase(game):return
+		if pollenveil and not check_pollenveil(game,true):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -99,6 +103,7 @@ func run() -> void:
 		if carrier and not release_hookthief(game,actor):return
 		if nightbloom and not release_nightbloom(game,actor):return
 		if brambleknot and not release_brambleknot(game,actor):return
+		if pollenveil and not uproot_pollenveil(game):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -108,6 +113,7 @@ func run() -> void:
 		if carrier and not recover_hookthief(game):return
 		if nightbloom and not settle_reopened_nightbloom(game,actor):return
 		if brambleknot and not settle_reopened_brambleknot(game,actor):return
+		if pollenveil and not check_pollenveil(game,false):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -399,3 +405,31 @@ func settle_reopened_brambleknot(game:Node,actor:Dictionary)->bool:
 	var now:int=game.CombatClock.now()
 	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(Roll.motion(scout).is_empty(),"restored recovery expires once without a new roll or contact")
+
+
+const PollenCase=preload("res://tests/support/pollenveil_world_case.gd")
+const PollenFields=preload("res://enemy_support_fields.gd")
+
+func prepare_pollenveil(game:Node,actor:Dictionary)->bool:
+	var expected:=PollenCase.generate(game,actor)
+	if not check(not expected.is_empty(),"ordinary generated Pollenveil and nearby escort"):return false
+	for slot in game.encounter.scout_count():
+		if slot not in [expected.flower,expected.escort]:game.encounter.despawn(slot)
+	var flower:Dictionary=game.encounter.scout(expected.flower)
+	expected.point=flower.pos
+	game.tactics.memory.pollen_expected=expected
+	return check_pollenveil(game,true)
+
+func check_pollenveil(game:Node,active:bool)->bool:
+	var expected:Dictionary=game.tactics.memory.pollen_expected
+	var slot:int=expected.flower
+	var flower:Dictionary=game.encounter.scout(slot)
+	return check(game.encounter.alive(slot,expected.token) and flower.pos==expected.point and PollenFields.strain(flower)==int(expected.strain) and PollenFields.active_strains(game).has(slot)==active and not flower.has("framework_mana") and not flower.has("attack") and game.prepare_resumed_enemy_framework(),"same persistent strain and token, derived escort membership, no stale timed benefits through rollback/restart")
+
+func uproot_pollenveil(game:Node)->bool:
+	if not check_pollenveil(game,true):return false
+	var expected:Dictionary=game.tactics.memory.pollen_expected
+	game.encounter.despawn(expected.escort)
+	game.encounter.despawn(-1)
+	game.tactics.winding_up=false
+	return check_pollenveil(game,false)

@@ -171,6 +171,8 @@ static func _check_references(reader: Reader, result: DefinitionSet) -> void:
 				reader.fail("ability '%s' is already used by another species" % id)
 			used[id] = true
 		var basic := result.ability(species.kit[Enums.Slot.BASIC])
+		if species.sustained_support and (not bool(entry.get("support",false)) or float(entry.get("escort_radius",0.0))<=0.0 or not species.sequence.is_empty() or basic==null or basic.target!=Enums.Target.ALLY or basic.delivery!=Enums.Delivery.RITE):
+			reader.fail("sustained support needs a catalog escort radius, support role and ally rite, without an attack sequence")
 		if not species.sequence.is_empty():
 			# A support's fallback owns slot 3 in the existing four-slot contract.
 			if bool(entry.get("support", false)) or str(entry.role) == "chant":

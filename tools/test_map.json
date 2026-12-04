@@ -9,6 +9,8 @@
   "full_after_days": 7,
   "systems": {
     "enemy_redesign_models": {"label":"Botanical prototype presentation and approved normal roster identities", "files":["enemy_redesign_prototype_models.gd","enemy_redesign_prototype_models.gd.uid","assets/enemies/nightbloom.glb","enemy_catalog.gd","wilds_composition.gd","elite_enemy.gd","expedition_pressure.gd"]},
+    "sustained_support": {"label":"Living escort-dependent support fields, recipient-local movement and recovery, shared native route ownership and replicated field state", "files":["enemy_support_fields.gd","mob_sim/abilities/sustained_support.gd","mob_sim/mob_sustained_support.gd","mob_sim/mob_party.gd","mob_sim/mob_executors.gd","mob_sim/mob_executors_reference.gd","mob_sim/mob_nav_world.gd","mob_sim/native/mob_exec.c","mob_sim/native/mob_exec.h","mob_sim/native/mob_nav_gdextension.c","mob_sim/tests/mob_sim_arena.gd","combat_status.gd","status_feedback.gd","enemy_formation.gd","elite_enemy.gd","encounter_roster.gd","scout_behavior.gd","tests/support/pollenveil_world_case.gd","tests/support/pollenveil_practice_case.gd"]},
+    "enemy_native_backend": {"label":"Shared compiled creature executor, navigation and observation runtime input identity","files":["mob_sim/native/build.ps1","mob_sim/native/mob_decide.c","mob_sim/native/mob_decide.h","mob_sim/native/mob_exec.c","mob_sim/native/mob_exec.h","mob_sim/native/mob_nav_gdextension.c","mob_sim/native/mob_nav_test.c","mob_sim/native/mob_nav.c","mob_sim/native/mob_nav.h","mob_sim/native/mob_obs.c","mob_sim/native/mob_obs.h","mob_sim/native/mob_policy.c","mob_sim/native/mob_policy.h","mob_sim/native/mob_sense.c","mob_sim/native/mob_sense.h","mob_sim/mob_nav.gdextension"]},
     "developer_scenarios": {"label":"Reproducible developer practice scenarios","files":["developer_arena/scenarios.gd","tools/render_benchmark.gd","tools/render_benchmark.py","developer_arena/scenarios.gd.uid","developer_arena/scenario_editor.gd","developer_arena/scenario_editor.gd.uid","tests/support/dev04_scenario_case.gd"]},
     "developer_live_tuning": {"label":"Developer Workbench property tuning and presets","files":[
         "developer_arena/named_files.gd",
@@ -103,7 +105,7 @@
         "combat_effects.gd",
         "stage.gd"
       ]},
-    "arena_combat_bridge": {"label":"Neural Arena and shared host framework action integration", "files":["neural_arena/arena_world.gd","neural_arena/arena_mob_bridge.gd","neural_arena/arena_abilities.gd","neural_arena/arena_handler_port.gd","neural_arena/arena_fields.gd","enemy_framework_bridge.gd","enemy_framework_abilities.gd","enemy_framework_handler_port.gd","enemy_framework_fields.gd","mob_sim/mob_rules.gd","mob_sim/mob_pool.gd","mob_sim/mob_species.gd","mob_sim/mob_abilities.gd","mob_sim/mob_sim.gd","mob_sim/mob_locomotion.gd","mob_sim/abilities/committed_motion.gd","mob_sim/definitions/ability_def.gd","mob_sim/definitions/species_def.gd","mob_sim/definitions/definition_loader.gd","mob_sim/definitions/definition_tables.gd"]},
+    "arena_combat_bridge": {"label":"Neural Arena and shared host framework action integration", "files":["neural_arena/arena_world.gd","neural_arena/arena_mob_bridge.gd","neural_arena/arena_abilities.gd","neural_arena/arena_handler_port.gd","neural_arena/arena_fields.gd","enemy_framework_bridge.gd","enemy_framework_abilities.gd","enemy_framework_handler_port.gd","enemy_framework_fields.gd","mob_sim/mob_rules.gd","mob_sim/mob_pool.gd","mob_sim/mob_species.gd","mob_sim/mob_abilities.gd","mob_sim/mob_sim.gd","mob_sim/mob_locomotion.gd","mob_sim/abilities/committed_motion.gd","mob_sim/definitions/ability_def.gd","mob_sim/definitions/species_def.gd","mob_sim/definitions/definition_loader.gd","mob_sim/definitions/definition_tables.gd","mob_sim/native/build.ps1","mob_sim/native/mob_decide.c","mob_sim/native/mob_decide.h","mob_sim/native/mob_exec.c","mob_sim/native/mob_exec.h","mob_sim/native/mob_nav_gdextension.c","mob_sim/native/mob_nav_test.c","mob_sim/native/mob_nav.c","mob_sim/native/mob_nav.h","mob_sim/native/mob_obs.c","mob_sim/native/mob_obs.h","mob_sim/native/mob_policy.c","mob_sim/native/mob_policy.h","mob_sim/native/mob_sense.c","mob_sim/native/mob_sense.h","mob_sim/mob_nav.gdextension"]},
     "enemy_framework_live": {"label":"Botanical normal encounter admission, locked attacks, presentation and continuation", "files":["enemy_framework_encounter.gd","enemy_framework_bridge.gd","enemy_framework_abilities.gd","enemy_framework_handler_port.gd","assets/enemies/catalog.json","mob_sim/data/abilities.json","mob_sim/data/species.json","mob_sim/tests/mob_definition_checks.gd","mob_sim/tests/mob_handler_checks.gd","mob_sim/tests/mob_native_parity.gd","mob_sim/tests/mob_sim_contracts.gd","mob_sim/mob_rules.gd","mob_sim/mob_pool.gd","mob_sim/mob_species.gd","mob_sim/mob_abilities.gd","mob_sim/mob_sim.gd","mob_sim/mob_locomotion.gd","mob_sim/abilities/committed_motion.gd","mob_sim/definitions/ability_def.gd","mob_sim/definitions/species_def.gd","mob_sim/definitions/definition_loader.gd","mob_sim/definitions/definition_tables.gd","tests/support/nightbloom_world_case.gd","tests/support/brambleknot_world_case.gd","tests/support/botanical_render.gd","expedition_continuation.gd","expedition_pressure.gd","encounter_roster.gd","scout_behavior.gd","enemy_behaviors.gd","thief_escape.gd","enemy_redesign_prototype_models.gd","stage.gd","developer_arena/practice_encounter.gd","developer_arena/practice_world.gd"]},
     "progression_ui": {"label": "Detached seed, Heart research, connected-class and Garden-story views", "files": ["progression_panel.gd", "progression_panel.gd.uid", "garden_story_panel.gd", "garden_story_panel.gd.uid", "ui/gameplay/player_build_projection.gd", "ui/gameplay/player_build_projection.gd.uid"]},
     "player_build_ui": {"label": "Detached inventory, gate-loadout and Tab stat presentation", "files": ["inventory_panel.gd", "inventory_panel.gd.uid", "loadout_panel.gd", "loadout_panel.gd.uid", "run_summary_panel.gd", "run_summary_panel.gd.uid", "ui/gameplay/player_build_projection.gd", "ui/gameplay/player_build_projection.gd.uid"]},
@@ -869,6 +871,7 @@
     "network_session": {"label": "Peer authorization, session lifecycle, explicit RPC contract and action identity", "files": ["network_session.gd", "network_session.gd.uid", "session_world.gd", "session_world.gd.uid", "network_contract.gd", "network_contract.gd.uid", "network_action_identity.gd", "network_action_identity.gd.uid"]}
   },
   "asset_rules": {
+    "mob_sim/bin/mob_nav.dll": ["enemy_native_backend","arena_combat_bridge","enemy_framework_live","sustained_support"],
     "assets/heart/**": ["garden_heart_view"],
     "assets/structures/abandoned_seed_pod/**": ["wild_flora","expeditions"],
     "assets/structures/returning_root/**": ["wild_flora","expeditions"],
@@ -1204,7 +1207,7 @@
       "enemies"
     ],
     "campaign_snapshot": [
-      "foundation"
+      "foundation", "sustained_support"
     ],
     "heart_awakened": ["knowledge","garden_development","network_session","expeditions"],
     "at_heart": [
@@ -1288,7 +1291,7 @@
       "foundation"
     ],
     "move_player": [
-      "terrain"
+      "terrain", "sustained_support"
     ],
     "world_direction": [
       "terrain"
@@ -1589,7 +1592,7 @@
     "record_enemy_death": [
       "enemies",
       "loot",
-      "encounter_roster"
+      "encounter_roster", "sustained_support"
     ],
     "death_events_snapshot": [
       "presentation"
@@ -1608,7 +1611,7 @@
       "presentation"
     ],
 
-    "attack_hints_snapshot": ["boss_lair_fights", "combat_affinity_contracts", "core_combat", "enemy_attack_execution", "enemy_attack_plan", "enemy_framework_live", "developer_testing_arena", "expedition_pressure", "glasscap_feints", "presentation", "thorn_affinity", "warden_progression", "world_snapshot"],
+    "attack_hints_snapshot": ["boss_lair_fights", "combat_affinity_contracts", "core_combat", "enemy_attack_execution", "enemy_attack_plan", "enemy_framework_live", "developer_testing_arena", "expedition_pressure", "glasscap_feints", "presentation", "thorn_affinity", "warden_progression", "world_snapshot", "sustained_support"],
     "show_planting_picker": [
       "seeds"
     ],
@@ -1665,12 +1668,13 @@
     "inventory_custody":{"profile":"terrain","kind":"unit","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","persistence_save_access","menus"],"package":false},
     "inventory_custody_coop":{"profile":"terrain","kind":"pair","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","network_session","connection_flow","expedition_statistics","wild_flora","expeditions","departure_settlement","expedition_continuation","party_ui"],"package":false},
     "inventory_custody_party":{"profile":"terrain","kind":"party","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","network_session","connection_flow","expedition_statistics","wild_flora","expeditions","departure_settlement","expedition_continuation","party_ui"],"package":false},
-    "dev02_lifecycle": {"kind":"unit","systems":["developer_scenarios","developer_live_tuning","developer_testing_arena","wild_flora","garden_development","world_presentation","expedition_continuation","developer_garden","affinity_cards","expedition_statistics","incoming_player_hit","network_session","inventory_custody","persistence_operations"],"package":false},
+    "dev02_lifecycle": {"kind":"unit","systems":["enemy_native_backend","sustained_support","developer_scenarios","developer_live_tuning","developer_testing_arena","wild_flora","garden_development","world_presentation","expedition_continuation","developer_garden","affinity_cards","expedition_statistics","incoming_player_hit","network_session","inventory_custody","persistence_operations"],"package":false},
     "expedition_suspend": {"kind":"unit","systems":["expedition_continuation","expedition_participation","network_session","departure_settlement","persistence_operations"],"package":false},
-    "enemy_framework_suspend": {"kind":"unit","systems":["enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
-    "nightbloom_suspend": {"kind":"unit","systems":["enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
-    "brambleknot_suspend": {"kind":"unit","systems":["enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","incoming_player_hit"],"package":false},
-    "hookthief_suspend": {"kind":"unit","systems":["enemy_framework_live","thief_escape","loot","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
+    "enemy_framework_suspend": {"kind":"unit","systems":["enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
+    "nightbloom_suspend": {"kind":"unit","systems":["enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
+    "brambleknot_suspend": {"kind":"unit","systems":["enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations","incoming_player_hit"],"package":false},
+    "pollenveil_suspend": {"kind":"unit","systems":["enemy_native_backend","sustained_support","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
+    "hookthief_suspend": {"kind":"unit","systems":["enemy_native_backend","enemy_framework_live","thief_escape","loot","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
     "wild_flora_coop": {"kind":"pair","systems":["expedition_continuation","wild_flora", "seeds", "network_session", "expeditions", "items", "world_snapshot", "guest_replication", "expedition_participation", "departure_settlement", "knowledge", "garden_development"],"profile":"terrain","package":false},
     "wild_flora_party": {"kind":"party","systems":["expedition_continuation","living_archive","wild_flora", "seeds", "network_session", "expeditions", "items", "world_snapshot", "guest_replication", "expedition_participation", "departure_settlement", "knowledge", "garden_development"],"profile":"terrain","package":false},
     "wild_flora_generation": {"kind":"unit","systems":["wild_flora","seeds","hex_terrain","terrain"],"profile":"terrain","package":false},
@@ -1805,9 +1809,11 @@
     "nightbloom_live_coop": {"kind":"pair","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","guest_replication","terrain"],"package":false},
     "brambleknot_live": {"kind":"unit","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","terrain","incoming_player_hit"],"package":false},
     "brambleknot_live_coop": {"kind":"pair","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","guest_replication","terrain","network_session"],"package":false},
-    "enemy_framework_mixed_party": {"kind":"party","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","guest_replication","terrain","network_session"],"package":false},
+    "pollenveil_live": {"kind":"unit","systems":["sustained_support","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","terrain","incoming_player_hit","presentation"],"package":false},
+    "pollenveil_live_coop": {"kind":"pair","systems":["sustained_support","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","guest_replication","terrain","network_session"],"package":false},
+    "enemy_framework_mixed_party": {"kind":"party","systems":["sustained_support","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","guest_replication","terrain","network_session"],"package":false},
     "enemy_framework_player_attacks": {"kind":"unit","systems":["enemy_framework_live","arena_combat_bridge","enemies","weapon_attacks","player_weapon_actions","ranged_release","enemy_attack_plan","encounter_roster","terrain","combat","loot"],"package":false},
-    "enemy_framework_definition_contract": {"kind":"unit","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan"],"package":false},
+    "enemy_framework_definition_contract": {"kind":"unit","systems":["enemy_native_backend","sustained_support","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan"],"package":false},
     "hookthief_live": {"kind":"unit","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","thief_escape","loot","terrain"],"package":false},
     "native_class_actions": {"kind":"unit", "systems":["classes","combat","class_balance","combat_affinity_contracts","life","player_lifecycle","player_cooldowns","player_protection","ability_aim"], "package":false},
     "modern_terrain_cutover": {"kind": "unit", "systems": ["garden_development", "garden_development", "garden_development", "garden_development", "garden_development", "garden_heart_view", "garden_canopy", "hex_terrain", "terrain", "garden", "boss_lair_fights", "boss_phase_fights", "connection_flow", "actor_collision"], "package": false},
@@ -2770,6 +2776,7 @@
     "enemy_support": {
       "kind": "unit",
       "systems": [
+        "sustained_support",
         "enemy_attack_plan",
         "enemies",
         "combat",
@@ -5254,6 +5261,9 @@
     ["network_session", "player_lifecycle", "Current session, character, life and floor identify native action requests"]
   ],
   "game_regions": {
+    "campaign_snapshot": {
+      "botanical_pollen": {"additive":true,"systems":["sustained_support","enemy_framework_live","world_snapshot","guest_replication","world_presentation"]}
+    },
     "_queue_monster_reward": {"ar08_lifecycle_1": {"systems": ["player_lifecycle"], "additive": true}},
     "_purchase_expedition_graft": {"ar07_vitals_1": {"systems": ["player_vitals"], "additive": true}},
     "show_graft_menu": {"ga01a_1": {"systems": ["expedition_grafts"], "additive": true}},
@@ -5280,7 +5290,7 @@
 
     },
     "move_player": {
-      "ct03_ranger_1": {"systems": ["terrain", "ranger_progression"], "additive": true},
+      "ct03_ranger_1": {"systems": ["terrain", "ranger_progression", "sustained_support"], "additive": true},
       "cr04c_spirit_0": {
         "systems": ["spirit_affinity", "combat_affinity_contracts", "world_snapshot"],
         "additive": true
@@ -6775,7 +6785,8 @@
       "species_variants_0": {"id": "orchid", "fields": ["description"], "systems": ["enemy_attack_plan"]},
       "enemy_attack_plan_0": {"id": "colossus", "fields": ["description"], "systems": ["enemy_attack_plan"]},
       "choir_copy": {"id": "root_choir", "fields": ["description"], "systems": ["enemy_attack_plan"]},
-      "botanical_bramble_identity": {"id":"rootbound","fields":["name","description"],"systems":["enemy_redesign_models","enemy_framework_live","enemy_attack_plan","developer_testing_arena","gameplay_ui","enemies","living_archive","expedition_statistics"]}
+      "botanical_bramble_identity": {"id":"rootbound","fields":["name","description"],"systems":["enemy_redesign_models","enemy_framework_live","enemy_attack_plan","developer_testing_arena","gameplay_ui","enemies","living_archive","expedition_statistics"]},
+      "botanical_pollen_identity": {"id":"bellcap","fields":["name","description"],"systems":["sustained_support","enemy_redesign_models","enemy_framework_live","enemy_attack_plan","developer_testing_arena","gameplay_ui","enemies","living_archive","expedition_statistics"]}
     },
     "assets/data/weapon_template.json": {
       "cb03_template_roll_spread": {"fields": ["roll_spread_hp"], "systems": ["weapon_balance"]}
@@ -6857,6 +6868,8 @@
     "stage.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_pollen_pose":{"systems":["sustained_support","enemy_framework_live","enemy_redesign_models","world_presentation"]},
+        "botanical_pollen_model":{"systems":["sustained_support","enemy_framework_live","enemy_redesign_models","world_presentation","guest_replication"]},
         "botanical_bramble_roll": {
           "systems": ["developer_testing_arena", "enemy_framework_live", "enemy_redesign_models", "world_presentation"]
         },
@@ -6881,6 +6894,9 @@
     "combat_effects.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_pollen_perimeter":{"systems":["sustained_support","enemy_framework_live","enemy_attack_plan","world_presentation"]},
+        "botanical_pollen_countdown":{"systems":["sustained_support","world_presentation"]},
+        "botanical_pollen_color":{"systems":["sustained_support","world_presentation"]},
         "botanical_slam_warning": {
           "systems": [
             "developer_testing_arena",
@@ -8628,6 +8644,11 @@
     "combat_status.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_pollen_refresh": {"systems":["sustained_support","enemy_framework_live","world_presentation","world_snapshot"]},
+        "botanical_pollen_tint": {"systems":["sustained_support","world_presentation"]},
+        "botanical_pollen_sources": {"systems":["sustained_support","enemy_framework_live","world_snapshot"]},
+        "botanical_pollen_player": {"systems":["sustained_support","world_presentation","world_snapshot"]},
+        "botanical_pollen_enemy": {"systems":["sustained_support","world_presentation","world_snapshot"]},
         "botanical_channel_label": {
           "systems": [
             "enemy_framework_live",

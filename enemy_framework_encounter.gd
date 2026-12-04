@@ -4,7 +4,7 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
@@ -16,6 +16,7 @@ const MobActions = preload("res://mob_sim/mob_actions.gd")
 const MobContract = preload("res://mob_sim/mob_contract.gd")
 const MobClock = preload("res://mob_sim/mob_clock.gd")
 const Motion=preload("res://mob_sim/abilities/committed_motion.gd")
+const Pollen=preload("res://mob_sim/abilities/sustained_support.gd")
 const MobRelease=preload("res://mob_sim/mob_release.gd")
 const MARKER := "framework_kit"
 
@@ -30,10 +31,11 @@ func _init(world: Node) -> void:
 
 static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
-	if identity in SUPPORTED and available():
+	if identity in SUPPORTED and available() and (identity!="bellcap" or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap"]:
 			scout.variant=""
+		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
 	elif allow_preview and identity in PREVIEW_LABELS and available():
 		scout[MARKER]=PREVIEW_KIT
 		scout.variant=""
@@ -77,7 +79,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -85,6 +87,12 @@ func prepare() -> bool:
 	_invalidated = false
 	error = ""
 	return begin_round(game.participation.seed())
+
+
+func _valid_support(slot:int)->bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	if Catalog.get_kind(int(scout.kind)).id!="bellcap":return not scout.has("framework_support_strain")
+	return NavWorld.support_available() and Pollen.valid_strain(scout.get("framework_support_strain")) and int(scout.windup)<=0 and not scout.has("attack") and not scout.has("framework_mana") and scout.get("framework_cooldowns",{}).is_empty()
 
 
 static func ability_at(identity:String,slot:int) -> String:
@@ -172,7 +180,7 @@ func _valid_mana(slot:int,contract:MobContract) -> bool:
 func capture_mana(slot:int,tick:int) -> void:
 	if not can_mutate() or sim==null or not actor_alive(slot) or sim.pool.alive[slot]==0 or _tokens[slot]!=actor_token(slot):return
 	var pool:=sim.pool
-	if sim.species.mana_pool[pool.species[slot]]<=0.0:return
+	if pool.support_strain[slot]>=0 or sim.species.mana_pool[pool.species[slot]]<=0.0:return
 	var channel:=sim.actions.channeling(slot,tick)
 	var snapshot:={"value":float(pool.mana[slot]),"channel":channel,"elapsed_ticks":0,"decision_ticks":0,"decision_age":0,"hold_ticks":0,"channel_age":0}
 	if channel:

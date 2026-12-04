@@ -26,6 +26,10 @@ static func ensure_loaded() -> bool:
 	return ClassDB.class_exists(CLASS_NAME)
 
 
+static func support_available()->bool:
+	return ensure_loaded() and ClassDB.class_has_method(CLASS_NAME,&"exec_run_with_support")
+
+
 static func create(max_agents: int, max_targets: int) -> RefCounted:
 	if not ensure_loaded():
 		return null

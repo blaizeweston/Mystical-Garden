@@ -25,7 +25,7 @@ func consume(event: Dictionary) -> void:
   return
  if event.kind!="status" or active.has(event.id) or ended.has(event.id):return
  var root:=Node3D.new();add_child(root)
- var label:=Label3D.new();root.add_child(label);label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=32;label.pixel_size=.007;label.outline_size=10;label.no_depth_test=true;label.text=Catalog.LABELS.get(event.shape,event.shape)
+ var label:=Label3D.new();root.add_child(label);label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=32;label.pixel_size=.007;label.outline_size=10;label.no_depth_test=true;label.text=Catalog.label(event.shape)
  var tint:=Color(event.color);label.modulate=tint
  var enemy: bool=event.form=="enemy"
  if enemy:

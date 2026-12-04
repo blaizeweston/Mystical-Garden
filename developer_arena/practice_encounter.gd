@@ -5,6 +5,9 @@ const Elite = preload("res://elite_enemy.gd")
 const FORMATIONS := ["Single", "Line", "Cluster", "Ring"]
 const CHORUSREED_KIND := 19
 const CHORUSREED_ESCORT_KIND := 16
+const POLLENVEIL_KIND := 3
+const POLLENVEIL_ESCORT_KIND := 0
+const POLLEN=preload("res://mob_sim/abilities/sustained_support.gd")
 
 class Targets extends Roster:
 	var inexhaustible := false
@@ -30,6 +33,7 @@ static func entries() -> Array[Dictionary]:
 			result.append({"type":"Boss","kind":kind,"name":title})
 		else:
 			var practice_title:String=preload("res://enemy_framework_encounter.gd").PREVIEW_LABELS.get(row.id,title)
+			if kind==POLLENVEIL_KIND:practice_title="Pollenveil · includes a Brambleknot escort"
 			result.append({"type":"Enemy","kind":kind,"name":practice_title})
 			if not Catalog.is_support(kind) and row.role!="lure":
 				result.append({"type":"Elite","kind":kind,"name":title})
@@ -42,6 +46,8 @@ static func selection_error(type: String, kind: int, count: int, formation: Stri
 		return "Invalid quantity or arrangement."
 	if type=="Enemy" and kind==CHORUSREED_KIND and (count!=1 or formation!="Single"):
 		return "Chorusreed pulse preview requires Single and adds one real Hookthief escort."
+	if type=="Enemy" and kind==POLLENVEIL_KIND and count>=Roster.Config.MAX_SCOUTS:
+		return "Leave one roster slot for Pollenveil's real Brambleknot escort."
 	if (type in ["Elite","Boss"] or formation=="Single") and count!=1:
 		return "Choose one for a single target or a dedicated leader encounter."
 	return ""
@@ -73,6 +79,20 @@ static func selection_points(ground: RefCounted, origin: Vector3, facing: Vector
 	var points:=formation_points(ground,origin,facing,2 if paired else count,"Line" if paired else formation)
 	if paired and (points.size()!=2 or points[0].distance_to(points[1])>Catalog.radius(CHORUSREED_KIND) or not ground.clear_line(points[0],points[1])):
 		return []
+	if type=="Enemy" and kind==POLLENVEIL_KIND:
+		if points.size()!=count:return []
+		var best:=Vector3.INF
+		var best_coverage:=0
+		for flower in points:
+			for direction in 8:
+				var point:=flower+Vector3.BACK.rotated(Vector3.UP,direction*TAU/8)*1.8
+				if not ground.can_spawn(point) or point.distance_to(origin)<.9 or points.any(func(p):return p.distance_to(point)<.9):continue
+				var coverage:=0
+				for source in points:
+					if point.distance_to(source)<=float(Catalog.get_kind(POLLENVEIL_KIND).escort_radius) and ground.clear_line(source,point):coverage+=1
+				if coverage>best_coverage:best=point;best_coverage=coverage
+		if not best.is_finite():return []
+		points.append(best)
 	return points
 
 static func place(world: Node, type: String, kind: int, count: int, formation: String, endless: bool) -> String:
@@ -82,6 +102,9 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 	var previews=preload("res://enemy_framework_encounter.gd")
 	var identity:String=Catalog.get_kind(kind).id
 	var paired:=type=="Enemy" and kind==CHORUSREED_KIND
+	var pollen:=type=="Enemy" and kind==POLLENVEIL_KIND
+	if pollen and not previews.NavWorld.support_available():
+		return "Pollenveil needs the current shared support executor."
 	if type=="Enemy" and identity in previews.PREVIEW_LABELS and not previews.available():
 		return "%s requires the shared enemy framework."%previews.PREVIEW_LABELS[identity]
 	var points: Array[Vector3]=[]
@@ -97,7 +120,7 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		# The preview explicitly includes a completed ordinary kit as escort;
 		# both are independently registered and execute their real actions.
 		points=selection_points(ground,origin,actor.facing.normalized(),type,kind,count,formation)
-		if points.size()!=(2 if paired else count):
+		if points.size()!=(2 if paired else count+int(pollen)):
 			return "Chorusreed needs room for a reachable escort. Move to another spot." if paired else "Insufficient clear space for this arrangement. Move or use fewer enemies."
 	world.boss_floors[str(world.participation.floor())]=kind if type=="Boss" else -1
 	world.reset_encounter(world.session.terrain_seed)
@@ -112,9 +135,12 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		actor.pos=origin
 		world.encounter.despawn(-1)
 		for index in points.size():
-			var body_kind:=CHORUSREED_ESCORT_KIND if paired and index==1 else kind
+			var body_kind:=CHORUSREED_ESCORT_KIND if paired and index==1 else POLLENVEIL_ESCORT_KIND if pollen and index==count else kind
 			var body: Dictionary=world.make_scout(body_kind,points[index],index+1)
 			if type!="Target": preload("res://enemy_framework_encounter.gd").mark_new(body,true)
+			# Reproducible practice scenarios use the displayed spawn order;
+			# ordinary Wilds spawns use the durable roster token.
+			if pollen and index<count:body.framework_support_strain=index%POLLEN.STRAIN_COUNT
 			if type=="Target" and endless:
 				body.hp=2147483647
 				body.max_hp=body.hp

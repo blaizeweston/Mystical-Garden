@@ -360,6 +360,7 @@ func _adopt(slot: int, token: int) -> bool:
 	request.damage = float(game.Director.Balance.scout_hit(game, game.Enemies.get_kind(int(scout.kind)), scout))
 	request.mutations = int(scout.get("mutations", 0))
 	request.intelligence = intelligence
+	request.support_strain=int(scout.get("framework_support_strain",-1)) if persist_locked_releases() else -1
 	if sim.spawn_at(slot, request) != slot:
 		return false
 	_tokens[slot] = token

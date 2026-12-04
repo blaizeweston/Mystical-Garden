@@ -853,6 +853,20 @@ func draw_hint(hint: Dictionary) -> void:
 					ribbon(mesh,tail+side*.09*(-1.0 if i%2==0 else 1.0),center,.09)
 		circle(mesh,to,radius,.09)
 		circle(mesh,to,radius*.55,.035)
+	elif role=="pollen_field":
+		# Non-damaging sustained support: a light segmented perimeter with a
+		# different repeated motif for each strain, never an attack countdown.
+		var strain:=clampi(int(event.get("strain",0)),0,2)
+		for i in 18:
+			var a:=i*TAU/18.0;var b:float=a+TAU/18.0*.64
+			var first:=Vector3(cos(a),0,sin(a));var last:=Vector3(cos(b),0,sin(b))
+			ribbon(mesh,to+first*radius,to+last*radius,.035)
+			if strain==0:
+				ribbon(mesh,to+first*(radius-.17),to+last*radius,.032)
+			elif strain==1:
+				ribbon(mesh,to+first*(radius-.16),to+last*(radius-.16),.030)
+			else:
+				ribbon(mesh,to+first*radius,to+first*(radius-.23),.036)
 	elif role=="canopy":
 		circle(mesh,to,radius,.044)
 		circle(mesh,to,radius*.91,.028)
@@ -885,7 +899,7 @@ func draw_hint(hint: Dictionary) -> void:
 				ribbon(mesh,tip-forward*.32-side*.23,tip,.07)
 				circle(mesh,anchor,.31,.055)
 			for axis in [Vector3.RIGHT,Vector3.FORWARD]: ribbon(mesh,center-axis*radius*1.15,center+axis*radius*1.15,.045)
-	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring"]:
+	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field"]:
 		var remaining:=maxf(0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var progress:=clampf(1-remaining/float(hint.total),0,1)
@@ -905,6 +919,7 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="aftershock":color=Color("#f9c675")
 	if event.get("field",false):color=Color("#d2a6ee")
 	if role=="canopy":color=Color("#8ab58b")
+	if role=="pollen_field":color=Color(preload("res://mob_sim/abilities/sustained_support.gd").COLORS[clampi(int(event.get("strain",0)),0,2)])
 	var cue: String=event.get("cue","")
 	if role=="reinforcement":cue="Reinforcements\n%.1fs" % maxf(0,float(event.get("remaining",0)))
 	if not cue.is_empty():

@@ -18,6 +18,7 @@ const Release = preload("res://mob_sim/mob_release.gd")
 const Rules = preload("res://mob_sim/mob_rules.gd")
 const Species = preload("res://mob_sim/mob_species.gd")
 const Motion = preload("res://mob_sim/abilities/committed_motion.gd")
+const SustainedSupport=preload("res://mob_sim/mob_sustained_support.gd")
 const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
@@ -50,6 +51,7 @@ var species: Species
 var rules: Rules
 var events: Events
 var locomotion: Locomotion
+var support:SustainedSupport
 ## When true this layer hits the party itself. Training and the synthetic arena use this.
 var resolve_hits := false
 ## Releases made this tick, for a host that resolves hits with its own rules.
@@ -76,6 +78,14 @@ func _init(mob_pool: Pool, mob_party: Party, table: Species, game_rules: Rules, 
 	rules = game_rules
 	events = event_log
 	locomotion = mover
+	support=SustainedSupport.new(pool,party,species,locomotion)
+
+
+func refresh_support()->void:
+	support.refresh_native(rules.perception)
+
+func constrain_support()->void:
+	support.constrain()
 
 
 func in_reach(slot: int, attack: int, player: int) -> bool:
@@ -194,7 +204,8 @@ func _release(slot: int, tick: int) -> void:
 		return
 	_finish_windup(slot)
 	pool.prompt_decision(slot, tick)
-	pool.ready_at[slot] = tick + roundi(species.attack_recovery[at] * pool.recovery_scale[slot])
+	var recovery_ticks:=roundi(species.attack_recovery[at]*pool.recovery_scale[slot]*pool.support_recovery[slot])
+	pool.ready_at[slot] = tick + recovery_ticks
 	pool.cooldown_until[slot * pool.attacks + attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
 	if shape == Species.Shape.DASH or shape == Species.Shape.LEAP:
 		locomotion.displace(slot, pool.aim_x[slot], pool.aim_z[slot])
@@ -204,7 +215,7 @@ func _release(slot: int, tick: int) -> void:
 		events.push(Events.Kind.RELEASE,tick,slot,pool.generation[slot],attack,shape|(player<<8),release.landing.x,release.landing.y,
 			pool.damage[slot],species.attack_area[at],release.origin.x,release.origin.y)
 		releases.append(release)
-		_start_motion(release,tick,roundi(species.attack_recovery[at]*pool.recovery_scale[slot]),pool.damage[slot],{})
+		_start_motion(release,tick,recovery_ticks,pool.damage[slot],{})
 		return
 	if release == null or release.generation != pool.generation[slot]:
 		release = preview(slot, attack, player)

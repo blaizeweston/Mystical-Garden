@@ -113,7 +113,7 @@
     "id": "bellcap",
     "preview_hp": 27,
     "preview_hit_hp": 8,
-    "name": "Bellcap Cantor",
+    "name": "Pollenveil",
     "form": "cantor",
     "biomes": [
       0,
@@ -133,7 +133,7 @@
     "core": "#bdb37c",
     "glow": "#7e994b",
     "affinity": 4,
-    "description": "A walking fungal bell chants to temporarily hasten nearby allies.",
+    "description": "A walking flower plants itself beside living escorts, sustaining movement, recovery or slowing pollen until its escorts leave.",
     "loot_tags": [
       "bellcap",
       "eldritch",

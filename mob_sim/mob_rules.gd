@@ -63,7 +63,7 @@ func set_darkness(enabled: bool) -> void:
 
 
 func attack_ready(slot: int, attack: int, tick: int) -> bool:
-	if pool.motion_active[slot]!=0:return false
+	if pool.motion_active[slot]!=0 or pool.support_strain[slot]>=0:return false
 	var kind := pool.species[slot]
 	if not species.has_attack(kind, attack, pool.mutations[slot]):
 		return false
@@ -138,22 +138,22 @@ func build_masks(batch: Batch, _tick: int) -> void:
 		push_error("The native mask builder refused this decision's input.")
 		return
 	batch.masks = built
-	_filter_sequence_masks(batch, _tick)
+	_filter_kit_masks(batch, _tick)
 	hold_orders(batch, _tick)
 
 
 ## The native builder is unchanged; restrict its existing fixed-width masks
 ## before either scripted or neural brain sees them. The reference builder
 ## already uses attack_ready. A locked commitment remains a locked intent.
-func _filter_sequence_masks(batch: Batch, tick: int) -> void:
-	if not species.has_sequences: return
+func _filter_kit_masks(batch: Batch, tick: int) -> void:
 	for index in batch.slots.size():
 		var slot := batch.slots[index]
 		var kind := pool.species[slot]
-		if species.tables.species_sequence[kind].is_empty() or pool.windup_until[slot] > 0 or tick < pool.hold_until[slot]: continue
+		var passive:=pool.support_strain[slot]>=0
+		if (not passive and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
 		for behaviour in contract.behaviour_count:
 			var attack := contract.attack_slot[behaviour]
-			if attack >= 0 and not species.sequence_allows(kind, attack, pool.sequence_step[slot]):
+			if (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]))):
 				batch.masks[index * contract.mask_size + behaviour] = 0
 
 
@@ -253,7 +253,7 @@ func _behaviour_legal(slot: int, behaviour: int, has_enemy: bool, has_ally: bool
 	if behaviour == _dodge:
 		return actions != null and actions.can_dodge(slot, tick)
 	if behaviour == _channel:
-		return actions != null and species.mana_pool[pool.species[slot]] > 0.0 and actions.can_channel(slot)
+		return pool.support_strain[slot]<0 and actions != null and species.mana_pool[pool.species[slot]] > 0.0 and actions.can_channel(slot)
 	var attack := contract.attack_slot[behaviour]
 	if attack < 0:
 		return true

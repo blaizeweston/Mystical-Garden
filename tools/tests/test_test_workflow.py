@@ -57,6 +57,25 @@ class WorkflowTests(unittest.TestCase):
 
  def test_no_change_reuses_without_execution(self):
   f=self.new();plan=f.plan();self.assertEqual(plan['run_count'],0);self.assertTrue(f.release_ready())
+
+ def test_shared_mob_native_source_and_runtime_are_scoped_inputs(self):
+  paths=['mob_sim/native/mob_exec.c','mob_sim/native/mob_exec.h','mob_sim/native/build.ps1','mob_sim/mob_nav.gdextension','mob_sim/bin/mob_nav.dll']
+  self.m['systems']['weapons']['files']+=paths[:-1]
+  self.m['asset_rules'][paths[-1]]=['weapons']
+  self.save_map()
+  for path in paths:self.put(path,'native fixture')
+  self.put('mob_sim/bin/~mob_nav.dll','temporary loaded copy')
+  self.put('mob_sim/bin/mob_nav_test.exe','test output')
+  f=self.new()
+  self.assertTrue(set(paths)<=f.tokens.keys())
+  self.assertTrue({'mob_sim/bin/~mob_nav.dll','mob_sim/bin/mob_nav_test.exe'}.isdisjoint(f.tokens))
+  for path in paths:
+   self.assertEqual(set(f.plan(changed=[path])['selected']),{'weapons'})
+  self.put(paths[0],'changed source')
+  self.assertNotEqual(f.keys['weapons'],self.new().keys['weapons'])
+  self.assertEqual(f.keys['settings'],self.new().keys['settings'])
+  (self.p/paths[-1]).unlink()
+  self.assertNotIn(paths[-1],self.new().tokens)
  def test_json_catalog_fields_are_semantic_and_resource_traversal_stays_scoped(self):
   path='assets/weapons.json'
   value={'fan':{'damage':3,'clips':['a','b'],'effect':'res://fan.gd'},'staff':{'damage':2}}

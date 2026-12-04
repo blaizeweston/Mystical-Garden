@@ -9,6 +9,11 @@ const JUVENILE := 16
 const BOTANICAL_PRESENTATION := 1 << 21
 const BOTANICAL_RECOVERY := 1 << 22
 const BOTANICAL_CARRY := 1 << 23
+## Existing scalar codes reserve the upper tier capacity. Ordinary tiers
+## are 0..2; only marked Pollenveil uses these three high presentation bits.
+const BOTANICAL_POLLEN_SHIFT:=26
+const BOTANICAL_POLLEN_MASK:=3<<BOTANICAL_POLLEN_SHIFT
+const BOTANICAL_POLLEN_ACTIVE:=1<<28
 const MOBILITY_SPEED_SCALE := 1.18
 const JUVENILE_SPEED_SCALE := 1.15
 const HASTE_SPEED_SCALE := 1.22
@@ -61,7 +66,10 @@ static func encode(kind: int, mask: int, growth: int) -> int:
 	return (kind & 65535) | ((mask & 31) << 16) | ((growth & 127) << 24)
 
 static func decode(value: int) -> Dictionary:
-	return {"kind": value & 65535, "mask": (value >> 16) & 31, "tier": (value >> 24) & 127}
+	var kind:=value&65535
+	var pollen:bool=kind==3 and (value&BOTANICAL_PRESENTATION)!=0
+	var tier_bits:=value&~(BOTANICAL_POLLEN_MASK|BOTANICAL_POLLEN_ACTIVE) if pollen else value
+	return {"kind":kind,"mask":(value>>16)&31,"tier":(tier_bits>>24)&127}
 
 ## Regular scouts, arena adapters and simulated spawns use these same mutation
 ## factors. The simulation applies temporary haste on its own fixed-step clock.

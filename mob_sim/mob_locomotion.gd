@@ -163,7 +163,8 @@ func snap(slot:int,point:Vector2)->void:
 
 func step(tick: int) -> void:
 	_tick = tick
-	var timed: PackedFloat32Array = world.exec_speeds([PackedInt32Array([tick]), pool.active, pool.speed, pool.windup_until,
+	var speeds:=effective_speeds(tick)
+	var timed: PackedFloat32Array = world.exec_speeds([PackedInt32Array([tick]), pool.active, speeds, pool.windup_until,
 		pool.stun_until, pool.root_until, pool.slow_until, pool.slow_scale, pool.haste_until, commands])
 	if timed.size() == commands.size():
 		commands = timed
@@ -181,15 +182,29 @@ func step(tick: int) -> void:
 
 ## The speed pass in GDScript. native/mob_exec.c me_speeds matches it; the parity test compares both.
 func speeds_reference(tick: int) -> void:
+	var speeds:=effective_speeds(tick)
 	for slot in pool.active:
-		commands[slot * STRIDE + AT_SPEED] = pool.speed[slot] * _speed_scale(slot, tick)
+		commands[slot * STRIDE + AT_SPEED] = speeds[slot] * _speed_scale(slot, tick)
+
+func effective_speeds(tick:int)->PackedFloat32Array:
+	var speeds:=pool.speed
+	var copied:=false
+	for slot in pool.active:
+		if pool.support_move[slot]>1.0 and tick>=pool.haste_until[slot]:
+			# Packed arrays are shared by assignment. This projection must
+			# never multiply the authoritative base speed on successive ticks.
+			if not copied:
+				speeds=pool.speed.duplicate()
+				copied=true
+			speeds[slot]=pool.speed[slot]*pool.support_move[slot]
+	return speeds
 
 
 func _speed_scale(slot: int, tick: int) -> float:
 	if pool.windup_until[slot] > 0 or tick < pool.stun_until[slot] or tick < pool.root_until[slot]:
 		return 0.0
 	var scale := pool.slow_scale[slot] if tick < pool.slow_until[slot] else 1.0
-	return scale * Catalog.HASTE_SPEED_SCALE if tick < pool.haste_until[slot] else scale
+	return scale * Catalog.HASTE_SPEED_SCALE if tick<pool.haste_until[slot] else scale
 
 
 func _goal_field(x: float, z: float) -> int:

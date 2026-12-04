@@ -118,6 +118,9 @@ func run() -> void:
 		if not check(chorus_error.is_empty(),chorus_error):return
 		var husk_error:String=preload("res://tests/support/huskwhorl_case.gd").verify(arena)
 		if not check(husk_error.is_empty(),husk_error):return
+		var pollen_error:String=await preload("res://tests/support/pollenveil_practice_case.gd").verify(session)
+		if not check(pollen_error.is_empty(),pollen_error):return
+		arena=session.combat
 		session.rebuild()
 		await process_frame
 		await process_frame

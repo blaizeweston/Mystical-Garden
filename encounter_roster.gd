@@ -222,7 +222,7 @@ func scout_views() -> Array[Dictionary]:
 	return result
 
 ## Scalar projections retain protocol 41's packet order and layout.
-func scout_codes(now: int=0) -> PackedInt32Array:
+func scout_codes(now: int=0,pollen:Dictionary={}) -> PackedInt32Array:
 	var result := PackedInt32Array()
 	for slot in Config.MAX_SCOUTS:
 		var behavior := scout(slot)
@@ -233,6 +233,10 @@ func scout_codes(now: int=0) -> PackedInt32Array:
 				code |= Catalog.BOTANICAL_RECOVERY
 			if not behavior.get("stolen",[]).is_empty():
 				code |= Catalog.BOTANICAL_CARRY
+			var strain:Variant=behavior.get("framework_support_strain",-1)
+			if int(behavior.get("kind",-1))==3 and strain is int and strain>=0 and strain<3:
+				code|=(int(behavior.framework_support_strain)+1)<<Catalog.BOTANICAL_POLLEN_SHIFT
+				if pollen.has(slot):code|=Catalog.BOTANICAL_POLLEN_ACTIVE
 		result.append(code)
 	return result
 

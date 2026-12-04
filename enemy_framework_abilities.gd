@@ -20,10 +20,10 @@ const Omens = preload("res://oracle_omens.gd")
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
 const ScoutBehavior = preload("res://scout_behavior.gd")
 const Support = preload("res://enemy_support.gd")
+const SupportFields=preload("res://enemy_support_fields.gd")
 const Thief = preload("res://thief_escape.gd")
 
 const MS_PER_TICK := 1000.0 / Clock.TICKS_PER_SECOND
-const HASTED_RECOVERY := 0.82
 ## Legacy cap on how many hatchlings one Broodmother may have out.
 const BROOD_LIMIT := 2
 
@@ -50,6 +50,7 @@ var _pulses: Array = []
 ## Releases per ability id this round, and hazards placed, for checks and tuning.
 var used := {}
 var hazards_placed := 0
+var _active_pollen:Dictionary={}
 
 
 func connect_game(world: Node, mob_bridge: RefCounted) -> void:
@@ -66,6 +67,30 @@ func disconnect_game() -> void:
 	_pending.clear()
 	_pulses.clear()
 	_motions.clear()
+	_active_pollen.clear()
+
+
+func refresh_support()->void:
+	if not bridge.can_mutate():return
+	var preferred:Dictionary={}
+	for slot in pool.active:
+		if pool.support_strain[slot]>=0:
+			var target:=support.preferred(slot,rules.perception)
+			if target>=0:preferred[slot]=bridge.game_slot(target)
+	var projection:=SupportFields.project(game,preferred)
+	support.refresh(projection,SupportFields.sight(game))
+	if not bridge.persist_locked_releases():return
+	var active:Dictionary={}
+	for field in projection.fields:
+		active[field.token]=field.strain
+		if not _active_pollen.has(field.token):game.Journal.event("combat","pollen_field",{"actor":field.token,"strain":field.strain,"phase":"planted","floor":game.participation.floor()})
+	for token in _active_pollen:
+		if not active.has(token):game.Journal.event("combat","pollen_field",{"actor":token,"strain":_active_pollen[token],"phase":"released","floor":game.participation.floor()})
+	_active_pollen=active
+
+func constrain_support()->void:
+	if bridge.can_mutate():support.constrain(func(slot:int)->Vector2:
+		return SupportFields.planar(bridge.actor(slot).pos) if bridge.actor_alive(slot) else Vector2.INF)
 
 
 static func _v3(point: Vector2) -> Vector3:
@@ -476,7 +501,7 @@ func _settle(slot: int, release: Release, tick: int, now: int, scout: Dictionary
 	var tables = species.tables
 	var at := pool.species[slot] * Species.ATTACKS + release.attack
 	_finish_windup(slot)
-	var recovery := roundi(game.Director.recovery(game, int(tables.row_recovery_ms[release.row])) * (HASTED_RECOVERY if now < int(scout.get("haste_until", 0)) else 1.0))
+	var recovery := roundi(game.Director.recovery(game, int(tables.row_recovery_ms[release.row])) * SupportFields.recovery(game,int(scout.kind),scout.pos,now<int(scout.get("haste_until",0))))
 	scout.ready = Omens.release_attack(scout, attack, now + recovery)
 	if bridge.persist_locked_releases() and not attack.is_empty():
 		scout.framework_recovery = scout.ready

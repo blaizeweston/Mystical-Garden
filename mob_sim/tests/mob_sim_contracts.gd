@@ -72,7 +72,7 @@ func kind_of(sim: Sim, label: String) -> int:
 	return sim.species.ids.find(label)
 
 
-func add_mob(sim: Sim, label: String, at: Vector2, flags := 0, mutations := 0, leader := -1, floor_number := 0) -> int:
+func add_mob(sim: Sim, label: String, at: Vector2, flags := 0, mutations := 0, leader := -1, floor_number := 0, strain:=-2) -> int:
 	var request := Pool.Spawn.new()
 	request.species = kind_of(sim, label)
 	request.at = at
@@ -82,6 +82,7 @@ func add_mob(sim: Sim, label: String, at: Vector2, flags := 0, mutations := 0, l
 	request.mutations = mutations
 	request.leader = leader
 	request.floor_number = floor_number
+	request.support_strain=strain
 	return sim.spawn(request)
 
 
@@ -463,7 +464,7 @@ func test_sleep() -> void:
 
 func test_support_buff() -> void:
 	var sim := make_sim(3)
-	var caster := add_mob(sim, "bellcap", Vector2(10, 10))
+	var caster := add_mob(sim, "bellcap", Vector2(10, 10),0,0,-1,0,-1) # Preserve the old, explicitly unmarked chant contract.
 	var fighter := add_mob(sim, "rootbound", Vector2(11, 10))
 	sim.perception.seen_tick[caster * sim.contract.players] = 0
 	place_player(sim, 0, Vector2(12.5, 10))
@@ -474,6 +475,7 @@ func test_support_buff() -> void:
 
 
 func test_full_encounter() -> void:
+	var started:=Time.get_ticks_msec()
 	var first := Arena.new(2222, 100)
 	var hashes := PackedInt64Array()
 	for tick in 1800:
@@ -483,6 +485,7 @@ func test_full_encounter() -> void:
 		first.audit()
 		if tick % 300 == 299:
 			hashes.append(first.sim.state_hash())
+			print("100-mob initial encounter tick %d, elapsed %.2fs, route solves %d" % [tick+1,(Time.get_ticks_msec()-started)/1000.0,first.sim.locomotion.world.field_solves()])
 	check(first.clip_count == 0, "no mob clips a wall in a 100-mob encounter (saw %d)" % first.clip_count)
 	check(first.attacker_mismatches == 0, "the attacker count always matches active wind-ups")
 	check(first.max_attackers_seen <= int(first.sim.contract.rules.max_attackers_per_player), "the attacker cap holds in a full encounter")
@@ -497,6 +500,7 @@ func test_full_encounter() -> void:
 		second.after_tick()
 		if tick % 300 == 299:
 			repeat.append(second.sim.state_hash())
+			print("100-mob reference repeat tick %d, elapsed %.2fs, route solves %d" % [tick+1,(Time.get_ticks_msec()-started)/1000.0,second.sim.locomotion.world.field_solves()])
 	check(hashes == repeat, "identical encounters produce identical state hashes")
 
 
@@ -506,19 +510,26 @@ func run() -> void:
 		quit(2)
 		return
 	test_contract()
+	print("contract checked")
 	test_clock()
 	test_species()
 	test_pool()
+	print("pool checked")
 	test_masks()
 	test_locks()
 	test_rules()
+	print("rules checked")
 	test_attack_timing()
 	test_interrupt_and_death()
 	test_attacker_cap()
+	print("attacks checked")
 	test_locomotion()
+	print("locomotion checked")
 	test_perception()
 	test_sleep()
+	print("perception checked")
 	test_support_buff()
+	print("Local simulation contracts complete; starting repeated 100-mob encounter")
 	test_full_encounter()
 	print("%s: %d checks, %d failures" % ["PASSED" if failures == 0 else "FAILED", checks, failures])
 	quit(0 if failures == 0 else 1)

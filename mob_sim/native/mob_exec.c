@@ -71,6 +71,7 @@ static const MeKind input_kinds[EI_COUNT] = {
     [EI_COMMANDS] = ME_FLOATS, [EI_TARGETS] = ME_FLOATS,
     [EI_APPROACH_UNTIL] = ME_INTS, [EI_APPROACH_X] = ME_FLOATS, [EI_APPROACH_Z] = ME_FLOATS, [EI_COMMAND_UNTIL] = ME_INTS,
     [EI_COMMAND_VIA] = ME_BYTES, [EI_COMMAND_VIA_X] = ME_FLOATS, [EI_COMMAND_VIA_Z] = ME_FLOATS, [EI_FLAGS] = ME_BYTES,
+    [EI_SUPPORT_MODE] = ME_BYTES, [EI_SUPPORT_GOALS] = ME_FLOATS,
 };
 
 MeKind me_config_kind(int index) { return config_kinds[index]; }
@@ -652,6 +653,12 @@ MeResult me_run(MobExec *e, const MobNav *nav, const MobSense *sense, const void
     BIND(command_until, EI_COMMAND_UNTIL, int); BIND(command_via, EI_COMMAND_VIA, uint8_t);
     BIND(command_via_x, EI_COMMAND_VIA_X, float); BIND(command_via_z, EI_COMMAND_VIA_Z, float);
     BIND(flags, EI_FLAGS, uint8_t);
+    if (lengths[EI_SUPPORT_MODE] != 0 || lengths[EI_SUPPORT_GOALS] != 0) {
+        if (lengths[EI_SUPPORT_MODE] != capacity || lengths[EI_SUPPORT_GOALS] != (int64_t)capacity * 2)
+            return ME_ERR_ARGUMENT;
+    }
+    const uint8_t *support_mode = lengths[EI_SUPPORT_MODE] ? items[EI_SUPPORT_MODE] : NULL;
+    const float *support_goals = lengths[EI_SUPPORT_GOALS] ? items[EI_SUPPORT_GOALS] : NULL;
     r.commands = out;
     r.targets = out + command_floats;
     r.requests = out + command_floats + target_floats + 1;
@@ -662,6 +669,15 @@ MeResult me_run(MobExec *e, const MobNav *nav, const MobSense *sense, const void
         int slot = active[i];
         if (slot < 0 || slot >= capacity) return ME_ERR_ARGUMENT;
         if (r.windup_until[slot] > 0 || r.tick < r.stun_until[slot]) continue;
+        /* A sustained support kit holds or follows an eligible escort via the
+         * very same route cache as every other behavior. */
+        if (support_mode && support_mode[slot] != 0) {
+            if (support_mode[slot] == 1) hold(&r, slot);
+            else if (support_mode[slot] == 2 && isfinite(support_goals[slot * 2]) && isfinite(support_goals[slot * 2 + 1])) {
+                if (due(&r, slot)) go_to(&r, slot, support_goals[slot * 2], support_goals[slot * 2 + 1], 1.0);
+            } else return ME_ERR_ARGUMENT;
+            continue;
+        }
         /* A handler's approach step, then a shepherd's route point, come before the behaviour.
          * Handlers check the approach line when they plan it, so the step walks straight there. */
         if (r.approach_until[slot] > r.tick) {

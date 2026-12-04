@@ -95,6 +95,7 @@ func compare(seed_value: int, mobs: int, totals: Dictionary) -> void:
 		if not problem.is_empty():
 			problem = "tick %d: %s" % [tick, problem]
 			break
+		sim.abilities.refresh_support()
 		problem = _decide_both(sim, reference_brain, now, totals)
 		_inject_routes(sim, now, totals)
 		_inject_roams(sim, now, totals)
@@ -130,6 +131,7 @@ func compare(seed_value: int, mobs: int, totals: Dictionary) -> void:
 		sim.locomotion.commands = saved
 		sim.locomotion.step(now)
 		sim.abilities.constrain_motions()
+		sim.abilities.constrain_support()
 		if sim.locomotion.commands != expected_speeds:
 			problem = "tick %d: movement speeds differ" % tick
 			break

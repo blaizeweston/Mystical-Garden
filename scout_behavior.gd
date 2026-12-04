@@ -9,6 +9,7 @@ const Director = preload("res://combat_director.gd")
 const Battlefield = preload("res://battlefield.gd")
 const Hits = preload("res://enemy_attack_hits.gd")
 const Attacks = preload("res://enemy_attack.gd")
+const SupportFields=preload("res://enemy_support_fields.gd")
 const Variants = preload("res://enemy_variants.gd")
 const EnemyBehaviors = preload("res://enemy_behaviors.gd")
 const Formation = preload("res://enemy_formation.gd")
@@ -47,7 +48,7 @@ static func tick(game: Node, delta: float, now: int, framework_owns: Callable=Ca
 		var trace := preload("res://spirit_affinity.gd").diversion(game,scout,target)
 		if trace.is_finite():
 			if now>=int(scout.rooted_until):
-				scout.pos=Director.navigate(game,position,trace,Director.speed(game,float(definition.speed))*delta*frost_motion,int(scout.route))
+				scout.pos=Director.navigate(game,position,trace,Director.speed(game,float(definition.speed))*delta*frost_motion*SupportFields.mobility(game,int(scout.kind),position),int(scout.route))
 			continue
 		var victim: Vector3 = game.players[target].pos
 		var distance := position.distance_to(victim)
@@ -58,8 +59,7 @@ static func tick(game: Node, delta: float, now: int, framework_owns: Callable=Ca
 			continue
 		if not scout.get("alerted",false) and distance<=float(Director.config().aggro_radius): Director.alert(game,position);scout.alerted=true
 		scout.engaged = true
-		var speed := Enemies.movement_speed(Director.speed(game,float(definition.speed))*frost_motion,
-			mask, now < int(scout.get("haste_until", 0)))
+		var speed := Enemies.movement_speed(Director.speed(game,float(definition.speed))*frost_motion,mask) * SupportFields.mobility(game,int(scout.kind),position,now<int(scout.get("haste_until",0)))
 		if Enemies.is_support(int(scout.kind)):
 			if not allies.is_empty():
 				Formation.follow_support(game, scout, allies, definition, speed, delta, now)
@@ -170,7 +170,7 @@ static func release(game: Node, scout: Dictionary, definition: Dictionary, now: 
 	var radius: float = attack.radius
 	var origin: Vector3 = attack.from
 	var target_point: Vector3 = attack.to
-	scout.ready = now + roundi((Director.recovery(game,int(definition.recovery))+int(scout.recovery))*(.82 if now<int(scout.get("haste_until",0)) else 1.0))
+	scout.ready = now + roundi((Director.recovery(game,int(definition.recovery))+int(scout.recovery))*SupportFields.recovery(game,int(scout.kind),scout.pos,now<int(scout.get("haste_until",0))))
 	scout.recovery = 0
 	var recovery_body: Dictionary=game.tactics.memory if scout.get("gate_elite",false) else scout
 	scout.ready = preload("res://oracle_omens.gd").release_attack(recovery_body,attack,int(scout.ready)+int(attack.get("recovery_bonus",0)))

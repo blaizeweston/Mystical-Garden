@@ -255,6 +255,23 @@ static func _pollenveil(model: Node3D) -> void:
 	_pivot(flower, "FieldOrigin")
 
 
+static func pollen_strain(model:Node3D,strain:int)->void:
+	if strain<0 or strain>=3:return
+	var flower:=model.get_node("PollenCrown") as Node3D
+	var colors: Array=[Color("#80c987"),Color("#e1ae55"),Color("#9494e0")]
+	for i in 8:
+		var blade:=flower.get_node("Petal%d/Leaf/PetalBlade"%i) as MeshInstance3D
+		var stripe:=flower.get_node("Petal%d/Leaf/Stripe"%i) as MeshInstance3D
+		# Same silhouette, three stable contrasting petal/stripe patterns.
+		var alternating:bool=(i%2==0) if strain==0 else (i%4<2) if strain==2 else true
+		blade.material_override=_material(colors[strain] if alternating else colors[strain].lightened(.38))
+		stripe.visible=alternating
+		stripe.scale.x=.075 if strain==0 else .13 if strain==1 else .095
+		stripe.material_override=_material(colors[strain].darkened(.45))
+	var pollen:=flower.get_node("PollenCharge") as MeshInstance3D
+	pollen.material_override=_material(colors[strain].lightened(.18),.4)
+
+
 ## Remaining roster. Models are deliberately simple and grounded at the actor
 ## origin. Emission sockets and articulation are not collision or attack shapes.
 static func _mouldmass(model: Node3D) -> void:

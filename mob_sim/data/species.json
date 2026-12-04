@@ -8,7 +8,7 @@
 			"traits": {"sight": "catalog", "darkvision": 8, "glow": 2.5, "hearing": 7, "mana": {"pool": 100, "channel_per_second": 25, "channel_damage_taken": 1.5}}},
 		{"id": "gallhorn", "kit": {"basic": "gallhorn_charge", "signature": "gallhorn_angled_charge", "counter": "gallhorn_antler_hook"}, "movement": ["vault"],
 			"traits": {"sight": "catalog", "darkvision": 4, "hearing": 10, "smell": 8}},
-		{"id": "bellcap", "kit": {"basic": "bellcap_chant", "signature": "bellcap_covered_bell", "counter": "bellcap_echo_toll"},
+		{"id": "bellcap", "sustained_support": true, "kit": {"basic": "bellcap_chant", "signature": "bellcap_covered_bell", "counter": "bellcap_echo_toll"},
 			"traits": {"sight": "catalog", "darkvision": 3, "hearing": 9, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
 		{"id": "thornmaw", "kit": {"basic": "thornmaw_pounce", "signature": "thornmaw_leading_pounce"}, "movement": ["vault", "dodge"],
 			"traits": {"sight": "catalog", "darkvision": 6, "hearing": 12, "smell": 14, "dodge": {"distance": 2.2, "ms": 260, "cooldown_ms": 4500}}},

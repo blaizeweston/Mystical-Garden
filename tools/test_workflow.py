@@ -242,6 +242,11 @@ class Workflow:
   # Godot's loaded DLL copies are editor artifacts; b0_native_lock.dll remains an input.
   files += [p for p in (self.project/'assets').rglob('*') if p.is_file() and 'source' not in p.relative_to(self.project/'assets').parts and p.name!='build_manifest.json'
             and not (p.parent==native_folder and re.fullmatch(r'~b0_native_lock\.dll(?:~RF[0-9a-fA-F]{8}\.TMP)?',p.name))]
+  # The shared mob executor is rebuilt outside Godot. Source and the actual
+  # optional runtime binary are distinct inputs; do not include transient
+  # compiler artifacts, loaded DLL copies or training outputs.
+  files += [p for p in (self.project/'mob_sim/native').glob('*') if p.is_file() and p.suffix in {'.c','.h','.ps1'}]
+  files += [p for p in (self.project/'mob_sim/mob_nav.gdextension',self.project/'mob_sim/bin/mob_nav.dll') if p.is_file()]
   return sorted(files)
 
  def scoped_game(self,text):

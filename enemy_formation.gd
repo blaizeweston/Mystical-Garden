@@ -44,15 +44,15 @@ static func arrange(game: Node) -> void:
 			for other in range(game.encounter.scout_count()-1,-1,-1):
 				if other==index or not Enemies.is_support(int(game.encounter.scout(other).kind)): continue
 				var old: Dictionary=game.encounter.scout(other)
-				game.encounter.register_scout(game.make_scout(0,old.pos,int(old.route),int(old.mutations),int(old.growth)), other)
+				_replace_with_fighter(game,old,other)
 				escorts=allies(game, support)
 				if escorts.size()>=minimum: break
 		if escorts.size()<minimum:
-			game.encounter.register_scout(game.make_scout(0,support.pos,int(support.route),int(support.mutations),int(support.growth)), index);continue
+			_replace_with_fighter(game,support,index);continue
 		var anchor: Vector3=escorts[0].pos
 		var placed:=_formation_position(game, anchor,index,float(index)*1.7)
 		if placed==Vector3.INF:
-			game.encounter.register_scout(game.make_scout(0,support.pos,int(support.route),int(support.mutations),int(support.growth)), index);continue
+			_replace_with_fighter(game,support,index);continue
 		support.pos=placed
 		var radius:=float(Enemies.get_kind(int(support.kind)).get("escort_radius",3.8))
 		for ally in escorts.slice(1,minimum):
@@ -63,7 +63,7 @@ static func arrange(game: Node) -> void:
 		var nearby:=0
 		for ally in allies(game, support):
 			nearby+=int(support.pos.distance_to(ally.pos)<=radius and game.battlefield.clear_line(support.pos,ally.pos,Battlefield.CLEARANCE))
-		if nearby<minimum: game.encounter.register_scout(game.make_scout(0,support.pos,int(support.route),int(support.mutations),int(support.growth)), index)
+		if nearby<minimum:_replace_with_fighter(game,support,index)
 
 	# A later group may have reused an escort. Check the complete formation once more.
 	for index in game.encounter.scout_count():
@@ -73,7 +73,13 @@ static func arrange(game: Node) -> void:
 		var nearby:=0
 		for ally in allies(game, support):
 			nearby+=int(support.pos.distance_to(ally.pos)<=float(definition.get("escort_radius",3.8)) and game.battlefield.clear_line(support.pos,ally.pos,Battlefield.CLEARANCE))
-		if nearby<int(definition.get("escort_min",2)): game.encounter.register_scout(game.make_scout(0,support.pos,int(support.route),int(support.mutations),int(support.growth)), index)
+		if nearby<int(definition.get("escort_min",2)):_replace_with_fighter(game,support,index)
+
+
+static func _replace_with_fighter(game:Node,old:Dictionary,slot:int)->void:
+	var body:Dictionary=game.make_scout(0,old.pos,int(old.route),int(old.mutations),int(old.growth))
+	if game.tactics.boss_kind<0:game.EnemyFramework.mark_new(body)
+	game.encounter.register_scout(body,slot)
 
 
 static func follow_support(game: Node, scout: Dictionary,eligible_allies: Array,definition: Dictionary,speed: float,delta: float,now: int) -> void:

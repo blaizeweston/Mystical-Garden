@@ -28,6 +28,7 @@ var species_layer := PackedByteArray()
 var species_support := PackedByteArray()
 var species_escort_min := PackedByteArray()
 var species_escort_radius := PackedFloat32Array()
+var species_sustained_support:=PackedByteArray()
 var species_boss := PackedByteArray()
 var species_movement := PackedByteArray()
 var species_sight := PackedFloat32Array()
@@ -159,6 +160,7 @@ func _build(definitions: DefinitionSet, aggro_radius: float) -> void:
 		species_support.append(int(bool(entry.get("support", false)) or str(entry.role) == "chant"))
 		species_escort_min.append(int(entry.get("escort_min", 0)))
 		species_escort_radius.append(float(entry.get("escort_radius", 0.0)))
+		species_sustained_support.append(int(species.sustained_support))
 		species_boss.append(int(bool(entry.get("boss", false))))
 		var movement := 0
 		for kind_value in species.movement:

@@ -145,6 +145,7 @@ func render_practice_previews() -> bool:
 	var ok:=true
 	var kits: Array=[1,4,7,8,11,12,13,14,17,18,19]
 	if OS.get_environment("MYSTICAL_BOTANICAL_BRAMBLEKNOT")=="1":kits=[0]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_POLLENVEIL")=="1":kits=[3]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_ROOTWROUGHT")=="1":kits=[7]
@@ -179,13 +180,14 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.restore_health()
 	var player:Dictionary=arena.players[1]
 	player.pos=Vector3.ZERO;player.facing=Vector3.BACK
-	if not arena.spawn_selection("Enemy",kind,1,"Single",false).is_empty():return false
+	if not arena.spawn_selection("Enemy",kind,3 if kind==3 else 1,"Line" if kind==3 else "Single",false).is_empty():return false
 	arena.set_control("movement",false)
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,3] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
+	if kind==3:return await render_pollenveil(arena,player)
 	if kind==1:
 		if OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":return await render_nightbloom_channel(arena,scout,player)
 		return await render_nightbloom(arena,scout,player)
@@ -236,6 +238,24 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 		if not await capture(arena,"rootwrought-slam-pry"):return false
 	Clock.end_stepped()
 	return true
+
+func render_pollenveil(arena:Node,player:Dictionary)->bool:
+	const Fields=preload("res://enemy_support_fields.gd")
+	if arena.encounter.scout_count()!=4:return false
+	Clock.begin_stepped(20000)
+	arena.status="Pollenveil · three sustained strains, one living Brambleknot escort."
+	for slot in 3:
+		var flower:Dictionary=arena.encounter.scout(slot)
+		if Fields.strain(flower)!=slot:return false
+		player.pos=flower.pos+Vector3(0,0,-1.6)
+		step(arena)
+		if not Fields.active_strains(arena).has(slot) or not await capture(arena,"pollenveil-"+str(slot)+"-planted"):return false
+	arena.encounter.despawn(3)
+	step(arena)
+	arena.status="Last escort gone · all fields inactive."
+	if not Fields.active_strains(arena).is_empty() or not await capture(arena,"pollenveil-released"):return false
+	return true
+
 
 func render_brambleknot(arena:Node,scout:Dictionary,player:Dictionary)->bool:
 	const Roll=preload("res://tests/support/brambleknot_world_case.gd")

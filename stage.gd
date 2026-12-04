@@ -743,7 +743,7 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 				# readiness changes, and it ends if the host ends recovery.
 				recovery_pose *= 1.0-smoothstep(0.0,850.0,float(now-int(actor.seam_unwind_start)))
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
-			actor.botanical_carry,0,action_key,retract)
+			actor.get("botanical_pollen_active",false) if int(actor.kind)==3 else actor.botanical_carry,0,action_key,retract)
 		if action_key=="slam_recovery" and retract>0.0 and Vector3(actor.get("rootwrought_mark",Vector3.INF)).is_finite():
 			preload("res://enemy_redesign_prototype_models.gd").rootwrought_ground_contact(model,WILD_OFFSET+Vector3(actor.rootwrought_mark),retract)
 		return
@@ -833,6 +833,12 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 		actor.tint = tint_mesh(actor.model, "EnemyCore", core_tint)
 	actor.botanical_recovery = (code & Enemies.BOTANICAL_RECOVERY) != 0
 	actor.botanical_carry = (code & Enemies.BOTANICAL_CARRY) != 0
+	if botanical and int(data.kind)==3:
+		var strain:int=((code&Enemies.BOTANICAL_POLLEN_MASK)>>Enemies.BOTANICAL_POLLEN_SHIFT)-1
+		if strain>=0 and strain<3 and actor.get("pollen_strain",-1)!=strain:
+			preload("res://enemy_redesign_prototype_models.gd").pollen_strain(actor.model,strain)
+			actor.pollen_strain=strain
+		actor.botanical_pollen_active=(code&Enemies.BOTANICAL_POLLEN_ACTIVE)!=0
 	actor.mask = data.mask
 	actor.growth = data.tier
 	for group in ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]:

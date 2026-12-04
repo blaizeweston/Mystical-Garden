@@ -172,6 +172,7 @@ func capture_round(mode: String) -> Dictionary:
 		for slot in range(-1,encounter.scout_count()):
 			var data: Dictionary=encounter.scout(slot) if slot>=0 else {}
 			saved.roster.append({"hp":encounter.hp(slot),"pos":enemy_position(slot),"kind":data.get("kind",enemy_kind),"route":data.get("route",0),
+				"pollen_strain":data.get("framework_support_strain",-1),
 				"mutations":data.get("mutations",0),"growth":data.get("growth",0),"summoned":data.get("summoned",false),"max_hp":data.get("max_hp",0)})
 		saved.cooldowns=players[HOST][Cooldowns.STATE]
 		saved.position=players[HOST].pos
@@ -204,6 +205,8 @@ func restore_round(saved: Dictionary) -> void:
 				continue
 			var body:=make_scout(row.kind,row.pos,row.route,row.mutations,row.growth)
 			if not practice_targets: preload("res://enemy_framework_encounter.gd").mark_new(body,true)
+			if body.has("framework_support_strain") and preload("res://mob_sim/abilities/sustained_support.gd").valid_strain(row.get("pollen_strain")):
+				body.framework_support_strain=row.pollen_strain
 			body.hp=row.hp
 			body.max_hp=row.max_hp
 			body.summoned=row.summoned

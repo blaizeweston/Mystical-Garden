@@ -20,6 +20,8 @@ enum Stat { MELEE_DAMAGE, RANGED_DAMAGE, MELEE_RANGE, RANGED_RANGE, SPEED, ATTAC
 const STAT_COUNT := 11
 const MAX_GUARD_CHARGES := 4.0
 var stats := PackedFloat32Array()
+var _base_speed_scale:=PackedFloat32Array()
+var _field_slow:=PackedFloat32Array()
 ## Per player, in ticks: when its dodge is ready, when its current wind-up ends, when its current dodge ends.
 enum Clocks { DODGE_READY, WINDUP_UNTIL, DODGE_UNTIL }
 const TIMER_COUNT := 3
@@ -38,6 +40,8 @@ func _init(players: int) -> void:
 	attackers.fill(0)
 	stats.resize(players * STAT_COUNT)
 	stats.fill(0.0)
+	_base_speed_scale.resize(players);_base_speed_scale.fill(1.0)
+	_field_slow.resize(players);_field_slow.fill(1.0)
 	for slot in players:
 		stats[slot * STAT_COUNT + Stat.SPEED_SCALE] = 1.0
 	timers.resize(players * TIMER_COUNT)
@@ -49,6 +53,9 @@ func _init(players: int) -> void:
 func set_stats(slot: int, values: PackedFloat32Array) -> void:
 	for index in mini(values.size(), STAT_COUNT):
 		stats[slot * STAT_COUNT + index] = values[index]
+	if values.size()>Stat.SPEED_SCALE:
+		_base_speed_scale[slot]=values[Stat.SPEED_SCALE]
+		set_field_slow(slot,_field_slow[slot])
 
 
 ## class_number is the player's class position in the contract's party_classes plus one; 0 means unknown.
@@ -58,9 +65,18 @@ func set_class(slot: int, class_number: int) -> void:
 
 ## The player's changing effects: move speed over its normal speed, guard charges left and bark armour left.
 func set_effects(slot: int, speed_scale: float, guard_charges: int, bark: float) -> void:
-	stats[slot * STAT_COUNT + Stat.SPEED_SCALE] = speed_scale
+	_base_speed_scale[slot]=speed_scale
+	set_field_slow(slot,_field_slow[slot])
 	stats[slot * STAT_COUNT + Stat.GUARD] = clampf(guard_charges / MAX_GUARD_CHARGES, 0.0, 1.0)
 	stats[slot * STAT_COUNT + Stat.BARK] = maxf(0.0, bark)
+
+func set_field_slow(slot:int,scale:float)->void:
+	_field_slow[slot]=scale
+	# A neutral field must not cap ordinary haste. An active field shares the
+	# existing strongest-slow movement rule, without a hit/grace event.
+	stats[slot*STAT_COUNT+Stat.SPEED_SCALE]=_base_speed_scale[slot] if scale>=1.0 else minf(_base_speed_scale[slot],scale)
+
+func field_slow(slot:int)->float:return _field_slow[slot]
 
 
 func set_timers(slot: int, dodge_ready: int, windup_until: int, dodge_until: int) -> void:

@@ -79,7 +79,7 @@ func has_executor(behaviour: int) -> bool:
 
 
 func run(tick: int) -> void:
-	var result: PackedFloat32Array = locomotion.world.exec_run([
+	var inputs: Array = [
 		PackedInt32Array([tick, locomotion.last_step_tick()]), pool.active, pool.alive, pool.generation, pool.species, pool.mutations,
 		pool.leader, pool.leader_generation, pool.xz, pool.spawn_x, pool.spawn_z, pool.reach_bonus,
 		pool.behaviour, pool.behaviour_since, pool.enemy_target, pool.ally_target, pool.manoeuvre,
@@ -87,7 +87,12 @@ func run(tick: int) -> void:
 		perception.visible, perception.seen_x, perception.seen_z, perception.seen_tick, perception.allies,
 		party.present, party.alive, party.x, party.z, party.vx, party.vz,
 		locomotion.commands, locomotion.targets,
-		pool.approach_until, pool.approach_x, pool.approach_z, pool.command_until, pool.command_via, pool.command_via_x, pool.command_via_z, pool.flags])
+		pool.approach_until, pool.approach_x, pool.approach_z, pool.command_until, pool.command_via, pool.command_via_x, pool.command_via_z, pool.flags]
+	var result: PackedFloat32Array
+	if not abilities.support.goals.is_empty():
+		result=locomotion.world.exec_run_with_support(inputs+[pool.support_mode,pool.support_goal_xz])
+	else:
+		result=locomotion.world.exec_run(inputs)
 	if result.is_empty():
 		push_error("The native executors refused this tick's input.")
 		return

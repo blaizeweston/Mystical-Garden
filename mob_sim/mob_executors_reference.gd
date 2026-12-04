@@ -98,6 +98,10 @@ func run(tick: int) -> void:
 	for slot in pool.active:
 		if pool.windup_until[slot] > 0 or tick < pool.stun_until[slot]:
 			continue
+		if pool.support_mode[slot]!=0:
+			if pool.support_mode[slot]==1:locomotion.hold(slot)
+			elif _due(slot,tick):locomotion.go_to(slot,pool.support_goal_xz[slot*2],pool.support_goal_xz[slot*2+1],1.0)
+			continue
 		# A handler's approach step, then a shepherd's route point, come before the behaviour.
 		# Handlers check the approach line when they plan it, so the step walks straight there.
 		if pool.approach_until[slot] > tick:

@@ -1,6 +1,12 @@
 {
   "schema": 1,
   "game_regions": {
+    "campaign_snapshot": {
+      "botanical_pollen": {
+        "match": "\tresult.append_array(encounter.scout_codes(CombatClock.now(),preload(\"res://enemy_support_fields.gd\").active_strains(self)))\n",
+        "baseline": "\tresult.append_array(encounter.scout_codes(CombatClock.now()))\n"
+      }
+    },
     "_queue_monster_reward": {
       "ar08_lifecycle_1": {
         "match": "\t\t\t\t\"profile_ready\": Session.ready_for(player,false), \"wild\": Participation.is_wild(player), \"fallen\": PlayerLifecycle.fallen(player),\n",
@@ -51,7 +57,7 @@
     },
     "move_player": {
       "ct03_ranger_1": {
-        "match": "\tvar guard_speed: float=p[Protection.STATE].movement_scale(CombatClock.now())\n\tvar stride := preload(\"res://spirit_affinity.gd\").scale(p,preload(\"res://affinity_time.gd\").now(self)) if p.has(\"affinity_spirit_strides\") else 1.0\n\tif p.has(\"ranger_speed_grants\"):\n\t\tstride = maxf(stride,preload(\"res://ranger_combat.gd\").speed_scale(self,p,CombatClock.now()))\n\tvar desired := bound_position(p.pos + move * WALK_SPEED * guard_speed * stride * p[Conditions.STATE].movement_scale(CombatClock.now()) * delta, Participation.is_wild(p))\n\tvar previous: Vector3=p.pos\n",
+        "match": "\tvar guard_speed: float=p[Protection.STATE].movement_scale(CombatClock.now())\n\tvar stride := preload(\"res://spirit_affinity.gd\").scale(p,preload(\"res://affinity_time.gd\").now(self)) if p.has(\"affinity_spirit_strides\") else 1.0\n\tif p.has(\"ranger_speed_grants\"):\n\t\tstride = maxf(stride,preload(\"res://ranger_combat.gd\").speed_scale(self,p,CombatClock.now()))\n\tvar slow_scale:=minf(p[Conditions.STATE].movement_scale(CombatClock.now()),preload(\"res://enemy_support_fields.gd\").player_scale(self,p))\n\tvar desired := bound_position(p.pos + move * WALK_SPEED * guard_speed * stride * slow_scale * delta, Participation.is_wild(p))\n\tvar previous: Vector3=p.pos\n",
         "baseline": "\tvar guard_speed: float=.4 if Time.get_ticks_msec()<int(p.get(\"front_guard_until\",0)) else 1.0\n\tvar stride := preload(\"res://spirit_affinity.gd\").scale(p,preload(\"res://affinity_time.gd\").now(self)) if p.has(\"affinity_spirit_strides\") else 1.0\n\tvar desired := bound_position(p.pos + move * WALK_SPEED * guard_speed * stride * (0.6 if Time.get_ticks_msec() < int(p.get(\"slow_until\", 0)) else 1.0) * delta, Participation.is_wild(p))\n\tvar previous: Vector3=p.pos\n"
       },
       "cr04c_spirit_0": {
@@ -563,6 +569,14 @@
       }
     },
     "stage.gd": {
+      "botanical_pollen_pose": {
+        "match": "\t\t\tactor.get(\"botanical_pollen_active\",false) if int(actor.kind)==3 else actor.botanical_carry,0,action_key,retract)\n",
+        "baseline": "\t\t\tactor.botanical_carry,0,action_key,retract)\n"
+      },
+      "botanical_pollen_model": {
+        "match": "\tif botanical and int(data.kind)==3:\n\t\tvar strain:int=((code&Enemies.BOTANICAL_POLLEN_MASK)>>Enemies.BOTANICAL_POLLEN_SHIFT)-1\n\t\tif strain>=0 and strain<3 and actor.get(\"pollen_strain\",-1)!=strain:\n\t\t\tpreload(\"res://enemy_redesign_prototype_models.gd\").pollen_strain(actor.model,strain)\n\t\t\tactor.pollen_strain=strain\n\t\tactor.botanical_pollen_active=(code&Enemies.BOTANICAL_POLLEN_ACTIVE)!=0\n",
+        "baseline": ""
+      },
       "botanical_bramble_roll": {
         "match": "\t\tif int(actor.kind)==0:\n\t\t\t# The bramble knot rolls with visible travel, not an idle time\n\t\t\t# loop. Its canes hold it still during the real braking opening.\n\t\t\tvar roll:float=actor.get(\"bramble_roll_phase\",0.0)\n\t\t\tif not winding and not actor.botanical_recovery:roll+=motion.length()/.42\n\t\t\tactor.bramble_roll_phase=roll\n\t\t\tphase=roll\n",
         "baseline": ""
@@ -577,6 +591,18 @@
       }
     },
     "combat_effects.gd": {
+      "botanical_pollen_perimeter": {
+        "match": "\telif role==\"pollen_field\":\n\t\t# Non-damaging sustained support: a light segmented perimeter with a\n\t\t# different repeated motif for each strain, never an attack countdown.\n\t\tvar strain:=clampi(int(event.get(\"strain\",0)),0,2)\n\t\tfor i in 18:\n\t\t\tvar a:=i*TAU/18.0;var b:float=a+TAU/18.0*.64\n\t\t\tvar first:=Vector3(cos(a),0,sin(a));var last:=Vector3(cos(b),0,sin(b))\n\t\t\tribbon(mesh,to+first*radius,to+last*radius,.035)\n\t\t\tif strain==0:\n\t\t\t\tribbon(mesh,to+first*(radius-.17),to+last*radius,.032)\n\t\t\telif strain==1:\n\t\t\t\tribbon(mesh,to+first*(radius-.16),to+last*(radius-.16),.030)\n\t\t\telse:\n\t\t\t\tribbon(mesh,to+first*radius,to+first*(radius-.23),.036)\n",
+        "baseline": ""
+      },
+      "botanical_pollen_countdown": {
+        "match": "\"nursery_site\",\"shell_ring\",\"pollen_field\"]:",
+        "baseline": "\"nursery_site\",\"shell_ring\"]:"
+      },
+      "botanical_pollen_color": {
+        "match": "\tif role==\"pollen_field\":color=Color(preload(\"res://mob_sim/abilities/sustained_support.gd\").COLORS[clampi(int(event.get(\"strain\",0)),0,2)])\n",
+        "baseline": ""
+      },
       "botanical_slam_warning": {
         "match": "\t\tif role in [\"artillery\",\"snare\",\"stomp\",\"swipe\",\"slam\"]: Delivery.danger_marks(self,mesh,center,Vector3.FORWARD,TAU,radius,10)\n",
         "baseline": "\t\tif role in [\"artillery\",\"snare\",\"stomp\",\"swipe\"]: Delivery.danger_marks(self,mesh,center,Vector3.FORWARD,TAU,radius,10)\n"
@@ -2551,6 +2577,26 @@
       }
     },
     "combat_status.gd": {
+      "botanical_pollen_refresh": {
+        "match": "\"thorn_slow\",\"botanical_channel\",\"pollen_movement\",\"pollen_recovery\",\"pollen_slow\"]\nconst Pollen=preload(\"res://mob_sim/abilities/sustained_support.gd\")\nconst PollenWorld=preload(\"res://enemy_support_fields.gd\")\nconst POLLEN_STATUS:=[\"pollen_movement\",\"pollen_recovery\",\"pollen_slow\"]\nstatic func label(kind:String)->String:\n var strain:=POLLEN_STATUS.find(kind)\n return Pollen.LABELS[strain] if strain>=0 else str(LABELS.get(kind,kind))\n",
+        "baseline": "\"thorn_slow\",\"botanical_channel\"]\n"
+      },
+      "botanical_pollen_tint": {
+        "match": " if kind in POLLEN_STATUS:return Color(Pollen.COLORS[POLLEN_STATUS.find(kind)])\n",
+        "baseline": ""
+      },
+      "botanical_pollen_sources": {
+        "match": " var pollen_fields:Array=PollenWorld.project(game).fields\n var pollen_sight:=PollenWorld.sight(game)\n",
+        "baseline": ""
+      },
+      "botanical_pollen_player": {
+        "match": "  if Pollen.contains(pollen_fields,PollenWorld.planar(player.pos),Pollen.Strain.SLOW,pollen_sight):add(desired,game,\"pollen_slow\",id,false,now+60000,1,now)\n",
+        "baseline": ""
+      },
+      "botanical_pollen_enemy": {
+        "match": "  var kind:int=game.enemy_kind if target==-1 else int(actor.get(\"kind\",-1))\n  if not game.Enemies.is_support(kind):\n   for strain in [Pollen.Strain.MOVEMENT,Pollen.Strain.RECOVERY]:\n    if Pollen.contains(pollen_fields,PollenWorld.planar(point),strain,pollen_sight):add(desired,game,POLLEN_STATUS[strain],target,true,now+60000,1,now)\n",
+        "baseline": ""
+      },
       "botanical_channel_label": {
         "match": "const LABELS={\"oracle_foreboding\":\"Foreboding\",\"oracle_guided_strike\":\"Guided Strike\",\"oracle_second_breath\":\"Second Breath\",\"oracle_quiet_ground\":\"Quiet Ground\",\"oracle_mercy\":\"Portent of Mercy\",\"oracle_ritual_verdict\":\"Ritual Verdict ready\",\"oracle_chime_prepared\":\"Chime prepared\",\"reaper_veil_momentum\":\"Veil Momentum\",\"reaper_siphon_prepared\":\"Siphon Cut prepared\",\"ranger_tracked_prey\":\"Tracked Prey\",\"ranger_follow_through\":\"Follow-Through ready\",\"ranger_double_draw\":\"Double Draw ready\",\"spirit_stride\":\"Spiritstride\",\"spirit_prepared\":\"Spirit follow-up prepared\",\"spirit_ready\":\"Spirit follow-up ready\",\"storm_charge\":\"Storm Charge\",\"subclass_follow_ready\":\"Follow-up ready\",\"warden_quake_ready\":\"Quake prepared\",\"holdfast\":\"Holdfast\",\"protective_filaments\":\"Protective Filaments\",\"slow\":\"Slowed\",\"guard\":\"Warded\",\"counter\":\"Counter ready\",\"prepared_mark\":\"Mark ready\",\"grave\":\"Death charge\",\"echo\":\"Echo charge\",\"marked\":\"Marked\",\"core_strike_mark\":\"Core Mark\",\"crown_link\":\"Crownlink\",\"brittle\":\"Brittle\",\"burning\":\"Burning\",\"bleeding\":\"Bleeding\",\"thorn_slow\":\"Thorn growth\",\"drenched\":\"Drenched\",\"vitality\":\"Vitality\",\"bark_armor\":\"Bark Armor\",\"rooted\":\"Rooted\",\"staggered\":\"Staggered\",\"haste\":\"Hastened\",\"bark_guard\":\"Bark Guard\",\"sheltered\":\"Sheltered\",\"trophy_carrier\":\"Carrying trophy\",\"rallied\":\"Rallied\",\"uprooting\":\"Uprooting\",\"core_exposed\":\"Core exposed\",\"nursery_lull\":\"Nursery lull\",\"memory_exposed\":\"Memory exposed\",\"botanical_channel\":\"Channeling\"}\n",
         "baseline": "const LABELS={\"oracle_foreboding\":\"Foreboding\",\"oracle_guided_strike\":\"Guided Strike\",\"oracle_second_breath\":\"Second Breath\",\"oracle_quiet_ground\":\"Quiet Ground\",\"oracle_mercy\":\"Portent of Mercy\",\"oracle_ritual_verdict\":\"Ritual Verdict ready\",\"oracle_chime_prepared\":\"Chime prepared\",\"reaper_veil_momentum\":\"Veil Momentum\",\"reaper_siphon_prepared\":\"Siphon Cut prepared\",\"ranger_tracked_prey\":\"Tracked Prey\",\"ranger_follow_through\":\"Follow-Through ready\",\"ranger_double_draw\":\"Double Draw ready\",\"spirit_stride\":\"Spiritstride\",\"spirit_prepared\":\"Spirit follow-up prepared\",\"spirit_ready\":\"Spirit follow-up ready\",\"storm_charge\":\"Storm Charge\",\"subclass_follow_ready\":\"Follow-up ready\",\"warden_quake_ready\":\"Quake prepared\",\"holdfast\":\"Holdfast\",\"protective_filaments\":\"Protective Filaments\",\"slow\":\"Slowed\",\"guard\":\"Warded\",\"counter\":\"Counter ready\",\"prepared_mark\":\"Mark ready\",\"grave\":\"Death charge\",\"echo\":\"Echo charge\",\"marked\":\"Marked\",\"core_strike_mark\":\"Core Mark\",\"crown_link\":\"Crownlink\",\"brittle\":\"Brittle\",\"burning\":\"Burning\",\"bleeding\":\"Bleeding\",\"thorn_slow\":\"Thorn growth\",\"drenched\":\"Drenched\",\"vitality\":\"Vitality\",\"bark_armor\":\"Bark Armor\",\"rooted\":\"Rooted\",\"staggered\":\"Staggered\",\"haste\":\"Hastened\",\"bark_guard\":\"Bark Guard\",\"sheltered\":\"Sheltered\",\"trophy_carrier\":\"Carrying trophy\",\"rallied\":\"Rallied\",\"uprooting\":\"Uprooting\",\"core_exposed\":\"Core exposed\",\"nursery_lull\":\"Nursery lull\",\"memory_exposed\":\"Memory exposed\"}\n"

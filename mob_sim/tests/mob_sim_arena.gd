@@ -86,7 +86,7 @@ func _publish_party(first: bool) -> void:
 			if before.distance_to(Vector3(player_goal[player].x, 0, player_goal[player].y)) < 1.0:
 				player_goal[player] = _open_point()
 			var goal := Vector3(player_goal[player].x, 0, player_goal[player].y)
-			var moved: Vector3 = field.navigate(before, goal, PLAYER_SPEED * DT, 100000 + player)
+			var moved: Vector3 = field.navigate(before, goal, PLAYER_SPEED * DT * sim.party.field_slow(player), 100000 + player)
 			velocity = Vector2(moved.x - before.x, moved.z - before.z) / DT
 			player_at[player] = Vector2(moved.x, moved.z)
 			player_hp[player] = minf(PLAYER_HP, player_hp[player] + PLAYER_REGEN)

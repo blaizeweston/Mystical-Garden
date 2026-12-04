@@ -90,7 +90,7 @@ static func tick(game: Node,delta: float,now: int) -> void:
   if now>=game.tactics.rooted_until:
    var goal: Vector3=game.Director.pursuit(game,id,0)
    if role=="skirmish" and distance<4:goal=game.tactics.position+(victim-game.tactics.position).normalized().rotated(Vector3.UP,.9)*2
-   game.tactics.position=game.Director.navigate(game,game.tactics.position,goal,game.Director.speed(game,float(definition.speed)*1.08)*(1.22 if now<game.tactics.haste_until else 1.0)*delta)
+   game.tactics.position=game.Director.navigate(game,game.tactics.position,goal,game.Director.speed(game,float(definition.speed)*1.08)*preload("res://enemy_support_fields.gd").mobility(game,game.enemy_kind,game.tactics.position,now<game.tactics.haste_until)*delta)
   return
  if now<game.tactics.ready_at:return
  if not vault and Variants.prepare(game,body,victim,delta,now):
