@@ -25,8 +25,9 @@
 			"shape": {"kind": "spots", "offsets": [[1.55, 0]], "spot_radius": 0.9},
 			"effects": [{"kind": "damage"}], "unlock": {"floor": 7, "evidence": "cast_denial"}, "handler": "denied_aim", "legacy": "echo_bud"},
 
-		{"id": "gallhorn_charge", "slot": "basic", "delivery": "leap", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 300,
-			"shape": {"kind": "line", "radius": "catalog", "width": 0.81},
+		{"id": "gallhorn_charge", "cue": "Mould rush", "slot": "basic", "delivery": "melee", "lead": 0.0, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 300, "cooldown_ms": 3800,
+			"motion": {"distance": 4.0, "duration_ms": 900, "front_depth": 0.16, "trail_slow": 0.6},
+			"shape": {"kind": "line", "radius": 1.25, "width": 1.25},
 			"effects": [{"kind": "damage"}], "legacy": "charge"},
 		{"id": "gallhorn_angled_charge", "cue": "Angled charge", "slot": "signature", "delivery": "leap", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 300,
 			"shape": {"kind": "line", "radius": "catalog", "width": 0.81},

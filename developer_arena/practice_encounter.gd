@@ -6,6 +6,7 @@ const FORMATIONS := ["Single", "Line", "Cluster", "Ring"]
 const CHORUSREED_KIND := 19
 const CHORUSREED_ESCORT_KIND := 16
 const POLLENVEIL_KIND := 3
+const MOULDMASS_KIND := 2
 const POLLENVEIL_ESCORT_KIND := 0
 const POLLEN=preload("res://mob_sim/abilities/sustained_support.gd")
 
@@ -103,8 +104,8 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 	var identity:String=Catalog.get_kind(kind).id
 	var paired:=type=="Enemy" and kind==CHORUSREED_KIND
 	var pollen:=type=="Enemy" and kind==POLLENVEIL_KIND
-	if pollen and not previews.NavWorld.support_available():
-		return "Pollenveil needs the current shared support executor."
+	if (pollen or (type=="Enemy" and kind==MOULDMASS_KIND)) and not previews.NavWorld.support_available():
+		return "This botanical kit needs the current shared support executor."
 	if type=="Enemy" and identity in previews.PREVIEW_LABELS and not previews.available():
 		return "%s requires the shared enemy framework."%previews.PREVIEW_LABELS[identity]
 	var points: Array[Vector3]=[]
@@ -141,6 +142,7 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 			# Reproducible practice scenarios use the displayed spawn order;
 			# ordinary Wilds spawns use the durable roster token.
 			if pollen and index<count:body.framework_support_strain=index%POLLEN.STRAIN_COUNT
+			if type=="Enemy" and kind==MOULDMASS_KIND:body.framework_dormancy=1 if index%3==0 else 0
 			if type=="Target" and endless:
 				body.hp=2147483647
 				body.max_hp=body.hp

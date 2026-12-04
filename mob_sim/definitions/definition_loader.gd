@@ -173,6 +173,8 @@ static func _check_references(reader: Reader, result: DefinitionSet) -> void:
 		var basic := result.ability(species.kit[Enums.Slot.BASIC])
 		if species.sustained_support and (not bool(entry.get("support",false)) or float(entry.get("escort_radius",0.0))<=0.0 or not species.sequence.is_empty() or basic==null or basic.target!=Enums.Target.ALLY or basic.delivery!=Enums.Delivery.RITE):
 			reader.fail("sustained support needs a catalog escort radius, support role and ally rite, without an attack sequence")
+		if species.dormant_wake_ms>0 and (species.sustained_support or bool(entry.get("support",false)) or species.traits.layer!=Enums.Layer.GROUND or basic==null):
+			reader.fail("dormancy requires a grounded, non-support creature with a real base ability")
 		if not species.sequence.is_empty():
 			# A support's fallback owns slot 3 in the existing four-slot contract.
 			if bool(entry.get("support", false)) or str(entry.role) == "chant":

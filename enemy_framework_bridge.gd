@@ -361,6 +361,7 @@ func _adopt(slot: int, token: int) -> bool:
 	request.mutations = int(scout.get("mutations", 0))
 	request.intelligence = intelligence
 	request.support_strain=int(scout.get("framework_support_strain",-1)) if persist_locked_releases() else -1
+	request.dormant=1 if persist_locked_releases() and int(scout.get("framework_dormancy",0))==1 else 0
 	if sim.spawn_at(slot, request) != slot:
 		return false
 	_tokens[slot] = token

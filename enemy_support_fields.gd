@@ -6,6 +6,7 @@ const Support=preload("res://mob_sim/abilities/sustained_support.gd")
 const Catalog=preload("res://enemy_catalog.gd")
 const Participation=preload("res://expedition_participation.gd")
 const Attacks=preload("res://enemy_attack.gd")
+const MotionFields=preload("res://enemy_motion_fields.gd")
 
 static func planar(at:Vector3)->Vector2:return Vector2(at.x,at.z)
 static func world_point(at:Vector2)->Vector3:return Vector3(at.x,0,at.y)
@@ -45,7 +46,7 @@ static func recovery(game:Node,kind:int,at:Vector3,legacy:bool=false)->float:
 
 static func player_scale(game:Node,player:Dictionary)->float:
 	if not Participation.is_wild(player) or not game.Life.alive(player):return 1.0
-	return Support.player_scale(project(game).fields,planar(player.pos),sight(game))
+	return minf(Support.player_scale(project(game).fields,planar(player.pos),sight(game)),MotionFields.scale(game,planar(player.pos)))
 
 static func active_strains(game:Node)->Dictionary:
 	var result:Dictionary={}

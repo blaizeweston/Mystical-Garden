@@ -10,7 +10,7 @@ const Shape = preload("res://mob_sim/definitions/shape_def.gd")
 const FIELDS := ["id", "cue", "slot", "delivery", "target", "sight", "lead", "range", "range_min", "windup_ms",
 	"windup_bonus_ms", "min_windup_ms", "recovery_ms", "recovery_bonus_ms", "cooldown_ms", "mana_cost",
 	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion"]
-const MOTION_FIELDS := ["distance", "duration_ms"]
+const MOTION_FIELDS := ["distance", "duration_ms", "front_depth", "trail_slow"]
 const UNLOCK_FIELDS := ["floor", "evidence"]
 const ELITE_FIELDS := ["radius_bonus", "span_bonus"]
 
@@ -38,6 +38,10 @@ var interruptible := false
 ## Optional committed continuous movement after the wind-up, not a leap.
 var motion_distance := 0.0
 var motion_ms := 0
+## Optional independently resolved shallow leading band with a continuously
+## occupied, non-damaging trailing body. Zero depth retains a swept disk.
+var motion_front_depth:=0.0
+var motion_trail_slow:=1.0
 var shape: Shape
 var effects: Array[Effect] = []
 ## Earliest floor where the ability can appear.
@@ -92,8 +96,13 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 		reader.only(motion, MOTION_FIELDS)
 		ability.motion_distance=reader.number(motion,"distance",0.0,.3,12.0,true)
 		ability.motion_ms=int(reader.number(motion,"duration_ms",0,100,3000,true))
-		# The first shared primitive is a straight ground roll with a swept
-		# contact disk. Do not accept unrelated effects or a second delivery.
+		if motion.has("front_depth") or motion.has("trail_slow"):
+			ability.motion_front_depth=reader.number(motion,"front_depth",0.0,.10,1.0,true)
+			ability.motion_trail_slow=reader.number(motion,"trail_slow",1.0,.10,.95,true)
+			if ability.motion_front_depth>=ability.shape.width:
+				reader.fail("the advancing damage edge must be shallower than its lane half-width")
+		# Committed motion is a single straight ground action, optionally with
+		# a shallow front and non-damaging trailing body. No second delivery.
 		if ability.delivery!=Enums.Delivery.MELEE or ability.target!=Enums.Target.ENEMY or ability.shape.kind!=Enums.Shape.LINE \
 			or is_nan(ability.shape.radius) or not is_equal_approx(ability.shape.radius,ability.shape.width) \
 			or ability.effects.size()!=1 or ability.effects[0].kind!=Enums.Effect.DAMAGE or not ability.handler.is_empty():

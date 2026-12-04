@@ -121,6 +121,8 @@ func spawn(request: Pool.Spawn) -> int:
 func spawn_at(chosen: int, request: Pool.Spawn) -> int:
 	if species.tables!=null and request.species>=0 and request.species<species.count and species.tables.species_sustained_support[request.species]!=0 and request.support_strain!=-1 and not locomotion.world.has_method("exec_run_with_support"):
 		return -1
+	if species.tables!=null and request.species>=0 and request.species<species.count and species.tables.species_dormant_wake_ms[request.species]>0 and request.dormant!=0 and not locomotion.world.has_method("exec_run_with_support"):
+		return -1
 	var smart := int(contract.rules.decision_ticks_smart)
 	var dim := int(contract.rules.decision_ticks_dim)
 	var interval := roundi(lerpf(dim, smart, clampf(request.intelligence, 0.0, 1.0)))
@@ -218,7 +220,7 @@ func tick() -> void:
 		return
 	command.refresh()
 	perception.update(now)
-	abilities.refresh_support()
+	abilities.refresh_support(now)
 	_decide(now)
 	executors.run(now)
 	abilities.tick_windups(now)
@@ -262,7 +264,7 @@ func _timed_tick(now: int) -> void:
 	timers.begin_tick()
 	command.refresh()
 	perception.update(now)
-	abilities.refresh_support()
+	abilities.refresh_support(now)
 	timers.lap(SystemTimers.System.PERCEPTION)
 	_decide(now)
 	timers.lap(SystemTimers.System.DECISION)

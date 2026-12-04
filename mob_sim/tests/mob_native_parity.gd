@@ -95,7 +95,7 @@ func compare(seed_value: int, mobs: int, totals: Dictionary) -> void:
 		if not problem.is_empty():
 			problem = "tick %d: %s" % [tick, problem]
 			break
-		sim.abilities.refresh_support()
+		sim.abilities.refresh_support(now)
 		problem = _decide_both(sim, reference_brain, now, totals)
 		_inject_routes(sim, now, totals)
 		_inject_roams(sim, now, totals)

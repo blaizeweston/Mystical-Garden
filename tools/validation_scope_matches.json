@@ -569,6 +569,14 @@
       }
     },
     "stage.gd": {
+      "botanical_mould_pose": {
+        "match": "\t\tif int(actor.kind)==2:\n\t\t\tvar dormancy:int=actor.get(\"mould_dormancy\",0)\n\t\t\taction_key=\"mould_dormant\" if dormancy==1 else \"mould_wake\" if dormancy==2 else \"mould_rush\" if winding else str(cue.get(\"mode\",\"mould_idle\"))\n\t\t\tif dormancy==2:\n\t\t\t\tvar duration:float=preload(\"res://mob_sim/definitions/definition_loader.gd\").shared().species[2].dormant_wake_ms/1000.0\n\t\t\t\tretract=1.0-clampf(float(cue.get(\"remaining\",duration))/duration,0.0,1.0)\n",
+        "baseline": ""
+      },
+      "botanical_mould_model": {
+        "match": "\tif botanical and int(data.kind)==2:\n\t\tactor.mould_dormancy=1 if (code&Enemies.BOTANICAL_MOULD_DORMANT)!=0 else 2 if (code&Enemies.BOTANICAL_MOULD_WAKING)!=0 else 0\n",
+        "baseline": ""
+      },
       "botanical_pollen_pose": {
         "match": "\t\t\tactor.get(\"botanical_pollen_active\",false) if int(actor.kind)==3 else actor.botanical_carry,0,action_key,retract)\n",
         "baseline": "\t\t\tactor.botanical_carry,0,action_key,retract)\n"
@@ -591,6 +599,26 @@
       }
     },
     "combat_effects.gd": {
+      "botanical_mould_wake": {
+        "match": "[\"memory_growth\",\"glasscap_feint\",\"mould_wake\"]",
+        "baseline": "[\"memory_growth\",\"glasscap_feint\"]"
+      },
+      "botanical_mould_geometry": {
+        "match": "\tif role==\"mould_rush\":\n\t\tvar direction:Vector3=(to-from).normalized()\n\t\tvar side:=direction.cross(Vector3.UP)*float(event.width)\n\t\tvar depth:float=event.front_depth\n\t\tvar start:=from-direction*depth\n\t\tvar finish:=to+direction*depth\n\t\tribbon(mesh,start-side,finish-side,.07);ribbon(mesh,start+side,finish+side,.07)\n\t\tribbon(mesh,start-side,start+side,.065);ribbon(mesh,finish-side,finish+side,.09)\n\t\tvar count:=maxi(2,ceili(from.distance_to(to)/.8))\n\t\tfor i in count:\n\t\t\tvar center:=from.lerp(to,(i+.5)/count)\n\t\t\tribbon(mesh,center+side*.36-direction*.16,center+direction*.24,.065)\n\t\t\tribbon(mesh,center-side*.36-direction*.16,center+direction*.24,.065)\n\telif role in [\"mould_trail\",\"mould_edge\"]:\n\t\t# Exact faint boundary plus an organic, lobed interior. All veins\n\t\t# remain within the currently occupied rectangle; there is no static\n\t\t# hazard in the remainder of the warning lane.\n\t\tvar direction:Vector3=(to-from).normalized()\n\t\tvar side:=direction.cross(Vector3.UP)*float(event.width)\n\t\tribbon(mesh,from-side,to-side,.038);ribbon(mesh,from+side,to+side,.038)\n\t\tribbon(mesh,from-side,from+side,.038);ribbon(mesh,to-side,to+side,.038)\n\t\tfor band in 5:\n\t\t\tvar offset:float=(band-2)*.35\n\t\t\tvar last:=from+side*offset\n\t\t\tfor i in 5:\n\t\t\t\tvar t:float=(i+1)/5.0\n\t\t\t\tvar next:=from.lerp(to,t)+side*(offset+sin(t*TAU+band*1.7)*.085)\n\t\t\t\tribbon(mesh,last,next,float(event.width)*(.30+.11*sin(t*PI+band*.7)))\n\t\t\t\tlast=next\n\telif role==\"charge\":\n",
+        "baseline": "\tif role==\"charge\":\n"
+      },
+      "botanical_mould_countdown": {
+        "match": "\"pollen_field\",\"mould_rush\",\"mould_trail\",\"mould_edge\"]:",
+        "baseline": "\"pollen_field\"]:"
+      },
+      "botanical_mould_color": {
+        "match": "\tif role==\"mould_trail\":color=Color(\"#867844\")\n\tif role==\"mould_edge\":color=Color(\"#e8b34d\")\n",
+        "baseline": ""
+      },
+      "botanical_mould_alpha": {
+        "match": "color.a=.38 if role==\"mould_trail\" else .62 if role==\"mould_edge\" else .8+.12*sin(float(Time.get_ticks_msec())*.012)",
+        "baseline": "color.a=.8+.12*sin(float(Time.get_ticks_msec())*.012)"
+      },
       "botanical_pollen_perimeter": {
         "match": "\telif role==\"pollen_field\":\n\t\t# Non-damaging sustained support: a light segmented perimeter with a\n\t\t# different repeated motif for each strain, never an attack countdown.\n\t\tvar strain:=clampi(int(event.get(\"strain\",0)),0,2)\n\t\tfor i in 18:\n\t\t\tvar a:=i*TAU/18.0;var b:float=a+TAU/18.0*.64\n\t\t\tvar first:=Vector3(cos(a),0,sin(a));var last:=Vector3(cos(b),0,sin(b))\n\t\t\tribbon(mesh,to+first*radius,to+last*radius,.035)\n\t\t\tif strain==0:\n\t\t\t\tribbon(mesh,to+first*(radius-.17),to+last*radius,.032)\n\t\t\telif strain==1:\n\t\t\t\tribbon(mesh,to+first*(radius-.16),to+last*(radius-.16),.030)\n\t\t\telse:\n\t\t\t\tribbon(mesh,to+first*radius,to+first*(radius-.23),.036)\n",
         "baseline": ""
@@ -2577,6 +2605,22 @@
       }
     },
     "combat_status.gd": {
+      "botanical_mould_refresh": {
+        "match": "\"pollen_slow\",\"mould_slow\"]\n",
+        "baseline": "\"pollen_slow\"]\n"
+      },
+      "botanical_mould_label": {
+        "match": " if kind==\"mould_slow\":return \"Slowing mould\"\n",
+        "baseline": ""
+      },
+      "botanical_mould_tint": {
+        "match": " if kind==\"mould_slow\":return Color(\"#bda35b\")\n",
+        "baseline": ""
+      },
+      "botanical_mould_player": {
+        "match": "  if preload(\"res://enemy_motion_fields.gd\").scale(game,PollenWorld.planar(player.pos))<1.0:add(desired,game,\"mould_slow\",id,false,now+60000,1,now)\n",
+        "baseline": ""
+      },
       "botanical_pollen_refresh": {
         "match": "\"thorn_slow\",\"botanical_channel\",\"pollen_movement\",\"pollen_recovery\",\"pollen_slow\"]\nconst Pollen=preload(\"res://mob_sim/abilities/sustained_support.gd\")\nconst PollenWorld=preload(\"res://enemy_support_fields.gd\")\nconst POLLEN_STATUS:=[\"pollen_movement\",\"pollen_recovery\",\"pollen_slow\"]\nstatic func label(kind:String)->String:\n var strain:=POLLEN_STATUS.find(kind)\n return Pollen.LABELS[strain] if strain>=0 else str(LABELS.get(kind,kind))\n",
         "baseline": "\"thorn_slow\",\"botanical_channel\"]\n"

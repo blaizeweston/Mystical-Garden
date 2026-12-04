@@ -89,7 +89,7 @@ func run(tick: int) -> void:
 		locomotion.commands, locomotion.targets,
 		pool.approach_until, pool.approach_x, pool.approach_z, pool.command_until, pool.command_via, pool.command_via_x, pool.command_via_z, pool.flags]
 	var result: PackedFloat32Array
-	if not abilities.support.goals.is_empty():
+	if pool.support_mode.has(1) or pool.support_mode.has(2):
 		result=locomotion.world.exec_run_with_support(inputs+[pool.support_mode,pool.support_goal_xz])
 	else:
 		result=locomotion.world.exec_run(inputs)

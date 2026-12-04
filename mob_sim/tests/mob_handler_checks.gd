@@ -48,6 +48,7 @@ func _initialize() -> void:
 	test_nightbloom_lob()
 	test_sequence_legality()
 	test_bramble_roll()
+	test_mouldmass()
 	test_sustained_pollen()
 	test_rootwrought_center()
 	test_cinderbole_sweep()
@@ -172,6 +173,63 @@ func test_bramble_roll()->void:
 	cursor=interrupted.events.head
 	advance(interrupted,40)
 	check(interrupted.abilities._motion_position(controlled)==point and interrupted.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"a real root stops the roll at its actual position without phantom contact")
+
+
+func test_mouldmass()->void:
+	const Motion=preload("res://mob_sim/abilities/committed_motion.gd")
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var request:=Pool.Spawn.new()
+	request.species=sim.species.ids.find("gallhorn")
+	request.hp=60;request.damage=2;request.dormant=1
+	var mould:=sim.spawn(request)
+	var neighbour:=add_mob(sim,"rootbound",Vector2(.25,0))
+	for _i in 12:sim.tick()
+	check(sim.pool.dormancy[mould]==1 and sim.abilities._motion_position(mould).is_zero_approx() and not sim.rules.attack_ready(mould,BASIC,sim.clock.tick),"dormant Mouldmass holds even with crowd separation and without an attack or player")
+	sim.damage_mob(neighbour,sim.pool.hp[neighbour])
+	sim.damage_mob(mould,1.0)
+	sim.clock.advance();sim.abilities.refresh_support(sim.clock.tick)
+	var due:=sim.pool.wake_until[mould]
+	check(sim.pool.dormancy[mould]==2 and due>sim.clock.tick,"an admitted real hit begins the actual bounded wake phase")
+	while sim.clock.tick<due:
+		sim.clock.advance();sim.abilities.refresh_support(sim.clock.tick)
+		if sim.clock.tick<due:
+			sim.executors.run(sim.clock.tick);sim.locomotion.step(sim.clock.tick)
+	check(sim.pool.dormancy[mould]==0 and sim.abilities._motion_position(mould).is_zero_approx(),"waking finishes without movement and leaves the normal ability ready")
+	place_player(sim,Vector2(2,0),[mould])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(mould,BASIC,0,sim.clock.tick):check(false,"Mouldmass actual rush starts");return
+	var captured=sim.abilities._pending[mould]
+	check(captured.landing.is_equal_approx(Vector2(4,0)),"Mouldmass commits a fixed four-metre path")
+	check(captured.data.locked and captured.areas.size()==1 and captured.hits(Vector2(-.5,1.5),sim.locomotion.world) and not captured.hits(Vector2(-.52,0),sim.locomotion.world) and not captured.hits(Vector2(2,1.61),sim.locomotion.world),"locked preview uses one exact rectangular contact area, not a capsule or endpoint explosion")
+	place_player(sim,Vector2(2,2.2),[mould])
+	sim.party.set_player(1,Vector2(2.2,0),Vector2.ZERO,100,100)
+	sim.party.set_player(2,Vector2(1,2.2),Vector2.ZERO,100,100)
+	sim.party.set_player(3,Vector2(3,2.2),Vector2.ZERO,100,100)
+	release(sim,mould)
+	check(Motion.trail_geometry(sim.abilities._motions[mould].state).is_empty() and sim.events.read_since(cursor).all(func(e):return e.kind!=Events.Kind.HIT),"launch at origin does not claim the whole route or fabricate the trailing body")
+	advance(sim,35)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==1 and hits[0].a==1 and sim.abilities._motion_position(mould).x>2.5,"only the real advancing edge reaches the standing recipient")
+	sim.party.set_player(2,Vector2(1,0),Vector2.ZERO,100,100)
+	sim.abilities.refresh_support(sim.clock.tick)
+	check(is_equal_approx(sim.party.field_slow(2),.6) and sim.party.field_slow(0)==1.0,"a late entrant overlaps the stretched trailing body and is slowed without front contact")
+	advance(sim,19)
+	sim.abilities.refresh_support(sim.clock.tick)
+	var motion:Dictionary=sim.abilities._motions[mould].state
+	check(sim.abilities._motion_position(mould).is_equal_approx(Vector2(4,0)) and motion.brake_left>=0 and is_equal_approx(sim.party.field_slow(2),.6),"front settles first while the body remains behind")
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==1,"late entry into trailing region never replays damage")
+	advance(sim,int(motion.brake_ticks/2.0))
+	sim.abilities.refresh_support(sim.clock.tick)
+	check(sim.party.field_slow(2)==1.0 and not Motion.trail_geometry(sim.abilities._motions[mould].state).is_empty(),"regrouping retracts the rear and releases a former overlapping participant")
+	sim.locomotion.snap(mould,Vector2(4,2))
+	sim.party.set_player(2,Vector2(3,0),Vector2.ZERO,100,100)
+	sim.abilities.refresh_support(sim.clock.tick)
+	check(sim.party.field_slow(2)==1.0,"external displacement cannot create or retain a false slow across the gap")
+	advance(sim,1)
+	check(sim.abilities._motions[mould].state.trail_cancelled and Motion.trail_geometry(sim.abilities._motions[mould].state).is_empty(),"displaced body cancels the trailing geometry during recovery")
+	advance(sim,int(motion.brake_ticks))
+	check(not sim.abilities._motions.has(mould) and sim.pool.motion_active[mould]==0,"regrouping retires exactly once")
 
 
 func test_nightbloom_lob() -> void:

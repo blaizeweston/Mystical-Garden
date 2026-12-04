@@ -288,6 +288,11 @@ static func _mouldmass(model: Node3D) -> void:
 	var gather := _pivot(mat, "GatherCore", Vector3(0, 0.10, 0.22))
 	_oval(gather, "DenseFront", Vector3.ZERO, Vector3(0.62, 0.25, 0.42), pale)
 	_pivot(mat, "FrontOrigin", Vector3(0, 0, 0.60))
+	var stone:=_pivot(model,"DormantRock",Vector3(0,.26,0))
+	_oval(stone,"RoughStone",Vector3.ZERO,Vector3(1.05,.72,.9),Color("#575248"))
+	_oval(stone,"StoneShoulder",Vector3(-.28,-.05,.16),Vector3(.55,.43,.62),Color("#716a58"))
+	_oval(stone,"MouldSeam",Vector3(.35,-.1,-.08),Vector3(.32,.27,.66),Color("#777645"))
+	stone.hide()
 
 
 static func _wickerthorn(model: Node3D) -> void:
@@ -605,7 +610,13 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			roots.scale = Vector3(spread, 1.0, spread)
 		"gallhorn":
 			var mat := model.get_node("MatBody") as Node3D
-			mat.scale = Vector3(1.0 - w * 0.24, 1.0 + 0.55 * w, 1.0 - 0.18 * w + 0.38 * r)
+			var stone:=model.get_node("DormantRock") as Node3D
+			var awake:=0.0 if action_key=="mould_dormant" else retract if action_key=="mould_wake" else 1.0
+			stone.visible=awake<.99;mat.visible=awake>.01
+			stone.scale=Vector3(1.0+awake*.10,1.0-awake*.98,1.0+awake*.10)
+			var stretch:=2.10 if action_key=="mould_edge" else 1.22
+			var spread:=smoothstep(0.0,.72,awake)
+			mat.scale = Vector3((1.0 - w * 0.24)*lerpf(.48,stretch,spread), (1.0 + 0.55 * w)*lerpf(.3,1.0,awake), (1.0 - 0.18 * w + 0.38 * r)*lerpf(.48,1.0,spread))
 			mat.get_node("GatherCore").scale = Vector3.ONE * (1.0 + 0.22 * w)
 		"thornmaw":
 			var canes := model.get_node("Canes") as Node3D

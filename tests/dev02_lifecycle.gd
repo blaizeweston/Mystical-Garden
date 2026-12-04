@@ -120,6 +120,8 @@ func run() -> void:
 		if not check(husk_error.is_empty(),husk_error):return
 		var pollen_error:String=await preload("res://tests/support/pollenveil_practice_case.gd").verify(session)
 		if not check(pollen_error.is_empty(),pollen_error):return
+		var mould_error:String=await preload("res://tests/support/mouldmass_practice_case.gd").verify(session)
+		if not check(mould_error.is_empty(),mould_error):return
 		arena=session.combat
 		session.rebuild()
 		await process_frame

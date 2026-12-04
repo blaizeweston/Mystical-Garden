@@ -77,7 +77,7 @@
     "id": "gallhorn",
     "preview_hp": 40,
     "preview_hit_hp": 14,
-    "name": "Gallhorn Stag",
+    "name": "Mouldmass",
     "form": "stag",
     "biomes": [
       0,
@@ -96,7 +96,7 @@
     "core": "#9c8858",
     "glow": "#738e48",
     "affinity": 8,
-    "description": "An infested stag locks a landing point before charging along the ground.",
+    "description": "A low mould mat gathers, rushes in a wide lane, and slows movement through its stretching body before regrouping. Dormant mats resemble rocks.",
     "loot_tags": [
       "gallhorn",
       "eldritch",

@@ -81,11 +81,60 @@ func _init(mob_pool: Pool, mob_party: Party, table: Species, game_rules: Rules, 
 	support=SustainedSupport.new(pool,party,species,locomotion)
 
 
-func refresh_support()->void:
+func refresh_support(tick:int=-1)->void:
 	support.refresh_native(rules.perception)
+	support.refresh_players(support.clear,_committed_trail_scale)
+	refresh_dormancy(tick)
+
+
+## A dormant creature does not spend an attack or roam. The ordinary sensory
+## or accepted-hit engagement is the only wake admission. The shared executor
+## consumes the mechanical hold in the same command array as support fields.
+func refresh_dormancy(tick:int=-1)->void:
+	if tick<0:tick=locomotion.last_step_tick()+1
+	_dormant_points.clear()
+	for slot in pool.active:
+		var ms:int=species.tables.species_dormant_wake_ms[pool.species[slot]]
+		if ms<=0:continue
+		if pool.dormancy[slot]==1 and pool.engaged[slot]!=0:
+			pool.dormancy[slot]=2
+			pool.wake_until[slot]=tick+Clock.from_ms(float(ms))
+			pool.ready_at[slot]=maxi(pool.ready_at[slot],pool.wake_until[slot])
+			_wake_changed(slot,2,ms)
+		if pool.dormancy[slot]==2 and tick>=pool.wake_until[slot]:
+			pool.dormancy[slot]=0
+			pool.wake_until[slot]=0
+			pool.prompt_decision(slot,tick)
+			_wake_changed(slot,0,0)
+		pool.support_mode[slot]=int(pool.dormancy[slot]!=0)
+		if pool.dormancy[slot]!=0:_dormant_points[slot]=_motion_position(slot)
+
+
+# A dormant rock cannot slide as other actors navigate past it. As with
+# planted support, this only cancels crowd separation in the sim, never
+# an external displacement already admitted by the ordinary roster.
+var _dormant_points:Dictionary={}
+func constrain_dormancy(authoritative:Callable=Callable())->void:
+	for slot:int in _dormant_points:
+		if pool.alive[slot]==0 or pool.dormancy[slot]==0:continue
+		var at:Vector2=authoritative.call(slot) if authoritative.is_valid() else _dormant_points[slot]
+		if at.is_finite() and not _motion_position(slot).is_equal_approx(at):locomotion.snap(slot,at)
+
+
+func _wake_changed(_slot:int,_phase:int,_duration_ms:int)->void:
+	pass
+
+func _committed_trail_scale(at:Vector2)->float:
+	var result:=1.0
+	for slot:int in _motions:
+		var record:Dictionary=_motions[slot]
+		if _motion_current(slot,int(record.generation)) and _motion_position(slot).distance_to(record.state.point)<=Motion.EPSILON:
+			result=minf(result,Motion.trail_scale(record.state,at,_motion_clear))
+	return result
 
 func constrain_support()->void:
 	support.constrain()
+	constrain_dormancy()
 
 
 func in_reach(slot: int, attack: int, player: int) -> bool:
@@ -278,7 +327,11 @@ func _lock_motion_path(release:Release,tick:int)->bool:
 	var distance:float=species.tables.row_motion_distance[release.row]
 	release.landing=Motion.endpoint(release.origin,release.aim,distance,
 		func(a:Vector2,b:Vector2):return _motion_travel(release.slot,a,b))
-	return Motion.valid_path(release.origin,release.aim,release.landing,distance)
+	if not Motion.valid_path(release.origin,release.aim,release.landing,distance):return false
+	if species.tables.row_motion_front_depth[release.row]>0.0:
+		release.build(species.tables,locomotion.world,0,false,false)
+		release.data.locked=true
+	return true
 
 
 func _move_motion(slot:int,at:Vector2)->Vector2:
@@ -294,8 +347,10 @@ func _start_motion(release:Release,tick:int,brake_ticks:int,base_damage:float,so
 	var row:=release.row
 	var tables=species.tables
 	var state:=Motion.make_state(release,tables.row_motion_distance[row],Clock.from_ms(float(tables.row_motion_ms[row])),
-		float(tables.row_width[row])+Release.CONTACT_PADDING,maxi(1,brake_ticks),base_damage*float(tables.effect_scale[tables.row_effect_start[row]]),source)
+		float(tables.row_width[row])+Release.CONTACT_PADDING,maxi(1,brake_ticks),base_damage*float(tables.effect_scale[tables.row_effect_start[row]]),source,
+		float(tables.row_motion_front_depth[row]),float(tables.row_motion_trail_slow[row]))
 	if not _motion_allowed(release.slot,tick) or not _motion_position(release.slot).is_equal_approx(release.origin):
+		Motion.cancel_trail(state)
 		state.point=_motion_position(release.slot)
 		state.brake_left=state.brake_ticks
 		state.stop_after=true
@@ -325,7 +380,7 @@ func _motion_candidates(_slot:int,state:Dictionary,from:Vector2,to:Vector2)->Arr
 	for player in party.count:
 		var key:=Vector2i(player,0)
 		if not party.targetable(player) or state.contacts.has(key):continue
-		var nearest:=Motion.contact(from,to,Vector2(party.x[player],party.z[player]),state.radius,_motion_clear)
+		var nearest:=Motion.motion_contact(state,from,to,Vector2(party.x[player],party.z[player]),_motion_clear)
 		if nearest.is_finite():result.append({"key":key,"origin":nearest})
 	return result
 
@@ -368,6 +423,7 @@ func _advance_motion(slot:int,state:Dictionary,tick:int)->bool:
 			_motion_publish(slot,{},tick)
 			return true
 		state.brake_left-=1
+		if _motion_position(slot).distance_to(state.point)>Motion.EPSILON:Motion.cancel_trail(state)
 		state.point=_motion_position(slot)
 	else:
 		if state.pending.is_empty() and not state.stop_after:
@@ -375,6 +431,7 @@ func _advance_motion(slot:int,state:Dictionary,tick:int)->bool:
 			if not _motion_allowed(slot,tick) or from.distance_to(state.point)>Motion.EPSILON:
 				# Root/stagger or an external displacement stops the committed
 				# path; the gap is never credited as swept damage.
+				if from.distance_to(state.point)>Motion.EPSILON:Motion.cancel_trail(state)
 				state.point=from
 				state.stop_after=true
 			else:

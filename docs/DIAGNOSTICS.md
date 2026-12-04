@@ -75,6 +75,8 @@ The ordinary redesigned Brambleknot records `enemy_committed_motion` only when a
 
 Marked Pollenveil records `pollen_field` on actual derived planting/release transitions only (actor token, strain, phase, floor); it is informational. Recipient membership is independently resolved at the authoritative movement/recovery or observation boundary. No per-recipient timer, per-tick event, damage or reward is manufactured by the diagnostic.
 
+Marked Mouldmass records `enemy_awakening` only on its real transition to waking or awake (actor token, phase, floor). Its front contact uses the existing committed-motion contact receipts and hit diagnostics. The trailing body and recipient-local slowdown are derived from the current path, not a second timed combat or diagnostic event stream.
+
 The isolated Seamroot preview records `seamroot_emergence` after the canonical committed landing is actually admitted, or `seamroot_emergence_blocked` when an already captured exit is no longer valid. Both contain the stable actor token, move and floor. Neither is an applied damage or reward receipt; compare the actual incoming hit events. No per-frame path logging or permanent practice outcome is introduced.
 
 The isolated Coilpod preview records `coilpod_lash_released` only at an accepted separately warned sector release. Stable species/move, actor token, intended participant peer/life and floor identify it. An evaded release can be legitimate; an interrupted cast is not a release. Compare the separate applied damage event, never infer a hit or permanent record from this diagnostic. No per-frame shell or motion logging is added.

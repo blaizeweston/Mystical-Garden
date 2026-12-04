@@ -221,7 +221,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 	var layout:Dictionary={}
 	var keep: Array=[]
 	for warning in telegraphs:
-		if warning.role in ["memory_growth","glasscap_feint"]:continue
+		if warning.role in ["memory_growth","glasscap_feint","mould_wake"]:continue
 		keep.append(warning.id)
 		if not hints.has(warning.id): hints[warning.id]=visual(Color("#ffa766"))
 		var hint: Dictionary=hints[warning.id];hint.event=warning;draw_hint(hint)
@@ -784,7 +784,36 @@ func draw_hint(hint: Dictionary) -> void:
 		hint.root.visible=from.distance_to(observer)<=sight
 		mesh.surface_end()
 		return
-	if role=="charge":
+	if role=="mould_rush":
+		var direction:Vector3=(to-from).normalized()
+		var side:=direction.cross(Vector3.UP)*float(event.width)
+		var depth:float=event.front_depth
+		var start:=from-direction*depth
+		var finish:=to+direction*depth
+		ribbon(mesh,start-side,finish-side,.07);ribbon(mesh,start+side,finish+side,.07)
+		ribbon(mesh,start-side,start+side,.065);ribbon(mesh,finish-side,finish+side,.09)
+		var count:=maxi(2,ceili(from.distance_to(to)/.8))
+		for i in count:
+			var center:=from.lerp(to,(i+.5)/count)
+			ribbon(mesh,center+side*.36-direction*.16,center+direction*.24,.065)
+			ribbon(mesh,center-side*.36-direction*.16,center+direction*.24,.065)
+	elif role in ["mould_trail","mould_edge"]:
+		# Exact faint boundary plus an organic, lobed interior. All veins
+		# remain within the currently occupied rectangle; there is no static
+		# hazard in the remainder of the warning lane.
+		var direction:Vector3=(to-from).normalized()
+		var side:=direction.cross(Vector3.UP)*float(event.width)
+		ribbon(mesh,from-side,to-side,.038);ribbon(mesh,from+side,to+side,.038)
+		ribbon(mesh,from-side,from+side,.038);ribbon(mesh,to-side,to+side,.038)
+		for band in 5:
+			var offset:float=(band-2)*.35
+			var last:=from+side*offset
+			for i in 5:
+				var t:float=(i+1)/5.0
+				var next:=from.lerp(to,t)+side*(offset+sin(t*TAU+band*1.7)*.085)
+				ribbon(mesh,last,next,float(event.width)*(.30+.11*sin(t*PI+band*.7)))
+				last=next
+	elif role=="charge":
 		var direction: Vector3=(to-from).normalized();var side:=direction.cross(Vector3.UP).normalized()
 		var width:=float(event.get("width",.85))
 		ribbon(mesh,from-side*width,to-side*width,.055);ribbon(mesh,from+side*width,to+side*width,.055)
@@ -899,7 +928,7 @@ func draw_hint(hint: Dictionary) -> void:
 				ribbon(mesh,tip-forward*.32-side*.23,tip,.07)
 				circle(mesh,anchor,.31,.055)
 			for axis in [Vector3.RIGHT,Vector3.FORWARD]: ribbon(mesh,center-axis*radius*1.15,center+axis*radius*1.15,.045)
-	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field"]:
+	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field","mould_rush","mould_trail","mould_edge"]:
 		var remaining:=maxf(0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var progress:=clampf(1-remaining/float(hint.total),0,1)
@@ -920,6 +949,8 @@ func draw_hint(hint: Dictionary) -> void:
 	if event.get("field",false):color=Color("#d2a6ee")
 	if role=="canopy":color=Color("#8ab58b")
 	if role=="pollen_field":color=Color(preload("res://mob_sim/abilities/sustained_support.gd").COLORS[clampi(int(event.get("strain",0)),0,2)])
+	if role=="mould_trail":color=Color("#867844")
+	if role=="mould_edge":color=Color("#e8b34d")
 	var cue: String=event.get("cue","")
 	if role=="reinforcement":cue="Reinforcements\n%.1fs" % maxf(0,float(event.get("remaining",0)))
 	if not cue.is_empty():
@@ -947,7 +978,7 @@ func draw_hint(hint: Dictionary) -> void:
 		"memory":color=Color("#f59cf2") if event.get("active",false) else Color("#b7a7fb")
 	if role=="nursery_exit":color=Color("#afc994")
 	if not hazard.is_empty():color=Color(hazard.active if event.active else hazard.warning)
-	color.a=.8+.12*sin(float(Time.get_ticks_msec())*.012);effect_material.albedo_color=color;effect_material.emission=color
+	color.a=.38 if role=="mould_trail" else .62 if role=="mould_edge" else .8+.12*sin(float(Time.get_ticks_msec())*.012);effect_material.albedo_color=color;effect_material.emission=color
 	hint.root.visible=Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
 
 

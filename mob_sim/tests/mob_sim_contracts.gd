@@ -143,8 +143,9 @@ func test_species() -> void:
 	var bloom := table.ids.find("nightbloom")
 	check(table.attack_delivery[bloom * Species.ATTACKS] == Contract.Delivery.RANGED, "a volley is a basic ranged attack")
 	var horn := table.ids.find("gallhorn")
-	check(table.attack_shape[horn * Species.ATTACKS] == Species.Shape.DASH and table.attack_delivery[horn * Species.ATTACKS] == Contract.Delivery.MELEE,
-		"a charger's charge is its basic attack")
+	var mould_row:=table.attack_row[horn*Species.ATTACKS]
+	check(table.attack_delivery[horn*Species.ATTACKS]==Contract.Delivery.MELEE and table.tables.row_motion_ms[mould_row]==900 and table.tables.row_motion_front_depth[mould_row]>0 and is_equal_approx(table.tables.row_motion_trail_slow[mould_row],.6),
+		"Mouldmass's basic attack is committed ground motion with distinct front and trailing slow, not an instantaneous leap")
 	check(table.attack_shape[horn * Species.ATTACKS + 1] == Species.Shape.DASH, "the charger's signature is also a charge")
 	var bell := table.ids.find("bellcap")
 	check(table.attack_shape[bell * Species.ATTACKS] == Species.Shape.BUFF and table.attack_escort[bell * Species.ATTACKS] == Species.Escort.ESCORTED,

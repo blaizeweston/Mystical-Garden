@@ -21,6 +21,7 @@ const PlayerLifecycle = preload("res://player_lifecycle.gd")
 const ScoutBehavior = preload("res://scout_behavior.gd")
 const Support = preload("res://enemy_support.gd")
 const SupportFields=preload("res://enemy_support_fields.gd")
+const MotionFields=preload("res://enemy_motion_fields.gd")
 const Thief = preload("res://thief_escape.gd")
 
 const MS_PER_TICK := 1000.0 / Clock.TICKS_PER_SECOND
@@ -70,7 +71,7 @@ func disconnect_game() -> void:
 	_active_pollen.clear()
 
 
-func refresh_support()->void:
+func refresh_support(tick:int=-1)->void:
 	if not bridge.can_mutate():return
 	var preferred:Dictionary={}
 	for slot in pool.active:
@@ -79,6 +80,8 @@ func refresh_support()->void:
 			if target>=0:preferred[slot]=bridge.game_slot(target)
 	var projection:=SupportFields.project(game,preferred)
 	support.refresh(projection,SupportFields.sight(game))
+	support.refresh_players(SupportFields.sight(game),func(at:Vector2)->float:return MotionFields.scale(game,at))
+	refresh_dormancy(tick)
 	if not bridge.persist_locked_releases():return
 	var active:Dictionary={}
 	for field in projection.fields:
@@ -88,9 +91,23 @@ func refresh_support()->void:
 		if not active.has(token):game.Journal.event("combat","pollen_field",{"actor":token,"strain":_active_pollen[token],"phase":"released","floor":game.participation.floor()})
 	_active_pollen=active
 
+
+func _wake_changed(slot:int,phase:int,duration_ms:int)->void:
+	if not bridge.persist_locked_releases() or not bridge.can_mutate() or not bridge.actor_alive(slot):return
+	var scout:Dictionary=bridge.actor(slot)
+	scout.framework_dormancy=phase
+	if phase==2:
+		scout.framework_wake_until=CombatClock.now()+duration_ms
+		scout.ready=maxi(int(scout.ready),int(scout.framework_wake_until))
+	else:
+		scout.erase("framework_wake_until")
+	game.Journal.event("combat","enemy_awakening",{"actor":bridge.actor_token(slot),"phase":"waking" if phase==2 else "awake","floor":game.participation.floor()})
+
 func constrain_support()->void:
-	if bridge.can_mutate():support.constrain(func(slot:int)->Vector2:
-		return SupportFields.planar(bridge.actor(slot).pos) if bridge.actor_alive(slot) else Vector2.INF)
+	if bridge.can_mutate():
+		var current:=func(slot:int)->Vector2:return SupportFields.planar(bridge.actor(slot).pos) if bridge.actor_alive(slot) else Vector2.INF
+		support.constrain(current)
+		constrain_dormancy(current)
 
 
 static func _v3(point: Vector2) -> Vector3:
@@ -175,6 +192,9 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		if is_motion(row):
 			plan.framework_release.motion={"distance":tables.row_motion_distance[row],"duration_ms":tables.row_motion_ms[row],"radius":tables.row_width[row]+Release.CONTACT_PADDING,
 				"target_identity":game.Session.identity_for(game.players[peer])}
+			if tables.row_motion_front_depth[row]>0:
+				plan.framework_release.motion.front_depth=tables.row_motion_front_depth[row]+Release.CONTACT_PADDING
+				plan.framework_release.motion.trail_slow=tables.row_motion_trail_slow[row]
 		if tables.row_delivery[row]==Enums.Delivery.PULL:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.pull={"center":area.center,"anchor":area.anchor,"radius":area.radius}
@@ -311,7 +331,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 
 
 func _mode(slot: int, definition: Dictionary, row: int) -> String:
-	if is_motion(row):return "bramble_roll"
+	if is_motion(row):return "mould_rush" if species.tables.row_motion_front_depth[row]>0 else "bramble_roll"
 	if row == species.tables.fallback_row[pool.species[slot]]:
 		return "desperate"
 	if definition.id=="lantern_lure" and row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL):
@@ -367,6 +387,9 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 		Enums.Shape.LINE:
 			plan.role = "burrow" if ability.legacy == "burrow" else "charge"
 			plan.to = _v3(release.landing)
+			if tables.row_motion_front_depth[row]>0:
+				plan.role="mould_rush"
+				plan.front_depth=tables.row_motion_front_depth[row]+Release.CONTACT_PADDING
 		Enums.Shape.BENT_LINE:
 			plan.variant = "antler_hook"
 			plan.via = _v3(release.areas[0].to)
@@ -722,7 +745,7 @@ func _motion_candidates(slot:int,state:Dictionary,from:Vector2,to:Vector2)->Arra
 		var is_intended:bool=game.Session.identity_for(actor)==intended if not intended.is_empty() else peer==int(source.get("target",0))
 		if is_intended and life!=int(source.get("target_life",-1)):continue
 		var point:Vector3=actor.pos
-		var nearest:=Motion.contact(from,to,Vector2(point.x,point.z),state.radius,_motion_clear)
+		var nearest:=Motion.motion_contact(state,from,to,Vector2(point.x,point.z),_motion_clear)
 		if nearest.is_finite():result.append({"key":life,"origin":nearest})
 	return result
 
@@ -774,10 +797,10 @@ func _motion_publish(slot:int,state:Dictionary,_tick:int)->void:
 	var braking:bool=int(state.brake_left)>=0
 	scout.ready=now+ceili(Motion.remaining(state)*MS_PER_TICK)
 	scout.framework_recovery=scout.ready if braking else 0
-	if bridge.persist_locked_releases():
+	if bridge.persist_locked_releases() or state.has("front_depth"):
 		scout.framework_motion_committed=true
 		scout.framework_motion=state.duplicate(true)
-		if previous.is_empty() or (int(previous.brake_left)<0 and braking):
+		if bridge.persist_locked_releases() and (previous.is_empty() or (int(previous.brake_left)<0 and braking)):
 			game.Journal.event("combat","enemy_committed_motion",{"actor":bridge.actor_token(slot),"move":state.ability,"phase":"brake" if braking else "travel","point":_v3(state.point),"end":_v3(state.end),"floor":game.participation.floor()})
 
 

@@ -3297,6 +3297,7 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 		visual_code |= Enemies.BOTANICAL_PRESENTATION
 		var strain:int=preload("res://enemy_support_fields.gd").strain(encounter.scout(target))
 		if strain>=0:visual_code|=(strain+1)<<Enemies.BOTANICAL_POLLEN_SHIFT
+		if kind==2 and int(encounter.scout(target).get("framework_dormancy",0))==1:visual_code|=Enemies.BOTANICAL_MOULD_DORMANT
 	enemy_death_events.append({"id":enemy_death_serial,"position":[world_position.x,world_position.y,world_position.z],"direction":[direction.x,0,direction.z],"code":visual_code,"scale":scale_value,"born":CombatClock.now()})
 	while enemy_death_events.size()>24: enemy_death_events.pop_front()
 
@@ -3406,6 +3407,7 @@ func attack_hints_snapshot() -> Array:
 			result.append(attacks.warning(-2001-index,"canopy",actor.pos,actor.pos,float(Enemies.get_kind(11).shelter_radius),0,0))
 	result.append_array(preload("res://expedition_pressure.gd").hints(self))
 	result.append_array(preload("res://enemy_support_fields.gd").hints(self))
+	result.append_array(preload("res://enemy_motion_fields.gd").hints(self))
 	result.append_array(preload("res://core_combat.gd").hints(self))
 	result.append_array(preload("res://thorn_affinity.gd").hints(self))
 	result.append_array(preload("res://warden_combat.gd").hints(self,CombatClock.now()))

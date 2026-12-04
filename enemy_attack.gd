@@ -215,6 +215,12 @@ static func scout_hints(roster: RefCounted, epoch: int, now: int, fallback: Call
 static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  var from: Vector3 = attack.from
  var to: Vector3 = attack.to
+ if attack.mode=="mould_rush":
+  var width:=float(attack.width)+CONTACT_PADDING
+  var rush:=warning(id,"mould_rush",from,to,width,width,remaining)
+  rush.actor=id;rush.pose=attack.mode;rush.cue=attack.cue
+  rush.front_depth=float(attack.front_depth);rush.face=[to.x,0,to.z]
+  return [rush]
  var zones: Array=attack.spots if not attack.spots.is_empty() else attack.patches
  if attack.mode=="husk_ring" and zones.size()==8:
   # The actual overlapping circles form a single ring, not eight damage

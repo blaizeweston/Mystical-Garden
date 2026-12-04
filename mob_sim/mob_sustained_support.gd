@@ -62,8 +62,15 @@ func refresh(projection:Dictionary,sight:Callable)->void:
 		var mask:=Support.coverage_mask(fields,point(slot),sight) if fighter else 0
 		pool.support_move[slot]=Support.Catalog.HASTE_SPEED_SCALE if mask&(1<<Support.Strain.MOVEMENT) else 1.0
 		pool.support_recovery[slot]=Support.RECOVERY_SCALE if mask&(1<<Support.Strain.RECOVERY) else 1.0
+
+## A temporary movement projection, not a persistent slow application. Use
+## the strongest actual sustained region, including a separate moving trail.
+func refresh_players(sight:Callable,additional:Callable)->void:
 	for player in party.count:
-		var slow:=Support.player_scale(fields,Vector2(party.x[player],party.z[player]),sight) if party.targetable(player) else 1.0
+		var slow:=1.0
+		if party.targetable(player):
+			var at:=Vector2(party.x[player],party.z[player])
+			slow=minf(Support.player_scale(fields,at,sight),float(additional.call(at)))
 		party.set_field_slow(player,slow)
 
 ## Crowd separation must not slide a genuinely planted flower. On the host,

@@ -63,7 +63,7 @@ func set_darkness(enabled: bool) -> void:
 
 
 func attack_ready(slot: int, attack: int, tick: int) -> bool:
-	if pool.motion_active[slot]!=0 or pool.support_strain[slot]>=0:return false
+	if pool.motion_active[slot]!=0 or pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0:return false
 	var kind := pool.species[slot]
 	if not species.has_attack(kind, attack, pool.mutations[slot]):
 		return false
@@ -149,7 +149,7 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 	for index in batch.slots.size():
 		var slot := batch.slots[index]
 		var kind := pool.species[slot]
-		var passive:=pool.support_strain[slot]>=0
+		var passive:=pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0
 		if (not passive and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
 		for behaviour in contract.behaviour_count:
 			var attack := contract.attack_slot[behaviour]

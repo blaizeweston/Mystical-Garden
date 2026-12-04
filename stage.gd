@@ -690,6 +690,12 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			if not winding and not actor.botanical_recovery:roll+=motion.length()/.42
 			actor.bramble_roll_phase=roll
 			phase=roll
+		if int(actor.kind)==2:
+			var dormancy:int=actor.get("mould_dormancy",0)
+			action_key="mould_dormant" if dormancy==1 else "mould_wake" if dormancy==2 else "mould_rush" if winding else str(cue.get("mode","mould_idle"))
+			if dormancy==2:
+				var duration:float=preload("res://mob_sim/definitions/definition_loader.gd").shared().species[2].dormant_wake_ms/1000.0
+				retract=1.0-clampf(float(cue.get("remaining",duration))/duration,0.0,1.0)
 		if int(actor.kind)==7:
 			if winding:
 				actor.rootwrought_pose="slam" if cue.get("role","")=="slam" else cue.get("mode","")
@@ -839,6 +845,8 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 			preload("res://enemy_redesign_prototype_models.gd").pollen_strain(actor.model,strain)
 			actor.pollen_strain=strain
 		actor.botanical_pollen_active=(code&Enemies.BOTANICAL_POLLEN_ACTIVE)!=0
+	if botanical and int(data.kind)==2:
+		actor.mould_dormancy=1 if (code&Enemies.BOTANICAL_MOULD_DORMANT)!=0 else 2 if (code&Enemies.BOTANICAL_MOULD_WAKING)!=0 else 0
 	actor.mask = data.mask
 	actor.growth = data.tier
 	for group in ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]:

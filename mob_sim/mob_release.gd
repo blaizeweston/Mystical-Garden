@@ -12,7 +12,7 @@ const CONTACT_PADDING := 0.35
 const BEND_OFFSET := 1.3
 const BEND_ALONG := 0.53
 
-enum Part { CIRCLE, LANE, SECTOR, PULL }
+enum Part { CIRCLE, LANE, SECTOR, PULL, FRONT_LANE }
 
 ## One hit area. LANE uses from, to and width; SECTOR uses from, facing, radius and span;
 ## PULL hits within radius of center when the line from anchor is clear.
@@ -23,6 +23,7 @@ class Area extends RefCounted:
 	var from := Vector2.ZERO
 	var to := Vector2.ZERO
 	var width := 0.0
+	var depth := 0.0
 	var facing := Vector2.RIGHT
 	var span := 0.0
 	var anchor := Vector2.ZERO
@@ -90,8 +91,15 @@ func build(tables, world: RefCounted, grow: float, elite: bool, flip: bool) -> v
 			area.span = tables.row_span[row] + (tables.row_elite_span[row] if elite else 0.0)
 			areas.append(area)
 		Enums.Shape.LINE:
-			areas.append(_lane(origin, landing, tables.row_width[row]))
-			areas.append(Area.circle(landing, radius + CONTACT_PADDING))
+			if tables.row_motion_front_depth[row]>0.0:
+				var area:=_lane(origin,landing,tables.row_width[row]+CONTACT_PADDING)
+				area.part=Part.FRONT_LANE
+				area.depth=tables.row_motion_front_depth[row]+CONTACT_PADDING
+				area.facing=forward
+				areas.append(area)
+			else:
+				areas.append(_lane(origin, landing, tables.row_width[row]))
+				areas.append(Area.circle(landing, radius + CONTACT_PADDING))
 		Enums.Shape.BENT_LINE:
 			var via := origin.lerp(landing, BEND_ALONG) + side * BEND_OFFSET
 			if world.line_clear(origin.x, origin.y, via.x, via.y, 0.0) == 0 or world.line_clear(via.x, via.y, landing.x, landing.y, 0.0) == 0:
@@ -183,7 +191,21 @@ static func _hits_area(area: Area, point: Vector2, world: RefCounted) -> bool:
 			return inside and _clear(world, area.from, point)
 		Part.PULL:
 			return point.distance_to(area.center) <= area.radius and _clear(world, area.anchor, point)
+		Part.FRONT_LANE:
+			return front_contact(area.from,area.to,area.facing,point,area.width,area.depth,func(a:Vector2,b:Vector2):return _clear(world,a,b))!=Vector2.INF
 	return false
+
+
+## The exact swept rectangle, including contact padding already applied by
+## the caller. Shared by the locked preview and actual accepted travel.
+static func front_contact(from:Vector2,to:Vector2,forward:Vector2,point:Vector2,width:float,depth:float,clear:Callable)->Vector2:
+	var side:=Vector2(-forward.y,forward.x)
+	var offset:=point-from
+	var along:=offset.dot(forward)
+	var span:= (to-from).dot(forward)
+	if span<=.002 or along< -depth or along>span+depth or absf(offset.dot(side))>width:return Vector2.INF
+	var nearest:=from+forward*clampf(along,0.0,span)
+	return nearest if point.is_equal_approx(nearest) or clear.call(nearest,point) else Vector2.INF
 
 
 static func _clear(world: RefCounted, from: Vector2, to: Vector2) -> bool:

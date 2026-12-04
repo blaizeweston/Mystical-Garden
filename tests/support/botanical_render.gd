@@ -145,6 +145,7 @@ func render_practice_previews() -> bool:
 	var ok:=true
 	var kits: Array=[1,4,7,8,11,12,13,14,17,18,19]
 	if OS.get_environment("MYSTICAL_BOTANICAL_BRAMBLEKNOT")=="1":kits=[0]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_MOULDMASS")=="1":kits=[2]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_POLLENVEIL")=="1":kits=[3]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":kits=[1]
@@ -185,8 +186,9 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,3] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
+	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
 	if kind==1:
 		if OS.get_environment("MYSTICAL_BOTANICAL_CHANNEL")=="1":return await render_nightbloom_channel(arena,scout,player)
@@ -238,6 +240,51 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 		if not await capture(arena,"rootwrought-slam-pry"):return false
 	Clock.end_stepped()
 	return true
+
+func render_mouldmass(arena:Node,scout:Dictionary,player:Dictionary)->bool:
+	const Mould=preload("res://tests/support/mouldmass_world_case.gd")
+	const Roll=preload("res://tests/support/brambleknot_world_case.gd")
+	const Motion=preload("res://mob_sim/abilities/committed_motion.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	player.pos=Mould.position_at(arena,scout.pos)
+	if not Vector3(player.pos).is_finite():return false
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	arena.set_control("movement",true)
+	Clock.begin_stepped(20000)
+	arena.status="Mouldmass · dormant, waking, front rush, trailing body and regrouping."
+	if scout.framework_dormancy!=1 or not await capture(arena,"mouldmass-dormant"):return false
+	var visual:Dictionary=arena.stage.scout_models[0]
+	if visual.mould_dormancy!=1 or visual.model.get_node("MatBody").visible:return false
+	for _i in 120:
+		Roll.step(arena)
+		if scout.framework_dormancy==2:break
+	if scout.framework_dormancy!=2:return false
+	Roll.advance(arena,Clock.now()+int((scout.framework_wake_until-Clock.now())*.74))
+	if not await capture(arena,"mouldmass-waking"):return false
+	if visual.mould_dormancy!=2 or not visual.model.get_node("MatBody").visible or not visual.model.get_node("DormantRock").visible:return false
+	if not Mould.lock(arena,0):return false
+	var from:Vector3=scout.attack.from
+	var to:Vector3=scout.attack.to
+	var direction:Vector3=(to-from).normalized()
+	var side:=Vector3(-direction.z,0,direction.x)
+	var due:int=scout.windup
+	Roll.advance(arena,Clock.now()+int((due-Clock.now())*.64))
+	if not await capture(arena,"mouldmass-warning"):return false
+	player.pos=from+direction*1.35
+	var hp:=Vitals.current_hp(player)
+	Roll.advance(arena,due)
+	for _i in 18:Roll.step(arena)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"mouldmass-leading-contact",3):return false
+	player.pos=from+direction*.75
+	for _i in 21:Roll.step(arena)
+	if Motion.trail_geometry(Roll.motion(scout)).is_empty() or not await capture(arena,"mouldmass-trailing-slow"):return false
+	player.pos=to+side*1.8
+	if not Roll.brake(arena,scout) or not await capture(arena,"mouldmass-brake"):return false
+	for _i in 65:Roll.step(arena)
+	if not await capture(arena,"mouldmass-regrouping"):return false
+	Clock.end_stepped()
+	return true
+
 
 func render_pollenveil(arena:Node,player:Dictionary)->bool:
 	const Fields=preload("res://enemy_support_fields.gd")
