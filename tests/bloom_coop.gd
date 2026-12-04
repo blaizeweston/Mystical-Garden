@@ -111,7 +111,7 @@ func guest_run()->void:
 	if not require(game.session_world.join()==OK,"ordinary guest connects"):return
 	if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()),"guest registered"):return
 	var identity:String=game.guest_character.identity
-	if not require(await until(func():return marked("ring") and game.tactics.boss_kind==Bloom.KIND and game.stage.foe_model.get("bloom_presentation",false) and game.stage.visual_field.boss_phase==Bloom.OPENING and game.stage.terrain.has_node("BloomRootGarden") and game.stage.scout_models.filter(func(actor):return actor.get("bloom_presentation",false)).size()==6 and hints().any(func(h):return h.role=="bloom_ring" and h.inner==read("ring").inner and h.radius==read("ring").radius)),"actual small arena, blooms and exact annular warning received"):return
+	if not require(await until(func():return marked("ring") and game.tactics.boss_kind==Bloom.KIND and game.stage.foe_model.get("bloom_presentation",false) and game.stage.visual_field.boss_phase==Bloom.OPENING and BloomCase.garden_view(game.stage,Bloom.OPENING) and range(6).all(func(slot):return BloomCase.bed_state(game.stage,slot,1)) and game.stage.scout_models.filter(func(actor):return actor.get("bloom_presentation",false)).size()==6 and hints().any(func(h):return h.role=="bloom_ring" and h.inner==read("ring").inner and h.radius==read("ring").radius)),"actual planted arena, six aligned living beds and exact annular warning received"):return
 	mark("ring-"+role)
 	if not require(await until(func():return marked("ring-hit") and Case.hp(game.players[game.local_player_id()])==int(read("ring-hit")[role])),"reported HP after actual ring"):return
 	mark("ring-hit-"+role)
@@ -122,7 +122,7 @@ func guest_run()->void:
 	mark("cone-hit-"+role)
 	if not require(await until(func():return marked("pair") and game.tactics.boss_phase==Bloom.MIDDLE and hints().filter(func(h):return h.role=="bloom_lane").map(func(h):return h.slot)==read("pair")),"opposing middle lane pair arrives"):return
 	mark("pair-"+role)
-	if not require(await until(func():return marked("cut") and game.enemy_health(int(read("cut").slot))==0 and not game.stage.support_models[int(read("cut").slot)].visible and not hints().any(func(h):return h.role=="bloom_lane" and h.slot==read("cut").slot) and hints().any(func(h):return h.role=="bloom_lane" and h.slot==read("cut").other)),"guardian death clears only its matching warned lane"):return
+	if not require(await until(func():return marked("cut") and game.enemy_health(int(read("cut").slot))==0 and not game.stage.support_models[int(read("cut").slot)].visible and BloomCase.bed_state(game.stage,int(read("cut").slot),0) and not hints().any(func(h):return h.role=="bloom_lane" and h.slot==read("cut").slot) and hints().any(func(h):return h.role=="bloom_lane" and h.slot==read("cut").other)),"guardian death opens the same bed and clears only its matching warned lane"):return
 	mark("cut-"+role)
 	if role==guests[0]:
 		if not require(await until(func():return marked("park")),"guest leaves during middle for rejoin"):return
@@ -133,7 +133,7 @@ func guest_run()->void:
 	else:
 		if not require(await until(func():return marked("restore") and hints().any(func(h):return h.role=="bloom_restore" and not h.active)),"actual final restoration tell received"):return
 		mark("restore-"+role)
-	if not require(await until(func():return marked("restored") and game.tactics.boss_phase==Bloom.FINAL and game.stage.visual_field.boss_phase==Bloom.FINAL and range(6).all(func(slot):return game.enemy_health(slot)==int(read("restored").hp) and game.stage.scout_models[slot].get("bloom_phase",0)==Bloom.FINAL)),"six restored enhanced bodies agree after pulse/rebind"):return
+	if not require(await until(func():return marked("restored") and game.tactics.boss_phase==Bloom.FINAL and game.stage.visual_field.boss_phase==Bloom.FINAL and BloomCase.garden_view(game.stage,Bloom.FINAL) and range(6).all(func(slot):return game.enemy_health(slot)==int(read("restored").hp) and game.stage.scout_models[slot].get("bloom_phase",0)==Bloom.FINAL and BloomCase.bed_state(game.stage,slot,2))),"six restored enhanced bodies and bed sockets agree after pulse/rebind"):return
 	mark("restored-"+role)
 	if not require(await until(func():return marked("trio") and hints().filter(func(h):return h.role=="bloom_lane").map(func(h):return {"slot":h.slot,"enhancement":h.enhancement,"meet":h.meet,"width":h.width})==read("trio")),"all exact final mixed lane shapes arrive"):return
 	mark("trio-"+role)

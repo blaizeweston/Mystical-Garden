@@ -62,3 +62,16 @@ static func cut(game:Node,peer:int,slot:int)->bool:
 
 static func at_ring(distance:float)->Vector3:
 	return Vector3(sin(.17),0,-cos(.17))*distance
+
+static func garden_view(stage:Node,phase:int)->bool:
+	var garden:Node=stage.terrain.get_node_or_null("BloomRootGarden")
+	if garden==null or garden.get_meta("phase",-1)!=phase or garden.get_meta("map_key",Vector3i.ZERO)!=stage.visual_field.configured_key:return false
+	if not garden.has_node("PetalEarth") or not garden.has_node("DormantRootChannels") or not garden.has_node("PaleFlowers") or not garden.has_node("LavenderFlowers"):return false
+	for slot in Rules.ANCHOR_COUNT:
+		var bed:Node3D=garden.get_node_or_null("GuardianBed%d"%slot)
+		if bed==null or not (bed.position*Vector3(1.0,0.0,1.0)).is_equal_approx(Rules.anchor(slot)):return false
+	return garden.find_children("*","PhysicsBody3D",true,false).is_empty()
+
+static func bed_state(stage:Node,slot:int,state:int)->bool:
+	var bed:Node=stage.terrain.get_node_or_null("BloomRootGarden/GuardianBed%d"%slot)
+	return bed!=null and bed.get_meta("life_state",-1)==state

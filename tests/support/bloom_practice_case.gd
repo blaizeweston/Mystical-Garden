@@ -9,6 +9,8 @@ const Outgoing=preload("res://outgoing_hits.gd")
 static func verify(session:Node)->String:
 	var arena:Node=session.combat
 	if not arena.spawn_selection("Boss",Rules.KIND,1,"Single",false).is_empty() or not Rules.modern(arena) or not Fight.valid_saved(arena):return "Bloom practice must use the normal fixed garden and six anchors"
+	arena._process(.05)
+	if not Case.garden_view(arena.stage,Rules.OPENING) or not range(6).all(func(slot):return Case.bed_state(arena.stage,slot,1)):return "Bloom practice must display the same six planted guardian beds"
 	arena.restore_health();arena.set_control("invincible",true);arena.set_control("movement",false);arena.set_control("attacks",true)
 	Clock.begin_stepped(Clock.now())
 	var error:=exercise(arena)
@@ -20,6 +22,8 @@ static func verify(session:Node)->String:
 	if is_instance_valid(arena):Clock.end_stepped();return "Bloom Clear Effects must replace the temporary combat world"
 	arena=session.combat
 	if not Fight.valid_saved(arena) or arena.tactics.boss_phase!=Rules.FINAL or arena.encounter.hp(0)!=0 or absi(int(arena.encounter.scout(0).bloom_guardian.regrow_at)-Clock.now()-remaining)>2 or not arena.enemy_hazards.is_empty():Clock.end_stepped();return "Bloom effects reset must keep the final guardian defeat and regrowth timer, without active old attacks"
+	arena._process(.05)
+	if not Case.garden_view(arena.stage,Rules.FINAL) or not Case.bed_state(arena.stage,0,0):Clock.end_stepped();return "Bloom effects reset must restore the empty bed on the same authored floor"
 	Clock.end_stepped()
 	arena.set_control("invincible",false);arena.set_control("movement",true);arena.set_control("attacks",true)
 	return ""

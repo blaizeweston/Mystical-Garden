@@ -6,6 +6,7 @@ const Fight=preload("res://bloom_fight.gd")
 const Hazards=preload("res://bloom_hazards.gd")
 const Clock=preload("res://combat_clock.gd")
 const Outgoing=preload("res://outgoing_hits.gd")
+const Garden=preload("res://bloom_arena_visuals.gd")
 var failed:=false
 
 func _initialize()->void:call_deferred("run")
@@ -37,6 +38,15 @@ func exercise(game:Node)->void:
 	if not check(game.tactics.position==Vector3.ZERO and game.tactics.boss_phase==Rules.OPENING and game.battlefield.connected() and is_equal_approx(float(game.battlefield.generated.layout.clearings[0].radius),Rules.ARENA_RADIUS) and Fight.valid_saved(game),"small connected floor, central fixed body and six valid anchor bodies"):return
 	for slot in Rules.ANCHOR_COUNT:
 		if not check(game.encounter.position(slot).is_equal_approx(Rules.anchor(slot)) and game.encounter.scout(slot).summoned,"targetable encounter-only guardian at anchor "+str(slot)):return
+	game._process(.05)
+	if not check(Case.garden_view(game.stage,Rules.OPENING) and range(Rules.ANCHOR_COUNT).all(func(slot):return Case.bed_state(game.stage,slot,1)),"ordinary entry draws aligned living beds, exact floor and nonphysical root garden"):return
+	var garden:Node=game.stage.terrain.get_node("BloomRootGarden")
+	var seed_value:int=game.battlefield.configured_key.z
+	var sites:=Garden.flower_sites(seed_value)
+	if not check(sites==Garden.flower_sites(seed_value) and sites.size()>180 and sites.all(func(s):return s.at.length()+s.size<Rules.ARENA_RADIUS and s.size<.30 and (s.slot<0 or s.at.distance_to(Rules.anchor(s.slot))>1.0)),"repeatable, low, bounded flowers surround rather than fill the six guardian sockets"):return
+	for slot in Rules.ANCHOR_COUNT:
+		var a:=Rules.anchor(slot).normalized();var b:=Rules.anchor((slot+1)%Rules.ANCHOR_COUNT).normalized()
+		if not check(game.battlefield.clear_line(a*4.0,b*4.0,.34) and game.battlefield.clear_line(a.lerp(b,.5).normalized()*11.1,a.lerp(b,.5).normalized()*4.0,.34),"inner walkway and inter-bed radial route "+str(slot)):return
 	actor.pos=Case.at_ring(4.2)
 	if not check(Common.strike(game,1,-1),"ordinary spear reaches the central flower from its melee frontage"):return
 	actor.pos=Case.at_ring(3.4);Common.reset_hp(actor)
@@ -89,11 +99,16 @@ func exercise(game:Node)->void:
 	if not check(route.is_finite() and Common.walk(game,1,route,int(lanes[0].activate)-60),"reachable lateral retreat from combined opposite lanes using ordinary input"):return
 	before=Common.hp(actor);Common.advance(game,int(lanes[0].activate)+40)
 	if not check(Common.hp(actor)==before,"safe lateral route receives no meeting-time contact"):return
+	game._process(.05)
+	if not check(is_same(garden,game.stage.terrain.get_node("BloomRootGarden")) and Case.garden_view(game.stage,Rules.MIDDLE),"middle phase preserves the same floor and garden resources"):return
+	if not check(Common.walk(game,1,route.normalized()*4.0,Clock.now()+900) and Common.strike(game,1,-1),"clear cone retreat permits real melee return in recovery"):return
 	Common.advance(game,int(lanes[0].until)+50)
 	if not check(Case.lock_phase(game,"bloom_cones",Rules.MIDDLE),"next middle pair locks"):return
 	lanes=Case.lanes(game);var cut_slot:int=lanes[0].source_commitment.slot;var other:Dictionary=lanes[1]
 	var previous_token:int=game.encounter.token(cut_slot);var drop_count:int=game.wild_item_drops.size();var kill_count:int=game.encounter_kill_records.size()
 	if not check(Case.cut(game,1,cut_slot),"actual spear targets guardian, lethal admitted contact cuts it without displacement"):return
+	game._process(.05)
+	if not check(Case.bed_state(game.stage,cut_slot,0),"accepted guardian death opens its specific soil socket"):return
 	if not check(not game.encounter.alive(cut_slot) and Case.lanes(game).size()==1 and is_same(Case.lanes(game)[0],other) and game.wild_item_drops.size()==drop_count and game.encounter_kill_records.size()==kill_count,"death cancels only its own lane, retains committed opposite and awards no resources or familiarity"):return
 	actor.pos=Case.midpoint(lanes[0]);Common.reset_hp(actor)
 	Common.advance(game,other.activate)
@@ -103,6 +118,8 @@ func exercise(game:Node)->void:
 	if not check(not game.encounter.alive(cut_slot) and game.attack_hints_snapshot().any(func(h):return h.role=="bloom_regrow" and h.to==Rules.pack(Rules.anchor(cut_slot))),"dim bud begins before the actual independent revival"):return
 	advance_alive(game,regrow)
 	if not check(game.encounter.alive(cut_slot) and game.encounter.token(cut_slot)!=previous_token and game.encounter.position(cut_slot).is_equal_approx(Rules.anchor(cut_slot)) and game.encounter.hp(cut_slot)==Fight.max_guardian_hp(game,false),"guardian grows back as a fresh life at the exact former anchor"):return
+	game._process(.05)
+	if not check(Case.bed_state(game.stage,cut_slot,1),"regrowth restores that bed's life presentation"):return
 	Common.reset_hp(actor)
 	# Arrange two cut guardians and a wounded living one shortly before
 	# the final threshold; all changes still enter through accepted contact.
@@ -123,6 +140,8 @@ func exercise(game:Node)->void:
 	if not check(not dead_tokens.is_empty(),"at least one cut life waits for the common restoration"):return
 	before=Common.hp(actor);Common.advance(game,due)
 	if not check(game.tactics.boss_phase==Rules.FINAL and Common.hp(actor)==before and game.encounter.living_scout_count()==6 and Fight.valid_saved(game),"final pulse restores six guardians without damage or terrain movement"):return
+	game._process(.05)
+	if not check(is_same(garden,game.stage.terrain.get_node("BloomRootGarden")) and Case.garden_view(game.stage,Rules.FINAL) and range(Rules.ANCHOR_COUNT).all(func(slot):return Case.bed_state(game.stage,slot,2)),"final restoration enhances all six bed sockets without a floor rebuild"):return
 	for slot in Rules.ANCHOR_COUNT:
 		if not check(game.encounter.hp(slot)==Fight.max_guardian_hp(game,true) and game.encounter.scout(slot).bloom_guardian.enhanced and (not dead_tokens.has(slot) or game.encounter.token(slot)!=dead_tokens[slot]),"final enhanced guardian full HP and correct life identity "+str(slot)):return
 	if not check(game.encounter.token(3)==live_token,"healthy survivor keeps its existing life when restored"):return

@@ -2,6 +2,8 @@
 
 2026-12-04 · `feature/nameless-bloom` based on clean integrated local main `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390`. The commit containing this record is the Bloom source checkpoint. No main integration, release, migration or training changes are part of it.
 
+The separate [Bloom arena pass](BLOOM_ARENA_STATUS.md) is the current visual environment reference; this earlier prototype record remains the combat and compatibility evidence.
+
 ## Ownership and compatibility
 
 - Ordinary Wilds boss admission retains catalog kind 23 (`nameless`), existing selection, HP scaling, trophy and lineage seed reward. `root_garden_v1` and phases 3–5 distinguish the redesigned encounter from historical, unmarked suspended memory fights in phases 0–2. Those old records retain their previous supported attack and geometry behavior. The new fight stays anchored; it and its rooted guardians resist player displacement.

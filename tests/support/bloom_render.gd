@@ -49,10 +49,10 @@ func advance_alive(game:Node,due:int)->void:
 
 func exercise(game:Node)->bool:
 	var player:Dictionary=game.players[1]
-	player.pos=Vector3(0,0,-4.6)
-	if not await capture(game,"01-rooted-blossom"):return false
-	player.pos=Rules.anchor(4).move_toward(Vector3.ZERO,2.0)
-	if not await capture(game,"02-guardian-bed"):return false
+	player.pos=game.battlefield.entry
+	if not await capture(game,"01-garden-entry-before-combat",12):return false
+	if not Common.walk(game,1,Vector3(0,0,-7.45),Clock.now()+1400):return false
+	if not await capture(game,"02-approach-between-guardian-beds",12):return false
 	player.pos=Case.at_ring(3.3)
 	if not Case.lock_phase(game,"bloom_rings",Rules.OPENING):return false
 	var first:=Case.ring(game,0);var second:=Case.ring(game,1);var third:=Case.ring(game,2);var fourth:=Case.ring(game,3)
@@ -65,10 +65,13 @@ func exercise(game:Node)->bool:
 	if not await capture(game,"05-walk-into-cleared-band"):return false
 	Common.advance(game,int(second.activate)+45)
 	if Common.hp(player)!=100 or not await capture(game,"06-second-ring-erupts-outside"):return false
-	player.pos=Case.at_ring(8.1);Common.advance(game,int(third.launch)+800)
+	player.pos=Case.at_ring(10.65);Common.advance(game,int(third.activate)+35);Common.reset_hp(player)
 	if not await capture(game,"07-outer-ring-warning"):return false
-	Common.advance(game,int(fourth.until)+35);Common.reset_hp(player)
-	player.pos=Case.at_ring(4.0)
+	if not Common.walk(game,1,Case.at_ring(8.2),int(fourth.activate)-100):return false
+	if not await capture(game,"07b-crossed-from-outer-bed"):return false
+	Common.advance(game,int(fourth.activate)+35)
+	if Common.hp(player)!=100:return false
+	if not Common.walk(game,1,Case.at_ring(4.0),int(fourth.activate)+1400):return false
 	if not Common.strike(game,1,-1) or not await capture(game,"08-melee-recovery"):return false
 	Common.reset_hp(player);player.pos=Vector3(0,0,-4.0)
 	if not Case.lock_phase(game,"bloom_cones",Rules.OPENING):return false
@@ -82,8 +85,17 @@ func exercise(game:Node)->bool:
 	Common.reset_hp(player);player.pos=Case.at_ring(4.0)
 	if not Common.hit_to(game,1,floori(float(game.encounter_health())*.64)) or not Case.lock_phase(game,"bloom_cones",Rules.MIDDLE):return false
 	var pair:=Case.lanes(game)
-	player.pos=Vector3(0,0,-2.7);Common.advance(game,int(pair[0].launch)+630)
+	player.pos=Case.midpoint(pair[0]);Common.reset_hp(player);Common.advance(game,int(pair[0].launch)+220)
 	if not await capture(game,"10-two-opposite-cones"):return false
+	var safe:=Fight.safe_from(game,player.pos,pair,Rules.LANE_WINDUP_MS-220)
+	if not safe.is_finite() or not Common.walk(game,1,safe,int(pair[0].activate)-60):return false
+	if not await capture(game,"10b-lateral-escape"):return false
+	Common.advance(game,int(pair[0].activate)+40)
+	if Common.hp(player)!=100:return false
+	if not Common.walk(game,1,safe.normalized()*4.0,Clock.now()+900) or not Common.strike(game,1,-1):return false
+	if not await capture(game,"10c-return-to-melee"):return false
+	if not Case.lock_phase(game,"bloom_cones",Rules.MIDDLE):return false
+	pair=Case.lanes(game)
 	var slot:int=pair[0].source_commitment.slot
 	if not Case.cut(game,1,slot) or not await capture(game,"11-cut-guardian-opens-lane"):return false
 	var regrow:int=game.encounter.scout(slot).bloom_guardian.regrow_at
@@ -94,7 +106,7 @@ func exercise(game:Node)->bool:
 	Common.reset_hp(player);player.pos=Case.at_ring(4.0)
 	if not Case.lock_phase(game,"bloom_cones",Rules.MIDDLE):return false
 	if not Case.cut(game,1,0) or not Case.cut(game,1,2):return false
-	player.pos=Case.at_ring(3.8);Common.reset_hp(player)
+	player.pos=Rules.anchor(2).move_toward(Vector3.ZERO,2.5);Common.reset_hp(player)
 	if not Common.hit_to(game,1,floori(float(game.encounter_health())*.29)) or not Case.lock_phase(game,"bloom_restore",Rules.MIDDLE):return false
 	var plan:Dictionary=game.tactics.memory.phase_plan
 	Common.advance(game,int(plan.began)+1300)

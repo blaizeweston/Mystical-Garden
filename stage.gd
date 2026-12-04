@@ -376,6 +376,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	var closing_radius:=preload("res://orchard_moves.gd").projected_radius(boss,phase,orchard_environment,winding_up,campaign[6]/100.0)
 	if not multiplayer.is_server():visual_field.orchard_cage_radius=closing_radius
 	if orchard_environment:preload("res://orchard_arena_environment.gd").update_rise(self,closing_radius)
+	if preload("res://bloom_moves.gd").modern_phase(boss,phase):preload("res://bloom_arena_visuals.gd").update_beds(terrain,phase,pack,PACK_STRIDE)
 	foe_model.orchard_phase=phase
 	foe_model.bloom_phase=phase
 	foe_model.matriarch_phase=phase
@@ -1055,6 +1056,11 @@ func redraw_terrain(site: int, depth: int, map_seed: int, boss: int = -1, phase:
 		# Opening and middle phase share the exact same floor. Keep the
 		# artwork and authoritative field rather than rebuilding on 65% HP.
 		visual_field.boss_phase=actual_phase;old_orchard.set_meta("phase",actual_phase);return
+	const Bloom=preload("res://bloom_moves.gd")
+	var old_bloom:=terrain.get_node_or_null("BloomRootGarden")
+	if Bloom.modern_phase(boss,actual_phase) and old_bloom!=null and old_bloom.get_meta("map_key",Vector3i(-1,-1,-1))==Vector3i(site,depth,map_seed):
+		# Guardian defeat/restoration changes life presentation, never terrain.
+		visual_field.boss_phase=actual_phase;old_bloom.set_meta("phase",actual_phase);return
 	const Drowned=preload("res://drowned_moves.gd")
 	var old_basin:Node=terrain.get_node_or_null("DrownedBasin")
 	if boss==Drowned.KIND and old_basin!=null and old_basin.get_meta("map_key",Vector3i(-1,-1,-1))==Vector3i(site,depth,map_seed):
