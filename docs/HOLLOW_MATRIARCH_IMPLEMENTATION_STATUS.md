@@ -2,6 +2,8 @@
 
 2026-12-04 · `feature/hollow-matriarch` descends from the verified Nameless Bloom feature checkpoint `e6437f925431bda01db7c726067d31e40e72b3f2`; the integrated primary main remains `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390`. The commit containing this record is the Matriarch source checkpoint. No integration, export, migration, training or Drowned implementation is included.
 
+The later [nursery environment pass](MATRIARCH_ARENA_STATUS.md) is the current art reference; this original checkpoint remains the fight, geometry, and historical acceptance record.
+
 ## Approved direction and ownership
 
 The December 4 Matriarch/Drowned prototype handoff and companion Boss Concepts review specify a witchlike mobile nursery keeper, real temporary paired rib obstacles, visibly hatching pale saplings, and a final scream/rising tendrils while keeping the brood limit. This checkpoint deliberately omits the optional sequential bed eruption, Drowned basin and later Orchard/Bloom arena passes.

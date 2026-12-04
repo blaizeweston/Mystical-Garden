@@ -43,6 +43,10 @@ func capture(game:Node,name:String,frames:=7)->bool:
 	print("CAPTURE ",name," at ",Clock.now());return true
 func exercise(game:Node)->bool:
 	var actor:Dictionary=game.players[1]
+	actor.pos=game.battlefield.entry
+	if not await capture(game,"00-real-nursery-entry",12):return false
+	var approach:=Vector3(0,0,-10.65)
+	if not Common.walk(game,1,approach,Clock.now()+1700) or not await capture(game,"00b-nursery-approach-before-cast",12):return false
 	actor.pos=game.tactics.position+Vector3(0,0,-7.4)
 	for index in 5:
 		Common.advance(game,Clock.now()+250)
@@ -57,9 +61,13 @@ func exercise(game:Node)->bool:
 	if not await capture(game,"02-rake-contact"):return false
 	actor.pos=Common.at_range(game,game.tactics.position,3.0);Common.reset_hp(actor)
 	if not Common.strike(game,1,-1) or not await capture(game,"03-melee-recovery"):return false
-	Case.recover(game);actor.pos=Rules.rib_center(2)
+	Case.recover(game);actor.pos=Rules.rib_center(0)
 	if not Case.request_cast(game,"matriarch_ribs",1):return false
 	var rib:=Case.entry(game,Hazards.RIB);var slot:int=rib.slot
+	if slot!=0:return false
+	actor.pos=approach
+	Common.advance(game,int(rib.launch)+560)
+	if not await capture(game,"04a-same-approach-warning"):return false
 	actor.pos=Rules.rib_center(slot)+Rules.longitudinal(slot)*1.4
 	Common.advance(game,int(rib.launch)+600)
 	if not await capture(game,"04-rib-strip-warning"):return false
@@ -69,8 +77,13 @@ func exercise(game:Node)->bool:
 	Common.advance(game,int(rib.activate)+25)
 	if not await capture(game,"05-closed-ribs"):return false
 	Common.reset_hp(actor)
+	actor.pos=approach
+	if not await capture(game,"05b-same-approach-raised"):return false
 	var normal:=Rules.transverse(slot);var center:=Rules.rib_center(slot);actor.pos=center-normal*2.5
 	if not Common.walk(game,1,center+normal*2.5,int(rib.activate)+1800) or not await capture(game,"06-live-gap-walk"):return false
+	var end_route:=center+Rules.longitudinal(slot)*5.0
+	actor.pos=end_route-normal*2.65
+	if not Common.walk(game,1,end_route+normal*2.65,int(rib.activate)+3600) or not (game.battlefield.matriarch_mask&(1<<slot)) or not await capture(game,"06b-walk-around-live-row-end"):return false
 	Case.recover(game)
 	# Actual stride through one live physical row.
 	var row:Vector3=game.Battlefield.world(Rules.rows(slot)[0].get_center())
@@ -100,6 +113,8 @@ func exercise(game:Node)->bool:
 		if not await capture(game,"scream-%02d"%index,5):return false
 	Common.advance(game,game.tactics.strike_at+50)
 	if not await capture(game,"09-final-cracks-and-tendrils"):return false
+	actor.pos=approach
+	if not await capture(game,"09b-same-approach-after-awakening",12):return false
 	Case.recover(game);actor.pos=Rules.rib_center(0);Common.reset_hp(actor)
 	if not Case.request_cast(game,"matriarch_ribs",1):return false
 	rib=Case.entry(game,Hazards.RIB);Common.advance(game,rib.activate)

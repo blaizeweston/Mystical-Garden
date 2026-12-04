@@ -9,6 +9,8 @@ const Outgoing=preload("res://outgoing_hits.gd")
 static func verify(session:Node)->String:
 	var arena:Node=session.combat
 	if not arena.spawn_selection("Boss",Rules.KIND,1,"Single",false).is_empty() or not Rules.modern(arena) or not Fight.valid_saved(arena):return "Matriarch practice must use the ordinary nursery"
+	arena._process(.05)
+	if not Case.nursery_view(arena.stage,Rules.OPENING,0):return "Matriarch practice must show the ordinary eight-bed nursery and opening sockets"
 	arena.set_control("invincible",true);arena.set_control("movement",false);arena.set_control("attacks",true)
 	Clock.begin_stepped(Clock.now())
 	var error:=exercise(arena)
@@ -19,6 +21,8 @@ static func verify(session:Node)->String:
 	if is_instance_valid(arena):Clock.end_stepped();return "Matriarch effects reset must replace temporary world"
 	arena=session.combat
 	if not Fight.valid_saved(arena) or arena.tactics.boss_phase!=Rules.FINAL or Fight.count_brood(arena)!=brood or not arena.enemy_hazards.is_empty() or arena.battlefield.matriarch_mask!=0:Clock.end_stepped();return "Matriarch effects reset retains phase and brood without active rows or attacks"
+	arena._process(.05)
+	if not Case.nursery_view(arena.stage,Rules.FINAL,0):Clock.end_stepped();return "Matriarch effects reset must show the same awakened nursery with open paths"
 	Clock.end_stepped()
 	arena.set_control("invincible",false);arena.set_control("movement",true);arena.set_control("attacks",true)
 	return ""

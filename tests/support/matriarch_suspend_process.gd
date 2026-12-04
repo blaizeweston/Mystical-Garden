@@ -64,11 +64,15 @@ func run()->void:
 		if not check(current_scene!=game,"actual Save & Quit returned to title"):return
 	else:
 		if not verify(game):return
+		game._process(.05)
+		if not check(Case.nursery_view(game.stage,game.tactics.boss_phase,game.battlefield.matriarch_mask),"resumed nursery projects the exact restored raised strip and current bed phase"):return
 		Clock.begin_stepped(Clock.now())
 		var expected:Dictionary=game.tactics.memory.nursery_suspend_expected
 		var second:Dictionary=game.enemy_hazards.filter(func(entry):return entry.id==expected.second)[0]
 		var hp:=Common.hp(actor);Common.advance(game,second.activate)
 		if not check(Common.hp(actor)<hp and second.wave.contacts.size()==1 and second.raised and Rules.count_bits(game.battlefield.matriarch_mask)==2 and not game.battlefield.occupied(actor.pos,.40),"resumed pending snap resolves once, both rows now collide"):return
+		game._process(.05)
+		if not check(Case.nursery_view(game.stage,game.tactics.boss_phase,game.battlefield.matriarch_mask),"resumed pending snap now projects both exact strips"):return
 		var before:=Common.hp(actor);Common.advance(game,int(second.activate)+100)
 		if not check(Common.hp(actor)==before and second.wave.contacts.size()==1,"no replay of spent resumed hit"):return
 		Clock.end_stepped();game.expedition_transitions.abandon(1);game.return_to_main_menu()

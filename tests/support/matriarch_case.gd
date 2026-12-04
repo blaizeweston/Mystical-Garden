@@ -9,6 +9,7 @@ const Session=preload("res://network_session.gd")
 const Actions=preload("res://player_weapon_actions.gd")
 const Life=preload("res://player_lifecycle.gd")
 const Outgoing=preload("res://outgoing_hits.gd")
+const Art=preload("res://matriarch_arena_visuals.gd")
 
 static func start(game:Node)->bool:
 	if not game.participation.active():game.participation.reset_run()
@@ -67,3 +68,31 @@ static func cut(game:Node,peer:int,slot:int)->bool:
 	if game.encounter.alive(slot):
 		Outgoing.hit_world(game,peer,slot,actor.pos,{"affinity_hp":game.encounter.hp(slot),"damage":0.0,"knockback":0.0},Clock.now())
 	return not game.encounter.alive(slot)
+
+static func nursery_view(stage:Node,phase:int,mask:int)->bool:
+	var nursery:Node=stage.terrain.get_node_or_null("MatriarchNursery")
+	if nursery==null or nursery.get_meta("map_key",Vector3i.ZERO)!=stage.visual_field.configured_key or nursery.get_meta("phase",-1)!=phase or nursery.get_meta("rib_mask",-1)!=mask:return false
+	for name in ["TurnedEarth","RootwoodBeds","BuriedRibSeams","PaleFronds","Nursery_fern_e","Nursery_fungus_a"]:
+		if not nursery.has_node(name):return false
+	var wake_mask:=0
+	for slot in Rules.active_beds(phase):wake_mask|=1<<slot
+	if int(nursery.get_node("TurnedEarth").material_override.get_shader_parameter("awake_mask"))!=wake_mask:return false
+	for slot in Rules.BED_COUNT:
+		var bed:Node3D=nursery.get_node_or_null("Bed%d"%slot)
+		var awake:=slot in Rules.active_beds(phase)
+		if bed==null or not bed.position.is_equal_approx(Rules.bed(slot)) or bed.get_meta("awake",not awake)!=awake:return false
+		for side in [-1,1]:
+			var socket:Node3D=bed.get_node_or_null("Hatch%d"%side)
+			if socket==null or not (bed.position+socket.position).is_equal_approx(Rules.hatch(slot,side)):return false
+			if socket.get_node("Socket").material_override!=(Art.awake if awake else Art.dormant):return false
+			if socket.get_node("Bud").material_override!=(Art.socket_awake if awake else Art.socket_dark):return false
+	for slot in Rules.RIB_COUNT:
+		var strip:Node3D=nursery.get_node_or_null("Strip%d"%slot)
+		if bool(mask&(1<<slot))!=(strip!=null):return false
+		if strip!=null:
+			var rows:=Rules.rows(slot)
+			if strip.get_child_count()!=rows.size():return false
+			for i in rows.size():
+				var center:=rows[i].get_center()
+				if not strip.get_child(i).position.is_equal_approx(Vector3(center.x,0,center.y)):return false
+	return nursery.find_children("*","PhysicsBody3D",true,false).is_empty()

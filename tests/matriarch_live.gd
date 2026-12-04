@@ -24,6 +24,9 @@ func run()->void:
 func exercise(game:Node)->void:
 	if not check(Case.start(game) and Fight.valid_saved(game),"ordinary generated Matriarch admission, no unrelated escorts"):return
 	var actor:Dictionary=game.players[1];actor.pos=game.battlefield.entry
+	game._process(.05)
+	if not check(Case.nursery_view(game.stage,Rules.OPENING,0),"real entry shows eight aligned soil beds, sixteen hatch sockets, buried seams and two awake beds without decorative collision"):return
+	var nursery:Node=game.stage.terrain.get_node("MatriarchNursery")
 	var before:Vector3=game.tactics.position
 	Common.advance(game,Clock.now()+1500)
 	if not check(game.tactics.position.distance_to(actor.pos)<before.distance_to(actor.pos)-1.0 and not game.tactics.winding_up,"boss actively hunts from ordinary entry"):return
@@ -48,6 +51,8 @@ func exercise(game:Node)->void:
 	Common.advance(game,int(rib.activate)-35);hp=Common.hp(actor)
 	Common.advance(game,rib.activate)
 	if not check(Common.hp(actor)<hp and rib.wave.contacts.size()==1 and game.battlefield.matriarch_mask==1<<slot and game.battlefield.occupied(middle,.34) and not game.battlefield.occupied(actor.pos,.40),"snap hits once, raises exact collision and clears a trapped body"):return
+	game._process(.05)
+	if not check(is_same(nursery,game.stage.terrain.get_node("MatriarchNursery")) and Case.nursery_view(game.stage,Rules.OPENING,1<<slot),"snap raises the exact visible row bases from dormant seams without rebuilding nursery decor"):return
 	var normal:=Rules.transverse(slot);var a:=middle-normal*1.3;var b:=middle+normal*1.3
 	if not check(game.battlefield.dash(a,b).distance_to(b)>1.0 and game.battlefield.nursery_stride(a,b,4.0).distance_to(b)<.01,"rows block normal movement but allow boss stride"):return
 	var gap:=Rules.rib_center(slot)
@@ -94,12 +99,16 @@ func exercise(game:Node)->void:
 	if not check(Common.hit_to(game,1,floori(float(game.encounter_health())*.64)),"actual damage opens middle phase"):return
 	if not check(Case.lock(game,"matriarch_ribs",Rules.MIDDLE) or Case.lock(game,"matriarch_rake",Rules.MIDDLE),"middle retains pursuit and active attacks"):return
 	if not check(Rules.active_beds(Rules.MIDDLE).size()==4,"middle wakes four beds"):return
+	game._process(.05)
+	if not check(is_same(nursery,game.stage.terrain.get_node("MatriarchNursery")) and Case.nursery_view(game.stage,Rules.MIDDLE,game.battlefield.matriarch_mask),"middle phase wakes precisely four actual bed sockets on the same nursery"):return
 	if not check(Common.hit_to(game,1,floori(float(game.encounter_health())*.29)) and Case.lock(game,"matriarch_scream",Rules.MIDDLE),"final scream has real threshold and announce phase"):return
 	var plan:Dictionary=game.tactics.memory.phase_plan
 	if not check(plan.windup==Rules.SCREAM_MS and game.attack_hints_snapshot().any(func(h):return h.role=="matriarch_scream"),"visible final scream and wake tell"):return
 	if not check(game.combat_events.any(func(e):return e.kind=="audio" and e.shape=="enemy_nursery_scream_windup"),"distinct nursery scream uses the existing spatial SFX event and receipt owner"):return
 	Common.advance(game,game.tactics.strike_at)
 	if not check(game.tactics.boss_phase==Rules.FINAL and Rules.active_beds(Rules.FINAL).size()==8 and Fight.count_brood(game)<=2 and Fight.valid_saved(game),"final phase wakes every bed while retaining solo cap"):return
+	game._process(.05)
+	if not check(is_same(nursery,game.stage.terrain.get_node("MatriarchNursery")) and Case.nursery_view(game.stage,Rules.FINAL,game.battlefield.matriarch_mask),"final scream changes every actual bed to awake without recreating the floor"):return
 	actor.pos=Common.at_range(game,game.tactics.position,4.0);Common.reset_hp(actor)
 	if not check(Case.lock(game,"matriarch_rake",Rules.FINAL),"final boss continues hunting and committing rake"):return
 	rake=Case.entry(game,Hazards.RAKE)
@@ -119,6 +128,8 @@ func exercise(game:Node)->void:
 	while Clock.now()<=latest:
 		Clock.step();game.Bosses.tick_hazards(game,Clock.now())
 	if not check(game.battlefield.matriarch_mask==0 and game.battlefield.connected(),"old ribs sink and restore open routes"):return
+	game._process(.05)
+	if not check(Case.nursery_view(game.stage,Rules.FINAL,0),"expired rows stop being raised visual strips on the now-open paths"):return
 	actor.pos=Common.at_range(game,game.tactics.position,2.9);Common.reset_hp(actor)
 	if not check(Common.hit_to(game,1,4),"boss near actual defeat"):return
 	var catalog:Dictionary=game.Enemies.get_kind(Rules.KIND);var chance:float=catalog.trophy_chance;catalog.trophy_chance=1.0

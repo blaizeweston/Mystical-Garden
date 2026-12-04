@@ -154,13 +154,13 @@ func guest_run()->void:
 	if not require(game.session_world.join()==OK,"guest connects"):return
 	if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()),"guest registered"):return
 	var identity:String=game.guest_character.identity
-	if not require(await until(func():return marked("rake") and game.tactics.boss_kind==Nursery.KIND and game.stage.visual_field.boss_phase==Nursery.OPENING and game.stage.terrain.has_node("MatriarchNursery") and game.stage.foe_model.get("matriarch_presentation",false) and hints().any(func(h):return h.role=="matriarch_rake" and h.span==read("rake").span)),"actual authored nursery and wide rake render"):return
+	if not require(await until(func():return marked("rake") and game.tactics.boss_kind==Nursery.KIND and game.stage.visual_field.boss_phase==Nursery.OPENING and NurseryCase.nursery_view(game.stage,Nursery.OPENING,0) and game.stage.foe_model.get("matriarch_presentation",false) and hints().any(func(h):return h.role=="matriarch_rake" and h.span==read("rake").span)),"actual eight aligned nursery beds and two awake beds with matching wide rake"):return
 	mark("rake-"+role)
 	if not require(await until(func():return marked("rake-hit") and Case.hp(game.players[game.local_player_id()])<100),"authoritative HP hit received"):return
 	mark("rake-hit-"+role)
 	if not require(await until(func():return marked("rib") and game.stage.visual_field.matriarch_mask==0 and hints().any(func(h):return h.role=="matriarch_ribs" and h.slot==read("rib").slot and not h.active) and not game.stage.visual_field.occupied(read("rib").at,.34)),"future strip warns before changing old floor"):return
 	mark("rib-"+role)
-	if not require(await until(func():return marked("raised") and game.stage.visual_field.matriarch_mask==int(read("raised")) and game.stage.visual_field.occupied(read("rib").at,.34) and game.stage.terrain.has_node("MatriarchNursery/Strip%d"%int(read("rib").slot)) and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.40)),"raised visible collision and legal party position consistent"):return
+	if not require(await until(func():return marked("raised") and game.stage.visual_field.matriarch_mask==int(read("raised")) and game.stage.visual_field.occupied(read("rib").at,.34) and NurseryCase.nursery_view(game.stage,Nursery.OPENING,int(read("raised"))) and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.40)),"raised visual strip bases match collision and legal party positions"):return
 	mark("raised-"+role)
 	if not require(await until(func():return marked("brood") and game.living_scout_count()==int(read("brood")) and game.stage.scout_models.filter(func(a):return a.get("matriarch_presentation",false)).size()==int(read("brood"))),"party-scaled actual brood models and roster count"):return
 	mark("brood-"+role)
@@ -172,7 +172,7 @@ func guest_run()->void:
 		if not require(await until(func():return marked("rejoin")),"host advances while absent"):return
 		if not require(game.session_world.join()==OK,"same character reconnects"):return
 		if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()) and game.guest_character.identity==identity,"same persistent identity returned"):return
-	if not require(await until(func():return marked("rejoin") and game.tactics.boss_phase==Nursery.FINAL and game.stage.visual_field.boss_phase==Nursery.FINAL and game.stage.visual_field.matriarch_mask==read("rejoin").mask and game.stage.visual_field.occupied(read("rejoin").at,.34) and game.living_scout_count()==read("rejoin").brood and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.40)),"final nursery, rows, brood and legal reconnect position agree"):return
+	if not require(await until(func():return marked("rejoin") and game.tactics.boss_phase==Nursery.FINAL and game.stage.visual_field.boss_phase==Nursery.FINAL and game.stage.visual_field.matriarch_mask==read("rejoin").mask and NurseryCase.nursery_view(game.stage,Nursery.FINAL,int(read("rejoin").mask)) and game.stage.visual_field.occupied(read("rejoin").at,.34) and game.living_scout_count()==read("rejoin").brood and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.40)),"final eight awake beds, rows, brood and legal reconnect position agree"):return
 	mark("rejoin-"+role)
 	if not require(await until(func():return marked("two-rows") and game.stage.visual_field.matriarch_mask==int(read("two-rows")) and Nursery.count_bits(game.stage.visual_field.matriarch_mask)==2 and game.stage.visual_field.connected()),"two actual raised masks retain guest paths"):return
 	mark("two-rows-"+role)

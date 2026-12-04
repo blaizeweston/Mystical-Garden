@@ -33,8 +33,22 @@ func run()->void:
 				var p:=Field.world(row.get_center());var direction:=Rules.transverse(slot)
 				var a:=p-direction*1.1;var b:=p+direction*1.1
 				check(field.occupied(p,.34) and not field.clear_line(a,b,.34) and field.combat_sight(a,b) and field.nursery_stride(a,b,3.0).is_equal_approx(b),"row blocks feet, not sight or Matriarch")
+				check(Art.seam_path(slot,row).all(func(v):return row.has_point(Vector2(v.x,v.z)) and v.y<.04),"dormant root seam runs inside each actual split collision rectangle")
 			var at:=Rules.rib_center(slot);var axis:=Rules.transverse(slot)
 			check(field.clear_line(at-axis*3.1,at+axis*3.1,.64),"marked central gap is wide enough for brood and players")
+			var open_ends:=0
+			for side in [-1.0,1.0]:
+				var end_route:Vector3=at+Rules.longitudinal(slot)*float(side)*5.0
+				if field.clear_line(end_route-axis*2.95,end_route+axis*2.95,.64):open_ends+=1
+			# A second adjacent raised strip can obstruct one outer approach,
+			# but the center and opposite end must still be usable.
+			check(open_ends>=1 and (Rules.count_bits(mask)!=1 or open_ends==2),"worn center and at least one end aisle remain usable in valid mask %d"%mask)
+	for seed_value in [1,12345,90210]:
+		var sites:=Art.growth_sites(seed_value)
+		check(sites==Art.growth_sites(seed_value) and sites.size()>=80 and sites.all(func(s):return s.height<=.42 and s.at.length()+.5<Rules.ARENA_RADIUS and s.at.distance_to(Rules.hatch(s.slot,-1))>=.85 and s.at.distance_to(Rules.hatch(s.slot,1))>=.85),"low deterministic growth leaves exact hatches clear")
+		var scenery:=Art.scenery_sites(seed_value)
+		# Vector3 stores the declared .34 m height at single precision.
+		check(scenery==Art.scenery_sites(seed_value) and scenery.size()==32 and scenery.all(func(s):return s.size.y<.34 or is_equal_approx(s.size.y,.34)) and scenery.all(func(s):return s.at.length()+.6<Rules.ARENA_RADIUS),"bounded reused low nursery scenery retains original arena edge")
 	check(not Rules.valid_word(Rules.KIND,Rules.view_word(Rules.FINAL,7)) and not Rules.valid_word(Rules.KIND,6),"invalid or too many mask bits rejected")
 	check(Enemies.matriarch_presentation(Enemies.encode(22,0,0)|Enemies.MATRIARCH_PRESENTATION) and Enemies.matriarch_presentation(Enemies.encode(24,0,0)|Enemies.MATRIARCH_PRESENTATION) and not Enemies.matriarch_presentation(Enemies.encode(24,0,0)|Enemies.MATRIARCH_PRESENTATION|Enemies.BOTANICAL_PRESENTATION),"presentation bit distinguishes old and marked bodies")
 	var ribs:=Art.row_group(0);root.add_child(ribs);check(ribs.get_child_count()==4,"two split raised rows match actual geometry")
