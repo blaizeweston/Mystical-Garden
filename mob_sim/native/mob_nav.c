@@ -24,6 +24,8 @@
 #define UNREACHED 1e30f
 #define GOAL_SEARCH 12
 #define FLOW_SEARCH 8
+/* Lazy fields reach this far past their farthest user, and are solved again within half of it. */
+#define LAZY_MARGIN 6.0f
 
 typedef struct {
     float *t;
@@ -32,6 +34,8 @@ typedef struct {
     float x;
     float z;
     uint64_t solved_at;
+    /* Values past this route cost were not solved. UNREACHED for a complete field. */
+    float limit;
     int goal;
     uint8_t solved;
     uint8_t dirty;
@@ -81,11 +85,20 @@ struct MobNav {
     uint8_t *mode;
     uint8_t *active;
     uint8_t *sight;
+    /* Per agent: nonzero flies on the air layer. */
+    uint8_t *layer;
+    /* The air layer's grids and fields. It holds no agents of its own. */
+    struct MobNav *air;
     int *hash_start;
     int *hash_items;
     int hash_stale;
     uint64_t tick;
     uint64_t solves;
+    int lazy;
+    /* Per flow cell, nonzero while a lazy solve still has to reach an agent there. */
+    uint8_t *need_mark;
+    /* Per target, nonzero when an agent of the layer being updated uses it. */
+    uint8_t *used;
 };
 
 static inline int floor_int(float value) {
@@ -103,6 +116,8 @@ static void release_grids(MobNav *nav) {
     free(nav->rects);
     free(nav->pool);
     free(nav->hash_start);
+    free(nav->need_mark);
+    nav->need_mark = NULL;
     nav->clear = NULL;
     nav->flow_cost = NULL;
     nav->rects = NULL;
@@ -135,7 +150,10 @@ void mn_destroy(MobNav *nav) {
     free(nav->mode);
     free(nav->active);
     free(nav->sight);
+    free(nav->layer);
     free(nav->hash_items);
+    free(nav->used);
+    mn_destroy(nav->air);
     free(nav);
 }
 
@@ -160,10 +178,12 @@ MobNav *mn_create(int max_agents, int max_targets) {
     nav->mode = calloc(n, 1);
     nav->active = calloc(n, 1);
     nav->sight = calloc(n, 1);
+    nav->layer = calloc(n, 1);
     nav->hash_items = calloc(n, sizeof(int));
-    if (!nav->fields || !nav->x || !nav->z || !nav->next_x || !nav->next_z || !nav->speed ||
+    nav->used = calloc((size_t)max_targets, 1);
+    if (!nav->used || !nav->fields || !nav->x || !nav->z || !nav->next_x || !nav->next_z || !nav->speed ||
         !nav->radius || !nav->stop || !nav->offset_x || !nav->offset_z || !nav->target ||
-        !nav->mode || !nav->active || !nav->sight || !nav->hash_items) {
+        !nav->mode || !nav->active || !nav->sight || !nav->layer || !nav->hash_items) {
         mn_destroy(nav);
         return NULL;
     }
@@ -397,9 +417,16 @@ static inline float eikonal(const float *t, int i, int x, int z, int w, int h, f
     return 0.5f * (a + b + sqrtf(2.0f * step * step - gap * gap));
 }
 
-/* Fast marching over a bucket queue. Entries may be revisited when a value improves. */
-static void field_solve(MobNav *nav, Field *field) {
+/* Fast marching over a bucket queue. Entries may be revisited when a value improves. With needed cells
+ * marked in nav->need_mark (needed counts them), the march stops LAZY_MARGIN past the last of them. */
+static void field_solve_bounded(MobNav *nav, Field *field, int needed);
+
+static void field_solve(MobNav *nav, Field *field) { field_solve_bounded(nav, field, 0); }
+
+static void field_solve_bounded(MobNav *nav, Field *field, int needed) {
     int w = nav->flow_w, h = nav->flow_h, total = w * h;
+    float limit = UNREACHED;
+    field->limit = UNREACHED;
     for (int i = 0; i < total; i++) field->t[i] = UNREACHED;
     memset(field->dx, 0, (size_t)total * sizeof(float));
     memset(field->dz, 0, (size_t)total * sizeof(float));
@@ -423,6 +450,11 @@ static void field_solve(MobNav *nav, Field *field) {
         nav->free_entry = entry;
         pending--;
         if (value > field->t[cell]) continue;
+        if (value > limit) break;
+        if (needed > 0 && nav->need_mark[cell]) {
+            nav->need_mark[cell] = 0;
+            if (--needed == 0) limit = value + LAZY_MARGIN;
+        }
         int x = cell % w, z = cell / w;
         static const int dx[4] = {1, -1, 0, 0};
         static const int dz[4] = {0, 0, 1, -1};
@@ -443,6 +475,20 @@ static void field_solve(MobNav *nav, Field *field) {
             }
         }
     }
+
+    if (pending > 0) {
+        /* Stopped early: return the queued entries to the free list. */
+        for (int b = 0; b < BUCKETS; b++) {
+            while (nav->head[b] >= 0) {
+                int entry = nav->head[b];
+                nav->head[b] = nav->pool[entry].next;
+                nav->pool[entry].next = nav->free_entry;
+                nav->free_entry = entry;
+            }
+        }
+        field->limit = limit;
+    }
+    if (needed > 0) memset(nav->need_mark, 0, (size_t)total);
 
     for (int z = 0; z < h; z++) {
         for (int x = 0; x < w; x++) {
@@ -472,6 +518,8 @@ MnResult mn_bake(MobNav *nav, int floor_w, int floor_h, float origin_x, float or
         return MN_ERR_ARGUMENT;
     }
     release_grids(nav);
+    mn_destroy(nav->air);
+    nav->air = NULL;
     nav->floor_w = floor_w;
     nav->floor_h = floor_h;
     nav->fine_w = floor_w * 2;
@@ -489,7 +537,8 @@ MnResult mn_bake(MobNav *nav, int floor_w, int floor_h, float origin_x, float or
     nav->pool = malloc((size_t)nav->pool_size * sizeof(Entry));
     nav->hash_start = malloc(((size_t)nav->hash_w * (size_t)nav->hash_h + 1) * sizeof(int));
     nav->rects = malloc(((size_t)rect_count + 1) * 4 * sizeof(float));
-    if (!nav->clear || !nav->flow_cost || !nav->pool || !nav->hash_start || !nav->rects) {
+    nav->need_mark = calloc(flow, 1);
+    if (!nav->clear || !nav->flow_cost || !nav->pool || !nav->hash_start || !nav->rects || !nav->need_mark) {
         release_grids(nav);
         return MN_ERR_MEMORY;
     }
@@ -507,6 +556,7 @@ MnResult mn_bake(MobNav *nav, int floor_w, int floor_h, float origin_x, float or
         field->solved = 0;
         field->dirty = 0;
         field->goal = -1;
+        field->limit = UNREACHED;
     }
     for (int i = 0; i < BUCKETS; i++) nav->head[i] = -1;
     for (int i = 0; i < nav->pool_size; i++) nav->pool[i].next = i + 1 < nav->pool_size ? i + 1 : -1;
@@ -551,7 +601,51 @@ MnResult mn_set_targets(MobNav *nav, const float *xz, int count) {
         }
     }
     nav->target_count = count;
+    if (nav->air != NULL) mn_set_targets(nav->air, xz, count);
     return MN_OK;
+}
+
+MnResult mn_bake_air(MobNav *nav, const uint8_t *air_mask, int64_t length) {
+    if (nav == NULL || !nav->baked) return MN_ERR_STATE;
+    if (air_mask != NULL && length != (int64_t)nav->floor_w * nav->floor_h) return MN_ERR_ARGUMENT;
+    mn_destroy(nav->air);
+    nav->air = NULL;
+    if (air_mask == NULL) return MN_OK;
+    MobNav *air = mn_create(1, nav->max_targets);
+    if (air == NULL) return MN_ERR_MEMORY;
+    MnResult status = mn_bake(air, nav->floor_w, nav->floor_h, nav->origin_x, nav->origin_z, air_mask, nav->rects, nav->rect_count);
+    if (status == MN_OK && nav->target_count > 0) {
+        float *xz = malloc((size_t)nav->target_count * 2 * sizeof(float));
+        if (xz == NULL) {
+            status = MN_ERR_MEMORY;
+        } else {
+            for (int i = 0; i < nav->target_count; i++) {
+                xz[i * 2] = nav->fields[i].x;
+                xz[i * 2 + 1] = nav->fields[i].z;
+            }
+            status = mn_set_targets(air, xz, nav->target_count);
+            free(xz);
+        }
+    }
+    if (status != MN_OK) {
+        mn_destroy(air);
+        return status;
+    }
+    nav->air = air;
+    return MN_OK;
+}
+
+MnResult mn_set_layers(MobNav *nav, const uint8_t *layers, int count) {
+    if (nav == NULL) return MN_ERR_STATE;
+    if (count < 0 || count > nav->max_agents || (count > 0 && layers == NULL)) return MN_ERR_ARGUMENT;
+    for (int i = 0; i < count; i++) nav->layer[i] = layers[i] != 0;
+    nav->hash_stale = 1;
+    return MN_OK;
+}
+
+/* The grids an agent moves on: the air layer for a flyer when one is baked, otherwise the ground. */
+static inline const MobNav *grid_for(const MobNav *nav, int slot) {
+    return nav->layer[slot] != 0 && nav->air != NULL ? nav->air : nav;
 }
 
 static int valid_mode(float value) {
@@ -629,13 +723,14 @@ MnResult mn_agents_displace(MobNav *nav, const float *data, int count) {
         const float *row = data + i * MN_DISPLACE_STRIDE;
         int slot = (int)row[0];
         if (!nav->active[slot]) continue;
+        const MobNav *grid = grid_for(nav, slot);
         float x = nav->x[slot], z = nav->z[slot], dx = row[1] - x, dz = row[2] - z;
         float body = nav->radius[slot] + SKIN;
         int steps = 1 + (int)(sqrtf(dx * dx + dz * dz) / 0.1f);
         for (int s = 1; s <= steps; s++) {
             float t = (float)s / (float)steps;
             float nx = nav->x[slot] + dx * t, nz = nav->z[slot] + dz * t;
-            if (clear_at(nav, nx, nz) < body) break;
+            if (clear_at(grid, nx, nz) < body) break;
             x = nx;
             z = nz;
         }
@@ -668,6 +763,65 @@ MnResult mn_agents_command(MobNav *nav, const float *data, int count) {
         nav->offset_z[i] = row[6];
     }
     return MN_OK;
+}
+
+MnResult mn_set_lazy_fields(MobNav *nav, int enabled) {
+    if (nav == NULL) return MN_ERR_STATE;
+    nav->lazy = enabled != 0;
+    return MN_OK;
+}
+
+static int pick_target(const MobNav *nav, int slot);
+
+/* The layer an agent actually moves on: flyers walk when no air layer is baked. */
+static inline uint8_t moving_layer(const MobNav *nav, int slot) {
+    return (uint8_t)(nav->layer[slot] != 0 && nav->air != NULL);
+}
+
+static inline int uses_field(const MobNav *nav, int slot, uint8_t layer) {
+    return nav->active[slot] && moving_layer(nav, slot) == layer && (nav->mode[slot] == MN_MODE_SEEK || nav->mode[slot] == MN_MODE_FLEE);
+}
+
+/* Solves one field, bounded to the agents of this layer that use it. */
+static void solve_for_users(MobNav *grid, const MobNav *nav, int index, uint8_t layer) {
+    int needed = 0;
+    for (int slot = 0; slot < nav->agent_count; slot++) {
+        if (!uses_field(nav, slot, layer) || pick_target(nav, slot) != index) continue;
+        int cell = flow_index(grid, nav->x[slot], nav->z[slot]);
+        if (cell >= 0 && !grid->need_mark[cell]) {
+            grid->need_mark[cell] = 1;
+            needed++;
+        }
+    }
+    field_solve_bounded(grid, &grid->fields[index], needed);
+}
+
+/* Lazy mode: only fields some agent of this layer uses are solved, oldest dirty one first. A field is
+ * dirty when its goal moved or when a user nears the edge of what was solved. */
+static void update_lazy(MobNav *grid, const MobNav *nav, uint8_t layer) {
+    memset(grid->used, 0, (size_t)grid->target_count);
+    for (int slot = 0; slot < nav->agent_count; slot++) {
+        if (!uses_field(nav, slot, layer)) continue;
+        int picked = pick_target(nav, slot);
+        if (picked < 0 || picked >= grid->target_count) continue;
+        grid->used[picked] = 1;
+        Field *field = &grid->fields[picked];
+        if (!field->solved || field->limit >= UNREACHED) continue;
+        int cell = flow_index(grid, nav->x[slot], nav->z[slot]);
+        if (cell < 0 || field->t[cell] >= field->limit - LAZY_MARGIN * 0.5f) field->dirty = 1;
+    }
+    for (int i = 0; i < grid->target_count; i++) {
+        if (grid->used[i] && !grid->fields[i].solved) solve_for_users(grid, nav, i, layer);
+    }
+    for (int budget = 0; budget < FIELD_BUDGET; budget++) {
+        int oldest = -1;
+        for (int i = 0; i < grid->target_count; i++) {
+            Field *field = &grid->fields[i];
+            if (grid->used[i] && field->dirty && (oldest < 0 || field->solved_at < grid->fields[oldest].solved_at)) oldest = i;
+        }
+        if (oldest < 0) return;
+        solve_for_users(grid, nav, oldest, layer);
+    }
 }
 
 static void update_fields(MobNav *nav) {
@@ -767,7 +921,8 @@ static void separation(const MobNav *nav, int slot, float *out_x, float *out_z) 
             int c = ix + iz * nav->hash_w;
             for (int k = nav->hash_start[c]; k < nav->hash_start[c + 1]; k++) {
                 int other = nav->hash_items[k];
-                if (other == slot) continue;
+                /* Flyers and walkers pass over each other. */
+                if (other == slot || nav->layer[other] != nav->layer[slot]) continue;
                 float dx = x - nav->x[other], dz = z - nav->z[other];
                 float d2 = dx * dx + dz * dz;
                 if (d2 >= SEPARATION * SEPARATION) continue;
@@ -893,11 +1048,12 @@ static void step_agent(MobNav *nav, int slot, float dt) {
     nav->next_x[slot] = x;
     nav->next_z[slot] = z;
     if (nav->mode[slot] == MN_MODE_HOLD) return;
+    const MobNav *grid = grid_for(nav, slot);
     const Field *field = NULL;
     if (nav->mode[slot] != MN_MODE_DIRECT) {
         int picked = pick_target(nav, slot);
         if (picked < 0) return;
-        field = &nav->fields[picked];
+        field = &grid->fields[picked];
     }
     float step = nav->speed[slot] * dt, dir_x = 0.0f, dir_z = 0.0f, travel = step;
     if (nav->mode[slot] == MN_MODE_DIRECT) {
@@ -914,14 +1070,14 @@ static void step_agent(MobNav *nav, int slot, float dt) {
         if (distance <= nav->stop[slot]) return;
         travel = min_float(step, distance - nav->stop[slot]);
         if ((nav->tick + (uint64_t)slot) % LOS_REFRESH == 0) {
-            nav->sight[slot] = (uint8_t)mn_line_clear(nav, x, z, goal_x, goal_z, nav->radius[slot] + LOS_MARGIN);
+            nav->sight[slot] = (uint8_t)mn_line_clear(grid, x, z, goal_x, goal_z, nav->radius[slot] + LOS_MARGIN);
         }
-        if (nav->sight[slot] || !flow_sample(nav, field, x, z, &dir_x, &dir_z)) {
+        if (nav->sight[slot] || !flow_sample(grid, field, x, z, &dir_x, &dir_z)) {
             dir_x = distance > 1e-5f ? dx / distance : 0.0f;
             dir_z = distance > 1e-5f ? dz / distance : 0.0f;
         }
     } else {
-        if (flow_sample(nav, field, x, z, &dir_x, &dir_z)) {
+        if (flow_sample(grid, field, x, z, &dir_x, &dir_z)) {
             dir_x = -dir_x;
             dir_z = -dir_z;
         } else {
@@ -938,7 +1094,7 @@ static void step_agent(MobNav *nav, int slot, float dt) {
     float length = sqrtf(vx * vx + vz * vz);
     int moves = 1 + (int)(length / FINE_CELL);
     for (int i = 0; i < moves; i++) {
-        resolve_move(nav, nav->radius[slot], &x, &z, vx / (float)moves, vz / (float)moves);
+        resolve_move(grid, nav->radius[slot], &x, &z, vx / (float)moves, vz / (float)moves);
     }
     nav->next_x[slot] = x;
     nav->next_z[slot] = z;
@@ -947,7 +1103,21 @@ static void step_agent(MobNav *nav, int slot, float dt) {
 MnResult mn_tick(MobNav *nav, float dt) {
     if (nav == NULL || !nav->baked) return MN_ERR_STATE;
     if (!isfinite(dt) || dt < 0.0f || dt > 1.0f) return MN_ERR_ARGUMENT;
-    update_fields(nav);
+    if (nav->lazy) {
+        update_lazy(nav, nav, 0);
+        if (nav->air != NULL) update_lazy(nav->air, nav, 1);
+    } else {
+        update_fields(nav);
+        if (nav->air != NULL) {
+            /* The air layer's fields are kept current only while something flies. */
+            for (int i = 0; i < nav->agent_count; i++) {
+                if (nav->active[i] && nav->layer[i]) {
+                    update_fields(nav->air);
+                    break;
+                }
+            }
+        }
+    }
     rebuild_hash(nav);
     for (int i = 0; i < nav->agent_count; i++) {
         if (nav->active[i]) step_agent(nav, i, dt);
@@ -974,9 +1144,10 @@ MnResult mn_wall_rays(const MobNav *nav, const float *slots, int count, float ma
         for (int ray = 0; ray < MN_WALL_RAYS; ray++) {
             float reached = max_distance;
             if (slot >= 0 && slot < nav->agent_count) {
+                const MobNav *grid = grid_for(nav, slot);
                 float t = 0.0f;
                 while (t < max_distance) {
-                    float c = clear_at(nav, nav->x[slot] + ray_x[ray] * t, nav->z[slot] + ray_z[ray] * t);
+                    float c = clear_at(grid, nav->x[slot] + ray_x[ray] * t, nav->z[slot] + ray_z[ray] * t);
                     if (c <= 0.0f) {
                         reached = t;
                         break;
@@ -995,6 +1166,18 @@ void mn_line_clear_batch(const MobNav *nav, const float *queries, int count, uin
         const float *q = queries + i * MN_SIGHT_STRIDE;
         out[i] = (uint8_t)mn_line_clear(nav, q[0], q[1], q[2], q[3], q[4]);
     }
+}
+
+float mn_air_clearance(const MobNav *nav, float x, float z) {
+    return mn_clearance(nav != NULL && nav->air != NULL ? nav->air : nav, x, z);
+}
+
+int mn_sight_clear(const MobNav *nav, float x0, float z0, float x1, float z1, float radius) {
+    return mn_line_clear(nav != NULL && nav->air != NULL ? nav->air : nav, x0, z0, x1, z1, radius);
+}
+
+void mn_sight_clear_batch(const MobNav *nav, const float *queries, int count, uint8_t *out) {
+    mn_line_clear_batch(nav != NULL && nav->air != NULL ? nav->air : nav, queries, count, out);
 }
 
 int mn_agent_count(const MobNav *nav) { return nav != NULL ? nav->agent_count : 0; }

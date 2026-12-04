@@ -13,6 +13,13 @@ const ROUTE_MARGIN := 0.12
 const ROUTE_LOOKAHEAD := 14
 const STUCK_DISTANCE := 0.04
 const UNSTICK_TURN := 1.8
+## In darkness a bot goes to where it last saw an enemy for this long, then roams the map's spawn points.
+const MEMORY_TICKS := 240
+const ROAM_TICKS := 300
+const ROAM_ARRIVAL := 2.0
+## A route is reused while its goal stays this close and it is younger than ROUTE_TICKS.
+const ROUTE_REUSE := 1.5
+const ROUTE_TICKS := 30
 
 var game: Node
 var peer := 0
@@ -25,6 +32,14 @@ var _back_off_share := 0.4
 var _dodge_chance := 0.5
 var _strafe := 1.0
 var _last_position := Vector3.INF
+var _last_seen := Vector3.INF
+var _last_seen_tick := -MEMORY_TICKS
+var _roam := Vector3.INF
+var _roam_tick := 0
+var _target := -2
+var _route := PackedVector2Array()
+var _route_goal := Vector3.INF
+var _route_tick := 0
 
 
 func _init(world: Node, peer_id: int, seed_value: int) -> void:
@@ -33,13 +48,22 @@ func _init(world: Node, peer_id: int, seed_value: int) -> void:
 	rng.seed = seed_value + peer_id
 
 
-## Picks a fighting style and reads the weapon reach for this round.
-func begin_round() -> void:
+## Picks a fighting style and reads the weapon reach for this round. The style comes from the round's seed,
+## so the same round gives the same bots whatever the enemies did in earlier rounds; brain comparisons rely on it.
+func begin_round(round_seed: int = -1) -> void:
+	if round_seed >= 0:
+		rng.seed = round_seed * 7919 + peer
 	_tick = 0
 	_keep_share = rng.randf_range(0.6, 0.95)
 	_back_off_share = rng.randf_range(0.2, 0.6)
 	_dodge_chance = rng.randf_range(0.2, 0.9)
 	_strafe = -1.0 if rng.randf() < 0.5 else 1.0
+	_last_seen = Vector3.INF
+	_last_seen_tick = -MEMORY_TICKS
+	_roam = Vector3.INF
+	_target = -2
+	_route = PackedVector2Array()
+	_route_goal = Vector3.INF
 	var player: Dictionary = game.players.get(peer, {})
 	if not player.is_empty():
 		_reach = float(game.weapon_stats(player).reach)
@@ -54,9 +78,16 @@ func act(now: int) -> void:
 	var rescue: int = game.Life.nearest(game, player)
 	if rescue != 0:
 		game.Life.revive(game, peer, rescue)
-	var target: int = game.closest_enemy(player.pos)
+	# The target is chosen every PLAN_TICKS, like movement, and kept in between while it lives and is seen.
+	var target := _target
+	if (_tick + peer) % PLAN_TICKS == 0 or not _still_valid(target):
+		target = _pick_target(player)
+		_target = target
 	if target < -1:
-		move_direction = Vector2.ZERO
+		if _in_darkness():
+			_search(player)
+		else:
+			move_direction = Vector2.ZERO
 		_send_motion(now)
 		return
 	var at: Vector3 = game.enemy_position(target)
@@ -71,6 +102,58 @@ func act(now: int) -> void:
 		_consider_dodge(player, now)
 	if (_tick + peer) % SKILL_TICKS == 0 and distance <= _reach + 3.0:
 		ClassActions.cast_world(game, peer, rng.randi_range(0, 1))
+
+
+func _still_valid(target: int) -> bool:
+	if target == -1:
+		return game.enemy_health() > 0 and (not _in_darkness() or game.bridge.player_sees(peer, game.bridge.leader_slot))
+	if target < 0 or target >= game.encounter.scout_count() or game.encounter.hp(target) <= 0:
+		return false
+	return not _in_darkness() or game.bridge.player_sees(peer, target)
+
+
+func _in_darkness() -> bool:
+	var bridge = game.get("bridge")
+	return bridge != null and bridge.light != null and bridge.light.enabled
+
+
+## The closest enemy this bot can see. In daylight that is the game's own closest enemy.
+func _pick_target(player: Dictionary) -> int:
+	if not _in_darkness():
+		return game.closest_enemy(player.pos)
+	var best := INF
+	var chosen := -2
+	if game.enemy_health() > 0 and game.bridge.player_sees(peer, game.bridge.leader_slot):
+		best = player.pos.distance_squared_to(game.tactics.position)
+		chosen = -1
+	for slot in game.encounter.scout_count():
+		if game.encounter.hp(slot) <= 0 or not game.bridge.player_sees(peer, slot):
+			continue
+		var distance: float = player.pos.distance_squared_to(game.encounter.scout(slot).pos)
+		if distance < best:
+			best = distance
+			chosen = slot
+	if chosen >= -1:
+		_last_seen = game.tactics.position if chosen == -1 else game.encounter.scout(chosen).pos
+		_last_seen_tick = _tick
+	return chosen
+
+
+## Walks to where an enemy was last seen, then roams between spawn points until one shows itself.
+func _search(player: Dictionary) -> void:
+	if (_tick + peer) % PLAN_TICKS != 0:
+		return
+	var goal := _last_seen if _tick - _last_seen_tick < MEMORY_TICKS else _roam
+	if _tick - _last_seen_tick >= MEMORY_TICKS and (not _roam.is_finite() or _tick - _roam_tick >= ROAM_TICKS
+			or player.pos.distance_to(_roam) < ROAM_ARRIVAL):
+		var points: Array = game.battlefield.spawn_points
+		_roam = points[rng.randi_range(0, points.size() - 1)] if not points.is_empty() else player.pos
+		_roam_tick = _tick
+		goal = _roam
+	if not goal.is_finite() or player.pos.distance_to(goal) < ROAM_ARRIVAL:
+		move_direction = Vector2.ZERO
+		return
+	move_direction = _input_direction(_route_heading(player.pos, goal))
 
 
 func _send_motion(now: int) -> void:
@@ -98,11 +181,22 @@ func _route_heading(from: Vector3, at: Vector3) -> Vector3:
 	var clearance: float = field.CLEARANCE + ROUTE_MARGIN
 	if field.clear_line(from, at, clearance):
 		return at - from
-	var points: PackedVector2Array = field.navigation_graph.route(Vector2(from.x,from.z),Vector2(at.x,at.z))
+	if _route.is_empty() or not _route_goal.is_finite() or _route_goal.distance_to(at) > ROUTE_REUSE or _tick - _route_tick >= ROUTE_TICKS:
+		_route = field.navigation_graph.route(Vector2(from.x,from.z),Vector2(at.x,at.z))
+		_route_goal = at
+		_route_tick = _tick
+	# A reused route starts at the point nearest the bot, so points already passed are skipped.
+	var start := 0
+	var nearest := INF
+	for index in _route.size():
+		var distance := Vector2(from.x, from.z).distance_squared_to(_route[index])
+		if distance < nearest:
+			nearest = distance
+			start = index
 	var heading := at - from
-	for index in mini(points.size(), ROUTE_LOOKAHEAD):
-		var point := Vector3(points[index].x, 0.0, points[index].y)
-		if index == 0 or field.clear_line(from, point, clearance):
+	for index in range(start, mini(_route.size(), start + ROUTE_LOOKAHEAD)):
+		var point := Vector3(_route[index].x, 0.0, _route[index].y)
+		if index == start or field.clear_line(from, point, clearance):
 			heading = point - from
 	return heading
 

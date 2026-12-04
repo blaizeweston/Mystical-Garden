@@ -7,6 +7,8 @@ const Species = preload("res://mob_sim/mob_species.gd")
 
 const FLAG_LEADER := 1
 const FLAG_ELITE := 2
+## Hatched or otherwise summoned. Summoned mobs leave no corpse.
+const FLAG_SUMMONED := 4
 const NO_PLAYER := 255
 const REACH_BONUS := 0.65
 const NEVER_SENSED := -1000000
@@ -25,6 +27,12 @@ class Spawn:
 	var leader := -1
 	var intelligence := 1.0
 	var ready_delay_ticks := 0
+	## Armoured regardless of mutations, from the species' traits.
+	var armoured := false
+	## Floor for ability unlock rules. Zero unlocks every ability, which training uses.
+	var floor_number := 0
+	## One bit per DefinitionEnums.Evidence value the party has shown.
+	var evidence := 0
 
 
 var capacity := 0
@@ -53,6 +61,12 @@ var slow_scale := PackedFloat32Array()
 
 var next_decision := PackedInt32Array()
 var decision_interval := PackedInt32Array()
+## Tick of each mob's last decision, which spaces out decisions brought forward by events.
+var decided_at := PackedInt32Array()
+## Fewest ticks between two decisions when an event brings one forward. MobSim sets it to the smart polling interval.
+var prompt_gap := 6
+## Supports spawned since the pool was made, for the protect-supports objective.
+var supports_spawned := 0
 var behaviour := PackedByteArray()
 var enemy_target := PackedByteArray()
 var ally_target := PackedByteArray()
@@ -60,6 +74,10 @@ var manoeuvre := PackedByteArray()
 var message_a := PackedByteArray()
 var message_b := PackedByteArray()
 var hold_until := PackedInt32Array()
+## The tick the current hold began (a change of intent, or a set commitment chosen again).
+var hold_start := PackedInt32Array()
+## Until this tick a commander's messages cannot change (MobRules: orders last long enough to matter).
+var message_until := PackedInt32Array()
 var behaviour_since := PackedInt32Array()
 
 var ready_at := PackedInt32Array()
@@ -76,23 +94,51 @@ var slow_until := PackedInt32Array()
 var haste_until := PackedInt32Array()
 var engaged := PackedByteArray()
 var last_sensed := PackedInt32Array()
+## Status fields owned by MobStatus. Damage over time per second, when it ends, who caused it and the next application.
+var dot_dps := PackedFloat32Array()
+var dot_until := PackedInt32Array()
+var dot_source := PackedByteArray()
+var dot_next := PackedInt32Array()
+## Nonzero when damage taken is scaled by the shared armour ratio, from the Bark mutation or the species.
+var armour := PackedByteArray()
+var dodge_until := PackedInt32Array()
+var channel_until := PackedInt32Array()
+## Mana as of channel_from while channeling, or the current mana otherwise. MobActions owns it.
+var mana := PackedFloat32Array()
+## Tick the current channel started or was last settled.
+var channel_from := PackedInt32Array()
+var dodge_ready_at := PackedInt32Array()
+## Last tick the mob lost health or dodged a hit.
+var hurt_at := PackedInt32Array()
+## A short move before a wind-up, set by an ability handler. Executors walk there until it ends.
+var approach_until := PackedInt32Array()
+var approach_x := PackedFloat32Array()
+var approach_z := PackedFloat32Array()
+## An order from a shepherd: target this player until command_until, walking via the route point first.
+var command_player := PackedByteArray()
+var command_until := PackedInt32Array()
+var command_via_x := PackedFloat32Array()
+var command_via_z := PackedFloat32Array()
+## Nonzero while the route point still has to be reached.
+var command_via := PackedByteArray()
 
 
 func _init(slots: int, attack_slots: int) -> void:
 	capacity = slots
 	attacks = attack_slots
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
-			windup_attack, aim_player, engaged]:
+			windup_attack, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
 		table.fill(0)
-	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval,
-			hold_until, behaviour_since, ready_at, windup_until, stun_until, root_until, slow_until, haste_until, last_sensed]:
+	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
+			hold_until, hold_start, message_until, behaviour_since, ready_at, windup_until, stun_until, root_until, slow_until, haste_until, last_sensed,
+			dot_until, dot_next, dodge_until, channel_until, approach_until, command_until, channel_from, dodge_ready_at, hurt_at]:
 		table.resize(slots)
 		table.fill(0)
 	cooldown_until.resize(slots * attack_slots)
 	cooldown_until.fill(0)
 	for table: PackedFloat32Array in [spawn_x, spawn_z, hp, max_hp, speed, damage, reach_bonus, windup_scale, recovery_scale,
-			intelligence, slow_scale, aim_x, aim_z]:
+			intelligence, slow_scale, aim_x, aim_z, dot_dps, approach_x, approach_z, command_via_x, command_via_z, mana]:
 		table.resize(slots)
 		table.fill(0.0)
 	xz.resize(slots * 2)
@@ -136,6 +182,7 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	slow_scale[slot] = 1.0
 	decision_interval[slot] = interval
 	next_decision[slot] = tick + 1 + slot % interval
+	decided_at[slot] = next_decision[slot] - interval
 	behaviour[slot] = 0
 	enemy_target[slot] = 0
 	ally_target[slot] = 0
@@ -143,6 +190,8 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	message_a[slot] = 0
 	message_b[slot] = 0
 	hold_until[slot] = 0
+	hold_start[slot] = tick
+	message_until[slot] = 0
 	behaviour_since[slot] = tick
 	ready_at[slot] = tick + request.ready_delay_ticks
 	for attack in attacks:
@@ -155,8 +204,39 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	haste_until[slot] = 0
 	engaged[slot] = 0
 	last_sensed[slot] = NEVER_SENSED
+	dot_dps[slot] = 0.0
+	dot_until[slot] = 0
+	dot_source[slot] = NO_PLAYER
+	dot_next[slot] = 0
+	armour[slot] = int(request.mutations & Catalog.BARK != 0 or request.armoured)
+	dodge_until[slot] = 0
+	channel_until[slot] = 0
+	mana[slot] = table.mana_pool[request.species]
+	supports_spawned += int(table.support[request.species] != 0)
+	channel_from[slot] = 0
+	dodge_ready_at[slot] = 0
+	hurt_at[slot] = NEVER_SENSED
+	approach_until[slot] = 0
+	command_player[slot] = NO_PLAYER
+	command_until[slot] = 0
+	command_via[slot] = 0
 	_rebuild_active()
 	return slot
+
+
+## Brings a mob's next decision forward after something it should react to: a hit, its own release or an interrupt.
+## Dim mobs poll slowly, so without this they could stand through a hit for up to their whole interval. The decision
+## still waits prompt_gap ticks after the previous one, so a burst of hits costs one decision.
+func prompt_decision(slot: int, tick: int) -> void:
+	var earliest := maxi(tick + 1, decided_at[slot] + prompt_gap)
+	if earliest < next_decision[slot]:
+		next_decision[slot] = earliest
+
+
+## Records a decision at this tick and schedules the next one a full interval later.
+func mark_decided(slot: int, tick: int) -> void:
+	decided_at[slot] = tick
+	next_decision[slot] = tick + decision_interval[slot]
 
 
 func despawn(slot: int) -> void:
@@ -188,7 +268,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana])
 
 
 func _rebuild_active() -> void:

@@ -31,6 +31,10 @@ var targets := PackedFloat32Array()
 var _goal_key := PackedInt64Array()
 var _goal_used := PackedInt32Array()
 var _tick := 0
+## Per species, 1 for flyers. MobSim sets it from the species table.
+var species_layer := PackedByteArray()
+## Per slot, the layer the core moves the mob on.
+var layers := PackedByteArray()
 
 
 func _init(mob_pool: Pool, mob_party: Party, contract: Contract) -> void:
@@ -47,6 +51,8 @@ func _init(mob_pool: Pool, mob_party: Party, contract: Contract) -> void:
 	_goal_key.fill(-1)
 	_goal_used.resize(goal_count)
 	_goal_used.fill(-1)
+	layers.resize(pool.capacity)
+	layers.fill(0)
 
 
 ## Prepares the map. Every slot starts empty.
@@ -56,6 +62,11 @@ func bake(field: RefCounted) -> int:
 	var status: int = NavWorld.bake(world, field)
 	if status != OK:
 		return status
+	# NavWorld.bake also bakes the air layer, which moves flyers and carries every mob's sight across water
+	# and low obstacles. Route fields are lazy: solved only while a mob uses them, and only as far as needed.
+	world.set_lazy_fields(1)
+	layers.fill(0)
+	world.set_layers(layers)
 	var rows := PackedFloat32Array()
 	rows.resize(pool.capacity * AGENT_ROW)
 	rows.fill(0.0)
@@ -64,9 +75,20 @@ func bake(field: RefCounted) -> int:
 
 
 func place(slot: int) -> void:
+	_set_layer(slot, species_layer[pool.species[slot]] if pool.species[slot] < species_layer.size() else 0)
 	world.place_agents(PackedFloat32Array([slot, pool.xz[slot * 2], pool.xz[slot * 2 + 1], Species.BODY_RADIUS, 1.0]))
 	commands[slot * STRIDE + AT_ACTIVE] = 1.0
 	hold(slot)
+
+
+func flies(slot: int) -> bool:
+	return layers[slot] != 0
+
+
+func _set_layer(slot: int, layer: int) -> void:
+	if layers[slot] != layer:
+		layers[slot] = layer
+		world.set_layers(layers)
 
 
 func remove(slot: int) -> void:
@@ -76,6 +98,11 @@ func remove(slot: int) -> void:
 
 func hold(slot: int) -> void:
 	commands[slot * STRIDE + AT_MODE] = NavWorld.Mode.HOLD
+
+
+## The tick of the last step. Goal fields are stamped with it.
+func last_step_tick() -> int:
+	return _tick
 
 
 func is_holding(slot: int) -> bool:
@@ -95,6 +122,15 @@ func flee_from(slot: int, player: int) -> void:
 	var at := slot * STRIDE
 	commands[at + AT_TARGET] = player
 	commands[at + AT_MODE] = NavWorld.Mode.FLEE
+
+
+## Walks straight to a point without checking the way, for moves a handler has already checked.
+func walk_straight(slot: int, x: float, z: float, stop: float) -> void:
+	var at := slot * STRIDE
+	commands[at + AT_STOP] = stop
+	commands[at + AT_MODE] = NavWorld.Mode.DIRECT
+	commands[at + AT_OFFSET_X] = x
+	commands[at + AT_OFFSET_Z] = z
 
 
 ## Walks straight when the way is clear and otherwise shares a route field with nearby goals.
@@ -121,8 +157,13 @@ func displace(slot: int, x: float, z: float) -> void:
 
 func step(tick: int) -> void:
 	_tick = tick
-	for slot in pool.active:
-		commands[slot * STRIDE + AT_SPEED] = pool.speed[slot] * _speed_scale(slot, tick)
+	var timed: PackedFloat32Array = world.exec_speeds([PackedInt32Array([tick]), pool.active, pool.speed, pool.windup_until,
+		pool.stun_until, pool.root_until, pool.slow_until, pool.slow_scale, pool.haste_until, commands])
+	if timed.size() == commands.size():
+		commands = timed
+	else:
+		push_error("The native speed pass refused this tick's input.")
+		speeds_reference(tick)
 	for player in players:
 		targets[player * 2] = party.x[player]
 		targets[player * 2 + 1] = party.z[player]
@@ -130,6 +171,12 @@ func step(tick: int) -> void:
 	world.command_agents(commands)
 	world.tick(Clock.DT)
 	pool.xz = world.positions()
+
+
+## The speed pass in GDScript. native/mob_exec.c me_speeds matches it; the parity test compares both.
+func speeds_reference(tick: int) -> void:
+	for slot in pool.active:
+		commands[slot * STRIDE + AT_SPEED] = pool.speed[slot] * _speed_scale(slot, tick)
 
 
 func _speed_scale(slot: int, tick: int) -> float:
