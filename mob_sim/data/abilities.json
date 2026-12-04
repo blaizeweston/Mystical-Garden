@@ -105,13 +105,15 @@
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
 			"effects": [{"kind": "command", "handler": "flank_route"}], "unlock": {"floor": 7, "evidence": "cast_denial"}, "handler": "relay_order", "legacy": "relay_order"},
 
-		{"id": "hollowback_stomp", "slot": "basic", "delivery": "melee", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
-			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
-			"effects": [{"kind": "damage"}], "handler": "shelter", "legacy": "stomp"},
+		{"id": "hollowback_stomp", "cue": "Left tendril lash", "slot": "basic", "delivery": "melee", "lead": 0.08, "range": 2.25, "windup_ms": 850, "recovery_ms": 1150, "cooldown_ms": 3400,
+			"shape": {"kind": "sector", "radius": 2.40, "span": 1.35, "anchor": "self"},
+			"effects": [{"kind": "damage"}], "legacy": "stomp"},
 		{"id": "hollowback_planted_canopy", "cue": "Planted canopy", "slot": "signature", "delivery": "melee", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
 			"effects": [{"kind": "damage"}], "unlock": {"floor": 7, "evidence": "ranged"}, "handler": "planted_canopy", "legacy": "planted_canopy"},
 		{"id": "hollowback_canopy_shift", "cue": "Canopy shift", "slot": "counter", "delivery": "leap", "range": "catalog", "windup_ms": "catalog", "min_windup_ms": 1150, "recovery_ms": "catalog", "recovery_bonus_ms": 320, "shape": {"kind": "circle", "radius": "catalog", "anchor": "landing"}, "effects": [], "unlock": {"floor": 8, "evidence": "shelter_break"}, "handler": "canopy_shift", "legacy": "canopy_shift"},
+		{"id": "hollowback_right_lash", "cue": "Right tendril lash", "slot": "special", "delivery": "melee", "lead": 0.08, "range": 2.25, "windup_ms": 800, "recovery_ms": 1450, "cooldown_ms": 3000,
+			"shape": {"kind": "sector", "radius": 2.40, "span": 1.35, "anchor": "self"}, "effects": [{"kind": "damage"}], "legacy": "tendril_lash"},
 
 		{"id": "lantern_lure_pull", "cue": "Lantern pull", "slot": "basic", "mana_cost": 25, "delivery": "pull", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "cooldown_ms": 6500, "interruptible": true,
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "target"},

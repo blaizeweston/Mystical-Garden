@@ -148,6 +148,15 @@ func check_catalog_inheritance(tables) -> void:
 				and is_equal_approx(tables.row_span[basic],2.32) and tables.row_windup_ms[basic]==int(entry.windup)
 				and tables.row_recovery_ms[basic]==int(entry.recovery),"exact Cinderbole grounded bough-sweep geometry and cadence")
 			continue
+		if entry.id=="hollowback":
+			var right:int=tables.row(kind,Enums.Slot.SPECIAL)
+			check(is_equal_approx(tables.row_reach[basic],2.25) and is_equal_approx(tables.row_radius[basic],2.40)
+				and is_equal_approx(tables.row_span[basic],1.35) and tables.row_windup_ms[basic]==850
+				and tables.row_recovery_ms[basic]==1150 and tables.row_cooldown_ms[basic]==3400
+				and is_equal_approx(tables.row_radius[right],2.40) and is_equal_approx(tables.row_span[right],1.35)
+				and tables.row_windup_ms[right]==800 and tables.row_recovery_ms[right]==1450
+				and tables.row_cooldown_ms[right]==3000,"exact Coilpod separately available tendril geometry, recovery and cooldowns")
+			continue
 		if kind not in [3, 10, 15, 19] and not is_equal_approx(tables.row_reach[basic], float(entry.range)):
 			mismatched.append("%s range" % entry.id)
 		if tables.row_windup_ms[basic] != int(entry.windup):

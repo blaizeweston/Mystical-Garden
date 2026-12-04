@@ -531,7 +531,7 @@ static func _chorusreed(model: Node3D) -> void:
 ## by the eventual presentation adapter using the authoritative event clock.
 ## This function intentionally never creates a projectile, hazard or area.
 static func pose(model: Node3D, windup: float, recovery: float, roll_radians: float,
-		active_field: bool = false, spore_index: int = 0, action_key: String = "") -> void:
+		active_field: bool = false, spore_index: int = 0, action_key: String = "", retract: float = 0.0) -> void:
 	if not is_instance_valid(model):
 		return
 	var w := clampf(windup, 0.0, 1.0)
@@ -604,13 +604,22 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			hatch.scale = Vector3.ONE * (1.0 + 0.32 * w - 0.12 * r)
 		"hollowback":
 			var pod := model.get_node("Pod") as Node3D
-			var exposed := maxf(w, r)
+			var directional:=action_key in ["coil_lash_left","coil_lash_right"]
+			var exposed:=0.0 if action_key=="coil_idle" else maxf(w,r)
 			for i in 6:
 				pod.get_node("Shell%d/Plate" % i).rotation.x = -0.80 * exposed
 			var lashes := pod.get_node("Tendrils") as Node3D
 			lashes.visible = exposed > 0.0
 			for i in 3:
-				lashes.get_node("Lash%d" % i).rotation.x = (0.55 * w - 0.60 * r) if i == posmod(spore_index, 3) else 0.15 * exposed
+				var whip:=lashes.get_node("Lash%d" % i) as Node3D
+				var side:float=-1.0 if action_key=="coil_lash_left" else 1.0
+				var selected:bool=directional and i==(0 if side<0.0 else 1)
+				whip.visible=(selected and retract<.995) if directional else true
+				whip.position=Vector3(side*.18,0,.08) if selected else Vector3.ZERO
+				whip.rotation.y=side*(.62*w-.38*r*(1.0-retract)) if selected else TAU*i/3.0
+				whip.rotation.z=side*.16*w if selected else 0.0
+				whip.rotation.x=(-.65*w-.13*r*(1.0-retract)) if selected else ((.55*w-.60*r) if i==posmod(spore_index,3) else .15*exposed)
+				whip.scale=Vector3(1.0,1.0,1.0+.66*w+2.2*r*(1.0-retract)) if selected else Vector3.ONE
 		"lantern_lure":
 			var mouth := model.get_node("PitcherBody/Mouth") as Node3D
 			var bite_tell := w if action_key == "bite" else 0.0

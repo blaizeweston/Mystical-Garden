@@ -3399,7 +3399,7 @@ func attack_hints_snapshot() -> Array:
 		result.append(attacks.warning(-2000,"canopy",tactics.position,tactics.position,float(Enemies.get_kind(11).shelter_radius),0,0))
 	for index in encounter.scout_count():
 		var actor: Dictionary=encounter.scout(index)
-		if actor.kind==11 and encounter.hp(index)>0 and actor.engaged and actor.get("attack",{}).get("variant","")!="planted_canopy":
+		if actor.kind==11 and encounter.hp(index)>0 and actor.engaged and preload("res://enemy_support.gd").uses_legacy_canopy(actor) and actor.get("attack",{}).get("variant","")!="planted_canopy":
 			result.append(attacks.warning(-2001-index,"canopy",actor.pos,actor.pos,float(Enemies.get_kind(11).shelter_radius),0,0))
 	result.append_array(preload("res://expedition_pressure.gd").hints(self))
 	result.append_array(preload("res://core_combat.gd").hints(self))

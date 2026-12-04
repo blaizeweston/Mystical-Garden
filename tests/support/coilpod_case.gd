@@ -1,0 +1,159 @@
+extends RefCounted
+## Real isolated two-slot tendril presentation. Closed/open armour and
+## forced continuation remain missing from the approved shared contract.
+const Clock=preload("res://combat_clock.gd")
+const Vitals=preload("res://player_vitals.gd")
+const Conditions=preload("res://player_hit_conditions.gd")
+const Attacks=preload("res://enemy_attack.gd")
+const Support=preload("res://enemy_support.gd")
+const Status=preload("res://combat_status.gd")
+const Outgoing=preload("res://outgoing_hits.gd")
+const Codec=preload("res://expedition_suspend_codec.gd")
+const Preview=preload("res://tests/support/cinder_wilt_preview_case.gd")
+const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+const Sweep=preload("res://tests/support/rootwrought_sweep_case.gd")
+const Cast=preload("res://tests/support/lanternmaw_case.gd")
+const LABEL:="Coilpod · two lash preview (armor pending)"
+
+static func verify(arena:Node) -> String:
+	var reason:=Preview.setup(arena,11,LABEL)
+	if not reason.is_empty():return reason
+	Clock.begin_stepped(120000)
+	reason=exercise(arena)
+	Clock.end_stepped()
+	arena.set_control("movement",true);arena.set_control("attacks",true)
+	return reason
+
+static func incoming(arena:Node,slot:int) -> int:
+	var result:=Outgoing.affinity_world(arena,1,slot,4,Clock.now(),Color.WHITE)
+	return int(result.get("applied_hp",0))
+
+static func forbidden_canopy(arena:Node,scout:Dictionary,point:Vector3) -> bool:
+	var escort:Dictionary=arena.make_scout(0,point,2)
+	if arena.encounter.register_scout(escort)!=1:return false
+	# A companion close to the marked Coilpod must not inherit its old
+	# Grazer protection, including accepted HP accounting and status UI.
+	var origin:Vector3=arena.players[1].pos
+	var empty:=Support.shelter_source(arena,1,point,origin,Clock.now()).is_empty()
+	Status.sync(arena,Clock.now())
+	var no_status:=not Status.snapshot(arena,Clock.now()).any(func(event):return event.shape=="sheltered" and event.combo==1)
+	var no_hint:bool=not arena.attack_hints_snapshot().any(func(h):return h.role in ["canopy","canopy_sector"])
+	var applied:=incoming(arena,1)
+	# Fixture-only inactive companion, before any shared attack is stepped.
+	arena.encounter.set_hp(1,0)
+	return empty and no_status and no_hint and applied==4 and not Support.uses_legacy_canopy(scout)
+
+static func exercise(arena:Node) -> String:
+	var scout:Dictionary=arena.encounter.scout(0)
+	var player:Dictionary=arena.players[1]
+	var origin:Vector3=scout.pos
+	var at:=Sweep.near(arena,origin)
+	if not at.is_finite():return "Coilpod reachable fixture"
+	player.pos=at
+	if not forbidden_canopy(arena,scout,at):return "marked Coilpod has no obsolete ally shelter, reduction, status or canopy warning"
+	var visual:Dictionary=arena.stage.scout_models[0]
+	var root:Node3D=arena.stage.support_models[0]
+	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
+	if visual.model.get_meta("prototype_enemy_id","")!="hollowback":return "actual Stage chooses Coilpod prototype"
+	var plate:Node3D=visual.model.get_node("Pod/Shell0/Plate")
+	var lashes:Node3D=visual.model.get_node("Pod/Tendrils")
+	var left:Node3D=lashes.get_node("Lash0")
+	var right:Node3D=lashes.get_node("Lash1")
+	if not is_zero_approx(plate.rotation.x) or lashes.visible:return "closed resting silhouette"
+	var closed:=incoming(arena,0)
+	if closed!=4:return "preview is explicitly unarmored, no hidden closed-shell benefit"
+	if not Cast.lock_attack(arena,scout,"hollowback_stomp"):return "real scripted first tendril slot"
+	var capture:Dictionary=scout.attack.framework_release.duplicate(true)
+	var sector:Dictionary=capture.sector
+	var direction:=Vector3(sector.facing.x,0,sector.facing.y)
+	if capture.attack!=0 or scout.attack.cue!="Left tendril lash" or scout.attack.mode!="coil_lash_left" or not is_equal_approx(float(sector.radius),2.4) or not is_equal_approx(float(sector.span),1.35):
+		return "exact captured left-sector warning"
+	var warnings:Array=arena.attack_hints_snapshot().filter(func(h):return h.get("cue","")=="Left tendril lash")
+	if warnings.size()!=1 or warnings[0].role!="enemy_sweep" or warnings[0].pose!="coil_lash_left" or not is_equal_approx(float(warnings[0].radius),2.4):return "host warning depicts only the actual lash sector"
+	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
+	if not lashes.visible or not left.visible or right.visible or lashes.get_node("Lash2").visible or plate.rotation.x>-.5 or left.rotation.y>=0:return "one left tendril draws taut with plates visually open, not a simultaneous attack"
+	if incoming(arena,0)!=closed:return "no fabricated open/closed defensive state in the approved preview"
+	var hp:float=Vitals.current_hp(player)
+	var event_start:int=arena.combat_event_serial
+	var due:int=scout.windup
+	player.pos=origin-direction*1.35
+	Lob.advance_to(arena,due-20)
+	if Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty():return "no premature lash or pulse"
+	var encoded:=Codec.new().encode(arena.encounter.savepoint())
+	if encoded.is_empty():return "first lash is a value-only capture"
+	scout.attack.framework_release.sector.facing=Vector2.ZERO
+	arena.enemy_framework.invalidate()
+	if arena.enemy_framework.prepare():return "malformed lash capture refuses rebuild"
+	arena.encounter.restore_savepoint(Codec.new().decode(encoded))
+	arena.enemy_framework.invalidate()
+	scout=arena.encounter.scout(0)
+	if not arena.enemy_framework.prepare() or scout.attack.framework_release!=capture:return "captured lash does not retarget during rebuild"
+	player.pos=origin+direction*1.35
+	Lob.advance_to(arena,due)
+	var events:=Preview.release_events(arena,event_start)
+	if Vitals.current_hp(player)>=hp or scout.pos.distance_to(origin)>.05 or events.size()!=1 or events[0].shape!="sector" or not is_equal_approx(float(events[0].span),1.35):return "one actual directional lash hit and recovery, no shield or extra damage"
+	var deadline:int=scout.framework_cooldowns.hollowback_stomp
+	var ready:int=scout.ready
+	if deadline<=ready or ready<=Clock.now():return "left recovery and independent cooldown"
+	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
+	var extended:float=left.scale.z
+	if not left.visible or extended<2.2 or plate.rotation.x>-.5:return "left tendril extends with open plates during actual recovery"
+	hp=Vitals.current_hp(player)
+	Lob.advance_to(arena,due+500)
+	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
+	if not visual.botanical_recovery or left.scale.z>=extended-.5 or plate.rotation.x>-.5:return "tendril retracts while actual recovery still holds plates open"
+	# Move to the opposite side during the real opening; the second
+	# accepted action must aim afresh, not repeat the first geometry.
+	player.pos=origin-direction*1.35
+	Lob.advance_to(arena,ready-20)
+	if int(scout.windup)!=0 or Vitals.current_hp(player)!=hp:return "full first recovery opening, no automatic second contact"
+	if not Cast.lock_attack(arena,scout,"hollowback_right_lash"):return "scripted controller selects distinct right slot during left cooldown"
+	var other:Dictionary=scout.attack.framework_release.duplicate(true)
+	var other_sector:Dictionary=other.sector
+	var other_dir:=Vector3(other_sector.facing.x,0,other_sector.facing.y)
+	if direction.dot(other_dir)>-.9 or other.attack!=3 or scout.attack.mode!="coil_lash_right" or scout.attack.cue!="Right tendril lash":return "fresh opposite directed right lock"
+	warnings=arena.attack_hints_snapshot().filter(func(h):return h.get("cue","")=="Right tendril lash")
+	if warnings.size()!=1 or warnings[0].pose!="coil_lash_right" or not is_equal_approx(float(warnings[0].span),1.35):return "independent right warning"
+	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
+	if left.visible or not right.visible or right.rotation.y<=0.0:return "distinct right tendril winds up, no residual left lash"
+	arena.enemy_framework.invalidate()
+	if not arena.enemy_framework.prepare() or scout.attack.framework_release!=other or scout.framework_cooldowns.hollowback_stomp!=deadline:return "right capture and prior left deadline survive rebuild"
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	due=int(scout.windup);event_start=arena.combat_event_serial
+	Lob.advance_to(arena,due-20)
+	if Vitals.current_hp(player)!=hp:return "no early right hit"
+	Lob.advance_to(arena,due)
+	events=Preview.release_events(arena,event_start)
+	if Vitals.current_hp(player)>=hp or events.size()!=1 or events[0].shape!="sector" or scout.framework_cooldowns.hollowback_stomp!=deadline:return "right lash contacts once with previous deadline unchanged"
+	var second_deadline:int=scout.framework_cooldowns.hollowback_right_lash
+	if second_deadline<=int(scout.ready):return "second slot owns separate cooldown"
+	# Let left become legal again, keeping the other slot's actual deadline.
+	arena.set_control("attacks",false)
+	Lob.advance_to(arena,maxi(deadline,int(scout.ready))+20)
+	arena.set_control("attacks",true)
+	hp=Vitals.current_hp(player)
+	if not Cast.lock_attack(arena,scout,"hollowback_stomp"):return "left reopens independently"
+	sector=scout.attack.framework_release.sector
+	direction=Vector3(sector.facing.x,0,sector.facing.y)
+	player.pos=origin-direction*1.35
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	Lob.advance_to(arena,int(scout.windup))
+	if Vitals.current_hp(player)!=hp:return "actual evade behind narrow lash"
+	arena.set_control("attacks",false)
+	Lob.advance_to(arena,maxi(second_deadline,int(scout.ready))+20)
+	arena.set_control("attacks",true)
+	if not Cast.lock_attack(arena,scout,"hollowback_right_lash"):return "separate next right cast"
+	due=int(scout.windup);event_start=arena.combat_event_serial
+	arena.set_control("attacks",false)
+	Lob.advance_to(arena,due+40)
+	if Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty() or scout.framework_cooldowns.hollowback_right_lash!=second_deadline:return "cancelled cast cannot leave a phantom release or cooldown"
+	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
+	if lashes.visible or not is_zero_approx(plate.rotation.x):return "cancelled pose cleans up immediately"
+	arena.clear_enemies()
+	return ""

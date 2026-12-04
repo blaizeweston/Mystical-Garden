@@ -266,6 +266,8 @@ func _mode(slot: int, definition: Dictionary, row: int) -> String:
 		return "bite"
 	if bridge.persist_locked_releases() and definition.id=="seamroot":
 		return "lash" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "burrow"
+	if bridge.persist_locked_releases() and definition.id=="hollowback":
+		return "coil_lash_right" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "coil_lash_left"
 	return str(definition.role)
 
 
@@ -504,10 +506,12 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
 		if bridge.persist_locked_releases():
-			if release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash","seamroot_root_arc"]:
+			if release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash","seamroot_root_arc","hollowback_stomp","hollowback_right_lash"]:
 				var sector: Release.Area=release.areas[0]
-				var color:=Color({"ashen_hart_charge":"#e7a15f","lantern_lure_bite":"#e0c180","graft_thief_slash":"#c8bc7c","seamroot_root_arc":"#d1aa75"}[release.ability])
+				var color:=Color({"ashen_hart_charge":"#e7a15f","lantern_lure_bite":"#e0c180","graft_thief_slash":"#c8bc7c","seamroot_root_arc":"#d1aa75","hollowback_stomp":"#d3a469","hollowback_right_lash":"#d3a469"}[release.ability])
 				Feedback.release(game,"sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,color,0.0,sector.span)
+				if release.ability in ["hollowback_stomp","hollowback_right_lash"]:
+					game.Journal.event("combat","coilpod_lash_released",{"species":"hollowback","actor":bridge.actor_token(release.slot),"move":release.ability,"target_peer":int(commitment.get("target",0)),"target_life":int(commitment.get("target_life",0)),"floor":game.participation.floor()})
 			elif release.ability=="seamroot_burrow":
 				var circle:Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(circle.center),_v3(circle.center),circle.radius,Color("#e1c49b"))

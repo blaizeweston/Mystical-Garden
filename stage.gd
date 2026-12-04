@@ -681,6 +681,23 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			var biting:bool=actor.get("lantern_pose","")=="bite"
 			action_key=("bite" if winding else "bite_recovery") if biting else "lantern_pull"
 		var recovery_pose:float=actor.recovery_pose
+		var retract:=0.0
+		if int(actor.kind)==11:
+			if winding:
+				actor.coil_pose=cue.get("mode","coil_idle")
+				actor.erase("coil_retract_start")
+				recovery_pose=0.0
+			elif not actor.botanical_recovery:
+				actor.erase("coil_pose")
+				actor.erase("coil_retract_start")
+				recovery_pose=0.0
+			action_key=actor.get("coil_pose","coil_idle")
+			if not winding and actor.botanical_recovery:
+				var now:int=preload("res://combat_clock.gd").now()
+				if not actor.has("coil_retract_start"):actor.coil_retract_start=now
+				# The tendril retracts while the actual recovery state holds
+				# the visual shell opening. This does not change damage.
+				retract=smoothstep(0.0,650.0,float(now-int(actor.coil_retract_start)))
 		if int(actor.kind)==13:
 			if winding:
 				actor.seam_pose=cue.get("mode","burrow")
@@ -696,7 +713,7 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 				# readiness changes, and it ends if the host ends recovery.
 				recovery_pose *= 1.0-smoothstep(0.0,850.0,float(now-int(actor.seam_unwind_start)))
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
-			actor.botanical_carry,0,action_key)
+			actor.botanical_carry,0,action_key,retract)
 		return
 	model.position.y = absf(sin(phase)) * (0.15 if gait == "bound" else 0.065) * pace - 0.12 * brace
 	model.rotation.z = 0.0

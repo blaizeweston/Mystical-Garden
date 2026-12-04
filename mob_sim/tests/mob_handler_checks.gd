@@ -38,6 +38,7 @@ func _initialize() -> void:
 	test_lantern()
 	test_lanternmaw_exposed()
 	test_seamroot_emergence_arc()
+	test_coilpod_lashes()
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
@@ -411,6 +412,55 @@ func test_seamroot_emergence_arc() -> void:
 	hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
 	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.tick==sim.clock.tick and e.value>0.0)
 		and Vector2(sim.pool.xz[root*2],sim.pool.xz[root*2+1])==landed,"root arc uses the separately aimed sector, hits all intersecting targets and stays grounded")
+
+
+func test_coilpod_lashes() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var pod:=add_mob(sim,"hollowback",Vector2.ZERO)
+	sim.pool.mutations[pod]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	# The approved contract has no phase-dependent shell armour. Do not
+	# dress up a permanent armour bit as the intended future cycle.
+	var closed:=sim.damage_mob(pod,6.0)
+	place_player(sim,Vector2(0,1.8),[pod])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(pod,BASIC,0,sim.clock.tick):
+		check(false,"Coilpod first legal directed lash")
+		return
+	check(is_equal_approx(closed,6.0) and is_equal_approx(sim.damage_mob(pod,6.0),closed)
+		and sim.pool.armour[pod]==0,"current lash-only preview has no conditional or permanent shell armour")
+	sim.party.set_player(1,Vector2(.4,1.6),Vector2.ZERO,100,100)
+	sim.party.set_player(2,Vector2(0,-1.6),Vector2.ZERO,100,100)
+	sim.party.set_player(3,Vector2(0,2.8),Vector2.ZERO,100,100)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"left lash has a real warning before contact")
+	release(sim,pod)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.slot==pod and e.tick==sim.clock.tick and e.value>0.0),"left lash affects both frontal lives and excludes the rear/outside lives")
+	var recovered:int=sim.pool.ready_at[pod]
+	var deadline:int=sim.pool.cooldown_until[pod*sim.pool.attacks+BASIC]
+	check(deadline>recovered and not sim.rules.attack_ready(pod,SPECIAL,sim.clock.tick),"independent recovery prevents automatic immediate second strike")
+	advance(sim,recovered-sim.clock.tick)
+	place_player(sim,Vector2(-1.8,0),[pod])
+	var batch=sim._awake_batch
+	batch.prepare(PackedInt32Array([pod]))
+	sim.rules.build_masks(batch,sim.clock.tick);sim.brain.decide(batch)
+	check(not sim.rules.attack_ready(pod,BASIC,sim.clock.tick) and int(batch.intents[Contract.Head.BEHAVIOUR])==sim.contract.id("ability_3"),"native scripted controller selects the distinct right lash during left cooldown")
+	cursor=sim.events.head
+	if not sim.abilities.begin(pod,SPECIAL,0,sim.clock.tick):
+		check(false,"fresh separately aimed right lash")
+		return
+	sim.party.set_player(1,Vector2(-1.6,.4),Vector2.ZERO,100,100)
+	sim.party.set_player(2,Vector2(0,1.6),Vector2.ZERO,100,100)
+	sim.party.set_player(3,Vector2(-2.8,0),Vector2.ZERO,100,100)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"right lash warns independently, not a delayed first sector")
+	release(sim,pod)
+	hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	var other_deadline:int=sim.pool.cooldown_until[pod*sim.pool.attacks+SPECIAL]
+	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.slot==pod and e.tick==sim.clock.tick and e.value>0.0)
+		and sim.pool.xz[pod*2]==0.0 and sim.pool.xz[pod*2+1]==0.0,"right lash resolves newly aimed geometry with no movement or rear contact")
+	check(sim.pool.cooldown_until[pod*sim.pool.attacks+BASIC]==deadline and other_deadline>sim.pool.ready_at[pod],"separate real slot deadlines persist through each release")
 
 
 ## Elites use their species' kit with the elite size bonuses: a wider sweep for an elite Rootbound.

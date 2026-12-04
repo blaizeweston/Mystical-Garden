@@ -143,11 +143,12 @@ func render_practice_previews() -> bool:
 	arena.set_process(false);arena.set_physics_process(false)
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
-	var kits: Array=[1,4,7,12,13,17,18]
+	var kits: Array=[1,4,7,11,12,13,17,18]
 	if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SEAMROOT")=="1":kits=[13]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_COILPOD")=="1":kits=[11]
 	for kind in kits:
 		if kind!=kits[0]:
 			var old:Node=arena
@@ -179,6 +180,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	var scout:Dictionary=arena.encounter.scout(0)
 	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return false
 	if kind==1:return await render_nightbloom(arena,scout,player)
+	if kind==11:return await render_coilpod(arena,scout,player)
 	if kind==12:return await render_lanternmaw(arena,scout,player)
 	if kind==13:return await render_seamroot(arena,scout,player)
 	if kind in [17,18]:return await render_cinder_wilt(arena,scout,player,kind)
@@ -359,6 +361,60 @@ func render_seamroot(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	Lob.advance_to(arena,due+500)
 	if not await capture(arena,"seamroot-unwind"):return false
 	Clock.end_stepped()
+	return true
+
+func render_coilpod(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	const Cast=preload("res://tests/support/lanternmaw_case.gd")
+	const Cond=preload("res://player_hit_conditions.gd")
+	var origin:Vector3=scout.pos
+	player.pos=near(arena,origin,1.55)
+	if not player.pos.is_finite():return false
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	Clock.begin_stepped(120000)
+	scout.engaged=true
+	arena.status="Practice-only Coilpod: two real lashes, shell armor pending."
+	if not await capture(arena,"coilpod-closed"):return false
+	if not Cast.lock_attack(arena,scout,"hollowback_stomp"):return false
+	var due:int=scout.windup
+	var sector:Dictionary=scout.attack.framework_release.sector
+	var direction:=Vector3(sector.facing.x,0,sector.facing.y)
+	player.pos=origin+direction*1.65
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.60))
+	if not await capture(arena,"coilpod-left-warning"):return false
+	var hp:float=Vitals.current_hp(player)
+	Lob.advance_to(arena,due+60)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"coilpod-left-release"):return false
+	Lob.advance_to(arena,due+520)
+	if not await capture(arena,"coilpod-left-open-recovery"):return false
+	player.pos=origin-direction*1.65
+	Lob.advance_to(arena,int(scout.ready))
+	var effects:Node=arena.stage.get_node("CombatEffects")
+	for _i in 12:
+		arena._process(.10)
+		effects.step(.10)
+	if not Cast.lock_attack(arena,scout,"hollowback_right_lash"):return false
+	sector=scout.attack.framework_release.sector
+	var other_dir:=Vector3(sector.facing.x,0,sector.facing.y)
+	if direction.dot(other_dir)>-.9:return false
+	player.pos=origin+other_dir*1.65
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	due=int(scout.windup)
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.64))
+	if not await capture(arena,"coilpod-right-warning"):return false
+	hp=Vitals.current_hp(player)
+	Lob.advance_to(arena,due+60)
+	if Vitals.current_hp(player)>=hp or not await capture(arena,"coilpod-right-release"):return false
+	Lob.advance_to(arena,due+520)
+	if not await capture(arena,"coilpod-right-open-recovery"):return false
+	arena.set_control("attacks",false)
+	Lob.advance_to(arena,int(scout.ready)+40)
+	for _i in 12:
+		arena._process(.10)
+		effects.step(.10)
+	if not await capture(arena,"coilpod-closed-after-recovery"):return false
+	Clock.end_stepped()
+	arena.set_control("attacks",true)
 	return true
 
 func step(game: Node) -> void:

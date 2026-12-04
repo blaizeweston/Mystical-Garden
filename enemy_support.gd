@@ -111,7 +111,13 @@ static func observe_shelter_break(game: Node, target: int, before: Vector3, afte
  Tactics.record(game,Tactics.SHELTER_BREAK,{"species":Catalog.get_kind(11).id,"target_token":game.encounter.token_for(grazer),"escort_token":token})
  game.emit_combat_event("proc","shelter_broken",before,after,.55,Color("#f0cb97"),0,target)
 
+static func uses_legacy_canopy(actor: Dictionary) -> bool:
+ # Kind 11 is also the stable identity of the redesigned Coilpod. Its
+ # marked kit is a solo threat and cannot grant the retired ally canopy.
+ return not actor.has("framework_kit")
+
 static func covers(game: Node, actor: Dictionary, origin: Vector3, at: Vector3, from: Vector3, now: int, coverage_only: bool) -> bool:
+ if not uses_legacy_canopy(actor):return false
  var planted: Dictionary=actor.get("attack",{})
  var directional: bool=planted.get("variant","")=="planted_canopy" and int(actor.get("windup",0))>now
  var center: Vector3=planted.from if directional else origin

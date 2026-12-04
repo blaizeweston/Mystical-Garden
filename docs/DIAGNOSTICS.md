@@ -73,6 +73,8 @@ The ordinary redesigned Hookthief records `hookthief_cutoff_rake` at the actual 
 
 The isolated Seamroot preview records `seamroot_emergence` after the canonical committed landing is actually admitted, or `seamroot_emergence_blocked` when an already captured exit is no longer valid. Both contain the stable actor token, move and floor. Neither is an applied damage or reward receipt; compare the actual incoming hit events. No per-frame path logging or permanent practice outcome is introduced.
 
+The isolated Coilpod preview records `coilpod_lash_released` only at an accepted separately warned sector release. Stable species/move, actor token, intended participant peer/life and floor identify it. An evaded release can be legitimate; an interrupted cast is not a release. Compare the separate applied damage event, never infer a hit or permanent record from this diagnostic. No per-frame shell or motion logging is added.
+
 ## Garden observations
 
 The `garden` category records `observation_recorded` only after the existing transaction commits, with actor, stable point/observation IDs and world revision. `interaction_rejected` records a rejected Garden intent and reason. These events neither mutate progression nor drive presentation; the committed versioned projection drives the view. No crop tick, creature motion or per-frame pulse is logged.
