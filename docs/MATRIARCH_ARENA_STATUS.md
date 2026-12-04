@@ -2,6 +2,8 @@
 
 2026-12-04 · `feature/matriarch-arena` from the verified integrated main checkpoint `6d66e6bf708b44fd74e54fbdc4d419a96a8d59b9`. The owner separately authorized this nursery pass through the [boss arena brief](<C:/Users/sutte/Documents/Codex/2026-12-01/we-are-continuing-the-artistic-and/Mystical_Garden_Boss_Arena_Pass_Brief.md>) and the Matriarch section of the [prototype handoff](<C:/Users/sutte/Documents/Codex/2026-12-01/we-are-continuing-the-artistic-and/Mystical_Garden_Matriarch_and_Drowned_Implementation_Handoff.md>). The commit containing this record is the isolated visual checkpoint, not integration or a release.
 
+Subsequent owner approval: [local main integration and smoke verification](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026). The remainder of this record describes the verified isolated checkpoint, not the post-integration main state.
+
 ## Environment and authority
 
 - The actual 17.5 m circular floor and arrival/exit ±15.7 m remain unchanged. The exact eight bed anchors (radius 12.1 m with the existing 22.5° offset), sixteen hatch positions (±.73 m along the bed tangent), cardinal strip rectangles, and all their gaps and end approaches remain authoritative in `matriarch_moves.gd`, `wilds_boss_layout.gd` and `battlefield.gd`.

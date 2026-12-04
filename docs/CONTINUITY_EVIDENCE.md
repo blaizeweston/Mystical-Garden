@@ -123,3 +123,22 @@ The prior 17/17 Bloom visual-checkpoint source results and actual-camera evidenc
 ## Hollow Matriarch nursery environment — December 4, 2026
 
 [Implementation and evidence](MATRIARCH_ARENA_STATUS.md) records the exact integrated parent `6d66e6bf708b44fd74e54fbdc4d419a96a8d59b9`, isolated feature, 17/17 final strict source suites under `matriarch-arena-03`, peer and fifth refusal, guarded retry/restart and practice state agreement. The two failed model-fixture iterations (type inference and single-precision .34 m comparison) and failed shader-uniform initialization render are retained separately. The final `MatriarchArenaReview03` contains 35 actual normal-camera frames — ordinary entry, the common approach before/after snap, actual center-gap and row-end walking, and the same region after the scream awakens the additional beds. Exact input/plan/render hashes are in the status record; unblocked planner previews and three scoped tooling checks pass. This is a visual-only projection of the same authored layout, cap, rewards and persistence. No main integration, package, low-end/four-player rendered performance assessment, separate-PC or human balance verdict. Shared boss HUD and first-sighting awakenings are recorded as later design context, not an automatically authorized goal.
+
+## Matriarch arena local integration — December 4, 2026
+
+The owner explicitly authorized local main integration of the completed nursery. Clean main at `6d66e6bf708b44fd74e54fbdc4d419a96a8d59b9` fast-forwarded without conflicts to `f24e23e06711cb9945a13667eabd731cbf1375b9` (`feature/matriarch-arena`, preserved). Local rollback tag `matriarch-arena/pre-integration-main-20261204` and accepted tag `matriarch-arena/accepted-checkpoint-20261204` protect both exact source checkpoints. Prior protected references and native build remain unchanged. No pending development required reconciliation, no real saves were used, and no push, export or release was performed.
+
+Primary checkout Godot 4.7.2 import exited zero without engine errors, from disposable `.godot/vd/matriarch-arena-main-import-20261204/`; `import.log` SHA-256 `c6fbe037654ec6f13e01757bb2fe1e79cd9621ca21d27715904b67a48448233b`. The single regenerated Matriarch scream `.import` entry matched the committed normalized Git blob `691a210ac80a43194dc45caa59ec0193e4c1f97b`; only line endings were restored. The unchanged native DLL hash remains `cbf16757a3a447652e290f7f16b57ab407e6ce987136b0a35c98402ae8c22edb`. Main runtime fingerprint (raw worktree bytes): `412fec3b4f88b54daf7ac4f4adf5388440b199ba979eed544ed046df95938c42`. Git runtime content matches the accepted feature precisely.
+
+All six focused smoke suites executed on the actual main checkout passed strict verdicts: `.godot/validation/runs/matriarch-arena-main-smoke-20261204/<fixture>/verdict.json`, run IDs `matriarch-arena-main-<fixture>-20261204`.
+
+| Fixture | Verdict SHA-256 |
+|---|---|
+| `content_validation` | `08c2d942a9185b5373c88d2f94ab6fb48218cfc8fd0f0ad13dc3b4a583b88b7b` |
+| `matriarch_model` | `104d2a9824b3de1c4b1674550baceaf0e17d8fc92915947517706d2bc606096e` |
+| `matriarch_live` | `0b79caeb9df56b173df166bf480e532ce9177fe96ee6e2fdc1c3b900923a47a7` |
+| `matriarch_suspend` | `cdca5802b8fdcc334ce85240a7b1838460aa07f92d303c0481a7ce90c55f55a8` |
+| `matriarch_party` (four players, parked rejoin, fifth refusal) | `20e5f36af2de441c3cc8cf8f88eb156744dd33c12860b0c267bca0d5379c877f` |
+| `dev02_lifecycle` | `6b8e8803a709d3d983255d51e151a9331b57bfa79ffa8530d51f337843c5442d` |
+
+The 17/17 isolated feature checks and 35-frame visual evidence remain separate. Existing open historical issues, human balance, separate-PC and rendered performance limitations remain unchanged. The integration record is documentation-only after the fast-forward; all four current boss environments are now on local main. Shared boss HUD and awakenings are still awaiting separate authorization.
