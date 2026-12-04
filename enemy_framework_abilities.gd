@@ -102,13 +102,13 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	if release == null:
 		return false
 	if bridge.persist_locked_releases() and release.ability in ["seamroot_burrow","wasp_skirmish"]:
-		# This prototype uses the shared grounded landing primitive. Never
-		# promise an exit beyond canonical clearance or while movement is off.
+		# Both prototypes require a real ground landing. Huskwhorl may
+		# approach it through canonical air clearance rather than ground travel.
 		if not _grounded_leap_can_move(scout,CombatClock.now()) or release.landing.distance_to(release.aim)>.05 or release.landing.distance_to(release.origin)<.1:
 			return false
 		if game.battlefield.occupied(_v3(release.landing),game.Battlefield.CLEARANCE):
 			return false
-		if release.ability=="wasp_skirmish" and not game.battlefield.can_spawn(_v3(release.landing)):return false
+		if release.ability=="wasp_skirmish" and not bridge.huskwhorl_landing_clear(slot,_v3(release.origin),_v3(release.landing)):return false
 	var hazard_slots:=0
 	if bridge.persist_locked_releases() and tables.row_shape[row]==Enums.Shape.SPOTS:
 		# Omit points that cannot land on the real host's terrain before the
@@ -260,8 +260,12 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 		return null
 	release.landing = release.origin
 	if tables.row_delivery[row] == Enums.Delivery.LEAP:
-		var landed: Vector3 = game.battlefield.dash(scout.pos, _v3(release.aim))
-		release.landing = Vector2(landed.x, landed.z)
+		if bridge.persist_locked_releases() and release.ability=="wasp_skirmish":
+			if not bridge.huskwhorl_landing_clear(slot,scout.pos,_v3(release.aim)):return null
+			release.landing=release.aim
+		else:
+			var landed: Vector3 = game.battlefield.dash(scout.pos, _v3(release.aim))
+			release.landing = Vector2(landed.x, landed.z)
 	if not release.data.get("locked", false):
 		release.build(tables, FieldSight.new(game.battlefield, false), _radius_growth(slot), pool.flags[slot] & Pool.FLAG_ELITE != 0, slot % 2 == 1)
 	return release
@@ -473,8 +477,11 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# A captured exit is consumed once. Losing the committed approach
 		# (displacement, root, movement disabled or changed clearance) cannot
 		# produce damage at the distant exit or retarget the original warning.
-		var valid:=_grounded_leap_can_move(scout,now) and Vector3(scout.pos).distance_to(_v3(release.origin))<.05 and Attacks.landing_is_clear(game,scout,attack,now)
-		if release.ability=="wasp_skirmish":valid=valid and game.battlefield.can_spawn(_v3(release.landing))
+		var valid:=_grounded_leap_can_move(scout,now) and Vector3(scout.pos).distance_to(_v3(release.origin))<.05
+		if release.ability=="wasp_skirmish":
+			valid=valid and bridge.huskwhorl_landing_clear(release.slot,scout.pos,_v3(release.landing))
+		else:
+			valid=valid and Attacks.landing_is_clear(game,scout,attack,now)
 		if not valid:
 			Feedback.stopped(game,scout.pos)
 			game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="wasp_skirmish" else "seamroot_emergence_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})

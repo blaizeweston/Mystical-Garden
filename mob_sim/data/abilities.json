@@ -77,7 +77,7 @@
 			"shape": {"kind": "sector", "radius": 3.15, "span": 1.7, "anchor": "self"},
 			"effects": [{"kind": "damage"}], "unlock": {"floor": 9, "evidence": "cast_denial"}, "legacy": "fault_front"},
 
-		{"id": "wasp_skirmish", "cue": "Seed drop", "slot": "basic", "delivery": "leap", "range": 3.40, "range_min": 1.40, "windup_ms": 1050, "recovery_ms": 1300, "cooldown_ms": 3600,
+		{"id": "wasp_skirmish", "cue": "Seed drop", "slot": "basic", "delivery": "leap", "sight": "combat", "range": 3.40, "range_min": 1.40, "windup_ms": 1050, "recovery_ms": 1300, "cooldown_ms": 3600,
 			"shape": {"kind": "circle", "radius": 1.15, "anchor": "landing"},
 			"effects": [{"kind": "damage"}], "legacy": "skirmish"},
 		{"id": "huskwhorl_shell_ring", "cue": "Shell ring", "slot": "special", "delivery": "melee", "range": 2.30, "windup_ms": 850, "recovery_ms": 1400, "cooldown_ms": 4000,

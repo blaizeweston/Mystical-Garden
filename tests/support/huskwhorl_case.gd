@@ -1,6 +1,6 @@
 extends RefCounted
-## Real separately legal ground-certified seed drop and overlapping shell
-## ring. Flight traversal and the enforced combo remain distinct gaps.
+## Real air navigation, ground-certified seed drop and overlapping shell
+## ring. The enforced combo remains a distinct gap.
 const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
 const Conditions=preload("res://player_hit_conditions.gd")
@@ -8,10 +8,13 @@ const Attacks=preload("res://enemy_attack.gd")
 const Feedback=preload("res://enemy_move_feedback.gd")
 const Codec=preload("res://expedition_suspend_codec.gd")
 const Terrain=preload("res://tests/support/terrain_case.gd")
+const Shape=preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
+const Navigation=preload("res://assets/terrain_m02/wilds_combat_navigation.gd")
+const Status=preload("res://combat_status.gd")
 const Preview=preload("res://tests/support/cinder_wilt_preview_case.gd")
 const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 const Cast=preload("res://tests/support/lanternmaw_case.gd")
-const LABEL:="Huskwhorl · grounded drop + ring preview"
+const LABEL:="Huskwhorl · flight, drop + ring preview"
 
 static func clear_ring(arena:Node,at:Vector3) -> bool:
 	if not arena.battlefield.can_spawn(at):return false
@@ -29,7 +32,10 @@ static func verify(arena:Node) -> String:
 	var reason:=Preview.setup(arena,8,LABEL)
 	if not reason.is_empty():return reason
 	Clock.begin_stepped(180000)
-	reason=exercise(arena)
+	reason=flight(arena)
+	if reason.is_empty():
+		arena.restore_health()
+		reason=exercise(arena) if fresh(arena) else "fresh roster after isolated flight surface"
 	Clock.end_stepped()
 	arena.set_control("movement",true);arena.set_control("attacks",true)
 	return reason
@@ -48,6 +54,135 @@ static func fresh(arena:Node) -> bool:
 	arena.encounter.scout(0).engaged=true
 	arena.players[1][Conditions.STATE]=arena.players[1][Conditions.STATE].clear_grace()
 	return true
+
+
+## Use the actual normal practice encounter and shared navigation. The
+## bounded moat and low rubble force a genuine distinction from walking;
+## the connected dry route around them certifies the landing for melee.
+static func air_floor(field:RefCounted) -> void:
+	var low:=Shape.shape("fixture_low","rock",Terrain.rectangle(-2.8,-4.8,-2.2,4.8))
+	low.cover_role=Shape.LOW_RUBBLE
+	var tall:=Shape.shape("fixture_tall","wall",Terrain.rectangle(2.0,3.0,4.0,3.6))
+	var wet:=Shape.shape("fixture_moat","water",Terrain.rectangle(-.85,-5.0,.85,5.0))
+	Terrain.area(field,Terrain.rectangle(-12,-12,12,12),[low,tall],[wet])
+	var layout:Dictionary=field.ground.layout
+	layout.trail_network.nodes={"arrival":Vector2(-4,0),"exit_gate":Vector2(4,0)}
+	var path:=PackedVector2Array([Vector2(-4,0),Vector2(-4,-7),Vector2(4,-7),Vector2(4,0)])
+	layout.paths=[Shape.ribbon("dry_route","trail",path,PackedFloat32Array([1.2,1.2,1.2,1.2]))]
+	layout.trail_network.edges=[{"id":"dry_route","from":"arrival","to":"exit_gate","width":1.2}]
+	field.navigation_graph=Navigation.new(field.ground)
+
+
+static func flight(arena:Node) -> String:
+	var field:RefCounted=arena.battlefield
+	var saved_layout:Dictionary=field.generated
+	var saved_surface:RefCounted=field.ground
+	var saved_navigation:RefCounted=field.navigation_graph
+	air_floor(field)
+	arena.enemy_framework.invalidate()
+	var reason:=exercise_flight(arena)
+	arena.clear_enemies()
+	field.generated=saved_layout
+	field.ground=saved_surface
+	field.navigation_graph=saved_navigation
+	arena.enemy_framework.invalidate()
+	return reason
+
+
+static func exercise_flight(arena:Node) -> String:
+	var field:RefCounted=arena.battlefield
+	var scout:Dictionary=arena.encounter.scout(0)
+	var player:Dictionary=arena.players[1]
+	var bridge=arena.enemy_framework
+	var start:=Vector3(-4.2,0,0)
+	var goal:=Vector3(6,0,0)
+	var land:=Vector3(2.65,0,0)
+	if not field.connected() or not field.can_spawn(land) or field.can_spawn(Vector3.ZERO) or field.dash(start,goal).distance_to(goal)<.05:return "flight fixture certifies a dry connected landing but not water travel by foot"
+	scout.pos=start
+	player.pos=goal
+	scout.engaged=true
+	arena.set_control("movement",true)
+	arena.set_control("attacks",false)
+	if not bridge.prepare():return "real marked flight adapter"
+	# One actual host tick adopts the actor so the native layer is live.
+	Lob.step(arena)
+	if not bridge.huskwhorl_air_clear(0,start,goal) or not bridge.huskwhorl_landing_clear(0,Vector3.ZERO,land):return "air sweep across water and low rubble with dry destination"
+	if bridge.huskwhorl_landing_clear(0,start,Vector3.ZERO):return "cannot ground a drop in water"
+	var isolated:=Vector3(-10,0,9)
+	if field.occupied(isolated,.64) or field.can_spawn(isolated) or not bridge.huskwhorl_air_clear(0,start,isolated) or bridge.huskwhorl_landing_clear(0,start,isolated):return "clear airborne floor is not automatically a certified ground landing"
+	var wall_start:=Vector3(3,0,1.5)
+	var wall_end:=Vector3(3,0,4.9)
+	if not bridge.huskwhorl_air_clear(0,wall_start,wall_start) or not bridge.huskwhorl_air_clear(0,wall_end,wall_end) or bridge.huskwhorl_air_clear(0,wall_start,wall_end) or bridge._admit_movement(0,wall_start,wall_end)!=wall_start:return "continuous air admission cannot tunnel through tall cover"
+	if bridge.huskwhorl_air_clear(0,Vector3(11,0,0),Vector3(12.5,0,0)):return "air clearance retains the arena edge"
+	# Native ignores ROOT for fliers. The host deliberately still honors
+	# the existing applied player-root ownership until parity is reviewed.
+	var held:Vector3=scout.pos
+	Status.root(arena,0,Clock.now()+220)
+	for _i in 10:Lob.step(arena)
+	if not Vector3(scout.pos).is_equal_approx(held):return "applied host root cannot be bypassed by air movement"
+	arena.set_control("movement",false)
+	for _i in 20:Lob.step(arena)
+	if not Vector3(scout.pos).is_equal_approx(held):return "disabling movement also holds the marked flyer"
+	arena.set_control("movement",true)
+	var over_low:=false
+	var water_pos:=Vector3.INF
+	for _i in 720:
+		var prior:Vector3=scout.pos
+		Lob.step(arena)
+		var at:Vector3=scout.pos
+		if not bridge.huskwhorl_air_clear(0,prior,at):return "every admitted native step retains continuous air clearance"
+		if at.x>-2.8 and at.x<-2.2 and absf(at.z)<4.8:over_low=field.occupied(at,.34)
+		if absf(at.x)<.35 and absf(at.z)<4.5 and field.occupied(at,.34):water_pos=at
+		if at.x>1.35:break
+	if not over_low or not water_pos.is_finite() or float(scout.pos.x)<=1.35:
+		print("HUSKWHORL_FLIGHT_OBSERVED ",scout.pos," rubble=",over_low," water=",water_pos)
+		return "real scripted host motion crosses both low rubble and moat"
+	print("HUSKWHORL_FLIGHT ",start," via ",water_pos," -> ",scout.pos)
+	# Re-create a real airborne pose sampled during the successful chase.
+	# No artificial ready/cooldown or selected release is injected.
+	scout.pos=water_pos
+	player.pos=water_pos+Vector3.RIGHT*2.75
+	arena.enemy_framework.invalidate()
+	arena.set_control("attacks",true)
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	if not field.can_spawn(player.pos) or not Cast.lock_attack(arena,scout,"wasp_skirmish"):return "normal scripted drop from a real airborne position"
+	var capture:Dictionary=scout.attack.framework_release
+	var mark:Vector3=scout.attack.to
+	var origin:Vector3=scout.attack.from
+	if not field.occupied(origin,.34) or not field.can_spawn(mark) or field.dash(origin,mark).distance_to(mark)<.05 or capture.landing!=capture.aim:return "air-to-ground warning captures a point foot travel cannot reach directly"
+	var hp:float=Vitals.current_hp(player)
+	var since:int=arena.combat_event_serial
+	var due:int=scout.windup
+	Lob.advance_to(arena,due-20)
+	if not Vector3(scout.pos).is_equal_approx(origin) or Vitals.current_hp(player)!=hp:return "airborne approach holds until committed drop"
+	player.pos=mark
+	Lob.advance_to(arena,due)
+	var releases:=Preview.release_events(arena,since)
+	if not Vector3(scout.pos).is_equal_approx(mark) or Vitals.current_hp(player)>=hp or releases.size()!=1 or releases[0].shape!="seed_drop":return "actual air-to-ground landing and accepted contact"
+	print("HUSKWHORL_LANDING ",origin," -> ",mark," hp=",hp," -> ",Vitals.current_hp(player))
+	# Independently reproduce an obstructed committed air-to-ground path
+	# after its genuine cooldown; never force a new legal attack.
+	arena.set_control("attacks",false)
+	arena.set_control("movement",false)
+	player.pos=Vector3(-8,0,-8)
+	Lob.advance_to(arena,maxi(int(scout.ready),int(scout.framework_cooldowns.wasp_skirmish)))
+	scout.pos=water_pos
+	player.pos=water_pos+Vector3.RIGHT*2.75
+	arena.enemy_framework.invalidate()
+	arena.set_control("movement",true)
+	arena.set_control("attacks",true)
+	if not Cast.lock_attack(arena,scout,"wasp_skirmish"):return "second actual airborne lock after the real cooldown"
+	origin=scout.attack.from
+	mark=scout.attack.to
+	var middle:Vector3=origin.lerp(mark,.52)
+	Terrain.add_wall(field,Rect2(Vector2(middle.x-.14,middle.z-.85),Vector2(.28,1.7)))
+	if field.occupied(mark,.64) or not field.can_spawn(mark) or bridge.huskwhorl_air_clear(0,origin,mark):return "changed tall cover blocks the flight path but not the marked dry destination"
+	hp=Vitals.current_hp(player)
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	since=arena.combat_event_serial
+	Lob.advance_to(arena,int(scout.windup))
+	if not Vector3(scout.pos).is_equal_approx(origin) or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,since).is_empty():return "blocked committed air path cannot teleport or deal damage"
+	return ""
 
 static func exercise(arena:Node) -> String:
 	var scout:Dictionary=arena.encounter.scout(0)

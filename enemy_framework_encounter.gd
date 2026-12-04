@@ -8,7 +8,7 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · grounded drop + ring preview"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
@@ -266,4 +266,34 @@ func _admit_movement(slot:int,from:Vector3,to:Vector3) -> Vector3:
 	# blocked route to the legal strike controller, no chase/approach motion
 	# can invalidate the existing waypoint, tunnel or recovery promise.
 	if actor_alive(slot) and int(actor(slot).kind)==Thief.KIND and not actor(slot).get("stolen",[]).is_empty():return from
+	if _huskwhorl_flier(slot):
+		# Native motion supplies the candidate, never permission to cross a
+		# wall. Preserve real host movement restrictions in this preview.
+		var scout:Dictionary=actor(slot)
+		var now:=CombatClock.now()
+		if not game.session.settings.movement or now<int(scout.rooted_until) or Frost.rooted(scout,now):return from
+		return to if huskwhorl_air_clear(slot,from,to) else from
 	return super(slot,from,to)
+
+
+func _huskwhorl_flier(slot:int) -> bool:
+	if not game.is_practice_world() or sim==null or not actor_alive(slot):return false
+	var scout:Dictionary=actor(slot)
+	var kind:int=scout.kind
+	return scout.get(MARKER,"")==PREVIEW_KIT and Catalog.get_kind(kind).id=="wasp" and sim.species.layer[kind]!=0
+
+
+## Same tall-cover/arena geometry as the shared native air layer, queried
+## continuously at the actual body clearance instead of the approximate grid.
+## Water and explicitly low rubble do not obstruct air. Authored tall Nest
+## ribs are already represented by the floor's solid projectile cover.
+func huskwhorl_air_clear(slot:int,from:Vector3,to:Vector3) -> bool:
+	if not _huskwhorl_flier(slot) or not from.is_finite() or not to.is_finite():return false
+	var clearance:=maxf(game.Battlefield.CLEARANCE,sim.species.hit_radius[int(actor(slot).kind)])
+	return game.battlefield.projectile_clear(from,to,clearance)
+
+
+## Air travel never makes an inaccessible or wet landing legal. The actual
+## ground certificate must be valid both when the drop locks and releases.
+func huskwhorl_landing_clear(slot:int,from:Vector3,to:Vector3) -> bool:
+	return huskwhorl_air_clear(slot,from,to) and game.battlefield.can_spawn(to)
