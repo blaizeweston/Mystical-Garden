@@ -448,7 +448,7 @@
     "id": "lantern_lure",
     "preview_hp": 29,
     "preview_hit_hp": 9,
-    "name": "Lantern Lure",
+    "name": "Lanternmaw",
     "form": "lure",
     "biomes": [
       1,
@@ -467,7 +467,7 @@
     "core": "#b8a260",
     "glow": "#e5c779",
     "affinity": 4,
-    "description": "A hanging lantern flower marks the ground before its root line drags nearby prey toward the bloom. Dodge the marked circle.",
+    "description": "A crooked stem joins the pitcher to its distant lantern. Read the pull and close bite, and look carefully before harvesting.",
     "loot_tags": [
       "lantern_lure",
       "eldritch",

@@ -122,6 +122,7 @@ func owner_details(peer: int, common: Dictionary) -> Dictionary:
 	if not wild: result.recorded_seed_recipes = _world.Altar.recorded_seed_species(_world.progress)
 	result.returning_root = _world.ReturningRoot.view(_world,peer,actor) if wild else {}
 	result.wild_flora = _world.wild_flora_view(peer) if wild else {}
+	result.lantern_lures = _world.lantern_lures_view(peer) if wild else []
 	if wild:
 		result.affinity_feedback = preload("res://combat_status.gd").affinity_feedback(_world,actor)
 		result.thief_routes = preload("res://thief_escape.gd").snapshot(_world)

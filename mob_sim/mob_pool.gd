@@ -97,6 +97,7 @@ var sequence_step := PackedByteArray()
 ## Next authored runner pattern, reset per source generation.
 var runner_phase:=PackedByteArray()
 var chorus_remaining:=PackedByteArray()
+var concealment:=PackedByteArray()
 ## Continuous committed movement and braking lock, not a second wind-up.
 var motion_active := PackedByteArray()
 var support_strain:=PackedInt32Array()
@@ -162,7 +163,7 @@ func _init(slots: int, attack_slots: int) -> void:
 	for slot in slots:screens.append({})
 	for slot in slots:pressure.append({})
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
-			windup_attack, sequence_step, runner_phase, chorus_remaining, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
+			windup_attack, sequence_step, runner_phase, chorus_remaining, concealment, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
 		table.fill(0)
 	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
@@ -242,6 +243,7 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	sequence_step[slot] = 0
 	runner_phase[slot]=0
 	chorus_remaining[slot]=0
+	concealment[slot]=0
 	motion_active[slot] = 0
 	support_rooted[slot]=0
 	support_mode[slot]=0
@@ -326,7 +328,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,runner_phase,chorus_remaining,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens,pressure])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,runner_phase,chorus_remaining,concealment,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending,screens,pressure])
 
 
 func _rebuild_active() -> void:

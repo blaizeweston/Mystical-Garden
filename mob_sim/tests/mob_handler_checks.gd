@@ -820,6 +820,12 @@ func test_lanternmaw_exposed() -> void:
 	sim.pool.mutations[maw]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
 	var mark:=Vector2(0,4)
 	place_player(sim,mark,[maw])
+	sim.pool.concealment[maw]=1
+	var hidden=sim._awake_batch
+	hidden.prepare(PackedInt32Array([maw]))
+	sim.rules.build_masks(hidden,sim.clock.tick)
+	check(not sim.rules.attack_ready(maw,BASIC,sim.clock.tick) and not sim.abilities.begin(maw,BASIC,0,sim.clock.tick) and hidden.masks[sim.contract.id("ranged_attack")]==0 and hidden.masks[sim.contract.id("ability_3")]==0,"host concealment projects legal idle-only masks without widening intent")
+	sim.pool.concealment[maw]=0
 	var cursor:=sim.events.head
 	if not sim.abilities.begin(maw,BASIC,0,sim.clock.tick):
 		check(false,"Lanternmaw's basic pull starts")

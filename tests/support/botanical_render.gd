@@ -194,7 +194,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,13,14,17,19] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,12,13,14,17,19] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -594,14 +594,27 @@ func render_cinderbole(arena:Node,scout:Dictionary,player:Dictionary)->bool:
 func render_lanternmaw(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 	const Lantern=preload("res://tests/support/lanternmaw_case.gd")
+	const Lure=preload("res://enemy_lanternmaw.gd")
 	var origin:Vector3=scout.pos
-	player.pos=Lob.at_range(arena,origin)
-	if not player.pos.is_finite():return false
+	var lure_point:=Lure.point(arena,scout)
+	var outward:Vector3=(lure_point-origin).normalized()
+	if not Lure.concealed(scout) or not lure_point.is_finite():return false
+	player.pos=lure_point+outward*.95
 	player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
 	Clock.begin_stepped(80000)
 	scout.engaged=true
-	arena.status="Practice-only Lanternmaw exposed attacks; ambush not implemented."
-	if not await capture(arena,"lanternmaw-rest"):return false
+	arena.status="Lanternmaw: imitation, distinct actual body and living appendage."
+	if not await capture(arena,"lanternmaw-concealed"):return false
+	var first:Vector3=player.pos
+	if not arena.harvest_wild_flora(1,Lure.identity(arena,0)) or Lure.concealed(scout) or player.pos.distance_to(first)<.5:return false
+	if not await capture(arena,"lanternmaw-ambush",3):return false
+	player.pos=lure_point+outward
+	Lob.step(arena);player.pos=lure_point
+	Lob.step(arena)
+	if player.pos.distance_to(lure_point)<1.2:return false
+	if not await capture(arena,"lanternmaw-contact",3):return false
+	player.pos=Lob.at_range(arena,origin)
+	if not player.pos.is_finite():return false
 	if not Lantern.lock_attack(arena,scout,"lantern_lure_pull"):return false
 	var due:int=scout.windup
 	var point:Vector3=scout.attack.to

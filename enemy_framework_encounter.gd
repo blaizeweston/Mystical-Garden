@@ -4,17 +4,18 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow", "root_choir"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow", "root_choir","lantern_lure"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview"}
+const PREVIEW_LABELS := {"glasscap":"Wiltshade · ground spell preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
 const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
 const Runner=preload("res://mob_sim/abilities/runner_path.gd")
 const SonicRelay=preload("res://mob_sim/abilities/sonic_relay.gd")
+const Lantern=preload("res://enemy_lanternmaw.gd")
 const MobActions = preload("res://mob_sim/mob_actions.gd")
 const MobContract = preload("res://mob_sim/mob_contract.gd")
 const MobClock = preload("res://mob_sim/mob_clock.gd")
@@ -38,8 +39,9 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow","root_choir"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow","root_choir","lantern_lure"]:
 			scout.variant=""
+		if identity=="lantern_lure":scout[Lantern.KEY]=Lantern.fresh()
 		if identity=="root_choir":scout.framework_chorus_remaining=0
 		if identity=="spore_widow":scout.framework_runner_phase=0
 		if identity=="ashen_hart":scout.framework_pressure=Pressure.fresh()
@@ -89,7 +91,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot) or not _valid_runner(slot) or not _valid_chorus(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot) or not _valid_runner(slot) or not _valid_chorus(slot) or not _valid_lantern(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -162,6 +164,11 @@ func _valid_chorus(slot:int)->bool:
 	if int(scout.windup)<=0:return true
 	var capture:Dictionary=scout.attack.get("framework_release",{})
 	return capture.get("chain_before",-1)==remaining and (remaining==0 or capture.get("ability","")=="root_choir_split_chorus")
+
+func _valid_lantern(slot:int)->bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	if int(scout.kind)!=Lantern.KIND:return not scout.has(Lantern.KEY)
+	return Lantern.valid(scout.get(Lantern.KEY)) and (not Lantern.concealed(scout) or (int(scout.windup)<=0 and Lantern.point(game,scout).is_finite()))
 
 
 static func ability_at(identity:String,slot:int) -> String:
@@ -532,6 +539,7 @@ func _mirror_slot(slot:int,next:int,now:int) -> void:
 	if scout.has("framework_pressure"):sim.pool.pressure[slot]=scout.framework_pressure.duplicate()
 	if scout.has("framework_runner_phase"):sim.pool.runner_phase[slot]=int(scout.framework_runner_phase)
 	if scout.has("framework_chorus_remaining"):sim.pool.chorus_remaining[slot]=int(scout.framework_chorus_remaining)
+	sim.pool.concealment[slot]=int(Lantern.concealed(scout))
 	sim.pool.screens[slot]=scout.get("framework_screen",{}).duplicate()
 	var cooldowns:Dictionary=scout.get("framework_cooldowns",{})
 	if cooldowns.is_empty():return
@@ -579,7 +587,9 @@ func _unlocks(_kind: int, _floor_number: int, _evidence: int) -> int:
 func _host_turn(slot: int, delta: float, now: int) -> bool:
 	# Trophy custody and escape are existing host-owned actions; this is the
 	# same handler port used by the Arena, not an alternate reward system.
-	if not actor_alive(slot) or int(actor(slot).kind)!=Thief.KIND:return false
+	if not actor_alive(slot):return false
+	if Lantern.active(actor(slot)):return Lantern.tick(game,slot,now)
+	if int(actor(slot).kind)!=Thief.KIND:return false
 	var scout:Dictionary=actor(slot)
 	if scout.get("stolen",[]).is_empty():return super(slot,delta,now)
 	# A captured rake remains committed even if the opponent leaves the
@@ -601,6 +611,7 @@ func _admit_movement(slot:int,from:Vector3,to:Vector3) -> Vector3:
 	# blocked route to the legal strike controller, no chase/approach motion
 	# can invalidate the existing waypoint, tunnel or recovery promise.
 	if actor_alive(slot) and int(actor(slot).kind)==Thief.KIND and not actor(slot).get("stolen",[]).is_empty():return from
+	if actor_alive(slot) and Lantern.concealed(actor(slot)):return from
 	if actor_alive(slot) and actor(slot).has("framework_pressure") and game.is_practice_world() and not game.session.settings.movement:return from
 	if _huskwhorl_flier(slot):
 		# Native motion supplies the candidate, never permission to cross a

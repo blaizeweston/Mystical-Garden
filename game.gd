@@ -160,6 +160,7 @@ var damage_this_room := 0
 var ranged_damage_this_room := 0
 var ranged_clears := 0
 const WildFlora = preload("res://wild_flora.gd")
+const Lanternmaw=preload("res://enemy_lanternmaw.gd")
 var wild_flora := WildFlora.new()
 var _resonance_floor := ""
 var _resonance_until := 0
@@ -583,9 +584,9 @@ func send_action(strike: bool) -> void:
 	if not strike:
 		var peer := multiplayer.get_unique_id()
 		var actor: Dictionary = players.get(peer, {})
-		var flora := wild_flora_view(peer)
 		var field := battlefield if multiplayer.is_server() else stage.visual_field
-		var near_plant := WildFlora.within_reach(flora, actor.get("pos", Vector3.INF), field.clear_line)
+		var flora := Lanternmaw.select(wild_flora_view(peer),lantern_lures_view(peer),actor.get("pos",Vector3.INF),field.clear_line)
+		var near_plant := not flora.is_empty()
 		if (near_plant or can_use_returning_root(actor)) and Life.nearest(self, actor) == 0:
 			var ground_item := nearest_inventory_drop(actor) if multiplayer.is_server() else nearest_visible_inventory_drop(actor)
 			if ground_item.is_empty():
@@ -1950,11 +1951,27 @@ func wild_flora_view(peer: int) -> Dictionary:
 	return actor.get("wild_flora", {}).duplicate()
 
 
+func lantern_lures_view(peer:int)->Array:
+	var actor:Dictionary=players.get(peer,{})
+	if not Participation.is_wild(actor):return []
+	if multiplayer.is_server():
+		var result:Array=Lanternmaw.projections(self)
+		for lure in result:
+			lure.benefits=WildFlora.harvest_description(progress.heart.unlocked,lure.species)
+		return result
+	if peer!=multiplayer.get_unique_id() or ActionIdentity.current_stamp(self,actor).is_empty():return []
+	if guest_replication.details_key()!=str([participation.route(),participation.floor(),participation.seed()]):return []
+	return actor.get("lantern_lures",[]).duplicate(true)
+
+
 func harvest_wild_flora(peer: int, identity: String) -> bool:
-	if not multiplayer.is_server() or not persistence_session.can_write(): return false
+	# A practice-only bait is an enemy interaction without any inventory
+	# writer. Real specimens retain the existing write authorization.
+	if not multiplayer.is_server() or (not persistence_session.can_write() and not (is_practice_world() and identity.begins_with(Lanternmaw.PREFIX))): return false
 	var actor: Dictionary = players.get(peer, {})
 	if not Session.belongs_to(actor, network_session) or Session.peer_for(actor) != peer \
 			or not Session.ready_for(actor) or not participation.contains(peer) or not Life.alive(actor): return false
+	if identity.begins_with(Lanternmaw.PREFIX):return Lanternmaw.harvest(self,peer,identity)
 	var character := _kill_reward_identity(peer, actor)
 	var receipt := {}
 	var admitted := func(species: int) -> bool:
@@ -2006,6 +2023,7 @@ func start_encounter() -> void:
 		participation.route(), participation.floor(), participation.seed()]
 	var occupied: Array[Vector3] = [tactics.position]
 	for slot in encounter.scout_count(): occupied.append(encounter.position(slot))
+	occupied.append_array(Lanternmaw.occupied(self))
 	var reserved_root := {}
 	wild_flora.begin(floor_key, func() -> Dictionary:
 		var starter := WildFlora.starter(participation.floor(), InventoryModel.garden_or_party_has_seed.bind(progress, players))
@@ -2077,6 +2095,7 @@ func reset_encounter(seed_value: int = -1) -> void:
 		encounter.register_scout(body)
 	EnemyFormation.arrange(self)
 	preload("res://enemy_perches.gd").assign(self)
+	Lanternmaw.assign(self)
 	Director.Balance.trace_encounter(self,count)
 	if stage.experimental_garden != null and participation.seed() != 0:
 		preload("res://game_metrics.gd").record("experimental_floor", {
@@ -2243,6 +2262,7 @@ func _process(_delta: float) -> void:
 	elif ui.panel_is_open("altar"): ui.present_world_access("altar",at_garden_altar(local_player))
 	var data: Array = inventory_snapshot(local_player) if multiplayer.is_server() and not local_player.is_empty() else guest_replication.inventory()
 	var flora := wild_flora_view(local_id)
+	var lures:=lantern_lures_view(local_id)
 	var briar_bound := CombatClock.now() < tactics.rooted_until if multiplayer.is_server() else guest_replication.briar_bound()
 	var campaign_state := campaign_snapshot() if multiplayer.is_server() else guest_replication.campaign()
 	var visual_field: RefCounted = battlefield if multiplayer.is_server() else stage.visual_field
@@ -2260,6 +2280,8 @@ func _process(_delta: float) -> void:
 	stage.draw_state(rendered_players, local_id, tactics.position, enemy_health(), tactics.winding_up, LeaderBehavior.strike_radius(self), data[3], participation.depth(), graft_altar_open(), briar_bound, tactics.longlimb, campaign_state,
 		rendered_pack, _delta,view_id)
 	stage.show_wild_flora(flora, observer, wild)
+	stage.show_lantern_lures(lures,observer,wild)
+	var actionable_flora:=Lanternmaw.select(flora,lures,p.get("pos",Vector3.INF),visual_field.clear_line)
 	var returning := ReturningRoot.view(self,local_id,p)
 	var root_access := ReturningRoot.nearby(returning,p,visual_field)
 	stage.show_returning_root(returning,observer,wild)
@@ -2301,7 +2323,7 @@ func _process(_delta: float) -> void:
 	var context: Dictionary=WorldGuidance.project({"wild":wild,"position":p.get("pos",Vector3.ZERO),"fallen":PlayerLifecycle.fallen(p),
 		"floor":participation.floor(),"depth":participation.depth(),"route":participation.route(),
 		"role":network_session.role(),"party_size":players.size(),"host_port":network_session.port() if network_session.role()=="Host" else 0,
-		"cleared":encounter_cleared(),"harvest_benefits":flora.get("benefits",""),"flora_near":WildFlora.within_reach(flora, p.get("pos",Vector3.INF), visual_field.clear_line),
+		"cleared":encounter_cleared(),"harvest_benefits":actionable_flora.get("benefits",""),"flora_near":not actionable_flora.is_empty(),
 		"leader":{"boss_kind":tactics.boss_kind,"winding_up":tactics.winding_up,"landing":tactics.landing,"attack_mode":tactics.attack_mode,"position":tactics.position,"radius":LeaderBehavior.strike_radius(self)},
 		"scouts":rendered_pack,"campaign":campaign_state,"warnings":warnings,
 		"gate_distance":visual_field.advance.distance_to(p.get("pos",Vector3.ZERO)),"upgrade_open":wild and upgrade_checkpoint_open(),"extraction_open":wild and extraction_checkpoint_open(),

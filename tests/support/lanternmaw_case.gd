@@ -1,6 +1,5 @@
 extends RefCounted
-## Exposed pull and bite use shared real geometry and distinct legal slots.
-## Concealed specimen interaction and appendage/body identity remain separate.
+## Actual concealed imitation, contact displacement, and exposed combat.
 const Framework=preload("res://enemy_framework_encounter.gd")
 const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
@@ -9,6 +8,9 @@ const Behaviors=preload("res://enemy_behaviors.gd")
 const Codec=preload("res://expedition_suspend_codec.gd")
 const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 const Preview=preload("res://tests/support/cinder_wilt_preview_case.gd")
+const Lure=preload("res://enemy_lanternmaw.gd")
+const Outgoing=preload("res://outgoing_hits.gd")
+const LABEL="Lanternmaw"
 
 static func lock_attack(arena:Node,scout:Dictionary,ability:String) -> bool:
 	for _i in 360:
@@ -17,7 +19,7 @@ static func lock_attack(arena:Node,scout:Dictionary,ability:String) -> bool:
 	return false
 
 static func verify(arena:Node) -> String:
-	var reason:=Preview.setup(arena,12,"Lanternmaw · exposed pull and bite preview")
+	var reason:=Preview.setup(arena,12,LABEL,true)
 	if not reason.is_empty():return reason
 	Clock.begin_stepped(80000)
 	reason=exercise(arena)
@@ -29,6 +31,29 @@ static func exercise(arena:Node) -> String:
 	var scout:Dictionary=arena.encounter.scout(0)
 	var player:Dictionary=arena.players[1]
 	var origin:Vector3=scout.pos
+	if not Lure.concealed(scout):return "actual concealed practice Lanternmaw"
+	var lure_point:=Lure.point(arena,scout)
+	var outward:Vector3=(lure_point-origin).normalized()
+	var id:=Lure.identity(arena,0)
+	var carried:Dictionary=player.carried_items.duplicate(true)
+	var statistics:Dictionary=arena.expedition_statistics.savepoint()
+	player.pos=lure_point+outward*.9
+	var before_ambush:Vector3=player.pos
+	var ambush_hp:=Vitals.current_hp(player)
+	arena.stage.ensure_enemy(arena.stage.support_models[0],arena.stage.scout_models[0],arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.show_lantern_lures(arena.lantern_lures_view(1),player.pos,true)
+	if not arena.stage._lantern_visuals.has(id) or not arena.stage._lantern_visuals[id].crop.visible or arena.stage._lantern_visuals[id].bulb.visible:return "same mature crop silhouette at separate lure"
+	if not arena.harvest_wild_flora(1,id) or Lure.concealed(scout) or player.pos.distance_to(before_ambush)<.65 or Vitals.current_hp(player)!=ambush_hp or player.carried_items!=carried or arena.expedition_statistics.savepoint()!=statistics:return "real harvest ambush reveals and pulls without rewards, damage or stats"
+	if arena.harvest_wild_flora(1,id):return "same imitation cannot be harvested twice"
+	player.pos=lure_point+outward*1.0
+	Lob.step(arena)
+	player.pos=lure_point
+	var contact_expected:Vector3=arena.battlefield.dash(lure_point,lure_point.move_toward(origin,Lure.TOUCH_PULL))
+	Lob.step(arena)
+	if not player.pos.is_equal_approx(contact_expected) or player.pos.distance_to(lure_point)<1.2 or Vitals.current_hp(player)!=ambush_hp:return "touching the separate real appendage pulls farther without damage"
+	var touched:Vector3=player.pos
+	Lob.step(arena)
+	if player.pos!=touched:return "no repeated pull after leaving contact"
 	player.pos=Lob.at_range(arena,origin)
 	if not player.pos.is_finite() or not lock_attack(arena,scout,"lantern_lure_pull"):return "Lanternmaw real scripted pull lock"
 	var capture:Dictionary=scout.attack.framework_release.duplicate(true)
@@ -43,9 +68,10 @@ static func exercise(arena:Node) -> String:
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
 	if visual.model.get_meta("prototype_enemy_id","")!="lantern_lure":return "real Stage chooses Lanternmaw"
 	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,scout.attack)
-	var lantern:Node3D=visual.model.get_node("LureStalk/Lantern")
+	arena.stage.show_lantern_lures(arena.lantern_lures_view(1),player.pos,true)
+	var lantern:Node3D=arena.stage._lantern_visuals[id].bulb
 	var jaw:Node3D=visual.model.get_node("PitcherBody/Mouth/JawUpper")
-	if lantern.scale.y<.49 or absf(jaw.rotation.x)>.02:return "lantern gathers energy without preparing the bite"
+	if lantern.scale.y<1.29 or absf(jaw.rotation.x)>.02:return "actual separate bulb gathers energy without preparing the bite"
 	player.pos=Lob.at_range(arena,origin,point)
 	if not player.pos.is_finite():return "clear alternate aim point"
 	arena.enemy_framework.invalidate()
@@ -92,7 +118,8 @@ static func exercise(arena:Node) -> String:
 	warnings=arena.attack_hints_snapshot().filter(func(h):return h.get("cue","")=="Pitcher bite")
 	if warnings.size()!=1 or warnings[0].role!="enemy_sweep" or warnings[0].pose!="bite" or not is_equal_approx(float(warnings[0].span),1.25):return "actual bite telegraph distinct from lantern pulse"
 	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,scout.attack)
-	if jaw.rotation.x>-.5 or not is_equal_approx(lantern.scale.y,.36):return "open jaw rather than glowing lantern for bite tell"
+	arena.stage.show_lantern_lures(arena.lantern_lures_view(1),player.pos,true)
+	if jaw.rotation.x>-.5 or not is_equal_approx(lantern.scale.y,1.0):return "open jaw rather than glowing lantern for bite tell"
 	player.pos=origin+direction*1.10
 	due=int(scout.windup)
 	event_start=arena.combat_event_serial
@@ -141,5 +168,14 @@ static func exercise(arena:Node) -> String:
 	if not Behaviors.interrupt(arena,scout,scout.pos,Clock.now()):return "existing cast interruption accepts pull"
 	Lob.advance_to(arena,due)
 	if player.pos!=before or Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty() or scout.framework_cooldowns.lantern_lure_pull!=retry_deadline:return "interrupt cancels displacement and does not fabricate a release cooldown"
+	# An actual accepted hit on the off-center body also reveals the
+	# imitation, without any harvest or appendage hitbox.
+	arena.clear_enemies()
+	if not arena.spawn_selection("Enemy",12,1,"Single",false).is_empty():return "fresh concealed body scenario"
+	scout=arena.encounter.scout(0)
+	if not Lure.concealed(scout):return "fresh ordinary concealment"
+	var body_hp:int=arena.encounter.hp(0);var position:Vector3=scout.pos
+	var hit:=Outgoing.hit_world(arena,1,0,position,{"damage":1.0,"knockback":0.0},Clock.now())
+	if hit.get("applied_hp",0)<=0 or arena.encounter.hp(0)>=body_hp or Lure.concealed(scout) or player.carried_items!=carried:return "accepted actual body hit reveals without a separate lure target"
 	arena.clear_enemies()
 	return ""

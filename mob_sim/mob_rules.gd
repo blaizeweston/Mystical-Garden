@@ -65,7 +65,7 @@ func set_darkness(enabled: bool) -> void:
 
 
 func attack_ready(slot: int, attack: int, tick: int) -> bool:
-	if pool.motion_active[slot]!=0 or pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0:return false
+	if pool.motion_active[slot]!=0 or pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0 or pool.concealment[slot]!=0:return false
 	var kind := pool.species[slot]
 	if not pool.pressure[slot].is_empty():
 		var queued:bool=pool.pressure[slot].spent<pool.pressure[slot].reached
@@ -186,7 +186,7 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 	for index in batch.slots.size():
 		var slot := batch.slots[index]
 		var kind := pool.species[slot]
-		var passive:=pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0
+		var passive:=pool.support_strain[slot]>=0 or pool.dormancy[slot]!=0 or pool.concealment[slot]!=0
 		var one_shot:bool=species.tables!=null and species.tables.species_opening_slot[kind]>=0
 		var screen:bool=species.tables!=null and species.tables.species_directional_screen[kind]!=0
 		var pressure:=not pool.pressure[slot].is_empty()
@@ -203,7 +203,8 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 			# the reserved slot is never an ordinary brain attack choice.
 			var disallowed_pressure:bool=pressure and attack>=0 and (attack==Enums.Slot.SPECIAL or pool.pressure[slot].spent<pool.pressure[slot].reached)
 			var between_bursts:bool=pool.chorus_remaining[slot]>0 and behaviour in [_channel,contract.id("flee"),contract.id("defend_ally")]
-			if disallowed_opening or disallowed_screen or disallowed_pressure or between_bursts or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]) or not relay_allows(slot,attack) or not relay_reach_allows(slot,attack,tick))):
+			var concealed:bool=pool.concealment[slot]!=0 and behaviour!=contract.id("idle_wander")
+			if disallowed_opening or disallowed_screen or disallowed_pressure or between_bursts or concealed or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]) or not relay_allows(slot,attack) or not relay_reach_allows(slot,attack,tick))):
 				batch.masks[index * contract.mask_size + behaviour] = 0
 
 
@@ -304,6 +305,7 @@ func _lock_slot(batch: Batch, base: int, slot: int, tick: int) -> void:
 func _behaviour_legal(slot: int, behaviour: int, has_enemy: bool, has_ally: bool, tick: int) -> bool:
 	if available[behaviour] == 0:
 		return false
+	if pool.concealment[slot]!=0 and behaviour!=contract.id("idle_wander"):return false
 	if contract.leader_only[behaviour] != 0 and not pool.is_leader(slot):
 		return false
 	if pool.opening_pending[slot]!=0 and contract.attack_slot[behaviour]<0 and behaviour!=contract.id("idle_wander"):return false

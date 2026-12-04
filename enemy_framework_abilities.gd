@@ -151,6 +151,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		if sight.line_clear(scout.pos.x, scout.pos.z, victim.x, victim.z, 0.0) == 0:
 			return false
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
+	if bridge.persist_locked_releases() and preload("res://enemy_lanternmaw.gd").concealed(scout):return false
 	# A carrier can take the ordinary rake decision only when its own
 	# current route really is cut off. The normal chase stays the owner.
 	var carrying:bool=bridge.persist_locked_releases() and int(scout.kind)==Thief.KIND and not scout.get("stolen",[]).is_empty()
@@ -615,6 +616,9 @@ func finish_relay_chain(slot:int,attack:int,accepted:bool)->void:
 func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary) -> void:
 	var tables = species.tables
 	var row := release.row
+	if bridge.persist_locked_releases() and release.ability=="lantern_lure_pull" and release.origin.distance_to(Vector2(scout.pos.x,scout.pos.z))>=Landing.EPS:
+		Feedback.stopped(game,scout.pos)
+		return
 	if release.ability=="cinderbole_threshold_blast" and not DirectionalScreen.source_aligned(release.origin,DirectionalScreen.xz(scout.pos)):
 		Feedback.stopped(game,scout.pos)
 		return

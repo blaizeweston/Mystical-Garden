@@ -181,6 +181,8 @@ func apply_damage(slot: int, damage: int, expected_token: int = -1) -> int:
 	var member := _member(slot)
 	var applied := mini(damage, member.hp)
 	member.hp -= applied
+	if applied>0 and member.tactics.has("framework_lantern"):
+		preload("res://enemy_lanternmaw.gd").reveal(member.tactics,Clock.now())
 	if member.tactics.has("framework_pressure"):
 		var state:Dictionary=member.tactics.framework_pressure
 		var config:Dictionary=preload("res://mob_sim/definitions/definition_loader.gd").shared().species[int(member.tactics.kind)].health_pressure

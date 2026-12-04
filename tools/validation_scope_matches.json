@@ -542,6 +542,7 @@
   },
   "file_regions": {
     "encounter_roster.gd": {
+      "botanical_lantern_reveal":{"match":"\tif applied>0 and member.tactics.has(\"framework_lantern\"):\n\t\tpreload(\"res://enemy_lanternmaw.gd\").reveal(member.tactics,Clock.now())\n","baseline":""},
       "framework_channel_query": {
         "match": "## The marked host adapter captured this native intent in the same roster\n## savepoint as the release and mana. Neither rendering nor wall time decides\n## when vulnerability starts or ends; an invalidated executor cannot change\n## the restored fact. Legacy and dead participants never qualify.\nfunc framework_channeling(slot:int) -> bool:\n\tif slot<0 or not alive(slot):return false\n\tvar actor:=scout(slot)\n\tvar mana:Variant=actor.get(\"framework_mana\",{})\n\treturn actor.get(\"framework_kit\",\"\") in [\"botanical_base_v1\",\"botanical_preview_v1\"] \\\n\t\tand int(actor.get(\"windup\",0))<=0 and mana is Dictionary and mana.get(\"channel\") is bool and mana.channel\n\n",
         "baseline": ""
@@ -576,6 +577,8 @@
       }
     },
     "stage.gd": {
+      "botanical_lantern_cache":{"match":"var _lantern_visuals:Dictionary={}\n","baseline":""},
+      "botanical_chorus_mode":{"match":"\t\tif int(actor.kind)==19:\n\t\t\tif winding:actor.chorus_pose=str(cue.get(\"mode\",\"choir\"))\n\t\t\telif not actor.botanical_recovery:actor.erase(\"chorus_pose\")\n\t\t\taction_key=str(actor.get(\"chorus_pose\",\"choir\"))\n","baseline":""},
       "botanical_cinder_pose":{"match":"\t\tif int(actor.kind)==17:\n\t\t\tif winding:actor.cinder_pose=cue.get(\"mode\",\"charge\")\n\t\t\telif not actor.botanical_recovery:actor.erase(\"cinder_pose\")\n\t\t\taction_key=actor.get(\"cinder_pose\",\"cinder_idle\")\n","baseline":""},
       "botanical_cinder_cracks":{"match":"\tif botanical and int(data.kind)==17:actor.cinder_cracks=(code&Enemies.BOTANICAL_CINDER_CRACK_MASK)>>Enemies.BOTANICAL_CINDER_CRACK_SHIFT\n","baseline":""},
       "botanical_cinder_call":{"match":"int(actor.get(\"cinder_cracks\",0)) if int(actor.kind)==17 else 0,action_key,retract)","baseline":"0,action_key,retract)"},

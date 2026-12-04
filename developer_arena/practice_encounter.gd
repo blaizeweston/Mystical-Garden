@@ -152,4 +152,5 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 			if type=="Target": world.encounter.anchors[world.encounter.token(slot)]=points[index]
 	world.practice_targets=type=="Target"
 	if type=="Enemy" and kind==4:preload("res://enemy_perches.gd").assign(world)
+	if type=="Enemy" and kind==12:preload("res://enemy_lanternmaw.gd").assign(world,true)
 	return ""

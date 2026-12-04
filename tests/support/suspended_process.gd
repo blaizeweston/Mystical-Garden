@@ -19,6 +19,7 @@ var huskwhorl := false
 var cinderbole := false
 var thornweft := false
 var chorusreed := false
+var lanternmaw := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -31,7 +32,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend","lanternmaw_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -47,6 +48,7 @@ func run() -> void:
 	cinderbole=fixture=="cinderbole_suspend"
 	thornweft=fixture=="thornweft_suspend"
 	chorusreed=fixture=="chorusreed_suspend"
+	lanternmaw=fixture=="lanternmaw_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -96,6 +98,7 @@ func run() -> void:
 		if cinderbole and not prepare_cinderbole(game,actor):return
 		if thornweft and not prepare_thornweft(game,actor):return
 		if chorusreed and not prepare_chorusreed(game,actor):return
+		if lanternmaw and not prepare_lanternmaw(game,actor):return
 		if brambleknot or mouldmass or rootwrought or thornweft:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -122,6 +125,7 @@ func run() -> void:
 		if cinderbole and not check_cinderbole(game,0):return
 		if thornweft and not check_thornweft(game):return
 		if chorusreed and not check_chorusreed(game):return
+		if lanternmaw and not check_lanternmaw(game,true):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -151,6 +155,7 @@ func run() -> void:
 		if cinderbole and not release_cinderbole(game,actor):return
 		if thornweft and not release_thornweft(game,actor):return
 		if chorusreed and not release_chorusreed(game,actor):return
+		if lanternmaw and not release_lanternmaw(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -170,6 +175,7 @@ func run() -> void:
 		if cinderbole and not settle_cinderbole(game,actor):return
 		if thornweft and not settle_thornweft(game,actor):return
 		if chorusreed and not settle_chorusreed(game,actor):return
+		if lanternmaw and not settle_lanternmaw(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -980,3 +986,50 @@ func settle_chorusreed(game:Node,actor:Dictionary)->bool:
 	Roll.advance(game,int(body.windup))
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(body.framework_chorus_remaining==0 and int(body.framework_cooldowns[ChorusCase.CHAIN])>int(body.ready),"full final chain cooldown retained")
+
+
+const LanternWorld=preload("res://tests/support/lanternmaw_world_case.gd")
+const LanternLure=preload("res://enemy_lanternmaw.gd")
+
+func prepare_lanternmaw(game:Node,actor:Dictionary)->bool:
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var found:=LanternWorld.generate(game,actor)
+	if not check(not found.is_empty(),"actual concealed Lanternmaw and genuine flora before suspension"):return false
+	var body:Dictionary=game.encounter.scout(found.slot)
+	found.lure=body[LanternLure.KEY].duplicate(true);found.natural=game.wild_flora.savepoint()
+	game.tactics.memory.lantern_expected=found
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_lanternmaw(game,true)
+
+func check_lanternmaw(game:Node,hidden:bool)->bool:
+	var expected:Dictionary=game.tactics.memory.lantern_expected
+	var body:Dictionary=game.encounter.scout(expected.slot)
+	return check(game.encounter.token(expected.slot)==expected.token and game.prepare_resumed_enemy_framework() and LanternLure.valid(body.get(LanternLure.KEY)) and body[LanternLure.KEY]==expected.lure and LanternLure.concealed(body)==hidden and LanternLure.identity(game,expected.slot)==expected.identity and LanternLure.point(game,body).is_equal_approx(expected.contact) and game.wild_flora.savepoint()==expected.natural,"exact body/token, imitation offset and reveal/contacts plus independent natural specimen survive verified rollback and restart")
+
+func release_lanternmaw(game:Node,actor:Dictionary)->bool:
+	if not check_lanternmaw(game,true):return false
+	var expected:Dictionary=game.tactics.memory.lantern_expected
+	var body:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=game.CombatClock.now()+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=expected.harvest_at
+	var cargo:Dictionary=actor.carried_items.duplicate(true);var hp:=MantleVitals.current_hp(actor)
+	if not check(game.harvest_wild_flora(1,expected.identity) and not LanternLure.concealed(body) and actor.carried_items==cargo and MantleVitals.current_hp(actor)==hp and not game.harvest_wild_flora(1,expected.identity),"ordinary resumed harvest ambush once without reward/damage"):return false
+	actor.pos=expected.contact
+	expected.lure=body[LanternLure.KEY].duplicate(true);expected.cargo=cargo
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_lanternmaw(game,false)
+
+func settle_lanternmaw(game:Node,actor:Dictionary)->bool:
+	if not check_lanternmaw(game,false):return false
+	var expected:Dictionary=game.tactics.memory.lantern_expected
+	game.tactics.winding_up=false;game.tactics.ready_at=game.CombatClock.now()+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=expected.contact
+	if not check(not game.harvest_wild_flora(1,expected.identity) and actor.carried_items==expected.cargo,"revealed bait stays unclaimable after second restart"):return false
+	Roll.step(game)
+	if not check(actor.pos==expected.contact and game.encounter.scout(expected.slot)[LanternLure.KEY].contacts.size()==1,"restored contact receipt prevents repeated pull of same life"):return false
+	actor.pos=expected.harvest_at;Roll.step(game);actor.pos=expected.contact
+	Roll.step(game)
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(actor.pos.distance_to(expected.contact)>1.2 and actor.carried_items==expected.cargo and game.wild_flora.savepoint()==expected.natural,"actual later contact pull after leaving; no invented claim or cargo")
