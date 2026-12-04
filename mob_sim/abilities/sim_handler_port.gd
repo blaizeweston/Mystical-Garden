@@ -39,6 +39,10 @@ func alive(slot: int) -> bool:
 	return slot >= 0 and slot < sim.pool.capacity and sim.pool.alive[slot] != 0
 
 
+func relay_token(slot:int)->int:
+	return int(sim.pool.generation[slot]) if alive(slot) else -1
+
+
 func reach(slot: int) -> float:
 	return Catalog.radius(sim.pool.species[slot], sim.pool.mutations[slot] & 31)
 

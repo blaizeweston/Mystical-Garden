@@ -41,7 +41,7 @@
 			"traits": {"sight": "catalog", "darkvision": 6, "hearing": 10, "smell": 8}},
 		{"id": "glasscap", "kit": {"basic": "glasscap_volley", "signature": "glasscap_early_decoys", "counter": "glasscap_crossfire"},
 			"traits": {"sight": "catalog", "darkvision": 5, "glow": 2, "hearing": 7, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
-		{"id": "root_choir", "kit": {"basic": "root_choir_pulse", "signature": "root_choir_split_chorus", "counter": "root_choir_antiphon"},
+		{"id": "root_choir", "kit": {"basic": "root_choir_pulse", "signature": "root_choir_split_chorus", "counter": "root_choir_antiphon", "special":"root_choir_charged"},
 			"traits": {"sight": "catalog", "darkvision": 3, "hearing": 10, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
 		{"id": "orchard", "kit": {"basic": "orchard_boss_plan"}, "traits": {"sight": "catalog", "darkvision": 6, "hearing": 14}},
 		{"id": "drowned", "kit": {"basic": "drowned_boss_plan"}, "traits": {"sight": "catalog", "darkvision": 8, "hearing": 14}},

@@ -35,6 +35,7 @@ static func entries() -> Array[Dictionary]:
 		else:
 			var practice_title:String=preload("res://enemy_framework_encounter.gd").PREVIEW_LABELS.get(row.id,title)
 			if kind==POLLENVEIL_KIND:practice_title="Pollenveil · includes a Brambleknot escort"
+			if kind==CHORUSREED_KIND:practice_title="Chorusreed · includes a Hookthief escort"
 			if kind==4:practice_title="Wickerthorn · perches on real terrain seeds"
 			result.append({"type":"Enemy","kind":kind,"name":practice_title})
 			if not Catalog.is_support(kind) and row.role!="lure":
@@ -47,7 +48,7 @@ static func selection_error(type: String, kind: int, count: int, formation: Stri
 	if count<1 or count>Roster.Config.MAX_SCOUTS or not FORMATIONS.has(formation):
 		return "Invalid quantity or arrangement."
 	if type=="Enemy" and kind==CHORUSREED_KIND and (count!=1 or formation!="Single"):
-		return "Chorusreed pulse preview requires Single and adds one real Hookthief escort."
+		return "Chorusreed practice requires Single and adds one real Hookthief escort."
 	if type=="Enemy" and kind==POLLENVEIL_KIND and count>=Roster.Config.MAX_SCOUTS:
 		return "Leave one roster slot for Pollenveil's real Brambleknot escort."
 	if (type in ["Elite","Boss"] or formation=="Single") and count!=1:
@@ -118,8 +119,8 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 		ground.configure(world.participation.route(),world.participation.depth(),world.session.terrain_seed)
 		origin=Vector3.ZERO if world.session.terrain_seed==0 else ground.entry
 	if type not in ["Elite","Boss"]:
-		# Chorusreed's current shared legal cast requires a real fighter.
-		# The preview explicitly includes a completed ordinary kit as escort;
+		# Include a real fighter to exercise the optional relay.
+		# The selection includes a completed ordinary kit as escort;
 		# both are independently registered and execute their real actions.
 		points=selection_points(ground,origin,actor.facing.normalized(),type,kind,count,formation)
 		if points.size()!=(2 if paired else count+int(pollen)):

@@ -290,6 +290,12 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  if attack.variant!="bark_guard":hint.cue=attack.cue
  var result: Array=[hint]
  var base:=2000+(id+1)*16
+ if attack.has("relay_path"):
+  var leg:Dictionary=attack.relay_path
+  var branch:=warning(base+14,"enemy_sweep",leg.point,leg.point,float(leg.radius),0.0,remaining)
+  branch.face=[leg.face.x,0,leg.face.z];branch.span=float(leg.span);branch.cue="Relay"
+  result.append(branch)
+  result.append(warning(base+13,"rally_link",from,leg.point,.22,0.0,remaining))
  if attack.has("outer_radius") and attack.role=="slam":
   var outer:=warning(base+15,"rootwrought_wave_preview",to,to,float(attack.outer_radius),0.0,remaining)
   outer.inner=display_radius

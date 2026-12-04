@@ -709,7 +709,7 @@
     "id": "root_choir",
     "preview_hp": 48,
     "preview_hit_hp": 9,
-    "name": "Root Choir",
+    "name": "Chorusreed",
     "form": "choir",
     "role": "shepherd",
     "motion": "sway",
@@ -722,7 +722,7 @@
     "damage": 1,
     "core": "#857361",
     "glow": "#d5c9a6",
-    "description": "Three throats share an exposed root. Read each wind-up and step out of the pulse.",
+    "description": "Hollow reeds release directed sonic pulses; nearby fighters can extend a warned path. Watch the charged pulse and separately aimed bursts.",
     "biomes": [
       0,
       1,

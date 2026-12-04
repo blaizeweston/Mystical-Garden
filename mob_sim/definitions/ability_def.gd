@@ -9,7 +9,7 @@ const Shape = preload("res://mob_sim/definitions/shape_def.gd")
 
 const FIELDS := ["id", "cue", "slot", "delivery", "target", "sight", "lead", "range", "range_min", "windup_ms",
 	"windup_bonus_ms", "min_windup_ms", "recovery_ms", "recovery_bonus_ms", "cooldown_ms", "mana_cost",
-	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing", "runner"]
+	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing", "runner", "relay"]
 const MOTION_FIELDS := ["distance", "duration_ms", "front_depth", "trail_slow"]
 const UNLOCK_FIELDS := ["floor", "evidence"]
 const ELITE_FIELDS := ["radius_bonus", "span_bonus"]
@@ -44,6 +44,7 @@ var motion_ms := 0
 var motion_front_depth:=0.0
 var motion_trail_slow:=1.0
 var runner:Dictionary={}
+var relay:Dictionary={}
 var shape: Shape
 var effects: Array[Effect] = []
 ## Earliest floor where the ability can appear.
@@ -119,6 +120,15 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 		if ability.delivery!=Enums.Delivery.AIMED or ability.shape.kind!=Enums.Shape.LINE or ability.shape.anchor!=Enums.Anchor.SELF or not is_equal_approx(ability.shape.radius,ability.shape.width) or ability.motion_ms>0 or ability.effects.size()!=1 or ability.effects[0].kind!=Enums.Effect.DAMAGE or not ability.handler.is_empty():
 			reader.fail("a runner requires one stationary aimed path, fixed width and one front damage effect")
 		reader.pop()
+	if data.has("relay"):
+		reader.push("relay")
+		var config:=reader.dictionary(data,"relay",true)
+		reader.only(config,["extension","chain_count"])
+		ability.relay={"extension":reader.number(config,"extension",2.4,.6,4.0,true),"chain_count":int(reader.number(config,"chain_count",1,1,3,true))}
+		if ability.delivery!=Enums.Delivery.AIMED or ability.shape.kind!=Enums.Shape.SECTOR or ability.shape.anchor!=Enums.Anchor.SELF or ability.effects.size()!=1 or ability.effects[0].kind!=Enums.Effect.DAMAGE or not ability.handler.is_empty():
+			reader.fail("a sonic relay requires one independently aimed self sector and one damage effect")
+		if ability.relay.chain_count>1 and ability.slot!=Enums.Slot.SIGNATURE:reader.fail("the independently aimed chain uses the existing signature slot")
+		reader.pop()
 	var unlock := reader.dictionary(data, "unlock")
 	reader.push("unlock")
 	reader.only(unlock, UNLOCK_FIELDS)
@@ -139,7 +149,7 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 		reader.fail("a certified landing requires one fixed landing circle and one damage effect")
 	if not is_nan(ability.reach) and ability.range_min > ability.reach:
 		reader.fail("'range_min' is larger than 'range'")
-	if ability.slot != Enums.Slot.BASIC and ability.unlock_floor <= 1 and ability.unlock_evidence == Enums.Evidence.NONE and ability.slot != Enums.Slot.SPECIAL:
+	if ability.slot != Enums.Slot.BASIC and ability.unlock_floor <= 1 and ability.unlock_evidence == Enums.Evidence.NONE and ability.slot != Enums.Slot.SPECIAL and (ability.relay.is_empty() or ability.relay.chain_count<=1):
 		reader.fail("signature and counter abilities need an unlock rule")
 	return ability
 

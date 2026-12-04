@@ -48,6 +48,10 @@ func alive(slot: int) -> bool:
 	return slot >= 0 and bridge.actor_alive(slot)
 
 
+func relay_token(slot:int)->int:
+	return game.encounter.token(slot) if slot>=0 and slot<game.encounter.scout_count() and game.encounter.alive(slot) else -1
+
+
 func reach(slot: int) -> float:
 	var scout := _scout(slot)
 	return Catalog.radius(int(scout.get("kind", 0)), int(scout.get("mutations", 0))) if not scout.is_empty() else 0.0

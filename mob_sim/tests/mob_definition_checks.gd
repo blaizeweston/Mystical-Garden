@@ -124,7 +124,10 @@ func _compare(definitions, kind: int, legacy: String, floor_number: int, tactic:
 	if ability == null:
 		gaps.append(legacy)
 		return
-	if ability.unlock_floor != floor_number or Enums.EVIDENCE_NAMES[ability.unlock_evidence] != LEGACY_EVIDENCE.get(tactic, "?"):
+	# The approved Chorusreed base chain replaces the old learned split
+	# chorus for newly admitted actors; the historical variant remains.
+	var promoted:bool=ability.id=="root_choir_split_chorus" and ability.unlock_floor==1 and ability.unlock_evidence==Enums.Evidence.NONE and ability.relay.get("chain_count",0)==3
+	if not promoted and (ability.unlock_floor != floor_number or Enums.EVIDENCE_NAMES[ability.unlock_evidence] != LEGACY_EVIDENCE.get(tactic, "?")):
 		wrong_unlock.append("%s (floor %d %s, legacy floor %d %s)" % [legacy, ability.unlock_floor, Enums.EVIDENCE_NAMES[ability.unlock_evidence], floor_number, tactic])
 	if definitions.species[kind].kit[slot] != ability.id:
 		wrong_species.append(legacy)
@@ -189,10 +192,14 @@ func check_catalog_inheritance(tables) -> void:
 				"exact Thornweft connected path, timed front, settled and retraction contract")
 			continue
 		if entry.id=="root_choir":
+			var chain:int=tables.row(kind,Enums.Slot.SIGNATURE)
+			var charged:int=tables.row(kind,Enums.Slot.SPECIAL)
 			check(is_equal_approx(tables.row_reach[basic],4.20) and is_equal_approx(tables.row_radius[basic],4.20)
 				and is_equal_approx(tables.row_span[basic],1.25) and tables.row_windup_ms[basic]==int(entry.windup)
-				and tables.row_recovery_ms[basic]==int(entry.recovery) and tables.row_cooldown_ms[basic]==3800,
-				"exact Chorusreed single directed pulse geometry and cadence")
+				and tables.row_recovery_ms[basic]==int(entry.recovery) and tables.row_cooldown_ms[basic]==3800
+				and float(tables.row_relay[basic].extension)==2.4 and tables.row_relay[chain].chain_count==3 and tables.row_windup_ms[chain]==720 and tables.row_recovery_ms[chain]==650
+				and is_equal_approx(tables.row_radius[charged],5.10) and is_equal_approx(tables.row_span[charged],1.80),
+				"exact Chorusreed directed, charged and three independent relay-capable beats")
 			continue
 		if entry.id=="wasp":
 			var ring:int=tables.row(kind,Enums.Slot.SPECIAL)

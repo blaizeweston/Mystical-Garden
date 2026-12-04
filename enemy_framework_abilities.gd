@@ -151,9 +151,6 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		if sight.line_clear(scout.pos.x, scout.pos.z, victim.x, victim.z, 0.0) == 0:
 			return false
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
-	# The isolated Choir preview exercises only its approved directed pulse.
-	# Do not silently substitute the legacy escort-less fallback attack.
-	if bridge.persist_locked_releases() and definition.id=="root_choir" and attack!=Enums.Slot.BASIC:return false
 	# A carrier can take the ordinary rake decision only when its own
 	# current route really is cut off. The normal chase stays the owner.
 	var carrying:bool=bridge.persist_locked_releases() and int(scout.kind)==Thief.KIND and not scout.get("stolen",[]).is_empty()
@@ -203,6 +200,9 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate(), "hazard_slots":hazard_slots}
 		if pressure_blast(slot,attack):plan.framework_release.threshold=int(pool.pressure[slot].spent)+1
 		if is_runner(row):plan.framework_release.runner_pattern=int(release.data.runner_pattern)
+		if is_relay(row):
+			plan.framework_release.relay=release.data.relay.duplicate()
+			plan.framework_release.chain_before=int(release.data.chain_before)
 		if wave_effect>=0:
 			plan.framework_release.wave={"outer":float(tables.effect_radius[wave_effect]),"duration":int(tables.effect_duration_ms[wave_effect]),"scale":float(tables.effect_scale[wave_effect])}
 		if is_motion(row):
@@ -323,6 +323,11 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 		area.radius=sector.radius
 		area.span=sector.span
 		release.areas.append(area)
+	if is_relay(row):
+		release.data.relay=saved.relay.duplicate()
+		release.data.chain_before=int(saved.chain_before)
+		append_relay_area(release)
+		release.data.locked=true
 	var target: int = int(scout.get("attack",{}).get(Attacks.SCOUT_COMMIT,{}).get("target",0))
 	release.player = bridge._party_slot(target)
 	pool.windup_attack[slot] = attack
@@ -344,6 +349,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 		return null
 	release.landing = release.origin
 	if is_runner(row) and not lock_runner(release):return null
+	if is_relay(row) and not lock_relay(release):return null
 	if is_motion(row) and not _lock_motion_path(release,tick):return null
 	if is_opening(slot,attack):
 		if not _lock_opening_path(release,tick):return null
@@ -374,7 +380,7 @@ func _mode(slot: int, definition: Dictionary, row: int) -> String:
 	if bridge.persist_locked_releases() and definition.id=="spore_widow":
 		return "runner"
 	if bridge.persist_locked_releases() and definition.id=="root_choir":
-		return "choir"
+		return "choir_chain" if row==species.tables.row(pool.species[slot],Enums.Slot.SIGNATURE) else "choir_charged" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "choir"
 	if bridge.persist_locked_releases() and definition.id=="wasp":
 		return "husk_ring" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "husk_drop"
 	return str(definition.role)
@@ -405,6 +411,9 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 			plan.role = "enemy_sweep"
 			plan.span = tables.row_span[row]
 			plan.to = _v3(release.origin)
+			if is_relay(row) and release.areas.size()==2:
+				var leg:Release.Area=release.areas[1]
+				plan.relay_path={"point":_v3(leg.from),"face":_v3(leg.from+leg.facing*leg.radius),"radius":leg.radius,"span":leg.span}
 		Enums.Shape.CIRCLE:
 			if tables.row_anchor[row] == Enums.Anchor.SELF:
 				plan.to = _v3(release.origin)
@@ -535,6 +544,7 @@ func tick_windups(tick: int) -> void:
 		_settle(slot, release, tick, now, scout, attack)
 		if attack.is_empty() or not species.sequence_allows(pool.species[slot],release.attack,pool.sequence_step[slot]):
 			_finish_sequence(slot,release.attack,false)
+			finish_relay_chain(slot,release.attack,false)
 			bridge.after_release(slot, scout)
 			continue
 		# The current game's authoritative context supplies the attacking scout
@@ -593,6 +603,15 @@ func _finish_sequence(slot:int, attack:int, accepted:bool) -> void:
 				"move":Loader.shared().abilities[species.tables.row_ability[row]].id,"accepted":accepted,"next_step":pool.sequence_step[slot],"floor":game.participation.floor()})
 
 
+func finish_relay_chain(slot:int,attack:int,accepted:bool)->void:
+	super(slot,attack,accepted)
+	if not species.relay_kit(pool.species[slot]) or attack!=Enums.Slot.SIGNATURE or not bridge.persist_locked_releases() or not bridge.can_mutate() or not bridge.actor_alive(slot):return
+	var scout:Dictionary=bridge.actor(slot)
+	scout.framework_chorus_remaining=int(pool.chorus_remaining[slot])
+	if scout.framework_chorus_remaining>0:
+		scout.framework_cooldowns["root_choir_split_chorus"]=int(scout.ready)
+
+
 func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary) -> void:
 	var tables = species.tables
 	var row := release.row
@@ -606,6 +625,10 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 	var base_damage := float(game.Director.Balance.scout_hit(game, definition, scout))
 	var commitment: Dictionary = attack.get(Attacks.SCOUT_COMMIT, {})
+	if is_relay(row) and not authorize_relay(release,Vector2(scout.pos.x,scout.pos.z)):
+		finish_relay_chain(release.slot,release.attack,false)
+		Feedback.stopped(game,scout.pos)
+		return
 	if is_runner(row):
 		if not runner_aligned(release,Vector2(scout.pos.x,scout.pos.z)):
 			Feedback.stopped(game,scout.pos)
@@ -716,6 +739,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			var accepted:Dictionary=game.enemy_hazards.back()
 			accepted.lob_flight={"from":preload("res://enemy_redesign_prototype_models.gd").nightbloom_emitter(_v3(release.origin),_v3(hazard.point),int(scout.get("growth",0))),"ms":hazard.delay_ms}
 	_finish_sequence(release.slot,release.attack,not release.areas.is_empty() and admitted_hazards==release.hazards.size())
+	finish_relay_chain(release.slot,release.attack,not release.areas.is_empty())
 	if wave_effect>=0 and not release.areas.is_empty():
 		var circle:Release.Area=release.areas[0]
 		var source:Dictionary=commitment.duplicate()
@@ -728,10 +752,10 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
 		if bridge.persist_locked_releases():
-			if release.ability=="root_choir_pulse":
-				var sector:Release.Area=release.areas[0]
-				Feedback.release(game,"sonic_sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,Color("#e3d2a1"),0.0,sector.span)
-				game.Journal.event("combat","chorusreed_pulse_released",{"actor":bridge.actor_token(release.slot),"move":release.ability,"target_peer":int(commitment.get("target",0)),"target_life":int(commitment.get("target_life",0)),"floor":game.participation.floor()})
+			if is_relay(row):
+				for sector:Release.Area in release.areas:
+					Feedback.release(game,"sonic_sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,Color("#e3d2a1"),0.0,sector.span)
+				game.Journal.event("combat","chorusreed_pulse_released",{"actor":bridge.actor_token(release.slot),"move":release.ability,"relay":release.data.relay.get("mode","none"),"remaining":int(pool.chorus_remaining[release.slot]),"target_peer":int(commitment.get("target",0)),"target_life":int(commitment.get("target_life",0)),"floor":game.participation.floor()})
 			elif release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash","seamroot_root_arc","hollowback_stomp","hollowback_right_lash"]:
 				var sector: Release.Area=release.areas[0]
 				var color:=Color({"ashen_hart_charge":"#e7a15f","lantern_lure_bite":"#e0c180","graft_thief_slash":"#c8bc7c","seamroot_root_arc":"#d1aa75","hollowback_stomp":"#d3a469","hollowback_right_lash":"#d3a469"}[release.ability])

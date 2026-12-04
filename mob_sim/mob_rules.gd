@@ -70,7 +70,7 @@ func attack_ready(slot: int, attack: int, tick: int) -> bool:
 	if not pool.pressure[slot].is_empty():
 		var queued:bool=pool.pressure[slot].spent<pool.pressure[slot].reached
 		if (attack==Enums.Slot.SPECIAL)!=queued:return false
-	if not opening_allows(slot,attack) or not screen_allows(slot,attack):return false
+	if not opening_allows(slot,attack) or not screen_allows(slot,attack) or not relay_allows(slot,attack):return false
 	if not species.has_attack(kind, attack, pool.mutations[slot]):
 		return false
 	if species.has_sequences and not species.sequence_allows(kind, attack, pool.sequence_step[slot]):
@@ -85,6 +85,37 @@ func attack_ready(slot: int, attack: int, tick: int) -> bool:
 		Species.Escort.ESCORTED:
 			return _has_fighter_ally(slot)
 	return true
+
+
+func relay_allows(slot:int,attack:int)->bool:
+	var kind:int=pool.species[slot]
+	if not species.relay_kit(kind):return true
+	if pool.chorus_remaining[slot]>0:return attack==Enums.Slot.SIGNATURE
+	if attack!=Enums.Slot.SIGNATURE or actions==null:return true
+	var at:int=kind*Species.ATTACKS+attack
+	var row:int=species.attack_row[at]
+	return row>=0 and pool.mana[slot]+.0001>=species.attack_mana_cost[at]*int(species.tables.row_relay[row].get("chain_count",1))
+
+
+## If a visible participant is within another presently available sonic
+## footprint, don't strand the direct or wide pulse behind an unreachable
+## shorter chain. When nothing can reach, retain normal approach intents.
+func relay_reach_allows(slot:int,attack:int,tick:int)->bool:
+	var kind:int=pool.species[slot]
+	if not species.relay_kit(kind) or pool.chorus_remaining[slot]>0:return true
+	if _relay_in_reach(slot,attack):return true
+	for other in [Enums.Slot.BASIC,Enums.Slot.SIGNATURE,Enums.Slot.SPECIAL]:
+		if other!=attack and attack_ready(slot,other,tick) and _relay_in_reach(slot,other):return false
+	return true
+
+
+func _relay_in_reach(slot:int,attack:int)->bool:
+	var at:int=pool.species[slot]*Species.ATTACKS+attack
+	for player in party.count:
+		if not party.targetable(player) or perception.visible[slot*contract.players+player]==0:continue
+		var distance:=pool.distance_to(slot,party.x[player],party.z[player])
+		if distance>=species.attack_min_range[at] and distance<=species.attack_range[at]+pool.reach_bonus[slot]:return true
+	return false
 
 
 ## Settle only the currently authorized beat. A rejected or interrupted
@@ -160,7 +191,7 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 		var screen:bool=species.tables!=null and species.tables.species_directional_screen[kind]!=0
 		var pressure:=not pool.pressure[slot].is_empty()
 		var grounded:=Landing.grounded(species.tables.species_stationary_followup[kind]!=0,pool.sequence_step[slot],pool.stationary_until[slot],tick)
-		if (not passive and not one_shot and not screen and not pressure and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
+		if (not passive and not one_shot and not screen and not pressure and not species.relay_kit(kind) and (not species.has_sequences or species.tables.species_sequence[kind].is_empty())) or pool.windup_until[slot]>0 or tick<pool.hold_until[slot]:continue
 		for behaviour in contract.behaviour_count:
 			var attack := contract.attack_slot[behaviour]
 			var disallowed_opening:bool=not opening_allows(slot,attack) if attack>=0 else pool.opening_pending[slot]!=0 and behaviour!=contract.id("idle_wander")
@@ -171,7 +202,8 @@ func _filter_kit_masks(batch: Batch, tick: int) -> void:
 			# Health events are scheduled by the shared mechanical owner;
 			# the reserved slot is never an ordinary brain attack choice.
 			var disallowed_pressure:bool=pressure and attack>=0 and (attack==Enums.Slot.SPECIAL or pool.pressure[slot].spent<pool.pressure[slot].reached)
-			if disallowed_opening or disallowed_screen or disallowed_pressure or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]))):
+			var between_bursts:bool=pool.chorus_remaining[slot]>0 and behaviour in [_channel,contract.id("flee"),contract.id("defend_ally")]
+			if disallowed_opening or disallowed_screen or disallowed_pressure or between_bursts or (grounded and behaviour==_dodge) or (passive and behaviour==_channel) or (attack>=0 and (passive or not species.sequence_allows(kind,attack,pool.sequence_step[slot]) or not relay_allows(slot,attack) or not relay_reach_allows(slot,attack,tick))):
 				batch.masks[index * contract.mask_size + behaviour] = 0
 
 
@@ -276,6 +308,7 @@ func _behaviour_legal(slot: int, behaviour: int, has_enemy: bool, has_ally: bool
 		return false
 	if pool.opening_pending[slot]!=0 and contract.attack_slot[behaviour]<0 and behaviour!=contract.id("idle_wander"):return false
 	if not pool.screens[slot].is_empty() and behaviour==_channel:return false
+	if pool.chorus_remaining[slot]>0 and behaviour in [_channel,contract.id("flee"),contract.id("defend_ally")]:return false
 	var kind := contract.target_kind[behaviour]
 	if (kind == Contract.TargetKind.ENEMY or kind == Contract.TargetKind.ABILITY) and not has_enemy:
 		return false
@@ -292,7 +325,7 @@ func _behaviour_legal(slot: int, behaviour: int, has_enemy: bool, has_ally: bool
 	var wanted := contract.delivery[behaviour]
 	if wanted != Contract.Delivery.ANY and species.attack_delivery[pool.species[slot] * Species.ATTACKS + attack] != wanted:
 		return false
-	return attack_ready(slot, attack, tick)
+	return attack_ready(slot, attack, tick) and relay_reach_allows(slot,attack,tick)
 
 
 ## Applies a brain's choices. An illegal choice falls back to the current intent or to idle.

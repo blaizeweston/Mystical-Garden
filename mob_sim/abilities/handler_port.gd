@@ -20,6 +20,10 @@ func alive(_slot: int) -> bool:
 	return false
 
 
+func relay_token(_slot:int)->int:
+	return -1
+
+
 func reach(_slot: int) -> float:
 	return 0.0
 

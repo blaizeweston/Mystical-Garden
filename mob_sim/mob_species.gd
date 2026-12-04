@@ -109,7 +109,7 @@ func _compile(kind: int, definition: Dictionary, aggro_radius: float) -> void:
 	var reach := float(definition.range)
 	if tables != null:
 		for slot in ATTACKS:
-			var row: int = tables.fallback_row[kind] if slot == Enums.Slot.SPECIAL and support[kind] != 0 else tables.row(kind, slot)
+			var row: int = tables.fallback_row[kind] if slot == Enums.Slot.SPECIAL and support[kind] != 0 and not relay_kit(kind) else tables.row(kind, slot)
 			_set_attack(kind, slot, row)
 		reach = tables.row_reach[tables.row(kind, Enums.Slot.BASIC)]
 	preferred_range.append(reach * 0.85)
@@ -149,9 +149,9 @@ func _set_attack(kind: int, slot: int, row: int) -> void:
 	else:
 		attack_delivery[at] = Contract.Delivery.ANY
 	attack_sight[at] = int(tables.row_sight[row] != Enums.Sight.NONE)
-	if support[kind] != 0:
+	if support[kind] != 0 and not relay_kit(kind):
 		attack_escort[at] = Escort.ALONE if row == tables.fallback_row[kind] else (Escort.ESCORTED if slot == Enums.Slot.BASIC else Escort.ANY)
-	if slot == Enums.Slot.SIGNATURE:
+	if slot == Enums.Slot.SIGNATURE and int(tables.row_relay[row].get("chain_count",0))<=1:
 		attack_mutation[at] = UNLOCK_SIGNATURE
 	elif slot == Enums.Slot.COUNTER:
 		attack_mutation[at] = UNLOCK_COUNTER
@@ -185,6 +185,12 @@ func _shape(row: int) -> int:
 func has_attack(kind: int, slot: int, mutations: int) -> bool:
 	var at := kind * ATTACKS + slot
 	return attack_exists[at] != 0 and (attack_mutation[at] == 0 or (mutations & attack_mutation[at]) != 0)
+
+
+func relay_kit(kind:int)->bool:
+	if tables==null:return false
+	var row:int=tables.row(kind,Enums.Slot.BASIC)
+	return row>=0 and not tables.row_relay[row].is_empty()
 
 
 ## Later independent abilities remain available outside a base sequence.

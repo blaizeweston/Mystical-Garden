@@ -4,16 +4,17 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow", "root_choir"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview"}
+const PREVIEW_LABELS := {"glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
 const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
 const Runner=preload("res://mob_sim/abilities/runner_path.gd")
+const SonicRelay=preload("res://mob_sim/abilities/sonic_relay.gd")
 const MobActions = preload("res://mob_sim/mob_actions.gd")
 const MobContract = preload("res://mob_sim/mob_contract.gd")
 const MobClock = preload("res://mob_sim/mob_clock.gd")
@@ -37,8 +38,9 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow","root_choir"]:
 			scout.variant=""
+		if identity=="root_choir":scout.framework_chorus_remaining=0
 		if identity=="spore_widow":scout.framework_runner_phase=0
 		if identity=="ashen_hart":scout.framework_pressure=Pressure.fresh()
 		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
@@ -87,7 +89,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot) or not _valid_runner(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot) or not _valid_runner(slot) or not _valid_chorus(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -149,9 +151,23 @@ func _valid_runner(slot:int)->bool:
 	return phase is int and phase>=0 and phase<3 and (int(scout.windup)<=0 or scout.attack.get("framework_release",{}).get("runner_pattern",-1)==phase)
 
 
+func _valid_chorus(slot:int)->bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	if Catalog.get_kind(int(scout.kind)).id!="root_choir":return not scout.has("framework_chorus_remaining")
+	var remaining:Variant=scout.get("framework_chorus_remaining")
+	if not remaining is int or remaining<0 or remaining>2:return false
+	if remaining>0:
+		var recovery:Variant=scout.get("framework_recovery",0)
+		if not recovery is int or recovery<=0 or scout.get("framework_cooldowns",{}).get("root_choir_split_chorus",-1)!=recovery:return false
+	if int(scout.windup)<=0:return true
+	var capture:Dictionary=scout.attack.get("framework_release",{})
+	return capture.get("chain_before",-1)==remaining and (remaining==0 or capture.get("ability","")=="root_choir_split_chorus")
+
+
 static func ability_at(identity:String,slot:int) -> String:
 	if identity=="willow":return "willow_snare" if slot==Enums.Slot.BASIC else "mantlefern_grasp" if slot==Enums.Slot.SPECIAL else ""
 	if slot==0:return BASE_ABILITY.get(identity,"")
+	if identity=="root_choir":return "root_choir_split_chorus" if slot==Enums.Slot.SIGNATURE else "root_choir_charged" if slot==Enums.Slot.SPECIAL else ""
 	if slot==Enums.Slot.SPECIAL and identity=="nightbloom":return "nightbloom_second_lob"
 	if slot==Enums.Slot.SPECIAL and identity=="lantern_lure":return "lantern_lure_bite"
 	if slot==Enums.Slot.SPECIAL and identity=="seamroot":return "seamroot_root_arc"
@@ -439,14 +455,25 @@ func _valid_capture(slot: int) -> bool:
 			and plan.get("mode","")=="stomp" and plan.get("role","")=="slam" and plan.get("cue","")==ability.cue
 			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y)
 			and plan.get("to")==Vector3(capture.aim.x,0,capture.aim.y) and plan.get("face")==plan.to)
-	if allowed=="root_choir_pulse":
+	if identity=="root_choir":
 		var sector: Dictionary=capture.get("sector",{})
-		var shape=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed).shape
+		var ability=Definitions.shared().ability(allowed)
+		var shape=ability.shape
 		var forward:Vector2=(capture.aim-capture.origin).normalized()
+		var relay_value:Variant=capture.get("relay")
+		if not relay_value is Dictionary or not SonicRelay.valid(relay_value,capture.origin,capture.aim,float(shape.radius),float(ability.relay.extension)):return false
+		var relay:Dictionary=relay_value
+		if not relay.is_empty():
+			if relay.slot>=game.encounter.scout_count() or relay.slot==slot or (relay.mode=="bend" and (allowed!="root_choir_split_chorus" or int(capture.get("chain_before",0))<=0)):return false
+			var leg:Dictionary=plan.get("relay_path",{})
+			var point:=Vector3(relay.point.x,0,relay.point.y)
+			if leg.get("point")!=point or leg.get("face")!=point+Vector3(relay.facing.x,0,relay.facing.y)*float(ability.relay.extension) or not is_equal_approx(float(leg.get("radius",0)),float(ability.relay.extension)) or not is_equal_approx(float(leg.get("span",0)),float(shape.span)):return false
+		elif plan.has("relay_path"):return false
+		var mode:="choir_chain" if allowed=="root_choir_split_chorus" else "choir_charged" if allowed=="root_choir_charged" else "choir"
 		return (points.is_empty() and not forward.is_zero_approx() and sector.get("from")==capture.origin
 			and sector.get("facing") is Vector2 and sector.facing.is_equal_approx(forward)
 			and is_equal_approx(float(sector.get("radius",0)),float(shape.radius)) and is_equal_approx(float(sector.get("span",0)),float(shape.span))
-			and plan.get("role","")=="enemy_sweep" and plan.get("mode","")=="choir"
+			and plan.get("role","")=="enemy_sweep" and plan.get("mode","")==mode
 			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y) and plan.get("to")==plan.from
 			and plan.get("face")==Vector3(capture.aim.x,0,capture.aim.y)
 			and is_equal_approx(float(plan.get("radius",0)),float(shape.radius)) and is_equal_approx(float(plan.get("span",0)),float(shape.span)))
@@ -504,6 +531,7 @@ func _mirror_slot(slot:int,next:int,now:int) -> void:
 	var scout:Dictionary=actor(slot)
 	if scout.has("framework_pressure"):sim.pool.pressure[slot]=scout.framework_pressure.duplicate()
 	if scout.has("framework_runner_phase"):sim.pool.runner_phase[slot]=int(scout.framework_runner_phase)
+	if scout.has("framework_chorus_remaining"):sim.pool.chorus_remaining[slot]=int(scout.framework_chorus_remaining)
 	sim.pool.screens[slot]=scout.get("framework_screen",{}).duplicate()
 	var cooldowns:Dictionary=scout.get("framework_cooldowns",{})
 	if cooldowns.is_empty():return

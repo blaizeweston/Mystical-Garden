@@ -251,6 +251,7 @@ func cancel_enemy_attacks() -> void:
 	enemy_hazards.clear()
 	for body in encounter.scout_tactics():
 		if int(body.windup)>0 and body.has("framework_sequence"):body.framework_sequence=0
+		if int(body.windup)>0 and body.has("framework_chorus_remaining"):body.framework_chorus_remaining=0
 		body.windup=0
 		body.erase("attack")
 

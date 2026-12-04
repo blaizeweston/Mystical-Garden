@@ -2447,6 +2447,7 @@
       }
     },
     "enemy_behaviors.gd": {
+      "botanical_interrupt_chorus":{"match":" if actor.has(\"framework_chorus_remaining\"):actor.framework_chorus_remaining=0\n","baseline":""},
       "botanical_interrupt_sequence":{"match":" if actor.has(\"framework_sequence\"):actor.framework_sequence=0\n","baseline":""},
       "ar11_execution_1": {
         "match": "const Hits = preload(\"res://enemy_attack_hits.gd\")\n",
@@ -2939,6 +2940,7 @@
       }
     },
     "enemy_attack.gd": {
+      "botanical_sonic_relay_warning":{"match":" if attack.has(\"relay_path\"):\n  var leg:Dictionary=attack.relay_path\n  var branch:=warning(base+14,\"enemy_sweep\",leg.point,leg.point,float(leg.radius),0.0,remaining)\n  branch.face=[leg.face.x,0,leg.face.z];branch.span=float(leg.span);branch.cue=\"Relay\"\n  result.append(branch)\n  result.append(warning(base+13,\"rally_link\",from,leg.point,.22,0.0,remaining))\n","baseline":""},
       "botanical_runner_path_warning":{"match":" if attack.has(\"runner_points\"):\n  const Paths=preload(\"res://enemy_runner_paths.gd\")\n  const Runner=preload(\"res://mob_sim/abilities/runner_path.gd\")\n  var path:=PackedVector2Array()\n  for point in attack.runner_points:path.append(Paths.xz(point))\n  var pattern:int=attack.runner_pattern\n  var trace:=warning(id,\"runner_path\",from,to,float(attack.width),float(attack.width),remaining)\n  trace.actor=id;trace.pose=\"runner\";trace.face=[attack.face.x,0,attack.face.z]\n  trace.runner_points=Paths.transport(path);trace.runner_pattern=pattern;trace.runner_phase=0;trace.runner_length=Runner.length(path)\n  trace.cue=\"Thorn runners · \"+Runner.PATTERNS[pattern].capitalize()\n  return [trace]\n","baseline":""},
       "botanical_rootwrought_wave_warning":{"match":" if attack.has(\"outer_radius\") and attack.role==\"slam\":\n  var outer:=warning(base+15,\"rootwrought_wave_preview\",to,to,float(attack.outer_radius),0.0,remaining)\n  outer.inner=display_radius\n  result.append(outer)\n","baseline":""},
       "botanical_slam_pose": {

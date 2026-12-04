@@ -737,8 +737,8 @@ func test_chorusreed_direct_pulse() -> void:
 	var choir:=add_mob(sim,"root_choir",Vector2.ZERO)
 	sim.pool.mutations[choir]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
 	place_player(sim,Vector2(0,3),[choir])
-	check(not sim.rules.attack_ready(choir,BASIC,sim.clock.tick) and not sim.abilities.begin(choir,BASIC,0,sim.clock.tick),"a direct sonic pulse needs an actual fighting ally")
-	var escort:=add_mob(sim,"graft_thief",Vector2(1.5,0))
+	check(sim.rules.attack_ready(choir,BASIC,sim.clock.tick),"a direct sonic pulse remains legal without a fighter")
+	var escort:=add_mob(sim,"graft_thief",Vector2(0,3.1))
 	place_player(sim,Vector2(0,3),[choir,escort])
 	var cursor:=sim.events.head
 	if not sim.abilities.begin(choir,BASIC,0,sim.clock.tick):
@@ -751,34 +751,52 @@ func test_chorusreed_direct_pulse() -> void:
 	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"direct pulse has a real warning before contact")
 	release(sim,choir)
 	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
-	check(hits.size()==2 and hits.all(func(e):return e.slot==choir and e.a in [0,1] and e.tick==sim.clock.tick and e.b==0 and e.value>0.0),"direct pulse reaches each frontal life once and excludes rear/outside lives without status")
+	check(hits.size()==3 and hits.all(func(e):return e.slot==choir and e.a in [0,1,3] and e.tick==sim.clock.tick and e.b==0 and e.value>0.0),"a real aligned ally extends the direct pulse with one hit per life across both sectors")
 	var recovered:int=sim.pool.ready_at[choir]
 	var deadline:int=sim.pool.cooldown_until[choir*sim.pool.attacks+BASIC]
 	check(deadline>recovered and sim.abilities.hazards.is_empty(),"the direct pulse has actual recovery and no invented relay or lingering damage")
 	advance(sim,deadline-sim.clock.tick)
-	place_player(sim,Vector2(0,-3),[choir,escort])
+	place_player(sim,Vector2(0,3),[choir,escort])
 	cursor=sim.events.head
 	if not sim.abilities.begin(choir,BASIC,0,sim.clock.tick):
 		check(false,"fresh independently aimed pulse starts after recovery and cooldown")
 		return
 	sim.damage_mob(escort,100.0)
 	release(sim,choir)
-	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"defeating the last visible escort before release suppresses all pulse contact")
+	hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1]),"defeating the relay ally cancels the extra leg without removing direct contact")
 	check(sim.abilities.hazards.is_empty(),"lost escort never creates a substitute persistent effect")
 
 
 func test_second_beat() -> void:
 	var sim := make_sim()
 	sim.abilities.resolve_hits = true
-	var choir := add_mob(sim, "root_choir", Vector2(0, 5))
-	add_mob(sim, "rootbound", Vector2(1.5, 5))
-	place_player(sim, Vector2(0, 7.5), [choir])
+	var choir := add_mob(sim, "root_choir", Vector2.ZERO)
+	var ally:=add_mob(sim, "rootbound", Vector2(1,1))
+	place_player(sim, Vector2(0,2.5), [choir,ally])
 	var cursor := sim.events.head
-	check(sim.abilities.begin(choir, SIGNATURE, 0, sim.clock.tick), "a split chorus with an escort starts")
+	check(sim.abilities.begin(choir, SIGNATURE, 0, sim.clock.tick), "the base light chain starts, without a mutation unlock")
 	release(sim, choir)
-	advance(sim, 60)
+	check(sim.pool.chorus_remaining[choir]==2 and not sim.rules.attack_ready(choir,BASIC,sim.clock.tick),"two remaining independently warned shots, no competing basic")
+	advance(sim,sim.pool.ready_at[choir]-sim.clock.tick)
+	place_player(sim,Vector2(2,0),[choir,ally])
+	check(sim.abilities.begin(choir,SIGNATURE,0,sim.clock.tick),"chain second shot takes fresh aim")
+	var locked:Dictionary=sim.abilities._pending[choir].data
+	check(locked.relay.get("mode","")=="bend" and sim.abilities._pending[choir].aim.is_equal_approx(Vector2(1,1)),"later burst can warn an actual bent relay leg")
+	release(sim,choir)
+	check(sim.pool.chorus_remaining[choir]==1,"one beat remains after second actual release")
+	advance(sim,sim.pool.ready_at[choir]-sim.clock.tick)
+	place_player(sim,Vector2(-2.5,0),[choir,ally])
+	check(sim.abilities.begin(choir,SIGNATURE,0,sim.clock.tick),"third shot requires its own fresh warning")
+	release(sim,choir)
 	var releases := sim.events.read_since(cursor).filter(func(event: Dictionary) -> bool: return event.kind == Events.Kind.RELEASE)
-	check(releases.size() == 2, "the split chorus strikes a second beat (%d releases)" % releases.size())
+	check(releases.size()==3 and sim.pool.chorus_remaining[choir]==0 and sim.pool.cooldown_until[choir*sim.pool.attacks+SIGNATURE]>sim.pool.ready_at[choir],"three actual releases and full final cooldown")
+	advance(sim,sim.pool.ready_at[choir]-sim.clock.tick)
+	place_player(sim,Vector2(0,-4.7),[choir,ally])
+	check(sim.abilities.begin(choir,SPECIAL,0,sim.clock.tick),"charged pulse has independent longer reach")
+	var charge=sim.abilities._pending[choir]
+	check(is_equal_approx(charge.areas[0].radius,5.1) and is_equal_approx(charge.areas[0].span,1.8),"charged pulse wider than basic or lighter chain")
+	release(sim,choir)
 
 
 func test_lantern() -> void:

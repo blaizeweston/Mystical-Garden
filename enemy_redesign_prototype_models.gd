@@ -811,6 +811,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			charge.scale=Vector3.ONE*(.20+.20*w)
 		"root_choir":
 			var bundle := model.get_node("ReedBundle") as Node3D
-			bundle.rotation.x = -0.34 * w + 0.25 * r
+			var weight:=1.35 if action_key=="choir_charged" else .7 if action_key=="choir_chain" else 1.0
+			bundle.rotation.x = (-0.34 * w + 0.25 * r)*weight
 			for i in 7:
-				bundle.get_node("Reed%d" % i).rotation.z = (float(i % 3) - 1.0) * 0.15 * w
+				bundle.get_node("Reed%d" % i).rotation.z = (float(i % 3) - 1.0) * 0.15 * w*weight

@@ -24,6 +24,7 @@ const Wave=preload("res://mob_sim/abilities/expanding_wave.gd")
 const Landing=preload("res://mob_sim/abilities/certified_landing.gd")
 const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
 const Runner=preload("res://mob_sim/abilities/runner_path.gd")
+const SonicRelay=preload("res://mob_sim/abilities/sonic_relay.gd")
 const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
@@ -227,6 +228,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		return false
 	if is_motion(release.row) and not _lock_motion_path(release,tick):return false
 	if is_runner(release.row) and not lock_runner(release):return false
+	if is_relay(release.row) and not lock_relay(release):return false
 	if is_opening(slot,attack) and not _lock_opening_path(release,tick):return false
 	if certified_landing(release.row):
 		if stationary_species(slot) and not choose_air_landing(release):return false
@@ -335,8 +337,9 @@ func _release(slot: int, tick: int) -> void:
 	var grounded_attack:=stationary_ring(slot,attack)
 	var blast:=pressure_blast(slot,attack)
 	var runner:=is_runner(species.attack_row[at])
+	var relay:=is_relay(species.attack_row[at])
 	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
-	if (paired or moving or opening or certified or blast or runner) and (committed == null or committed.generation != pool.generation[slot]
+	if (paired or moving or opening or certified or blast or runner or relay) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)
@@ -352,6 +355,11 @@ func _release(slot: int, tick: int) -> void:
 	var recovery_ticks:=roundi(species.attack_recovery[at]*pool.recovery_scale[slot]*pool.support_recovery[slot])
 	pool.ready_at[slot] = tick + recovery_ticks
 	pool.cooldown_until[slot * pool.attacks + attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
+	if relay and not authorize_relay(committed,origin):
+		_pending.erase(slot)
+		finish_relay_chain(slot,attack,false)
+		events.push(Events.Kind.INTERRUPT,tick,slot,pool.generation[slot])
+		return
 	if runner:
 		_pending.erase(slot)
 		if not runner_aligned(committed,origin):
@@ -405,6 +413,7 @@ func _release(slot: int, tick: int) -> void:
 	var generic := handler == null or port == null or handler.resolve(port, release)
 	if generic and not release.areas.is_empty() and species.tables.species_phase_shell[pool.species[slot]]!=0:pool.shell_open_until[slot]=pool.ready_at[slot]
 	rules.finish_sequence(slot, attack, generic and not release.areas.is_empty())
+	finish_relay_chain(slot,attack,generic and not release.areas.is_empty())
 	if generic:
 		_apply_effects(release, tick, true)
 	for follow in release.follow_ups:
@@ -430,6 +439,60 @@ func certified_landing(row:int)->bool:
 
 func is_runner(row:int)->bool:
 	return row>=0 and not species.tables.row_runner[row].is_empty()
+
+
+func is_relay(row:int)->bool:
+	return row>=0 and not species.tables.row_relay[row].is_empty()
+
+
+func lock_relay(release:Release)->bool:
+	if release.origin.distance_squared_to(release.aim)<.0001:return false
+	var row:=release.row
+	var config:Dictionary=species.tables.row_relay[row]
+	var candidates:Array=[]
+	var relay:Dictionary={}
+	if port!=null:
+		for ally in port.fighters(release.slot,release.origin,float(species.tables.row_radius[row])):
+			candidates.append({"slot":ally,"point":port.position(ally),"token":port.relay_token(ally)})
+		relay=SonicRelay.choose(release.origin,release.aim,float(species.tables.row_radius[row]),float(config.extension),int(config.chain_count)>1 and pool.chorus_remaining[release.slot]>0,candidates,func(a:Vector2,b:Vector2)->bool:return port.line_clear(a,b))
+		if relay.get("mode","")=="bend":release.aim=relay.point
+	release.data.relay=relay
+	release.data.chain_before=int(pool.chorus_remaining[release.slot])
+	release.build(species.tables,locomotion.world,0.0,false,false)
+	append_relay_area(release)
+	release.data.locked=true
+	return true
+
+
+func append_relay_area(release:Release)->void:
+	var relay:Dictionary=release.data.get("relay",{})
+	if relay.is_empty():return
+	var area:=Release.Area.new()
+	area.part=Release.Part.SECTOR
+	area.from=relay.point
+	area.facing=relay.facing
+	area.radius=float(species.tables.row_relay[release.row].extension)
+	area.span=species.tables.row_span[release.row]
+	release.areas.append(area)
+
+
+func authorize_relay(release:Release,origin:Vector2)->bool:
+	if release==null or release.origin.distance_to(origin)>=Landing.EPS or int(release.data.get("chain_before",-1))!=pool.chorus_remaining[release.slot]:return false
+	var relay:Dictionary=release.data.get("relay",{})
+	if not relay.is_empty() and (port==null or port.relay_token(int(relay.slot))!=int(relay.token) or not SonicRelay.current(relay,origin,port.relay_token(int(relay.slot)),port.position(int(relay.slot)),func(a:Vector2,b:Vector2)->bool:return port.line_clear(a,b))):
+		release.areas.resize(1)
+		release.data.relay={}
+	return true
+
+
+func finish_relay_chain(slot:int,attack:int,accepted:bool)->void:
+	if not species.relay_kit(pool.species[slot]):return
+	var row:int=species.attack_row[pool.species[slot]*Species.ATTACKS+attack]
+	if not is_relay(row) or int(species.tables.row_relay[row].chain_count)<=1:return
+	var remaining:=int(pool.chorus_remaining[slot])
+	pool.chorus_remaining[slot]=(int(species.tables.row_relay[row].chain_count)-1 if remaining==0 else remaining-1) if accepted else 0
+	if pool.chorus_remaining[slot]>0:
+		pool.cooldown_until[slot*pool.attacks+attack]=pool.ready_at[slot]
 
 func _runner_clear(a:Vector2,b:Vector2,width:float)->bool:
 	return locomotion.world.clearance(b.x,b.y)>width and locomotion.world.line_clear(a.x,a.y,b.x,b.y,width)!=0
@@ -557,6 +620,10 @@ func landing_recovery(slot:int,tick:int)->bool:
 ## attack seek command fits its selected actual reach, in either beat.
 func fit_certified_motion(tick:int)->void:
 	for slot in pool.active:
+		if species.relay_kit(pool.species[slot]) and pool.windup_until[slot]==0:
+			var selected:int=rules.contract.attack_slot[pool.behaviour[slot]]
+			if selected>=0:
+				locomotion.fit_player_seek(slot,species.attack_range[pool.species[slot]*Species.ATTACKS+selected]+pool.reach_bonus[slot])
 		if not certified_base(slot):continue
 		if grounded_ring(slot,tick):
 			locomotion.hold(slot);_dormant_points[slot]=_motion_position(slot)
@@ -958,6 +1025,7 @@ func interrupt(slot: int, delay_ticks: int, tick: int) -> void:
 		return
 	var attack: int = committed.attack if committed != null else pool.windup_attack[slot]
 	rules.finish_sequence(slot, attack, false)
+	finish_relay_chain(slot,attack,false)
 	_finish_windup(slot)
 	_pending.erase(slot)
 	pool.prompt_decision(slot, tick)
@@ -972,6 +1040,7 @@ func cancel(slot: int) -> void:
 	_motions.erase(slot)
 	pool.motion_active[slot]=0
 	pool.sequence_step[slot] = 0
+	pool.chorus_remaining[slot]=0
 	if pool.windup_until[slot] > 0:
 		_finish_windup(slot)
 

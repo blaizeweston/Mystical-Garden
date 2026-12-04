@@ -18,6 +18,7 @@ var seamroot := false
 var huskwhorl := false
 var cinderbole := false
 var thornweft := false
+var chorusreed := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -30,7 +31,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend","chorusreed_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -45,6 +46,7 @@ func run() -> void:
 	huskwhorl=fixture=="huskwhorl_suspend"
 	cinderbole=fixture=="cinderbole_suspend"
 	thornweft=fixture=="thornweft_suspend"
+	chorusreed=fixture=="chorusreed_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -93,6 +95,7 @@ func run() -> void:
 		if huskwhorl and not prepare_huskwhorl(game,actor):return
 		if cinderbole and not prepare_cinderbole(game,actor):return
 		if thornweft and not prepare_thornweft(game,actor):return
+		if chorusreed and not prepare_chorusreed(game,actor):return
 		if brambleknot or mouldmass or rootwrought or thornweft:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -118,6 +121,7 @@ func run() -> void:
 		if huskwhorl and not check_huskwhorl(game,true):return
 		if cinderbole and not check_cinderbole(game,0):return
 		if thornweft and not check_thornweft(game):return
+		if chorusreed and not check_chorusreed(game):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -146,6 +150,7 @@ func run() -> void:
 		if huskwhorl and not release_huskwhorl(game,actor):return
 		if cinderbole and not release_cinderbole(game,actor):return
 		if thornweft and not release_thornweft(game,actor):return
+		if chorusreed and not release_chorusreed(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -164,6 +169,7 @@ func run() -> void:
 		if huskwhorl and not settle_huskwhorl(game,actor):return
 		if cinderbole and not settle_cinderbole(game,actor):return
 		if thornweft and not settle_thornweft(game,actor):return
+		if chorusreed and not settle_chorusreed(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -918,3 +924,59 @@ func settle_thornweft(game:Node,actor:Dictionary)->bool:
 	Roll.advance(game,int(hazard.until))
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(MantleVitals.current_hp(actor)==hp and ThornCase.entry(game).is_empty(),"resumed spent pulse cannot repeat; retract clears the actual path")
+
+
+const ChorusWorld=preload("res://tests/support/chorusreed_world_case.gd")
+const ChorusCase=preload("res://tests/support/chorusreed_case.gd")
+
+func prepare_chorusreed(game:Node,actor:Dictionary)->bool:
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var pair:=ChorusWorld.generate(game,actor)
+	if not check(not pair.is_empty(),"ordinary generated Chorusreed and relay fighter"):return false
+	var body:Dictionary=game.encounter.scout(pair.slot)
+	if not check(Wicker.lock(game,pair.slot,ChorusCase.BASIC) and body.attack.framework_release.relay.slot==pair.ally,"actual straight extension before guarded suspension"):return false
+	pair.token=game.encounter.token(pair.slot);pair.ally_token=game.encounter.token(pair.ally)
+	pair.capture=body.attack.duplicate(true);pair.due=body.windup;pair.remaining=0
+	game.tactics.memory.chorus_expected=pair
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_chorusreed(game)
+
+func check_chorusreed(game:Node)->bool:
+	var expected:Dictionary=game.tactics.memory.chorus_expected
+	var body:Dictionary=game.encounter.scout(expected.slot)
+	return check(game.encounter.token(expected.slot)==expected.token and game.encounter.token(expected.ally)==expected.ally_token and game.enemy_framework.prepare() and body.framework_chorus_remaining==expected.remaining and body.attack==expected.capture and body.windup==expected.due,"exact real ally registration, source, aimed sectors and chain index survive rollback/restart")
+
+func release_chorusreed(game:Node,actor:Dictionary)->bool:
+	if not check_chorusreed(game):return false
+	var expected:Dictionary=game.tactics.memory.chorus_expected
+	var body:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=Vector3(expected.origin)+Vector3(expected.direction)*5.25;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor);var start:int=game.combat_event_serial
+	Roll.advance(game,int(expected.due))
+	if not check(MantleVitals.current_hp(actor)<hp and ChorusCase.pulses(game,start).size()==2,"resumed optional extension releases exactly two sectors once"):return false
+	actor.pos=Vector3(expected.origin)+Vector3(expected.direction)*2.5
+	if not check(Wicker.lock(game,expected.slot,ChorusCase.CHAIN),"first independently warned chain follows restored pulse"):return false
+	Roll.advance(game,int(body.windup))
+	actor.pos=Vector3(expected.origin)-Vector3(expected.direction)*2.5
+	if not check(Wicker.lock(game,expected.slot,ChorusCase.CHAIN) and body.framework_chorus_remaining==2,"actual later fresh warning between chain bursts"):return false
+	expected.capture=body.attack.duplicate(true);expected.due=body.windup;expected.remaining=2
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_chorusreed(game)
+
+func settle_chorusreed(game:Node,actor:Dictionary)->bool:
+	if not check_chorusreed(game):return false
+	var expected:Dictionary=game.tactics.memory.chorus_expected
+	var body:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=Vector3(expected.origin)-Vector3(expected.direction)*2.5;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor);var start:int=game.combat_event_serial
+	Roll.advance(game,int(expected.due))
+	if not check(MantleVitals.current_hp(actor)<hp and ChorusCase.pulses(game,start).size()==1 and body.framework_chorus_remaining==1,"resumed second distinct burst releases once; first is not replayed"):return false
+	actor.pos=Vector3(expected.origin)+Vector3(expected.direction)*2.5
+	if not check(Wicker.lock(game,expected.slot,ChorusCase.CHAIN),"third fresh warning remains available"):return false
+	Roll.advance(game,int(body.windup))
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(body.framework_chorus_remaining==0 and int(body.framework_cooldowns[ChorusCase.CHAIN])>int(body.ready),"full final chain cooldown retained")

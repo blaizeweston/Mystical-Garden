@@ -194,7 +194,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,13,14,17] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,8,11,13,14,17,19] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -796,15 +796,16 @@ func render_chorusreed(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 	const Cast=preload("res://tests/support/lanternmaw_case.gd")
 	const Cond=preload("res://player_hit_conditions.gd")
-	const Outgoing=preload("res://outgoing_hits.gd")
 	if arena.encounter.scout_count()!=2:return false
 	var escort:Dictionary=arena.encounter.scout(1)
-	var point:=Chorus.at_range(arena,scout.pos,escort.pos)
-	if not point.is_finite():return false
-	player.pos=point;player[Cond.STATE]=player[Cond.STATE].clear_grace()
 	Clock.begin_stepped(160000)
+	var origin:Vector3=scout.pos
+	var direction:=Chorus.setup_lane(arena,origin)
+	if not direction.is_finite():return false
+	player.pos=origin+direction*3.8;player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	escort.pos=origin+direction*3.1;escort.ready=Clock.now()+60000
 	scout.engaged=true
-	arena.status="Practice-only Chorusreed: one directed pulse, with a real escort."
+	arena.status="Chorusreed: optional real ally relay, charged chorus and independent shots."
 	if not await capture(arena,"chorusreed-rest"):return false
 	if not Cast.lock_attack(arena,scout,"root_choir_pulse"):return false
 	var due:int=scout.windup
@@ -814,21 +815,30 @@ func render_chorusreed(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	var hp:float=Vitals.current_hp(player)
 	var event_start:int=arena.combat_event_serial
 	Lob.advance_to(arena,due)
-	if Vitals.current_hp(player)>=hp or Chorus.pulses(arena,event_start).size()!=1:return false
+	if Vitals.current_hp(player)>=hp or Chorus.pulses(arena,event_start).size()!=2:return false
 	# Sample the real short release without advancing combat time or waiting
 	# for the entire visual lifetime to elapse before the screenshot.
 	if not await capture(arena,"chorusreed-pulse",3):return false
 	Lob.advance_to(arena,due+600)
 	if not await capture(arena,"chorusreed-recovery"):return false
-	if not Chorus.next_cast(arena,scout,escort,point):return false
+	if not Chorus.seek_next(arena,scout,origin+direction*4.65,Chorus.CHARGED):return false
 	due=int(scout.windup)
 	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.54))
-	if not await capture(arena,"chorusreed-next-aim"):return false
-	Outgoing.affinity_world(arena,1,1,arena.encounter.hp(1)+100,Clock.now(),Color.WHITE)
+	if not await capture(arena,"chorusreed-charged-warning"):return false
+	var side:=direction.cross(Vector3.UP)
+	escort.pos=origin+direction+side
 	hp=Vitals.current_hp(player);event_start=arena.combat_event_serial
 	Lob.advance_to(arena,due)
-	if Vitals.current_hp(player)!=hp or not Chorus.pulses(arena,event_start).is_empty() or arena.encounter.alive(1):return false
-	if not await capture(arena,"chorusreed-escort-denied"):return false
+	if Vitals.current_hp(player)>=hp or Chorus.pulses(arena,event_start).size()!=1:return false
+	if not await capture(arena,"chorusreed-charged-direct",3):return false
+	if not Chorus.seek_next(arena,scout,origin-direction*2.5,Chorus.CHAIN):return false
+	for remaining in [2,1,0]:
+		if remaining==1 and scout.attack.framework_release.relay.get("mode","")!="bend":return false
+		if not await capture(arena,"chorusreed-chain-%d-warning"%(3-remaining)):return false
+		Lob.advance_to(arena,int(scout.windup))
+		if scout.framework_chorus_remaining!=remaining:return false
+		if not await capture(arena,"chorusreed-chain-%d-release"%(3-remaining),3):return false
+		if remaining>0 and not Chorus.seek_next(arena,scout,origin+direction*(2.0 if remaining==2 else -2.5),Chorus.CHAIN):return false
 	Clock.end_stepped()
 	return true
 
