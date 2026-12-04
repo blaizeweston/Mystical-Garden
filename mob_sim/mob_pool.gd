@@ -126,6 +126,8 @@ var dot_source := PackedByteArray()
 var dot_next := PackedInt32Array()
 ## Nonzero when damage taken is scaled by the shared armour ratio, from the Bark mutation or the species.
 var armour := PackedByteArray()
+## Accepted phase recovery only. Not the readiness deadline used for a stun.
+var shell_open_until:=PackedInt32Array()
 var dodge_until := PackedInt32Array()
 var channel_until := PackedInt32Array()
 ## Mana as of channel_from while channeling, or the current mana otherwise. MobActions owns it.
@@ -158,7 +160,7 @@ func _init(slots: int, attack_slots: int) -> void:
 		table.fill(0)
 	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
 			hold_until, hold_start, message_until, behaviour_since, ready_at, windup_until, stun_until, root_until, slow_until, haste_until, last_sensed,
-			dot_until, dot_next, dodge_until, channel_until, approach_until, command_until, channel_from, dodge_ready_at, hurt_at,support_strain,wake_until]:
+			dot_until, dot_next, dodge_until, channel_until, approach_until, command_until, channel_from, dodge_ready_at, hurt_at,support_strain,wake_until,shell_open_until]:
 		table.resize(slots)
 		table.fill(0)
 	cooldown_until.resize(slots * attack_slots)
@@ -253,6 +255,7 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	dot_source[slot] = NO_PLAYER
 	dot_next[slot] = 0
 	armour[slot] = int(request.mutations & Catalog.BARK != 0 or request.armoured)
+	shell_open_until[slot]=0
 	dodge_until[slot] = 0
 	channel_until[slot] = 0
 	mana[slot] = table.mana_pool[request.species]

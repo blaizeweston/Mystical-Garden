@@ -4,11 +4,11 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
+const PREVIEW_LABELS := {"ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
@@ -35,7 +35,7 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback"]:
 			scout.variant=""
 		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
 		if identity=="gallhorn":scout.framework_dormancy=int(posmod(int(scout.get("spawn_token",1)),3)==0)
@@ -166,9 +166,13 @@ func _valid_sequence(slot:int) -> bool:
 	if sequence.is_empty():return not scout.has("framework_sequence")
 	var step:Variant=scout.get("framework_sequence",null)
 	if not step is int or step<0 or step>=sequence.size():return false
+	if spec.phase_shell:
+		var recovery:Variant=scout.get("framework_recovery",0)
+		if not recovery is int or recovery<0 or (step>0 and recovery<=0):return false
 	if step>0:
 		var previous=Definitions.shared().ability(spec.kit[sequence[step-1]])
 		if previous.cooldown_ms>0 and not scout.get("framework_cooldowns",{}).has(previous.id):return false
+		if spec.phase_shell and int(scout.framework_recovery)>int(scout.framework_cooldowns[previous.id]):return false
 	return int(scout.windup)<=0 or int(scout.get("attack",{}).get("framework_release",{}).get("attack",-1))==sequence[step]
 
 
@@ -243,6 +247,8 @@ func _adopt(slot:int,token:int) -> bool:
 		sim.abilities.restore_motion(slot,actor(slot).framework_motion,sim.clock.tick)
 	if not sim.species.tables.species_sequence[sim.pool.species[slot]].is_empty():
 		sim.pool.sequence_step[slot]=int(actor(slot).framework_sequence)
+	if sim.species.tables.species_phase_shell[sim.pool.species[slot]]!=0:
+		sim.pool.shell_open_until[slot]=sim.clock.tick+_ticks_until(int(actor(slot).get("framework_recovery",0)),CombatClock.now())
 	var saved:Dictionary=actor(slot).get("framework_mana",{})
 	if saved.is_empty():return true
 	var pool:=sim.pool

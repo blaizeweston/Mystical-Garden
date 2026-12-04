@@ -823,16 +823,21 @@ func test_coilpod_lashes() -> void:
 	sim.abilities.resolve_hits=true
 	var pod:=add_mob(sim,"hollowback",Vector2.ZERO)
 	sim.pool.mutations[pod]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
-	# The approved contract has no phase-dependent shell armour. Do not
-	# dress up a permanent armour bit as the intended future cycle.
 	var closed:=sim.damage_mob(pod,6.0)
+	sim.pool.armour[pod]=1
+	check(is_equal_approx(sim.status.scale_damage(pod,8.0,sim.clock.tick),8.0*sim.status.armour_ratio*sim.status.armour_ratio),"normal Bark and closed plates are independent defenses")
+	sim.pool.armour[pod]=0
 	place_player(sim,Vector2(0,1.8),[pod])
+	check(not sim.rules.attack_ready(pod,SPECIAL,sim.clock.tick),"unreleased first beat cannot select the right lash")
 	var cursor:=sim.events.head
 	if not sim.abilities.begin(pod,BASIC,0,sim.clock.tick):
 		check(false,"Coilpod first legal directed lash")
 		return
-	check(is_equal_approx(closed,6.0) and is_equal_approx(sim.damage_mob(pod,6.0),closed)
-		and sim.pool.armour[pod]==0,"current lash-only preview has no conditional or permanent shell armour")
+	check(is_equal_approx(closed,6.0*sim.status.armour_ratio) and is_equal_approx(sim.damage_mob(pod,6.0),6.0)
+		and sim.pool.armour[pod]==0,"closed shell protects but open wind-up does not use a permanent armor bit")
+	sim.pool.armour[pod]=1
+	check(is_equal_approx(sim.status.scale_damage(pod,8.0,sim.clock.tick),8.0*sim.status.armour_ratio),"opening shell preserves independent Bark armor")
+	sim.pool.armour[pod]=0
 	sim.party.set_player(1,Vector2(.4,1.6),Vector2.ZERO,100,100)
 	sim.party.set_player(2,Vector2(0,-1.6),Vector2.ZERO,100,100)
 	sim.party.set_player(3,Vector2(0,2.8),Vector2.ZERO,100,100)
@@ -843,8 +848,9 @@ func test_coilpod_lashes() -> void:
 	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.slot==pod and e.tick==sim.clock.tick and e.value>0.0),"left lash affects both frontal lives and excludes the rear/outside lives")
 	var recovered:int=sim.pool.ready_at[pod]
 	var deadline:int=sim.pool.cooldown_until[pod*sim.pool.attacks+BASIC]
-	check(deadline>recovered and not sim.rules.attack_ready(pod,SPECIAL,sim.clock.tick),"independent recovery prevents automatic immediate second strike")
+	check(deadline>recovered and not sim.rules.attack_ready(pod,SPECIAL,sim.clock.tick) and sim.pool.sequence_step[pod]==1 and is_equal_approx(sim.damage_mob(pod,6.0),6.0),"independent exposed recovery gates automatic immediate second strike")
 	advance(sim,recovered-sim.clock.tick)
+	check(is_equal_approx(sim.damage_mob(pod,6.0),closed),"closed shell returns on exact recovery deadline before next windup")
 	place_player(sim,Vector2(-1.8,0),[pod])
 	var batch=sim._awake_batch
 	batch.prepare(PackedInt32Array([pod]))
@@ -864,7 +870,15 @@ func test_coilpod_lashes() -> void:
 	var other_deadline:int=sim.pool.cooldown_until[pod*sim.pool.attacks+SPECIAL]
 	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.slot==pod and e.tick==sim.clock.tick and e.value>0.0)
 		and sim.pool.xz[pod*2]==0.0 and sim.pool.xz[pod*2+1]==0.0,"right lash resolves newly aimed geometry with no movement or rear contact")
-	check(sim.pool.cooldown_until[pod*sim.pool.attacks+BASIC]==deadline and other_deadline>sim.pool.ready_at[pod],"separate real slot deadlines persist through each release")
+	check(sim.pool.cooldown_until[pod*sim.pool.attacks+BASIC]==deadline and other_deadline>sim.pool.ready_at[pod] and sim.pool.sequence_step[pod]==0,"separate real slot deadlines persist and success returns to first beat")
+	advance(sim,maxi(0,deadline-sim.clock.tick))
+	advance(sim,maxi(0,sim.pool.ready_at[pod]-sim.clock.tick))
+	place_player(sim,Vector2(0,1.8),[pod])
+	var next_left:=sim.abilities.begin(pod,BASIC,0,sim.clock.tick)
+	check(next_left,"fresh left after pair")
+	if next_left:
+		sim.abilities.interrupt(pod,60,sim.clock.tick)
+		check(sim.pool.sequence_step[pod]==0 and not sim.rules.attack_ready(pod,SPECIAL,sim.clock.tick) and is_equal_approx(sim.damage_mob(pod,6.0),closed),"interrupt closes without fabricated recovery opening or second beat")
 
 
 func test_thornweft_runner_sections() -> void:

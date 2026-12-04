@@ -410,7 +410,7 @@
     "id": "hollowback",
     "preview_hp": 60,
     "preview_hit_hp": 12,
-    "name": "Hollowback Grazer",
+    "name": "Coilpod",
     "form": "grazer",
     "biomes": [
       0,
@@ -431,7 +431,7 @@
     "affinity": 2,
     "mechanic": "shelter",
     "shelter_radius": 2.8,
-    "description": "An infested grazer shelters nearby creatures beneath its fungal canopy. Lure its allies away or bring down the grazer.",
+    "description": "Overlapping plates protect this thorny pod between attacks. It opens to lash twice in separately warned directions, exposing its softer tissue during the windups and recovery.",
     "loot_tags": [
       "hollowback",
       "eldritch",

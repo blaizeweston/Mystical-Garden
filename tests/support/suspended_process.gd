@@ -13,6 +13,7 @@ var mouldmass := false
 var wickerthorn := false
 var mantlefern := false
 var rootwrought := false
+var coilpod := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -25,7 +26,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -35,6 +36,7 @@ func run() -> void:
 	wickerthorn=fixture=="wickerthorn_suspend"
 	mantlefern=fixture=="mantlefern_suspend"
 	rootwrought=fixture=="rootwrought_suspend"
+	coilpod=fixture=="coilpod_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -78,6 +80,7 @@ func run() -> void:
 		if wickerthorn and not prepare_wickerthorn(game,actor):return
 		if mantlefern and not prepare_mantlefern(game,actor):return
 		if rootwrought and not prepare_rootwrought(game,actor):return
+		if coilpod and not prepare_coilpod(game,actor):return
 		if brambleknot or mouldmass or rootwrought:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -98,6 +101,7 @@ func run() -> void:
 		if wickerthorn and not check_wickerthorn(game,true):return
 		if mantlefern and not check_mantlefern(game,true):return
 		if rootwrought and not check_rootwrought(game,true):return
+		if coilpod and not check_coilpod(game,true):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -121,6 +125,7 @@ func run() -> void:
 		if wickerthorn and not release_wickerthorn(game,actor):return
 		if mantlefern and not release_mantlefern(game,actor):return
 		if rootwrought and not release_rootwrought(game,actor):return
+		if coilpod and not release_coilpod(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -134,6 +139,7 @@ func run() -> void:
 		if wickerthorn and not settle_wickerthorn(game,actor):return
 		if mantlefern and not check_mantlefern(game,false):return
 		if rootwrought and not check_rootwrought(game,false):return
+		if coilpod and not settle_coilpod(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -611,3 +617,62 @@ func release_rootwrought(game:Node,actor:Dictionary)->bool:
 	if not check(MantleVitals.current_hp(actor)==hp and Rootwrought.hazard(game).is_empty(),"resumed moving band cannot replay its original center life"):return false
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check_rootwrought(game,false)
+
+
+const Coil=preload("res://tests/support/coilpod_world_case.gd")
+const PhaseShell=preload("res://mob_sim/abilities/phase_shell.gd")
+
+func prepare_coilpod(game:Node,actor:Dictionary)->bool:
+	var slot:=Coil.generate(game,actor)
+	if not check(slot>=0,"normal generated Coilpod for guarded suspension"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(PhaseShell.host_closed(scout,game.CombatClock.now()) and Wicker.lock(game,slot,Coil.LEFT),"closed source and actual first lock"):return false
+	var old_direction:=Coil.direction(scout)
+	Roll.advance(game,int(scout.windup))
+	if not check(scout.framework_sequence==1 and not PhaseShell.host_closed(scout,game.CombatClock.now()),"accepted left release and exposed recovery"):return false
+	var point:=Wicker.near(game,scout.pos,1.55)
+	if not check(point.is_finite(),"legal close slot for second beat"):return false
+	actor.pos=point
+	Roll.advance(game,int(scout.ready)-20)
+	if not check(Wicker.lock(game,slot,Coil.RIGHT) and not PhaseShell.host_closed(scout,game.CombatClock.now()),"separately captured right lock before suspend"):return false
+	game.tactics.memory.coil_expected={"slot":slot,"token":game.encounter.token(slot),"attack":scout.attack.duplicate(true),"due":scout.windup,"victim":Vector3(scout.pos)+Coil.direction(scout)*1.0,"cooldowns":scout.framework_cooldowns.duplicate(true),"first_direction":old_direction}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_coilpod(game,true)
+
+func check_coilpod(game:Node,locked:bool)->bool:
+	var expected:Dictionary=game.tactics.memory.coil_expected
+	var slot:int=expected.slot;var scout:Dictionary=game.encounter.scout(slot)
+	if not check(game.encounter.token(slot)==expected.token and game.enemy_framework.prepare(),"source token and compatible sequence restore"):return false
+	if locked:return check(scout.framework_sequence==1 and scout.attack==expected.attack and scout.windup==expected.due and scout.framework_cooldowns==expected.cooldowns and not PhaseShell.host_closed(scout,game.CombatClock.now()),"exact captured direction, cooldown and exposed shell survive rollback/restart")
+	return check(scout.framework_sequence==0 and scout.get("windup",0)==0 and scout.framework_recovery==expected.recovery and scout.framework_cooldowns==expected.completed,"consumed right beat and actual recovery/cooldowns survive second restart")
+
+func release_coilpod(game:Node,actor:Dictionary)->bool:
+	if not check_coilpod(game,true):return false
+	var expected:Dictionary=game.tactics.memory.coil_expected;var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=expected.victim;actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	if not check(Coil.attack(game,1,expected.slot,4)==4,"ordinary full damage during resumed opened shell"):return false
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(expected.due))
+	if not check(MantleVitals.current_hp(actor)<hp and scout.framework_sequence==0 and not PhaseShell.host_closed(scout,game.CombatClock.now()),"resumed right resolves once and keeps full exposed recovery"):return false
+	expected.recovery=scout.framework_recovery;expected.completed=scout.framework_cooldowns.duplicate(true)
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_coilpod(game,false)
+
+func settle_coilpod(game:Node,actor:Dictionary)->bool:
+	if not check_coilpod(game,false):return false
+	var expected:Dictionary=game.tactics.memory.coil_expected
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.recovery)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now());actor.pos=game.battlefield.entry
+	var body:Dictionary=game.encounter.scout(expected.slot)
+	if Vector3(actor.pos).distance_to(body.pos)<3.5:
+		var away:=Wicker.near(game,body.pos,4.0)
+		if not check(away.is_finite(),"certified outside-range closure position"):return false
+		actor.pos=away
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(expected.recovery))
+	var closed:=PhaseShell.host_closed(game.encounter.scout(expected.slot),game.CombatClock.now())
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(closed and MantleVitals.current_hp(actor)==hp and Coil.attack(game,1,expected.slot,4)==3,"resumed recovery recloses at original deadline and cannot replay strike")

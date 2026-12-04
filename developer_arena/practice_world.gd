@@ -250,6 +250,7 @@ func cancel_enemy_attacks() -> void:
 	tactics.stop_attack()
 	enemy_hazards.clear()
 	for body in encounter.scout_tactics():
+		if int(body.windup)>0 and body.has("framework_sequence"):body.framework_sequence=0
 		body.windup=0
 		body.erase("attack")
 

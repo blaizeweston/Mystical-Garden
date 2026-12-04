@@ -193,7 +193,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4,5,7,11] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -648,7 +648,7 @@ func render_coilpod(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	player[Cond.STATE]=player[Cond.STATE].clear_grace()
 	Clock.begin_stepped(120000)
 	scout.engaged=true
-	arena.status="Practice-only Coilpod: two real lashes, shell armor pending."
+	arena.status="Coilpod · closed plates protect between two actual independently warned lashes."
 	if not await capture(arena,"coilpod-closed"):return false
 	if not Cast.lock_attack(arena,scout,"hollowback_stomp"):return false
 	var due:int=scout.windup

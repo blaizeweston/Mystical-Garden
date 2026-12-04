@@ -349,6 +349,7 @@ func _release(slot: int, tick: int) -> void:
 	releases.append(release)
 	var handler: Handler = handlers.for_row(species.tables, release.row)
 	var generic := handler == null or port == null or handler.resolve(port, release)
+	if generic and not release.areas.is_empty() and species.tables.species_phase_shell[pool.species[slot]]!=0:pool.shell_open_until[slot]=pool.ready_at[slot]
 	rules.finish_sequence(slot, attack, generic and not release.areas.is_empty())
 	if generic:
 		_apply_effects(release, tick, true)

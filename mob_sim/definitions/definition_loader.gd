@@ -183,6 +183,10 @@ static func _check_references(reader: Reader, result: DefinitionSet) -> void:
 			var grasp:=result.ability(species.kit[Enums.Slot.SPECIAL])
 			if species.sustained_support or species.dormant_wake_ms>0 or species.opening_slot>=0 or not species.sequence.is_empty() or species.traits.layer!=Enums.Layer.GROUND or basic==null or basic.effects.size()!=1 or basic.effects[0].kind!=Enums.Effect.SCREEN or grasp==null or grasp.effects.size()!=1 or grasp.effects[0].kind!=Enums.Effect.ROOT:
 				reader.fail("directional screen requires a grounded screen basic and a root-only special")
+		if species.phase_shell:
+			var lash:=result.ability(species.kit[Enums.Slot.SPECIAL])
+			if species.sustained_support or species.dormant_wake_ms>0 or species.opening_slot>=0 or species.directional_screen or species.sequence!=PackedInt32Array([Enums.Slot.BASIC,Enums.Slot.SPECIAL]) or species.traits.layer!=Enums.Layer.GROUND or species.traits.armour or basic==null or basic.delivery!=Enums.Delivery.MELEE or lash==null or lash.delivery!=Enums.Delivery.MELEE or basic.cooldown_ms<=0 or lash.cooldown_ms<=0:
+				reader.fail("phase shell requires a grounded two-beat melee kit without a static armour trait")
 		if not species.sequence.is_empty():
 			# A support's fallback owns slot 3 in the existing four-slot contract.
 			if bool(entry.get("support", false)) or str(entry.role) == "chant":

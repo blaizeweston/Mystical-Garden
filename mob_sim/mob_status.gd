@@ -6,6 +6,7 @@ extends RefCounted
 const Clock = preload("res://mob_sim/mob_clock.gd")
 const Pool = preload("res://mob_sim/mob_pool.gd")
 const Tables = preload("res://mob_sim/definitions/definition_tables.gd")
+const PhaseShell=preload("res://mob_sim/abilities/phase_shell.gd")
 
 ## Damage over time lands four times a second, so each hit is one readable event rather than a stream.
 const DOT_INTERVAL_TICKS := 15
@@ -15,6 +16,7 @@ var pool: Pool
 var armour_ratio := 1.0
 ## Damage multiplier while channeling, per species.
 var channel_damage_taken := PackedFloat32Array()
+var phase_shell:=PackedByteArray()
 ## Mobs currently taking damage over time, in the order they started.
 var burning := PackedInt32Array()
 
@@ -25,6 +27,7 @@ func _init(mob_pool: Pool, species_count: int) -> void:
 	var tables = Tables.shared()
 	for kind in species_count:
 		channel_damage_taken.append(tables.species_channel_damage_taken[kind] if tables != null else 1.0)
+		phase_shell.append(tables.species_phase_shell[kind] if tables!=null else 0)
 
 
 ## Adds damage per second to a mob's existing damage over time and extends it. Stacks add up; the
@@ -72,6 +75,8 @@ func scale_damage(slot: int, amount: float, tick: int) -> float:
 		return 0.0
 	if pool.armour[slot] != 0:
 		amount *= armour_ratio
+	if phase_shell[pool.species[slot]]!=0 and PhaseShell.closed(pool.windup_until[slot]>0,pool.shell_open_until[slot],tick):
+		amount*=armour_ratio
 	if tick < pool.channel_until[slot]:
 		amount *= channel_damage_taken[pool.species[slot]]
 	return amount

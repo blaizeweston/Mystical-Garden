@@ -6,7 +6,7 @@ const Enums = preload("res://mob_sim/definitions/definition_enums.gd")
 const Reader = preload("res://mob_sim/definitions/definition_reader.gd")
 const Traits = preload("res://mob_sim/definitions/trait_set.gd")
 
-const FIELDS := ["id", "kit", "movement", "traits", "sequence", "sustained_support", "dormant_wake_ms", "opening_slot", "directional_screen"]
+const FIELDS := ["id", "kit", "movement", "traits", "sequence", "sustained_support", "dormant_wake_ms", "opening_slot", "directional_screen", "phase_shell"]
 
 ## Catalog species id, such as "rootbound".
 var id := ""
@@ -24,6 +24,7 @@ var dormant_wake_ms:=0
 ## a spawn owner supplies an actual stationary starting condition.
 var opening_slot:=-1
 var directional_screen:=false
+var phase_shell:=false
 var traits: Traits
 
 
@@ -33,6 +34,7 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 	species.id = reader.text(data, "id", "", true)
 	species.sustained_support=reader.flag(data,"sustained_support")
 	species.directional_screen=reader.flag(data,"directional_screen")
+	species.phase_shell=reader.flag(data,"phase_shell")
 	if data.has("dormant_wake_ms"):
 		species.dormant_wake_ms=int(reader.number(data,"dormant_wake_ms",0,100,2500,true))
 	if data.has("opening_slot"):

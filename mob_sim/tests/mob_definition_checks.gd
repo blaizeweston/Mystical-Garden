@@ -170,7 +170,7 @@ func check_catalog_inheritance(tables) -> void:
 				and tables.row_recovery_ms[basic]==1150 and tables.row_cooldown_ms[basic]==3400
 				and is_equal_approx(tables.row_radius[right],2.40) and is_equal_approx(tables.row_span[right],1.35)
 				and tables.row_windup_ms[right]==800 and tables.row_recovery_ms[right]==1450
-				and tables.row_cooldown_ms[right]==3000,"exact Coilpod separately available tendril geometry, recovery and cooldowns")
+				and tables.row_cooldown_ms[right]==3000 and tables.species_phase_shell[kind]!=0 and tables.species_sequence[kind]==PackedInt32Array([Enums.Slot.BASIC,Enums.Slot.SPECIAL]),"exact Coilpod conditional shell, success-gated tendril geometry, recovery and cooldowns")
 			continue
 		if entry.id=="spore_widow":
 			var effect:int=tables.row_effect_start[basic]
@@ -311,6 +311,7 @@ func check_rejections() -> void:
 		"a repeated sequence slot": ["repeated slot", func(_a,s,_m):s.species[1].sequence=["basic","basic"]],
 		"a sequence with a missing slot": ["must have an ability", func(_a,s,_m):s.species[0].sequence=["basic","special"]],
 		"a sequence conflicting with support fallback": ["cannot replace the support fallback", func(_a,s,_m):s.species[3].sequence=["basic","special"]],
+		"a shell without its two-phase sequence": ["phase shell requires",func(_a,s,_m):s.species[11].erase("sequence")],
 	}
 	var base: Array = []
 	for path in [Loader.ABILITIES_PATH, Loader.SPECIES_PATH, Loader.MODIFIERS_PATH]:

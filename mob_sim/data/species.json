@@ -24,7 +24,7 @@
 			"traits": {"sight": "catalog", "darkvision": 5, "hearing": 8, "smell": 8, "mana": {"pool": 100, "channel_per_second": 15, "channel_damage_taken": 1.5}}},
 		{"id": "root_shepherd", "kit": {"basic": "root_shepherd_rally", "signature": "root_shepherd_flank_order", "counter": "root_shepherd_relay_order"},
 			"traits": {"sight": "catalog", "darkvision": 3, "hearing": 10, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
-		{"id": "hollowback", "kit": {"basic": "hollowback_stomp", "signature": "hollowback_planted_canopy", "counter": "hollowback_canopy_shift", "special": "hollowback_right_lash"},
+		{"id": "hollowback", "kit": {"basic": "hollowback_stomp", "signature": "hollowback_planted_canopy", "counter": "hollowback_canopy_shift", "special": "hollowback_right_lash"}, "sequence": ["basic", "special"], "phase_shell": true,
 			"traits": {"sight": "catalog", "darkvision": 3, "hearing": 9, "smell": 6}},
 		{"id": "lantern_lure", "kit": {"basic": "lantern_lure_pull", "signature": "lantern_lure_side_lantern", "counter": "lantern_lure_low_lantern", "special": "lantern_lure_bite"},
 			"traits": {"sight": "catalog", "darkvision": 11, "glow": 5, "hearing": 7, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},

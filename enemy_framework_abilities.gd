@@ -563,6 +563,7 @@ func _settle(slot: int, release: Release, tick: int, now: int, scout: Dictionary
 			cooldowns[release.ability]=maxi(int(scout.ready),now+int(tables.row_cooldown_ms[release.row]))
 			scout.framework_cooldowns=cooldowns
 	pool.ready_at[slot] = tick + ceili((int(scout.ready) - now) / MS_PER_TICK)
+	if not attack.is_empty() and tables.species_phase_shell[pool.species[slot]]!=0:pool.shell_open_until[slot]=pool.ready_at[slot]
 	pool.cooldown_until[slot * pool.attacks + release.attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
 
 

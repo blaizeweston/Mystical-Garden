@@ -548,6 +548,7 @@
       }
     },
     "outgoing_hit_context.gd": {
+      "botanical_shell_fact":{"match":"\"channel_damage_scale\":channel_scale,\n\t\t\"closed_shell\":not leader and preload(\"res://mob_sim/abilities/phase_shell.gd\").host_closed(body,now)}","baseline":"\"channel_damage_scale\":channel_scale}"},
       "framework_channel_fact": {
         "match": "\tvar channel_scale := 1.0\n\tif _roster.framework_channeling(target):\n\t\t# The accepted native definition is also the host's source of truth.\n\t\t# Apply it in the canonical contact, before any HP/reward/stat receipt.\n\t\tvar table:RefCounted=load(\"res://mob_sim/definitions/definition_tables.gd\").shared()\n\t\tvar kind:=int(body.get(\"kind\",-1))\n\t\tif table!=null and kind>=0 and kind<table.species_count:\n\t\t\tchannel_scale=float(table.species_channel_damage_taken[kind])\n",
         "baseline": ""
@@ -558,6 +559,7 @@
       }
     },
     "outgoing_hits.gd": {
+      "botanical_shell_damage":{"match":"\tif facts.closed_shell:damage=Preview.armor(damage)\n","baseline":""},
       "framework_channel_damage": {
         "match": "\tif damage>0 and facts.channel_damage_scale!=1.0:\n\t\tdamage=roundi(float(damage)*float(facts.channel_damage_scale))\n",
         "baseline": ""
@@ -2435,6 +2437,7 @@
       }
     },
     "enemy_behaviors.gd": {
+      "botanical_interrupt_sequence":{"match":" if actor.has(\"framework_sequence\"):actor.framework_sequence=0\n","baseline":""},
       "ar11_execution_1": {
         "match": "const Hits = preload(\"res://enemy_attack_hits.gd\")\n",
         "baseline": ""

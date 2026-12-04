@@ -84,6 +84,7 @@ static func hit(source: Context, target: int, origin: Vector3, stats: Dictionary
 	elif facts.bark:
 		push *= BARK_PUSH_SCALE
 		damage = Preview.armor(damage)
+	if facts.closed_shell:damage=Preview.armor(damage)
 	if facts.exposed: damage += source.exposed_bonus(damage)
 	if damage>0 and facts.channel_damage_scale!=1.0:
 		damage=roundi(float(damage)*float(facts.channel_damage_scale))

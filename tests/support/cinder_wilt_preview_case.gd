@@ -8,10 +8,10 @@ const Conditions=preload("res://player_hit_conditions.gd")
 const Sweep=preload("res://tests/support/rootwrought_sweep_case.gd")
 const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 
-static func setup(arena:Node,kind:int,label:String) -> String:
+static func setup(arena:Node,kind:int,label:String,complete:=false) -> String:
 	var ordinary:={"kind":kind,"variant":""}
 	Framework.mark_new(ordinary)
-	if Framework.marked(ordinary):return "incomplete kit admitted in ordinary spawn"
+	if Framework.marked(ordinary)!=complete:return "wrong ordinary kit admission state"
 	if not arena.is_practice_world() or arena.persistence_session.can_write():return "practice authority required"
 	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==kind and row.name==label):return "explicit preview selection"
 	arena.restore_health()
@@ -21,7 +21,7 @@ static func setup(arena:Node,kind:int,label:String) -> String:
 	if not reason.is_empty():return "actual practice placement: "+reason
 	arena.set_physics_process(false)
 	arena.set_control("movement",false);arena.set_control("attacks",true);arena.set_control("invincible",false)
-	if arena.encounter.scout(0).get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return "isolated preview marker"
+	if arena.encounter.scout(0).get(Framework.MARKER,"")!=(Framework.KIT if complete else Framework.PREVIEW_KIT):return "incorrect practice kit marker"
 	arena.players[1][Conditions.STATE]=arena.players[1][Conditions.STATE].clear_grace()
 	arena.encounter.scout(0).engaged=true
 	return ""

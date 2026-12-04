@@ -1,6 +1,5 @@
 extends RefCounted
-## Real isolated two-slot tendril presentation. Closed/open armour and
-## forced continuation remain missing from the approved shared contract.
+## Actual ordinary two-beat tendrils and conditional shell protection.
 const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
 const Conditions=preload("res://player_hit_conditions.gd")
@@ -13,10 +12,10 @@ const Preview=preload("res://tests/support/cinder_wilt_preview_case.gd")
 const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 const Sweep=preload("res://tests/support/rootwrought_sweep_case.gd")
 const Cast=preload("res://tests/support/lanternmaw_case.gd")
-const LABEL:="Coilpod · two lash preview (armor pending)"
+const LABEL:="Coilpod"
 
 static func verify(arena:Node) -> String:
-	var reason:=Preview.setup(arena,11,LABEL)
+	var reason:=Preview.setup(arena,11,LABEL,true)
 	if not reason.is_empty():return reason
 	Clock.begin_stepped(120000)
 	reason=exercise(arena)
@@ -62,7 +61,7 @@ static func exercise(arena:Node) -> String:
 	var right:Node3D=lashes.get_node("Lash1")
 	if not is_zero_approx(plate.rotation.x) or lashes.visible:return "closed resting silhouette"
 	var closed:=incoming(arena,0)
-	if closed!=4:return "preview is explicitly unarmored, no hidden closed-shell benefit"
+	if closed!=preload("res://enemy_balance.gd").armor(4) or closed>=4 or scout.framework_sequence!=0:return "closed shell applies actual armor and only first slot is legal"
 	if not Cast.lock_attack(arena,scout,"hollowback_stomp"):return "real scripted first tendril slot"
 	var capture:Dictionary=scout.attack.framework_release.duplicate(true)
 	var sector:Dictionary=capture.sector
@@ -74,7 +73,7 @@ static func exercise(arena:Node) -> String:
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
 	if not lashes.visible or not left.visible or right.visible or lashes.get_node("Lash2").visible or plate.rotation.x>-.5 or left.rotation.y>=0:return "one left tendril draws taut with plates visually open, not a simultaneous attack"
-	if incoming(arena,0)!=closed:return "no fabricated open/closed defensive state in the approved preview"
+	if incoming(arena,0)!=4:return "open shell admits the full ordinary damage"
 	var hp:float=Vitals.current_hp(player)
 	var event_start:int=arena.combat_event_serial
 	var due:int=scout.windup
@@ -93,7 +92,7 @@ static func exercise(arena:Node) -> String:
 	player.pos=origin+direction*1.35
 	Lob.advance_to(arena,due)
 	var events:=Preview.release_events(arena,event_start)
-	if Vitals.current_hp(player)>=hp or scout.pos.distance_to(origin)>.05 or events.size()!=1 or events[0].shape!="sector" or not is_equal_approx(float(events[0].span),1.35):return "one actual directional lash hit and recovery, no shield or extra damage"
+	if Vitals.current_hp(player)>=hp or scout.pos.distance_to(origin)>.05 or events.size()!=1 or events[0].shape!="sector" or not is_equal_approx(float(events[0].span),1.35) or scout.framework_sequence!=1:return "one actual left contact and successful gate to next beat"
 	var deadline:int=scout.framework_cooldowns.hollowback_stomp
 	var ready:int=scout.ready
 	if deadline<=ready or ready<=Clock.now():return "left recovery and independent cooldown"
@@ -105,7 +104,7 @@ static func exercise(arena:Node) -> String:
 	Lob.advance_to(arena,due+500)
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
-	if not visual.botanical_recovery or left.scale.z>=extended-.5 or plate.rotation.x>-.5:return "tendril retracts while actual recovery still holds plates open"
+	if not visual.botanical_recovery or left.scale.z>=extended-.5 or plate.rotation.x>-.5 or incoming(arena,0)!=4:return "tendril retracts while actual recovery still holds plates open and vulnerable"
 	# Move to the opposite side during the real opening; the second
 	# accepted action must aim afresh, not repeat the first geometry.
 	player.pos=origin-direction*1.35
@@ -129,12 +128,13 @@ static func exercise(arena:Node) -> String:
 	if Vitals.current_hp(player)!=hp:return "no early right hit"
 	Lob.advance_to(arena,due)
 	events=Preview.release_events(arena,event_start)
-	if Vitals.current_hp(player)>=hp or events.size()!=1 or events[0].shape!="sector" or scout.framework_cooldowns.hollowback_stomp!=deadline:return "right lash contacts once with previous deadline unchanged"
+	if Vitals.current_hp(player)>=hp or events.size()!=1 or events[0].shape!="sector" or scout.framework_cooldowns.hollowback_stomp!=deadline or scout.framework_sequence!=0 or incoming(arena,0)!=4:return "right lash contacts once, closes sequence and retains full exposed recovery"
 	var second_deadline:int=scout.framework_cooldowns.hollowback_right_lash
 	if second_deadline<=int(scout.ready):return "second slot owns separate cooldown"
 	# Let left become legal again, keeping the other slot's actual deadline.
 	arena.set_control("attacks",false)
 	Lob.advance_to(arena,maxi(deadline,int(scout.ready))+20)
+	if incoming(arena,0)!=closed:return "fully completed recovery recloses the shell"
 	arena.set_control("attacks",true)
 	hp=Vitals.current_hp(player)
 	if not Cast.lock_attack(arena,scout,"hollowback_stomp"):return "left reopens independently"
@@ -151,7 +151,7 @@ static func exercise(arena:Node) -> String:
 	due=int(scout.windup);event_start=arena.combat_event_serial
 	arena.set_control("attacks",false)
 	Lob.advance_to(arena,due+40)
-	if Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty() or scout.framework_cooldowns.hollowback_right_lash!=second_deadline:return "cancelled cast cannot leave a phantom release or cooldown"
+	if Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty() or scout.framework_cooldowns.hollowback_right_lash!=second_deadline or scout.framework_sequence!=0 or incoming(arena,0)!=closed:return "cancelled cast recloses the shell and cannot leave a phantom release or second beat"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
 	if lashes.visible or not is_zero_approx(plate.rotation.x):return "cancelled pose cleans up immediately"

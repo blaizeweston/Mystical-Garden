@@ -113,7 +113,8 @@ func target_facts(target: int, stats: Dictionary, origin: Vector3, now: int) -> 
 		"boss":leader and _world.tactics.boss_kind >= 0,
 		"guardian":leader and _world.participation.depth() == _world.ROUTE_ROOMS,
 		"bark_guard":bark_guard, "guards":guards,
-		"bark":bool(mutations & _world.Enemies.BARK), "exposed":leader and _world.Bosses.exposed(_world, now), "channel_damage_scale":channel_scale}
+		"bark":bool(mutations & _world.Enemies.BARK), "exposed":leader and _world.Bosses.exposed(_world, now), "channel_damage_scale":channel_scale,
+		"closed_shell":not leader and preload("res://mob_sim/abilities/phase_shell.gd").host_closed(body,now)}
 	facts.make_read_only()
 	return facts
 
