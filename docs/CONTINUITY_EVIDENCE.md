@@ -97,3 +97,25 @@ The separately requested [contracting Root Wall follow-up](ORCHARD_ARENA_STATUS.
 ## Nameless Bloom arena pass — December 4, 2026
 
 [Implementation and evidence](BLOOM_ARENA_STATUS.md) identifies the exact owner-approved Orchard parent `e3817de9d8c16e1ba419861898c15d5f40707393`, runtime fingerprint, 17/17 focused source suites under `bloom-arena-01`, peer/rejoin/fifth refusal, actual guarded retry/resume, and ordinary practice life-state checks. `BloomArenaReview03` retains 32 actual-camera frames from ordinary gate entry through final victory, including input-driven crossing into a spent ring, cone escape and melee return, visible guardian opening/regrowth, and the final restoration. The earlier two palette trials remain separate. The official previews are unblocked and the three scoped tooling checks pass; neither a broad Full nor packaged, separate-PC, low-end, four-player rendered or human balance campaign was run. Main and the previous feature refs remain unchanged. Matriarch arena remains separate.
+
+## Boss arena local integration — December 4, 2026
+
+The owner authorized integration of the current arena changes. Main was clean at `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390` and fast-forwarded without conflicts to the verified `feature/nameless-bloom-arena` checkpoint `7c3894aa0b6686ce10cd1325bbaf035f13e33487`. This includes the intervening Bloom, Matriarch and Drowned boss prototypes, the Orchard environment and inward-moving Root Cage, and the planted Bloom garden. The feature branches were preserved. Local tag `boss-arena/pre-integration-main-20261204` protects the prior main; `boss-arena/accepted-bloom-checkpoint-20261204` protects the accepted runtime. No pending changes required reconciliation. No code changes beyond that exact candidate, native source edits, push, release, migration, or real-save access.
+
+The primary checkout imported the new resources with Godot 4.7.2 and a fresh isolated data root (`.godot/vd/boss-arena-main-import-20261204/import.log`, SHA-256 `d20ed5c774e2634c8a3d629397ab630e2045eb54ffc71cc344fa2d8f7e5ab0c9`). The one rewritten `.import` (Matriarch scream audio) matched its committed normalized Git blob `691a210ac80a43194dc45caa59ec0193e4c1f97b`; only its line endings were normalized. The existing main-build ignored native DLL is unchanged from the prior integration (`cbf16757a3a447652e290f7f16b57ab407e6ce987136b0a35c98402ae8c22edb`); ordinary native gameplay was verified again. The main runtime fingerprint is `6398e15e84ab8a433e6e2fbef285d2d213a9af0d798788c032513d6183461e93` (raw working-tree bytes); Git runtime content matches the exact accepted commit.
+
+Post-integration source smoke: 9/9 passing strict verdicts in the actual main checkout, `.godot/validation/runs/boss-arena-main-smoke-20261204/<fixture>/verdict.json`, all peer exits zero. Run IDs `boss-arena-main-<fixture>-20261204`.
+
+| Fixture | Verdict SHA-256 |
+|---|---|
+| `content_validation` | `6419173e1a0ab8a2847b186058623912030b5b90a222232db9ce054abe1e10bc` |
+| `orchard_arena` | `50d67144e0896af8077b5be8439dba393286ad78d718015988c0f8cf5046aa15` |
+| `orchard_live` | `7f30d9ecf6fa644f874f30a782ab9f55280aaaf84fa4187ea15ecf68d5d7d1ef` |
+| `bloom_live` | `5181970692abdca9216b9f37c0c0b004255b2bc9e17c6dba930bd202a6164a06` |
+| `matriarch_live` | `eafd9f69086e1f7bf2dd261d10d1e7892a9ba5b66d81fb56b04e28b703973fd8` |
+| `drowned_live` | `a49181c7dc1d74c85bed0e6d66efbbcddbaca54d4ba4cd5815722f381ea5a896` |
+| `enemy_framework_live` | `be94057528b50332826563c85688d1fceb9208970931e915c204df0d2589530e` |
+| `bloom_party` (four players, rejoin, fifth refusal) | `5f28b6caef9cff3304c1fd8769c73a8534a49bde76425380ee70a06fd31a658d` |
+| `dev02_lifecycle` | `795984d8f0a2c49c9b9a18d34c8a7476a7a064ab8bbb402cee21b02cb1304cb1` |
+
+The prior 17/17 Bloom visual-checkpoint source results and actual-camera evidence remain separately retained. No Full campaign, package, separate-PC or new rendered performance verdict. Outstanding historical failures remain open as recorded in [the risk register](CONTINUITY_QUEUE.md). The subsequent Matriarch environment pass requires explicit approval; it was not begun during integration. The commit containing this entry updates continuity documentation only.

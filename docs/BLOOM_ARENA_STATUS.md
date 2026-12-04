@@ -2,6 +2,8 @@
 
 2026-12-04 · `feature/nameless-bloom-arena` from verified, owner-approved Orchard checkpoint `e3817de9d8c16e1ba419861898c15d5f40707393`. The commit containing this record is the verified visual checkpoint. Local main remains clean at `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390`. No integration, release, save migration, enemy training or Matriarch arena work is authorized by this pass.
 
+Subsequent owner approval: [local main integration and smoke evidence](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026). The remainder of this record describes the verified isolated checkpoint, not the post-integration main state.
+
 ## Playable garden and ownership
 
 - The ordinary gate still lands at `(0, 0, -10.70)` on the same 48-sided 12.4 m arena. From the entrance the two near guardian beds frame a clear walking path. The central flower appears as the player walks inward into current sight; the original 6.8 m sight and landing remain intact. All six radius-8 m anchors and the boss's 2.15 m body radius remain unchanged. There are no decorative collision bodies, new blockers, artificial sight reveals or changed routing.
