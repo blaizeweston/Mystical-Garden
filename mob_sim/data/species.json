@@ -18,7 +18,7 @@
 			"traits": {"sight": "catalog", "darkvision": 9, "hearing": 8, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
 		{"id": "colossus", "kit": {"basic": "colossus_stomp", "signature": "colossus_fault_stomp", "counter": "colossus_fault_front"},
 			"traits": {"sight": "catalog", "darkvision": 2, "hearing": 9, "smell": 5}},
-		{"id": "wasp", "kit": {"basic": "wasp_skirmish", "signature": "wasp_wide_flank", "counter": "wasp_side_sting"}, "movement": ["vault", "dodge"],
+		{"id": "wasp", "kit": {"basic": "wasp_skirmish", "signature": "wasp_wide_flank", "counter": "wasp_side_sting", "special": "huskwhorl_shell_ring"}, "movement": ["vault", "dodge"],
 			"traits": {"layer": "air", "sight": "catalog", "darkvision": 4, "hearing": 8, "smell": 6, "dodge": {"distance": 1.8, "ms": 220, "cooldown_ms": 3500}}},
 		{"id": "broodmother", "kit": {"basic": "broodmother_hatch", "signature": "broodmother_split_nursery", "counter": "broodmother_scattered_hatch"},
 			"traits": {"sight": "catalog", "darkvision": 5, "hearing": 8, "smell": 8, "mana": {"pool": 100, "channel_per_second": 15, "channel_damage_taken": 1.5}}},

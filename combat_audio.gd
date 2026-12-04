@@ -8,6 +8,7 @@ const ENEMY_MOVES := {
 	"brood":"support", "chant":"support", "shepherd":"support", "canopy_shift":"support",
 	"root_sweep":"heavy", "orchard_march":"charge", "falling_fruit":"ranged", "root_cage":"heavy",
 	"drowned_surge":"charge", "tidal_ring":"heavy", "grasping_pool":"ranged",
+	"shell_ring":"heavy",
 	"brood_call":"support", "nest_reshape":"support", "matriarch_lunge":"leap",
 	"memory_lance":"ranged", "spore_constellation":"ranged", "remembered_rend":"heavy",
 }

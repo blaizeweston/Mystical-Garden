@@ -216,6 +216,16 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  var from: Vector3 = attack.from
  var to: Vector3 = attack.to
  var zones: Array=attack.spots if not attack.spots.is_empty() else attack.patches
+ if attack.mode=="husk_ring" and zones.size()==8:
+  # The actual overlapping circles form a single ring, not eight damage
+  # events or one filled disk. Preserve the real safe middle.
+  var ring_radius:=float(attack.radius)
+  var ring:=warning(id,"shell_ring",from,from,from.distance_to(zones[0])+ring_radius,ring_radius,remaining)
+  ring.actor=id;ring.pose=attack.mode;ring.cue=attack.cue
+  ring.face=[attack.face.x,0,attack.face.z]
+  ring.ring_points=[]
+  for at in zones:ring.ring_points.append([at.x,0,at.z])
+  return [ring]
  if not zones.is_empty():
   var command_result: Array=[]
   var zone_role: String="volley" if attack.mode=="snare" else "artillery"

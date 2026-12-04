@@ -8,8 +8,8 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview"}
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · grounded drop + ring preview"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
 
@@ -83,6 +83,7 @@ static func ability_at(identity:String,slot:int) -> String:
 	if slot==Enums.Slot.SPECIAL and identity=="lantern_lure":return "lantern_lure_bite"
 	if slot==Enums.Slot.SPECIAL and identity=="seamroot":return "seamroot_root_arc"
 	if slot==Enums.Slot.SPECIAL and identity=="hollowback":return "hollowback_right_lash"
+	if slot==Enums.Slot.SPECIAL and identity=="wasp":return "huskwhorl_shell_ring"
 	return ""
 
 
@@ -143,6 +144,14 @@ func _valid_capture(slot: int) -> bool:
 			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y)
 			and plan.get("to")==Vector3(capture.landing.x,0,capture.landing.y)
 			and is_equal_approx(float(circle.radius),float(plan.radius)))
+	if allowed=="wasp_skirmish":
+		var circle:Dictionary=capture.get("circle",{})
+		var shape=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed).shape
+		return (points.size()==1 and points[0]==capture.landing and circle.get("center")==capture.landing
+			and capture.landing.distance_to(capture.aim)<=.05
+			and is_equal_approx(float(circle.get("radius",0)),shape.radius) and is_equal_approx(float(plan.get("radius",0)),shape.radius)
+			and plan.get("role","")=="pounce" and plan.get("mode","")=="husk_drop"
+			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y) and plan.get("to")==Vector3(capture.landing.x,0,capture.landing.y))
 	if allowed=="root_choir_pulse":
 		var sector: Dictionary=capture.get("sector",{})
 		var shape=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed).shape
@@ -162,13 +171,16 @@ func _valid_capture(slot: int) -> bool:
 			and plan.get("role","")=="enemy_sweep" and is_equal_approx(float(sector.radius),float(plan.radius))
 			and is_equal_approx(float(sector.span),float(plan.span)))
 	var patches: Array = plan.get("patches",[])
-	if points.is_empty() or points.size()>3 or points.size()!=patches.size():
+	if points.is_empty() or points.size()>(8 if allowed=="huskwhorl_shell_ring" else 3) or points.size()!=patches.size():
 		return false
-	if identity=="spore_widow":
+	if allowed in ["spore_widow_web","huskwhorl_shell_ring"]:
 		var shape=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed).shape
 		var forward:Vector2=(capture.aim-capture.origin).normalized()
-		if points.size()!=shape.offsets.size() or plan.get("mode","")!="runner" or forward.is_zero_approx() or not is_equal_approx(float(plan.get("radius",0.0)),shape.spot_radius):
+		if forward.is_zero_approx() and allowed=="huskwhorl_shell_ring":forward=Vector2.RIGHT
+		var mode:="husk_ring" if allowed=="huskwhorl_shell_ring" else "runner"
+		if points.size()!=shape.offsets.size() or plan.get("mode","")!=mode or forward.is_zero_approx() or not is_equal_approx(float(plan.get("radius",0.0)),shape.spot_radius):
 			return false
+		if mode=="husk_ring" and (plan.get("role","")!="shell_ring" or plan.get("from")!=Vector3(capture.origin.x,0,capture.origin.y) or plan.get("to")!=plan.from):return false
 		var midpoint:Vector2=capture.origin.lerp(capture.aim,shape.along)
 		var side:=Vector2(-forward.y,forward.x)*(-1.0 if slot%2==1 else 1.0)
 		for index in points.size():

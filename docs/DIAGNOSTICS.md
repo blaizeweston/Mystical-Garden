@@ -79,6 +79,8 @@ The isolated Thornweft preview records `thornweft_runner_section` once per accep
 
 The isolated Chorusreed preview records `chorusreed_pulse_released` only after the shared handler accepts the committed direct pulse at release (actor, move, floor, intended peer/life); an evaded pulse remains a valid release. `chorusreed_pulse_denied` indicates its required living visible escort was unavailable at release. It is not a hit, damage or settled progression event. Actual applied damage and `enemy_cast_interrupted` retain their own records; the three nested visual wave accents never represent additional attacks.
 
+The isolated Huskwhorl preview records `huskwhorl_action_released` for an accepted committed drop or shell ring, or `huskwhorl_action_blocked` for a rejected committed action. Actor, move and floor distinguish the two independently warned slots. Neither is a damage receipt; a ring can legitimately release with the player standing safely at its center. Compare `damage_applied` for actual HP loss. The eight lobes are one committed area, not eight separate attacks.
+
 ## Garden observations
 
 The `garden` category records `observation_recorded` only after the existing transaction commits, with actor, stable point/observation IDs and world revision. `interaction_rejected` records a rejected Garden intent and reason. These events neither mutate progression nor drive presentation; the committed versioned projection drives the view. No crop tick, creature motion or per-frame pulse is logged.

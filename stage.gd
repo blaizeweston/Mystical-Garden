@@ -649,6 +649,7 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 	elif not winding and not last_cue.is_empty():
 		if world_position.distance_to(WILD_OFFSET+Vector3(last_cue.target))<.15 and previous.distance_to(world_position)>.2:
 			if last_cue.mode in ["pounce","vault"]:actor.jump_until=preload("res://combat_clock.gd").now()+350
+			if last_cue.mode=="husk_drop" and actor.get("botanical",false):root.position=world_position
 			if last_cue.mode=="burrow":
 				if actor.get("botanical",false):
 					# The marked emergence has already landed. Never leave
@@ -682,6 +683,12 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			action_key=("bite" if winding else "bite_recovery") if biting else "lantern_pull"
 		var recovery_pose:float=actor.recovery_pose
 		var retract:=0.0
+		if int(actor.kind)==8:
+			if winding:
+				actor.husk_pose=cue.get("mode","husk_drop")
+				recovery_pose=0.0
+			elif not actor.botanical_recovery:actor.erase("husk_pose")
+			action_key=actor.get("husk_pose","husk_idle")
 		if int(actor.kind)==11:
 			if winding:
 				actor.coil_pose=cue.get("mode","coil_idle")

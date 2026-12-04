@@ -101,13 +101,14 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var release := _preview(slot, attack, player, row, scout, tick)
 	if release == null:
 		return false
-	if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
+	if bridge.persist_locked_releases() and release.ability in ["seamroot_burrow","wasp_skirmish"]:
 		# This prototype uses the shared grounded landing primitive. Never
 		# promise an exit beyond canonical clearance or while movement is off.
-		if not _seamroot_can_move(scout,CombatClock.now()) or release.landing.distance_to(release.aim)>.05 or release.landing.distance_to(release.origin)<.1:
+		if not _grounded_leap_can_move(scout,CombatClock.now()) or release.landing.distance_to(release.aim)>.05 or release.landing.distance_to(release.origin)<.1:
 			return false
 		if game.battlefield.occupied(_v3(release.landing),game.Battlefield.CLEARANCE):
 			return false
+		if release.ability=="wasp_skirmish" and not game.battlefield.can_spawn(_v3(release.landing)):return false
 	var hazard_slots:=0
 	if bridge.persist_locked_releases() and tables.row_shape[row]==Enums.Shape.SPOTS:
 		# Omit points that cannot land on the real host's terrain before the
@@ -128,7 +129,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 			return false
 		release.points = points
 		release.areas = areas
-	if bridge.persist_locked_releases() and release.ability=="spore_widow_web" and not _runner_route_valid(release,scout):
+	if bridge.persist_locked_releases() and release.ability in ["spore_widow_web","huskwhorl_shell_ring"] and not _spot_route_valid(release,scout):
 		# A partially obstructed sequence is not a legitimate shorter or
 		# reordered runner. All three exact sections must be admissible.
 		return false
@@ -147,7 +148,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		elif tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
-		elif release.ability=="seamroot_burrow":
+		elif release.ability in ["seamroot_burrow","wasp_skirmish"]:
 			var area:Release.Area=release.areas[0]
 			plan.framework_release.circle={"center":area.center,"radius":area.radius}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
@@ -195,7 +196,7 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	if row < 0:
 		return
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
-	var is_emergence:bool=saved.ability=="seamroot_burrow" and species.tables.row_shape[row]==Enums.Shape.CIRCLE
+	var is_emergence:bool=saved.ability in ["seamroot_burrow","wasp_skirmish"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
 	if not is_pull and not is_emergence and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
@@ -279,6 +280,8 @@ func _mode(slot: int, definition: Dictionary, row: int) -> String:
 		return "runner"
 	if bridge.persist_locked_releases() and definition.id=="root_choir":
 		return "choir"
+	if bridge.persist_locked_releases() and definition.id=="wasp":
+		return "husk_ring" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "husk_drop"
 	return str(definition.role)
 
 
@@ -312,6 +315,8 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 				plan.to = _v3(release.landing)
 				if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
 					plan.role="burrow"
+				elif bridge.persist_locked_releases() and release.ability=="wasp_skirmish":
+					plan.role="pounce"
 		Enums.Shape.LINE:
 			plan.role = "burrow" if ability.legacy == "burrow" else "charge"
 			plan.to = _v3(release.landing)
@@ -325,6 +330,8 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 			else:
 				plan.patches = spots
 				plan.radius = tables.row_spot_radius[row]
+				if mode=="husk_ring":
+					plan.role="shell_ring";plan.to=_v3(release.origin)
 		Enums.Shape.TRAIL:
 			plan.trail = spots
 			plan.to = _v3(release.landing)
@@ -458,18 +465,19 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 	var base_damage := float(game.Director.Balance.scout_hit(game, definition, scout))
 	var commitment: Dictionary = attack.get(Attacks.SCOUT_COMMIT, {})
-	if bridge.persist_locked_releases() and release.ability=="spore_widow_web" and not _runner_route_valid(release,scout):
+	if bridge.persist_locked_releases() and release.ability in ["spore_widow_web","huskwhorl_shell_ring"] and not _spot_route_valid(release,scout):
 		Feedback.stopped(game,scout.pos)
-		game.Journal.event("combat","thornweft_runner_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+		game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="huskwhorl_shell_ring" else "thornweft_runner_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 		return
-	if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
+	if bridge.persist_locked_releases() and release.ability in ["seamroot_burrow","wasp_skirmish"]:
 		# A captured exit is consumed once. Losing the committed approach
 		# (displacement, root, movement disabled or changed clearance) cannot
 		# produce damage at the distant exit or retarget the original warning.
-		var valid:=_seamroot_can_move(scout,now) and Vector3(scout.pos).distance_to(_v3(release.origin))<.05 and Attacks.landing_is_clear(game,scout,attack,now)
+		var valid:=_grounded_leap_can_move(scout,now) and Vector3(scout.pos).distance_to(_v3(release.origin))<.05 and Attacks.landing_is_clear(game,scout,attack,now)
+		if release.ability=="wasp_skirmish":valid=valid and game.battlefield.can_spawn(_v3(release.landing))
 		if not valid:
 			Feedback.stopped(game,scout.pos)
-			game.Journal.event("combat","seamroot_emergence_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+			game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="wasp_skirmish" else "seamroot_emergence_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			return
 		scout.pos=_v3(release.landing)
 		bridge.place(release.slot,scout.pos)
@@ -545,6 +553,15 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 				var circle:Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(circle.center),_v3(circle.center),circle.radius,Color("#e1c49b"))
 				game.Journal.event("combat","seamroot_emergence",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+			elif release.ability=="wasp_skirmish":
+				var circle:Release.Area=release.areas[0]
+				Feedback.release(game,"seed_drop",_v3(circle.center),_v3(circle.center),circle.radius,Color("#e4c68c"))
+				game.Journal.event("combat","huskwhorl_action_released",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+			elif release.ability=="huskwhorl_shell_ring":
+				# The accepted first lobe fixes orientation; the authored
+				# regular eight-position pattern has already been validated.
+				Feedback.release(game,"shell_ring",_v3(release.origin),_v3(release.points[0]),release.origin.distance_to(release.points[0]),Color("#e4c68c"),release.areas[0].radius)
+				game.Journal.event("combat","huskwhorl_action_released",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			elif release.ability=="glasscap_volley":
 				var circle: Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(release.origin),_v3(circle.center),circle.radius,Color("#b9a2d6"))
@@ -554,14 +571,15 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		_strike(release, base_damage * maxf(damage_scale, 0.0), root_ms, pull, now, commitment)
 
 
-func _seamroot_can_move(scout:Dictionary,now:int) -> bool:
+func _grounded_leap_can_move(scout:Dictionary,now:int) -> bool:
 	return now>=int(scout.rooted_until) and not Frost.rooted(scout,now) and (not game.is_practice_world() or game.session.settings.movement)
 
 
-func _runner_route_valid(release:Release,scout:Dictionary) -> bool:
+func _spot_route_valid(release:Release,scout:Dictionary) -> bool:
 	var origin:=_v3(release.origin)
 	if release.points.size()!=int(species.tables.row_area_count[release.row]) or Vector3(scout.pos).distance_to(origin)>.05:
 		return false
+	if release.ability=="huskwhorl_shell_ring" and not game.battlefield.can_spawn(origin):return false
 	var radius:float=species.tables.row_spot_radius[release.row]
 	for point in release.points:
 		var world_point:=_v3(point)

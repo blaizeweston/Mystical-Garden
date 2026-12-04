@@ -171,6 +171,15 @@ func check_catalog_inheritance(tables) -> void:
 				and tables.row_recovery_ms[basic]==int(entry.recovery) and tables.row_cooldown_ms[basic]==3800,
 				"exact Chorusreed single directed pulse geometry and cadence")
 			continue
+		if entry.id=="wasp":
+			var ring:int=tables.row(kind,Enums.Slot.SPECIAL)
+			check(tables.row_delivery[basic]==Enums.Delivery.LEAP and tables.row_anchor[basic]==Enums.Anchor.LANDING
+				and is_equal_approx(tables.row_reach[basic],3.40) and is_equal_approx(tables.row_radius[basic],1.15)
+				and tables.row_windup_ms[basic]==1050 and tables.row_recovery_ms[basic]==1300 and tables.row_cooldown_ms[basic]==3600
+				and tables.row_shape[ring]==Enums.Shape.SPOTS and tables.row_area_count[ring]==8 and is_equal_approx(tables.row_spot_radius[ring],.75)
+				and tables.row_windup_ms[ring]==850 and tables.row_recovery_ms[ring]==1400 and tables.row_cooldown_ms[ring]==4000,
+				"exact Huskwhorl independently legal drop and connected clear-center spots")
+			continue
 		if kind not in [3, 10, 15, 19] and not is_equal_approx(tables.row_reach[basic], float(entry.range)):
 			mismatched.append("%s range" % entry.id)
 		if tables.row_windup_ms[basic] != int(entry.windup):

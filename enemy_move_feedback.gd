@@ -89,6 +89,42 @@ static func stopped(game: Node, point: Vector3) -> void:
 	game.emit_combat_event("proc", "stopped", point, point, .5, Color("#bce0bd"), 0, -2)
 
 
+## A regular overlapping eight-circle pattern, reconstructed only for the
+## accepted release event. The warning uses its actual captured points.
+static func shell_centers(origin:Vector3,first:Vector3) -> Array[Vector3]:
+	var result:Array[Vector3]=[]
+	for i in 8:result.append(origin+(first-origin).rotated(Vector3.UP,i*TAU/8.0))
+	return result
+
+
+static func shell_hint_centers(hint:Dictionary) -> Array[Vector3]:
+	var raw:Variant=hint.get("ring_points",[])
+	var result:Array[Vector3]=[]
+	if not raw is Array or raw.size()!=8:return result
+	for item in raw:
+		if not item is Array or item.size()!=3:return []
+		var at:=Vector3(float(item[0]),float(item[1]),float(item[2]))
+		if not at.is_finite():return []
+		result.append(at)
+	return result
+
+
+## Only exposed edges of the union are drawn. The arcs of adjoining
+## circles which run inside the damage band would falsely look like gaps.
+## These eight authored spots overlap their two neighbors only.
+static func paint_shell_outline(fx:Node,mesh:ImmediateMesh,centers:Array[Vector3],radius:float,width:float) -> void:
+	for index in centers.size():
+		var center:=centers[index]
+		var previous:=centers[posmod(index-1,centers.size())]
+		var next:=centers[(index+1)%centers.size()]
+		for step in 48:
+			var a:=TAU*float(step)/48.0
+			var b:=TAU*float(step+1)/48.0
+			var mid:Vector3=center+Vector3(cos((a+b)*.5),0,sin((a+b)*.5))*radius
+			if minf(mid.distance_to(previous),mid.distance_to(next))<radius:continue
+			fx.ribbon(mesh,center+Vector3(cos(a),0,sin(a))*radius,center+Vector3(cos(b),0,sin(b))*radius,width)
+
+
 static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from: Vector3, to: Vector3, phase: float) -> void:
 	var reach := float(event.reach)
 	var height := Vector3.UP * .09
@@ -129,6 +165,15 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 					var a:=forward.rotated(Vector3.UP,lerpf(-half,half,i/20.0))
 					var b:=forward.rotated(Vector3.UP,lerpf(-half,half,(i+1)/20.0))
 					fx.ribbon(mesh,from+height+a*arc,from+height+b*arc,.10 if band==0 else .065)
+		"shell_ring":
+			var centers:=shell_centers(from+height,to+height)
+			# Both true boundaries remain visible, with a pair of brief
+			# moving accents in the band. Nothing crosses the safe center.
+			paint_shell_outline(fx,mesh,centers,float(event.width),lerpf(.13,.045,phase))
+			var radial:Vector3=to-from
+			for index in 2:
+				var a:=float(index)*PI+phase*PI*1.7
+				fx.ribbon(mesh,from+height+radial.rotated(Vector3.UP,a),from+height+radial.rotated(Vector3.UP,a+.16),.24)
 		"pull_pulse":
 			# The actual target-local circle contracts toward the marked point;
 			# the per-player movement ribbon is emitted only on displacement.

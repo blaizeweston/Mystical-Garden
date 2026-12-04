@@ -143,7 +143,7 @@ func render_practice_previews() -> bool:
 	arena.set_process(false);arena.set_physics_process(false)
 	if arena.workbench.opened:arena.workbench.toggle()
 	var ok:=true
-	var kits: Array=[1,4,7,11,12,13,14,17,18,19]
+	var kits: Array=[1,4,7,8,11,12,13,14,17,18,19]
 	if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
@@ -151,6 +151,7 @@ func render_practice_previews() -> bool:
 	elif OS.get_environment("MYSTICAL_BOTANICAL_COILPOD")=="1":kits=[11]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_THORNWEFT")=="1":kits=[14]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CHORUSREED")=="1":kits=[19]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_HUSKWHORL")=="1":kits=[8]
 	for kind in kits:
 		if kind!=kits[0]:
 			var old:Node=arena
@@ -182,6 +183,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	var scout:Dictionary=arena.encounter.scout(0)
 	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return false
 	if kind==1:return await render_nightbloom(arena,scout,player)
+	if kind==8:return await render_huskwhorl(arena,scout,player)
 	if kind==11:return await render_coilpod(arena,scout,player)
 	if kind==12:return await render_lanternmaw(arena,scout,player)
 	if kind==13:return await render_seamroot(arena,scout,player)
@@ -497,6 +499,84 @@ func render_chorusreed(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	Lob.advance_to(arena,due)
 	if Vitals.current_hp(player)!=hp or not Chorus.pulses(arena,event_start).is_empty() or arena.encounter.alive(1):return false
 	if not await capture(arena,"chorusreed-escort-denied"):return false
+	Clock.end_stepped()
+	return true
+
+func render_huskwhorl(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+	const Husk=preload("res://tests/support/huskwhorl_case.gd")
+	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
+	const Cast=preload("res://tests/support/lanternmaw_case.gd")
+	const Cond=preload("res://player_hit_conditions.gd")
+	arena.set_control("movement",true)
+	player.pos=Husk.drop_point(arena,scout.pos)
+	if not Vector3(player.pos).is_finite():return false
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	Clock.begin_stepped(180000)
+	scout.engaged=true
+	arena.status="Practice-only Huskwhorl: ground-certified seed drop and independently selected shell ring."
+	if not await capture(arena,"huskwhorl-hover"):return false
+	if not Cast.lock_attack(arena,scout,"wasp_skirmish"):return false
+	var origin:Vector3=scout.attack.from
+	var mark:Vector3=scout.attack.to
+	var dir:Vector3=(mark-origin).normalized()
+	var due:int=scout.windup
+	if not await capture(arena,"huskwhorl-drop-tell-start"):return false
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.72))
+	if not await capture(arena,"huskwhorl-drop-tell"):return false
+	player.pos=mark
+	var hp:float=Vitals.current_hp(player)
+	Lob.advance_to(arena,due)
+	if Vitals.current_hp(player)>=hp or scout.pos.distance_to(mark)>.05 or not await capture(arena,"huskwhorl-drop-hit",3):return false
+	# Hold the real landed body at its accepted position for this measured
+	# comparison, as the headless independent-move fixture does.
+	arena.set_control("movement",false)
+	Lob.advance_to(arena,due+360)
+	if not await capture(arena,"huskwhorl-drop-recovery"):return false
+	var drop_deadline:int=scout.framework_cooldowns.wasp_skirmish
+	player.pos=mark+dir*1.60
+	Lob.advance_to(arena,int(scout.ready)-20)
+	if not Cast.lock_attack(arena,scout,"huskwhorl_shell_ring"):return false
+	var spots:Array=scout.attack.patches.duplicate()
+	due=int(scout.windup)
+	if not await capture(arena,"huskwhorl-ring-tell-start"):return false
+	player.pos=Vector3(spots[0]).lerp(spots[1],.5)
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.67))
+	if not await capture(arena,"huskwhorl-ring-band"):return false
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	hp=Vitals.current_hp(player)
+	var since:int=arena.combat_event_serial
+	Lob.advance_to(arena,due)
+	if Vitals.current_hp(player)>=hp or Husk.accepted_ring(arena,since).size()!=1 or not await capture(arena,"huskwhorl-ring-hit",3):return false
+	var ring_deadline:int=scout.framework_cooldowns.huskwhorl_shell_ring
+	player.pos=Husk.drop_point(arena,scout.pos)
+	if not Vector3(player.pos).is_finite():return false
+	Lob.advance_to(arena,maxi(drop_deadline,int(scout.ready))-20)
+	arena.set_control("movement",true)
+	if not Cast.lock_attack(arena,scout,"wasp_skirmish"):return false
+	origin=scout.attack.from;mark=scout.attack.to;dir=(mark-origin).normalized()
+	player.pos=origin.lerp(mark,.4)
+	hp=Vitals.current_hp(player)
+	Lob.advance_to(arena,int(scout.windup))
+	if Vitals.current_hp(player)!=hp or scout.pos.distance_to(mark)>.05:return false
+	arena.set_control("movement",false)
+	player.pos=mark+dir*1.60
+	Lob.advance_to(arena,maxi(ring_deadline,int(scout.ready))-20)
+	# Stepped combat time advanced several seconds without corresponding
+	# display frames. Decay prior presentation-only text/effects before
+	# the second warning so an old damage label cannot imply a center hit.
+	var effects:Node=arena.stage.get_node("CombatEffects")
+	for _i in 16:
+		arena._process(.10)
+		effects.step(.10)
+	if not Cast.lock_attack(arena,scout,"huskwhorl_shell_ring"):return false
+	player.pos=mark+dir*.55
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	due=int(scout.windup)
+	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.65))
+	if not await capture(arena,"huskwhorl-safe-center"):return false
+	hp=Vitals.current_hp(player);since=arena.combat_event_serial
+	Lob.advance_to(arena,due)
+	if Vitals.current_hp(player)!=hp or Husk.accepted_ring(arena,since).size()!=1 or not await capture(arena,"huskwhorl-center-evade",3):return false
 	Clock.end_stepped()
 	return true
 

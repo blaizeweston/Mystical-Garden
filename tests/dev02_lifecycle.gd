@@ -116,6 +116,8 @@ func run() -> void:
 		if not check(runner_error.is_empty(),runner_error):return
 		var chorus_error:String=preload("res://tests/support/chorusreed_case.gd").verify(arena)
 		if not check(chorus_error.is_empty(),chorus_error):return
+		var husk_error:String=preload("res://tests/support/huskwhorl_case.gd").verify(arena)
+		if not check(husk_error.is_empty(),husk_error):return
 		session.rebuild()
 		await process_frame
 		await process_frame

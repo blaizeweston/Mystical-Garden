@@ -41,6 +41,7 @@ func _initialize() -> void:
 	test_coilpod_lashes()
 	test_thornweft_runner_sections()
 	test_chorusreed_direct_pulse()
+	test_huskwhorl_drop_and_ring()
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
@@ -296,6 +297,62 @@ func test_side_sting() -> void:
 	place_player(sim, Vector2(0, 7.5), [wasp])
 	check(sim.abilities.begin(wasp, COUNTER, 0, sim.clock.tick), "a side sting starts within its range band")
 	check(absf(sim.pool.aim_x[wasp]) > 1.0, "the side sting lands beside the target, not on it")
+
+
+func test_huskwhorl_drop_and_ring() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var husk:=add_mob(sim,"wasp",Vector2.ZERO)
+	sim.pool.mutations[husk]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	var mark:=Vector2(0,3.0)
+	place_player(sim,mark,[husk])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(husk,BASIC,0,sim.clock.tick):
+		check(false,"shared seed drop locks on open terrain")
+		return
+	sim.party.set_player(1,mark+Vector2(.7,0),Vector2.ZERO,100,100)
+	sim.party.set_player(2,Vector2(0,1),Vector2.ZERO,100,100)
+	sim.party.set_player(3,mark+Vector2(1.55,0),Vector2.ZERO,100,100)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty() and sim.pool.xz[husk*2+1]==0.0,"seed drop warns without prior body/lane contact")
+	release(sim,husk)
+	var landed:=Vector2(sim.pool.xz[husk*2],sim.pool.xz[husk*2+1])
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(landed.distance_to(mark)<.05 and hits.size()==2 and hits.all(func(e):return e.slot==husk and e.a in [0,1] and e.tick==sim.clock.tick),"real landing reaches the marked circle, not the approach lane")
+	var recovery:int=sim.pool.ready_at[husk]
+	var deadline:int=sim.pool.cooldown_until[husk*sim.pool.attacks+BASIC]
+	check(deadline>recovery and not sim.rules.attack_ready(husk,SPECIAL,sim.clock.tick),"real separate recovery before shell action")
+	advance(sim,recovery-sim.clock.tick)
+	place_player(sim,landed+Vector2(0,1.60),[husk])
+	var batch=sim._awake_batch
+	batch.prepare(PackedInt32Array([husk]));sim.rules.build_masks(batch,sim.clock.tick);sim.brain.decide(batch)
+	check(not sim.rules.attack_ready(husk,BASIC,sim.clock.tick) and int(batch.intents[Contract.Head.BEHAVIOUR])==sim.contract.id("ability_3"),"native scripted controller can separately select the shell special after recovery")
+	cursor=sim.events.head
+	if not sim.abilities.begin(husk,SPECIAL,0,sim.clock.tick):
+		check(false,"shared eight-lobe ring locks independently")
+		return
+	# An overlapping pair's midpoint belongs to both circles but the
+	# shared release hits each intersecting participant life only once.
+	sim.party.set_player(1,landed+Vector2(.5656854,1.3656854),Vector2.ZERO,100,100)
+	sim.party.set_player(2,landed,Vector2.ZERO,100,100)
+	sim.party.set_player(3,landed+Vector2(0,2.55),Vector2.ZERO,100,100)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"ring has its own full warning")
+	release(sim,husk)
+	hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	var ring=sim.abilities.releases[0]
+	var connected:bool=ring.points.size()==8 and ring.areas.size()==8
+	for index in ring.points.size():
+		connected=connected and is_equal_approx(ring.points[index].distance_to(landed),1.6) and ring.points[index].distance_to(ring.points[(index+1)%ring.points.size()])<1.5
+	check(connected,"all eight real spots form the authored connected ring")
+	check(hits.size()==2 and hits.all(func(e):return e.slot==husk and e.a in [0,1] and e.tick==sim.clock.tick and e.b==0) and sim.abilities.hazards.is_empty(),"overlap hits once, safe center and outside evade; no lingering hazard")
+	check(sim.pool.cooldown_until[husk*sim.pool.attacks+BASIC]==deadline and Vector2(sim.pool.xz[husk*2],sim.pool.xz[husk*2+1])==landed,"ring does not retime or move the accepted drop")
+	advance(sim,maxi(int(sim.pool.cooldown_until[husk*sim.pool.attacks+BASIC]),int(sim.pool.cooldown_until[husk*sim.pool.attacks+SPECIAL]))-sim.clock.tick)
+	place_player(sim,landed+Vector2(0,.3),[husk])
+	batch.prepare(PackedInt32Array([husk]));sim.rules.build_masks(batch,sim.clock.tick);sim.brain.decide(batch)
+	# Transparent capability probe, not an assertion requiring the defect
+	# to survive a future shared decision/mask correction.
+	print("HUSKWHORL_RANGE_BOUNDARY ",JSON.stringify({"choice":sim.contract.names[int(batch.intents[Contract.Head.BEHAVIOUR])],"basic_in_reach":sim.abilities.in_reach(husk,BASIC,0),"special_in_reach":sim.abilities.in_reach(husk,SPECIAL,0)}))
 
 
 func test_chorusreed_direct_pulse() -> void:

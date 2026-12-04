@@ -661,6 +661,9 @@ func snare_roots(mesh: ImmediateMesh, center: Vector3, radius: float, count: int
 
 func draw_hint(hint: Dictionary) -> void:
 	var event: Dictionary=hint.event
+	if event.role=="shell_ring" and EnemyFeedback.shell_hint_centers(event).size()!=8:
+		hint.root.hide()
+		return
 	if event.get("hazard_kind","")=="nightbloom_lob":
 		draw_spore_lob_hint(hint,event)
 		return
@@ -797,6 +800,10 @@ func draw_hint(hint: Dictionary) -> void:
 		preload("res://boss_phase_visuals.gd").draw_warning(self,mesh,event,to)
 	elif not hazard.is_empty():
 		EnemyFeedback.paint_hazard(self,mesh,event.hazard_kind,to,radius,event.active,event)
+	elif role=="shell_ring":
+		var centers:=EnemyFeedback.shell_hint_centers(event)
+		for i in centers.size():centers[i]+=Vector3.UP*.055
+		EnemyFeedback.paint_shell_outline(self,mesh,centers,float(event.width),.075)
 	elif role in ["orchard_sweep","orchard_cage","orchard_anchor","lair_zone","lair_phase","lair_open"] or (role=="hazard" and event.has("lair")):
 		preload("res://boss_lair_visuals.gd").draw_warning(self,mesh,event,from,to)
 	elif role in ["enemy_sweep","canopy_sector"]:
@@ -878,7 +885,7 @@ func draw_hint(hint: Dictionary) -> void:
 				ribbon(mesh,tip-forward*.32-side*.23,tip,.07)
 				circle(mesh,anchor,.31,.055)
 			for axis in [Vector3.RIGHT,Vector3.FORWARD]: ribbon(mesh,center-axis*radius*1.15,center+axis*radius*1.15,.045)
-	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site"]:
+	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring"]:
 		var remaining:=maxf(0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var progress:=clampf(1-remaining/float(hint.total),0,1)
@@ -891,6 +898,7 @@ func draw_hint(hint: Dictionary) -> void:
 	var color:=Color("#96d278") if role in ["chant","shepherd"] else Color("#ff9462")
 	if role=="reinforcement":color=Color("#9ce1ff")
 	if role=="burrow":color=Color("#e6be83")
+	if role=="shell_ring":color=Color("#eed394")
 	if role=="ember_preview":color=Color("#e5683f")
 	if role in ["hatch","canopy_sector","rally_link"]:color=Color("#abd98e")
 	if role in ["corpse_tether","trophy_grab"]:color=Color("#eac894")

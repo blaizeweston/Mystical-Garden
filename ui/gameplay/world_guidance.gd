@@ -74,9 +74,21 @@ static func _garden(garden: Dictionary, result: Dictionary) -> void:
 static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32Array, campaign: PackedInt32Array, hints: Array) -> Dictionary:
 	var hatching: bool=leader.boss_kind==22 and hints.any(func(hint):return hint.role=="nursery_exit")
 	var warning: bool=not hatching and leader.winding_up and (leader.landing if leader.attack_mode=="vault" else leader.position).distance_to(at)<float(leader.radius)+WARNING_MARGIN_METERS
+	var exact_actors:Dictionary={}
+	for hint in hints:
+		if hint.get("role","")=="shell_ring" and hint.has("actor") and hint.get("ring_points",[]).size()==8:
+			exact_actors[hint.actor]=true
+			# A catalogue-radius disk would warn the deliberately safe
+			# middle. Its warning is the same union as the actual attack.
+			for point in hint.ring_points:
+				warning=warning or at.distance_to(Vector3(point[0],0,point[2]))<=float(hint.width)
+		elif hint.get("pose","")=="husk_drop" and hint.has("actor"):
+			exact_actors[hint.actor]=true
+			warning=warning or at.distance_to(Vector3(hint.to[0],0,hint.to[2]))<float(hint.radius)+WARNING_MARGIN_METERS
 	for offset in range(2,pack.size(),Encounter.PACK_STRIDE):
 		var impact:=Vector3(pack[offset+4],0,pack[offset+5])
 		var slot: int=(offset-2)/Encounter.PACK_STRIDE
+		if exact_actors.has(slot):continue
 		var code: int=campaign[SCOUT_FORM_OFFSET+slot] if campaign.size()>SCOUT_FORM_OFFSET+slot else 0
 		var form:=Enemies.decode(code)
 		var radius:=Enemies.radius(int(form.kind),int(form.mask))

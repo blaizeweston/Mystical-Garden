@@ -594,10 +594,16 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			torso.get_node("BoulderArm").rotation.x = -1.65 * w + 0.35 * r if slam else 0.0
 		"wasp":
 			var float_body := model.get_node("FlightBody") as Node3D
-			float_body.position.y = 1.0 + 0.20 * w - 0.78 * r
 			var rings := float_body.get_node("ShellSweep") as Node3D
-			rings.rotation.y = roll_radians
-			rings.scale = Vector3.ONE * (1.0 + 0.14 * w)
+			if action_key=="husk_ring":
+				float_body.position.y=lerpf(1.0,.28,maxf(w,r))
+				var spread:=1.0+.35*w+1.2*r
+				rings.scale=Vector3(spread,1.0,spread)
+				rings.rotation.y=roll_radians*(1.0+2.3*maxf(w,r))
+			else:
+				float_body.position.y = 1.0 + 0.30 * w - 0.78 * r
+				rings.rotation.y = roll_radians
+				rings.scale = Vector3.ONE * (1.0 + 0.14 * w)
 		"broodmother":
 			var hatch := model.get_node("Mound/HatchCap") as Node3D
 			hatch.position.y = 0.48 + 0.22 * w - 0.10 * r

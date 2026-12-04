@@ -78,6 +78,19 @@ func run() -> void:
 			break
 	f.scouts[2]=0
 	check(Guidance.project(f).prompt=="","dead scout cannot warn")
+	# The active ring's safe center is not the legacy scout disk. Test
+	# actual lobes, their overlap and the center's UI counterplay.
+	f.scouts[2]=100;f.campaign[19]=Enemies.encode(8,0,0)
+	var ring_points:Array=[]
+	for i in 8:ring_points.append([cos(i*TAU/8.0)*1.6,0,sin(i*TAU/8.0)*1.6])
+	f.warnings=[{"role":"shell_ring","actor":0,"ring_points":ring_points,"width":.75}]
+	f.position=Vector3.ZERO
+	check(Guidance.project(f).prompt=="","shell ring leaves its center safe in guidance")
+	f.position=Vector3(1.3656854,0,.5656854)
+	check(Guidance.project(f).prompt=="Dodge out of the marked attack!","shell ring warns on the actual overlapping band")
+	f.position=Vector3(2.55,0,0)
+	check(Guidance.project(f).prompt=="","shell ring outside stays safe in guidance")
+	f.scouts[2]=0
 	f.warnings=[{"role":"charge","from":[-2,0,0],"to":[2,0,0],"width":0.3}];f.position=Vector3(0,0,0.6)
 	check(Guidance.project(f).prompt=="Dodge out of the marked attack!","charge uses segment distance and existing margin")
 	f.position=Vector3(0,0,2)
