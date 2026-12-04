@@ -703,6 +703,7 @@ func draw_hint(hint: Dictionary) -> void:
 	var mesh: ImmediateMesh=hint.mesh.mesh;mesh.clear_surfaces();mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var from:=point(event.from)+Vector3.UP*.055;var to:=point(event.to)+Vector3.UP*.055
 	var role:=str(event.role);var radius:=float(event.radius)
+	var runner_visible:=false
 	var hazard: Dictionary=EnemyFeedback.HAZARDS.get(event.get("hazard_kind",""),{})
 	if role=="core_lured":
 		var surface: StandardMaterial3D=hint.mesh.material_override
@@ -784,7 +785,10 @@ func draw_hint(hint: Dictionary) -> void:
 		hint.root.visible=from.distance_to(observer)<=sight
 		mesh.surface_end()
 		return
-	if role=="mould_rush":
+	if role=="runner_path":
+		runner_visible=EnemyFeedback.paint_runner_path(self,mesh,event,observer,sight)
+		if not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)
+	elif role=="mould_rush":
 		var direction:Vector3=(to-from).normalized()
 		var side:=direction.cross(Vector3.UP)*float(event.width)
 		var depth:float=event.front_depth
@@ -940,7 +944,7 @@ func draw_hint(hint: Dictionary) -> void:
 				ribbon(mesh,tip-forward*.32-side*.23,tip,.07)
 				circle(mesh,anchor,.31,.055)
 			for axis in [Vector3.RIGHT,Vector3.FORWARD]: ribbon(mesh,center-axis*radius*1.15,center+axis*radius*1.15,.045)
-	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field","mould_rush","mould_trail","mould_edge","rootwrought_wave_preview","rootwrought_wave"]:
+	if event.has("remaining") and role not in ["enemy_sweep","ember_preview","canopy_sector","rally_link","corpse_tether","hatch","aftershock","brood","canopy","orchard_sweep","orchard_cage","orchard_anchor","lair_phase","lair_open","nursery_rib","nursery_site","shell_ring","pollen_field","mould_rush","mould_trail","mould_edge","rootwrought_wave_preview","rootwrought_wave","runner_path"]:
 		var remaining:=maxf(0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var progress:=clampf(1-remaining/float(hint.total),0,1)
@@ -964,6 +968,7 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="mould_trail":color=Color("#867844")
 	if role=="mould_edge":color=Color("#e8b34d")
 	if role in ["rootwrought_wave_preview","rootwrought_wave"]:color=Color("#e4bf80")
+	if role=="runner_path":color=Color(["#e9bd87","#e5ce83","#b7ce78","#80754c","#80754c"][clampi(int(event.runner_phase),0,4)])
 	var cue: String=event.get("cue","")
 	if role=="reinforcement":cue="Reinforcements\n%.1fs" % maxf(0,float(event.get("remaining",0)))
 	if not cue.is_empty():
@@ -992,7 +997,8 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="nursery_exit":color=Color("#afc994")
 	if not hazard.is_empty():color=Color(hazard.active if event.active else hazard.warning)
 	color.a=.38 if role=="mould_trail" else .62 if role=="mould_edge" else .8+.12*sin(float(Time.get_ticks_msec())*.012);effect_material.albedo_color=color;effect_material.emission=color
-	hint.root.visible=Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
+	hint.root.visible=runner_visible if role=="runner_path" else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
+	if role=="runner_path" and hint.has("label"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()
 
 
 ## The real hazard snapshot owns the flight phase and lifetime. Do not start

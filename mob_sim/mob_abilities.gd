@@ -23,6 +23,7 @@ const DirectionalScreen=preload("res://mob_sim/abilities/directional_screen.gd")
 const Wave=preload("res://mob_sim/abilities/expanding_wave.gd")
 const Landing=preload("res://mob_sim/abilities/certified_landing.gd")
 const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
+const Runner=preload("res://mob_sim/abilities/runner_path.gd")
 const TerrainMotion=preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 
 const MAX_LEAD_SPEED := 6.0
@@ -51,6 +52,8 @@ class Hazard extends RefCounted:
 	var wave:Dictionary={}
 	var travel:=false
 	var next_global:=0
+	var runner:Dictionary={}
+	var runner_config:Dictionary={}
 
 var pool: Pool
 var party: Party
@@ -223,6 +226,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	if not gate(release, tick):
 		return false
 	if is_motion(release.row) and not _lock_motion_path(release,tick):return false
+	if is_runner(release.row) and not lock_runner(release):return false
 	if is_opening(slot,attack) and not _lock_opening_path(release,tick):return false
 	if certified_landing(release.row):
 		if stationary_species(slot) and not choose_air_landing(release):return false
@@ -330,8 +334,9 @@ func _release(slot: int, tick: int) -> void:
 	var certified:=certified_landing(species.attack_row[at])
 	var grounded_attack:=stationary_ring(slot,attack)
 	var blast:=pressure_blast(slot,attack)
+	var runner:=is_runner(species.attack_row[at])
 	var screen_kit:bool=species.tables.species_directional_screen[pool.species[slot]]!=0
-	if (paired or moving or opening or certified or blast) and (committed == null or committed.generation != pool.generation[slot]
+	if (paired or moving or opening or certified or blast or runner) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)
@@ -347,6 +352,16 @@ func _release(slot: int, tick: int) -> void:
 	var recovery_ticks:=roundi(species.attack_recovery[at]*pool.recovery_scale[slot]*pool.support_recovery[slot])
 	pool.ready_at[slot] = tick + recovery_ticks
 	pool.cooldown_until[slot * pool.attacks + attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
+	if runner:
+		_pending.erase(slot)
+		if not runner_aligned(committed,origin):
+			events.push(Events.Kind.INTERRUPT,tick,slot,pool.generation[slot]);return
+		if resolve_hits and hazards.size()>=32:return
+		pool.runner_phase[slot]=(pool.runner_phase[slot]+1)%Runner.PATTERNS.size()
+		events.push(Events.Kind.RELEASE,tick,slot,pool.generation[slot],attack,shape|(player<<8),committed.aim.x,committed.aim.y,pool.damage[slot],species.attack_area[at],origin.x,origin.y)
+		releases.append(committed)
+		if resolve_hits:_start_runner(committed,tick)
+		return
 	if grounded_attack:
 		pool.stationary_until[slot]=pool.ready_at[slot]
 		if committed.origin.distance_to(origin)>=Landing.EPS or not _ring_fits_at(slot,origin):
@@ -412,6 +427,70 @@ func is_motion(row:int)->bool:
 
 func certified_landing(row:int)->bool:
 	return row>=0 and species.tables.row_certified_landing[row]!=0
+
+func is_runner(row:int)->bool:
+	return row>=0 and not species.tables.row_runner[row].is_empty()
+
+func _runner_clear(a:Vector2,b:Vector2,width:float)->bool:
+	return locomotion.world.clearance(b.x,b.y)>width and locomotion.world.line_clear(a.x,a.y,b.x,b.y,width)!=0
+
+func lock_runner(release:Release)->bool:
+	var config:Dictionary=species.tables.row_runner[release.row]
+	var pattern:int=pool.runner_phase[release.slot]
+	var path:=Runner.points(release.origin,release.aim,pattern,float(config.length),release.slot%2==1)
+	if not Runner.fits(path,float(species.tables.row_width[release.row]),_runner_clear):return false
+	release.points=path
+	release.landing=release.origin
+	release.data.runner_pattern=pattern
+	release.data.locked=true
+	return true
+
+func runner_aligned(release:Release,source:Vector2)->bool:
+	var config:Dictionary=species.tables.row_runner[release.row]
+	return release.origin.distance_to(source)<Landing.EPS and Runner.valid_path(release.points,release.origin,release.aim,int(release.data.get("runner_pattern",-1)),float(config.length),release.slot%2==1) and Runner.fits(release.points,float(species.tables.row_width[release.row]),_runner_clear)
+
+func _start_runner(release:Release,tick:int)->void:
+	var config:Dictionary=species.tables.row_runner[release.row]
+	var hazard:=Hazard.new()
+	hazard.point=release.origin;hazard.radius=species.tables.row_width[release.row];hazard.damage=release.damage*species.tables.effect_scale[species.tables.row_effect_start[release.row]]
+	hazard.activate=tick;hazard.until=tick+Clock.from_ms(Runner.total_ms(config))
+	hazard.slot=release.slot;hazard.generation=release.generation;hazard.runner=Runner.begin(release.points);hazard.runner_config=config
+	hazards.append(hazard)
+	# The existing field observation is circular. Publish sampled settled
+	# geometry with its real timing, without widening the input contract.
+	if fields!=null:
+		var start:=tick+Clock.from_ms(config.advance_ms)
+		var end:=start+Clock.from_ms(config.settled_ms)
+		for point in release.points:fields.add(0,point,hazard.radius,start,end)
+
+func _advance_runner(hazard:Hazard,tick:int)->bool:
+	if pool.generation[hazard.slot]!=hazard.generation:return false
+	var state:Dictionary=hazard.runner;var config:Dictionary=hazard.runner_config
+	var elapsed:=float(roundi(float(tick-hazard.activate)*Clock.DT*1000.0))
+	var next:=Runner.next_front(state,elapsed,config)
+	var pulse:=Runner.pulse_due(state,elapsed,config)
+	var advancing:=next>float(state.front)
+	for player in party.count:
+		if not party.targetable(player):continue
+		var at:=Vector2(party.x[player],party.z[player])
+		var phase:=0 if advancing else 1
+		if not advancing and pulse<=int(state.pulse):continue
+		var first:=float(state.front) if advancing else 0.0
+		var last:=next if advancing else Runner.length(state.path)
+		var contact:=Runner.contact(state.path,first,last,at,hazard.radius,func(a:Vector2,b:Vector2):return locomotion.world.line_clear(a.x,a.y,b.x,b.y,0.0)!=0)
+		if contact.is_finite():Runner.queue(state,player,phase,contact)
+	state.front=next
+	if not advancing:state.pulse=pulse
+	while not state.pending.is_empty():
+		var receipt:Dictionary=state.pending[0]
+		var player:int=receipt.life
+		var damage:float=hazard.damage*(1.0 if receipt.stage==0 else float(config.settled_scale))
+		events.push(Events.Kind.HIT,tick,hazard.slot,hazard.generation,player,0,party.x[player],party.z[player],damage,0.0,receipt.point.x,receipt.point.y)
+		Runner.claim(state)
+	if fields!=null and advancing and tick%6==0:
+		var visible:=Runner.slice(state.path,0.0,next)
+		if not visible.is_empty():fields.add(0,visible[-1],hazard.radius,tick,tick+6)
+	return Runner.phase(elapsed,config)<4
 
 func pressure_blast(slot:int,attack:int)->bool:
 	return attack==Enums.Slot.SPECIAL and not pool.pressure[slot].is_empty()
@@ -824,6 +903,9 @@ func _place_hazards(release: Release, effect: int, tick: int) -> void:
 func _tick_hazards(tick: int) -> void:
 	var kept: Array[Hazard] = []
 	for hazard in hazards:
+		if not hazard.runner.is_empty():
+			if _advance_runner(hazard,tick):kept.append(hazard)
+			continue
 		if not hazard.wave.is_empty():
 			if _advance_wave(hazard,tick):kept.append(hazard)
 			continue

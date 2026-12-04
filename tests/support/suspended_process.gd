@@ -17,6 +17,7 @@ var coilpod := false
 var seamroot := false
 var huskwhorl := false
 var cinderbole := false
+var thornweft := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -29,7 +30,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend","mantlefern_suspend","rootwrought_suspend","coilpod_suspend","seamroot_suspend","huskwhorl_suspend","cinderbole_suspend","thornweft_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
@@ -43,6 +44,7 @@ func run() -> void:
 	seamroot=fixture=="seamroot_suspend"
 	huskwhorl=fixture=="huskwhorl_suspend"
 	cinderbole=fixture=="cinderbole_suspend"
+	thornweft=fixture=="thornweft_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -90,7 +92,8 @@ func run() -> void:
 		if seamroot and not prepare_seamroot(game,actor):return
 		if huskwhorl and not prepare_huskwhorl(game,actor):return
 		if cinderbole and not prepare_cinderbole(game,actor):return
-		if brambleknot or mouldmass or rootwrought:actor=game.players[1]
+		if thornweft and not prepare_thornweft(game,actor):return
+		if brambleknot or mouldmass or rootwrought or thornweft:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
 		actor.carried_items["seed_thorn_bloom"] = 2
@@ -114,6 +117,7 @@ func run() -> void:
 		if seamroot and not check_seamroot(game,true):return
 		if huskwhorl and not check_huskwhorl(game,true):return
 		if cinderbole and not check_cinderbole(game,0):return
+		if thornweft and not check_thornweft(game):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -141,6 +145,7 @@ func run() -> void:
 		if seamroot and not release_seamroot(game,actor):return
 		if huskwhorl and not release_huskwhorl(game,actor):return
 		if cinderbole and not release_cinderbole(game,actor):return
+		if thornweft and not release_thornweft(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -158,6 +163,7 @@ func run() -> void:
 		if seamroot and not settle_seamroot(game,actor):return
 		if huskwhorl and not settle_huskwhorl(game,actor):return
 		if cinderbole and not settle_cinderbole(game,actor):return
+		if thornweft and not settle_thornweft(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -846,3 +852,69 @@ func settle_cinderbole(game:Node,actor:Dictionary)->bool:
 	Roll.advance(game,int(scout.windup))
 	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
 	return check(scout.framework_pressure.spent==2 and scout.framework_pressure.reached==2,"both per-life receipts remain spent")
+
+const Thornweft=preload("res://tests/support/thornweft_world_case.gd")
+const ThornCase=preload("res://tests/support/thornweft_case.gd")
+const RunnerPaths=preload("res://enemy_runner_paths.gd")
+func prepare_thornweft(game:Node,actor:Dictionary)->bool:
+	var slot:=Thornweft.generate(game,actor)
+	if not check(slot>=0,"ordinary generated Thornweft"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var body:Dictionary=game.encounter.scout(slot)
+	if not check(Wicker.lock(game,slot,Thornweft.MOVE),"real runner warning before guarded contact"):return false
+	var path:PackedVector2Array=body.attack.framework_release.points
+	var hp:=MantleVitals.current_hp(actor)
+	actor.pos=RunnerPaths.v3(path[3]);actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace();actor[MantleVitals.STATE]=actor[MantleVitals.STATE].with_hp(1)
+	var due:int=body.windup
+	game.set_meta(&"guarded_gameplay_test_fault",func(step:String,path_:String):return ERR_FILE_CANT_WRITE if step=="stage" and path_==G+".txn_stage" else OK)
+	Roll.advance(game,due)
+	for i in 15:
+		Roll.step(game)
+		var active:=ThornCase.entry(game)
+		if not active.is_empty() and active.runner_path.pending.size()==1:break
+	actor=game.players[1]
+	var hazard:=ThornCase.entry(game)
+	if not check(game.participation.active() and MantleVitals.current_hp(actor)==1 and not hazard.is_empty() and RunnerPaths.valid(hazard) and hazard.runner_path.contacts.is_empty() and hazard.runner_path.pending.size()==1,"verified contact rollback restores exact unspent advancing receipt"):return false
+	game.remove_meta(&"guarded_gameplay_test_fault")
+	actor[MantleVitals.STATE]=actor[MantleVitals.STATE].with_hp(hp)
+	Roll.step(game)
+	hazard=ThornCase.entry(game)
+	if not check(MantleVitals.current_hp(actor)<hp and hazard.runner_path.contacts.size()==1 and hazard.runner_path.pending.is_empty(),"retry accepts original advancing contact exactly once"):return false
+	actor.pos=RunnerPaths.v3(path[-1])
+	Roll.advance(game,due+230)
+	game.tactics.memory.thorn_expected={"slot":slot,"token":game.encounter.token(slot),"hazard":hazard.duplicate(true)}
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_thornweft(game)
+
+func check_thornweft(game:Node)->bool:
+	var expected:Dictionary=game.tactics.memory.thorn_expected
+	var hazard:=ThornCase.entry(game)
+	var body:Dictionary=game.encounter.scout(expected.slot)
+	return check(game.encounter.token(expected.slot)==expected.token and game.prepare_resumed_enemy_framework() and body.framework_runner_phase==1 and not hazard.is_empty() and RunnerPaths.valid(hazard) and hazard==expected.hazard,"original source, full path, phase and exact spent contacts survive guarded reload")
+
+func release_thornweft(game:Node,actor:Dictionary)->bool:
+	if not check_thornweft(game):return false
+	var expected:Dictionary=game.tactics.memory.thorn_expected;var hazard:=ThornCase.entry(game)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(hazard.until)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=RunnerPaths.v3(hazard.runner_path.path[-1]);actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(hazard.activate)+900)
+	if not check(MantleVitals.current_hp(actor)==hp and hazard.runner_path.contacts.size()==1,"resumed advancing front cannot replay previously hit life"):return false
+	actor.pos=RunnerPaths.v3(hazard.runner_path.path[6]);actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	Roll.advance(game,int(hazard.activate)+1900)
+	if not check(MantleVitals.current_hp(actor)<hp and hazard.runner_path.pulse==1 and hazard.runner_path.pending.is_empty(),"later genuine settled pulse is distinct and consumed once"):return false
+	expected.hazard=hazard.duplicate(true)
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_thornweft(game)
+
+func settle_thornweft(game:Node,actor:Dictionary)->bool:
+	if not check_thornweft(game):return false
+	var hazard:=ThornCase.entry(game)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(hazard.until)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=RunnerPaths.v3(hazard.runner_path.path[6]);actor[MantleConditions.STATE]=actor[MantleConditions.STATE].clear_grace()
+	var hp:=MantleVitals.current_hp(actor)
+	Roll.advance(game,int(hazard.until))
+	var now:int=game.CombatClock.now();game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(MantleVitals.current_hp(actor)==hp and ThornCase.entry(game).is_empty(),"resumed spent pulse cannot repeat; retract clears the actual path")

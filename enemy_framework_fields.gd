@@ -7,6 +7,8 @@ extends RefCounted
 const CoreCombat = preload("res://core_combat.gd")
 const Fields = preload("res://mob_sim/mob_fields.gd")
 const Thorn = preload("res://thorn_affinity.gd")
+const Runner=preload("res://mob_sim/abilities/runner_path.gd")
+const Paths=preload("res://enemy_runner_paths.gd")
 
 const PUBLISH_TICKS := 6
 const MS_PER_TICK := 1000.0 / 60.0
@@ -19,6 +21,21 @@ static func publish(game: Node, sim: RefCounted, tick: int, now: int) -> void:
 		return
 	var rows := []
 	for entry: Dictionary in game.enemy_hazards:
+		if entry.get("kind")==Paths.KIND:
+			if not Paths.valid(entry):continue
+			var config:=Paths.config()
+			var elapsed:=float(now-int(entry.activate))
+			var path:PackedVector2Array=entry.runner_path.path
+			var settled:int=int(entry.activate)+int(config.advance_ms)
+			var ends:=settled+int(config.settled_ms)
+			if now<ends:
+				for point in path:rows.append([Fields.Owner.MOBS,point.x,point.y,float(entry.radius),tick+_ticks(settled-now),tick+_ticks(ends-now),true])
+			if Runner.phase(elapsed,config)==1:
+				var front:=Runner.slice(path,0.0,float(entry.runner_path.front))
+				if not front.is_empty():
+					var tip:Vector2=front[-1]
+					rows.append([Fields.Owner.MOBS,tip.x,tip.y,float(entry.radius),tick,tick+PUBLISH_TICKS,true])
+			continue
 		var at: Vector3 = entry.point
 		rows.append([Fields.Owner.MOBS, at.x, at.z, float(entry.radius), tick + _ticks(int(entry.activate) - now),
 			tick + _ticks(int(entry.until) - now), true])

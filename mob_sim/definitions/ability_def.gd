@@ -9,7 +9,7 @@ const Shape = preload("res://mob_sim/definitions/shape_def.gd")
 
 const FIELDS := ["id", "cue", "slot", "delivery", "target", "sight", "lead", "range", "range_min", "windup_ms",
 	"windup_bonus_ms", "min_windup_ms", "recovery_ms", "recovery_bonus_ms", "cooldown_ms", "mana_cost",
-	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing"]
+	"interruptible", "shape", "effects", "unlock", "elite", "handler", "legacy", "motion", "certified_landing", "runner"]
 const MOTION_FIELDS := ["distance", "duration_ms", "front_depth", "trail_slow"]
 const UNLOCK_FIELDS := ["floor", "evidence"]
 const ELITE_FIELDS := ["radius_bonus", "span_bonus"]
@@ -43,6 +43,7 @@ var motion_ms := 0
 ## occupied, non-damaging trailing body. Zero depth retains a swept disk.
 var motion_front_depth:=0.0
 var motion_trail_slow:=1.0
+var runner:Dictionary={}
 var shape: Shape
 var effects: Array[Effect] = []
 ## Earliest floor where the ability can appear.
@@ -109,6 +110,14 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 			or is_nan(ability.shape.radius) or not is_equal_approx(ability.shape.radius,ability.shape.width) \
 			or ability.effects.size()!=1 or ability.effects[0].kind!=Enums.Effect.DAMAGE or not ability.handler.is_empty():
 			reader.fail("motion requires a melee line with equal fixed width/radius and one damage effect")
+		reader.pop()
+	if data.has("runner"):
+		reader.push("runner")
+		var config:=reader.dictionary(data,"runner",true)
+		reader.only(config,["length","advance_ms","settled_ms","retract_ms","settled_scale"])
+		ability.runner={"length":reader.number(config,"length",3.7,.5,8.0,true),"advance_ms":int(reader.number(config,"advance_ms",900,200,3000,true)),"settled_ms":int(reader.number(config,"settled_ms",2000,1000,4000,true)),"retract_ms":int(reader.number(config,"retract_ms",650,200,2000,true)),"settled_scale":reader.number(config,"settled_scale",.5,.1,1.0,true)}
+		if ability.delivery!=Enums.Delivery.AIMED or ability.shape.kind!=Enums.Shape.LINE or ability.shape.anchor!=Enums.Anchor.SELF or not is_equal_approx(ability.shape.radius,ability.shape.width) or ability.motion_ms>0 or ability.effects.size()!=1 or ability.effects[0].kind!=Enums.Effect.DAMAGE or not ability.handler.is_empty():
+			reader.fail("a runner requires one stationary aimed path, fixed width and one front damage effect")
 		reader.pop()
 	var unlock := reader.dictionary(data, "unlock")
 	reader.push("unlock")

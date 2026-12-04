@@ -181,11 +181,12 @@ func check_catalog_inheritance(tables) -> void:
 			continue
 		if entry.id=="spore_widow":
 			var effect:int=tables.row_effect_start[basic]
-			check(is_equal_approx(tables.row_reach[basic],4.20) and is_equal_approx(tables.row_spot_radius[basic],.56)
-				and tables.row_area_count[basic]==3 and tables.row_cooldown_ms[basic]==3600
-				and tables.effect_kind[effect]==Enums.Effect.HAZARD and tables.effect_delay_ms[effect]==200
-				and tables.effect_step_ms[effect]==300 and tables.effect_duration_ms[effect]==1700,
-				"exact Thornweft three-section staggered hazard contract")
+			var runner:Dictionary=tables.row_runner[basic]
+			check(is_equal_approx(tables.row_reach[basic],4.20) and is_equal_approx(tables.row_width[basic],.56)
+				and tables.row_shape[basic]==Enums.Shape.LINE and tables.row_cooldown_ms[basic]==3600
+				and tables.effect_kind[effect]==Enums.Effect.DAMAGE and runner.advance_ms==900
+				and runner.settled_ms==2000 and runner.retract_ms==650 and is_equal_approx(float(runner.length),3.7),
+				"exact Thornweft connected path, timed front, settled and retraction contract")
 			continue
 		if entry.id=="root_choir":
 			check(is_equal_approx(tables.row_reach[basic],4.20) and is_equal_approx(tables.row_radius[basic],4.20)

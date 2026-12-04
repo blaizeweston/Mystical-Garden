@@ -615,6 +615,11 @@
       }
     },
     "combat_effects.gd": {
+      "botanical_runner_path_local":{"match":"\tvar runner_visible:=false\n","baseline":""},
+      "botanical_runner_path_geometry":{"match":"\tif role==\"runner_path\":\n\t\trunner_visible=EnemyFeedback.paint_runner_path(self,mesh,event,observer,sight)\n\t\tif not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)\n\telif role==\"mould_rush\":\n","baseline":"\tif role==\"mould_rush\":\n"},
+      "botanical_runner_path_countdown":{"match":"\"rootwrought_wave\",\"runner_path\"]:","baseline":"\"rootwrought_wave\"]:"},
+      "botanical_runner_path_color":{"match":"\tif role==\"runner_path\":color=Color([\"#e9bd87\",\"#e5ce83\",\"#b7ce78\",\"#80754c\",\"#80754c\"][clampi(int(event.runner_phase),0,4)])\n","baseline":""},
+      "botanical_runner_path_visibility":{"match":"\thint.root.visible=runner_visible if role==\"runner_path\" else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius\n\tif role==\"runner_path\" and hint.has(\"label\"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()\n","baseline":"\thint.root.visible=Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius\n"},
       "botanical_rootwrought_wave_countdown":{"match":"\"mould_edge\",\"rootwrought_wave_preview\",\"rootwrought_wave\"]:","baseline":"\"mould_edge\"]:"},
       "botanical_rootwrought_wave_geometry":{"match":"\telif role==\"rootwrought_wave_preview\":\n\t\t# The outer mark is a forecast, not a filled damage disk. The\n\t\t# separate heavy-center warning keeps its established danger marks.\n\t\tfor i in 32:\n\t\t\tvar a:=i*TAU/32.0;var b:=a+TAU/32.0*.65\n\t\t\tvar start:=Vector3(cos(a),0,sin(a));var finish:=Vector3(cos(b),0,sin(b))\n\t\t\tribbon(mesh,to+start*radius,to+finish*radius,.065)\n\telif role==\"rootwrought_wave\":\n\t\t# The accepted front is sampled by the existing hazard timeline.\n\t\t# No shader or animation independently decides where damage lands.\n\t\tcircle(mesh,to,radius,.12)\n\t\tcircle(mesh,to,maxf(float(event.inner),radius-.12),.035)\n","baseline":""},
       "botanical_rootwrought_wave_color":{"match":"\tif role in [\"rootwrought_wave_preview\",\"rootwrought_wave\"]:color=Color(\"#e4bf80\")\n","baseline":""},
@@ -2762,6 +2767,9 @@
       }
     },
     "boss_encounters.gd": {
+      "botanical_runner_path_owner":{"match":"const RunnerPaths=preload(\"res://enemy_runner_paths.gd\")\n","baseline":""},
+      "botanical_runner_path_timeline":{"match":"  if entry.get(\"kind\",\"\")==RunnerPaths.KIND:\n   if not ExpandingWaves.present(game,entry):continue\n   if not RunnerPaths.tick(game,entry,now):ExpandingWaves.retire(game,entry)\n   if game.persistence_session.is_blocked():return\n   continue\n","baseline":""},
+      "botanical_runner_path_hint":{"match":"  if entry.get(\"kind\",\"\")==RunnerPaths.KIND:\n   if RunnerPaths.valid(entry):result.append(RunnerPaths.hint(entry,now))\n   continue\n","baseline":""},
       "botanical_rootwrought_wave_owner":{"match":"const ExpandingWaves=preload(\"res://enemy_expanding_waves.gd\")\n","baseline":""},
       "botanical_rootwrought_wave_timeline":{"match":"  if entry.get(\"kind\",\"\")==ExpandingWaves.KIND:\n   if not ExpandingWaves.present(game,entry):continue\n   if not ExpandingWaves.tick(game,entry,now):ExpandingWaves.retire(game,entry)\n   if game.persistence_session.is_blocked():return\n   continue\n","baseline":""},
       "botanical_rootwrought_wave_hint":{"match":"  if entry.get(\"kind\",\"\")==ExpandingWaves.KIND:\n   if ExpandingWaves.valid(entry):result.append(ExpandingWaves.hint(entry,now))\n   continue\n","baseline":""},
@@ -2931,6 +2939,7 @@
       }
     },
     "enemy_attack.gd": {
+      "botanical_runner_path_warning":{"match":" if attack.has(\"runner_points\"):\n  const Paths=preload(\"res://enemy_runner_paths.gd\")\n  const Runner=preload(\"res://mob_sim/abilities/runner_path.gd\")\n  var path:=PackedVector2Array()\n  for point in attack.runner_points:path.append(Paths.xz(point))\n  var pattern:int=attack.runner_pattern\n  var trace:=warning(id,\"runner_path\",from,to,float(attack.width),float(attack.width),remaining)\n  trace.actor=id;trace.pose=\"runner\";trace.face=[attack.face.x,0,attack.face.z]\n  trace.runner_points=Paths.transport(path);trace.runner_pattern=pattern;trace.runner_phase=0;trace.runner_length=Runner.length(path)\n  trace.cue=\"Thorn runners · \"+Runner.PATTERNS[pattern].capitalize()\n  return [trace]\n","baseline":""},
       "botanical_rootwrought_wave_warning":{"match":" if attack.has(\"outer_radius\") and attack.role==\"slam\":\n  var outer:=warning(base+15,\"rootwrought_wave_preview\",to,to,float(attack.outer_radius),0.0,remaining)\n  outer.inner=display_radius\n  result.append(outer)\n","baseline":""},
       "botanical_slam_pose": {
         "match": " hint.pose=attack.role if attack.role in [\"burrow\",\"slam\"] else attack.mode\n",

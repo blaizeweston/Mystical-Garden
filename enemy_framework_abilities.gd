@@ -167,6 +167,9 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	if bridge.persist_locked_releases() and wave_effect>=0:
 		hazard_slots=1
 		if game.Bosses.free_hazard_slots(game)<hazard_slots:return false
+	if is_runner(row):
+		hazard_slots=1
+		if game.Bosses.free_hazard_slots(game)<1:return false
 	if bridge.persist_locked_releases() and tables.row_shape[row]==Enums.Shape.SPOTS:
 		# Omit points that cannot land on the real host's terrain before the
 		# warning is committed, including obstacles and water.
@@ -186,9 +189,8 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 			return false
 		release.points = points
 		release.areas = areas
-	if bridge.persist_locked_releases() and release.ability in ["spore_widow_web","huskwhorl_shell_ring"] and not _spot_route_valid(release,scout):
-		# A partially obstructed sequence is not a legitimate shorter or
-		# reordered runner. All three exact sections must be admissible.
+	if bridge.persist_locked_releases() and release.ability=="huskwhorl_shell_ring" and not _spot_route_valid(release,scout):
+		# All eight authored ring lobes must be admissible.
 		return false
 	var now := CombatClock.now()
 	var windup_ms := maxi(int(tables.row_min_windup_ms[row]), int(game.Director.windup(game, int(tables.row_windup_ms[row]))))
@@ -200,6 +202,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		plan.framework_release = {"ability":release.ability, "attack":attack, "origin":release.origin,
 			"aim":release.aim, "landing":release.landing, "points":release.points.duplicate(), "hazard_slots":hazard_slots}
 		if pressure_blast(slot,attack):plan.framework_release.threshold=int(pool.pressure[slot].spent)+1
+		if is_runner(row):plan.framework_release.runner_pattern=int(release.data.runner_pattern)
 		if wave_effect>=0:
 			plan.framework_release.wave={"outer":float(tables.effect_radius[wave_effect]),"duration":int(tables.effect_duration_ms[wave_effect]),"scale":float(tables.effect_scale[wave_effect])}
 		if is_motion(row):
@@ -269,8 +272,9 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 		return
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
 	var moving:=is_motion(row)
+	var runner:=is_runner(row)
 	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch","mantlefern_grasp","cinderbole_threshold_blast"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
-	if not moving and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
+	if not moving and not runner and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
 	if spec.id != saved.ability:
@@ -287,7 +291,10 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	release.landing = saved.landing
 	release.damage = pool.damage[slot]
 	release.points = saved.points
-	if moving:
+	if runner:
+		release.data.runner_pattern=int(saved.runner_pattern)
+		release.data.locked=true
+	elif moving:
 		release.build(species.tables,FieldSight.new(game.battlefield,false),0.0,false,false)
 	elif is_pull:
 		var pull:Dictionary=saved.get("pull",{})
@@ -336,6 +343,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 	if not gate(release, tick):
 		return null
 	release.landing = release.origin
+	if is_runner(row) and not lock_runner(release):return null
 	if is_motion(row) and not _lock_motion_path(release,tick):return null
 	if is_opening(slot,attack):
 		if not _lock_opening_path(release,tick):return null
@@ -415,6 +423,12 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 		Enums.Shape.LINE:
 			plan.role = "burrow" if ability.legacy == "burrow" else "charge"
 			plan.to = _v3(release.landing)
+			if is_runner(row):
+				plan.role="runner_path"
+				plan.mode="runner"
+				plan.to=spots[-1]
+				plan.runner_pattern=int(release.data.runner_pattern)
+				plan.runner_points=spots
 			if tables.row_motion_front_depth[row]>0:
 				plan.role="mould_rush"
 				plan.front_depth=tables.row_motion_front_depth[row]+Release.CONTACT_PADDING
@@ -592,6 +606,17 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 	var base_damage := float(game.Director.Balance.scout_hit(game, definition, scout))
 	var commitment: Dictionary = attack.get(Attacks.SCOUT_COMMIT, {})
+	if is_runner(row):
+		if not runner_aligned(release,Vector2(scout.pos.x,scout.pos.z)):
+			Feedback.stopped(game,scout.pos)
+			game.Journal.event("combat","thornweft_runner_blocked",{"actor":bridge.actor_token(release.slot),"floor":game.participation.floor()})
+			return
+		if commitment.is_empty():return
+		if preload("res://enemy_runner_paths.gd").admit(game,release.origin,release.aim,int(release.data.runner_pattern),release.points,now,base_damage*_damage_scale(row),commitment):
+			pool.runner_phase[release.slot]=(pool.runner_phase[release.slot]+1)%3
+			if bridge.persist_locked_releases():scout.framework_runner_phase=int(pool.runner_phase[release.slot])
+			preload("res://event_audio.gd").enemy(game,attack,true)
+		return
 	if is_motion(row):
 		# The same shared motion advances on subsequent fixed ticks. At
 		# launch there is no instantaneous whole-lane hit or teleport.
@@ -603,10 +628,10 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			commitment.target_identity=attack.get("framework_release",{}).get("motion",{}).get("target_identity",game.Session.identity_for(game.players.get(int(commitment.get("target",0)),{})))
 		_start_motion(release,bridge.sim.clock.tick,Clock.from_ms(float(maxi(1,int(scout.ready)-now))),base_damage,commitment)
 		return
-	if (bridge.persist_locked_releases() and release.ability in ["spore_widow_web","huskwhorl_shell_ring"] and not _spot_route_valid(release,scout)) or (stationary_ring(release.slot,release.attack) and (release.origin.distance_to(Vector2(scout.pos.x,scout.pos.z))>=Landing.EPS or not _ring_fits_at(release.slot,release.origin))):
+	if (bridge.persist_locked_releases() and release.ability=="huskwhorl_shell_ring" and not _spot_route_valid(release,scout)) or (stationary_ring(release.slot,release.attack) and (release.origin.distance_to(Vector2(scout.pos.x,scout.pos.z))>=Landing.EPS or not _ring_fits_at(release.slot,release.origin))):
 		_finish_sequence(release.slot,release.attack,false)
 		Feedback.stopped(game,scout.pos)
-		game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="huskwhorl_shell_ring" else "thornweft_runner_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+		game.Journal.event("combat","huskwhorl_action_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 		return
 	if is_opening(release.slot,release.attack):
 		if not _execute_opening(release,bridge.sim.clock.tick):
@@ -690,12 +715,6 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		if release.ability in ["nightbloom_volley","nightbloom_second_lob"] and game.enemy_hazard_serial!=serial:
 			var accepted:Dictionary=game.enemy_hazards.back()
 			accepted.lob_flight={"from":preload("res://enemy_redesign_prototype_models.gd").nightbloom_emitter(_v3(release.origin),_v3(hazard.point),int(scout.get("growth",0))),"ms":hazard.delay_ms}
-		if bridge.persist_locked_releases() and release.ability=="spore_widow_web" and game.enemy_hazard_serial!=serial:
-			var accepted:Dictionary=game.enemy_hazards.back()
-			# Existing hazard records own activation, expiry and HP. This
-			# cosmetic marker only changes how that real area is rendered.
-			accepted.runner={"heading":_v3((release.aim-release.origin).normalized()),"segment":index}
-			game.Journal.event("combat","thornweft_runner_section",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor(),"segment":index,"hazard":accepted.id,"activate":accepted.activate,"until":accepted.until})
 	_finish_sequence(release.slot,release.attack,not release.areas.is_empty() and admitted_hazards==release.hazards.size())
 	if wave_effect>=0 and not release.areas.is_empty():
 		var circle:Release.Area=release.areas[0]
@@ -763,6 +782,9 @@ func _ring_fits_at(slot:int,at:Vector2)->bool:
 	if not bridge.can_mutate() or not bridge.actor_alive(slot) or not game.battlefield.can_spawn(_v3(at)):return false
 	return Landing.ring_fits(species.tables,species.tables.row(pool.species[slot],Enums.Slot.SPECIAL),at,FieldSight.new(game.battlefield,false),
 		func(a:Vector2,b:Vector2,radius:float):return not game.battlefield.occupied(_v3(b),radius) and game.battlefield.clear_line(_v3(a),_v3(b),.12))
+
+func _runner_clear(a:Vector2,b:Vector2,width:float)->bool:
+	return not game.battlefield.occupied(_v3(a),width) and not game.battlefield.occupied(_v3(b),width) and game.battlefield.clear_line(_v3(a),_v3(b),width)
 
 func _stationary_refused(slot:int,tick:int)->void:
 	if not bridge.persist_locked_releases():super(slot,tick);return

@@ -4,15 +4,16 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw", "willow", "colossus", "hollowback", "seamroot", "wasp", "ashen_hart", "spore_widow"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview"}
+const PREVIEW_LABELS := {"glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
 const Pressure=preload("res://mob_sim/abilities/health_pressure.gd")
+const Runner=preload("res://mob_sim/abilities/runner_path.gd")
 const MobActions = preload("res://mob_sim/mob_actions.gd")
 const MobContract = preload("res://mob_sim/mob_contract.gd")
 const MobClock = preload("res://mob_sim/mob_clock.gd")
@@ -36,8 +37,9 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw","willow","colossus","hollowback","seamroot","wasp","ashen_hart","spore_widow"]:
 			scout.variant=""
+		if identity=="spore_widow":scout.framework_runner_phase=0
 		if identity=="ashen_hart":scout.framework_pressure=Pressure.fresh()
 		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
 		if identity=="gallhorn":scout.framework_dormancy=int(posmod(int(scout.get("spawn_token",1)),3)==0)
@@ -85,7 +87,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot) or not _valid_runner(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -139,6 +141,12 @@ func _valid_pressure(slot:int)->bool:
 	if int(scout.windup)>0 and scout.get("attack",{}).get("framework_release",{}).get("ability","")=="cinderbole_threshold_blast":
 		return int(state.spent)>0 and int(scout.attack.framework_release.get("threshold",-1))==int(state.spent)
 	return true
+
+func _valid_runner(slot:int)->bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	if Catalog.get_kind(int(scout.kind)).id!="spore_widow":return not scout.has("framework_runner_phase")
+	var phase:Variant=scout.get("framework_runner_phase")
+	return phase is int and phase>=0 and phase<3 and (int(scout.windup)<=0 or scout.attack.get("framework_release",{}).get("runner_pattern",-1)==phase)
 
 
 static func ability_at(identity:String,slot:int) -> String:
@@ -351,12 +359,20 @@ func _valid_capture(slot: int) -> bool:
 		or not capture.get("points") is PackedVector2Array):
 		return false
 	var points: PackedVector2Array = capture.points
-	var expected_slots:=1 if allowed=="colossus_boulder_slam" else points.size() if identity in ["orchid","nightbloom","spore_widow"] else 0
+	var expected_slots:=1 if allowed in ["colossus_boulder_slam","spore_widow_web"] else points.size() if identity in ["orchid","nightbloom"] else 0
 	if not capture.get("hazard_slots",points.size()) is int or int(capture.get("hazard_slots",points.size()))!=expected_slots:
 		return false
 	for key in ["origin","aim","landing"]:
 		if not capture.get(key) is Vector2 or not capture[key].is_finite():
 			return false
+	if allowed=="spore_widow_web":
+		var spec:=Definitions.shared().ability(allowed)
+		var pattern:Variant=capture.get("runner_pattern")
+		var path:Array=plan.get("runner_points",[])
+		if not pattern is int or capture.landing!=capture.origin or not Runner.valid_path(points,capture.origin,capture.aim,pattern,float(spec.runner.length),slot%2==1) or path.size()!=points.size() or plan.get("role")!="runner_path" or plan.get("mode")!="runner" or plan.get("runner_pattern")!=pattern or not is_equal_approx(float(plan.get("width",0)),spec.shape.width):return false
+		for i in points.size():
+			if path[i]!=Vector3(points[i].x,0,points[i].y):return false
+		return plan.get("from")==path[0] and plan.get("to")==path[-1]
 	if allowed in ["rootbound_sweep","gallhorn_charge"]:
 		var spec=Definitions.shared().ability(allowed)
 		var motion_value:Variant=capture.get("motion")
@@ -453,7 +469,7 @@ func _valid_capture(slot: int) -> bool:
 	var patches: Array = plan.get("patches",[])
 	if points.is_empty() or points.size()>(8 if allowed=="huskwhorl_shell_ring" else 3) or points.size()!=patches.size():
 		return false
-	if allowed in ["spore_widow_web","huskwhorl_shell_ring"]:
+	if allowed=="huskwhorl_shell_ring":
 		var shape=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed).shape
 		var forward:Vector2=(capture.aim-capture.origin).normalized()
 		if forward.is_zero_approx() and allowed=="huskwhorl_shell_ring":forward=Vector2.RIGHT
@@ -487,6 +503,7 @@ func _mirror_slot(slot:int,next:int,now:int) -> void:
 	if not actor_alive(slot) or sim.pool.alive[slot]==0:return
 	var scout:Dictionary=actor(slot)
 	if scout.has("framework_pressure"):sim.pool.pressure[slot]=scout.framework_pressure.duplicate()
+	if scout.has("framework_runner_phase"):sim.pool.runner_phase[slot]=int(scout.framework_runner_phase)
 	sim.pool.screens[slot]=scout.get("framework_screen",{}).duplicate()
 	var cooldowns:Dictionary=scout.get("framework_cooldowns",{})
 	if cooldowns.is_empty():return

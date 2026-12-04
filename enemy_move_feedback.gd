@@ -10,6 +10,60 @@ const HAZARDS := {
 }
 const THREAT := Color("#ffbd83")
 const SUPPORT := Color("#abd98e")
+const RunnerPath=preload("res://mob_sim/abilities/runner_path.gd")
+
+## Clip decorative line segments to current sight without placing a false
+## cap or contact spark at the visibility boundary.
+static func _runner_line(fx:Node,mesh:ImmediateMesh,a:Vector3,b:Vector3,observer:Vector3,sight:float,width:float)->bool:
+	var origin:=Vector2(a.x-observer.x,a.z-observer.z)
+	var delta:=Vector2(b.x-a.x,b.z-a.z)
+	var aa:=delta.length_squared()
+	if aa<.000001:return false
+	var bb:=2.0*origin.dot(delta)
+	var cc:=origin.length_squared()-sight*sight
+	var disc:=bb*bb-4.0*aa*cc
+	if disc<0:return false
+	var start:=maxf(0,(-bb-sqrt(disc))/(2.0*aa));var finish:=minf(1,(-bb+sqrt(disc))/(2.0*aa))
+	if finish<=start:return false
+	fx.ribbon(mesh,a.lerp(b,start),a.lerp(b,finish),width)
+	return true
+
+static func paint_runner_path(fx:Node,mesh:ImmediateMesh,event:Dictionary,observer:Vector3,sight:float)->bool:
+	var path:=PackedVector2Array()
+	for at in event.runner_points:path.append(Vector2(at[0],at[2]))
+	var shown:=RunnerPath.slice(path,0.0,float(event.runner_length))
+	var phase:int=event.runner_phase
+	var width:float=event.width
+	var drawn:=false
+	var previous_left:=Vector3.INF
+	var previous_right:=Vector3.INF
+	for i in range(1,shown.size()):
+		var a:=Vector3(shown[i-1].x,.07,shown[i-1].y);var b:=Vector3(shown[i].x,.07,shown[i].y)
+		var direction:Vector3=(b-a).normalized()
+		var side:=direction.cross(Vector3.UP)*width
+		if phase==0 or phase==2:
+			if previous_left.is_finite():
+				drawn=_runner_line(fx,mesh,previous_left,a-side,observer,sight,.055) or drawn
+				drawn=_runner_line(fx,mesh,previous_right,a+side,observer,sight,.055) or drawn
+			drawn=_runner_line(fx,mesh,a-side,b-side,observer,sight,.055) or drawn
+			drawn=_runner_line(fx,mesh,a+side,b+side,observer,sight,.055) or drawn
+			previous_left=b-side;previous_right=b+side
+		drawn=_runner_line(fx,mesh,a,b,observer,sight,.035 if phase==0 or phase==3 else .17) or drawn
+		if phase!=0:
+			var middle:=a.lerp(b,.5)
+			drawn=_runner_line(fx,mesh,middle-side*.65,middle+direction*.14,observer,sight,.07) or drawn
+			drawn=_runner_line(fx,mesh,middle+side*.65,middle+direction*.14,observer,sight,.07) or drawn
+	# Caps at the actual path source/end (warning and settled) or the
+	# current moving front. Never cap a view-clipped end.
+	if not shown.is_empty() and phase<3:
+		var caps:=[shown[-1]] if phase==1 else [shown[0],shown[-1]]
+		for point in caps:
+			var center:=Vector3(point.x,.07,point.y)
+			for i in 20:
+				var a:=center+Vector3(cos(i*TAU/20),0,sin(i*TAU/20))*width
+				var b:=center+Vector3(cos((i+1)*TAU/20),0,sin((i+1)*TAU/20))*width
+				drawn=_runner_line(fx,mesh,a,b,observer,sight,.10 if phase==1 else .045) or drawn
+	return drawn
 
 ## The hazard's actual timer and accepted heading project a visual-only
 ## strand within its own circular section. It remains danger until expiry.

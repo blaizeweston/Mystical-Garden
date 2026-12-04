@@ -1660,6 +1660,7 @@ func tick_enemies(delta: float, now: int) -> void:
 
 func prepare_resumed_enemy_framework() -> bool:
 	if not preload("res://enemy_expanding_waves.gd").valid_saved(self):return false
+	if not preload("res://enemy_runner_paths.gd").valid_saved(self):return false
 	if enemy_framework == null: enemy_framework = EnemyFramework.new(self)
 	return enemy_framework.prepare()
 

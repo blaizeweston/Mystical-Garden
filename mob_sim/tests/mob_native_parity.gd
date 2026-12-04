@@ -40,6 +40,7 @@ class DryAbilities extends Abilities:
 				party.x[player], party.z[player], 0.0) == 0:
 			return false
 		if is_motion(species.attack_row[at]) and not _lock_motion_path(preview(slot,attack,player),tick):return false
+		if is_runner(species.attack_row[at]) and not lock_runner(preview(slot,attack,player)):return false
 		attackers[player] += 1
 		started.append(slot)
 		locomotion.hold(slot)

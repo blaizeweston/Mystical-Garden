@@ -521,7 +521,7 @@
     "id": "spore_widow",
     "preview_hp": 37,
     "preview_hit_hp": 9,
-    "name": "Spore Widow",
+    "name": "Thornweft",
     "form": "widow",
     "role": "snare",
     "motion": "crawl",
@@ -534,7 +534,7 @@
     "damage": 1,
     "core": "#81796b",
     "glow": "#bccaa5",
-    "description": "Weaves spore threads across the battlefield. Avoid marked webs before they tighten.",
+    "description": "Weaves thorny runners along marked paths. Their spreading tips strike, the settled brambles stay hazardous, then they retract.",
     "biomes": [
       0,
       1,

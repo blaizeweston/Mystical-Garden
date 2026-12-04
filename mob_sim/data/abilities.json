@@ -153,9 +153,10 @@
 		{"id": "seamroot_root_arc", "cue": "Braided root lash", "slot": "special", "delivery": "melee", "range": 2.60, "windup_ms": 1050, "recovery_ms": 1600,
 			"shape": {"kind": "sector", "radius": 2.8, "span": 2.35, "anchor": "self"}, "effects": [{"kind": "damage"}], "legacy": "lash"},
 
-		{"id": "spore_widow_web", "cue": "Thorn runner sections", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "lead": 0.18, "range": 4.20, "range_min": 0.60, "windup_ms": "catalog", "recovery_ms": "catalog", "cooldown_ms": 3600,
-			"shape": {"kind": "spots", "radius": 0.56, "along": 0.0, "offsets": [[0, 1.0], [0, 2.35], [0, 3.70]], "spot_radius": 0.56},
-			"effects": [{"kind": "hazard", "hazard": "spores", "ms": 1700, "delay_ms": 200, "step_ms": 300}], "legacy": "snare"},
+		{"id": "spore_widow_web", "cue": "Thorn runners", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "lead": 0.18, "range": 4.20, "range_min": 0.60, "windup_ms": "catalog", "recovery_ms": "catalog", "cooldown_ms": 3600,
+			"shape": {"kind": "line", "radius": 0.56, "width": 0.56, "anchor": "self"},
+			"runner": {"length": 3.70, "advance_ms": 900, "settled_ms": 2000, "retract_ms": 650, "settled_scale": 0.5},
+			"effects": [{"kind": "damage"}], "legacy": "snare"},
 		{"id": "spore_widow_split_web", "slot": "signature", "mana_cost": 35, "delivery": "aimed", "lead": 0.25, "range": "catalog", "range_min": 3.7, "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "spots", "along": 0.57, "offsets": [[-1.6, -0.65], [-1.6, 0.65], [1.6, -0.65], [1.6, 0.65]], "spot_radius": 0.7},
 			"effects": [{"kind": "hazard", "hazard": "web", "ms": 2300, "delay_ms": 750}], "unlock": {"floor": 8, "evidence": "choke"}, "legacy": "split_web"},

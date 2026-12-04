@@ -229,6 +229,17 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
   rush.actor=id;rush.pose=attack.mode;rush.cue=attack.cue
   rush.front_depth=float(attack.front_depth);rush.face=[to.x,0,to.z]
   return [rush]
+ if attack.has("runner_points"):
+  const Paths=preload("res://enemy_runner_paths.gd")
+  const Runner=preload("res://mob_sim/abilities/runner_path.gd")
+  var path:=PackedVector2Array()
+  for point in attack.runner_points:path.append(Paths.xz(point))
+  var pattern:int=attack.runner_pattern
+  var trace:=warning(id,"runner_path",from,to,float(attack.width),float(attack.width),remaining)
+  trace.actor=id;trace.pose="runner";trace.face=[attack.face.x,0,attack.face.z]
+  trace.runner_points=Paths.transport(path);trace.runner_pattern=pattern;trace.runner_phase=0;trace.runner_length=Runner.length(path)
+  trace.cue="Thorn runners · "+Runner.PATTERNS[pattern].capitalize()
+  return [trace]
  var zones: Array=attack.spots if not attack.spots.is_empty() else attack.patches
  if attack.mode=="husk_ring" and zones.size()==8:
   # The actual overlapping circles form a single ring, not eight damage
