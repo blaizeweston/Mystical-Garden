@@ -22,6 +22,9 @@ static func build(stage: Node,parent: Node,field: RefCounted) -> void:
  elif preload("res://bloom_moves.gd").modern_phase(kind,field.boss_phase):
   preload("res://bloom_arena_visuals.gd").build(stage,parent,field)
  elif kind==20:
+  if stage.get_meta("orchard_environment",false):
+   preload("res://orchard_arena_environment.gd").build(stage,parent,field)
+   return
   if field.boss_phase==preload("res://orchard_moves.gd").CAGED_PHASE:
    preload("res://orchard_arena_visuals.gd").build(stage,parent,field)
    return

@@ -7,37 +7,66 @@ const ROLE:=["orchard_wave","orchard_wave_pending","orchard_drag","orchard_rockf
 static var stone_mesh:SphereMesh
 static var stone_material:StandardMaterial3D
 
+static func rim_point(rim:PackedVector2Array,edge:float)->Vector2:
+	var at:=posmod(floori(edge),rim.size())
+	return rim[at].lerp(rim[(at+1)%rim.size()],fposmod(edge,1.0))
+
+## Batched tapered wood. Bark grain follows the length of the root, not the
+## cross section. Nothing here owns collision or a destructible life.
+static func root_tube(tool:SurfaceTool,points:Array[Vector3],widths:Array[float],offset:float)->void:
+	const SIDES:=9
+	var rings:Array[PackedVector3Array]=[];var normals:Array[PackedVector3Array]=[];var lengths:Array[float]=[0.0]
+	for i in points.size():
+		var axis:Vector3=(points[mini(i+1,points.size()-1)]-points[maxi(0,i-1)]).normalized()
+		var side:=axis.cross(Vector3.UP).normalized()
+		if side.length_squared()<.001:side=Vector3(points[i].x,0,points[i].z).normalized()
+		var up:=side.cross(axis).normalized()
+		var ring:=PackedVector3Array();var directions:=PackedVector3Array()
+		for j in SIDES+1:
+			var a:=TAU*float(j)/SIDES
+			var normal:=side*cos(a)+up*sin(a)
+			var width:=widths[i]*(1.0+.10*sin(a*3.0+offset+i*.61))
+			ring.append(points[i]+normal*width);directions.append(normal)
+		rings.append(ring);normals.append(directions)
+		if i>0:lengths.append(lengths.back()+points[i].distance_to(points[i-1]))
+	for i in range(points.size()-1):
+		for j in SIDES:
+			for pair:Vector2i in [Vector2i(i,j),Vector2i(i,j+1),Vector2i(i+1,j),Vector2i(i,j+1),Vector2i(i+1,j+1),Vector2i(i+1,j)]:
+				tool.set_uv(Vector2(float(pair.y)/SIDES+offset,lengths[pair.x]*.48))
+				tool.set_normal(normals[pair.x][pair.y]);tool.add_vertex(rings[pair.x][pair.y])
+
+static func wall_mesh(rim:PackedVector2Array)->ArrayMesh:
+	var tool:=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# An unbroken low root mass makes the boundary readable from either side.
+	# A second irregular crossing root and individual arches break the old
+	# fence silhouette, so the player sees the wood push out of the seams.
+	for strand in 2:
+		var points:Array[Vector3]=[];var widths:Array[float]=[]
+		for index in range(rim.size()*2+1):
+			var p:=rim_point(rim,float(index)*.5);var a:=TAU*float(index)/float(rim.size()*2)
+			var radial:=p.normalized();var depth:=.07+.14*sin(a*11.0+strand*PI)
+			var height:=.24+.09*sin(a*9.0) if strand==0 else .57+.25*sin(a*6.0)+.14*cos(a*11.0)
+			points.append(Vector3(p.x+radial.x*depth,height,p.y+radial.y*depth));widths.append(.39+.035*cos(a*13.0) if strand==0 else .28+.04*sin(a*17.0))
+		root_tube(tool,points,widths,float(strand)*.32)
+	for i in 26:
+		var start:=float(i)*float(rim.size())/26.0+.23*sin(i*1.2)
+		var length:=2.7+.70*sin(i*3.7)
+		var peak:=.88+.67*absf(sin(i*2.31+.6))
+		var points:Array[Vector3]=[];var widths:Array[float]=[]
+		for j in 13:
+			var t:=float(j)/12.0;var p:=rim_point(rim,start+length*t);var radial:=p.normalized()
+			var height:float=-.12+peak*pow(maxf(0.0,sin(PI*t)),.75)+.15*sin(TAU*t)
+			var depth:float=.15+.22*sin(PI*t)*sin(i*2.6)
+			points.append(Vector3(p.x+radial.x*depth,height,p.y+radial.y*depth));widths.append(lerpf(.40,.07,t)*(.76+.24*sin(PI*t)))
+		root_tube(tool,points,widths,float(i)*.19)
+	tool.generate_tangents()
+	return tool.commit()
+
 static func build(stage:Node,parent:Node,field:RefCounted)->void:
 	var rim:PackedVector2Array=field.generated.layout.boundary.playable.outline
 	var wall:=Node3D.new();wall.name="OrchardRootCage";parent.add_child(wall);wall.position=stage.WILD_OFFSET
-	for strand in 3:
-		var tool:=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var vertices:Array[Vector3]=[]
-		for edge in rim.size():
-			var radial:=rim[edge].normalized()
-			var a:float=TAU*edge/float(rim.size())
-			var height:=.45+strand*.59+sin(a*5.0+strand*1.7)*.24
-			var depth:=.08+.16*sin(a*7.0+strand)
-			var center:=Vector3(rim[edge].x+radial.x*depth,height,rim[edge].y+radial.y*depth)
-			var size:=.42 if strand==0 else .31 if strand==1 else .25
-			for slice in 8:
-				var cross:=TAU*slice/8.0
-				vertices.append(center+Vector3(radial.x*cos(cross),sin(cross),radial.y*cos(cross))*size)
-		for edge in rim.size():
-			for side in 8:
-				var next_edge: int=(edge+1)%rim.size()
-				var next_side:int=(side+1)%8
-				var a: int=edge*8+side;var b:int=next_edge*8+side;var c:int=next_edge*8+next_side;var d:int=edge*8+next_side
-				for index in [a,b,c,a,c,d]:
-					tool.set_uv(Vector2(float(floori(float(index)/8.0))*.32,float(index%8)/8.0))
-					tool.add_vertex(vertices[index])
-		tool.generate_normals();tool.generate_tangents()
-		var mesh:=MeshInstance3D.new();mesh.mesh=tool.commit();mesh.material_override=Model.bark_material();wall.add_child(mesh)
-	# Unbroken boundary remains visible between destructible lash actors.
-	for index in range(0,rim.size(),3):
-		var point:=rim[index];var outward:=Vector3(point.x,0,point.y).normalized()
-		var tip:=Vector3(point.x,2.15+sin(float(index)*1.7)*.31,point.y)+outward*.34
-		Model.root_segment(wall,Vector3(point.x,.1,point.y),tip,.34,.09)
+	wall.set_meta("rim",rim.duplicate())
+	var mesh:=MeshInstance3D.new();mesh.mesh=wall_mesh(rim);mesh.material_override=Model.bark_material();wall.add_child(mesh)
 
 static func local(point:Vector3,observer:Vector3,sight:float)->bool:
 	return Vector2(point.x,point.z).distance_to(Vector2(observer.x,observer.z))<=sight

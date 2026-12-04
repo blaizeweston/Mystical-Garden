@@ -2972,6 +2972,7 @@
       "drowned_basin_setup":{"match":"  if preload(\"res://drowned_moves.gd\").modern_phase(kind,field.boss_phase):preload(\"res://drowned_basin_visuals.gd\").build(stage,parent,field)\n  else:drowned(stage,parent,field)\n","baseline":"  drowned(stage,parent,field)\n"},
       "matriarch_nursery_setup":{"match":"  if preload(\"res://matriarch_moves.gd\").modern_phase(kind,field.boss_phase):preload(\"res://matriarch_arena_visuals.gd\").build(stage,parent,field)\n  else:preload(\"res://boss_phase_visuals.gd\").build_nest(stage,parent,field)\n","baseline":"  preload(\"res://boss_phase_visuals.gd\").build_nest(stage,parent,field)\n"},
       "bloom_garden_setup":{"match":" elif preload(\"res://bloom_moves.gd\").modern_phase(kind,field.boss_phase):\n  preload(\"res://bloom_arena_visuals.gd\").build(stage,parent,field)\n","baseline":""},
+      "orchard_environment_setup":{"match":"  if stage.get_meta(\"orchard_environment\",false):\n   preload(\"res://orchard_arena_environment.gd\").build(stage,parent,field)\n   return\n","baseline":""},
       "orchard_cage_layout":{"match":"  if field.boss_phase==preload(\"res://orchard_moves.gd\").CAGED_PHASE:\n   preload(\"res://orchard_arena_visuals.gd\").build(stage,parent,field)\n   return\n","baseline":""},
       "orchard_fruit_warning": {
         "match": " if event.get(\"lair\",\"\")==\"fruit\":\n  fruit(effects,mesh,event,to,radius)\n  return\n",

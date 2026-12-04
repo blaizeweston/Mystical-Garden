@@ -17,6 +17,20 @@ const DEFAULT_RADIUS := 17.5
 const ENTRY := Vector2(0,-21)
 const EXIT := Vector2(0,22)
 
+## Shared outline for the open boss floor and the orchard's visible, closed-off
+## exterior. The latter never replaces the current authoritative cage floor.
+static func open_outline(radius:float)->PackedVector2Array:
+	var circle:=Shape.boundary(Shape.disk("boss_room","clearing",Vector2.ZERO,radius))
+	var approach:=PackedVector2Array([Vector2(-4,-25),Vector2(4,-25),Vector2(4,25),Vector2(-4,25)])
+	var merged:=Geometry2D.merge_polygons(circle,approach)
+	assert(merged.size()==1,"Boss approach must remain attached to its arena")
+	return merged[0]
+
+static func inner_outline(radius:float)->PackedVector2Array:
+	var rim:=PackedVector2Array()
+	for index in 48:rim.append(Vector2.from_angle(TAU*index/48.0)*radius)
+	return rim
+
 static func build(kind: int, phase: int, seed_value: int, floor_number: int, practice: bool = false) -> Dictionary:
 	if preload("res://drowned_moves.gd").modern_phase(kind,phase):
 		return preload("res://assets/terrain_m02/drowned_basin_layout.gd").build(phase,seed_value,floor_number)
@@ -33,15 +47,9 @@ static func build(kind: int, phase: int, seed_value: int, floor_number: int, pra
 	if practice:
 		arena=Shape.shape("arena","playable",PackedVector2Array([Vector2(-29,-28),Vector2(30,-28),Vector2(30,29),Vector2(-29,29)]))
 	elif caged or rooted_garden or nursery:
-		var rim:=PackedVector2Array()
-		for index in 48:rim.append(Vector2.from_angle(TAU*index/48.0)*radius)
-		arena=Shape.shape("arena","playable",rim)
+		arena=Shape.shape("arena","playable",inner_outline(radius))
 	else:
-		var circle := Shape.boundary(Shape.disk("boss_room","clearing",Vector2.ZERO,radius))
-		var approach := PackedVector2Array([Vector2(-4,-25),Vector2(4,-25),Vector2(4,25),Vector2(-4,25)])
-		var merged := Geometry2D.merge_polygons(circle,approach)
-		assert(merged.size()==1,"Boss approach must remain attached to its arena")
-		arena=Shape.shape("arena","playable",merged[0])
+		arena=Shape.shape("arena","playable",open_outline(radius))
 	var ribs: Array=Matriarch.ribs(Matriarch.view_mask(kind,phase)) if nursery else Nest.ribs(phase) if kind==22 else []
 	var solids: Array=[]
 	for index in ribs.size():

@@ -2,6 +2,8 @@
 
 2026-12-04 · `feature/orchard-that-walks`, based on the complete nineteen-regular-enemy checkpoint `e9eda06676abf09da765875f8904f4ae95b4d2e3`. The commit containing this record is the Orchard source checkpoint. Primary main was `351242317d5759735674260222bb043f50cc93fb` with 239 pre-existing tracked changes and was not advanced. No merge, release, training or packaged acceptance was performed.
 
+The later, separately authorized [Orchard arena environment pass](ORCHARD_ARENA_STATUS.md) descends from the Drowned checkpoint and retains these mechanics. Its art, multi-angle traversal, cage, rejoin and restart evidence supersede the clearing-style visual baseline of this original prototype; the original fight and historical test records remain intact.
+
 ## Encounter ownership and compatibility
 
 - New ordinary Wilds admission uses the existing boss selector, `orchard` slot 20, `EnemyTactics`, roster, travel and terrain authorities. A `walking_grove_v1` marker selects the new fight; unmarked historical suspended Orchards keep their older attacks and phase-2 temporary cage. No catalog/loot ID is reclaimed or replaced, and the same boss HP scaling, private trophy and fixed-lineage mystery seed are awarded by the existing owners.

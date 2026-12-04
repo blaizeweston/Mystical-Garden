@@ -8,6 +8,8 @@ const Outgoing=preload("res://outgoing_hits.gd")
 static func verify(session:Node)->String:
 	var arena:Node=session.combat
 	if not arena.spawn_selection("Boss",20,1,"Single",false).is_empty() or not Rules.modern(arena):return "Orchard uses its ordinary modern boss setup in practice"
+	arena._process(.016)
+	if not arena.stage.terrain.has_node("TornOrchard/TornEarth") or arena.stage.terrain.has_node("OrchardRootCage"):return "Orchard practice projects the same open orchard as ordinary expeditions"
 	arena.restore_health();arena.set_control("invincible",true);arena.set_control("movement",false);arena.set_control("attacks",true)
 	Clock.begin_stepped(Clock.now())
 	var error:=exercise(arena)
@@ -19,6 +21,8 @@ static func verify(session:Node)->String:
 	if is_instance_valid(arena):return "Orchard effects reset must replace the practice world"
 	arena=session.combat
 	if arena.tactics.boss_phase!=Rules.CAGED_PHASE or not Fight.valid_saved(arena) or Case.wall_slots(arena).size()!=2 or not arena.enemy_hazards.is_empty():return "Orchard effects reset retains the cage and destroyed tendril without old attacks"
+	arena._process(.016)
+	if not arena.stage.terrain.has_node("TornOrchard/OldPerimeter") or not arena.stage.terrain.has_node("OrchardRootCage") or arena.stage.terrain.has_node("TornOrchard/EmergingRoots"):return "Orchard practice rebuild restores actual cage and old perimeter, not a stale warning"
 	arena.set_control("invincible",false);arena.set_control("movement",true);arena.set_control("attacks",true)
 	return ""
 
@@ -33,6 +37,8 @@ static func exercise(arena:Node)->String:
 	if not Case.hit_to(arena,1,floori(float(arena.encounter_health())*.29)):return "Orchard practice takes actual threshold damage"
 	if not Case.lock(arena,"orchard_cage_rise",7000):return "Orchard practice reaches the ordinary final cage transition"
 	Case.advance(arena,arena.tactics.strike_at)
+	arena._process(.016)
+	if not arena.stage.terrain.has_node("TornOrchard/OldPerimeter") or not arena.stage.terrain.has_node("OrchardRootCage"):return "Orchard practice visual cage follows physical closure"
 	var slots:=Case.wall_slots(arena)
 	if slots.size()!=3:return "Orchard practice creates three wall tendrils"
 	var slot:=slots[0]

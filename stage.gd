@@ -334,7 +334,12 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	var phase:=Matriarch.view_phase(boss,phase_word)
 	var rendered_lair := Vector2i(boss,phase_word)
 	var map_key := Vector3i(site, depth, campaign[8])
-	if terrain_key != map_key or get_meta("rendered_lair",Vector2i(-2,-2)) != rendered_lair:
+	# The same authoritative marker distinguishes the old Orchard from the
+	# walking grove; historical phase 0/1/2 expeditions retain their view.
+	var orchard_environment:=boss==20 and campaign.size()>18 and Enemies.orchard_presentation(campaign[18])
+	var orchard_changed:bool=get_meta("orchard_environment",false)!=orchard_environment
+	set_meta("orchard_environment",orchard_environment)
+	if terrain_key != map_key or get_meta("rendered_lair",Vector2i(-2,-2)) != rendered_lair or orchard_changed:
 		terrain_key = map_key
 		redraw_terrain(site, depth, campaign[8],boss,phase_word)
 		set_meta("rendered_lair",rendered_lair)
@@ -368,6 +373,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	longlimb_legs.visible = longlimb
 	foe.visible = hp > 0
 	var attack_poses: Dictionary=get_meta("enemy_attack_poses",{})
+	if orchard_environment:preload("res://orchard_arena_environment.gd").update_rise(self,phase,attack_poses.get(-1,{}))
 	foe_model.orchard_phase=phase
 	foe_model.bloom_phase=phase
 	foe_model.matriarch_phase=phase
@@ -1042,6 +1048,11 @@ func redraw_terrain(site: int, depth: int, map_seed: int, boss: int = -1, phase:
 	const Matriarch=preload("res://matriarch_moves.gd")
 	var actual_phase:=Matriarch.view_phase(boss,phase)
 	var rib_mask:=Matriarch.view_mask(boss,phase)
+	var old_orchard:Node=terrain.get_node_or_null("TornOrchard")
+	if boss==20 and get_meta("orchard_environment",false) and old_orchard!=null and old_orchard.get_meta("map_key",Vector3i(-1,-1,-1))==Vector3i(site,depth,map_seed) and actual_phase==1 and old_orchard.get_meta("phase",-1)==0:
+		# Opening and middle phase share the exact same floor. Keep the
+		# artwork and authoritative field rather than rebuilding on 65% HP.
+		visual_field.boss_phase=actual_phase;old_orchard.set_meta("phase",actual_phase);return
 	const Drowned=preload("res://drowned_moves.gd")
 	var old_basin:Node=terrain.get_node_or_null("DrownedBasin")
 	if boss==Drowned.KIND and old_basin!=null and old_basin.get_meta("map_key",Vector3i(-1,-1,-1))==Vector3i(site,depth,map_seed):

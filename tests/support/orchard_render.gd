@@ -40,18 +40,25 @@ func run()->void:
 	quit(0 if ok else 1)
 
 func capture(game:Node,name:String,frames:=6)->bool:
+	var times:Array[float]=[];var tick:=Time.get_ticks_usec()
 	for _i in frames:
 		game._process(.05)
 		await process_frame;await RenderingServer.frame_post_draw
+		var next:=Time.get_ticks_usec();times.append(float(next-tick)/1000.0);tick=next
 	var frame:=root.get_texture().get_image()
 	if frame==null or frame.is_empty():return false
 	var path:=output.path_join(name+".png")
 	if frame.save_png(path)!=OK:return false
-	print("CAPTURE ",name," at ",Clock.now())
+	times.sort()
+	print("CAPTURE ",name," at ",Clock.now()," frames=",frames," cap=",Engine.max_fps," p50_ms=",snappedf(times[floori(float(frames-1)*.5)],.01)," p95_ms=",snappedf(times[ceili(float(frames-1)*.95)],.01)," max_ms=",snappedf(times.back(),.01)," primitives=",int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))," draws=",int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 	return true
 
 func exercise(game:Node)->bool:
 	var player:Dictionary=game.players[1]
+	player.pos=game.battlefield.entry
+	if not await capture(game,"00-orchard-entry",16):return false
+	if not Case.walk(game,1,Vector3(0,0,-15.0),Clock.now()+3500):return false
+	if game.tactics.engaged or not await capture(game,"00-broken-rows",16):return false
 	var origin:Vector3=game.tactics.position
 	player.pos=Case.at_range(game,origin,5.5,Vector3.BACK)
 	if not await capture(game,"01-grove-rest"):return false
@@ -115,15 +122,23 @@ func exercise(game:Node)->bool:
 	Case.advance(game,released+Rules.FINISHER_DELAY_MS+Rules.HEAVY_WAVE.duration+80)
 	Case.reset_hp(player)
 	if not Case.hit_to(game,1,floori(float(game.encounter_health())*.29)):return false
+	# Same normal camera and location before and after the physical wall.
+	var comparison:=Vector3(-11.45,0,-2.0)
+	player.pos=comparison
+	if not await capture(game,"15a-seam-before-cage",16):return false
 	player.pos=Vector3(0,0,16.0)
 	if not Case.lock(game,"orchard_cage_rise",12000):return false
 	plan=game.tactics.memory.lair_plan
 	Case.advance(game,int(plan.began)+750)
 	if not await capture(game,"15-future-root-cage"):return false
 	if not Case.walk(game,1,Vector3(0,0,11.0),game.tactics.strike_at):return false
+	Case.advance(game,game.tactics.strike_at-120)
+	if not await capture(game,"15-late-emerging-roots",12):return false
 	Case.advance(game,game.tactics.strike_at)
 	var wall_slots:=Case.wall_slots(game)
 	if wall_slots.size()!=3:return false
+	player.pos=comparison
+	if not await capture(game,"15b-same-route-closed",16):return false
 	var wall:Vector3=game.encounter.position(wall_slots[0])
 	player.pos=wall.move_toward(Vector3.ZERO,2.8)
 	if not await capture(game,"16-cage-wall-and-tendril"):return false
