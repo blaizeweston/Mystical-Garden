@@ -819,7 +819,7 @@ func campaign_snapshot() -> PackedInt32Array:
 		participation.cycle(), maxi(0, ceili((pressure_at - CombatClock.now()) / 1000.0)),
 		progress.campaign.best_clear, progress.campaign.best_extraction,
 		progress.campaign.memories[0], progress.campaign.memories[1], progress.campaign.memories[2],
-		0, Enemies.encode(enemy_kind, enemy_mutations, enemy_growth)])
+		0, Enemies.encode(enemy_kind, enemy_mutations, enemy_growth) | (Enemies.ORCHARD_PRESENTATION if preload("res://orchard_moves.gd").modern(self) else 0)])
 	result.append_array(encounter.scout_codes(CombatClock.now(),preload("res://enemy_support_fields.gd").active_strains(self)))
 	result.append(roundi(tactics.landing.x * 100.0))
 	result.append(roundi(tactics.landing.z * 100.0))
@@ -1662,6 +1662,8 @@ func tick_enemies(delta: float, now: int) -> void:
 func prepare_resumed_enemy_framework() -> bool:
 	if not preload("res://enemy_expanding_waves.gd").valid_saved(self):return false
 	if not preload("res://enemy_runner_paths.gd").valid_saved(self):return false
+	if not preload("res://orchard_hazards.gd").valid_saved(self):return false
+	if not preload("res://orchard_fight.gd").valid_saved(self):return false
 	if enemy_framework == null: enemy_framework = EnemyFramework.new(self)
 	return enemy_framework.prepare()
 
@@ -3314,19 +3316,22 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 		return
 	encounter.confirm_death(target)
 	var boss := target == -1 and tactics.boss_kind >= 0
+	if boss and preload("res://orchard_moves.gd").modern(self):preload("res://orchard_fight.gd").defeated(self)
 	# LeaderBehavior dispatches this role even before its lazy elite body exists.
 	var elite := target == -1 and not boss
 	if not revived:expedition_statistics.defeat(participation.run_id(),finisher,elite,boss)
 	if not summoned and not revived:
 		encounter_kills.append(kind)
 		encounter_kill_records.append({"kind":kind,"mask":mask})
-	if target>=0: EnemyBehaviors.death(self,encounter.scout(target),world_position)
+	if target>=0:
+		if not encounter.scout(target).has("orchard_wall"):EnemyBehaviors.death(self,encounter.scout(target),world_position)
 	elif not encounter.leader_tactics().is_empty(): EnemyBehaviors.death(self,encounter.leader_tactics(),world_position)
 	var growth: int=enemy_growth if target==-1 else int(encounter.scout(target).get("growth",0))
 	var direction: Vector3=(world_position-origin).normalized()
 	enemy_death_serial+=1
 	var scale_value: float=1.0 if tactics.boss_kind>=0 and target==-1 else (1.9 if participation.depth()==ROUTE_ROOMS else 1.0 if participation.depth()==1 else 1.22) if target==-1 else 1.0
 	var visual_code := Enemies.encode(kind,mask,growth)
+	if (target==-1 and preload("res://orchard_moves.gd").modern(self)) or (target>=0 and encounter.scout(target).has("orchard_wall")):visual_code|=Enemies.ORCHARD_PRESENTATION
 	if target>=0 and EnemyFramework.marked(encounter.scout(target)):
 		visual_code |= Enemies.BOTANICAL_PRESENTATION
 		var strain:int=preload("res://enemy_support_fields.gd").strain(encounter.scout(target))

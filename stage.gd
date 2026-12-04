@@ -366,6 +366,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	longlimb_legs.visible = longlimb
 	foe.visible = hp > 0
 	var attack_poses: Dictionary=get_meta("enemy_attack_poses",{})
+	foe_model.orchard_phase=phase
 	animate_enemy(foe, foe_model, WILD_OFFSET + enemy, winding_up, delta,attack_poses.get(-1,{}))
 	attack_ring.visible = winding_up and hp > 0 and boss>=22
 	var warning_position := Vector3(campaign[EncounterConfig.LANDING_X] / 100.0, 0, campaign[EncounterConfig.LANDING_Z] / 100.0) if campaign.size() > EncounterConfig.ATTACK_MODE and campaign[EncounterConfig.ATTACK_MODE] != 0 else enemy
@@ -739,6 +740,10 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 	var phase: float = actor.phase
 	model.rotation.x = 0.14 * maxf(0.0,(int(actor.get("hit_until",0)) - preload("res://combat_clock.gd").now()) / 115.0)
 	var gait: String = Enemies.get_kind(actor.kind).motion
+	if actor.get("orchard_presentation",false):
+		if int(actor.kind)==20:preload("res://orchard_model.gd").pose(actor,cue,world_position,WILD_OFFSET,delta)
+		else:preload("res://orchard_model.gd").pose_wall(actor,cue,world_position,WILD_OFFSET,delta)
+		return
 	if actor.get("botanical",false):
 		model.position.y = sin(phase * 0.4) * 0.025
 		model.rotation.z = sin(phase * 0.35) * 0.035
@@ -921,13 +926,18 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 
 func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 	var data := Enemies.decode(code)
+	var orchard_presentation:bool=Enemies.orchard_presentation(code)
 	var botanical := (code & Enemies.BOTANICAL_PRESENTATION) != 0 and preload("res://enemy_redesign_prototype_models.gd").supports(str(Enemies.get_kind(data.kind).id))
-	if actor.is_empty() or actor.get("kind", -1) != data.kind or actor.get("botanical",false)!=botanical:
+	if actor.is_empty() or actor.get("kind", -1) != data.kind or actor.get("botanical",false)!=botanical or actor.get("orchard_presentation",false)!=orchard_presentation:
 		if actor.has("model"):
 			actor.model.free()
 		var definition := Enemies.get_kind(data.kind)
 		var replacement: Dictionary
-		if botanical:
+		if orchard_presentation:
+			var model:Node3D=preload("res://orchard_model.gd").make() if data.kind==20 else preload("res://orchard_model.gd").make_wall()
+			parent.add_child(model)
+			replacement={"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
+		elif botanical:
 			var model := preload("res://enemy_redesign_prototype_models.gd").make_model(definition.id)
 			parent.add_child(model)
 			replacement = {"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
@@ -940,6 +950,7 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 		actor.merge(replacement)
 		actor.kind = data.kind
 		actor.botanical = botanical
+		actor.orchard_presentation=orchard_presentation
 		var core_tint:=Color(definition.core)
 		if botanical:
 			var core:=actor.model.find_child("EnemyCore",true,false) as MeshInstance3D
@@ -1161,7 +1172,7 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 	if is_instance_valid(experimental_exit):
 		experimental_exit.visible = gate_seen
 		deeper_gate.visible = gate_seen
-	foe.visible = foe.visible and foe.position.distance_to(observer) <= radius
+	foe.visible = foe.visible and foe.position.distance_to(observer) <= radius+(preload("res://orchard_moves.gd").BODY_RADIUS if foe_model.get("orchard_presentation",false) else 0.0)
 	var poses:Dictionary=get_meta("enemy_attack_poses",{})
 	if foe.visible and screen_hidden(observer,foe.position,-1,poses):foe.visible=false
 	attack_ring.visible = attack_ring.visible and attack_ring.position.distance_to(observer) <= radius

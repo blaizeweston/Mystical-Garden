@@ -1,0 +1,170 @@
+extends SceneTree
+const Case=preload("res://tests/support/orchard_case.gd")
+const Rules=preload("res://orchard_moves.gd")
+const Fight=preload("res://orchard_fight.gd")
+const Hazards=preload("res://orchard_hazards.gd")
+const Clock=preload("res://combat_clock.gd")
+const Lair=preload("res://boss_lair_fights.gd")
+const Outgoing=preload("res://outgoing_hits.gd")
+const Conditions=preload("res://player_hit_conditions.gd")
+var failed:=false
+
+func _initialize()->void:call_deferred("run")
+func check(ok:bool,detail:String)->bool:
+	if not ok:failed=true;printerr("FAIL Orchard solo: ",detail)
+	else:print("PASS ",detail)
+	return ok
+
+func run()->void:
+	if not Case.isolated("orchard_live"):printerr("FAIL: disposable validation profile required");quit(1);return
+	var game:Node=load("res://world.tscn").instantiate()
+	var base:="user://release-fixtures/orchard-"+Crypto.new().generate_random_bytes(8).hex_encode()
+	game.progress.path=base+".garden";game.local_character.path=base+".character";game.guest_character.path=base+".guest";game.settings_path=base+".settings"
+	root.add_child(game);game.set_process(false);game.set_physics_process(false)
+	Clock.begin_stepped(26000)
+	exercise(game)
+	Clock.end_stepped();game.free()
+	if not failed:print("PASS: ordinary Orchard floor, committed drag, real sweeping and timed dodge, sequential wave and rock contacts, permanent cage, damageable tendrils, actual weapon victory and existing rewards")
+	quit(1 if failed else 0)
+
+func exercise(game:Node)->void:
+	if not check(Case.start(game),"ordinary seeded boss selection admits the walking grove, not generic escorts"):return
+	var actor:Dictionary=game.players[1]
+	var origin:Vector3=game.tactics.position
+	actor.pos=Case.at_range(game,origin,11.2,Vector3.FORWARD)
+	if not check(actor.pos.is_finite() and Case.lock(game,"orchard_drag",30),"distant approach commits the reach/plant/heave motion"):return
+	var plan:Dictionary=game.tactics.memory.lair_plan
+	var target:Vector3=plan.to
+	Case.advance(game,int(plan.began)+800)
+	if not check(game.tactics.position.is_equal_approx(origin),"plant precedes actual movement"):return
+	Case.advance(game,int(plan.began)+1700)
+	if not check(game.tactics.position.distance_to(origin)>.5 and game.tactics.position.distance_to(target)>.1,"body actually heaves between captured endpoints"):return
+	Case.advance(game,game.tactics.strike_at)
+	if not check(game.tactics.position.is_equal_approx(target) and Case.on_recovery(game),"completed drag exposes recoverable boss"):return
+	# Normal queued spear contact during the real punish window.
+	actor.pos=Case.at_range(game,game.tactics.position,4.1,Vector3.FORWARD)
+	if not check(Case.strike(game,1,-1),"legal Warden spear reaches the body edge and punishes recovery"):return
+	actor.pos=Case.at_range(game,game.tactics.position,6.0,Vector3.FORWARD);Case.reset_hp(actor)
+	if not check(Case.lock(game,"orchard_slam"),"opening single root slam selected by normal boss rotation"):return
+	var cast:int=game.tactics.strike_at
+	origin=game.tactics.memory.lair_plan.origin
+	var before:=Case.hp(actor)
+	Case.advance(game,cast)
+	var wave:=Case.wave(game,"heavy")
+	if not check(not wave.is_empty() and wave.wave.front<3.0 and Case.hp(actor)==before,"slam releases the actual traveling front, not instant whole-disc damage"):return
+	Case.advance(game,cast+300)
+	if not check(Case.hp(actor)==before,"distant target has reaction time before crest"):return
+	Case.advance(game,cast+650)
+	var after:=Case.hp(actor)
+	if not check(after<before and wave.wave.contacts.size()==1,"crest causes one accepted contact at the real travel time"):return
+	Case.advance(game,cast+Rules.HEAVY_WAVE.duration+60)
+	if not check(Case.hp(actor)==after and Case.on_recovery(game),"passed crest cannot hit the same life twice; real melee window follows"):return
+	actor.pos=Case.at_range(game,game.tactics.position,4.8,Vector3.FORWARD);Case.reset_hp(actor)
+	if not check(Case.lock(game,"root_sweep"),"opening sweep is selected near the grove"):return
+	plan=game.tactics.memory.lair_plan
+	if not check(is_equal_approx(float(plan.span),Rules.OPENING_SWEEP_SPAN) and Lair.covered(plan,actor.pos),"wide sector matches actual threatened player"):return
+	var route:=Lair.escape(game,plan,actor.pos,Clock.now())
+	if not check(route.is_finite() and Case.walk(game,1,route,game.tactics.strike_at),"ordinary walking reaches an unmarked route during the tell"):return
+	Case.advance(game,game.tactics.strike_at)
+	if not check(Case.hp(actor)==100 and Case.on_recovery(game),"safe sector route avoids the actual strike"):return
+	# A deliberately timed dodge crosses behind the second real traveling crest.
+	actor.pos=Case.at_range(game,game.tactics.position,6.0,Vector3.FORWARD)
+	if not check(Case.lock(game,"orchard_slam"),"second opening slam"):return
+	origin=game.tactics.memory.lair_plan.origin;cast=game.tactics.strike_at
+	actor.pos=Case.at_range(game,origin,6.0,Vector3.FORWARD);Case.reset_hp(actor)
+	Case.advance(game,cast+350)
+	wave=Case.wave(game,"heavy")
+	if not check(not wave.is_empty() and float(wave.wave.front)<6.0 and float(wave.wave.front)>4.7,"crest approaches dodge point"):return
+	if not check(Case.dodge(game,1,origin) and Vector3(actor.pos).distance_to(origin)<float(wave.wave.front),"actual dodge moves behind the crest before contact"):return
+	var dodge_hp:=Case.hp(actor)
+	Case.advance(game,cast+Rules.HEAVY_WAVE.duration+70)
+	if not check(Case.hp(actor)==dodge_hp and dodge_hp==100,"timed ordinary dodge evades the wave without manufactured invulnerability (before=%s after=%s contacts=%s)"%[dodge_hp,Case.hp(actor),wave.wave.contacts]):return
+	var max_hp:int=game.encounter_health()
+	if not check(Case.hit_to(game,1,floori(float(max_hp)*.63)),"applied HP crosses existing 65% threshold"):return
+	actor.pos=Case.at_range(game,game.tactics.position,4.9,Vector3.FORWARD)
+	if not check(Case.lock(game,"root_sweep") and game.tactics.boss_phase==1,"middle phase preserves mobile broad sweep"):return
+	plan=game.tactics.memory.lair_plan
+	if not check(float(plan.span)>Rules.OPENING_SWEEP_SPAN,"middle tree sweep is broader"):return
+	actor.pos=Lair.escape(game,plan,actor.pos,Clock.now());Case.advance(game,game.tactics.strike_at);Case.reset_hp(actor)
+	actor.pos=Case.at_range(game,game.tactics.position,10.0,Vector3.FORWARD)
+	if not check(Case.lock(game,"orchard_slam"),"middle slam enters sequence naturally"):return
+	cast=game.tactics.strike_at;origin=game.tactics.memory.lair_plan.origin
+	Case.advance(game,cast)
+	var waves:Array=game.enemy_hazards.filter(func(entry):return entry.get("kind")==Hazards.WAVE_KIND)
+	if not check(waves.size()==4 and waves[0].profile=="small" and waves[1].activate-waves[0].activate==Rules.SMALL_DELAYS_MS[1] and waves[2].activate-waves[0].activate==Rules.SMALL_DELAYS_MS[2] and waves[3].profile=="finisher" and waves[3].activate-waves[0].activate==Rules.FINISHER_DELAY_MS and float(waves[3].radius)>float(waves[0].radius),"three independently timed smaller waves followed by a distinct heavy finisher"):return
+	cast=int(waves[0].activate)
+	actor.pos=Case.at_range(game,origin,7.6,Vector3.LEFT)
+	Case.advance(game,cast+Rules.SMALL_DELAYS_MS[1]+30)
+	var rocks:=Case.rockfall(game)
+	if not check(rocks.size()==1 and rocks[0].point.is_equal_approx(actor.pos) and int(rocks[0].activate)>Clock.now(),"aftershock samples the actual retreat and commits its delayed landing"):return
+	var rock:Dictionary=rocks[0]
+	var mark:Vector3=rock.point
+	if not check(game.attack_hints_snapshot().any(func(h):return h.role=="orchard_rockfall" and h.to==Fight.point(mark)),"rock in flight exposes a separate fixed landing warning"):return
+	var pre_rock:=Case.hp(actor)
+	Case.advance(game,int(rock.activate)-40)
+	# The earlier traveling wave can cause damage; this isolates the actual
+	# independently scheduled landing from its post-hit grace interval.
+	actor[Conditions.STATE]=actor[Conditions.STATE].clear_grace();pre_rock=Case.hp(actor)
+	Case.advance(game,int(rock.activate)+20)
+	if not check(Case.hp(actor)<pre_rock and not game.enemy_hazards.has(rock),"rock contacts once at touchdown, not on placement"):return
+	Case.reset_hp(actor);actor.pos=Case.at_range(game,origin,5.9,Vector3.BACK)
+	Case.advance(game,cast+Rules.FINISHER_DELAY_MS-80)
+	if not check(not Case.wave(game,"finisher").started,"large finisher remains delayed after the small sequence"):return
+	Case.advance(game,cast+Rules.FINISHER_DELAY_MS+160)
+	if not check(Case.wave(game,"finisher").started,"actual final crest starts at its committed time"):return
+	Case.advance(game,cast+Rules.FINISHER_DELAY_MS+Rules.HEAVY_WAVE.duration+50)
+	Case.reset_hp(actor)
+	if not check(Case.hit_to(game,1,floori(float(max_hp)*.29)),"actual applied HP crosses final threshold"):return
+	actor.pos=Vector3(0,0,-21.0)
+	if not check(Case.lock(game,"orchard_cage_rise",8000),"grove drags toward the arena's central anchor before final transition"):return
+	if not check(game.tactics.boss_phase==1 and game.battlefield.inside_floor(actor.pos,.34) and game.attack_hints_snapshot().any(func(h):return h.role=="orchard_cage_rise" and h.radius==Rules.CAGE_RADIUS),"old perimeter remains usable while future inner wall is warned"):return
+	var old:Vector3=actor.pos
+	Case.advance(game,game.tactics.strike_at)
+	if not check(game.tactics.boss_phase==Rules.CAGED_PHASE and game.tactics.position==Vector3.ZERO and not game.battlefield.inside_floor(old,.34) and not game.battlefield.occupied(actor.pos,.34) and Case.hp(actor)==100,"late player is safely brought inside, no transition damage; real arena shrinks"):return
+	var slots:=Case.wall_slots(game)
+	if not check(slots.size()==3 and game.battlefield.connected() and Fight.valid_saved(game),"three destructible tendril bodies and connected final play surface"):return
+	var wall:Dictionary=game.encounter.scout(slots[0]);var wall_pos:Vector3=wall.pos
+	actor.pos=wall_pos.move_toward(Vector3.ZERO,4.5)
+	if not check(Case.lock(game,"root_sweep"),"anchored phase still chooses tree sweep"):return
+	plan=game.tactics.memory.lair_plan
+	if not check(float(plan.span)==Rules.FINAL_SWEEP_SPAN and plan.windup<2050,"shorter anchored tree sweep and shorter tell"):return
+	Case.advance(game,game.tactics.strike_at)
+	if not check(Case.wall_slots(game).any(func(slot):return int(game.encounter.scout(slot).windup)>0),"inward wall lash commits during the boss recovery"):return
+	var active_slot:int=Case.wall_slots(game).filter(func(slot):return int(game.encounter.scout(slot).windup)>0)[0]
+	var lash:Dictionary=game.encounter.scout(active_slot).attack
+	var lash_due:int=game.encounter.scout(active_slot).windup
+	if not check(game.attack_hints_snapshot().any(func(h):return h.get("actor",-1)==active_slot and h.get("pose","")=="orchard_wall" and h.span==Rules.WALL_SPAN),"wall warning exactly matches inward lash footprint"):return
+	actor.pos=lash.from.move_toward(Vector3.ZERO,Rules.WALL_REACH-1.0);actor[Conditions.STATE]=actor[Conditions.STATE].clear_grace();before=Case.hp(actor)
+	Case.advance(game,lash_due)
+	if not check(Case.hp(actor)<before,"actual wall lash damages its marked target"):return
+	Case.reset_hp(actor);actor.pos=wall_pos.move_toward(Vector3.ZERO,2.5)
+	var reward_count:int=game.wild_item_drops.size();var kill_count:int=game.encounter_kill_records.size()
+	# Fire an ordinary queued spear; the remaining damage is a focused
+	# deterministic lethal contact through the same accepted owner.
+	if not check(Case.strike(game,1,slots[0]),"tendril is independently targetable by normal spear contacts"):return
+	Outgoing.hit_world(game,1,slots[0],actor.pos,{"affinity_hp":game.encounter.hp(slots[0]),"damage":0.0,"knockback":3.0},Clock.now())
+	if not check(not game.encounter.alive(slots[0]) and game.encounter.position(slots[0])==wall_pos and Case.wall_slots(game).size()==2 and game.wild_item_drops.size()==reward_count and game.encounter_kill_records.size()==kill_count,"destroyed wall remains gone, anchored and no collectible reward or familiarity"):return
+	# Both native push and Bramble Rebound leave the central anchor intact.
+	actor.pos=Vector3(0,0,-4.0);var locked:Vector3=game.tactics.position
+	Outgoing.hit_world(game,1,-1,actor.pos,{"affinity_hp":1,"damage":0.0,"knockback":10.0},Clock.now())
+	if not check(game.tactics.position==locked,"final root ball cannot be displaced by a player hit"):return
+	if not check(Case.lock(game,"orchard_slam"),"anchored boss still starts a full slam sequence"):return
+	cast=game.tactics.strike_at;Case.advance(game,cast)
+	if not check(game.tactics.position==Vector3.ZERO and not Case.wave(game,"finisher").is_empty() and Case.wall_slots(game).size()==2,"anchored sequence retains destruction without reproducing tendril"):return
+	Case.reset_hp(actor);actor.pos=Vector3(0,0,-7)
+	Case.advance(game,cast+int(Rules.SMALL_DELAYS_MS[1])+20)
+	var falling:=Case.rockfall(game)
+	if not check(not falling.is_empty(),"final sequence commits delayed rockfall"):return
+	var landing:int=falling[0].activate
+	var retreat:=Fight.rock_escape(game,actor.pos,falling,landing-Rules.ROCK_DELAY_MS)
+	if not check(retreat.is_finite() and Case.walk(game,1,retreat,landing-40),"actual movement can reach certified rockfall retreat before impact"):return
+	Case.advance(game,landing-20);before=Case.hp(actor)
+	Case.advance(game,landing+40)
+	if not check(Case.hp(actor)==before,"safe retreat receives no rockfall contact"):return
+	Case.advance(game,cast+Rules.FINISHER_DELAY_MS+Rules.HEAVY_WAVE.duration+60)
+	Case.reset_hp(actor);actor.pos=Vector3(0,0,-4.0)
+	if not check(Case.hit_to(game,1,6),"final recovery remains reachable for normal melee"):return
+	if not check(Case.strike(game,1,-1) and not game.encounter.alive(-1),"actual queued spear confirms boss defeat"):return
+	if not check(game.encounter.cleared() and game.tactics.boss_phase==Rules.RELEASED_PHASE and game.battlefield.inside_floor(old,.34) and Case.wall_slots(game).is_empty(),"confirmed victory retires cage and harmlessly releases surviving wall tendrils"):return
+	game.flush_kill_rewards()
+	if not check(game.encounter_kill_records.any(func(kill):return int(kill.kind)==20) and game.wild_item_drops.any(func(drop):return drop.stack.item=="boss_mystery_seed"),"ordinary boss identity and seed reward still settle"):return

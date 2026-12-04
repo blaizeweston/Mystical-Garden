@@ -44,6 +44,10 @@ func host_run() -> void:
  for kind in range(20,24):
   ExpeditionCase.set_world(game, {"destination": 0});ExpeditionCase.set_world(game, {"encounter_number": 20+kind-20});ExpeditionCase.set_world(game, {"depth": kind-19});ExpeditionCase.set_world(game, {"map_seed": 91661+kind})
   game.wild_item_drops.clear();game.boss_floors[str(game.participation.floor())]=kind;game.used_bosses.append(kind);game.reset_encounter();game.encounter.clear_scouts();game.tactics.stagger_until=Time.get_ticks_msec()+60000
+  # Preserve this original temporary-cage regression as the compatibility
+  # fixture for pre-redesign suspended Orchards. The walking grove has its
+  # own independent-process coverage of ordinary new admission.
+  if kind==Routes.ORCHARD:game.tactics.memory.erase("orchard_version")
   for player in game.players.values(): ExpeditionCase.set_membership(game, player, true);player[PlayerLifecycle.STATE] = player[PlayerLifecycle.STATE].clear_inactive();player[PlayerVitals.STATE] = player[PlayerVitals.STATE].with_hp(100);player.pos=Vector3(0,0,1)
   check(await until(func():return marked("view-"+str(kind))),"guest receives boss presentation "+str(kind))
   if Routes.supports(kind):await host_lair(kind,id)

@@ -555,6 +555,8 @@
       }
     },
     "outgoing_hit_context.gd": {
+      "orchard_anchor_leader":{"match":"\t\tif preload(\"res://orchard_moves.gd\").anchored(_world,target):point=_world.tactics.position\n","baseline":""},
+      "orchard_anchor_tendril":{"match":"\t\tif scout.has(\"framework_copy\") or scout.has(\"orchard_wall\"):point=scout.pos\n","baseline":"\t\tif scout.has(\"framework_copy\"):point=scout.pos\n"},
       "botanical_wilt_copy_contact":{"match":"\t\tif scout.has(\"framework_copy\"):point=scout.pos\n","baseline":""},
       "botanical_shell_fact":{"match":"\"channel_damage_scale\":channel_scale,\n\t\t\"closed_shell\":not leader and preload(\"res://mob_sim/abilities/phase_shell.gd\").host_closed(body,now)}","baseline":"\"channel_damage_scale\":channel_scale}"},
       "framework_channel_fact": {
@@ -2793,6 +2795,13 @@
       }
     },
     "boss_encounters.gd": {
+      "orchard_admission":{"match":" if game.tactics.boss_kind==Lair.Routes.ORCHARD:preload(\"res://orchard_fight.gd\").prepare(game)\n","baseline":""},
+      "orchard_tick":{"match":" if Orchard.modern(game):\n  preload(\"res://orchard_fight.gd\").tick(game,delta,now)\n  return\n","baseline":""},
+      "orchard_recovery":{"match":"  recovery=int(orchard_plan.get(\"recovery\",recovery)) if Orchard.modern(game) else int(orchard_plan.get(\"follow_ms\",recovery))\n","baseline":"  recovery=int(orchard_plan.get(\"follow_ms\",recovery))\n"},
+      "orchard_release":{"match":" if Orchard.modern(game):\n  game.tactics.memory.erase(\"lair_plan\")\n  preload(\"res://orchard_fight.gd\").resolve(game,plan,now,damage)\n elif Lair.Routes.supports(game.tactics.boss_kind):\n","baseline":" if Lair.Routes.supports(game.tactics.boss_kind):\n"},
+      "orchard_hazard_timeline":{"match":"  if preload(\"res://orchard_hazards.gd\").owns(entry):\n   if not ExpandingWaves.present(game,entry):continue\n   if not preload(\"res://orchard_hazards.gd\").tick(game,entry,now):ExpandingWaves.retire(game,entry)\n   if game.persistence_session.is_blocked():return\n   continue\n","baseline":""},
+      "orchard_warning_owner":{"match":" var result:=preload(\"res://orchard_fight.gd\").hints(game,now) if Orchard.modern(game) else Lair.hints(game,now)\n","baseline":" var result:=Lair.hints(game,now)\n"},
+      "orchard_hazard_warnings":{"match":"  if preload(\"res://orchard_hazards.gd\").owns(entry):\n   if preload(\"res://orchard_hazards.gd\").valid(entry):\n    var orchard_hint:=preload(\"res://orchard_hazards.gd\").hint(entry,now)\n    if not orchard_hint.is_empty():result.append(orchard_hint)\n   continue\n","baseline":""},
       "botanical_runner_path_owner":{"match":"const RunnerPaths=preload(\"res://enemy_runner_paths.gd\")\n","baseline":""},
       "botanical_runner_path_timeline":{"match":"  if entry.get(\"kind\",\"\")==RunnerPaths.KIND:\n   if not ExpandingWaves.present(game,entry):continue\n   if not RunnerPaths.tick(game,entry,now):ExpandingWaves.retire(game,entry)\n   if game.persistence_session.is_blocked():return\n   continue\n","baseline":""},
       "botanical_runner_path_hint":{"match":"  if entry.get(\"kind\",\"\")==RunnerPaths.KIND:\n   if RunnerPaths.valid(entry):result.append(RunnerPaths.hint(entry,now))\n   continue\n","baseline":""},
@@ -2933,6 +2942,7 @@
       }
     },
     "boss_lair_visuals.gd": {
+      "orchard_cage_layout":{"match":"  if field.boss_phase==preload(\"res://orchard_moves.gd\").CAGED_PHASE:\n   preload(\"res://orchard_arena_visuals.gd\").build(stage,parent,field)\n   return\n","baseline":""},
       "orchard_fruit_warning": {
         "match": " if event.get(\"lair\",\"\")==\"fruit\":\n  fruit(effects,mesh,event,to,radius)\n  return\n",
         "baseline": ""
@@ -2965,6 +2975,8 @@
       }
     },
     "enemy_attack.gd": {
+      "orchard_wall_hint_owner":{"match":"  if actor.has(\"orchard_wall\"):continue\n","baseline":""},
+      "orchard_pose_projection":{"match":"  if hint.has(\"elapsed\"):entry.elapsed=hint.elapsed\n  if hint.has(\"total\"):entry.total=hint.total\n  if hint.role==\"orchard_pose\":entry.origin=Vector3(hint.from[0],0.0,hint.from[2])\n","baseline":""},
       "botanical_grave_projection":{"match":"  if attack.has(\"revival\"):\n   var corpse:Dictionary=attack.revival\n   if not roster.can_reanimate(int(corpse.slot),int(corpse.token)) or not roster.position(int(corpse.slot)).is_equal_approx(corpse.point):continue\n","baseline":""},
       "botanical_wilt_link_warning":{"match":" if attack.has(\"manifest_links\"):\n  var links:Array=[]\n  for index in attack.manifest_links.size():\n   var edge:Dictionary=attack.manifest_links[index]\n   var a:=Vector3(edge.a.point.x,0,edge.a.point.y);var b:=Vector3(edge.b.point.x,0,edge.b.point.y)\n   var width:=float(attack.width)+CONTACT_PADDING\n   var link:=warning(3600+(id+1)*8+index,\"wilt_link\",a,b,width,width,remaining)\n   if index==0:link.actor=id;link.pose=\"wilt_link\";link.face=[attack.face.x,0,attack.face.z];link.cue=attack.cue\n   links.append(link)\n  return links\n","baseline":""},
       "botanical_wilt_birth_pose":{"match":"   if index==0 and attack.has(\"manifest_sites\"):affinity_hint.pose=\"wilt_manifest\"\n","baseline":""},

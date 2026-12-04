@@ -21,6 +21,9 @@ const BOTANICAL_HUSK_GROUNDED:=1<<26
 const BOTANICAL_CINDER_CRACK_SHIFT:=26
 const BOTANICAL_CINDER_CRACK_MASK:=3<<BOTANICAL_CINDER_CRACK_SHIFT
 const BOTANICAL_WILT_COPY:=1<<26
+# The carry bit is only used for marked botanical scouts. On these two
+# unmarked scripted bodies it identifies the Orchard prototype instead.
+const ORCHARD_PRESENTATION:=1<<23
 const MOBILITY_SPEED_SCALE := 1.18
 const JUVENILE_SPEED_SCALE := 1.15
 const HASTE_SPEED_SCALE := 1.22
@@ -81,6 +84,9 @@ static func mutations(kind: int, growth: int, ranged_pressure: int, burst_pressu
 
 static func encode(kind: int, mask: int, growth: int) -> int:
 	return (kind & 65535) | ((mask & 31) << 16) | ((growth & 127) << 24)
+
+static func orchard_presentation(value:int)->bool:
+	return (value&ORCHARD_PRESENTATION)!=0 and (value&BOTANICAL_PRESENTATION)==0 and (value&65535) in [0,20]
 
 static func decode(value: int) -> Dictionary:
 	var kind:=value&65535

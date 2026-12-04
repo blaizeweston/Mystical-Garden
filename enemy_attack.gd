@@ -198,6 +198,7 @@ static func scout_hints(roster: RefCounted, epoch: int, now: int, fallback: Call
   if not roster.alive(slot):
    continue
   var actor: Dictionary = roster.scout(slot)
+  if actor.has("orchard_wall"):continue
   var due := int(actor.windup)
   if due <= 0:
    continue
@@ -361,6 +362,9 @@ static func poses(warnings: Array) -> Dictionary:
   var entry: Dictionary={"mode":hint.pose,"target":Vector3(at[0],0.0,at[2]),"remaining":hint.remaining}
   if hint.has("via"):entry.via=Vector3(hint.via[0],0.0,hint.via[2])
   if hint.has("pulse"):entry.pulse=hint.pulse
+  if hint.has("elapsed"):entry.elapsed=hint.elapsed
+  if hint.has("total"):entry.total=hint.total
+  if hint.role=="orchard_pose":entry.origin=Vector3(hint.from[0],0.0,hint.from[2])
   result[hint.actor]=entry
  for hint in warnings:
   if hint.role!="perch_pose" or not hint.has("actor"):continue

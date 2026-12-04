@@ -18,6 +18,9 @@ static func build(stage: Node,parent: Node,field: RefCounted) -> void:
  elif kind==22:
   preload("res://boss_phase_visuals.gd").build_nest(stage,parent,field)
  elif kind==20:
+  if field.boss_phase==preload("res://orchard_moves.gd").CAGED_PHASE:
+   preload("res://orchard_arena_visuals.gd").build(stage,parent,field)
+   return
   var offset:=Routes.orchard_angle(field.configured_key.z)
   for i in 10:
    var a:=TAU*i/10.0+offset

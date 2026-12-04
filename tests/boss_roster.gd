@@ -97,6 +97,11 @@ func run() -> void:
   if kind==20: check(game.battlefield.generated.layout.clearings[0].radius==22,"Orchard has a broad oversized arena")
   var count: int=game.used_bosses.size();game.reset_encounter()
   check(game.tactics.boss_kind==kind and game.used_bosses.size()==count,"combat reset preserves floor decision")
+  if kind==20:
+   check(preload("res://orchard_moves.gd").modern(game),"ordinary Orchard admission selects the walking grove regime")
+   # The catalogue retains the historical move identities for old suspended
+   # encounters. The modern moves are exercised by orchard_live.
+   game.tactics.memory.erase("orchard_version")
   var packet: PackedInt32Array=game.campaign_snapshot()
   check(packet[game.EncounterConfig.BOSS_KIND]==kind,"public map descriptor in snapshot")
   ExpeditionCase.set_membership(game, p, true);p[PlayerLifecycle.STATE] = p[PlayerLifecycle.STATE].clear_inactive();p.pos=Vector3(0,0,2);p[PlayerVitals.STATE] = p[PlayerVitals.STATE].with_hp(100);p[Conditions.STATE] = p[Conditions.STATE].clear_grace()

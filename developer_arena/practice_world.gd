@@ -166,6 +166,8 @@ func capture_round(mode: String) -> Dictionary:
 	if not is_practice_world(): return {}
 	var saved := {"selection":encounter_selection.duplicate(),"mode":mode}
 	if mode=="effects":
+		if preload("res://orchard_moves.gd").modern(self):
+			saved.orchard={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"start":tactics.memory.get("orchard_phase_start",0),"middle":tactics.memory.get("orchard_middle_slam",false)}
 		saved.statistics=expedition_statistics.savepoint()
 		saved.elapsed=round_elapsed_ms
 		saved.roster=[]
@@ -175,7 +177,7 @@ func capture_round(mode: String) -> Dictionary:
 				"pollen_strain":data.get("framework_support_strain",-1),
 				"mould_dormancy":data.get("framework_dormancy",-1),"mould_wake_remaining":maxi(0,int(data.get("framework_wake_until",0))-CombatClock.now()),
 				"wicker_perched":data.get("framework_perched",false),"wicker_perch":data.get("framework_perch",{}).duplicate(true),
-				"mutations":data.get("mutations",0),"growth":data.get("growth",0),"summoned":data.get("summoned",false),"max_hp":data.get("max_hp",0)})
+				"mutations":data.get("mutations",0),"growth":data.get("growth",0),"summoned":data.get("summoned",false),"max_hp":data.get("max_hp",0),"orchard_wall":data.get("orchard_wall",{}).duplicate(true)})
 		saved.cooldowns=players[HOST][Cooldowns.STATE]
 		saved.position=players[HOST].pos
 		saved.health=players[HOST][PlayerVitals.STATE]
@@ -191,6 +193,10 @@ func restore_round(saved: Dictionary) -> void:
 			players[HOST].facing=selection.facing
 		spawn_selection(selection.type,selection.kind,selection.count,selection.formation,selection.endless)
 	if saved.has("statistics"):
+		if saved.has("orchard") and preload("res://orchard_moves.gd").modern(self):
+			tactics.boss_phase=int(saved.orchard.phase);tactics.boss_moves=int(saved.orchard.moves)
+			tactics.memory.orchard_phase_start=saved.orchard.start;tactics.memory.orchard_middle_slam=saved.orchard.middle
+			battlefield.configure(participation.route(),participation.depth(),participation.seed(),tactics.boss_kind,tactics.boss_phase)
 		expedition_statistics.restore_savepoint(saved.statistics)
 		round_elapsed_ms=saved.elapsed
 		players[HOST][Cooldowns.STATE]=saved.cooldowns
@@ -206,7 +212,9 @@ func restore_round(saved: Dictionary) -> void:
 				if row.pos.is_finite(): tactics.position=row.pos
 				continue
 			var body:=make_scout(row.kind,row.pos,row.route,row.mutations,row.growth)
-			if not practice_targets: preload("res://enemy_framework_encounter.gd").mark_new(body,true)
+			if not row.get("orchard_wall",{}).is_empty():
+				body.orchard_wall=row.orchard_wall.duplicate(true);body.variant="";body.engaged=true;body.ranged=false
+			elif not practice_targets: preload("res://enemy_framework_encounter.gd").mark_new(body,true)
 			if body.has("framework_support_strain") and preload("res://mob_sim/abilities/sustained_support.gd").valid_strain(row.get("pollen_strain")):
 				body.framework_support_strain=row.pollen_strain
 			if body.has("framework_dormancy") and int(row.get("mould_dormancy",-1)) in [0,1,2]:
@@ -240,7 +248,7 @@ func tick_enemies(delta: float, now: int) -> void:
 	super(delta if allow_motion else 0.0,now)
 	if not allow_attacks: cancel_enemy_attacks()
 	if not allow_motion:
-		tactics.position=old_leader
+		if not preload("res://orchard_moves.gd").anchored(self,-1):tactics.position=old_leader
 		for body in encounter.scout_tactics():
 			var token := encounter.token_for(body)
 			if stationary.has(token): body.pos=stationary[token]
@@ -248,12 +256,16 @@ func tick_enemies(delta: float, now: int) -> void:
 func cancel_enemy_attacks() -> void:
 	if not is_practice_world(): return
 	tactics.stop_attack()
+	if preload("res://orchard_moves.gd").modern(self):
+		for key in ["lair_plan","orchard_rock_launch","orchard_recovery_start","lair_open"]:tactics.memory.erase(key)
 	enemy_hazards.clear()
 	for body in encounter.scout_tactics():
 		if int(body.windup)>0 and body.has("framework_sequence"):body.framework_sequence=0
 		if int(body.windup)>0 and body.has("framework_chorus_remaining"):body.framework_chorus_remaining=0
 		body.windup=0
 		body.erase("attack")
+		if body.has("orchard_wall"):
+			body.erase("orchard_lash_released")
 
 func set_control(key: String, enabled: bool) -> void:
 	if not is_practice_world() or not session.settings.has(key): return

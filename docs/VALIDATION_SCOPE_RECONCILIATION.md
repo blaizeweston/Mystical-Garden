@@ -6,6 +6,10 @@ All rows transfer the declared consumer set to the listed live methods and the s
 
 The old labels combat_readability and mouse_combat were no longer systems. The named readability suites remain registered and declare presentation; mouse input suites declare ability_aim and combat. The retained class_catalog.gd/censer_attack_pattern and ability_aim.gd/vital_aim_2–4 records now name those live systems; no fixture is retired.
 
+### 2026-12-04: Orchard compatibility scopes
+
+The new Orchard dispatcher initially broke ten existing normalized matches in `boss_encounters.gd` (Oracle release, recovery, legacy lair and phase boss routes), `boss_lair_visuals.gd` (seeded lair layout), `enemy_attack.gd` (scout warning projection) and `outgoing_hit_context.gd` (Wiltshade anchored copy). The additive `orchard_*` regions are applied before the historical normalizations. They identify the current new branch, restoring the original normalized text for the existing scopes without changing those scopes' consumers. New region ownership includes the Orchard-specific system and the shared combat, terrain, presentation, Oracle, wave, snapshot and continuation owners. No older fixture or scope was retired. See [Orchard evidence](ORCHARD_IMPLEMENTATION_STATUS.md) for the focused planner recheck.
+
 ### `assets/terrain_m02/experimental/experiment_garden.gd`
 
 | Retired region | Current body or declaration owner | Retained consumer systems |

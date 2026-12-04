@@ -73,9 +73,22 @@ static func _garden(garden: Dictionary, result: Dictionary) -> void:
 @warning_ignore_start("integer_division")
 static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32Array, campaign: PackedInt32Array, hints: Array) -> Dictionary:
 	var hatching: bool=leader.boss_kind==22 and hints.any(func(hint):return hint.role=="nursery_exit")
-	var warning: bool=not hatching and leader.winding_up and (leader.landing if leader.attack_mode=="vault" else leader.position).distance_to(at)<float(leader.radius)+WARNING_MARGIN_METERS
+	var modern_orchard:bool=leader.boss_kind==20 and campaign.size()>18 and (campaign[18]&Enemies.ORCHARD_PRESENTATION)!=0
+	var warning: bool=not hatching and not modern_orchard and leader.winding_up and (leader.landing if leader.attack_mode=="vault" else leader.position).distance_to(at)<float(leader.radius)+WARNING_MARGIN_METERS
 	var exact_actors:Dictionary={}
 	for hint in hints:
+		if modern_orchard:
+			var origin:=Vector3(hint.from[0],0,hint.from[2])
+			match str(hint.role):
+				"orchard_sweep":
+					if hint.has("actor"):exact_actors[hint.actor]=true
+					var face:=Vector3(hint.face[0],0,hint.face[2])
+					var plan:Dictionary={"from":origin,"face":face,"radius":hint.radius,"inner":hint.inner,"span":hint.span}
+					warning=warning or preload("res://boss_lair_fights.gd").inside_sweep(plan,at)
+				"orchard_wave_pending":warning=warning or (not hint.get("future",false) or float(hint.remaining)<=1.5) and at.distance_to(origin)<=float(hint.inner)
+				"orchard_wave":warning=warning or absf(at.distance_to(origin)-float(hint.radius))<WARNING_MARGIN_METERS+.3
+				"orchard_rockfall":warning=warning or at.distance_to(origin)<=float(hint.radius)
+				"orchard_cage_rise":warning=warning or at.length()>float(hint.radius)-.5
 		if hint.get("role","")=="shell_ring" and hint.has("actor") and hint.get("ring_points",[]).size()==8:
 			exact_actors[hint.actor]=true
 			# A catalogue-radius disk would warn the deliberately safe

@@ -3,6 +3,12 @@ extends RefCounted
 const Enemies=preload("res://enemy_catalog.gd")
 const Shape=preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
 static func radius(game: Node,target: int) -> float:
+ const Orchard=preload("res://orchard_moves.gd")
+ if game.multiplayer.is_server():
+  if target==-1 and Orchard.modern(game):return Orchard.BODY_RADIUS
+  if target>=0 and game.encounter.scout(target).has("orchard_wall"):return Orchard.WALL_HURT_RADIUS
+ elif Enemies.orchard_presentation(game.guest_replication.campaign_word(18 if target==-1 else 19+target)):
+  return Orchard.BODY_RADIUS if target==-1 else Orchard.WALL_HURT_RADIUS
  var kind: int=game.enemy_kind
  var mask: int=game.enemy_mutations
  var growth: int=game.enemy_growth

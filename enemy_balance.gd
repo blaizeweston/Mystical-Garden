@@ -64,7 +64,7 @@ static func boss_hit(game: Node, definition: Dictionary, move: String) -> float:
 	var profile: Dictionary = tuning.boss
 	var floor_offset := maxi(0,int(game.participation.floor())-FIRST_BOSS_FLOOR)
 	var amount := float(definition.preview_hit_hp) + floor_offset * float(profile.hit_per_floor)
-	amount += int(game.participation.cycle()) * float(profile.hit_per_loop) + int(game.tactics.boss_phase) * float(profile.hit_per_phase)
+	amount += int(game.participation.cycle()) * float(profile.hit_per_loop) + mini(2,int(game.tactics.boss_phase)) * float(profile.hit_per_phase)
 	amount += float(tuning.boss_move_bonus_hp.get(move,0))
 	return authored_hit(roundi(amount))
 
@@ -98,6 +98,9 @@ static func extra_scouts() -> int:
 
 
 static func boss_escorts(game: Node, available: int) -> int:
+	# The walking grove's add budget is its phase-three wall tendrils.
+	# Do not seed a second arbitrary pack before those actors are admitted.
+	if preload("res://orchard_moves.gd").modern(game):return 0
 	var adds := 1 if Catalog.get_kind(game.tactics.boss_kind).id=="matriarch" else 2
 	return mini(available,adds+mini(2,int(game.encounter_party_size)-1))
 

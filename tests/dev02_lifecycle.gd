@@ -122,6 +122,8 @@ func run() -> void:
 		if not check(pollen_error.is_empty(),pollen_error):return
 		var mould_error:String=await preload("res://tests/support/mouldmass_practice_case.gd").verify(session)
 		if not check(mould_error.is_empty(),mould_error):return
+		var orchard_error:String=await preload("res://tests/support/orchard_practice_case.gd").verify(session)
+		if not check(orchard_error.is_empty(),orchard_error):return
 		arena=session.combat
 		session.rebuild()
 		await process_frame

@@ -25,6 +25,9 @@ static func tick(game: Node, delta: float, now: int, framework_owns: Callable=Ca
 		if framework_owns.is_valid() and framework_owns.call(slot):
 			continue
 		var scout: Dictionary = game.encounter.scout(slot)
+		if scout.has("orchard_wall"):
+			preload("res://orchard_fight.gd").tick_wall(game,slot,now)
+			continue
 		var frost_motion := preload("res://frost_combat.gd").motion_scale(scout,now)
 		if EnemyBehaviors.tick(game,scout,delta*frost_motion,now): continue
 		var definition := Enemies.get_kind(int(scout.get("kind", 0)))

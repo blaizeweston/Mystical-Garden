@@ -27,11 +27,15 @@ static func prepare(game: Node) -> void:
   game.boss_floors[key]=kind
   if kind>=0: game.used_bosses.append(kind)
  game.tactics.begin_boss(int(game.boss_floors[key]))
+ if game.tactics.boss_kind==Lair.Routes.ORCHARD:preload("res://orchard_fight.gd").prepare(game)
  game.enemy_hazards.clear()
 static func phase(game: Node) -> int:
  return game.Life.Vitals.boss_phase(game.encounter.hp(-1),game.encounter_health())
 static func tick(game: Node,delta: float,now: int) -> void:
  if game.encounter.hp(-1)<=0: return
+ if Orchard.modern(game):
+  preload("res://orchard_fight.gd").tick(game,delta,now)
+  return
  var lair:=Lair.Routes.supports(game.tactics.boss_kind)
  if lair and game.tactics.engaged:Lair.observe(game,now)
  if game.tactics.boss_kind==Phases.NEST:Phases.observe_brood(game,now)
@@ -104,12 +108,15 @@ static func resolve(game: Node,now: int) -> void:
  var recovery:=maxi(900,int(game.Enemies.get_kind(game.tactics.boss_kind).recovery)-game.tactics.boss_phase*250)
  if game.tactics.boss_kind==Lair.Routes.ORCHARD:
   var orchard_plan: Dictionary=game.tactics.memory.get("lair_plan",{})
-  recovery=int(orchard_plan.get("follow_ms",recovery))
+  recovery=int(orchard_plan.get("recovery",recovery)) if Orchard.modern(game) else int(orchard_plan.get("follow_ms",recovery))
  game.tactics.ready_at=now+recovery+game.tactics.recovery_bonus
  game.tactics.recovery_bonus=0
  var plan: Dictionary=game.tactics.memory.get("lair_plan",game.tactics.memory.get("phase_plan",{}))
  var epoch: int=game.participation.epoch()
- if Lair.Routes.supports(game.tactics.boss_kind):
+ if Orchard.modern(game):
+  game.tactics.memory.erase("lair_plan")
+  preload("res://orchard_fight.gd").resolve(game,plan,now,damage)
+ elif Lair.Routes.supports(game.tactics.boss_kind):
   game.tactics.memory.erase("lair_plan")
   Lair.resolve(game,plan,now,damage)
  elif Phases.supports(game.tactics.boss_kind):
@@ -124,6 +131,11 @@ static func tick_hazards(game: Node,now: int) -> void:
  var floor_hits := Hits.for_world(game)
  for entry in game.enemy_hazards.duplicate():
   if not floor_hits.source_is_current(): return
+  if preload("res://orchard_hazards.gd").owns(entry):
+   if not ExpandingWaves.present(game,entry):continue
+   if not preload("res://orchard_hazards.gd").tick(game,entry,now):ExpandingWaves.retire(game,entry)
+   if game.persistence_session.is_blocked():return
+   continue
   if entry.get("kind","")==ExpandingWaves.KIND:
    if not ExpandingWaves.present(game,entry):continue
    if not ExpandingWaves.tick(game,entry,now):ExpandingWaves.retire(game,entry)
@@ -153,9 +165,14 @@ static func tick_hazards(game: Node,now: int) -> void:
   hits.area(entry.point,float(entry.radius),now,float(entry.damage),700 if str(entry.kind) in ["nest","lair_pool","web"] else 0,false)
 static func hints(game: Node) -> Array:
  var now:=preload("res://combat_clock.gd").now()
- var result:=Lair.hints(game,now)
+ var result:=preload("res://orchard_fight.gd").hints(game,now) if Orchard.modern(game) else Lair.hints(game,now)
  result.append_array(Phases.hints(game,now))
  for entry in game.enemy_hazards:
+  if preload("res://orchard_hazards.gd").owns(entry):
+   if preload("res://orchard_hazards.gd").valid(entry):
+    var orchard_hint:=preload("res://orchard_hazards.gd").hint(entry,now)
+    if not orchard_hint.is_empty():result.append(orchard_hint)
+   continue
   if entry.get("kind","")==ExpandingWaves.KIND:
    if ExpandingWaves.valid(entry):result.append(ExpandingWaves.hint(entry,now))
    continue

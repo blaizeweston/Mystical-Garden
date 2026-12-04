@@ -271,6 +271,7 @@ static func cast_skill(game: Node, id: int, player: Dictionary, skill: Dictionar
 
 
 static func pull(game: Node, target: int, center: Vector3, amount: float, now: int) -> void:
+	if preload("res://orchard_moves.gd").anchored(game,target):return
 	if in_windup(game,target,now):
 		return
 	if target == -1 and game.tactics.boss_kind >= 0:

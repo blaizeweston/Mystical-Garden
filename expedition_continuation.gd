@@ -62,6 +62,12 @@ static func rejoin(game, peer: int, identity: String) -> void:
 	game.participation.enter(peer)
 	if saved.floor == game.participation.epoch():
 		if saved.ready: game.checkpoint_ready[peer] = saved.ready
+		if game.tactics.boss_kind==20 and game.tactics.boss_phase==preload("res://orchard_moves.gd").CAGED_PHASE:
+			var sites:Array=[]
+			for slot in game.encounter.scout_count():
+				if game.encounter.alive(slot) and game.encounter.scout(slot).has("orchard_wall"):sites.append(game.encounter.position(slot))
+			if game.battlefield.occupied(actor.pos,.48) or sites.any(func(site):return Vector3(site).distance_to(actor.pos)<1.25):
+				actor.pos=preload("res://orchard_fight.gd").cage_position(game.battlefield,actor.pos,sites)
 	else:
 		actor.pos = game.wild_entry(peer)
 		actor.cache_claimed = false

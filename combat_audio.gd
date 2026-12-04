@@ -7,6 +7,7 @@ const ENEMY_MOVES := {
 	"volley":"ranged", "artillery":"ranged", "snare":"ranged", "lure":"support",
 	"brood":"support", "chant":"support", "shepherd":"support", "canopy_shift":"support",
 	"root_sweep":"heavy", "orchard_march":"charge", "falling_fruit":"ranged", "root_cage":"heavy",
+	"orchard_drag":"charge", "orchard_slam":"heavy", "orchard_cage_rise":"heavy", "orchard_wall":"heavy",
 	"drowned_surge":"charge", "tidal_ring":"heavy", "grasping_pool":"ranged",
 	"shell_ring":"heavy",
 	"brood_call":"support", "nest_reshape":"support", "matriarch_lunge":"leap",
