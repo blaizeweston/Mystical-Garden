@@ -196,9 +196,9 @@ func check_movement(definitions, tables) -> void:
 	var wrong := PackedStringArray()
 	for kind in tables.species_count:
 		var entry := Catalog.get_kind(kind)
-		# The new grounded Hookthief and Cinderbole omit legacy species vaults;
+		# The grounded Hookthief, Cinderbole and Seamroot omit legacy species vaults;
 		# other still-legacy species retain the matching movement definitions.
-		var legacy_vault: bool = Attacks.VAULT_ROLES.has(str(entry.role)) and not entry.get("boss", false) and entry.id not in ["graft_thief","ashen_hart"]
+		var legacy_vault: bool = Attacks.VAULT_ROLES.has(str(entry.role)) and not entry.get("boss", false) and entry.id not in ["graft_thief","ashen_hart","seamroot"]
 		if legacy_vault != (tables.species_movement[kind] & (1 << Enums.Movement.VAULT) != 0):
 			wrong.append(str(entry.id))
 	check(wrong.is_empty(), "exactly the legacy vault roles can vault %s" % wrong)

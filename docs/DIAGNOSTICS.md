@@ -71,6 +71,8 @@ The isolated botanical Lanternmaw preview records `enemy_pull_applied` only when
 
 The ordinary redesigned Hookthief records `hookthief_cutoff_rake` at the actual accepted scripted rake lock when a living party member cuts off the carrying route. It identifies the stable actor token, move, target peer/life and floor. It documents a commitment, not a damage receipt or kill; actual hit resolution and custody remain under their existing owners. No per-frame route logging is added.
 
+The isolated Seamroot preview records `seamroot_emergence` after the canonical committed landing is actually admitted, or `seamroot_emergence_blocked` when an already captured exit is no longer valid. Both contain the stable actor token, move and floor. Neither is an applied damage or reward receipt; compare the actual incoming hit events. No per-frame path logging or permanent practice outcome is introduced.
+
 ## Garden observations
 
 The `garden` category records `observation_recorded` only after the existing transaction commits, with actor, stable point/observation IDs and world revision. `interaction_rejected` records a rejected Garden intent and reason. These events neither mutate progression nor drive presentation; the committed versioned projection drives the view. No crop tick, creature motion or per-frame pulse is logged.

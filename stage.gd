@@ -650,7 +650,12 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		if world_position.distance_to(WILD_OFFSET+Vector3(last_cue.target))<.15 and previous.distance_to(world_position)>.2:
 			if last_cue.mode in ["pounce","vault"]:actor.jump_until=preload("res://combat_clock.gd").now()+350
 			if last_cue.mode=="burrow":
-				actor.burrow={"elapsed":0.0,"from":previous,"to":world_position,"via":WILD_OFFSET+Vector3(last_cue.via) if last_cue.has("via") else previous.lerp(world_position,.5)}
+				if actor.get("botanical",false):
+					# The marked emergence has already landed. Never leave
+					# its visible body behind the actual accepted impact.
+					root.position=world_position
+				else:
+					actor.burrow={"elapsed":0.0,"from":previous,"to":world_position,"via":WILD_OFFSET+Vector3(last_cue.via) if last_cue.has("via") else previous.lerp(world_position,.5)}
 		actor.erase("attack_cue")
 	elif not winding and motion.length()>1.5 and int(actor.mask)&Enemies.MOBILITY and get_meta("enemy_attack_poses",{}).is_empty():
 		actor.jump_until=preload("res://combat_clock.gd").now()+350
@@ -675,7 +680,22 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			elif not actor.botanical_recovery:actor.erase("lantern_pose")
 			var biting:bool=actor.get("lantern_pose","")=="bite"
 			action_key=("bite" if winding else "bite_recovery") if biting else "lantern_pull"
-		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,actor.recovery_pose,phase,
+		var recovery_pose:float=actor.recovery_pose
+		if int(actor.kind)==13:
+			if winding:
+				actor.seam_pose=cue.get("mode","burrow")
+				actor.erase("seam_unwind_start")
+			elif not actor.botanical_recovery:
+				actor.erase("seam_pose")
+				actor.erase("seam_unwind_start")
+			action_key="lash" if actor.get("seam_pose","")=="lash" else "emerge"
+			if action_key=="lash" and not winding and actor.botanical_recovery:
+				var now:int=preload("res://combat_clock.gd").now()
+				if not actor.has("seam_unwind_start"):actor.seam_unwind_start=now
+				# A visual-only unwind inside the actual recovery state. No
+				# readiness changes, and it ends if the host ends recovery.
+				recovery_pose *= 1.0-smoothstep(0.0,850.0,float(now-int(actor.seam_unwind_start)))
+		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
 			actor.botanical_carry,0,action_key)
 		return
 	model.position.y = absf(sin(phase)) * (0.15 if gait == "bound" else 0.065) * pace - 0.12 * brace

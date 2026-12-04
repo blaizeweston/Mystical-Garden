@@ -126,13 +126,15 @@
 			"shape": {"kind": "sector", "radius": 1.65, "span": 1.25, "anchor": "self"},
 			"effects": [{"kind": "damage"}], "legacy": "bite"},
 
-		{"id": "seamroot_burrow", "slot": "basic", "delivery": "leap", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 500,
+		{"id": "seamroot_burrow", "cue": "Marked emergence", "slot": "basic", "delivery": "leap", "lead": 0.18, "range": "catalog", "range_min": 3.0, "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 500, "cooldown_ms": 5800,
 			"shape": {"kind": "circle", "radius": 1.0, "anchor": "landing"},
 			"effects": [{"kind": "damage"}], "legacy": "burrow"},
 		{"id": "seamroot_bent_seam", "slot": "signature", "delivery": "leap", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 500,
 			"shape": {"kind": "bent_line", "radius": 1.0, "width": 0.8},
 			"effects": [{"kind": "damage"}], "unlock": {"floor": 7, "evidence": "choke"}, "handler": "seam_route", "legacy": "bent_seam"},
 		{"id": "seamroot_deep_seam", "cue": "Deep seam", "slot": "counter", "delivery": "leap", "lead": 0.18, "range": 6.3, "windup_ms": "catalog", "min_windup_ms": 1150, "recovery_ms": "catalog", "recovery_bonus_ms": 500, "shape": {"kind": "circle", "radius": 1.0, "anchor": "landing"}, "effects": [{"kind": "damage"}], "unlock": {"floor": 8, "evidence": "route_denial"}, "handler": "learned_approach", "legacy": "deep_seam", "range_min": 2.4},
+		{"id": "seamroot_root_arc", "cue": "Braided root lash", "slot": "special", "delivery": "melee", "range": 2.60, "windup_ms": 1050, "recovery_ms": 1600,
+			"shape": {"kind": "sector", "radius": 2.8, "span": 2.35, "anchor": "self"}, "effects": [{"kind": "damage"}], "legacy": "lash"},
 
 		{"id": "spore_widow_web", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "lead": 0.25, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "trail", "count": 4, "spot_radius": 0.7},

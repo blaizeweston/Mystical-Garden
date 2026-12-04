@@ -623,10 +623,14 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			model.get_node("PitcherBody").rotation.x=.16*r if action_key=="bite_recovery" else -.12*bite_tell
 		"seamroot":
 			var roil := model.get_node("RootBundle") as Node3D
-			roil.position.y = 0.23 - 0.12 * w + 0.17 * r
 			var braid := roil.get_node("BraidedLash") as Node3D
-			braid.visible = action_key == "lash" and maxf(w, r) > 0.0
-			braid.rotation.x = -0.25 * w + 1.15 * r
+			var lashing:=action_key=="lash"
+			roil.position.y=0.23-0.30*w+0.16*r if not lashing else 0.23+0.12*w
+			roil.scale=Vector3(1.0-.22*w,1.0+.12*r,1.0-.22*w) if not lashing else Vector3.ONE
+			braid.visible=lashing and maxf(w,r)>.01
+			braid.rotation.x=-.44*w+1.15*r if lashing else 0.0
+			braid.rotation.z=.38*w-.25*r if lashing else 0.0
+			braid.scale=Vector3(1.0,1.0+1.4*r,1.0) if lashing else Vector3.ONE
 		"spore_widow":
 			var runners := model.get_node("WeftMass/RunnerCoils") as Node3D
 			runners.rotation.y = -0.22 * w + 0.25 * r

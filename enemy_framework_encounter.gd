@@ -8,8 +8,8 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview"}
-const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · single lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview"}
+const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow"}
 const Attacks = preload("res://enemy_attack.gd")
 const MARKER := "framework_kit"
 
@@ -81,6 +81,7 @@ func prepare() -> bool:
 static func ability_at(identity:String,slot:int) -> String:
 	if slot==0:return BASE_ABILITY.get(identity,"")
 	if slot==Enums.Slot.SPECIAL and identity=="lantern_lure":return "lantern_lure_bite"
+	if slot==Enums.Slot.SPECIAL and identity=="seamroot":return "seamroot_root_arc"
 	return ""
 
 
@@ -133,7 +134,15 @@ func _valid_capture(slot: int) -> bool:
 			and is_equal_approx(float(pull.radius),float(plan.radius))
 			and plan.get("to")==Vector3(pull.center.x,0,pull.center.y)
 			and plan.get("anchor")==Vector3(pull.anchor.x,0,pull.anchor.y))
-	if identity in ["graft_thief","colossus","thornmaw","ashen_hart"] or allowed=="lantern_lure_bite":
+	if allowed=="seamroot_burrow":
+		var circle: Dictionary=capture.get("circle",{})
+		return (points.size()==1 and points[0]==capture.landing and circle.get("center")==capture.landing
+			and circle.get("radius",0) is float and float(circle.radius)>0.0
+			and plan.get("role","")=="burrow" and plan.get("mode","")=="burrow"
+			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y)
+			and plan.get("to")==Vector3(capture.landing.x,0,capture.landing.y)
+			and is_equal_approx(float(circle.radius),float(plan.radius)))
+	if identity in ["graft_thief","colossus","thornmaw","ashen_hart"] or allowed in ["lantern_lure_bite","seamroot_root_arc"]:
 		var sector: Dictionary=capture.get("sector",{})
 		return (points.is_empty() and sector.get("from") is Vector2 and sector.from==capture.origin
 			and sector.get("facing") is Vector2 and sector.facing.is_finite() and is_equal_approx(sector.facing.length(),1.0)

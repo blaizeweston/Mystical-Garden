@@ -3,7 +3,7 @@ extends RefCounted
 
 const ENEMY_MOVES := {
 	"charge":"charge", "pounce":"leap", "vault":"leap", "burrow":"burrow",
-	"stomp":"heavy", "swipe":"heavy", "skirmish":"leap", "desperate":"heavy",
+	"stomp":"heavy", "swipe":"heavy", "skirmish":"leap", "desperate":"heavy", "lash":"heavy",
 	"volley":"ranged", "artillery":"ranged", "snare":"ranged", "lure":"support",
 	"brood":"support", "chant":"support", "shepherd":"support", "canopy_shift":"support",
 	"root_sweep":"heavy", "orchard_march":"charge", "falling_fruit":"ranged", "root_cage":"heavy",

@@ -28,7 +28,7 @@
 			"traits": {"sight": "catalog", "darkvision": 3, "hearing": 9, "smell": 6}},
 		{"id": "lantern_lure", "kit": {"basic": "lantern_lure_pull", "signature": "lantern_lure_side_lantern", "counter": "lantern_lure_low_lantern", "special": "lantern_lure_bite"},
 			"traits": {"sight": "catalog", "darkvision": 11, "glow": 5, "hearing": 7, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},
-		{"id": "seamroot", "kit": {"basic": "seamroot_burrow", "signature": "seamroot_bent_seam", "counter": "seamroot_deep_seam"}, "movement": ["vault"],
+		{"id": "seamroot", "kit": {"basic": "seamroot_burrow", "signature": "seamroot_bent_seam", "counter": "seamroot_deep_seam", "special": "seamroot_root_arc"},
 			"traits": {"sight": "catalog", "darkvision": 5, "hearing": 11, "smell": 10}},
 		{"id": "spore_widow", "kit": {"basic": "spore_widow_web", "signature": "spore_widow_split_web", "counter": "spore_widow_web_pockets"},
 			"traits": {"sight": "catalog", "darkvision": 7, "hearing": 9, "smell": 8, "mana": {"pool": 100, "channel_per_second": 20, "channel_damage_taken": 1.5}}},

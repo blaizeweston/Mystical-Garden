@@ -830,6 +830,20 @@ func draw_hint(hint: Dictionary) -> void:
 				var a: Vector3=leg[0].lerp(leg[1],i/8.0)
 				var b: Vector3=leg[0].lerp(leg[1],(i+.55)/8.0)
 				ribbon(mesh,a,b,.06)
+		if event.get("cue","")=="Marked emergence":
+			# The dashed line is a route, not a hit lane. A narrow,
+			# advancing root ripple follows the committed warning clock.
+			var remaining:=maxf(0.0,float(event.get("remaining",0.0)))
+			if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
+			var travel:=clampf(1.0-remaining/float(hint.total),0.0,1.0)
+			var head:=from.lerp(to,travel)
+			var direction:Vector3=(to-from).normalized()
+			var side:=direction.cross(Vector3.UP)
+			if not direction.is_zero_approx():
+				for i in 3:
+					var center:=from.lerp(head,maxf(0.0,1.0-.08*i))
+					var tail:=from.lerp(center,maxf(0.0,1.0-.10))
+					ribbon(mesh,tail+side*.09*(-1.0 if i%2==0 else 1.0),center,.09)
 		circle(mesh,to,radius,.09)
 		circle(mesh,to,radius*.55,.035)
 	elif role=="canopy":

@@ -11,6 +11,7 @@ const Attacks = preload("res://enemy_attack.gd")
 const CombatClock = preload("res://combat_clock.gd")
 const EnemyBehaviors = preload("res://enemy_behaviors.gd")
 const Feedback = preload("res://enemy_move_feedback.gd")
+const Frost = preload("res://frost_combat.gd")
 const Glasscap = preload("res://glasscap_feint.gd")
 const Hits = preload("res://enemy_attack_hits.gd")
 const IncomingHit = preload("res://incoming_player_hit.gd")
@@ -97,6 +98,13 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var release := _preview(slot, attack, player, row, scout, tick)
 	if release == null:
 		return false
+	if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
+		# This prototype uses the shared grounded landing primitive. Never
+		# promise an exit beyond canonical clearance or while movement is off.
+		if not _seamroot_can_move(scout,CombatClock.now()) or release.landing.distance_to(release.aim)>.05 or release.landing.distance_to(release.origin)<.1:
+			return false
+		if game.battlefield.occupied(_v3(release.landing),game.Battlefield.CLEARANCE):
+			return false
 	var hazard_slots:=0
 	if bridge.persist_locked_releases() and tables.row_shape[row]==Enums.Shape.SPOTS:
 		# Omit points that cannot land on the real host's terrain before the
@@ -132,6 +140,9 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		elif tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
+		elif release.ability=="seamroot_burrow":
+			var area:Release.Area=release.areas[0]
+			plan.framework_release.circle={"center":area.center,"radius":area.radius}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
 	var observation := {} if slot == bridge.leader_slot else ScoutBehavior.attack_observation(slot, bridge.actor_token(slot),
 		game.participation.epoch(), peer, scout.pos, victim, mode, species.attack_range[at] + pool.reach_bonus[slot], int(scout.ready), now,
@@ -177,7 +188,8 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	if row < 0:
 		return
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
-	if not is_pull and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
+	var is_emergence:bool=saved.ability=="seamroot_burrow" and species.tables.row_shape[row]==Enums.Shape.CIRCLE
+	if not is_pull and not is_emergence and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
 	if spec.id != saved.ability:
@@ -206,6 +218,10 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	elif species.tables.row_shape[row]==Enums.Shape.SPOTS:
 		for point in release.points:
 			release.areas.append(Release.Area.circle(point, species.tables.row_spot_radius[row]))
+	elif is_emergence:
+		var circle:Dictionary=saved.get("circle",{})
+		if circle.is_empty():return
+		release.areas.append(Release.Area.circle(circle.center,circle.radius))
 	else:
 		var sector: Dictionary=saved.get("sector",{})
 		if sector.is_empty():
@@ -248,6 +264,8 @@ func _mode(slot: int, definition: Dictionary, row: int) -> String:
 		return "desperate"
 	if definition.id=="lantern_lure" and row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL):
 		return "bite"
+	if bridge.persist_locked_releases() and definition.id=="seamroot":
+		return "lash" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "burrow"
 	return str(definition.role)
 
 
@@ -279,6 +297,8 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 				plan.to = _v3(release.origin)
 			elif tables.row_anchor[row] == Enums.Anchor.LANDING:
 				plan.to = _v3(release.landing)
+				if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
+					plan.role="burrow"
 		Enums.Shape.LINE:
 			plan.role = "burrow" if ability.legacy == "burrow" else "charge"
 			plan.to = _v3(release.landing)
@@ -425,7 +445,18 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 	var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
 	var base_damage := float(game.Director.Balance.scout_hit(game, definition, scout))
 	var commitment: Dictionary = attack.get(Attacks.SCOUT_COMMIT, {})
-	if tables.row_delivery[row] == Enums.Delivery.LEAP and Attacks.landing_is_clear(game, scout, attack, now):
+	if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
+		# A captured exit is consumed once. Losing the committed approach
+		# (displacement, root, movement disabled or changed clearance) cannot
+		# produce damage at the distant exit or retarget the original warning.
+		var valid:=_seamroot_can_move(scout,now) and Vector3(scout.pos).distance_to(_v3(release.origin))<.05 and Attacks.landing_is_clear(game,scout,attack,now)
+		if not valid:
+			Feedback.stopped(game,scout.pos)
+			game.Journal.event("combat","seamroot_emergence_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
+			return
+		scout.pos=_v3(release.landing)
+		bridge.place(release.slot,scout.pos)
+	elif tables.row_delivery[row] == Enums.Delivery.LEAP and Attacks.landing_is_clear(game, scout, attack, now):
 		scout.pos = _v3(release.landing)
 		bridge.place(release.slot, scout.pos)
 	var handler: Handler = handlers.for_row(tables, row)
@@ -473,10 +504,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# These accepted preview releases expose only their actual committed
 		# shape; the damage owner below still decides which lives are hit.
 		if bridge.persist_locked_releases():
-			if release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash"]:
+			if release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash","seamroot_root_arc"]:
 				var sector: Release.Area=release.areas[0]
-				var color:=Color({"ashen_hart_charge":"#e7a15f","lantern_lure_bite":"#e0c180","graft_thief_slash":"#c8bc7c"}[release.ability])
+				var color:=Color({"ashen_hart_charge":"#e7a15f","lantern_lure_bite":"#e0c180","graft_thief_slash":"#c8bc7c","seamroot_root_arc":"#d1aa75"}[release.ability])
 				Feedback.release(game,"sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,color,0.0,sector.span)
+			elif release.ability=="seamroot_burrow":
+				var circle:Release.Area=release.areas[0]
+				Feedback.release(game,"burst",_v3(circle.center),_v3(circle.center),circle.radius,Color("#e1c49b"))
+				game.Journal.event("combat","seamroot_emergence",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			elif release.ability=="glasscap_volley":
 				var circle: Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(release.origin),_v3(circle.center),circle.radius,Color("#b9a2d6"))
@@ -484,6 +519,10 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 				var area:Release.Area=release.areas[0]
 				Feedback.release(game,"pull_pulse",_v3(area.anchor),_v3(area.center),area.radius,Color("#f0d09a"))
 		_strike(release, base_damage * maxf(damage_scale, 0.0), root_ms, pull, now, commitment)
+
+
+func _seamroot_can_move(scout:Dictionary,now:int) -> bool:
+	return now>=int(scout.rooted_until) and not Frost.rooted(scout,now) and (not game.is_practice_world() or game.session.settings.movement)
 
 
 func _damage_scale(row: int) -> float:

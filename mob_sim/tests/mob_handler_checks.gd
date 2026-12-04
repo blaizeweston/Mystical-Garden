@@ -37,6 +37,7 @@ func _initialize() -> void:
 	test_second_beat()
 	test_lantern()
 	test_lanternmaw_exposed()
+	test_seamroot_emergence_arc()
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
@@ -365,6 +366,51 @@ func test_lanternmaw_exposed() -> void:
 	release(sim,maw)
 	var bites:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
 	check(bites.size()==2 and bites.all(func(e):return e.a in [0,1] and e.value>0.0 and e.radius==0.0 and e.tick==sim.clock.tick),"the bite independently hits all eligible frontal targets, with no additional pull")
+
+
+func test_seamroot_emergence_arc() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var root:=add_mob(sim,"seamroot",Vector2.ZERO)
+	sim.pool.mutations[root]&=~(Species.UNLOCK_SIGNATURE|Species.UNLOCK_COUNTER)
+	var mark:=Vector2(0,4)
+	place_player(sim,mark,[root])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(root,BASIC,0,sim.clock.tick):
+		check(false,"Seamroot's shared emergence starts")
+		return
+	# A player along the seam is not inside the actual exit circle.
+	sim.party.set_player(1,mark+Vector2(.65,0),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,Vector2(0,2),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,mark+Vector2(1.4,0),Vector2.ZERO,100.0,100.0)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty() and sim.pool.xz[root*2+1]==0.0,"no contact or movement before the marked emergence releases")
+	release(sim,root)
+	var landed:=Vector2(sim.pool.xz[root*2],sim.pool.xz[root*2+1])
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(landed.distance_to(mark)<.05 and hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.tick==sim.clock.tick and e.slot==root and e.value>0.0),"the shared grounded landing hits at the exit, never along the seam")
+	var deadline:int=sim.pool.cooldown_until[root*sim.pool.attacks+BASIC]
+	var recovered:int=sim.pool.ready_at[root]
+	check(deadline>recovered and not sim.rules.attack_ready(root,SPECIAL,sim.clock.tick),"emergence recovery prevents an immediate unannounced root arc")
+	advance(sim,recovered-sim.clock.tick)
+	place_player(sim,landed+Vector2(0,1.8),[root])
+	var batch=sim._awake_batch
+	batch.prepare(PackedInt32Array([root]))
+	sim.rules.build_masks(batch,sim.clock.tick);sim.brain.decide(batch)
+	check(not sim.rules.attack_ready(root,BASIC,sim.clock.tick) and int(batch.intents[Contract.Head.BEHAVIOUR])==sim.contract.id("ability_3"),"the actual scripted brain can independently select the close root arc after recovery")
+	cursor=sim.events.head
+	if not sim.abilities.begin(root,SPECIAL,0,sim.clock.tick):
+		check(false,"Seamroot's separately warned close arc starts")
+		return
+	sim.party.set_player(1,landed+Vector2(-1.2,1.2),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,landed-Vector2(0,1.5),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,landed+Vector2(0,3.1),Vector2.ZERO,100.0,100.0)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"root arc has its own real pre-impact warning")
+	release(sim,root)
+	hits=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.a in [0,1] and e.tick==sim.clock.tick and e.value>0.0)
+		and Vector2(sim.pool.xz[root*2],sim.pool.xz[root*2+1])==landed,"root arc uses the separately aimed sector, hits all intersecting targets and stays grounded")
 
 
 ## Elites use their species' kit with the elite size bonuses: a wider sweep for an elite Rootbound.

@@ -108,6 +108,8 @@ func run() -> void:
 		if not check(later_preview_error.is_empty(),later_preview_error):return
 		var lantern_error:String=preload("res://tests/support/lanternmaw_case.gd").verify(arena)
 		if not check(lantern_error.is_empty(),lantern_error):return
+		var seam_error:String=preload("res://tests/support/seamroot_case.gd").verify(arena)
+		if not check(seam_error.is_empty(),seam_error):return
 		session.rebuild()
 		await process_frame
 		await process_frame
