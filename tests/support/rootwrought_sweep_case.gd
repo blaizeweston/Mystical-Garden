@@ -5,6 +5,8 @@ const Clock=preload("res://combat_clock.gd")
 const Vitals=preload("res://player_vitals.gd")
 const Conditions=preload("res://player_hit_conditions.gd")
 const Behaviors=preload("res://enemy_behaviors.gd")
+const Attacks=preload("res://enemy_attack.gd")
+const Codec=preload("res://expedition_suspend_codec.gd")
 
 static func step(arena: Node) -> void:
 	Clock.step()
@@ -27,11 +29,32 @@ static func lock_sweep(arena: Node,scout: Dictionary,player: Dictionary) -> bool
 		if int(scout.windup)>0:return scout.get("attack",{}).get("framework_release",{}).has("sector")
 	return false
 
+static func lock_slam(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+	player.pos=near(arena,scout.pos)
+	if not Vector3(player.pos).is_finite():return false
+	for _i in 240:
+		step(arena)
+		if int(scout.windup)>0:return scout.get("attack",{}).get("framework_release",{}).get("ability","")=="colossus_boulder_slam"
+	return false
+
+
+static func outside_center(arena:Node,origin:Vector3,mark:Vector3) -> Vector3:
+	for i in 16:
+		var point:=origin+Vector3(cos(i*TAU/16.0),0,sin(i*TAU/16.0))*1.3
+		if point.distance_to(mark)>1.80 and not arena.battlefield.occupied(point,.4) and arena.battlefield.clear_line(origin,point):return point
+	return Vector3.INF
+
+
+static func center_receipts(arena:Node,since:int,at:Vector3) -> Array:
+	return arena.combat_events.filter(func(event):return event.id>since and event.kind=="enemy_release" and event.shape=="boulder_center" and Vector3(event.to[0],0,event.to[2]).is_equal_approx(at) and is_equal_approx(float(event.reach),1.65))
+
 static func verify(arena: Node) -> String:
 	if not Framework.available():return "native extension missing for Rootwrought sweep preview"
 	var normal:={"kind":7,"variant":""}
 	Framework.mark_new(normal)
 	if Framework.marked(normal):return "incomplete Rootwrought admitted by ordinary spawn"
+	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==7 and row.name=="Rootwrought Colossus · sweep and slam center (wave pending)"):
+		return "Rootwrought center-only preview explicitly describes missing shockwave"
 	if not arena.is_practice_world() or arena.persistence_session.can_write():return "practice authority"
 	arena.set_physics_process(false)
 	arena.set_control("attacks",true)
@@ -40,6 +63,7 @@ static func verify(arena: Node) -> String:
 	if not arena.spawn_selection("Enemy",7,1,"Single",false).is_empty():return "real practice selector for Rootwrought"
 	Clock.begin_stepped(10000)
 	var result:=exercise(arena)
+	if result.is_empty():result=verify_slam_interrupt(arena)
 	Clock.end_stepped()
 	if not result.is_empty():return result
 	return verify_wickerthorn(arena)
@@ -62,8 +86,59 @@ static func exercise(arena: Node) -> String:
 	if arena.stage.scout_models[0].model.get_meta("prototype_enemy_id","")!="colossus":return "actual Stage selects Rootwrought prototype"
 	advance_to(arena,int(scout.windup))
 	if Vitals.current_hp(player)>=hp or scout.get("framework_recovery",0)<=Clock.now():return "real sweep damage and recovery"
+	var sweep_damage:float=hp-Vitals.current_hp(player)
+	var sweep_ready:int=scout.framework_cooldowns.colossus_stomp
 	hp=Vitals.current_hp(player)
-	advance_to(arena,int(scout.ready))
+	arena.set_control("movement",false)
+	advance_to(arena,int(scout.ready)-20)
+	if not lock_slam(arena,scout,player) or Clock.now()>=sweep_ready:return "actual special-slot center slam while log sweep cools"
+	var circle:Dictionary=scout.attack.framework_release.circle
+	var mark:=Vector3(circle.center.x,0,circle.center.y)
+	var captured:Dictionary=scout.attack.framework_release.duplicate(true)
+	var origin:Vector3=scout.pos
+	var due:int=scout.windup
+	if not mark.is_equal_approx(player.pos) or scout.attack.cue!="Boulder slam (center)" or scout.attack.role!="slam" or not is_equal_approx(float(circle.radius),1.65):
+		return "actual locked target-local center and radius"
+	var warnings:Array=arena.attack_hints_snapshot()
+	var center_warnings:=warnings.filter(func(h):return h.role=="slam")
+	if center_warnings.size()!=1 or not Vector3(center_warnings[0].to[0],0,center_warnings[0].to[2]).is_equal_approx(mark) or not is_equal_approx(float(center_warnings[0].radius),1.65):
+		return "one exact center warning, no fictitious outer danger"
+	var visual:Dictionary=arena.stage.scout_models[0]
+	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,Attacks.poses(warnings)[0])
+	var arm:Node3D=visual.model.get_node("RootTorso/BoulderArm")
+	if arm.rotation.x>-.9 or not is_zero_approx(visual.model.get_node("RootTorso/LogArm").rotation.y):return "real raised boulder tell uses its own arm"
+	var encoded:=Codec.new().encode(arena.encounter.savepoint())
+	if encoded.is_empty():return "captured circle is value-only encodable"
+	scout.attack.framework_release.circle.center+=Vector2(.3,0)
+	arena.enemy_framework.invalidate()
+	if arena.enemy_framework.prepare():return "retargeted center refuses rebuild"
+	arena.encounter.restore_savepoint(Codec.new().decode(encoded))
+	arena.enemy_framework.invalidate()
+	scout=arena.encounter.scout(0)
+	if not arena.enemy_framework.prepare() or scout.attack.framework_release!=captured:return "exact locked center restores after rebuild"
+	var escape:=outside_center(arena,origin,mark)
+	if not escape.is_finite():return "reachable center-evade fixture position"
+	player.pos=escape
+	advance_to(arena,due-20)
+	if Vitals.current_hp(player)!=hp or scout.attack.to!=mark:return "no anticipation damage or target tracking after lock"
+	player.pos=mark
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	var since:int=arena.combat_event_serial
+	var sequence:int=player.get("damage_seq",0)
+	advance_to(arena,due)
+	if hp-Vitals.current_hp(player)<=sweep_damage or int(player.get("damage_seq",0))!=sequence+1 or scout.pos!=origin or scout.framework_recovery<=Clock.now() or not arena.enemy_hazards.is_empty():
+		return "actual center heavy damage exactly once, grounded recovery, no artificial shockwave"
+	if center_receipts(arena,since,mark).size()!=1:return "one real center impact projection"
+	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
+	if arm.get_node("ImpactOrigin").global_position.distance_to(arena.stage.WILD_OFFSET+mark)>.05:return "actual boulder lands at the captured ground mark"
+	var slam_ready:int=scout.framework_cooldowns.colossus_boulder_slam
+	hp=Vitals.current_hp(player)
+	step(arena)
+	if center_receipts(arena,since,mark).size()!=1 or Vitals.current_hp(player)!=hp:return "center release cannot repeat"
+	hp=Vitals.current_hp(player)
+	advance_to(arena,int(scout.ready)-20)
 	if not lock_sweep(arena,scout,player):return "independent next sweep"
 	sector=scout.attack.framework_release.sector
 	from=Vector3(sector.from.x,0,sector.from.y)
@@ -72,9 +147,19 @@ static func exercise(arena: Node) -> String:
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	advance_to(arena,int(scout.windup))
 	if Vitals.current_hp(player)!=hp:return "moving behind sweep avoids damage"
-	advance_to(arena,int(scout.ready))
+	advance_to(arena,int(scout.ready)-20)
+	if not lock_slam(arena,scout,player) or Clock.now()<slam_ready:return "second separately legal slam after its own cooldown"
+	mark=scout.attack.to
+	escape=outside_center(arena,scout.pos,mark)
+	if not escape.is_finite():return "second reachable center-evade fixture position"
+	player.pos=escape
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	since=arena.combat_event_serial
+	advance_to(arena,int(scout.windup))
+	if Vitals.current_hp(player)!=hp or center_receipts(arena,since,mark).size()!=1 or not arena.enemy_hazards.is_empty():return "moving outside real center avoids the slam; no fictitious outer-wave hit"
+	advance_to(arena,int(scout.ready)-20)
 	if not lock_sweep(arena,scout,player):return "interruptible third sweep"
-	var due:int=scout.windup
+	due=int(scout.windup)
 	if not Behaviors.interrupt(arena,scout,scout.pos,Clock.now()) or int(scout.windup)!=0:return "host interrupt cancels committed sweep"
 	advance_to(arena,due)
 	if Vitals.current_hp(player)!=hp:return "cancelled sweep cannot deal damage"
@@ -92,6 +177,34 @@ static func exercise(arena: Node) -> String:
 	if scout.pos!=at or int(scout.windup)!=0 or Vitals.current_hp(player)!=hp:return "disabling attacks cancels a committed practice sweep"
 	arena.set_control("movement",true)
 	arena.set_control("attacks",true)
+	return ""
+
+static func verify_slam_interrupt(arena:Node) -> String:
+	arena.clear_enemies()
+	arena.restore_health()
+	arena.players[1].pos=Vector3.ZERO
+	if not arena.spawn_selection("Enemy",7,1,"Single",false).is_empty():return "fresh actual slam interruption setup"
+	arena.set_control("movement",false)
+	var scout:Dictionary=arena.encounter.scout(0)
+	var player:Dictionary=arena.players[1]
+	scout.engaged=true
+	if not lock_sweep(arena,scout,player):return "independent sweep for interruption setup"
+	player.pos=outside_center(arena,scout.pos,player.pos)
+	if not Vector3(player.pos).is_finite():return "reachable interruption setup evade"
+	advance_to(arena,int(scout.windup))
+	advance_to(arena,int(scout.ready)-20)
+	if not lock_slam(arena,scout,player) or scout.mode!="stomp":return "real heavy combat mode reused by special slam"
+	var mark:Vector3=scout.attack.to
+	var due:int=scout.windup
+	var since:int=arena.combat_event_serial
+	var hp:float=Vitals.current_hp(player)
+	if not Behaviors.interrupt(arena,scout,scout.pos,Clock.now()) or int(scout.windup)!=0:
+		return "existing heavy attack interruption cancels the committed center"
+	advance_to(arena,due)
+	if Vitals.current_hp(player)!=hp or not center_receipts(arena,since,mark).is_empty() or scout.get("framework_cooldowns",{}).has("colossus_boulder_slam"):
+		return "interrupted center must not hit, project a release or commit a cooldown"
+	arena.clear_enemies()
+	arena.set_control("movement",true)
 	return ""
 
 static func verify_wickerthorn(arena: Node) -> String:

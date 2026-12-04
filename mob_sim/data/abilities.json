@@ -70,9 +70,12 @@
 			"shape": {"kind": "spots", "offsets": [[-2.25, 0], [0, -0.8], [2.25, 0]], "spot_radius": 0.9},
 			"effects": [{"kind": "hazard", "hazard": "spores", "ms": 1650, "delay_ms": 650, "step_ms": 450}], "unlock": {"floor": 9, "evidence": "cast_denial"}, "legacy": "spore_fan"},
 
-		{"id": "colossus_stomp", "cue": "Log sweep", "slot": "basic", "delivery": "melee", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 560, "interruptible": true,
+		{"id": "colossus_stomp", "cue": "Log sweep", "slot": "basic", "delivery": "melee", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 560, "cooldown_ms": 6200, "interruptible": true,
 			"shape": {"kind": "sector", "radius": "catalog", "span": 2.40, "anchor": "self"},
 			"effects": [{"kind": "damage"}], "legacy": "stomp"},
+		{"id": "colossus_boulder_slam", "cue": "Boulder slam (center)", "slot": "special", "delivery": "melee", "sight": "combat", "lead": 0, "range": 1.7, "windup_ms": 1750, "recovery_ms": 2900, "cooldown_ms": 6200, "interruptible": true,
+			"shape": {"kind": "circle", "radius": 1.65, "anchor": "target"},
+			"effects": [{"kind": "damage", "scale": 1.55}], "legacy": "boulder_slam"},
 		{"id": "colossus_fault_stomp", "cue": "Aftershock", "slot": "signature", "delivery": "melee", "lead": 0.18, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 560, "interruptible": true,
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "self"},
 			"effects": [{"kind": "damage"}, {"kind": "hazard", "hazard": "aftershock", "ms": 220, "delay_ms": 900, "radius": 1.45, "offset": [1.25, 2.6]}], "unlock": {"floor": 9, "evidence": "burst"}, "legacy": "fault_stomp"},

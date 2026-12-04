@@ -530,6 +530,36 @@
     }
   },
   "file_regions": {
+    "enemy_redesign_prototype_models.gd": {
+      "rootwrought_contact": {
+        "match": "## Reuse the actual attached boulder and root binding. The locked mark is a\n## presentation input only; this does not produce an attack or hit geometry.\n## Keep the stone scale constant while the connecting root flexes to the mark.\nstatic func rootwrought_ground_contact(model:Node3D,mark:Vector3,strength:float) -> void:\n\tvar arm:Node3D=model.get_node(\"RootTorso/BoulderArm\")\n\tvar stone:MeshInstance3D=arm.get_node(\"HeavyStone\")\n\tvar center:=arm.to_local(mark+Vector3.UP*.295*model.global_basis.get_scale().y)\n\tstone.position=stone.position.lerp(center,clampf(strength,0.0,1.0))\n\tvar span:Vector3=stone.position\n\tvar binding:MeshInstance3D=arm.get_node(\"Binding0\")\n\tif span.length()>.001:\n\t\tbinding.position=span*.5\n\t\tbinding.scale=Vector3(.15,span.length(),.15)\n\t\tbinding.quaternion=Quaternion(Vector3.UP,span.normalized())\n\tarm.get_node(\"ImpactOrigin\").position=stone.position+arm.to_local(mark)-center\n\n\n",
+        "baseline": ""
+      },
+      "rootwrought_slam_pose": {
+        "match": "\t\t\"colossus\":\n\t\t\tvar torso := model.get_node(\"RootTorso\") as Node3D\n\t\t\tvar slam := action_key in [\"slam\",\"slam_recovery\"]\n\t\t\tvar arm:Node3D=torso.get_node(\"BoulderArm\")\n\t\t\ttorso.rotation.y = 0.40 * w - 0.30 * r if not slam else 0.0\n\t\t\ttorso.position.y=.80-.16*r if action_key==\"slam_recovery\" else .80\n\t\t\ttorso.get_node(\"LogArm\").rotation.y = -0.95 * w + 0.55 * r if not slam else 0.0\n\t\t\tarm.rotation.x = -1.65*w if action_key==\"slam\" else 0.0\n\t\t\tarm.get_node(\"HeavyStone\").position=Vector3(.33,-.29,.19)\n\t\t\tarm.get_node(\"ImpactOrigin\").position=Vector3(.33,-.50,.19)\n\t\t\tvar span:=Vector3(.30,-.28,.11)\n\t\t\tvar binding:MeshInstance3D=arm.get_node(\"Binding0\")\n\t\t\tbinding.position=span*.5\n\t\t\tbinding.scale=Vector3(.15,span.length(),.15)\n\t\t\tbinding.quaternion=Quaternion(Vector3.UP,span.normalized())\n",
+        "baseline": "\t\t\"colossus\":\n\t\t\tvar torso := model.get_node(\"RootTorso\") as Node3D\n\t\t\tvar slam := action_key == \"slam\"\n\t\t\ttorso.rotation.y = 0.40 * w - 0.30 * r if not slam else 0.0\n\t\t\ttorso.get_node(\"LogArm\").rotation.y = -0.95 * w + 0.55 * r if not slam else 0.0\n\t\t\ttorso.get_node(\"BoulderArm\").rotation.x = -1.65 * w + 0.35 * r if slam else 0.0\n"
+      }
+    },
+    "stage.gd": {
+      "botanical_rootwrought_tell": {
+        "match": "\t\tif int(actor.kind)==7:\n\t\t\tif winding:\n\t\t\t\tactor.rootwrought_pose=\"slam\" if cue.get(\"role\",\"\")==\"slam\" else cue.get(\"mode\",\"\")\n\t\t\t\tactor.rootwrought_mark=cue.get(\"target\",cue.get(\"to\",Vector3.INF))\n\t\t\t\tactor.erase(\"rootwrought_pry_start\")\n\t\t\telif not actor.botanical_recovery:\n\t\t\t\tactor.erase(\"rootwrought_pose\")\n\t\t\t\tactor.erase(\"rootwrought_mark\")\n\t\t\t\tactor.erase(\"rootwrought_pry_start\")\n\t\t\tif actor.get(\"rootwrought_pose\",\"\")==\"slam\":\n\t\t\t\taction_key=\"slam\" if winding else \"slam_recovery\"\n\t\t\t\tif not winding:\n\t\t\t\t\tvar now:int=preload(\"res://combat_clock.gd\").now()\n\t\t\t\t\tif not actor.has(\"rootwrought_pry_start\"):actor.rootwrought_pry_start=now\n\t\t\t\t\tretract=1.0-smoothstep(250.0,1200.0,float(now-int(actor.rootwrought_pry_start)))\n\t\t\t\t\trecovery_pose=retract\n",
+        "baseline": ""
+      },
+      "botanical_rootwrought_contact": {
+        "match": "\t\tif action_key==\"slam_recovery\" and retract>0.0 and Vector3(actor.get(\"rootwrought_mark\",Vector3.INF)).is_finite():\n\t\t\tpreload(\"res://enemy_redesign_prototype_models.gd\").rootwrought_ground_contact(model,WILD_OFFSET+Vector3(actor.rootwrought_mark),retract)\n",
+        "baseline": ""
+      }
+    },
+    "combat_effects.gd": {
+      "botanical_slam_warning": {
+        "match": "\t\tif role in [\"artillery\",\"snare\",\"stomp\",\"swipe\",\"slam\"]: Delivery.danger_marks(self,mesh,center,Vector3.FORWARD,TAU,radius,10)\n",
+        "baseline": "\t\tif role in [\"artillery\",\"snare\",\"stomp\",\"swipe\"]: Delivery.danger_marks(self,mesh,center,Vector3.FORWARD,TAU,radius,10)\n"
+      },
+      "botanical_slam_countdown": {
+        "match": "\t\tvar center:=to if role in [\"charge\",\"pounce\",\"vault\",\"burrow\",\"artillery\",\"snare\",\"volley\",\"lure\",\"slam\"] else from\n",
+        "baseline": "\t\tvar center:=to if role in [\"charge\",\"pounce\",\"vault\",\"burrow\",\"artillery\",\"snare\",\"volley\",\"lure\"] else from\n"
+      }
+    },
       "garden_presentation_world.gd": {
         "saved_garden_structure_revision": {
           "match": "\tvar garden=world.stage.experimental_garden\n\treturn {\"data\":data.duplicate(true),\"present\":not actor.is_empty(),\n\t\t\"structure_revision\":maxi(garden.layout_revision,garden.remote_revision) if garden!=null else -1,\n\t\t\"position\":actor.get(\"pos\",Vector3.INF),\"wild\":Participation.is_wild(actor),\n\t\t\"context\":str([world.network_session.role(),peer,data.get(\"epoch\",\"\")]),\n\t\t\"nearest\":world.garden_commands.nearest(peer,data),\n",
@@ -2743,6 +2773,10 @@
       }
     },
     "enemy_attack.gd": {
+      "botanical_slam_pose": {
+        "match": " hint.pose=attack.role if attack.role in [\"burrow\",\"slam\"] else attack.mode\n",
+        "baseline": " hint.pose=\"burrow\" if attack.role==\"burrow\" else attack.mode\n"
+      },
       "ar11_execution_1": {
         "match": "const CONTACT_PADDING := preload(\"res://enemy_attack_hits.gd\").CONTACT_PADDING\nconst SCOUT_COMMIT := &\"scout_commit\"\nconst REQUIRES_SCOUT_COMMIT := &\"requires_scout_commit\"\n",
         "baseline": "const CONTACT_PADDING := 0.35\n"
@@ -3763,6 +3797,10 @@
       }
     },
     "enemy_move_feedback.gd": {
+      "botanical_boulder_center": {
+        "match": "\t\t\"boulder_center\":\n\t\t\t# One confirmed heavy center, no fictional outward damage band.\n\t\t\tvar center:=to+height\n\t\t\tfx.circle(mesh,center,reach,lerpf(.13,.035,phase))\n\t\t\tfor index in 7:\n\t\t\t\tvar direction:=Vector3(cos(index*TAU/7.0),0,sin(index*TAU/7.0))\n\t\t\t\tvar corner:=direction*reach*.38+direction.cross(Vector3.UP)*reach*.10\n\t\t\t\tfx.ribbon(mesh,center+direction*reach*.12,center+corner,.075*(1.0-phase)+.02)\n\t\t\t\tfx.ribbon(mesh,center+corner,center+direction*reach*.82,.065*(1.0-phase)+.02)\n",
+        "baseline": ""
+      },
       "botanical_pending_spore": {
         "match": "\t# Pending single-tick impacts never become decorative persistent\n\t# danger merely because a rendering frame arrives before the host tick.\n\tif entry.get(\"impact_once\",false):hint.active=false\n",
         "baseline": ""

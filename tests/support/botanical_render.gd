@@ -145,6 +145,7 @@ func render_practice_previews() -> bool:
 	var ok:=true
 	var kits: Array=[1,4,7,8,11,12,13,14,17,18,19]
 	if OS.get_environment("MYSTICAL_BOTANICAL_NIGHTBLOOM")=="1":kits=[1]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_ROOTWROUGHT")=="1":kits=[7]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CINDER_WILT")=="1":kits=[17,18]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_LANTERN")=="1":kits=[12]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_SEAMROOT")=="1":kits=[13]
@@ -211,6 +212,23 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	advance_to(arena,due)
 	advance_to(arena,due+100)
 	if Vitals.current_hp(player)>=before or not await capture(arena,name+"-recovery"):return false
+	if kind==7:
+		const Sweep=preload("res://tests/support/rootwrought_sweep_case.gd")
+		arena.status="Practice-only Rootwrought center slam; outer wave pending."
+		advance_to(arena,int(scout.ready)-20)
+		if not Sweep.lock_slam(arena,scout,player):return false
+		due=int(scout.windup)
+		var mark:Vector3=scout.attack.to
+		advance_to(arena,Clock.now()+int((due-Clock.now())*.64))
+		if not await capture(arena,"rootwrought-slam-warning"):return false
+		player.pos=mark
+		player[preload("res://player_hit_conditions.gd").STATE]=player[preload("res://player_hit_conditions.gd").STATE].clear_grace()
+		before=Vitals.current_hp(player)
+		var since:int=arena.combat_event_serial
+		advance_to(arena,due)
+		if Vitals.current_hp(player)>=before or Sweep.center_receipts(arena,since,mark).size()!=1 or not await capture(arena,"rootwrought-slam-impact",3):return false
+		advance_to(arena,due+650)
+		if not await capture(arena,"rootwrought-slam-pry"):return false
 	Clock.end_stepped()
 	return true
 

@@ -148,7 +148,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		elif tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
-		elif release.ability in ["seamroot_burrow","wasp_skirmish"]:
+		elif release.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam"]:
 			var area:Release.Area=release.areas[0]
 			plan.framework_release.circle={"center":area.center,"radius":area.radius}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
@@ -198,8 +198,8 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	if row < 0:
 		return
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
-	var is_emergence:bool=saved.ability in ["seamroot_burrow","wasp_skirmish"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
-	if not is_pull and not is_emergence and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
+	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
+	if not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
 	if spec.id != saved.ability:
@@ -228,7 +228,7 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 	elif species.tables.row_shape[row]==Enums.Shape.SPOTS:
 		for point in release.points:
 			release.areas.append(Release.Area.circle(point, species.tables.row_spot_radius[row]))
-	elif is_emergence:
+	elif is_circle:
 		var circle:Dictionary=saved.get("circle",{})
 		if circle.is_empty():return
 		release.areas.append(Release.Area.circle(circle.center,circle.radius))
@@ -317,6 +317,9 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 		Enums.Shape.CIRCLE:
 			if tables.row_anchor[row] == Enums.Anchor.SELF:
 				plan.to = _v3(release.origin)
+			elif release.ability=="colossus_boulder_slam":
+				plan.role="slam"
+				plan.to=_v3(release.areas[0].center)
 			elif tables.row_anchor[row] == Enums.Anchor.LANDING:
 				plan.to = _v3(release.landing)
 				if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
@@ -584,6 +587,10 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			elif release.ability=="glasscap_volley":
 				var circle: Release.Area=release.areas[0]
 				Feedback.release(game,"burst",_v3(release.origin),_v3(circle.center),circle.radius,Color("#b9a2d6"))
+			elif release.ability=="colossus_boulder_slam":
+				var circle: Release.Area=release.areas[0]
+				Feedback.release(game,"boulder_center",_v3(release.origin),_v3(circle.center),circle.radius,Color("#d5b58d"))
+				game.Journal.event("combat","rootwrought_slam_center",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			elif release.ability=="lantern_lure_pull":
 				var area:Release.Area=release.areas[0]
 				Feedback.release(game,"pull_pulse",_v3(area.anchor),_v3(area.center),area.radius,Color("#f0d09a"))

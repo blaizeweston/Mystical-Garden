@@ -898,6 +898,12 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_ready` | developer_game_settings | developer_garden |
 | `game.gd::restore_class_loadout` | ar07_vitals_1 | player_vitals |
 | `game.gd::_init` | preview_guest_storage | combat_balance_preview |
+| `enemy_redesign_prototype_models.gd` | rootwrought_contact | enemy_redesign_models, developer_testing_arena, enemy_framework_live |
+| `enemy_redesign_prototype_models.gd` | rootwrought_slam_pose | enemy_redesign_models, developer_testing_arena, enemy_framework_live |
+| `stage.gd` | botanical_rootwrought_tell | developer_testing_arena, enemy_framework_live, enemy_move_feedback, world_presentation |
+| `stage.gd` | botanical_rootwrought_contact | developer_testing_arena, enemy_framework_live, enemy_move_feedback, world_presentation |
+| `combat_effects.gd` | botanical_slam_warning | developer_testing_arena, enemy_framework_live, enemy_attack_plan, enemy_move_feedback, world_presentation |
+| `combat_effects.gd` | botanical_slam_countdown | developer_testing_arena, enemy_framework_live, enemy_attack_plan, enemy_move_feedback, world_presentation |
 | `garden_presentation_world.gd` | saved_garden_structure_revision | garden_development, garden_view_ports |
 | `garden_water.gd` | saved_garden_layout_1 | garden_development |
 | `garden_water.gd` | saved_garden_layout_2 | garden_development |
@@ -1495,6 +1501,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `boss_lair_visuals.gd` | nursery_models | boss_phase_fights |
 | `boss_lair_visuals.gd` | seeded_lair_visuals | boss_lair_fights |
 | `assets/shaders/lair_water.gdshader` | lair_phase_water | boss_lair_fights |
+| `enemy_attack.gd` | botanical_slam_pose | enemy_framework_live, developer_testing_arena, enemy_attack_plan, enemy_move_feedback, world_snapshot |
 | `enemy_attack.gd` | ar11_execution_1 | enemy_attack_execution |
 | `enemy_attack.gd` | ar11_execution_2 | enemy_attack_execution |
 | `enemy_attack.gd` | ar11_execution_3 | enemy_attack_execution |
@@ -1741,6 +1748,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `boss_phase_fights.gd` | boss_lane_release | event_audio |
 | `boss_phase_fights.gd` | boss_release_state | event_audio |
 | `boss_phase_fights.gd` | boss_windup | event_audio |
+| `enemy_move_feedback.gd` | botanical_boulder_center | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_snapshot, boss_lair_fights, boss_phase_fights |
 | `enemy_move_feedback.gd` | botanical_pending_spore | enemy_framework_live, enemy_move_feedback, world_snapshot, boss_lair_fights, boss_phase_fights |
 | `enemy_move_feedback.gd` | botanical_spore_impact | enemy_framework_live, enemy_move_feedback, world_snapshot, boss_lair_fights, boss_phase_fights |
 | `enemy_move_feedback.gd` | orchard_locked_release | boss_lair_fights |

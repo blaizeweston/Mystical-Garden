@@ -8,7 +8,7 @@ const SUPPORTED := ["orchid", "graft_thief"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep preview", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · two lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep and slam center (wave pending)", "thornmaw":"Wickerthorn · ground stab preview", "nightbloom":"Nightbloom · two lob preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
@@ -90,6 +90,7 @@ static func ability_at(identity:String,slot:int) -> String:
 	if slot==Enums.Slot.SPECIAL and identity=="seamroot":return "seamroot_root_arc"
 	if slot==Enums.Slot.SPECIAL and identity=="hollowback":return "hollowback_right_lash"
 	if slot==Enums.Slot.SPECIAL and identity=="wasp":return "huskwhorl_shell_ring"
+	if slot==Enums.Slot.SPECIAL and identity=="colossus":return "colossus_boulder_slam"
 	return ""
 
 
@@ -234,6 +235,16 @@ func _valid_capture(slot: int) -> bool:
 			and is_equal_approx(float(circle.get("radius",0)),shape.radius) and is_equal_approx(float(plan.get("radius",0)),shape.radius)
 			and plan.get("role","")=="pounce" and plan.get("mode","")=="husk_drop"
 			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y) and plan.get("to")==Vector3(capture.landing.x,0,capture.landing.y))
+	if allowed=="colossus_boulder_slam":
+		var circle:Dictionary=capture.get("circle",{})
+		var ability=Definitions.shared().ability(allowed)
+		var reach:float=ability.reach+(Pool.REACH_BONUS if int(scout.get("mutations",0))&Catalog.REACH else 0.0)
+		return (points.size()==1 and points[0]==capture.aim and circle.get("center")==capture.aim
+			and capture.landing==capture.origin and capture.origin.distance_to(capture.aim)<=reach+.001
+			and is_equal_approx(float(circle.get("radius",0)),ability.shape.radius) and is_equal_approx(float(plan.get("radius",0)),ability.shape.radius)
+			and plan.get("mode","")=="stomp" and plan.get("role","")=="slam" and plan.get("cue","")==ability.cue
+			and plan.get("from")==Vector3(capture.origin.x,0,capture.origin.y)
+			and plan.get("to")==Vector3(capture.aim.x,0,capture.aim.y) and plan.get("face")==plan.to)
 	if allowed=="root_choir_pulse":
 		var sector: Dictionary=capture.get("sector",{})
 		var shape=preload("res://mob_sim/definitions/definition_loader.gd").shared().ability(allowed).shape

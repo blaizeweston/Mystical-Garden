@@ -6775,6 +6775,69 @@
     }
   },
   "file_regions": {
+    "enemy_redesign_prototype_models.gd": {
+      "newline": "lf",
+      "regions": {
+        "rootwrought_contact": {
+          "systems": [
+            "enemy_redesign_models",
+            "developer_testing_arena",
+            "enemy_framework_live"
+          ]
+        },
+        "rootwrought_slam_pose": {
+          "systems": [
+            "enemy_redesign_models",
+            "developer_testing_arena",
+            "enemy_framework_live"
+          ]
+        }
+      }
+    },
+    "stage.gd": {
+      "newline": "crlf",
+      "regions": {
+        "botanical_rootwrought_tell": {
+          "systems": [
+            "developer_testing_arena",
+            "enemy_framework_live",
+            "enemy_move_feedback",
+            "world_presentation"
+          ]
+        },
+        "botanical_rootwrought_contact": {
+          "systems": [
+            "developer_testing_arena",
+            "enemy_framework_live",
+            "enemy_move_feedback",
+            "world_presentation"
+          ]
+        }
+      }
+    },
+    "combat_effects.gd": {
+      "newline": "crlf",
+      "regions": {
+        "botanical_slam_warning": {
+          "systems": [
+            "developer_testing_arena",
+            "enemy_framework_live",
+            "enemy_attack_plan",
+            "enemy_move_feedback",
+            "world_presentation"
+          ]
+        },
+        "botanical_slam_countdown": {
+          "systems": [
+            "developer_testing_arena",
+            "enemy_framework_live",
+            "enemy_attack_plan",
+            "enemy_move_feedback",
+            "world_presentation"
+          ]
+        }
+      }
+    },
       "garden_presentation_world.gd": {
         "newline": "lf",
         "regions": {
@@ -8730,6 +8793,7 @@
     "enemy_attack.gd": {
       "newline": "crlf",
       "regions": {
+        "botanical_slam_pose": {"systems": ["enemy_framework_live","developer_testing_arena","enemy_attack_plan","enemy_move_feedback","world_snapshot"]},
         "ar11_execution_1": {"systems": ["enemy_attack_execution"]},
         "ar11_execution_2": {"systems": ["enemy_attack_execution"]},
         "ar11_execution_3": {"systems": ["enemy_attack_execution"]},
@@ -10032,6 +10096,7 @@
     "enemy_move_feedback.gd": {
       "newline": "lf",
       "regions": {
+        "botanical_boulder_center": {"systems": ["enemy_framework_live","developer_testing_arena","enemy_move_feedback","world_snapshot","boss_lair_fights","boss_phase_fights"]},
         "botanical_pending_spore": {"systems": ["enemy_framework_live","enemy_move_feedback","world_snapshot","boss_lair_fights","boss_phase_fights"]},
         "botanical_spore_impact": {"systems": ["enemy_framework_live","enemy_move_feedback","world_snapshot","boss_lair_fights","boss_phase_fights"]},
         "orchard_locked_release": {

@@ -254,7 +254,7 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  hint.actor=id
  if bent_charge:hint.face=[to.x,0,to.z]
  if attack.pulse>0:hint.pulse=attack.pulse
- hint.pose="burrow" if attack.role=="burrow" else attack.mode
+ hint.pose=attack.role if attack.role in ["burrow","slam"] else attack.mode
  var face: Vector3=attack.face
  if attack.span>0 or attack.mode in ["stomp","shepherd"]:
   hint.face=[face.x,0,face.z]

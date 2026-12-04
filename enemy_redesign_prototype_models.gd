@@ -331,6 +331,23 @@ static func _rootwrought(model: Node3D) -> void:
 	_pivot(stone_arm, "ImpactOrigin", Vector3(0.33, -0.50, 0.19))
 
 
+## Reuse the actual attached boulder and root binding. The locked mark is a
+## presentation input only; this does not produce an attack or hit geometry.
+## Keep the stone scale constant while the connecting root flexes to the mark.
+static func rootwrought_ground_contact(model:Node3D,mark:Vector3,strength:float) -> void:
+	var arm:Node3D=model.get_node("RootTorso/BoulderArm")
+	var stone:MeshInstance3D=arm.get_node("HeavyStone")
+	var center:=arm.to_local(mark+Vector3.UP*.295*model.global_basis.get_scale().y)
+	stone.position=stone.position.lerp(center,clampf(strength,0.0,1.0))
+	var span:Vector3=stone.position
+	var binding:MeshInstance3D=arm.get_node("Binding0")
+	if span.length()>.001:
+		binding.position=span*.5
+		binding.scale=Vector3(.15,span.length(),.15)
+		binding.quaternion=Quaternion(Vector3.UP,span.normalized())
+	arm.get_node("ImpactOrigin").position=stone.position+arm.to_local(mark)-center
+
+
 static func _huskwhorl(model: Node3D) -> void:
 	var float_body := _pivot(model, "FlightBody", Vector3(0, 1.0, 0))
 	_oval(float_body, "EnemyCore", Vector3.ZERO, Vector3(0.37, 0.63, 0.37), Color("#a99b5f"), 0.14)
@@ -588,10 +605,19 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			screen.scale = Vector3(1.0 if active_field else 0.65 + 0.22 * w, 1.0, 1.0)
 		"colossus":
 			var torso := model.get_node("RootTorso") as Node3D
-			var slam := action_key == "slam"
+			var slam := action_key in ["slam","slam_recovery"]
+			var arm:Node3D=torso.get_node("BoulderArm")
 			torso.rotation.y = 0.40 * w - 0.30 * r if not slam else 0.0
+			torso.position.y=.80-.16*r if action_key=="slam_recovery" else .80
 			torso.get_node("LogArm").rotation.y = -0.95 * w + 0.55 * r if not slam else 0.0
-			torso.get_node("BoulderArm").rotation.x = -1.65 * w + 0.35 * r if slam else 0.0
+			arm.rotation.x = -1.65*w if action_key=="slam" else 0.0
+			arm.get_node("HeavyStone").position=Vector3(.33,-.29,.19)
+			arm.get_node("ImpactOrigin").position=Vector3(.33,-.50,.19)
+			var span:=Vector3(.30,-.28,.11)
+			var binding:MeshInstance3D=arm.get_node("Binding0")
+			binding.position=span*.5
+			binding.scale=Vector3(.15,span.length(),.15)
+			binding.quaternion=Quaternion(Vector3.UP,span.normalized())
 		"wasp":
 			var float_body := model.get_node("FlightBody") as Node3D
 			var rings := float_body.get_node("ShellSweep") as Node3D

@@ -871,7 +871,7 @@ func draw_hint(hint: Dictionary) -> void:
 	else:
 		var center: Vector3=from if role in ["swipe","stomp","chant","shepherd","brood","desperate"] else to
 		circle(mesh,center,.36 if role=="brood" else radius,.045 if role=="brood" else .065)
-		if role in ["artillery","snare","stomp","swipe"]: Delivery.danger_marks(self,mesh,center,Vector3.FORWARD,TAU,radius,10)
+		if role in ["artillery","snare","stomp","swipe","slam"]: Delivery.danger_marks(self,mesh,center,Vector3.FORWARD,TAU,radius,10)
 		if role in ["artillery","snare","stomp","chant","shepherd","lure"]: circle(mesh,center,radius*.72,.04)
 		if role in ["volley","artillery","snare","lure"]:
 			var anchor:=point(event.anchor)+Vector3.UP*.055 if event.has("anchor") else from
@@ -889,7 +889,7 @@ func draw_hint(hint: Dictionary) -> void:
 		var remaining:=maxf(0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var progress:=clampf(1-remaining/float(hint.total),0,1)
-		var center:=to if role in ["charge","pounce","vault","burrow","artillery","snare","volley","lure"] else from
+		var center:=to if role in ["charge","pounce","vault","burrow","artillery","snare","volley","lure","slam"] else from
 		for i in maxi(1,roundi(progress*40)):
 			var a: float=-PI*.5+i*TAU/40.;var b: float=a+TAU/40.
 			ribbon(mesh,center+Vector3(cos(a),.012,sin(a))*radius*.92,center+Vector3(cos(b),.012,sin(b))*radius*.92,.13)

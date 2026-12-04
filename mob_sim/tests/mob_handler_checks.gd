@@ -45,6 +45,7 @@ func _initialize() -> void:
 	test_elite_kit()
 	test_trail_charge()
 	test_nightbloom_lob()
+	test_rootwrought_center()
 	test_cinderbole_sweep()
 	test_wiltshade_spell()
 	print("PASSED: %d checks, %d failures" % [checks, failures] if failures == 0 else "FAILED: %d checks, %d failures" % [checks, failures])
@@ -164,6 +165,49 @@ func test_nightbloom_lob() -> void:
 	check(hits.size()==1 and hits[0].tick==hazard.activate and hits[0].a==1,"second arrival hits the new marked occupant only")
 	advance(sim,1)
 	check(sim.abilities.hazards.is_empty() and sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==1,"second impact expires without residual contact")
+
+
+func test_rootwrought_center() -> void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var brute:=add_mob(sim,"colossus",Vector2.ZERO)
+	var mark:=Vector2(0,1.3)
+	place_player(sim,mark,[brute])
+	if not sim.abilities.begin(brute,BASIC,0,sim.clock.tick):
+		check(false,"Rootwrought's real sweep starts")
+		return
+	release(sim,brute)
+	advance(sim,maxi(0,sim.pool.ready_at[brute]-sim.clock.tick))
+	check(not sim.rules.attack_ready(brute,BASIC,sim.clock.tick) and sim.rules.attack_ready(brute,SPECIAL,sim.clock.tick),"actual recovery and sweep cooldown leave independent center slam legal")
+	place_player(sim,mark,[brute])
+	var cursor:=sim.events.head
+	if not sim.abilities.begin(brute,SPECIAL,0,sim.clock.tick):
+		check(false,"Rootwrought's separately legal center slam starts")
+		return
+	place_player(sim,Vector2(0,-1.3),[brute])
+	sim.party.set_player(1,mark,Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(2,mark+Vector2(1.6,0),Vector2.ZERO,100.0,100.0)
+	sim.party.set_player(3,mark+Vector2(1.7,0),Vector2.ZERO,100.0,100.0)
+	advance(sim,1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).is_empty(),"no center damage during wind-up")
+	release(sim,brute)
+	check(sim.abilities.releases.size()==1 and sim.abilities.releases[0].ability=="colossus_boulder_slam" and sim.abilities.releases[0].areas[0].center.is_equal_approx(mark) and is_equal_approx(sim.abilities.releases[0].areas[0].radius,1.65),"actual mark and radius retain the initial target despite evasion")
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(hits.size()==2 and hits.all(func(e):return e.slot==brute and e.tick==sim.clock.tick and e.a in [1,2] and is_equal_approx(float(e.value),3.1)),"heavy center hits every intersecting life once at authored scale; outside and aiming player evade")
+	check(sim.pool.xz[brute*2]==0 and sim.pool.xz[brute*2+1]==0 and sim.abilities.hazards.is_empty(),"no leap or artificial outer-wave hazard")
+	sim.party.set_player(3,mark,Vector2.ZERO,100.0,100.0)
+	advance(sim,30)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT).size()==2,"center slam cannot replay or hit a late entrant")
+	advance(sim,maxi(0,sim.pool.cooldown_until[brute*sim.pool.attacks+SPECIAL]-sim.clock.tick))
+	place_player(sim,mark,[brute])
+	cursor=sim.events.head
+	if not sim.abilities.begin(brute,SPECIAL,0,sim.clock.tick):
+		check(false,"a later legal center slam starts")
+		return
+	var due:int=sim.pool.windup_until[brute]
+	sim.abilities.interrupt(brute,60,sim.clock.tick)
+	advance(sim,due-sim.clock.tick+1)
+	check(sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT or e.kind==Events.Kind.RELEASE).is_empty(),"native interrupt cancels the actual committed center")
 
 
 func test_cinderbole_sweep() -> void:

@@ -136,6 +136,15 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 			# The full marked area is struck at once. Reuse the existing
 			# spore fracture as a fading receipt, never a damaging field.
 			paint_hazard(fx,mesh,"nightbloom_lob",to+height,reach,true)
+		"boulder_center":
+			# One confirmed heavy center, no fictional outward damage band.
+			var center:=to+height
+			fx.circle(mesh,center,reach,lerpf(.13,.035,phase))
+			for index in 7:
+				var direction:=Vector3(cos(index*TAU/7.0),0,sin(index*TAU/7.0))
+				var corner:=direction*reach*.38+direction.cross(Vector3.UP)*reach*.10
+				fx.ribbon(mesh,center+direction*reach*.12,center+corner,.075*(1.0-phase)+.02)
+				fx.ribbon(mesh,center+corner,center+direction*reach*.82,.065*(1.0-phase)+.02)
 		"orchard_cage":
 			var lift := sin(clampf(phase, 0, 1) * PI) * .7
 			preload("res://boss_lair_visuals.gd").cage(fx, mesh, from + height, (to - from).normalized(),
