@@ -145,4 +145,24 @@ The 17/17 isolated feature checks and 35-frame visual evidence remain separate. 
 
 ## Shared boss health and discovery — December 4, 2026
 
-Subsequent explicit owner authorization established isolated `feature/boss-health-hud` from verified clean local main `25521d8719d5f8d4e6fb32ccd6a803f5a40e2ea9`, in `C:/Users/sutte/Documents/Codex/BossHUD`. [Checkpoint evidence](BOSS_HEALTH_HUD_STATUS.md) records exact source and render hashes, all 27 strict final verdicts (19 unit, eight network), earlier attempts and the four distinct meters. The actual ordinary Drowned pair/party fixtures cover guest-first sight, active departure, direct parked rebind restoration, shared life through submergence, defeat and fifth refusal. The guarded independent restart and actual Developer Arena Clear Effects pass. The final normal-camera review contains 20 full, low, initially hidden and resized frames. No real saves, import-setting changes, combat, rewards, collaborator or package/playtest changes. Main remains unchanged; no integration or release is implied. Authored awakening scenes, human art/balance, rendered co-op performance and separate-PC acceptance remain open.
+Subsequent explicit owner authorization established isolated `feature/boss-health-hud` from verified clean local main `25521d8719d5f8d4e6fb32ccd6a803f5a40e2ea9`, in `C:/Users/sutte/Documents/Codex/BossHUD`. [Checkpoint evidence](BOSS_HEALTH_HUD_STATUS.md) records exact source and render hashes, all 27 strict final verdicts (19 unit, eight network), earlier attempts and the four distinct meters. The actual ordinary Drowned pair/party fixtures cover guest-first sight, active departure, direct parked rebind restoration, shared life through submergence, defeat and fifth refusal. The guarded independent restart and actual Developer Arena Clear Effects pass. The final normal-camera review contains 20 full, low, initially hidden and resized frames. No real saves, import-setting changes, combat, rewards, collaborator or package/playtest changes. At this isolated feature checkpoint main remained unchanged; the subsequent authorized integration is recorded below. No release is implied. Authored awakening scenes, human art/balance, rendered co-op performance and separate-PC acceptance remain open.
+
+## Boss health HUD local integration — December 4, 2026
+
+The owner explicitly approved local integration. Clean main at `25521d8719d5f8d4e6fb32ccd6a803f5a40e2ea9` fast-forwarded without conflict to the reviewed `f1619df95a3380845165d9ed755501f92f88b5c9` (`feature/boss-health-hud`, preserved). Local rollback tag `boss-health-hud/pre-integration-main-20261204` and accepted tag `boss-health-hud/accepted-checkpoint-20261204` identify the two exact source checkpoints. No pending changes required reconciliation. Prior rollback references, real saves, neural systems and release artifacts remain unchanged.
+
+Actual main Godot 4.7.2 isolated import exited zero without engine errors: `.godot/vd/boss-hud-main-import-20261204/import.log`, SHA-256 `0182a4cc3adf2891b8bab1fabe86450268dfcd23d4bbff4cfcbf0b394b2aaea5`. The single regenerated Matriarch scream import entry matched committed normalized Git blob `691a210ac80a43194dc45caa59ec0193e4c1f97b`; only line endings were restored. Native DLL SHA-256 unchanged `cbf16757a3a447652e290f7f16b57ab407e6ce987136b0a35c98402ae8c22edb`. Main raw runtime fingerprint (2417 files) `f5100bdd009e2acc451e5354642c503255423b86ee37feb6454f1e1da0b8a854`; Git runtime content matches the accepted feature exactly. Documentation-only records follow the source fast-forward.
+
+All seven focused actual-main smoke suites passed strict verdicts. Records are under `.godot/validation/runs/boss-hud-main-smoke-20261204/<fixture>/verdict.json`, with run IDs `boss-hud-main-<fixture>-20261204` (party run ID uses `drowned-party`).
+
+| Fixture | Strict verdict SHA-256 |
+|---|---|
+| `boss_health_hud` | `66392fb3efe68fe3635e06fa5158a1bb6e217db6077e76a6b95741569eb13c1a` |
+| `content_validation` | `0a51ff163a149c5f6a57982fabb52ad5d73d44628248cc55b612a4a4722d1c0f` |
+| `dev02_lifecycle` | `f4704ebff0d5980bd4883873f2b3de433d4e1cbc759fd821cae6bc778166c97a` |
+| `drowned_party` | `c22acc17429ca9b0fe54d352f741e4996e2a1278b4b5881e9317c20ec4a4b770` |
+| `drowned_suspend` | `8c46ca4975c42cb3dd27e362e7a3e011753389411e6ad8f53a88583bdf7a9348` |
+| `player_hud` | `753b22b8f6c3ce80607351cf1c7c11231e0d5e3717279e7dd163bf05b52d130c` |
+| `world_snapshot_codec` | `460a9358de089cccb63da2dbc3db4915b82585c718d27eb5c0d0effbf93cc973` |
+
+This integration does not certify a release. The feature's earlier 27 strict suites and three tooling regressions remain separate evidence. Authored awakening scenes and all previously documented historical issues are unchanged. No export, push, migration or separate-PC claim.

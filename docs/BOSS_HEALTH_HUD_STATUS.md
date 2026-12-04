@@ -80,4 +80,4 @@ Final scoped previews are unblocked, no warnings or uncertainty: Focused **234/3
 | `network_contract_coop` | `ca37d4d1b098d3e41a8780fd0f8c904972d3605c0fc8c47a128684f64746f563` |
 | `orchard_coop` | `a0240bf058be27d94627c240035f475d9ffaf50f1098a3cc6c2c414684e2193e` |
 
-No main integration, packaging, release, save migration, broad historical Full run, separate-PC test, authored awakening scene, tuning change, or collaborator neural changes. Preserve recorded historical performance, terrain validation, renderer and guarded-lifecycle gaps. Review the rendered treatments before local integration.
+The feature review did not perform main integration, packaging, release, save migration, broad historical Full run, separate-PC test, authored awakening scene, tuning change, or collaborator neural changes. The owner subsequently approved [local integration](CONTINUITY_EVIDENCE.md#boss-health-hud-local-integration--december-4-2026) of this exact checkpoint. Preserve recorded historical performance, terrain validation, renderer and guarded-lifecycle gaps.
