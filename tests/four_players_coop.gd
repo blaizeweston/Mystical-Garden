@@ -20,6 +20,8 @@ var game: Node
 var failed=false
 var base: String
 var role: String
+var restored_observation := {}
+var first_report := {}
 func check(ok: bool,message: String):
  if not ok: failed=true;printerr("FAIL four players ",role,": ",message)
 func mark(key: String,value: String="ready"):
@@ -32,7 +34,8 @@ func until(predicate: Callable,seconds: float=25.0) -> bool:
 func _initialize():call_deferred("run")
 func clear_floor(number: int):
  ExpeditionCase.set_world(game, {"encounter_number": number});game.deepest_milestone=number;game.encounter.set_hp(-1, 0);game.encounter.clear_scouts();game.encounter_rewarded=true
- for p in game.players.values():p.pos=game.battlefield.advance
+ for p in game.players.values():
+  if ExpeditionCase.is_wild(p):p.pos=game.battlefield.advance
 func finish():
  game.queue_free();await process_frame
  if not failed:print("PASS: four players ",role," 100 HP, crafting, exact vitals, guest revival, party gates, cards, extraction and reconnect")
@@ -94,6 +97,9 @@ func host_run():
   actor.character[tree.profile_key]=tree.state([tree.nodes[0].id])
  game.expedition_transitions.enter(1)
  check(await until(func():return game.participation.vote_count()==3),"first three readiness votes arrive")
+ var party_panel=UIFixture.control(game,"player_hud").party_panel
+ check(await until(func():return party_panel.visible and party_panel.rows.size()==4 and party_panel.rows.all(func(row):return row.get("ready")==game.participation.has_vote(row.id))),
+  "four named HUD rows display the three confirmations and the outstanding vote")
  check(not ExpeditionCase.is_wild(game.players[1]) and game.participation.travel_members().size()==4,"three votes cannot launch four players")
  mark("last_ready")
  check(await until(func():return game.players.values().all(func(p):return ExpeditionCase.is_wild(p))),"all four depart together")
@@ -143,12 +149,23 @@ func host_run():
  check(game.participation.floor()==6,"card choices do not imply host travel consent")
  game.expedition_transitions.checkpoint(1,true)
  check(await until(func():return game.participation.floor()==7),"checkpoint advances with all confirmations")
+ var starting_knowledge: int=game.progress.knowledge
  clear_floor(12)
  for id in game.players:game.players[id].carried_seeds=[SessionCase.Session.slot_for(game.players[id])]
  game.expedition_transitions.checkpoint(1,false)
- check(await until(func():return game.players.values().all(func(p):return not ExpeditionCase.is_wild(p))),"all four extract together")
+ check(await until(func():return game.participation.participants().size()==3) and game.progress.knowledge==starting_knowledge+6,"first independent extraction pays six shared Knowledge")
+ game.expedition_transitions.checkpoint(1,false);mark("second-extract")
+ check(await until(func():return game.participation.participants().size()==2) and game.progress.knowledge==starting_knowledge+6,"same-depth extraction pays no second award")
+ clear_floor(24)
+ game.expedition_transitions.checkpoint(1,false)
+ check(await until(func():return not game.participation.active()) and game.progress.knowledge==starting_knowledge+14,"remaining party extracts together for the eight-point difference")
  check(PlayerVitals.current_hp(game.players[thorn_guest])==100 and game.players[thorn_guest].lost_health==0,"extraction restores the sealed capacity")
+ var archive: Dictionary=game.progress.archive
+ check(archive.garden.runs==1 and archive.garden.extracts==1 and archive.characters.size()==4 and archive.characters.values().all(func(row):return row.runs==1 and row.extracts==1),"staggered extraction counts four participations in one Garden expedition")
  if not await publish_vitals("restored",thorn_guest):return
+ for actor in game.players.values():actor.pos=game.stage.station_position("living_archive")
+ mark("archive")
+ check(await until(func():return all_guests_marked("archive")),"all three guests read the same Garden and their personal results")
  for id in game.players:
   var p=game.players[id]
   check(game.seed_reserve(p).unknown.has(SessionCase.Session.slot_for(p)),"each player's seed banks to their own reserve")
@@ -164,7 +181,41 @@ func host_run():
    found=true;check(p.character.xp[0]==121,"reconnected character retains progression")
  check(found,"reconnected identity restored")
  check(await until(func():return marked("rejoined_snapshot")),"rejoining guest receives all four peers")
+ if not await verify_next_expedition():return
  mark("done");check(await until(func():return game.players.size()==1),"all guests leave cleanly");game.session_world.leave("Four player test complete")
+func verify_next_expedition() -> bool:
+ var previous_run: int=game.expedition_statistics.result_for(game.local_character.identity).get("run",0)
+ var knowledge: int=game.progress.knowledge
+ # The first trip consumed its prepared materials. Choose empty Cores for the second.
+ for id in game.players:
+  var actor: Dictionary=game.players[id]
+  actor.pos=game.stage.gate_position()
+  game.handle_loadout_action(id,actor,"loadpart_0_0")
+  var focus=Builds.starting_tree(int(actor.frame),actor.character)
+  if focus!=null:game.handle_loadout_action(id,actor,"learn_%d_%d"%[actor.frame,focus.REQUEST_OFFSET])
+ var cost: Dictionary=game.PartyTravel.departure_cost(game,game.players.keys())
+ if not str(cost.error).is_empty():
+  check(false,"second expedition loadouts: "+str(cost.error));return false
+ game.expedition_transitions.enter(1)
+ mark("second-depart")
+ if not await until(func():return game.participation.participants().size()==4):
+  check(false,"the rejoined party departs on a second expedition: "+str([game.party_travel_state(),game.status]));return false
+ var run: int=game.participation.run_id()
+ check(previous_run>0 and run>previous_run,"a new expedition supersedes the first report")
+ mark("second-run",str(run))
+ if not await until(func():return all_guests_marked("second-entry")):
+  check(false,"all three guests acknowledge the new expedition entry");return false
+ for id in game.players:
+  IncomingPlayerHit.apply_health_loss(game,id,PlayerLifecycle.generation(game.players[id]),999)
+ if not await until(func():return all_guests_marked("second-result")):
+  check(false,"every guest receives the second expedition's party-wipe report");return false
+ var report: Dictionary=game.ui.visible_expedition_result()
+ check(report.get("run")==run and report.get("outcome")=="Party wipe","host receives the second report")
+ var archive: Dictionary=game.progress.archive
+ check(archive.garden.runs==2 and archive.garden.wipes==1 and archive.garden.extracts==1
+  and game.progress.knowledge==knowledge,"report delivery and dismissal preserve one settlement per expedition")
+ return true
+
 func all_guests_marked(stage: String) -> bool:
  for index in range(1,4):
   if not marked("%s-%d"%[stage,index]):return false
@@ -251,9 +302,23 @@ func verify_vitals_marker(stage: String,index: int) -> void:
  var expected=JSON.parse_string(FileAccess.get_file_as_string(base+"-"+stage))
  if not expected is Dictionary:return
  var actor: Dictionary=game.players.get(int(expected.id),{})
+ if stage=="restored":
+  var observed := {"wanted":expected,"revision":actor.get("vitals_revision"),"hp":actor.get("hp"),"capacity":actor.get("max_hp"),"lost":actor.get("lost_health"),"fallen":actor.get("fallen"),"damage":actor.get("damage_seq"),"summary":not game.ui.visible_expedition_result().is_empty()}
+  if observed!=restored_observation:
+   restored_observation=observed
+   print("Post-extraction readback ",JSON.stringify(observed))
  if int(actor.get("vitals_revision",0))!=int(expected.revision):return
  for field in ["hp","max_hp","lost_health","fallen","damage_seq"]:
   if actor.get(field)!=expected[field]:return
+ if stage=="restored":
+  var report: Dictionary=game.ui.visible_expedition_result()
+  if report.is_empty():return
+  check(report.players.size()==4 and report.players[report.personal_index].name=="Player "+str(index) and report.party.kills==1,"four bound records and one party kill")
+  first_report = report.duplicate(true)
+  var finished: int=report.players.filter(func(row):return row.outcome=="Extraction").size()
+  check(finished==([1,2,4][index-1]),"each recipient sees the expedition as of their own committed extraction")
+  game.ui.close_panels()
+  check(not game.ui.is_overlay_open(),"summary dismisses into normal play")
  mark(ack)
 
 
@@ -272,6 +337,14 @@ func guest_run(index: int):
    reconnected=true;mark("rejoined_snapshot")
   if game.network_session.role()=="Guest":
    var id=game.multiplayer.get_unique_id()
+   if marked("archive") and not marked("archive-"+str(index)):
+    if game.guest_replication.archive.is_empty():
+     if not marked("archive-read-"+str(index)):
+      game.send_garden_action("archive_read:");mark("archive-read-"+str(index))
+    else:
+     var records: Dictionary=game.guest_replication.archive
+     check(records.garden.get("runs")==1 and records.personal.get("extracts")==1 and not records.has("characters"),"read-only Archive returns only this character and the Garden")
+     mark("archive-"+str(index))
    if game.players.size()==4 and game.players.has(id):
     saw_four=true;check(game.guest_character.data.name=="Player "+str(index),"owner profile preserved")
    if not marked("core-"+str(index)) and ExpeditionCase.is_wild(game.players.get(id,{})):
@@ -308,8 +381,26 @@ func guest_run(index: int):
    if index==1 and not revive_requested and marked("revive"):
     game.send_action(false)
     revive_requested=true
+   if marked("second-run"):
+    var next_run:=int(FileAccess.get_file_as_string(base+"-second-run"))
+    if not marked("second-entry-"+str(index)) and ExpeditionCase.is_wild(game.players.get(id,{})) and game.ui.visible_expedition_result().is_empty():
+     mark("second-entry-"+str(index))
+    var report: Dictionary=game.ui.visible_expedition_result()
+    if report.get("run")==next_run and not marked("second-result-"+str(index)):
+     check(report.outcome=="Party wipe" and report.players.size()==4 and report.players[report.personal_index].name=="Player "+str(index),"second report belongs to the current run and character")
+     var binding: String=game.network_session.accepted_connection_key()
+     var identity: String=game.guest_character.identity
+     game.receive_expedition_result(binding,identity,first_report.run,first_report)
+     check(game.ui.visible_expedition_result()==report,"late first-run report preserves the visible second report")
+     game.ui.close_panels()
+     game.receive_expedition_result(binding,identity,next_run,report)
+     check(game.ui.visible_expedition_result().is_empty(),"duplicate second-run report respects dismissal")
+     mark("second-result-"+str(index))
    var state=game.party_travel_state()
-   if not state.is_empty() and not epochs.has(state.epoch) and not marked("disconnect"):
+   if state.get("kind","")=="extract" and game.participation.floor()==12:
+    if (index==1 or (index==2 and marked("second-extract"))) and not epochs.has(state.epoch) and not state.get("individual","").is_empty():
+     game.send_garden_action(state.individual);game.send_garden_action(state.individual);epochs[state.epoch]=true
+   elif not state.is_empty() and not epochs.has(state.epoch) and (not marked("disconnect") or marked("second-depart")) and (state.kind=="depart" or ExpeditionCase.is_wild(game.players.get(id,{}))):
     if state.kind!="depart" or index!=3 or marked("last_ready"):
      if not UIFixture.control(game,"checkpoint_menu").visible:
       game.send_travel_ready(false);epochs[state.epoch]=true

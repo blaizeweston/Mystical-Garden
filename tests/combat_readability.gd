@@ -72,6 +72,12 @@ func run():
  game.encounter.set_hp(-1, 30);game.tactics.position=Vector3(0,0,2);game._process(.016)
  var fx=WorldViewCase.component(game,"combat");fx.clear();fx.sync([impact,impact],[],"test",Vector3.ZERO)
  check(fx.feedback.labels.size()==1,"duplicate RPC/detail events produce one damage number")
+ check(fx.active.size()==1 and fx.active[impact.id].get("family","")=="impact","one localized burst per confirmed receipt")
+ var rejected: Dictionary=impact.duplicate(true);rejected.id+=300;rejected.amount=0
+ fx.sync([rejected],[],"test",Vector3.ZERO)
+ check(fx.active.size()==1 and fx.feedback.labels.size()==1,"zero applied damage cannot display confirmed contact")
+ var original_energy: float=fx.active[impact.id].material.get_shader_parameter("energy")
+ check(is_equal_approx(original_energy,fx.IMPACT_EMISSION) and fx.contact_overrides.is_empty(),"ordinary world uses production presentation")
  check(fx.feedback.flashes.size()==1,"confirmed contact flashes the enemy silhouette")
  fx.step(.18);check(fx.feedback.flashes.is_empty(),"flash restores original materials")
  fx.step(1);check(fx.feedback.labels.is_empty(),"damage text expires")
@@ -87,6 +93,26 @@ func run():
  check(game.combat_events.any(func(e):return e.kind=="projectile_end"),"confirmed projectile hit terminates flight visual")
  fx.clear();fx.sync(game.combat_events_snapshot(),[],"projectile",p.pos)
  check(not fx.active.values().any(func(e):return e.event.kind=="projectile"),"hit projectile is removed from rendered effects")
+ var receipts: Array=game.combat_events_snapshot()
+ receipts.reverse()
+ fx.clear();fx.sync(receipts,[],"reordered",p.pos)
+ check(not fx.active.values().any(func(e):return e.event.kind=="projectile"),"a late release cannot resurrect a terminated arrow")
+ fx.feedback.proc_caption("Echo",Vector3.ZERO,Color.WHITE,520,false)
+ fx.feedback.proc_caption("Echo",Vector3.ZERO,Color.WHITE,521,false)
+ check(fx.feedback.labels.back().node.text=="Echo ×2","local duplicate proc captions retain the occurrence count")
+ fx.feedback.proc_caption("Echo",Vector3.ZERO,Color.WHITE,522,true)
+ check(fx.feedback.labels.back().node.text=="Echo","detailed captions stay available")
+ var hp_before_dodge:=PlayerVitals.current_hp(p)
+ var before_dodge: Vector3=p.pos
+ game.combat_events.clear();game.dodge_player(1,Vector2.RIGHT)
+ var scuffs: Array=game.combat_events.filter(func(e):return e.kind=="dodge")
+ check(scuffs.size()==1 and p.pos!=before_dodge and PlayerVitals.current_hp(p)==hp_before_dodge,"accepted ordinary displacement emits one foot cue")
+ game.dodge_player(1,Vector2.RIGHT)
+ check(game.combat_events.filter(func(e):return e.kind=="dodge").size()==1,"unready dodge emits no foot cue")
+ p.pos=before_dodge
+ var terminal: Dictionary=receipts.filter(func(e):return e.kind=="projectile_end")[0]
+ var arrow_hit: Dictionary=receipts.filter(func(e):return e.kind=="impact" and e.shape=="hit")[0]
+ check(fx.point(arrow_hit.strike_point).distance_to(fx.point(terminal.to))<.001,"arrow splinters originate at its swept termination point")
  # Every ability family has a distinct mesh and a readable name; no legacy ring needed.
  game.combat_events.clear();fx.clear()
  for mode in ["guard","growth","bind","charge","salvo","quake"]:
@@ -113,6 +139,37 @@ func run():
  var committed=game.Transactions.run(game,func():OutgoingHits.hit_world(game, HitSession.peer_for(p), -1, p.pos, stats, Time.get_ticks_msec());game.SaveBatch.failure=ERR_CANT_CREATE)
  check(committed==false and game.enemy_health()==old_hp and game.combat_events.is_empty(),"rolled-back damage cannot leave a confirmed-hit event")
  fx.sync([],[],"garden",Vector3.ZERO);check(fx.feedback.labels.is_empty() and fx.feedback.flashes.is_empty(),"floor cleanup includes labels and material overlays")
+ var comfort=preload("res://visual_preferences.gd").normalize({"level":"Low","fragments":0.4,"flash":0.0,"captions":false,"damage_numbers":false,"spectral":0.4})
+ fx.apply_local_visuals(comfort)
+ var hit=arrow_hit.duplicate(true)
+ hit.age=0.0
+ var health_before=game.enemy_health()
+ fx.sync([hit],[],"local quality",fx.point(hit.to))
+ check(fx.active.has(hit.id) and fx.feedback.labels.is_empty() and fx.feedback.flashes.is_empty(),"reducing flashes and numbers keeps the confirmed impact")
+ var burst: ShaderMaterial=fx.active[hit.id].material
+ check(is_zero_approx(burst.get_shader_parameter("flash_strength")) and burst.get_shader_parameter("fragment_count")==2.0,"local contact controls reach the actual shader")
+ fx.feedback.proc_caption("Test",Vector3.ZERO,Color.WHITE,42,false)
+ check(fx.feedback.labels.is_empty(),"routine captions can be hidden independently")
+ fx.feedback.proc_caption("Test",Vector3.ZERO,Color.WHITE,42,true)
+ fx.feedback.confirmed({"shape":"heal","amount":1,"color":Color.GREEN,"id":43},Vector3.ZERO)
+ fx.feedback.confirmed({"shape":"block","id":44},Vector3.ZERO)
+ check(fx.feedback.labels.size()==3 and game.enemy_health()==health_before,"developer detail, healing and protection survive reduced effects")
+ var arc:={"id":1701,"kind":"link","shape":"storm_arc","from":[6.3,0,0],"to":[8.5,0,0],"duration":.25,"reach":0.0,"color":"#e3d184","combo":1,"form":"fork"}
+ for level in ["Low","High"]:
+  fx.apply_local_visuals(preload("res://visual_preferences.gd").normalize({"level":level}))
+  fx.sync([arc],[],"storm-"+level,Vector3.ZERO)
+  var bolt: Dictionary=fx.active[arc.id]
+  var surface: ShaderMaterial=bolt.astral.material_override
+  check(bolt.root.visible and Vector3(surface.get_shader_parameter("storm_sight")).is_equal_approx(Vector3(-6.3,0,6.8)) and not surface.get_shader_parameter("show_contact"),"Storm clips a crossing filament and withholds hidden endpoint sparks on "+level)
+  fx.sync([],[],"storm-"+level,Vector3.RIGHT*2)
+  fx.step(.01)
+  check(bolt.root.visible and surface.get_shader_parameter("show_contact"),"the original contact becomes visible as the observer moves")
+  fx.sync([],[],"storm-"+level,Vector3.LEFT*2)
+  fx.step(.01)
+  check(not bolt.root.visible,"a wholly hidden segment disappears during playback")
+  fx.sync([],[],"storm-"+level,Vector3.ZERO)
+  fx.step(.01)
+  check(bolt.root.visible and not surface.get_shader_parameter("show_contact"),"a returning viewer sees only the in-range filament")
  game.queue_free();await process_frame
  if not failed:print("PASS: 24 scaled body footprints, swept edge hits, cover, confirmed damage, visual termination, fog, six ability families, smooth packet phases and rollback")
  quit(1 if failed else 0)

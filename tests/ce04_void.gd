@@ -1,4 +1,5 @@
 extends SceneTree
+const Effects = preload("res://enemy_affinity_effects.gd")
 const Case=preload("res://tests/support/affinity_card_case.gd")
 const Void=preload("res://void_affinity.gd")
 const Core=preload("res://core_combat.gd")
@@ -20,7 +21,7 @@ func reset():
  for player in c.game.players.values():
   player.erase(Void.FORM_READY);player.erase(Void.PREP);player.core_ready_at=0;player.cast_until=0;player.core_cast_until=0
   player.pos=Vector3.ZERO;player.facing=Vector3.FORWARD
- for key in [Void.CONTROL,Void.SUSTAINED,Void.SHEAR,Void.ALLOWANCE_STATE]:c.game.tactics.memory.erase(key)
+ for key in [Void.CONTROL,Void.SUSTAINED,Void.SHEAR,Void.ALLOWANCE_STATE]:Effects.read(c.game,-1).erase(key)
 func advance(ms: int):
  var until:=Clock.now()+ms
  while Clock.now()<until:
@@ -99,6 +100,8 @@ func run():
  field(1,Vector3(0,0,-2));advance(700)
  check(Void.sustained_bonus(g,-1,c.action(1,"core").potency())==2,"actual continuous field exposure enables independently acquired pressure damage")
  Active.command(g,1,p,Active.request(g,p,"singularity",Vector2.UP,12,2.0))
+ var projection:=Void.hints(g)
+ check(projection.any(func(h):return h.form=="singularity" and h.radius==g.effect_timeline.native_records()[1].radius) and projection.any(func(h):return h.form=="lingering"),"field projections distinguish actual gathering radii and lifetimes")
  check(g.effect_timeline.native_count()==2,"Singularity and ordinary lingering Well coexist independently")
  advance(1700)
  check(g.enemy_health()<999944,"combined genuine overlap and pressure add damage without duplicating whole implosions")

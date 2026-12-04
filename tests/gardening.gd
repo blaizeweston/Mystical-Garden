@@ -40,17 +40,19 @@ func run():
 	p.pos = Stage.PLOTS[1]
 	interact(game,p)
 	check(game.progress.plots[1].species == 1, "duplicate crops can grow in separate beds")
-	game.progress.flowering_unlocked = true
+
 	game.progress.advance_growth(float(game.Seeds.DEFINITIONS[1].grow_seconds))
-	var seeds_before: int = reserve.stock[1]
+	var shared: Dictionary = game.InventoryModel.reserve(game,p,"shared")
+	var seeds_before: int = shared.stock[1]
+	var personal_before: int = reserve.stock[1]
 	game.send_garden_action("flower")
-	check(game.progress.plots[1].species == -1 and reserve.stock[1] == seeds_before + 2, "seed harvest also clears the bed")
+	check(game.progress.plots[1].species == -1 and shared.stock[1] == seeds_before + 2 and reserve.stock[1] == personal_before, "seed harvest clears the bed and awards seeds to the shared Garden")
 	game.progress.parts.assign([30,0,0])
 	game.progress.knowledge = 60
 	p.pos = Stage.HEART
-	game.send_garden_action("heart_confirm:"+JSON.stringify({"id":"plot_4","plan":{}}))
-	check(game.progress.plots.size()==3 and game.progress.heart.active=="plot_4" and game.progress.parts[0]==30,"host starts Knowledge-funded bed research")
-	game.progress.heart.add_work(game.progress,game.progress.heart.duration(game.progress.heart.active));check(preload("res://tests/support/terrain_case.gd").place_structure(game,"bed"),"researched capacity accepts a placed bed")
+	game.send_garden_action("heart_start_cultivation_grounds")
+	check(game.progress.plots.size()==3 and game.progress.heart.has("cultivation_grounds") and game.progress.parts[0]==30,"host starts Knowledge-funded bed research")
+	check(preload("res://tests/support/terrain_case.gd").place_structure(game,"bed"),"researched capacity accepts a placed bed")
 	check(game.progress.plots.size()==4,"research grows a new independent bed")
 	game.progress.save_garden()
 	var reload := Progress.new()
@@ -70,15 +72,9 @@ func run():
 	check(migrated.save_garden() == OK and FileAccess.file_exists(legacy_path+".pre-plots-v2.bak"), "legacy save is backed up before format conversion")
 	game.progress.parts[0] = 200
 	game.progress.knowledge = 400
-	for remaining in range(Progress.MAX_PLOTS-game.progress.plots.size()):
-		game.garden_action(1,"heart_confirm:"+JSON.stringify({"id":"plot_%d"%(game.progress.plots.size()+1),"plan":{}}));check(not game.progress.heart.active.is_empty(), "later bed capacity can be researched")
-		game.progress.heart.add_work(game.progress,game.progress.heart.duration(game.progress.heart.active));check(preload("res://tests/support/terrain_case.gd").place_structure(game,"bed"),"researched capacity accepts a placed bed")
-	var parts_before: int = game.progress.parts[0]
-	check(game.progress.expand_plot() == ERR_UNAVAILABLE and game.progress.parts[0] == parts_before, "bed cap does not consume resources")
-	game._process(.016)
-	check(game.stage.active_plots == 9, "expanded plots are rendered")
+	check(game.progress.heart.has("cultivation_grounds") and game.progress.plots.size() >= 4, "placed beds have persistent crop slots")
 	await process_frame
-	if not failed: print("PASS: universal plots, growth stages, harvest/replant, flowering, expansion, migration and camera bounds")
+	if not failed: print("PASS: universal plots, growth stages, harvest/replant, starting propagation, expansion, migration and camera bounds")
 	quit(1 if failed else 0)
 
 

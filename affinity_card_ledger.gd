@@ -60,8 +60,11 @@ class Ledger extends RefCounted:
 			result[copy.id] = int(result.get(copy.id, 0)) + 1
 		return result
 
+	func has_offer_for(floor_number: int) -> bool:
+		return not _offer.is_empty() and int(_offer.floor) == floor_number
+
 	func open_offer(floor_number: int, revision: int, seed_value: int, stats: Dictionary, dodge_base: int) -> Ledger:
-		if int(_offer.get("floor", 0)) == floor_number:
+		if has_offer_for(floor_number):
 			return self
 		var options := [] if exhausted() else roll(seed_value, floor_number, stats, dodge_base)
 		return Ledger.new(_copies, _make_offer(floor_number, revision, options, 0), _completed_floor)
@@ -69,7 +72,7 @@ class Ledger extends RefCounted:
 	# A refused operation cannot change the current ledger or authorize a debit.
 	func plan_choice(floor_number: int, revision: int, choice: String, next_revision: int,
 			seed_value: int, essence: int, stats: Dictionary, dodge_base: int) -> Dictionary:
-		if _offer.is_empty() or int(_offer.floor) != floor_number or int(_offer.revision) != revision:
+		if not has_offer_for(floor_number) or int(_offer.revision) != revision:
 			return {"refresh": true}
 		# Readiness can be cleared on fall. Skip can acknowledge a closed offer.
 		if choice == "skip":
@@ -83,7 +86,7 @@ class Ledger extends RefCounted:
 		var option: Dictionary = _offer.cards[int(choice)]
 		var reason := option_refusal(option, stats, dodge_base)
 		if not reason.is_empty():
-			return {"refresh": true, "message": reason}
+			return {"refresh": true, "message": "This upgrade is currently unavailable."}
 		var copy := option.duplicate()
 		copy.acquisition_id = _offer.revision
 		copy.floor = floor_number
@@ -122,15 +125,14 @@ class Ledger extends RefCounted:
 		var old_ids: Array = _offer.cards.map(func(card): return card.id)
 		return available.filter(func(id): return not old_ids.has(id))
 
-	func _refusal(card_id: String, stats: Dictionary, dodge_base: int) -> String:
-		var definition: Dictionary = Catalog.DEFINITIONS[card_id]
-		var reason := Eligibility.catalog_refusal(card_id)
-		if reason.is_empty(): reason = requirement(definition, stats.affinity_build, counts())
+	func _refusal(card_id: String, stats: Dictionary, dodge_base: int, facts: Dictionary) -> String:
+		var reason := Eligibility.catalog_requirement(card_id, facts)
 		if not reason.is_empty():
 			return reason
+		var definition: Dictionary = Catalog.DEFINITIONS[card_id]
 		if definition.parameter == "tempo_percent" and not _speed_headroom(stats):
 			return "Basic attacks already have no attack-speed headroom."
-		if _copies.filter(func(copy): return copy.id == card_id).size() >= int(definition.limit):
+		if int(facts.owned.card.get(card_id, 0)) >= int(definition.limit):
 			return "Already acquired this Unique." if definition.policy == "unique" else "Maximum useful copies reached."
 		if _effective_headroom(definition,stats,dodge_base,amount(card_id))==0:
 			return "The current build has reached this effect's limit."
@@ -138,14 +140,16 @@ class Ledger extends RefCounted:
 
 	func eligible(stats: Dictionary, dodge_base: int) -> Array[String]:
 		var result: Array[String] = []
+		var facts := Eligibility.facts(stats.affinity_build, counts())
 		for id: String in Catalog.DEFINITIONS:
-			if _refusal(id, stats, dodge_base).is_empty():
+			if _refusal(id, stats, dodge_base, facts).is_empty():
 				result.append(id)
 		return result
 
 	func option_refusal(option: Dictionary, stats: Dictionary, dodge_base: int) -> String:
 		var id: String = option.id
-		var reason := _refusal(id, stats, dodge_base)
+		var facts := Eligibility.facts(stats.affinity_build, counts())
+		var reason := _refusal(id, stats, dodge_base, facts)
 		if not reason.is_empty():
 			return reason
 		if int(option.amount)>_effective_headroom(Catalog.DEFINITIONS[id],stats,dodge_base,amount(id)):
@@ -166,10 +170,12 @@ class Ledger extends RefCounted:
 
 	func project_owned(stats: Dictionary, dodge_base: int) -> Array:
 		var result: Array = []
+		if _copies.is_empty(): return result
+		var facts := Eligibility.facts(stats.affinity_build, counts())
 		for source in _copies:
 			var copy := source.duplicate()
 			var definition: Dictionary = Catalog.DEFINITIONS[copy.id]
-			copy.reason = requirement(definition, stats.affinity_build, counts())
+			copy.reason = Eligibility.catalog_requirement(copy.id, facts)
 			if definition.parameter == "tempo_percent" and not _speed_headroom(stats): copy.reason = "Basic attacks already have no attack-speed headroom."
 			copy.total = amount(copy.id)
 			copy.applied = mini(int(copy.total),_fixed_tempo_limit(stats) if definition.get("tuning",{}).get("fixed_tempo",false) else parameter_limit(definition, stats, dodge_base)) if copy.reason.is_empty() else 0
@@ -201,11 +207,18 @@ class Ledger extends RefCounted:
 			var definition: Dictionary = Catalog.DEFINITIONS[card_id]
 			var unique: bool = definition.policy == "unique"
 			var grade := -1 if unique else _rarity(random, floor_number)
-			var offered: int = definition.fixed if unique else definition.values[grade]
-			var contribution:=mini(offered,_effective_headroom(definition,stats,dodge_base,amount(card_id)))
-			options.append({"id": card_id, "rarity": "" if unique else Catalog.RARITIES[grade], "amount": contribution})
+			options.append(option_for_grade(card_id, "" if unique else Catalog.RARITIES[grade], stats, dodge_base))
 		return options
 
+
+	func option_for_grade(id: String, rarity: String, stats: Dictionary, dodge_base: int) -> Dictionary:
+		var definition: Dictionary = Catalog.DEFINITIONS.get(id,{})
+		if definition.is_empty(): return {}
+		var unique: bool = definition.policy=="unique"
+		var grade := Catalog.RARITIES.find(rarity)
+		if (unique and not rarity.is_empty()) or (not unique and grade<0): return {}
+		var offered: int = definition.fixed if unique else definition.values[grade]
+		return {"id":id,"rarity":rarity,"amount":mini(offered,_effective_headroom(definition,stats,dodge_base,amount(id)))}
 
 	static func requirement(definition: Dictionary, build: Dictionary, card_counts: Variant = null) -> String:
 		return Eligibility.requirement(definition, build, card_counts)

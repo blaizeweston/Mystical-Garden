@@ -4,7 +4,7 @@ const BARK_SHADER = preload("res://assets/terrain_m02/heart_bark.gdshader")
 const SCULPT = preload("res://assets/terrain_m02/garden_heart.glb")
 const Meshes = preload("res://assets/terrain_m02/terrain_root_mesh.gd")
 const Shape = preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
-const STAGES := ["Dormant Heart", "Early restoration", "Mid restoration", "Mature canopy", "Fully restored"]
+const STAGES := ["Dormant Heart", "Early restoration", "Mid restoration", "Mature canopy", "Living Sanctuary"]
 const HEIGHTS := [1.67, 2.24, 3.07, 4.12, 4.75]
 const ROOT_REACH := [2.1, 2.45, 2.86, 3.16, 3.40]
 const CROWNS := [0, 0, 3, 7, 10]
@@ -15,6 +15,7 @@ const LEAF := Color("#4b5232")
 const CORE := Color("#d23735")
 const RESEARCH_HEIGHT_PER_UNLOCK := 0.018
 const RESEARCH_WIDTH_PER_UNLOCK := 0.008
+const MATURE_SCULPT_GROWTH := 22 # Preserve the previously reserved mature footprint across catalog revisions.
 const BUILD_BASE_HEIGHT_M := 0.35 # Ground-level trunk/roots; overhead branches do not reserve land.
 const Growth = preload("res://heart_growth_visuals.gd")
 const Research = preload("res://heart_catalog.gd")
@@ -24,6 +25,7 @@ var stage := 0
 var models: Array[MeshInstance3D] = []
 var sculpted: Node3D
 var sculpt_models: Array[MeshInstance3D] = []
+var ambient_fissure := ShaderMaterial.new()
 var sculpt_bark: ShaderMaterial
 var use_sculpt := false
 var pulse: OmniLight3D
@@ -77,6 +79,7 @@ func _growth_scale() -> Vector3:
 	return research_scale(_research_growth)
 
 static func research_scale(completed: float) -> Vector3:
+	completed = clampf(completed,0.0,MATURE_SCULPT_GROWTH)
 	return Vector3(1.0 + completed * RESEARCH_WIDTH_PER_UNLOCK,
 		1.0 + completed * RESEARCH_HEIGHT_PER_UNLOCK, 1.0 + completed * RESEARCH_WIDTH_PER_UNLOCK)
 
@@ -87,7 +90,7 @@ static func maximum_base_outline() -> PackedVector2Array:
 		var source := SCULPT.instantiate() as Node3D
 		var model := source.get_node("HeartStage%d" % STAGES.size()) as MeshInstance3D
 		model.position = Vector3.ZERO
-		model.scale = research_scale(Growth.count(Research.DEFINITIONS.map(func(entry): return entry.id)))
+		model.scale = research_scale(MATURE_SCULPT_GROWTH)
 		var pose := source.transform * model.transform
 		_maximum_base_outline = Geometry2D.convex_hull(Shape.project_height_band(model.mesh.get_faces(), pose, 0.0, BUILD_BASE_HEIGHT_M))
 		if _maximum_base_outline[0] == _maximum_base_outline[-1]:
@@ -101,6 +104,8 @@ func set_sculpt(enabled: bool) -> void:
 	if use_sculpt == enabled:
 		return
 	if enabled and sculpted == null:
+		ambient_fissure.shader = preload("res://assets/shaders/garden_fissure.gdshader")
+		preload("res://assets/terrain_m02/garden_ambient.gd").configure(ambient_fissure,"heart",{})
 		sculpt_bark = ShaderMaterial.new()
 		sculpt_bark.shader = BARK_SHADER
 		sculpted = SCULPT.instantiate() as Node3D
@@ -120,6 +125,7 @@ func _apply_sculpt_pigment(model: MeshInstance3D) -> void:
 			model.set_surface_override_material(surface, sculpt_bark)
 		elif material.emission_enabled:
 			var vein := material.duplicate() as StandardMaterial3D
+			vein.next_pass = ambient_fissure
 			vein.set_meta("rest_energy", vein.emission_energy_multiplier)
 			model.set_surface_override_material(surface, vein)
 			fissures.append(vein)

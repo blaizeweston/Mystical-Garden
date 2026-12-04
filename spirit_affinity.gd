@@ -1,10 +1,10 @@
 extends RefCounted
+const OutgoingHits = preload("res://outgoing_hits.gd")
 
 const Participation = preload("res://expedition_participation.gd")
 
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
 
-const Actors = preload("res://frost_combat.gd")
 const Clock = preload("res://affinity_time.gd")
 const Hurt = preload("res://enemy_hurtbox.gd")
 const Sources=preload("res://affinity_status_source.gd")
@@ -16,6 +16,7 @@ const BASIC := "spirit_card_basic"
 const EVASION := "spirit_card_evasion"
 const ECHOES := "spirit_card_echoes"
 const SHADOWS := "spirit_card_shadows"
+const CARD_FIELDS := [TEMPO, RECOVERY, BASIC, EVASION, ECHOES, SHADOWS]
 const CARD_GRANTS := {"mirrorstep_unlock":{"method":"voluntary","capability":{"producer":"card","id":"mirrorstep"}},"wraithcast_unlock":{"method":"voluntary","capability":{"producer":"card","id":"wraithcast"}}}
 const Journal = preload("res://diagnostic_journal.gd")
 const COLOR := Color("#bdafe8")
@@ -120,7 +121,7 @@ static func contact(game: Node, event: RefCounted, target: int, now: int) -> voi
 		return
 	p.erase(FOLLOW)
 	game.emit_combat_event("link","spirit_follow",p.pos,game.enemy_position(target),.28,COLOR,0.0,event.actor)
-	Actors.damage(game,follow.actor,target,follow.damage,now,COLOR)
+	OutgoingHits.affinity_and_clear(game,follow.actor,target,follow.damage,now,COLOR)
 
 
 static func tick(game: Node, elapsed: int) -> void:
@@ -138,7 +139,7 @@ static func clear(p: Dictionary) -> void:
 	p.erase(STRIDES)
 	p.erase(FORM_READY)
 	p.erase(FOLLOW)
-	for field in [TEMPO,RECOVERY,BASIC,EVASION,ECHOES,SHADOWS]:p.erase(field)
+	for field in CARD_FIELDS: p.erase(field)
 
 
 static func step(game: Node, actor: int, forward: Vector3, distance := STEP_DISTANCE) -> Vector3:
@@ -149,7 +150,7 @@ static func step(game: Node, actor: int, forward: Vector3, distance := STEP_DIST
 		var p: Dictionary=game.players[id]
 		if id!=actor and Participation.is_wild(p) and game.Life.alive(p): stops.append([p.pos,PLAYER_RADIUS*2])
 	for target in range(-1,game.encounter.scout_count()):
-		if Actors.valid_target(game,target): stops.append([game.enemy_position(target),PLAYER_RADIUS+Hurt.radius(game,target)])
+		if game.encounter.alive(target): stops.append([game.enemy_position(target),PLAYER_RADIUS+Hurt.radius(game,target)])
 	var landing:=origin
 	for i in 12:
 		var point:=origin.lerp(end,(i+1)/12.0)
@@ -174,7 +175,7 @@ static func trace(game: Node, event: RefCounted, id: int, at: Vector3) -> void:
 	var elapsed:=Clock.now(game)
 	var duration: int=event.potency().trace_ms+int(event.potency().get("trace_bonus_ms",0))+int(event.potency().get("movement_duration_ms",0))
 	for target in range(-1,game.encounter.scout_count()):
-		if not Actors.valid_target(game,target) or (target==-1 and game.tactics.boss_kind>=0): continue
+		if not game.encounter.alive(target) or (target==-1 and game.tactics.boss_kind>=0): continue
 		var body: Dictionary=game.tactics.memory if target==-1 else game.encounter.scout(target)
 		var committed: bool=game.tactics.winding_up if target==-1 else int(body.windup)>0
 		var engaged: bool=game.tactics.engaged if target==-1 else bool(body.engaged)
@@ -258,21 +259,54 @@ static func voluntary(game: Node, id: int, before: Vector3, after: Vector3, now:
 	var source:=Sources.capture(event)
 	if build.affinity_family("form")=="spirit":
 		var q: Dictionary=build.affinity_potency("form")
-		if int(q.get("tempo_percent",0))>0:player[TEMPO]={"source":source,"until":now+int(Catalog.DEFINITIONS.spectral_tempo.tuning.duration_ms),"percent":int(q.tempo_percent)}
+		if int(q.get("tempo_percent",0))>0:
+			if not player.has(TEMPO):player[TEMPO]=[]
+			player[TEMPO].append({"source":source,"until":now+int(Catalog.DEFINITIONS.spectral_tempo.tuning.duration_ms),"percent":int(q.tempo_percent)})
 	if int(passives.get("mitigation_efficiency",0))>0:player[EVASION]={"source":source,"until":now+int(Catalog.DEFINITIONS.evasive_spirit.tuning.duration_ms),"efficiency":int(passives.mitigation_efficiency)}
 	for data in [["mirrorstep_unlock",ECHOES,"mirrorstep"],["wraithcast_unlock",SHADOWS,"wraithcast"]]:
 		if int(passives.get(data[0],0))<=0:continue
 		var row:=source.duplicate(true)
-		row.merge({"point":before,"until":now+int(Catalog.DEFINITIONS[data[2]].tuning.duration_ms)+int(passives.get("echo_duration_ms",0))})
+		var duration:=int(Catalog.DEFINITIONS[data[2]].tuning.duration_ms)+int(passives.get("echo_duration_ms",0))
+		row.merge({"point":before,"duration_ms":duration,"yaw":atan2(after.x-before.x,after.z-before.z),"until":now+duration})
 		if not player.has(data[1]):player[data[1]]=[]
 		player[data[1]].append(row)
-		game.emit_combat_event("ability","spirit_"+str(data[2]),before,before,(int(row.until)-now)/1000.0,COLOR,.35,id,{"label":str(data[2]).capitalize()})
 	Journal.event("combat","spirit_movement_prepared",{"actor":id,"echoes":player.get(ECHOES,[]).size(),"shadows":player.get(SHADOWS,[]).size()})
+
+## Detached images follow only preparations still owned by a living participant.
+static func hints(game:Node,now:int) -> Array:
+	var result:=[]
+	for peer:int in game.players:
+		var player:Dictionary=game.players[peer]
+		if not represents(game,peer):continue
+		for field in [ECHOES,SHADOWS]:
+			for row:Dictionary in player.get(field,[]):
+				if int(row.until)<=now or not Sources.current(game,row):continue
+				var point:Vector3=row.point
+				var at:=[point.x,point.y,point.z]
+				var remaining:=int(row.until)-now
+				# Older suspended preparations only have a deadline. Show them already formed.
+				var age:=maxi(0,int(row.duration_ms)-remaining) if row.has("duration_ms") else 150
+				result.append({"id":"spirit/%s/%s/%s"%[field,peer,row.activation],"role":"spirit_image",
+					"skill":"mirrorstep" if field==ECHOES else "wraithcast_shadow","owner":peer,
+					"from":at,"to":at,"radius":.4,"remaining":remaining*.001,
+					"core_phase":age,"yaw":row.get("yaw",0.)})
+	return result
+
+## Older suspended runs stored one tempo preparation as a dictionary.
+static func _tempo_entries(player: Dictionary) -> Array:
+	var stored: Variant=player.get(TEMPO,[])
+	if stored is Dictionary: return [stored] if not stored.is_empty() else []
+	return stored if stored is Array else []
+
 
 static func prune_preparations(game: Node,player: Dictionary,now: int) -> void:
 	for field in [ECHOES,SHADOWS]:
 		if player.has(field):player[field]=player[field].filter(func(row):return game.Life.alive(player) and int(row.until)>now and Sources.current(game,row))
-	for field in [TEMPO,RECOVERY,BASIC,EVASION]:
+	if player.has(TEMPO):
+		var entries:=_tempo_entries(player).filter(func(row):return game.Life.alive(player) and int(row.until)>now and Sources.current(game,row.source))
+		if entries.is_empty():player.erase(TEMPO)
+		else:player[TEMPO]=entries
+	for field in [RECOVERY,BASIC,EVASION]:
 		var row: Dictionary=player.get(field,{})
 		if not row.is_empty() and (not game.Life.alive(player) or int(row.until)<=now or not Sources.current(game,row.source)):player.erase(field)
 
@@ -283,8 +317,11 @@ static func take_prepared(game: Node,player: Dictionary,field: String,now: int) 
 	return result
 
 static func tempo_percent(game: Node,player: Dictionary,now: int) -> int:
-	var row: Dictionary=player.get(TEMPO,{})
-	return int(row.percent) if int(row.get("until",0))>now and Sources.current(game,row.source) and game.Life.alive(player) else 0
+	if not game.Life.alive(player):return 0
+	var total:=0
+	for row: Dictionary in _tempo_entries(player):
+		if int(row.until)>now and Sources.current(game,row.source):total+=int(row.percent)
+	return total
 
 static func direct_damage(game: Node,player: Dictionary,hp: int,now: int) -> int:
 	var row: Dictionary=player.get(EVASION,{})

@@ -1,23 +1,23 @@
 extends RefCounted
 # Shared grip-space weapon kit with independently animated bow strings and vine segments.
 const Classes=preload("res://class_catalog.gd")
+const Reviewed=preload("res://reviewed_weapon_attacks.gd")
 const FieldRig=preload("res://field_traveller.gd")
+const WeaponPoses=preload("res://weapon_pose_catalog.gd")
 const Polearms=preload("res://plant_polearms.gd")
 const ROOTBLADE=preload("res://assets/weapons/rootblade.glb")
 const VINE_BOW=preload("res://assets/weapons/vine_bow.glb")
 const Models=preload("res://plant_weapon_models.gd")
-static func build(stage: Node3D,class_id: int,weapon_id: int) -> Node3D:
+static func build(parent: Node3D,class_id: int,weapon_id: int) -> Node3D:
  var root:=Node3D.new()
- stage.add_child(root)
+ parent.add_child(root)
  var form: String=Classes.DEFINITIONS[class_id].weapons[weapon_id].visual
  var wood:=Color("#684c2d")
  var steel:=Color("#d7dfc8")
- var seed_position:=Vector3(0,.13,.08)
  var handle:=Vector3.ZERO
  if Models.MODELS.has(form):
   Models.attach(root,form)
   handle=Models.MODELS[form].grip
-  seed_position=Models.MODELS[form].core
  match form:
   "blade":
    var blade:=ROOTBLADE.instantiate()
@@ -30,7 +30,6 @@ static func build(stage: Node3D,class_id: int,weapon_id: int) -> Node3D:
    root.add_child(model)
    marker(root,"WeaponTip",definition.tip)
    root.set_meta("support_grip",Vector3(0,definition.support,0))
-   seed_position=definition.seed
   "staff","wand":
    marker(root,"WeaponTip",Models.SPELL_TIPS[form])
   "bow","crossbow":
@@ -39,20 +38,23 @@ static func build(stage: Node3D,class_id: int,weapon_id: int) -> Node3D:
     var model:=VINE_BOW.instantiate()
     model.name="VineBowModel"
     root.add_child(model)
+    var meshes:=model.find_children("*","MeshInstance3D",true,false)
+    if model is MeshInstance3D:meshes.push_front(model)
+    root.set_meta("flex_mesh",meshes[0])
     handle=Vector3(0,.2,0)
    else:
     root.set_meta("support_grip",handle+Models.ARBALEST_SUPPORT)
     marker(root,"WeaponTip",Models.ARBALEST_TRACK)
    var nock:=Vector3(0,.2,-.20) if bow else Models.ARBALEST_NOCK
    for side in [-1.0,1.0]:
-    var string:=rod(stage,root,limb_tip(form,side),nock,.006,Color("#d9d0ae"))
+    var string:=rod(root,limb_tip(form,side),nock,.006,Color("#d9d0ae"))
     string.name="StringLower" if side<0 else "StringUpper"
    var arrow:=Node3D.new()
    arrow.name="NockedArrow"
    root.add_child(arrow)
    var tip:=Vector3(0,.2,.65) if bow else Models.ARBALEST_TRACK
-   rod(stage,arrow,nock,tip,.009,wood)
-   rod(stage,arrow,tip-Vector3.BACK*.10,tip,.023,steel)
+   rod(arrow,nock,tip,.009,wood)
+   rod(arrow,tip-Vector3.BACK*.10,tip,.023,steel)
   "whip":
    var segments: Array[Node3D]=[]
    for i in 18:
@@ -60,12 +62,13 @@ static func build(stage: Node3D,class_id: int,weapon_id: int) -> Node3D:
     root.add_child(piece)
     segments.append(piece)
    root.set_meta("vine_segments",segments)
- # A material-colored seed set into every weapon makes Core changes visible.
- var gem: MeshInstance3D=stage.sphere(seed_position,.055,Color("#a3bf7c"))
- gem.name="CoreSeed"
- gem.reparent(root,false)
+ # Tips in the imported meshes' grip coordinates.
+ if form=="blade": marker(root,"WeaponTip",Vector3(0,.822,0))
+ if form=="knives": marker(root,"WeaponTip",Vector3(.066,.593,0))
+ if form in preload("res://weapon_motion_trail.gd").FORMS:
+  preload("res://weapon_motion_trail.gd").attach_to(root)
  root.set_meta("handle",handle)
- root.scale=Vector3.ONE*.9
+ root.scale=Vector3.ONE*model_scale(form)
  return root
 static func marker(root: Node3D, label: String, at: Vector3) -> void:
  var marker_node:=Node3D.new()
@@ -77,15 +80,21 @@ static func limb_tip(form: String, side: float) -> Vector3:
  if form=="bow":
   return Vector3(0,.2+side*.5,-.10)
  return Models.ARBALEST_TIP*Vector3(side,1,1)
-static func rod(stage: Node3D,root: Node3D,a: Vector3,b: Vector3,radius: float,color: Color) -> MeshInstance3D:
+static func rod(root: Node3D,a: Vector3,b: Vector3,radius: float,color: Color) -> MeshInstance3D:
  var shape:=CylinderMesh.new()
  shape.height=a.distance_to(b)
  shape.top_radius=radius*.8
  shape.bottom_radius=radius
  shape.radial_segments=8
- var node: MeshInstance3D=stage.mesh(shape,(a+b)/2,color)
+ var node:=MeshInstance3D.new()
+ var surface:=StandardMaterial3D.new()
+ surface.albedo_color=color
+ surface.roughness=.88
+ node.mesh=shape
+ node.material_override=surface
+ root.add_child(node)
+ node.position=(a+b)*.5
  node.basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))
- node.reparent(root,false)
  return node
 
 
@@ -96,36 +105,70 @@ static func segment(node: Node3D,a: Vector3,b: Vector3,rest_length: float=0.0,th
  node.position=(a+b)*.5
  node.basis=Basis(Quaternion(Vector3.UP,direction.normalized())).scaled_local(Vector3(thickness,direction.length()/maxf(.001,rest_length),thickness))
 static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw: float,reach: float,action: Dictionary={}) -> void:
+ var field: Dictionary=actor.field_rig
+ var carry: Dictionary=field.carry
+ if field.at_ease and carry.has("primary_mount") and field.carry_form==form:
+  actor.visual_weapon.global_transform=wrist_frame(field,form=="bow")*Transform3D(carry.primary_mount)
+  if actor.has("secondary_weapon") and carry.has("secondary_mount"):
+   actor.secondary_weapon.global_transform=wrist_frame(field,true)*Transform3D(carry.secondary_mount)
+  if form in ["bow","crossbow"]:actor.visual_weapon.get_node("NockedArrow").hide()
+  return
+ draw_equipped(actor,form,phase,active,yaw,reach,action)
+ if carry.has("grip_rotations") and not carry.has("primary_mount") and field.carry_form==form:
+  # Store the reviewed grip in wrist space, including each knife's own grip.
+  carry.primary_mount=wrist_frame(field,form=="bow").affine_inverse()*actor.visual_weapon.global_transform
+  if actor.has("secondary_weapon"):
+   carry.secondary_mount=wrist_frame(field,true).affine_inverse()*actor.secondary_weapon.global_transform
+
+static func wrist_frame(field: Dictionary, left: bool) -> Transform3D:
+ var skeleton: Skeleton3D=field.skeleton
+ var socket: Dictionary=field.left if left else field.right
+ return (skeleton.global_transform*skeleton.get_bone_global_pose(socket.bone)).orthonormalized()
+
+static func draw_equipped(actor: Dictionary,form: String,phase: float,active: bool,yaw: float,reach: float,action: Dictionary) -> void:
  var profile: Dictionary=preload("res://weapon_motion.gd").profile(form)
  var contact:=float(profile.release)
- var strength:=smoothstep(0,contact*.6,phase)*(1-smoothstep(.72,1,phase)) if active else 0.0
- var ready:=Basis.IDENTITY
- var orientation:=ready
- if active and action.get("delivery",profile.delivery) in ["sweep","sector"]:
-  var angle:=lerpf(-float(action.get("span",profile.span))*.5,float(action.get("span",profile.span))*.5,clampf(phase/(contact*2),0,1))
-  orientation=ready.slerp(Basis(Quaternion(Vector3.UP,Vector3(sin(angle),0,cos(angle)))),strength)
- elif active and action.get("delivery","")=="line" and profile.delivery!="radial":orientation=ready.slerp(Basis(Quaternion(Vector3.UP,Vector3.BACK)),strength)
- elif form in ["staff","wand"]:orientation=Basis.IDENTITY.slerp(Basis(Quaternion(Vector3.UP,Vector3.BACK)),strength)
- if form=="whip":
-  var angle:=lerpf(-float(action.get("span",1.9))*.5,float(action.get("span",1.9))*.5,clampf(phase/(contact*2),0,1))
-  orientation=Basis(Vector3.UP,angle*strength) if active and action.get("delivery","")=="sweep" else Basis.IDENTITY
- elif form=="ring":orientation=Basis(Vector3.RIGHT,PI*.5*strength)
- elif form=="fan":orientation=Basis(Vector3.FORWARD,(-.7+1.4*clampf(phase/(contact*2),0,1))*strength)
- elif form=="censer":orientation=orientation*Basis(Vector3.FORWARD,.35*sin(phase*TAU)*strength)
- elif form=="bell":orientation=Basis(Vector3.RIGHT,.25*strength)
- var world:=Basis(Vector3.UP,yaw)
  var primary: Node3D=actor.visual_weapon
+ if actor.field_rig.reviewed.get("form","")==form:
+  draw_reviewed(actor,form,phase,active,reach)
+  return
+ if form in ["bell","censer","fan"]:
+  primary.set_meta("handle",Models.MODELS[form].grip)
+  if form=="censer":pose_censer(primary,Quaternion.IDENTITY)
+ if form=="whip":primary.set_meta("handle",Models.MODELS.whip.grip)
+ if form=="crossbow":
+  primary.set_meta("handle",Models.MODELS.crossbow.grip)
+  primary.set_meta("support_grip",Models.MODELS.crossbow.grip+Models.ARBALEST_SUPPORT)
  var right:=FieldRig.hand(actor,false)
  var left:=FieldRig.hand(actor,true)
  var anchor:=left if form=="bow" else right
- if form=="orb":anchor=(right+left)*.5
- var pose:=Polearms.orientation(form,phase,active,yaw,action) if Polearms.WEAPONS.has(form) else world*orientation
- var basis:=pose.scaled(Vector3.ONE*Polearms.SCALE)
+ var focus_cast: bool = form=="orb" and actor.field_rig.focus.has("offset")
+ if focus_cast:anchor=preload("res://seed_focus_animation.gd").held_center(actor.field_rig)
+ elif form=="orb":anchor=(right+left)*.5
+ var pose:=FieldRig.weapon_orientation(actor,form,phase,active,yaw,action)
+ if form=="staff" and actor.field_rig.get("staff_active",false):
+  var sample: Dictionary=actor.field_rig.staff_sample
+  primary.set_meta("handle",Vector3.UP*float(sample.right_grip))
+  primary.set_meta("support_grip",Vector3.UP*float(sample.left_grip))
+ elif form=="hammer" and actor.field_rig.get("maul_active",false):
+  var sample: Dictionary=actor.field_rig.maul_sample
+  primary.set_meta("handle",Vector3.UP*float(sample.right_grip))
+  primary.set_meta("support_grip",Vector3.UP*float(sample.left_grip))
+ elif form=="spear" and actor.field_rig.get("spear_active",false):
+  var sample: Dictionary=actor.field_rig.spear_sample
+  primary.set_meta("handle",Vector3.UP*float(sample.rear_grip))
+  primary.set_meta("support_grip",Vector3.UP*float(sample.front_grip))
+ elif Polearms.WEAPONS.has(form):
+  primary.set_meta("handle",Vector3.ZERO)
+  primary.set_meta("support_grip",Vector3.UP*Polearms.support_distance(form,phase,active,action))
+ var held_size := float(actor.field_rig.focus.held_scale) if focus_cast else 1.0
+ var carry_scale := Reviewed.BOW_SCALE if form=="bow" else model_scale(form)
+ var basis:=pose.scaled(Vector3.ONE*carry_scale*maxf(.001,held_size))
  primary.global_transform=Transform3D(basis,anchor-basis*Vector3(primary.get_meta("handle",Vector3.ZERO)))
- primary.visible=not (form in ["ring","orb"] and active and phase>contact and phase<.82)
+ primary.visible=held_size>.001 if focus_cast else not (form in ["ring","orb"] and active and phase>contact and phase<.82)
  if actor.has("secondary_weapon"):
   var other: Node3D=actor.secondary_weapon
-  other.global_transform=Transform3D(world*orientation.scaled(Vector3.ONE*.9),left)
+  other.global_transform=Transform3D(WeaponPoses.orientation(form,phase,active,yaw,action,true).scaled(Vector3.ONE*.9),left)
  if form in ["bow","crossbow"]:
   var draw:=smoothstep(0,contact,phase) if active and phase<contact else (1-smoothstep(contact,contact+.08,phase)) if active else 0.0
   var offset:=Vector3.BACK*(-.25 if form=="bow" else -.15)*draw
@@ -134,6 +177,10 @@ static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw
    var string: MeshInstance3D=primary.get_node("StringLower" if side<0 else "StringUpper")
    segment(string,limb_tip(form,side),nock+offset)
   var arrow: Node3D=primary.get_node("NockedArrow")
+  arrow.scale=Vector3.ONE
+  if form=="bow":
+   var flex_mesh: MeshInstance3D=primary.get_meta("flex_mesh")
+   flex_mesh.set_blend_shape_value(0,0.0)
   arrow.visible=active and phase<contact
   arrow.position=offset
  if form=="whip":
@@ -152,4 +199,84 @@ static func animate(actor: Dictionary,form: String,phase: float,active: bool,yaw
 static func lash_point(along: float, extension: float, length: float) -> Vector3:
  var coil:=1.0-extension
  var turn:=along*TAU*1.45
- return Vector3(sin(turn)*.155*coil,.12-along*.32*coil,along*length*extension+(cos(turn)-1)*.105*coil)
+ return Vector3(sin(turn)*.155*coil,.12-along*.32*coil,along*length*extension+(1-cos(turn))*.105*coil)
+
+
+## Reconstruct the reviewed grips from this frame's traveller wrists.
+static func draw_reviewed(actor: Dictionary, form: String, phase: float, active: bool, reach: float) -> void:
+ var field: Dictionary=actor.field_rig
+ var state: Dictionary=field.reviewed
+ var weapon: Node3D=actor.visual_weapon
+ var mount:=Reviewed.mount(field,form=="bow")
+ var handle := Vector3.UP*.2 if form in ["bow","crossbow"] else Vector3.ZERO
+ weapon.global_transform=Transform3D(mount.basis,mount.origin-mount.basis*handle)
+ if form in ["bell","censer","fan"]:
+  weapon.set_meta("handle",Reviewed.sampled_point(state,Reviewed.ORACLE_GRIP))
+  if form=="censer":
+   pose_censer(weapon,Reviewed.rotation(state.a,Reviewed.CENSER_SUSPENSION).slerp(Reviewed.rotation(state.b,Reviewed.CENSER_SUSPENSION),state.fraction))
+  return
+ if form=="scythe":
+  weapon.set_meta("handle",Reviewed.sampled_point(state,Reviewed.SCYTHE_MAIN))
+  weapon.set_meta("support_grip",Reviewed.sampled_point(state,Reviewed.SCYTHE_SUPPORT))
+  return
+ if form=="whip":
+  weapon.set_meta("handle",Reviewed.point(Reviewed.grips.whip.grip_r,0))
+  draw_reviewed_lash(weapon,state,reach,phase,active)
+  return
+ if form=="crossbow":
+  weapon.set_meta("handle",Reviewed.point(Reviewed.grips.crossbow.grip_r,0))
+  weapon.set_meta("support_grip",Reviewed.point(Reviewed.grips.crossbow.grip_l,0))
+ if form=="knives" and actor.has("secondary_weapon"):
+  actor.secondary_weapon.global_transform=Reviewed.mount(field,true,7)
+ if form=="ring":
+  var size:=Reviewed.scalar(state,7)
+  var released := active and phase>=float(preload("res://weapon_motion.gd").profile(form).release)
+  weapon.visible=size>.001 and not (released and float(state.b[7])<.001)
+  weapon.basis=weapon.basis.scaled_local(Vector3.ONE*maxf(size,.001))
+ if form not in ["bow","crossbow"]:return
+ var nock:=Reviewed.sampled_point(state,Reviewed.NOCK)
+ segment(weapon.get_node("StringLower"),Reviewed.sampled_point(state,Reviewed.LOWER_TIP),nock)
+ segment(weapon.get_node("StringUpper"),Reviewed.sampled_point(state,Reviewed.UPPER_TIP),nock)
+ var arrow: Node3D=weapon.get_node("NockedArrow")
+ var rest:=Vector3(0,.2,-.20) if form=="bow" else Models.ARBALEST_NOCK
+ var size:=Reviewed.scalar(state,Reviewed.AMMO_SCALE)
+ arrow.visible=size>.001 and not (active and phase>=float(preload("res://weapon_motion.gd").profile(form).release))
+ # Size the ammunition independently of the 1.5x bow, keeping its tail on the string.
+ var length_factor:=.785/(.85*1.35) if form=="bow" else .44/((Models.ARBALEST_TRACK-Models.ARBALEST_NOCK).length()*.9)
+ arrow.scale=Vector3.ONE*maxf(size,.001)*length_factor
+ arrow.position=nock-arrow.basis*rest
+ if form=="bow":
+  var mesh: MeshInstance3D=weapon.get_meta("flex_mesh")
+  mesh.set_blend_shape_value(0,Reviewed.scalar(state,Reviewed.FLEX))
+## The grip stays rigid while the weighted cord and bowl swing about the reviewed hinge.
+static func pose_censer(weapon: Node3D, swing: Quaternion) -> void:
+ if not weapon.has_meta("suspension_rig"):
+  var suspension: Skeleton3D=weapon.find_children("*","Skeleton3D",true,false)[0]
+  weapon.set_meta("suspension_rig",suspension)
+  weapon.set_meta("suspension_joint",suspension.find_bone("Suspension"))
+ var rig: Skeleton3D=weapon.get_meta("suspension_rig")
+ var joint: int=weapon.get_meta("suspension_joint")
+ var rest:=rig.get_bone_global_rest(joint).basis
+ var parent:=rig.get_bone_global_rest(rig.get_bone_parent(joint)).basis
+ rig.set_bone_pose_rotation(joint,(parent.inverse()*Basis(swing)*rest).get_rotation_quaternion())
+
+## Each link inherits the reviewed rotation in grip space. Reach upgrades lengthen the released vine.
+static func draw_reviewed_lash(weapon: Node3D,state: Dictionary,reach: float,phase: float,active: bool) -> void:
+ var links: Array=weapon.get_meta("vine_segments")
+ var release:=float(preload("res://weapon_motion.gd").profile("whip").release)
+ var envelope:=smoothstep(0,release,phase)*(1.0-smoothstep(release,1,phase)) if active else 0.0
+ var motion:=preload("res://weapon_motion.gd")
+ var length:=float(motion.PROFILES.whip.vine_length)*lerpf(1.0,motion.lash_reach_scale(reach),envelope)/(Reviewed.HELD_SCALE*links.size())
+ var joint:=Vector3.UP*.12
+ for i in links.size():
+  var index:=7+i*4
+  var rotation:=Reviewed.rotation(state.a,index).slerp(Reviewed.rotation(state.b,index),state.fraction)
+  var bone:=Basis(rotation)
+  var end:=joint+bone.y*length
+  var thickness:=lerpf(1.32,.27,(i+1.0)/links.size())
+  links[i].transform=Transform3D(bone.scaled_local(Vector3(thickness,length,thickness)),(joint+end)*.5)
+  joint=end
+
+
+static func model_scale(form: String) -> float:
+ return float(Reviewed.grips.fan.scale) if form=="fan" else Polearms.SCALE

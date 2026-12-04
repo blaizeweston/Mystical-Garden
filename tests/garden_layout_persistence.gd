@@ -47,12 +47,24 @@ func equivalent(a: Variant, b: Variant) -> bool:
 	if a is Vector2 or a is Vector3: return typeof(a) == typeof(b) and a.is_equal_approx(b)
 	if a is Dictionary:
 		return b is Dictionary and a.size() == b.size() and a.keys().all(func(key): return b.has(key) and equivalent(a[key], b[key]))
-	if a is Array or a is PackedVector2Array:
-		if not (b is Array or b is PackedVector2Array) or a.size() != b.size(): return false
+	if a is Array or a is PackedVector2Array or a is PackedVector3Array:
+		if not (b is Array or b is PackedVector2Array or b is PackedVector3Array) or a.size() != b.size(): return false
 		for index in a.size():
 			if not equivalent(a[index], b[index]): return false
 		return true
 	return a == b
+
+func measure_space(garden: Node) -> void:
+	var usable := 0
+	var size := Rect2(Vector2.ZERO, Vector2.ZERO)
+	for point: Vector2 in garden.state.outline: size = size.expand(point)
+	for cell: Vector2i in garden.state.owned:
+		var center: Vector2 = garden.state.Grid.cell_to_world(cell, garden.Spacing)
+		if garden.construction.validate("bed", center, 0, Vector2(0,1.5)).is_empty(): usable += 1
+	var frontiers := {}
+	for proposal: Dictionary in garden.state.frontier_options():
+		frontiers[garden.state.DIRECTIONS[proposal.sector]] = proposal.cells.size()
+	print("GARDEN_SPACE ", {"clearing_m":size.size, "legal_centers":usable, "sample_area_m2":usable*garden.state.cell_area(), "frontiers":frontiers})
 
 func run() -> void:
 	if not OS.get_user_data_dir().replace("\\", "/").contains("/.godot/vd/") or OS.get_environment("MYSTICAL_VALIDATION_RUN").is_empty():
@@ -62,6 +74,7 @@ func run() -> void:
 	var game := await world()
 	if game == null: quit(1); return
 	var garden = game.stage.experimental_garden
+	measure_space(garden)
 	check(garden.bed_ids.size() == 3 and garden.station_ids.has("altar") and garden.construction.records.size() == 4,
 		"all starting structures have exactly one placement record")
 	check(not garden.state.landmarks.has("altar") and not garden.state.landmarks.has("bed_0"),
@@ -100,23 +113,31 @@ func run() -> void:
 		"failed save restores placement, revisions and existing saved bytes")
 	game.progress.path = path
 	check(garden.place("bed", retry, 0.2, ids[0]), "confirmed rollback can be retried")
-	# Offerings, pending work, reclaimed land and roots must reload with placements.
+	# Offerings, reclaimed land and roots must reload with placements.
 	game.progress.heart.unlock_direct("clearing_1")
 	game.progress.add_parts(game.Parts.THORN, 50)
 	garden.open_offerings()
 	var item: String = game.Items.part_id(game.Parts.THORN)
-	check(garden.contribute(garden.funds.quote({item: 30})), "offering durably queues study and growth energy")
+	var knowledge_before: int = game.progress.knowledge
+	var quote: Dictionary=garden.funds.quote({item:30})
+	check(garden.contribute(quote) and game.progress.knowledge == knowledge_before + 30, "one offering grants both currencies immediately")
+	check(not garden.contribute(quote) and game.progress.archive.garden.energy==quote.energy and game.progress.archive.characters[game.local_character.identity].energy==quote.energy,"a rejected repeat cannot increase lifetime contribution Energy")
 	garden.offering_dialog.hide()
-	garden.advance_assimilation(1.0, false)
 	garden.open_development()
 	check(not garden.plans.is_empty(), "an expansion is available")
 	if not garden.plans.is_empty():
 		var sector: int = garden.plans.keys()[0]
+		var receipts: Dictionary = game.progress.garden_interactions.duplicate(true)
+		game.progress.path = base + "-missing/failed-expansion.cfg"
+		check(not garden.expand(sector) and garden.state.revision == 0 and garden.reveal == null
+			and game.progress.garden_interactions == receipts, "failed expansion publishes neither land nor a scene")
+		game.progress.path = path
 		check(garden.expand(sector) and not garden.expand(sector), "one expansion consumes its energy once")
 		if garden.reveal != null: garden.reveal.custom_step(3.0)
 	garden.development_dialog.hide()
 	await process_frame
 	var saved: Dictionary = garden._capture_development()
+	var saved_inventory: Dictionary = game.progress.structures.duplicate(true)
 	check(Saved.refusal(saved, 3).is_empty() and game.progress.save_garden() == OK, "complete Garden projection serializes")
 	var positions: Array = game.stage.bed_positions().duplicate()
 	var altar_position: Vector3 = game.stage.altar_position()
@@ -124,31 +145,29 @@ func run() -> void:
 	game = await world(false)
 	if game == null: quit(1); return
 	garden = game.stage.experimental_garden
+	var expansions: Array = game.progress.garden_interactions.growth.events.filter(func(e): return e.kind == "expansion")
+	check(expansions.size() == 1 and expansions[0].expansion == garden.state.revision,
+		"one saved scene identifies the committed frontier after reload")
 	check(equivalent(garden._capture_development(), saved) and game.progress.plots[0] == crop,
-		"fresh world reload preserves the layout, crop, reclaimed cells, roots, energy and study work")
+		"fresh world reload preserves the layout, crop, reclaimed cells, roots, energy and placements")
 	check(game.stage.bed_positions() == positions and game.stage.altar_position() == altar_position,
 		"reloaded interactions use saved positions")
-	check(garden.construction.next_id == saved.next_id and garden.roots.get_child_count() == saved.roots.size(),
+	check(equivalent(game.progress.structures,saved_inventory) and garden.roots.get_child_count() == saved.roots.size(),
 		"stable structure IDs and root presentation survive restart")
 	check(Water._features(game.stage) == garden.state.layout.water and Water.anchor(game.stage).is_finite(),
 		"terrain water remains reachable after layout reload")
-	var knowledge: int = game.progress.knowledge
-	garden.advance_assimilation(10000.0, false)
-	check(game.progress.knowledge == knowledge + 30 and garden.assimilation.queue.is_empty(), "restored study completes exactly once")
 	var complete: Dictionary = garden._capture_development()
 	var loaded = game.Progress.new()
 	loaded.path = game.progress.path
-	check(loaded.load_garden() == OK and loaded.garden_development == complete and loaded.knowledge == knowledge + 30,
-		"study completion and Knowledge share one durable commit")
-	garden.advance_assimilation(10000.0, false)
-	check(game.progress.knowledge == knowledge + 30, "completed study cannot replay")
+	check(loaded.load_garden() == OK and loaded.garden_development == complete and loaded.knowledge == knowledge_before + 30,
+		"layout and paid Knowledge share one durable commit")
 	# Optional old-save section and malformed data are distinct outcomes.
 	check(Saved.refusal({}).is_empty(), "older Garden without layout remains supported")
 	for bad in [false, {"version": 999}]:
 		check(not Saved.refusal(bad).is_empty(), "unsupported saved data fails closed")
-	var malformed: Dictionary = complete.duplicate(true)
-	malformed.buildings[0][2] = Vector2(NAN, 0)
-	check(not Saved.refusal(malformed).is_empty(), "nonfinite placement fails closed")
+	var malformed: Dictionary = saved_inventory.duplicate(true)
+	malformed.instances[1].at = Vector2(NAN, 0)
+	check(not game.Progress.Structures.valid(malformed,game.progress.plots), "nonfinite placement fails closed")
 	var file := ConfigFile.new()
 	check(file.load(loaded.path) == OK, "disposable save is readable")
 	file.set_value("garden_development", "state", {"version": 999})

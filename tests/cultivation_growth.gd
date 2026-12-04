@@ -28,11 +28,10 @@ func run() -> void:
  var work: float=bed.age;g.advance_growth(60,true);check(is_equal_approx(bed.age-work,120),"Wilds clock advances twice as fast")
  work=bed.age;game.growth_clock=.99;ExpeditionCase.set_membership(game, p, true);game._physics_process(.01);ExpeditionCase.set_membership(game, p, false);p.pos=game.Stage.PLOTS[0]
  check(is_equal_approx(bed.age-work,2.0),"the live host tick selects the Wilds rate")
- work=bed.age;g.apply_milestone(6);check(bed.age==work,"milestones no longer add a second growth payout")
  var request:=View.request(shown(game),"water_crop")
  check(game.garden_commands.command(1,JSON.stringify(request)).has("error") and not Growth.watered(bed),"watering requires the actual spring")
  for tech in ["clearing_1","irrigation"]:g.heart.unlock_direct(tech)
- check(Growth.spring_ready(g) and is_equal_approx(Growth.rate(g,bed),1.2),"spring requirements and Knowledge rate share existing research")
+ check(game.cultivation.spring_ready() and is_equal_approx(Growth.rate(g,bed),1.0),"spring requirements and Knowledge rate share existing research")
  check(act(game,"water_crop").has("error"),"unlocked spring still requires a trip to collect water")
  game.garden_action(1,"spring_fill")
  check(not p.get("spring_water",false),"cannot fill at a bed")
@@ -65,22 +64,22 @@ func run() -> void:
  check(Growth.watered(bed) and bed.age==before_age and not p.spring_water,"watering commits a rate, not free instant progress")
  game.ui.set_prompt(crop_view.context_prompt())
  check(not crop_view.quick_water.visible,"the button disappears after watering")
- check(not game.garden_commands.command(1,JSON.stringify(request)).changed and is_equal_approx(Growth.rate(g,bed),1.5),"co-op retries cannot stack watering")
+ check(not game.garden_commands.command(1,JSON.stringify(request)).changed and is_equal_approx(Growth.rate(g,bed),1.25),"co-op retries cannot stack watering")
  check(game.combat_events.filter(func(e):return e.kind=="audio" and e.shape=="crop_watered").size()==1,"watering plays once after the crop is saved")
  g.heart.unlock_direct("nursery")
- check(is_equal_approx(Growth.rate(g,bed,true),3.5),"Wilds, best Knowledge and watering multiply to one capped 3.5x rate")
- work=bed.age;g.advance_growth(10,true);check(is_equal_approx(bed.age-work,35),"actual growth uses the same rate as previews")
+ check(is_equal_approx(Growth.rate(g,bed,true),2.5),"Wilds and watering combine; Nursery has no global growth effect")
+ work=bed.age;g.advance_growth(10,true);check(is_equal_approx(bed.age-work,25),"actual growth uses the same rate as previews")
  check(shown(game).watered and is_equal_approx(shown(game).garden_remaining/shown(game).wild_remaining,2),"Garden/Wilds ETA reflects watering and research")
  check(game.rng.state==rng_before and p.character.xp==xp and p.character.plants==fam and g.stock==stock,"watering gives no seed, familiarity, XP or random roll")
  g.save_garden();var loaded=game.Progress.new();loaded.path=path;loaded.load_garden()
  check(Growth.watered(loaded.plots[0]) and is_equal_approx(loaded.plots[0].age,bed.age),"long crop work and watering survive reload")
- var age: float=bed.age;g.flowering_unlocked=true
+ var age: float=bed.age
  check(act(game,"flower_crop").has("error") and bed.age==age and not bed.flowering,"immature flowering cannot restart or advance growth")
- g.advance_growth(86400,true);var seeds_before: int=game.seed_reserve(p).stock[int(bed.species)];var parts: Array=g.parts.duplicate();var species: int=bed.species
+ g.advance_growth(86400,true);var seeds_before: int=g.reserve("__shared_garden_inventory__").stock[int(bed.species)];var parts: Array=g.parts.duplicate();var species: int=bed.species
  var profile_path: String=game.local_character.path;game.local_character.path=base+"-missing/profile"
  check(act(game,"flower_crop").has("error") and g.plots[0].stage==3 and not g.plots[0].flowering,"failed seed harvest restores the mature plant and its outcome choice")
  game.local_character.path=profile_path
- check(act(game,"flower_crop").get("changed",false) and g.plots[0].species<0 and game.seed_reserve(p).stock[species]==seeds_before+2 and g.parts==parts,"flowering consumes the mature plant for seeds without another growth cycle or material payout")
+ check(act(game,"flower_crop").get("changed",false) and g.plots[0].species<0 and g.reserve("__shared_garden_inventory__").stock[species]==seeds_before+2 and g.parts==parts,"flowering pays the shared stash without another growth cycle or material payout")
  plant(game,species);check(not Growth.watered(g.plots[0]) and g.plots[0].age==0,"replanting creates an unwatered fresh crop")
  # Old partial, mature and formerly flowering crops keep their percentages.
  for item in [{"species":0,"age":45.,"stage":2,"flowering":false},{"species":23,"age":205.,"stage":3,"flowering":false},{"species":0,"age":40.,"stage":1,"flowering":true}]:

@@ -7,6 +7,7 @@ const Clock = preload("res://affinity_time.gd")
 const Catalog=preload("res://affinity_card_catalog.gd")
 const BLOOM_ATTACK := "vital_card_bloom"
 const VIGOR := "vital_card_vigor"
+const CARD_FIELDS := [BLOOM_ATTACK, VIGOR]
 const SOURCES := "affinity_vital_sources"
 const NEXT := "affinity_vital_tick"
 const COLOR := Color("#abd785")
@@ -113,7 +114,8 @@ static func clear(game: Node, player: Dictionary) -> void:
 
 
 static func tick(game: Node, elapsed: int) -> void:
-	for player in game.players.values():
+	for id:int in game.players:
+		var player:Dictionary=game.players[id]
 		if not player.has(SOURCES):
 			continue
 		if not game.Life.alive(player):
@@ -127,11 +129,24 @@ static func tick(game: Node, elapsed: int) -> void:
 			continue
 		set_capacity(game,player,benefits.x)
 		var next: int = player[NEXT]
+		var healed_this_update:=0.
 		while next <= elapsed:
 			var regen := strongest(sources,next).y
 			if regen > 0:
+				var before := PlayerVitals.current_hp(player)
 				player[PlayerVitals.STATE] = player[PlayerVitals.STATE].healed(regen)
+				var restored := PlayerVitals.current_hp(player) - before
+				if restored > 0:
+					healed_this_update+=restored
+					var providers := {}
+					for grant: Dictionary in sources.values():
+						if grant.start <= next and next < grant.until and grant.regen_per_second == regen:
+							var identity: String = game.expedition_stat_identity(grant.actor) if Sources.current(game,grant) else ""
+							providers[identity] = true
+					game.expedition_statistics.heal(game.participation.run_id(),providers.keys()[0] if providers.size() == 1 else "",restored)
 			next += TICK_MS
+		if healed_this_update>0:
+			game.emit_combat_event("impact","heal",player.pos,player.pos,.78,COLOR,healed_this_update,id,{"form":"vital_heal"})
 		player[NEXT] = next
 		for key in sources.keys():
 			if int(sources[key].until) <= elapsed:
@@ -200,6 +215,8 @@ static func launch(game: Node, player: Dictionary, stats: Dictionary, now: int) 
 		player[PlayerVitals.STATE]=after
 		hp+=roundi(spent*float(tuning.damage_per_hp))
 		stats.vital_spent_hp=spent
+		if spent>0:
+			game.emit_combat_event("ability","harvest_spend",player.pos,player.pos,.38,COLOR,0.,event.actor,{"label":""})
 		preload("res://diagnostic_journal.gd").event("combat","harvest_spend",{"actor":event.actor,"activation":event.identity,"spent_hp":spent,"damage_hp":roundi(spent*float(tuning.damage_per_hp))})
 	stats.vital_primary_bonus_hp=hp
 

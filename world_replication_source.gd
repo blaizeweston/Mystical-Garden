@@ -61,7 +61,7 @@ func world_state(now: int) -> Dictionary:
 	var tactics = _world.tactics
 	return {"people":players(-1,false),"campaign":_world.campaign_snapshot(),
 		"scouts":_world.encounter.scout_pack(now),"enemy":tactics.position,
-		"hp":_world.enemy_health(),"maximum":_world.encounter_health(),"drop":_world.drop_pos,
+		"hp":_world.enemy_health(),"maximum":_world.encounter_health(),"drop":Vector3.ZERO,
 		"depth":_world.participation.depth(),
 		"flags":int(tactics.winding_up)|(8 if now<tactics.rooted_until else 0)|(16 if tactics.longlimb else 0)}
 
@@ -83,7 +83,7 @@ func diagnostics() -> Dictionary:
 func recipient(peer: int) -> Dictionary:
 	if not _world.players.has(peer): return {}
 	var actor: Dictionary = _world.players[peer]
-	return {"carried":actor.carried_seeds.size(),"dropped":actor.loot_pending,"pouch":actor.pouch}
+	return {"carried":Inventory.carried_seed_count(actor),"dropped":false,"pouch":actor.pouch}
 
 func owner_binding(peer: int) -> Dictionary:
 	return {"connection":_world.network_session.connection_key(peer),
@@ -102,10 +102,10 @@ func owner_details(peer: int, common: Dictionary) -> Dictionary:
 	var now := Clock.now()
 	var timers: Cooldowns.Timers = actor[Cooldowns.STATE]
 	var result := {"temporary_attack_speed_percent":preload("res://basic_attack_timing.gd").temporary_percent(_world,actor,now),"fire_attack_speed_percent":preload("res://fire_combat.gd").tempo_percent(_world,actor,now),"card_actions_state":preload("res://card_active_actions.gd").owner_state(_world,actor),"core_state":preload("res://core_combat.gd").owner_state(actor,now,_world.combat_build(actor).core_skill()),
-		"weapon":actor.weapon,"prepared":actor.prepared,"experiment":actor.experiment,
+		"weapon":actor.weapon,"prepared":actor.prepared,
 		"spirit_prepared":{"echoes":actor.get("spirit_card_echoes",[]).size(),"shadows":actor.get("spirit_card_shadows",[]).size(),"compatibility":load("res://spirit_replicas.gd").info()},"dodge_state":timers.configure_dodge(_world.combat_build(actor).dodge_capacity(),now).dodge_projection(now),"dodge_ready":timers.configure_dodge(_world.combat_build(actor).dodge_capacity(),now).ready(Cooldowns.DODGE,now),"last_offer":Cards.completed_floor(actor),
 		"reclaim_choice":actor.get("reclaim_choice",0),"offering_choice":actor.get("offering_choice",0),
-		"last_deposit":actor.get("last_deposit",0),"catalyst":actor.catalyst,"graft_part":0,"graft_floor":0,
+		"catalyst":actor.catalyst,"graft_part":0,"graft_floor":0,
 		"prepared_catalyst":actor.prepared_catalyst,"cargo_plan":actor.cargo_plan,
 		"stored_parts":_world.stored_counts(actor),"weapon_stats":_world.weapon_stats(actor,not wild),
 		"carried_parts":actor.carried_parts,"reserve_parts":_world.seed_reserve(actor).parts,
@@ -117,6 +117,11 @@ func owner_details(peer: int, common: Dictionary) -> Dictionary:
 		"graft_choice":0,"cache_claimed":actor.cache_claimed,
 		"graft_improvements":preload("res://expedition_grafts.gd").owner_details(actor,_world.participation.floor())}
 	result.merge(common)
+	# One recipient-specific specimen at most. Reliable details also recover
+	# this projection after travel or reconnect; the 20 Hz frame stays unchanged.
+	if not wild: result.recorded_seed_recipes = _world.Altar.recorded_seed_species(_world.progress)
+	result.returning_root = _world.ReturningRoot.view(_world,peer,actor) if wild else {}
+	result.wild_flora = _world.wild_flora_view(peer) if wild else {}
 	if wild:
 		result.affinity_feedback = preload("res://combat_status.gd").affinity_feedback(_world,actor)
 		result.thief_routes = preload("res://thief_escape.gd").snapshot(_world)

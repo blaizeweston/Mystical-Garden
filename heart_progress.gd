@@ -1,287 +1,174 @@
 extends RefCounted
-const Batch = preload("res://save_batch.gd")
-const Catalog=preload("res://heart_catalog.gd")
-const Seeds=preload("res://seed_catalog.gd")
-var unlocked: Array=["heart"]
-var paid: Array=[]
-var progress: Dictionary={}
-var natural: Dictionary={}
-var infused: Dictionary={}
-var material_choice: String=""
-var active: String=""
-var work: Dictionary={}
-const SECONDS_PER_POINT:=120.0
-const WILDS_RATE:=3.0
-const MIN_DURATION:=60.0
-const OFFER_SECONDS:=60.0
-const OFFER_PARTS:=2
-var spent: int=0
-var offered: Array=[]
-var recollection_seen:=false
+const Catalog = preload("res://heart_catalog.gd")
+const VERSION := 6
+const RETIRED_COSTS := {"clearing_2":5, "clearing_3":8, "spore_bench":5, "living_archive":8}
+const REMEMBRANCES := ["memory_grove", "memory_mire", "memory_hollow"]
+# Prices recorded by versions 1–2. Repricing the live catalog cannot change old debits.
+const EARLY_COSTS := {"heart":0,"flowering":0,"irrigation":4,"nursery":6,"seed_archive":5,
+	"monster_studies":4,"checkpoint_deposit":8,"clearing_1":3,"living_conduit":6}
+const STAGE_THRESHOLDS := [0, 4, 12, 24, 40]
+const Structures = preload("res://garden_structure_inventory.gd")
+var unlocked: Array = ["heart"]
+var spent := 0
+var offered: Array = []
+var frontier_discount_steps := 0
+var decoded := [false, false, false]
+var historical_stage := 0
+var historical_scale := 0
 
 func has(id: String) -> bool:
 	return unlocked.has(id)
 
 func serialize() -> Dictionary:
-	return {"version":2,"work":work.duplicate(),"material_choice":material_choice,"unlocked":unlocked.duplicate(),"paid":paid.duplicate(),"progress":progress.duplicate(),"natural":natural.duplicate(),"infused":infused.duplicate(),"active":active,"spent":spent,"offered":offered.duplicate(),"recollection_seen":recollection_seen}
+	return {"version": VERSION, "unlocked": unlocked.duplicate(), "spent": spent, "offered": offered.duplicate(),
+		"frontier_discount_steps":frontier_discount_steps,"decoded":decoded.duplicate(),
+		"historical_stage":historical_stage,"historical_scale":historical_scale}
 
 func restore(data: Dictionary) -> void:
-	work=data.get("work",{}).duplicate()
-	unlocked=data.unlocked.duplicate()
-	paid=data.paid.duplicate()
-	progress=data.progress.duplicate()
-	natural=data.natural.duplicate()
-	infused=data.infused.duplicate()
-	material_choice=str(data.get("material_choice",""))
-	active=str(data.active)
-	spent=int(data.spent)
-	offered=data.offered.duplicate()
-	recollection_seen=bool(data.recollection_seen)
+	unlocked.assign(data.unlocked)
+	spent = data.spent
+	offered.assign(data.offered)
+	_load_heritage(data)
 
-func load_state(file: ConfigFile,owner: RefCounted) -> bool:
-	var data=file.get_value("heart","state",{})
-	owner.needs_research_backup=data is Dictionary and data.get("version",0)==1
-	unlocked=["heart"];paid=[];progress={};natural={};infused={};active="";work={};spent=0;offered=[];recollection_seen=false
-	var legacy: bool=not (data is Dictionary and data.get("version",0) in [1,2])
-	if not legacy:
-		for field in ["unlocked","paid"]:
-			var values=data.get(field,[])
-			if values is Array:
-				for id in values:
-					if id is String and not Catalog.get_node(id).is_empty() and not get(field).has(id): get(field).append(id)
-		for field in ["progress","natural","infused"]:
-			var values=data.get(field,{})
-			if values is Dictionary:
-				for id in values:
-					var node:=Catalog.get_node(str(id))
-					if not node.is_empty() and values[id] is int:
-						get(field)[str(id)]=clampi(values[id],0,int(node.research) if field=="progress" else 1000000)
-		var saved_work=data.get("work",{})
-		if saved_work is Dictionary:
-			for id in saved_work:
-				if not Catalog.get_node(str(id)).is_empty() and (saved_work[id] is int or saved_work[id] is float) and is_finite(float(saved_work[id])): work[id]=clampf(float(saved_work[id]),0,duration(str(id)))
-		material_choice=str(data.get("material_choice",""))
-		active=str(data.get("active",""))
-		if not paid.has(active) or has(active) or not Catalog.enabled(active): active=""
-		spent=maxi(0,int(data.get("spent",0))) if data.get("spent",0) is int else 0
-		var gifts=data.get("offered",[])
-		if gifts is Array:
-			for part in gifts:
-				if part is int and owner.Parts.is_monster(part) and not offered.has(part): offered.append(part)
-		recollection_seen=data.get("recollection_seen",false)==true
+func _load_heritage(data: Dictionary) -> void:
+	frontier_discount_steps = clampi(int(data.get("frontier_discount_steps",0)),0,2)
+	historical_stage = clampi(int(data.get("historical_stage",0)),0,4)
+	historical_scale = clampi(int(data.get("historical_scale",0)),0,38)
+	var flags: Array = data.get("decoded",[])
+	for i in decoded.size(): decoded[i] = i < flags.size() and flags[i] == true
+
+func load_state(file: ConfigFile, owner: RefCounted) -> bool:
+	var data: Dictionary = file.get_value("heart", "state", {})
+	var legacy := data.is_empty() or int(data.get("version", 0)) == 0
+	unlocked = ["heart"]
+	spent = maxi(0, data.spent) if data.get("spent") is int else 0
+	offered.clear()
+	_load_heritage(data)
+	var historical: Array = data.get("unlocked",[]).duplicate() if data.get("unlocked") is Array else []
+	if data.get("unlocked") is Array:
+		for id in data.unlocked:
+			if id is String: unlock_direct(id)
+	if data.get("offered") is Array:
+		for part in data.offered:
+			if part is int and owner.Parts.is_monster(part) and not offered.has(part):
+				offered.append(part)
+	if data.get("version") in [1, 2] and data.get("paid") is Array:
+		var receipts: Array = []
+		var retained_cost := 0
+		var retired_cost := 0
+		for id in data.paid:
+			if not id is String or receipts.has(id): continue
+			receipts.append(id)
+			if not historical.has(id): historical.append(id)
+			if RETIRED_COSTS.has(id):
+				retired_cost += int(RETIRED_COSTS[id])
+			elif id in ["infusion","rift_hook","perfect_recollection"]:
+				retired_cost += int({"infusion":5,"rift_hook":6,"perfect_recollection":12}[id])
+			else:
+				retained_cost += int(Structures.OLD_PRICES.get(id, EARLY_COSTS.get(id,0)))
+				unlock_direct(id)
+		spent -= clampi(spent - retained_cost, 0, retired_cost)
 	if legacy:
-		for count in range(4,owner.plots.size()+1): unlock_direct("plot_%d"%count)
-		# Preserve an already-earned legacy finale and completed endings.
-		var restored: bool=owner.flowering_unlocked and owner.rift_hook_discovered and owner.veilcap_discovered and owner.knowledge>=owner.Campaign.FULL_KNOWLEDGE and owner.campaign.memories_complete()
-		if restored or owner.campaign.ending!=owner.Campaign.UNFINISHED:
+		# Pre-tree completion may establish earned, still-supported research and guardian memories.
+		var old_discovery: bool=file.get_value("garden","rift_hook_discovered",false)==true
+		var restored: bool=file.get_value("garden","flowering_unlocked",false) == true and old_discovery and owner.veilcap_discovered and owner.knowledge>=owner.Campaign.FULL_KNOWLEDGE and owner.campaign.memories_complete()
+		var old_ending: Variant = file.get_value("campaign", "ending", 0)
+		if restored or (old_ending is int and old_ending in [1, 2]):
 			for id in Catalog.required_core(): unlock_direct(id)
-			for id in ["memory_grove","memory_mire","memory_hollow","perfect_recollection"]: unlock_direct(id)
-			recollection_seen=owner.campaign.ending!=owner.Campaign.UNFINISHED
-	sync_legacy(owner)
+			historical.append_array(Catalog.required_core() + RETIRED_COSTS.keys() + REMEMBRANCES)
+	if int(data.get("version",0)) < 4:
+		for id in Structures.OLD_PRICES:
+			if id in data.get("paid",[]) or id in data.get("unlocked",[]) or owner.plots.size()>3:
+				unlock_direct("cultivation_grounds")
+				break
+	if int(data.get("version", 0)) < 5:
+		if has("nursery"): unlock_direct("vital_roots")
+		if "living_conduit" in data.get("unlocked", []) or (data.get("version") in [1,2] and "living_conduit" in data.get("paid", [])):
+			unlock_direct("bud_sanctuary")
+			unlock_direct("bud_sanctuary_effectiveness")
+	if int(data.get("version",0)) < VERSION:
+		_migrate_heritage(owner, historical)
+	sync_memories(owner)
 	return legacy
+
+func _migrate_heritage(owner: RefCounted, historical: Array) -> void:
+	if "clearing_3" in historical: frontier_discount_steps = 2
+	elif "clearing_2" in historical: frontier_discount_steps = 1
+	for i in REMEMBRANCES.size(): decoded[i] = historical.has(REMEMBRANCES[i])
+	# Reconstruct the last visible HG05 phase once, including automatically decoded entries.
+	var previous := unlocked.duplicate()
+	for id in RETIRED_COSTS.keys() + REMEMBRANCES:
+		if historical.has(id) and not previous.has(id): previous.append(id)
+	var memories := 0
+	for i in decoded.size():
+		memories += int(owner.campaign.memories[i])
+		if previous.has("living_archive") and owner.campaign.memories[i] >= owner.Campaign.MEMORY_REQUIREMENTS[i] and not previous.has(REMEMBRANCES[i]):
+			previous.append(REMEMBRANCES[i])
+	historical_scale = maxi(0,previous.size()-1)
+	if previous.has("living_archive") and memories >= 24: historical_stage = 4
+	elif previous.size() >= 8 and owner.knowledge >= 50: historical_stage = 3
+	elif previous.size() >= 4 and owner.knowledge >= 20: historical_stage = 2
+	elif owner.plots.size() > 3 or owner.knowledge >= 8: historical_stage = 1
 
 func unlock_direct(id: String) -> void:
 	if not has(id) and not Catalog.get_node(id).is_empty(): unlocked.append(id)
 
 func sync_legacy(owner: RefCounted) -> void:
-	if not Catalog.enabled(active): active=""
-	for count in range(4,owner.plots.size()+1): unlock_direct("plot_%d"%count)
-	if owner.flowering_unlocked: unlock_direct("flowering")
-	if owner.rift_hook_discovered: unlock_direct("rift_hook")
-	for id in ["flowering","rift_hook"]:
-		var studying: bool=owner.studying_flowering if id=="flowering" else owner.studying_rift_hook
-		if studying and not has(id) and not paid.has(id):
-			paid.append(id)
-			progress[id]=owner.research_points if id=="flowering" else owner.rift_research_points
-			natural[id]=int(progress[id])
-			if active.is_empty(): active=id
-	for id in progress:
-		if not work.has(id): work[id]=float(progress[id])*SECONDS_PER_POINT
-	if has(active): active=""
 	sync_memories(owner)
-	mirror(owner)
-
-func mirror(owner: RefCounted) -> void:
-	owner.flowering_unlocked=owner.flowering_unlocked or has("flowering")
-	owner.rift_hook_discovered=owner.rift_hook_discovered or has("rift_hook")
-	owner.studying_flowering=active=="flowering" and not has("flowering")
-	owner.studying_rift_hook=active=="rift_hook" and not has("rift_hook")
-	owner.research_points=owner.FLOWERING_COST if has("flowering") else int(progress.get("flowering",0))
-	owner.rift_research_points=owner.RIFT_RESEARCH_COST if has("rift_hook") else int(progress.get("rift_hook",0))
 
 func sync_memories(owner: RefCounted) -> void:
-	if not has("living_archive"): return
-	for node in Catalog.DEFINITIONS:
-		if node.has("memory") and int(owner.campaign.memories[int(node.memory)])>=int(owner.Campaign.MEMORY_REQUIREMENTS[int(node.memory)]):
-			unlock_direct(node.id)
+	for i in decoded.size():
+		if owner.campaign.memories[i] >= owner.Campaign.MEMORY_REQUIREMENTS[i]: decoded[i] = true
 
 func available_insight(owner: RefCounted) -> int:
 	return maxi(0,int(owner.knowledge)-spent)
 
-func total_materials(owner: RefCounted) -> int:
-	var total:=0
-	for count in owner.parts: total+=int(count)
-	return total
-
 func requirements(owner: RefCounted,id: String) -> String:
 	var node:=Catalog.get_node(id)
-	if not Catalog.enabled(id): return "The final ending is deferred. Other Garden research remains available."
 	if node.is_empty(): return "Unknown memory."
 	if has(id): return "Already restored."
-	if node.has("memory"): return "Restore this memory through repeated guardian expeditions."
 	for parent in node.parents:
 		if not has(parent): return "Requires "+str(Catalog.get_node(parent).name)+"."
-	if owner.knowledge<int(node.knowledge): return "Requires %d lifetime Knowledge."%int(node.knowledge)
-	if node.get("fact","")=="veilcap" and not owner.veilcap_discovered: return "Discover Veilcap first."
-	if node.get("fact","")=="offshoots" and (owner.campaign.offshoots.has(owner.Campaign.PENDING) or owner.campaign.offshoots.has(owner.Campaign.DORMANT)): return "Resolve pending offshoot choices in Heart → Garden care."
-	if not paid.has(id):
-		if available_insight(owner)<int(node.insight): return "Need %d available Knowledge."%int(node.insight)
+	if available_insight(owner)<int(node.insight): return "Need %d available Knowledge."%int(node.insight)
 	return ""
 
-func material_plan(owner: RefCounted,amount: int) -> Dictionary:
-	return plan_materials(owner.parts,material_choice,amount)
+func purchase(owner: RefCounted, id: String) -> String:
+	var refusal := requirements(owner, id)
+	if not refusal.is_empty(): return refusal
+	var node := Catalog.get_node(id)
+	spent += int(node.insight)
+	complete(owner, id)
+	return "%s unlocked." % node.name
 
-static func plan_materials(parts: Array,choice: String,amount: int) -> Dictionary:
-	var plan: Dictionary={};var order: Array=[]
-	for i in parts.size():
-		if choice.is_empty() or str(Seeds.DEFINITIONS[i].id)==choice: order.append(i)
-	order.sort_custom(func(a,b): return int(Seeds.DEFINITIONS[a].tier)<int(Seeds.DEFINITIONS[b].tier) if int(Seeds.DEFINITIONS[a].tier)!=int(Seeds.DEFINITIONS[b].tier) else a<b)
-	var left:=amount
-	for i in order:
-		var take:=mini(maxi(0,int(parts[i])),left)
-		if take>0: plan[str(Seeds.DEFINITIONS[i].id)]=take;left-=take
-	return {"parts":plan,"missing":left}
-func spend_materials(owner: RefCounted,amount: int) -> bool:
-	var plan:=material_plan(owner,amount)
-	if int(plan.missing)>0: return false
-	for id in plan.parts: owner.parts[owner.Seeds.index_of(id)]-=int(plan.parts[id])
-	return true
-func capture(owner: RefCounted) -> Dictionary:
-	var flags: Dictionary={}
-	for field in ["knowledge","flowering_unlocked","rift_hook_discovered","studying_flowering","studying_rift_hook","research_points","rift_research_points"]:
-		flags[field]=owner.get(field)
-	return {"state":serialize(),"parts":owner.parts.duplicate(),"plots":owner.plots.duplicate(true),"flags":flags}
-
-func rollback(owner: RefCounted,before: Dictionary) -> void:
-	restore(before.state)
-	owner.parts.assign(before.parts)
-	owner.plots.assign(before.plots)
-	for field in before.flags: owner.set(field,before.flags[field])
-
-func start(owner: RefCounted,id: String) -> String:
-	sync_legacy(owner)
-	var error:=requirements(owner,id)
-	if not error.is_empty(): return error
-	var before:=capture(owner)
-	var node:=Catalog.get_node(id)
-	if not paid.has(id):
-		spent+=int(node.insight)
-		paid.append(id)
-	active=id
-	mirror(owner)
-	if not Batch.guarded_active() and owner.save_garden()!=OK:
-		rollback(owner,before)
-		return "Could not save the upgrade. Knowledge was returned."
-	return "%s restored."%node.name if has(id) else "Researching %s. It advances naturally, three times faster in the Wilds. Plant offerings speed it up; switching focus preserves progress."%node.name
-
-func complete(owner: RefCounted,id: String) -> void:
-	if id=="rift_hook" and not owner.rift_hook_discovered: owner.discover_rift_hook()
+func complete(owner: RefCounted, id: String) -> void:
+	var node := Catalog.get_node(id)
+	if node.is_empty() or has(id): return
 	unlock_direct(id)
-	var node:=Catalog.get_node(id)
-	progress[id]=int(node.research)
-	work[id]=duration(id)
-	if active==id: active=""
-	if node.has("plots") and not owner.get("player_placed_beds"):
-		while owner.plots.size()<int(node.plots): owner.plots.append(owner.empty_plot())
-	mirror(owner)
+	Structures.grant_research(owner.structures,id)
+	if id.ends_with("_coverage") or id.ends_with("_effectiveness"):
+		owner.structures.revision += 1
 	sync_memories(owner)
 
-func duration(id: String) -> float:
-	return maxf(MIN_DURATION,float(Catalog.get_node(id).get("research",0))*SECONDS_PER_POINT)
-
-func add_work(owner: RefCounted,seconds: float) -> String:
-	sync_legacy(owner)
-	if active.is_empty() or seconds<=0:return ""
-	var id=active;var node=Catalog.get_node(id)
-	work[id]=minf(duration(id),float(work.get(id,0))+seconds)
-	progress[id]=mini(int(node.research),floori(float(work[id])/SECONDS_PER_POINT))
-	if float(work[id])>=duration(id):
-		complete(owner,id);return "%s restored."%node.name
-	mirror(owner)
-	return ""
-
-func advance(owner: RefCounted,points: int) -> String:
-	sync_legacy(owner)
-	if active.is_empty() or points<=0:return ""
-	natural[active]=int(natural.get(active,0))+points
-	return add_work(owner,points*SECONDS_PER_POINT)
-
-static func progression_work(seconds: float, in_wilds: bool) -> float:
-	return seconds * (WILDS_RATE if in_wilds else 1.0)
-
-func tick(owner: RefCounted,seconds: float,in_wilds: bool) -> String:
-	if active.is_empty() or seconds<=0:return ""
-	var before=capture(owner)
-	var message=add_work(owner,progression_work(seconds,in_wilds))
-	if not Batch.guarded_active() and owner.save_garden()!=OK:
-		rollback(owner,before);return "Research could not be saved; progress will retry."
-	return message
-
-func infuse(owner: RefCounted) -> String:
-	sync_legacy(owner)
-	if active.is_empty():return "Choose a research project in the Heart tree."
-	var id=active;var node=Catalog.get_node(id);var before=capture(owner)
-	if not spend_materials(owner,OFFER_PARTS):return "Need two shared plant parts in the selected offering."
-	infused[id]=int(infused.get(id,0))+1
-	var message=add_work(owner,OFFER_SECONDS*(2.0 if has("infusion") else 1.0))
-	if not Batch.guarded_active() and owner.save_garden()!=OK:
-		rollback(owner,before);return "Could not save the offering. Materials were returned."
-	return message if not message.is_empty() else "%s: %ds remaining."%[node.name,ceili(duration(id)-float(work.get(id,0)))]
-
 func clearing_bonus() -> int:
-	var result:=0
-	for id in ["clearing_1","clearing_2","clearing_3"]:
-		result+=int(has(id))
-	return result
+	return 1 + frontier_discount_steps if has("clearing_1") else 0
 
-func growth_multiplier() -> float:
-	return 1.4 if has("nursery") else 1.2 if has("irrigation") else 1.0
+func development(owner: RefCounted) -> int:
+	var additions := maxi(0,owner.structures.instances.size() - 4)
+	return unlocked.size() - 1 + additions + 2 * int(owner.garden_development.get("revision",0))
 
-# Recollection milestones use whole completed memories.
-@warning_ignore_start("integer_division")
 func phase(owner: RefCounted) -> int:
-	if has("perfect_recollection"): return 5 if owner.Campaign.LEGACY_ENDING_ENABLED else 4
-	var memories:=0
-	var total:=0
-	for count in owner.campaign.memories: memories+=int(count)
-	for count in owner.Campaign.MEMORY_REQUIREMENTS: total+=int(count)
-	if has("living_archive") and memories>=total/2: return 4
-	if unlocked.size()>=8 and owner.knowledge>=50: return 3
-	if unlocked.size()>=4 and owner.knowledge>=20: return 2
-	if has("flowering") or owner.plots.size()>3 or owner.knowledge>=8: return 1
-	return 0
+	var points := development(owner)
+	var stage := historical_stage
+	for i in STAGE_THRESHOLDS.size():
+		if points >= STAGE_THRESHOLDS[i]: stage = maxi(stage,i)
+	return stage
 
-@warning_ignore_restore("integer_division")
 func snapshot(owner: RefCounted) -> Dictionary:
 	sync_legacy(owner)
 	var result:=serialize()
 	result["phase"]=phase(owner)
+	result["development"]=maxi(historical_scale,development(owner))
 	result["insight"]=available_insight(owner)
 	result["knowledge_available"]=available_insight(owner)
-	result["remaining_seconds"]=maxf(0,duration(active)-float(work.get(active,0))) if not active.is_empty() else 0.0
-	result["wilds_rate"]=WILDS_RATE
-	result["seconds_per_point"]=SECONDS_PER_POINT
-	result["minimum_seconds"]=MIN_DURATION
-	result["offering_seconds"]=OFFER_SECONDS*(2.0 if has("infusion") else 1.0)
-	result["offering_cost"]=OFFER_PARTS
 	result["clearing"]=clearing_bonus()
 	return result
-
-func matches_plan(proposed,expected: Dictionary) -> bool:
-	if not proposed is Dictionary or proposed.size()!=expected.size(): return false
-	for id in expected:
-		if not proposed.has(id): return false
-		var amount=proposed[id]
-		if not (amount is int or amount is float) or not is_finite(float(amount)): return false
-		if float(amount)!=float(int(amount)) or int(amount)!=int(expected[id]): return false
-	return true

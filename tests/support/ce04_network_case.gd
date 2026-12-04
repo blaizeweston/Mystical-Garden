@@ -1,4 +1,5 @@
 extends RefCounted
+const Effects = preload("res://enemy_affinity_effects.gd")
 ## Explicit runtime setup only; real RPCs, identity and owner details remain authoritative.
 const Cards=preload("res://affinity_cards.gd")
 const Catalog=preload("res://affinity_card_catalog.gd")
@@ -27,9 +28,9 @@ static func host(test: RefCounted,game: Node,guests: Array) -> bool:
    copies.append({"id":id,"amount":d.get("fixed",0) if d.policy=="unique" else d.values[0],"rarity":"" if d.policy=="unique" else "Common","floor":game.participation.floor(),"acquisition_id":1000+peer*10+copies.size()})
   p[Cards.STATE]=Cards.Ledger.new(copies)
  var now:=preload("res://combat_clock.gd").now()
- var body: Dictionary=game.tactics.memory
+ var effects := Effects.edit(game,-1)
  var thorn=load("res://thorn_affinity.gd")
- body.erase(thorn.BLEED)
+ effects.erase(thorn.BLEED)
  game.encounter.set_hp(-1,10000)
  for peer in actors:
   var build: Dictionary=game.combat_build(game.players[peer]).affinity_build()
@@ -57,7 +58,7 @@ static func host(test: RefCounted,game: Node,guests: Array) -> bool:
   Cards.clear(p)
   if saved[peer][3]!=null:p[Cards.STATE]=saved[peer][3]
  if game.has_meta(thorn.FIELDS):game.remove_meta(thorn.FIELDS)
- body.erase("affinity_drenched");game.effect_timeline.clear_native();body.erase(thorn.BLEED);body.erase("affinity_brittle");body.erase("affinity_burning");body.erase("fire_flashover_ready");body.erase("fire_wildfire_ready")
+ effects.erase("affinity_drenched");game.effect_timeline.clear_native();effects.erase(thorn.BLEED);effects.erase("affinity_brittle");effects.erase("affinity_burning");effects.erase("fire_flashover_ready");effects.erase("fire_wildfire_ready")
  Core.reset(game)
  test.mark("ce04-done")
  return not test.failed
@@ -75,6 +76,9 @@ static func guest(test: RefCounted,game: Node,peer: int) -> bool:
  var offset: Vector3=game.tactics.position-local.pos
  var request:=Active.request(game,local,unique,Vector2(offset.x,offset.z).normalized(),100000+peer) if family in ["wood","vital"] else Core.request(game,local,Vector2(offset.x,offset.z).normalized(),1.1)
  game.send_garden_action(request);game.send_garden_action(request)
+ if family=="storm":
+  var renderer=preload("res://tests/support/world_presentation_case.gd").component(game,"combat")
+  if not test.check(await test.until(func():return renderer.active.values().any(func(e):return e.event.shape=="storm_arc" and e.has("astral") and e.event.get("form") in ["core","return"])),"guest draws a resolved discharge from host endpoints"):return false
  if family=="vital":
   if not test.check(await test.until(func():return test.read("ce04-attack-"+str(peer))=="ok"),"host accepted Harvest toggle before ordinary attack"):return false
   game.send_action(true)
@@ -133,6 +137,8 @@ static func spirit_guest(test: RefCounted,game: Node,peer: int) -> bool:
  if not test.check(await test.until(func():return test.read("ce04-dash-"+str(peer))=="ok"),"host admits actual dash input"):return false
  game.request_dodge.rpc_id(1,Vector2.RIGHT);game.request_dodge.rpc_id(1,Vector2.LEFT)
  if not test.check(await test.until(func():return test.read("ce04-copy-"+str(peer))=="ok"),"host observes both departure-position preparations"):return false
+ var renderer=preload("res://tests/support/world_presentation_case.gd").component(game,"combat")
+ if not test.check(await test.until(func():return ["mirrorstep","wraithcast_shadow"].all(func(kind):return renderer.hints.values().any(func(h):return h.event.get("owner")==peer and h.event.get("skill")==kind and h.has("astral")))),"guest sees its two independent manifestations at the authoritative positions"):return false
  game.send_action(true)
  game.send_garden_action("class_skill");game.send_garden_action("class_skill")
  if not test.check(await test.until(func():return test.read("ce04-accepted-"+str(peer))=="ok" and not game.players.get(peer,{}).get("skill_ready",true) and int(game.players.get(peer,{}).get("spirit_prepared",{}).get("shadows",-1))==0),"guest receives one Q cooldown and cleared shadows after duplicate class input"):return false
@@ -193,6 +199,8 @@ static func void_guest(test: RefCounted,game: Node,peer: int) -> bool:
  game.send_garden_action(request);game.send_garden_action(request)
  if not test.check(await test.until(func():return test.read("ce04-cast-"+str(peer))=="ok"),"host observes ordinary Well before extra ability"):return false
  p=game.players[peer];offset=game.tactics.position-p.pos
+ var renderer=preload("res://tests/support/world_presentation_case.gd").component(game,"combat")
+ if not test.check(await test.until(func():return renderer.hints.values().any(func(h):return h.event.get("form")=="lingering" and h.has("astral"))),"guest draws the host's gathering field"):return false
  request=Active.request(game,p,"singularity",Vector2(offset.x,offset.z).normalized(),200000+peer,offset.length())
  game.send_garden_action(request);game.send_garden_action(request)
  if not test.check(await test.until(func():return test.read("ce04-accepted-"+str(peer))=="ok" and game.players.get(peer,{}).get("card_actions_state",[]).any(func(row):return row.id=="singularity" and row.remaining>0)),"guest sees one host-owned cooldown after implosion"):return false

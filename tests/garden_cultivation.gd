@@ -13,7 +13,7 @@ func check(ok:bool,message:String)->void:
 func _initialize():
 	for pair in [[0,.05],[5,.25],[25,.35],[45,.45],[9999,.45]]:
 		check(is_equal_approx(Rules.rare_harvest_chance(int(pair[0])),float(pair[1])),"unchanged native rare chance "+str(pair[0]))
-	check(Rules.familiarity_after(2,false)==3 and Rules.familiarity_after(2,true)==4 and Rules.familiarity_after(9999,true)==9999,"native and nursery familiarity preserve their cap")
+	check(Rules.familiarity_after(2,1)==3 and Rules.familiarity_after(2,2)==4 and Rules.familiarity_after(9999,3)==9999,"native and nursery familiarity preserve their cap")
 	for species in Seeds.DEFINITIONS.size():
 		var care:=Care.new_cycle(species)
 		var bed:=Rules.planted_bed(species,care)
@@ -28,7 +28,7 @@ func _initialize():
 		check(bed==before,"outcome queries do not clear a bed or advance care")
 		bed.flowering=true
 		var seed_yield:=Rules.harvest_yield(bed,9999,0.0)
-		check(seed_yield.seeds==2 and seed_yield.parts==0 and seed_yield.rare_part==0,"Flowering pays two seeds without parts "+str(species))
+		check(seed_yield.seeds==2 and seed_yield.parts==0 and seed_yield.rare_part==0,"starting propagation pays two seeds without parts "+str(species))
 	var bed:=Rules.planted_bed(0,Care.new_cycle(0));bed.stage=2
 	var request={"point":"bed_1","cycle":bed.care.cycle,"revision":0,"stage":2,"action":"preserve_bud"}
 	var initial:=bed.duplicate(true)

@@ -1,429 +1,67 @@
 extends RefCounted
-# Stable world-owned technology IDs. Materials are shared plant parts; Knowledge is lifetime XP.
-const DEFINITIONS := [
+## Catalog order groups each structure with its independently purchasable upgrades.
+const BRANCHES := ["Garden Development", "Cultivation", "Wilds Exploration"]
+static var DEFINITIONS: Array = []
+static var _by_id: Dictionary = {}
 
-	{
-		"id": "heart",
-		"name": "Sheltered Heart",
-		"parents": [],
-		"knowledge": 0,
-		"insight": 0,
-		"materials": 0,
-		"research": 0,
-		"position": [
-			370,
-			1020
-		],
-		"description": "An ancient ally shelters a fragment of its former self. Discoveries and first crafts restore Knowledge."
-	},
-	{
-		"id": "plot_4",
-		"name": "Garden Bed 4",
-		"parents": [
-			"heart"
-		],
-		"knowledge": 4,
-		"insight": 2,
-		"materials": 4,
-		"research": 0,
-		"position": [
-			80,
-			900
-		],
-		"description": "Add a planting bed for any species.",
-		"plots": 4
-	},
-	{
-		"id": "plot_5",
-		"name": "Garden Bed 5",
-		"parents": [
-			"plot_4"
-		],
-		"knowledge": 16,
-		"insight": 3,
-		"materials": 6,
-		"research": 0,
-		"position": [
-			80,
-			775
-		],
-		"description": "Add a planting bed for any species.",
-		"plots": 5
-	},
-	{
-		"id": "plot_6",
-		"name": "Garden Bed 6",
-		"parents": [
-			"plot_5"
-		],
-		"knowledge": 28,
-		"insight": 4,
-		"materials": 8,
-		"research": 0,
-		"position": [
-			80,
-			650
-		],
-		"description": "Add a planting bed for any species.",
-		"plots": 6
-	},
-	{
-		"id": "plot_7",
-		"name": "Garden Bed 7",
-		"parents": [
-			"plot_6"
-		],
-		"knowledge": 40,
-		"insight": 5,
-		"materials": 10,
-		"research": 0,
-		"position": [
-			80,
-			525
-		],
-		"description": "Add a planting bed for any species.",
-		"plots": 7
-	},
-	{
-		"id": "plot_8",
-		"name": "Garden Bed 8",
-		"parents": [
-			"plot_7"
-		],
-		"knowledge": 52,
-		"insight": 6,
-		"materials": 12,
-		"research": 0,
-		"position": [
-			80,
-			400
-		],
-		"description": "Add a planting bed for any species.",
-		"plots": 8
-	},
-	{
-		"id": "plot_9",
-		"name": "Garden Bed 9",
-		"parents": [
-			"plot_8"
-		],
-		"knowledge": 64,
-		"insight": 7,
-		"materials": 14,
-		"research": 0,
-		"position": [
-			80,
-			275
-		],
-		"description": "Add a planting bed for any species.",
-		"plots": 9
-	},
-	{
-		"id": "clearing_1",
-		"name": "Reaching Roots",
-		"parents": [
-			"heart"
-		],
-		"knowledge": 8,
-		"insight": 3,
-		"materials": 3,
-		"research": 0,
-		"position": [
-			225,
-			900
-		],
-		"description": "The living clearing expands and its grass, water and root paths spread.",
-		"clearing": 1
-	},
-	{
-		"id": "clearing_2",
-		"name": "Verdant Refuge",
-		"parents": [
-			"clearing_1"
-		],
-		"knowledge": 28,
-		"insight": 5,
-		"materials": 8,
-		"research": 0,
-		"position": [
-			225,
-			650
-		],
-		"description": "Expand the sanctuary again, opening more room around the Garden.",
-		"clearing": 2
-	},
-	{
-		"id": "clearing_3",
-		"name": "Living Sanctuary",
-		"parents": [
-			"clearing_2"
-		],
-		"knowledge": 60,
-		"insight": 8,
-		"materials": 14,
-		"research": 0,
-		"position": [
-			225,
-			400
-		],
-		"description": "The Heart reclaims the broadest circle of living land.",
-		"clearing": 3
-	},
-	{
-		"id": "flowering",
-		"name": "Flowering",
-		"parents": [
-			"heart"
-		],
-		"knowledge": 0,
-		"insight": 0,
-		"materials": 0,
-		"research": 3,
-		"position": [
-			370,
-			900
-		],
-		"description": "Harvest two seeds from a mature plant instead of parts. Empties the bed."
-	},
-	{
-		"id": "irrigation",
-		"name": "Root Irrigation",
-		"parents": [
-			"flowering",
-			"clearing_1"
-		],
-		"knowledge": 16,
-		"insight": 4,
-		"materials": 5,
-		"research": 5,
-		"position": [
-			370,
-			775
-		],
-		"description": "Plants grow 20% faster. Fill your watering vessel at Garden water features; no basin construction is required."
-	},
-	{
-		"id": "nursery",
-		"name": "Symbiotic Nursery",
-		"parents": [
-			"irrigation"
-		],
-		"knowledge": 38,
-		"insight": 6,
-		"materials": 10,
-		"research": 8,
-		"position": [
-			370,
-			650
-		],
-		"description": "Plants grow faster. Harvesting grants 1 extra familiarity."
-	},
-	{
-		"id": "seed_archive",
-		"name": "Reclamation Altar",
-		"parents": [
-			"flowering"
-		],
-		"knowledge": 24,
-		"insight": 5,
-		"materials": 8,
-		"research": 6,
-		"position": [
-			515,
-			900
-		],
-		"description": "Build a Reclamation Altar. Trade matching plant parts for seeds of discovered species. Rarer seeds cost more."
-	},
-	{
-		"id": "monster_studies",
-		"name": "Offering Altar",
-		"parents": [
-			"heart"
-		],
-		"knowledge": 12,
-		"insight": 4,
-		"materials": 4,
-		"research": 4,
-		"position": [
-			660,
-			900
-		],
-		"description": "Build an Offering Altar. Trade monster trophies for Knowledge. First offerings grant more. +5% grafting chance."
-	},
-	{
-		"id": "infusion",
-		"name": "Research Infusion",
-		"parents": [
-			"flowering",
-			"monster_studies"
-		],
-		"knowledge": 20,
-		"insight": 5,
-		"materials": 6,
-		"research": 6,
-		"position": [
-			660,
-			775
-		],
-		"description": "Plant offerings speed research by two minutes instead of one."
-	},
-	{
-		"id": "spore_bench",
-		"name": "Trophy Preservation",
-		"parents": [
-			"monster_studies",
-			"clearing_2"
-		],
-		"knowledge": 40,
-		"insight": 5,
-		"materials": 8,
-		"research": 6,
-		"position": [
-			660,
-			650
-		],
-		"description": "Carry up to 8 monster parts into the Wilds, up from 6."
-	},
-	{
-		"id": "checkpoint_deposit",
-		"name": "Returning Mycelium",
-		"parents": [
-			"seed_archive",
-			"monster_studies"
-		],
-		"knowledge": 45,
-		"insight": 8,
-		"materials": 10,
-		"research": 10,
-		"position": [
-			515,
-			650
-		],
-		"description": "Each player can send one seed or material home at every cleared third gate."
-	},
-	{
-		"id": "rift_hook",
-		"name": "Rift Resonance",
-		"parents": [
-			"flowering",
-			"monster_studies"
-		],
-		"knowledge": 24,
-		"insight": 6,
-		"materials": 6,
-		"research": 4,
-		"position": [
-			515,
-			525
-		],
-		"description": "Study the discovered Veilcap lineage and its interaction with monster grafts. Field discovery remains an alternate way to learn Rift Hook.",
-		"fact": "veilcap"
-	},
-	{
-		"id": "living_archive",
-		"name": "Living Archive",
-		"parents": [
-			"infusion",
-			"seed_archive",
-			"monster_studies"
-		],
-		"knowledge": 60,
-		"insight": 8,
-		"materials": 12,
-		"research": 12,
-		"position": [
-			515,
-			400
-		],
-		"description": "Grow a living archive in the Garden. It decodes the memories carried home from repeated guardian expeditions."
-	},
-	{
-		"id": "memory_grove",
-		"name": "Grove Remembrance",
-		"parents": [
-			"living_archive"
-		],
-		"knowledge": 0,
-		"insight": 0,
-		"materials": 0,
-		"research": 0,
-		"position": [
-			280,
-			235
-		],
-		"description": "Restore this memory by returning from guardian expeditions in this Garden.",
-		"memory": 0
-	},
-	{
-		"id": "memory_mire",
-		"name": "Mire Remembrance",
-		"parents": [
-			"living_archive"
-		],
-		"knowledge": 0,
-		"insight": 0,
-		"materials": 0,
-		"research": 0,
-		"position": [
-			430,
-			235
-		],
-		"description": "Restore this memory by returning from guardian expeditions in this Garden.",
-		"memory": 1
-	},
-	{
-		"id": "memory_hollow",
-		"name": "Hollow Remembrance",
-		"parents": [
-			"living_archive"
-		],
-		"knowledge": 0,
-		"insight": 0,
-		"materials": 0,
-		"research": 0,
-		"position": [
-			580,
-			235
-		],
-		"description": "Restore this memory by returning from guardian expeditions in this Garden.",
-		"memory": 2
-	},
-	{
-		"id": "perfect_recollection",
-		"name": "Perfect Recollection",
-		"parents": [
-			"memory_grove",
-			"memory_mire",
-			"memory_hollow",
-			"rift_hook",
-			"nursery",
-			"checkpoint_deposit",
-			"spore_bench",
-			"clearing_3"
-		],
-		"knowledge": 120,
-		"insight": 12,
-		"materials": 20,
-		"research": 24,
-		"position": [
-			430,
-			80
-		],
-		"description": "The Heart perfectly recollects the lost civilization and its own corruption. Completing this final research triggers its awakening and the concluding encounter.",
-		"fact": "offshoots"
-	},
- {"id":"living_conduit","name":"Living Water Conduit","parents":["clearing_2","irrigation","plot_4"],
- "knowledge":40,"insight":6,"materials":0,"research":6,"position":[805,650],
- "description":"Build a water conduit at the terrace. The host chooses how new crops grow. Preserving deeper buds takes longer and improves rare harvest chances."}
-]
+static func _static_init() -> void:
+	DEFINITIONS.append({"id": "heart", "name": "Sheltered Heart", "parents": [], "insight": 0, "description": "An ancient ally shelters a fragment of its former self. Discoveries and first crafts restore Knowledge."})
+	var branches := [garden_development(), cultivation(), wilds_exploration()]
+	for i in branches.size():
+		for node: Dictionary in branches[i]:
+			node.branch = BRANCHES[i]
+			DEFINITIONS.append(node)
+	for node in DEFINITIONS: _by_id[node.id] = node
+
+static func garden_development() -> Array:
+	return [
+		{"id": "clearing_1", "name": "Reaching Roots", "parents": ["heart"], "insight": 3, "description": "Unlock repeatable Garden expansion. Choose a frontier in Build and pay with growth energy from offerings.", "clearing": 1},
+		{"id": "cultivation_grounds", "name": "Cultivation Grounds", "parents": ["heart"], "insight": 4, "description": "Receive one cultivation bed in Build. Construct additional beds for 12 Growth Energy each."},
+	]
+
+static func cultivation() -> Array:
+	return [
+		{"id": "irrigation", "name": "Living Sprinklers", "parents": ["clearing_1"], "insight": 4, "description": "Grants one Water Intake and one Living Sprinkler. A shoreline intake supplies every placed sprinkler. Covered beds within 3.5 m receive 1.25× watering."},
+		{"id": "sprinkler_effectiveness", "name": "Sprinkler Effectiveness", "parents": ["irrigation"], "insight": 30, "description": "Watering improves from 1.25× to 1.40×, including manual care."},
+		{"id": "sprinkler_coverage", "name": "Sprinkler Coverage", "parents": ["irrigation"], "insight": 20, "description": "Extend the coverage radius of every Living Sprinkler from 3.5 to 5 metres."},
+		{"id": "pollination_bloom", "name": "Pollination Bloom", "parents": ["cultivation_grounds"], "insight": 10, "description": "Grants one Pollination Bloom. Seed harvests within 3 m yield 3 seeds instead of 2."},
+		{"id": "pollination_bloom_effectiveness", "name": "Pollination Effectiveness", "parents": ["pollination_bloom"], "insight": 42, "description": "Increase the yield from three to four seeds per seed harvest."},
+		{"id": "pollination_bloom_coverage", "name": "Pollination Coverage", "parents": ["pollination_bloom"], "insight": 24, "description": "Extend the coverage radius of every Pollination Bloom from 3 to 4.5 metres."},
+		{"id": "nursery", "name": "Symbiotic Nursery", "parents": ["cultivation_grounds"], "insight": 8, "description": "Grants one Symbiotic Nursery. Harvests within 3 m give the harvester 2 familiarity instead of 1."},
+		{"id": "nursery_effectiveness", "name": "Nursery Effectiveness", "parents": ["nursery"], "insight": 24, "description": "Increase familiarity from two to three per harvest."},
+		{"id": "nursery_coverage", "name": "Nursery Coverage", "parents": ["nursery"], "insight": 16, "description": "Extend the coverage radius of every Symbiotic Nursery from 3 to 4.5 metres."},
+		{"id": "refinement_grove", "name": "Refinement Grove", "parents": ["nursery"], "insight": 20, "description": "Grants one Refinement Grove. Material harvests within 2.5 m gain 15 percentage points of refined chance."},
+		{"id": "refinement_grove_effectiveness", "name": "Refinement Effectiveness", "parents": ["refinement_grove"], "insight": 38, "description": "Improve the refined-part bonus from 15 to 25 percentage points."},
+		{"id": "refinement_grove_coverage", "name": "Refinement Coverage", "parents": ["refinement_grove"], "insight": 22, "description": "Extend the coverage radius of every Refinement Grove from 2.5 to 4 metres."},
+		{"id": "vital_roots", "name": "Vital Roots", "parents": ["cultivation_grounds"], "insight": 16, "description": "Grants one Vital Roots structure. Crops within 4 m grow at 1.30× speed."},
+		{"id": "vital_roots_effectiveness", "name": "Vital Roots Effectiveness", "parents": ["vital_roots"], "insight": 44, "description": "Covered crop growth increases from 1.30× to 1.50× before watering and expedition bonuses."},
+		{"id": "vital_roots_coverage", "name": "Vital Roots Coverage", "parents": ["vital_roots"], "insight": 28, "description": "Extend the coverage radius of Vital Roots from 4 to 6 metres."},
+		{"id": "bud_sanctuary", "name": "Bud Sanctuary", "parents": ["nursery"], "insight": 12, "description": "Grants one Bud Sanctuary. Within 3 m it can preserve stage-two buds. Standard care adds 20% growth work and 15 points of refined chance. Automatic care starts disabled."},
+		{"id": "bud_sanctuary_effectiveness", "name": "Bud Sanctuary Effectiveness", "parents": ["bud_sanctuary"], "insight": 28, "description": "Unlocks enhanced manual and automatic care: +40% growth work and +25 points of refined chance instead of +20% and +15 points."},
+		{"id": "bud_sanctuary_coverage", "name": "Bud Sanctuary Coverage", "parents": ["bud_sanctuary"], "insight": 18, "description": "Extend the coverage radius of every Bud Sanctuary from 3 to 4.5 metres."},
+		{"id": "seed_conservation", "name": "Seed Conservation", "parents": ["heart"], "insight": 10, "description": "On a failed two-seed offering, retain the parent whose material was not salvaged."},
+		{"id": "seed_archive", "name": "Reclamation Altar", "parents": ["heart"], "insight": 6, "description": "Grants the unique Seed Cache. Reclaim a discovered seed for 3–7 matching ordinary parts, according to species tier."},
+	]
+
+static func wilds_exploration() -> Array:
+	return [
+		{"id": "careful_gathering", "name": "Careful Gathering", "parents": ["heart"], "insight": 8, "description": "The explorer who harvests a natural specimen has a 25% chance to receive a second seed of the same species. Each specimen can be harvested once by the party."},
+		{"id": "wild_harvest", "name": "Wild Harvest", "parents": ["careful_gathering"], "insight": 16, "description": "Every natural specimen harvest also yields one ordinary material from that plant."},
+		{"id": "refined_gathering", "name": "Refined Gathering", "parents": ["wild_harvest"], "insight": 30, "description": "The successful specimen harvest also has a 15% chance to yield one refined material."},
+		{"id": "botanical_awareness", "name": "Botanical Awareness", "parents": ["heart"], "insight": 6, "description": "Visible, unharvested specimens catch the light within six metres."},
+		{"id": "root_resonance", "name": "Root Resonance", "parents": ["botanical_awareness"], "insight": 20, "description": "Sense when a floor holds a plant the Garden has yet to identify."},
+		{"id": "checkpoint_deposit", "name": "Returning Root", "parents": ["heart"], "insight": 8, "description": "Discover living roots in the Wilds. Each explorer can send one carried seed or plant material home at each root."},
+		{"id": "deep_root_network", "name": "Deep Root Network", "parents": ["checkpoint_deposit"], "insight": 30, "description": "Each explorer can deposit two individual items at each Returning Root."},
+		{"id": "reaching_tendrils", "name": "Reaching Tendrils", "parents": ["checkpoint_deposit"], "insight": 20, "description": "Increase the chance of a Returning Root on eligible floors from 25% to 40%."},
+		{"id": "monster_studies", "name": "Offering Altar", "parents": ["heart"], "insight": 4, "description": "Grants the unique Field Study station. Study a trophy for 4 Knowledge the first time and 1 on repeats."},
+	]
+
 static func get_node(id: String) -> Dictionary:
-	for node in DEFINITIONS:
-		if node.id==id: return node
-	return {}
+	return _by_id.get(id,{})
 static func required_core() -> Array:
-	return ["flowering","irrigation","nursery","seed_archive","monster_studies","infusion","spore_bench","checkpoint_deposit","rift_hook","living_archive","clearing_1","clearing_2","clearing_3"]
+	return ["irrigation","nursery","seed_archive","monster_studies","checkpoint_deposit","clearing_1"]
 static func phase_name(phase: int) -> String:
-	return ["Sheltered Fragment","First Awakening","Rooted Heart","Living Nexus","Remembering Heart","Perfect Recollection"][clampi(phase,0,5)]
+	return ["Sheltered Fragment","First Awakening","Rooted Heart","Living Nexus","Living Sanctuary"][clampi(phase,0,4)]
 
 static func enabled(id: String) -> bool:
-	return id!="perfect_recollection" or preload("res://campaign.gd").LEGACY_ENDING_ENABLED
+	return _by_id.has(id)

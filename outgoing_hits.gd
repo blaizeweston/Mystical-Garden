@@ -21,22 +21,32 @@ const INTERRUPT_THRESHOLD_MS := 150
 
 
 static func hit_world(world: Node, source_peer: int, target: int, origin: Vector3,
-		stats: Dictionary, now: int, expected_token: int = -1) -> Dictionary:
-	return hit(Context.new(world, source_peer), target, origin, stats, now, expected_token)
+		stats: Dictionary, now: int, expected_token: int = -1, visual_contact := Vector3.INF) -> Dictionary:
+	return hit(Context.new(world, source_peer), target, origin, stats, now, expected_token, visual_contact)
 
 
 ## Previously accepted affinity HP may finish after its source has departed.
 ## It has no native contacts, charges, weapon roll, or recipient-side procs.
 static func affinity_world(world: Node, source_peer: int, target: int, hp: int,
-		now: int, color: Color, card_secondary := false) -> Dictionary:
+		now: int, color: Color, card_secondary := false, attribution := {}) -> Dictionary:
 	var source := Context.new(world, source_peer, true)
 	var point := source.target_position(target)
 	return hit(source, target, point, {"damage":0.0, "affinity_hp":hp, "affinity_color":color,
-		"knockback":-NATIVE_PUSH_METRES, "trait_secondary":true, "core_hit":true, "card_secondary":card_secondary}, now)
+		"knockback":-NATIVE_PUSH_METRES, "trait_secondary":true, "core_hit":true, "card_secondary":card_secondary}.merged(attribution), now)
+
+
+## A standalone affinity contact also settles a newly cleared encounter. Effects
+## inside larger batches use affinity_world and let their caller settle the batch.
+static func affinity_and_clear(world: Node, source_peer: int, target: int, hp: int,
+		now: int, color: Color, card_secondary := false, attribution := {}) -> void:
+	affinity_world(world, source_peer, target, hp, now, color, card_secondary, attribution)
+	if world.encounter_cleared():
+		var recipient: int = source_peer if world.players.has(source_peer) else world.HOST
+		world.finish_combat(recipient, world.enemy_position(target))
 
 
 static func hit(source: Context, target: int, origin: Vector3, stats: Dictionary,
-		now: int, expected_token: int = -1) -> Dictionary:
+		now: int, expected_token: int = -1, visual_contact := Vector3.INF) -> Dictionary:
 	if not source.is_current() or not source.permits_contact(stats): return {}
 	source.observe_contact(target)
 	var token := source.capture_target(target)
@@ -84,7 +94,7 @@ static func hit(source: Context, target: int, origin: Vector3, stats: Dictionary
 	source.record_pressure(point, damage, before, applied)
 	point = source.install_hit(target, token, point, applied, int(stats.get("recovery", 0)),
 		now + NATIVE_STAGGER_MS + int(stats.get("stagger", 0)), winding, stats, now, INTERRUPT_THRESHOLD_MS)
-	source.finish_contact(target, token, origin, point, contact_point, stats, graft, now, before, applied)
+	source.finish_contact(target, token, origin, point, contact_point, stats, graft, now, before, applied, visual_contact)
 	source.record_damage(applied, float(stats.get("shot_distance", distance)))
 	return {"target":target, "token":token, "damage":damage, "applied_hp":applied,
 		"before_hp":before, "after_hp":source.enemy_hp(target), "point":point}
@@ -98,7 +108,6 @@ static func skill_world(world: Node, source_peer: int, targets: Array[int], skil
 static func skill_targets(source: Context, targets: Array[int], skill: Dictionary,
 		stats: Dictionary, now: int) -> int:
 	if not source.is_current(): return 0
-	var before_primary := source.enemy_hp(-1)
 	var drain_contacts := 0
 	var native_hits: Dictionary = skill.get("native_hit_adjustments", {})
 	var has_bloom := source.begin_bloom(skill, now)
@@ -134,5 +143,4 @@ static func skill_targets(source: Context, targets: Array[int], skill: Dictionar
 		echo_hit = echo_hit or (inside_bloom and after < before)
 		if source.drain_eligible(target): drain_contacts += int(after < before)
 	if echo_hit: source.release_bloom(skill, now)
-	source.heart_message(before_primary)
 	return drain_contacts

@@ -5,7 +5,7 @@ extends RefCounted
 const Encounter = preload("res://encounter_config.gd")
 const Network = preload("res://network_settings.gd")
 const Appearance = preload("res://character_appearance.gd")
-const APPEARANCE_BITS := [2, 2, 2, 2, 2, 1, 7, 7, 7, 7, 7, 7, 7]
+const APPEARANCE_BITS := [2, 2, 2, 2, 2, 1, 7, 7, 7, 7, 7, 7, 7, 1, 1, 1, 1]
 const SCHEMA := 1
 const HEADER := 52
 const CAMPAIGN_WORDS := Encounter.BOSS_PHASE + 1
@@ -17,7 +17,11 @@ const CLIPS := ["", "Attack_bell", "Attack_blade", "Attack_bow", "Attack_censer"
 	"Attack_fan", "Attack_hammer", "Attack_knives", "Attack_orb", "Attack_ring", "Attack_scythe",
 	"Attack_spear", "Attack_staff", "Attack_wand", "Attack_whip",
 	"Attack_bell_line", "Attack_bell_sweep", "Attack_blade_line", "Attack_censer_line", "Attack_censer_sweep",
-	"Attack_hammer_line", "Attack_knives_line", "Attack_scythe_line", "Attack_spear_sweep", "Attack_whip_sweep"]
+	"Attack_hammer_line", "Attack_knives_line", "Attack_scythe_line", "Attack_spear_sweep", "Attack_whip_sweep", "Attack_maul_overhead", "Attack_maul_sweep", "Attack_wand_forward", "Attack_wand_sweep", "Attack_focus_push", "Attack_focus_gather",
+	"Attack_bow_upright", "Attack_bow_canted", "Attack_crossbow_raised", "Attack_crossbow_low", "Attack_ring_sidearm", "Attack_ring_rising", "Attack_knives_right", "Attack_knives_left",
+	"Attack_rootblade_forehand", "Attack_rootblade_backhand", "Attack_staff_forward", "Attack_staff_side",
+	"Attack_whip_forehand", "Attack_whip_backhand", "Attack_scythe_crossing", "Attack_scythe_return",
+	"Attack_bell_lift", "Attack_bell_outward", "Attack_censer_forward", "Attack_censer_diagonal", "Attack_fan_forehand", "Attack_fan_backhand"]
 const DELIVERIES := ["sweep", "line", "projectile", "radial", "sector"]
 
 
@@ -81,6 +85,8 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	for i in CAMPAIGN_WORDS:
 		campaign.append(bytes.decode_s32(offset))
 		offset += 4
+	if campaign[0] < 0 or campaign[0] >= preload("res://campaign.gd").BIOME_COUNT:
+		return {}
 	var people := {}
 	for i in people_count:
 		var id := bytes.decode_u32(offset)
@@ -177,11 +183,12 @@ static func _decode_player(bytes: PackedByteArray, offset: int, campaign: Packed
 
 
 static func _pack_appearance(values: PackedByteArray) -> int:
+	var normalized := Appearance.normalize(values)
 	var result := 0
 	var shift := 0
 	for i in APPEARANCE_BITS.size():
 		var width: int = APPEARANCE_BITS[i]
-		var value: int = values[i] if i < values.size() else Appearance.DEFAULT[i]
+		var value: int = normalized[i]
 		result |= (value & ((1 << width) - 1)) << shift
 		shift += width
 	return result

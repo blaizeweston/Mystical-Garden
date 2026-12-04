@@ -29,7 +29,7 @@ func run():
  if role=="host":await host_run()
  else:await guest_run()
  Input.action_release("right");game.queue_free();await process_frame
- if not failed:print("PASS: network research ",role," live guest locomotion, reliable monster damage, Knowledge research, timers and guest plant offerings")
+ if not failed:print("PASS: network research ",role," live guest locomotion, reliable monster damage, Knowledge research, immediate unlocks and guest authorization")
  quit(1 if failed else 0)
 func host_run():
  check(game.session_world.host()==OK,"host starts")
@@ -45,16 +45,15 @@ func host_run():
  check(await until(func():return marked("hit")),"guest confirms reliable HP and hit feedback")
  game.expedition_transitions.return_member(preload("res://network_session.gd").peer_for(p));p.pos=game.Stage.HEART;game.players[1].pos=game.Stage.HEART
  game.progress.knowledge=8;game.progress.parts.fill(0)
- game.garden_action(1,'heart_confirm:'+JSON.stringify({"id":"plot_4","plan":{}}))
- check(game.progress.heart.active=="plot_4" and game.progress.heart.available_insight(game.progress)==6,"host starts Knowledge research without materials")
- check(await until(func():return marked("timer")),"research timer reaches guest")
- game.progress.heart.work.plot_4=game.progress.heart.duration("plot_4")-4;game.progress.save_garden()
  var existing_beds: int=game.progress.plots.size()
- check(await until(func():return game.progress.heart.has("plot_4")),"bed construction research completes naturally while world runs")
- check(game.progress.player_placed_beds and game.progress.plots.size()==existing_beds,"research unlocks permission without auto-building a player-placed bed")
- game.progress.parts[0]=2;game.garden_action(1,"heart_start_flowering")
- check(await until(func():return game.progress.parts[0]==0 and float(game.progress.heart.work.get("flowering",0))>=60),"guest offering accelerates active research")
- check(await until(func():return marked("offering")),"guest sees confirmed material cost and research boost")
+ game.garden_action(1,"heart_start_cultivation_grounds")
+ check(game.progress.heart.has("cultivation_grounds") and game.progress.heart.available_insight(game.progress)==4 and game.progress.plots.size()==existing_beds,"immediate bed permission with one Knowledge debit")
+ check(await until(func():return marked("attempt")),"guest attempts Seed Conservation unlock")
+ check(await until(func():return marked("denied")),"guest request made")
+ check(not game.progress.heart.has("seed_conservation"),"guest cannot buy host-only research")
+ game.progress.knowledge+=6
+ game.garden_action(1,"heart_start_seed_conservation")
+ check(await until(func():return marked("offering")),"guest sees host-confirmed Seed Conservation unlock")
  mark("done");check(await until(func():return game.players.size()==1),"guest leaves cleanly");game.session_world.leave("Network research fixture complete")
 func guest_run():
  game.guest_character.data.name="Guest animation probe";game.guest_character.save_profile();check(game.session_world.join()==OK,"guest connects")
@@ -64,7 +63,7 @@ func guest_run():
  Input.action_press("right");var deadline=Time.get_ticks_msec()+2200;var first=Quaternion.IDENTITY;var angle=0.0;var sampled=false;var peak_pace=0.0
  while Time.get_ticks_msec()<deadline:
   if game.stage.avatar_models.has(id):
-   var actor=game.stage.avatar_models[id];var pose=actor.skeleton.get_bone_pose_rotation(actor.skeleton.find_bone("thigh.L"))
+   var actor=game.stage.avatar_models[id];var pose=actor.field_rig.skeleton.get_bone_pose_rotation(actor.field_rig.skeleton.find_bone("thigh_l"))
    if not sampled:first=pose;sampled=true
    angle=maxf(angle,first.angle_to(pose));peak_pace=maxf(peak_pace,float(actor.pace))
   await process_frame
@@ -72,17 +71,14 @@ func guest_run():
  check(sampled and angle>.5 and peak_pace>.5,"real guest shows walking joints between network packets");mark("walking")
  check(await until(func():return game.players.get(id,{}).get("hp",-1)==90),"guest receives authoritative damage")
  check(int(game.players[id].get("client_hurt_until",0))>Time.get_ticks_msec(),"guest receives deduplicated hit feedback");mark("hit")
- check(await until(func():return game.heart_state().get("active","")=="plot_4"),"guest sees research project")
- check(game.heart_state().get("insight",0)==6,"guest sees spendable Knowledge decrease");mark("timer")
- check(await until(func():return game.heart_state().get("active","")=="flowering" and game.guest_replication.garden_progress()[5][0]==2),"guest sees available offering materials")
+ check(await until(func():return game.heart_state().get("unlocked",[]).has("cultivation_grounds")),"guest sees immediate purchase")
  var panel=UIFixture.control(game,"progression_view")
  panel.tabs.current_tab=1;panel.refresh()
- var shown: Dictionary=game.progression_ui_data({"tab":1,"chosen":"heart_plot_4"})
- check(not shown.is_host and not shown.may_start_research and panel.heart_start_button.disabled,"detached guest facts preserve host-only research authority")
- shown.shared_parts[0]=99;shown.heart.active="stale project";shown.profile.xp[0]=99999
- check(game.guest_replication.garden_progress()[5][0]==2 and game.heart_state().active=="flowering" and game.guest_character.data.xp[0]!=99999,"guest display models cannot mutate reliable Garden/profile caches")
- check(panel.offering_plan()==game.progress.heart.plan_materials(game.guest_replication.garden_progress()[5],"",2),"guest presentation and authoritative spending use the same material planning rule")
- panel.heart_infuse_button.pressed.emit()
- check(await until(func():return float(game.heart_state().get("work",{}).get("flowering",0))>=60 and game.guest_replication.garden_progress()[5][0]==0),"guest offering costs parts and updates research")
- check(game.heart_state().get("unlocked",[]).has("plot_4"),"completed timed bed replicates");mark("offering")
+ var shown: Dictionary=game.progression_ui_data({"tab":1,"chosen":"heart_seed_conservation"})
+ check(shown.heart.insight==4 and not shown.may_start_research and panel.heart_start_button.disabled,"guest reads confirmed balance with host-only purchase control")
+ shown.heart.unlocked.append("seed_conservation")
+ check(not game.heart_state().unlocked.has("seed_conservation"),"detached projection cannot unlock Seed Conservation")
+ game.send_garden_action("heart_start_seed_conservation");mark("attempt")
+ check(await until(func():return game.status.contains("host restores")),"host refused guest research request");mark("denied")
+ check(await until(func():return game.heart_state().get("unlocked",[]).has("seed_conservation")),"host's paid purchase replicated");mark("offering")
  check(await until(func():return marked("done")),"host flow finishes");game.session_world.leave("Network research fixture complete")

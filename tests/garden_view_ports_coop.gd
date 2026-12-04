@@ -38,7 +38,7 @@ func run():
 	base=signals.path_join("garden-view-ports-"+OS.get_cmdline_user_args()[1])
 	# Existing fixture-only guarded title route, restricted to the verified
 	# disposable root. Production activation remains false.
-	check(not Gate.PRODUCTION_CUTOVER_APPROVED,"production writers remain disabled")
+	check(not Gate.MIGRATED_SAVES_APPROVED,"older save migration remains gated")
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"));await scene_changed
 	var menu:Node=current_scene
@@ -110,7 +110,7 @@ func host_run():
 	check(not game.cultivation.harvest(guest,1) and actor.character.plants[1]==familiarity+1 and garden.parts[1]==material+1 and game.rng.state==harvest_rng,"duplicate guest harvest cannot repeat rewards or RNG")
 	mark("harvest_ready")
 	if not check(await until(func():return marked("harvest_received")),"guest receives its committed harvest profile"):return
-	garden.heart.unlock_direct("monster_studies")
+	garden.heart.complete(garden,"monster_studies")
 	# This fixture owns the disposable world; construction still validates its
 	# research, geometry and actual transaction rather than inventing a station.
 	if not check(await until(func():return game.stage.experimental_garden._may_place()),"Garden construction becomes available after its reveal"):return

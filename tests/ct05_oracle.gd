@@ -170,7 +170,7 @@ func entry_for_each_class() -> void:
 			candidate[graph.profile_key] = graph.state([graph.nodes[lane].id])
 			var ability_name: String = game.Skills.resolve_in_world(game,class_id,0,candidate).name
 			check(preview.visible and preview.text.begins_with(ability_name + " · ") and "cooldown" in preview.text
-				and preview_effects[class_id][lane] in preview.text,"class %d lane %d shows its named starting ability and effect before learning" % [class_id,lane])
+				and preview_effects[class_id][lane] in UIFixture.control(game,"loadout_view").focus_buttons[lane].tooltip_text,"class %d lane %d shows its named starting ability and contextual effect before learning" % [class_id,lane])
 		check(caster.character==before_preview,"previewing focus choices leaves the actual profile untouched")
 		UIFixture.control(game,"loadout_view").focus_buttons[1].pressed.emit()
 		check(graph.path(caster.character).size()==1 and build.departure_refusal(caster).is_empty()
@@ -206,7 +206,7 @@ func cast(slot: int) -> void:
 func enemy_hit(id: int, now: int, slow := 0, direct := true) -> void:
 	var player: Dictionary = game.players[id]
 	player[Conditions.STATE] = player[Conditions.STATE].clear_grace()
-	preload("res://frost_combat.gd").with_attacker(game,-1,IncomingPlayerHit.resolve_world.bind(game, id, PlayerLifecycle.generation(player), now, 1.0, slow, Vector3.INF, direct))
+	game.tactics.resolve_attack_from(-1,IncomingPlayerHit.resolve_world.bind(game, id, PlayerLifecycle.generation(player), now, 1.0, slow, Vector3.INF, direct))
 
 
 func record(body: Dictionary, key: String, now: int, source := 0) -> Dictionary:

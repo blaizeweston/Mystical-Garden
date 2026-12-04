@@ -9,6 +9,11 @@ const CombatClock = preload("res://combat_clock.gd")
 const Participation = preload("res://expedition_participation.gd")
 const Session = preload("res://network_session.gd")
 var session_world := preload("res://session_world.gd").new(self)
+var expedition_statistics := preload("res://expedition_statistics.gd").new()
+const Continuation = preload("res://expedition_continuation.gd")
+var parked_explorers := {}
+var expedition_saved_for_exit := false
+var expedition_open_failed := false
 var expedition_transitions := preload("res://expedition_transitions.gd").new(self)
 const ActionIdentity = preload("res://network_action_identity.gd")
 
@@ -64,6 +69,7 @@ var settings_path: String="user://settings.cfg"
 var settings_dialog: Window
 var mouse_controls:=MouseCombat.new()
 const HOST := 1
+const ReturningRoot = preload("res://returning_root.gd")
 static var PORT: int=clampi(int(OS.get_environment("MYSTICAL_GARDEN_TEST_PORT")),1024,65535) if not OS.get_environment("MYSTICAL_GARDEN_TEST_PORT").is_empty() else 24576
 const MAX_HEALTH := 10
 const ENEMY_HEALTH := 3
@@ -118,8 +124,6 @@ var participation := preload("res://expedition_participation.gd").new()
 var network_session := preload("res://network_session.gd").new()
 var motions := {}
 var enemy_kind := 0
-var pending_finale_at:=0
-var pending_finale_peer:=1
 var enemy_death_serial:=0
 var enemy_death_events: Array=[]
 const WeaponMotion=preload("res://weapon_motion.gd")
@@ -145,17 +149,20 @@ var tactics := EnemyTactics.new(Stage.ENEMY_START)
 const EncounterRoster = preload("res://encounter_roster.gd")
 var encounter := EncounterRoster.new(ENEMY_HEALTH)
 var battlefield := Battlefield.new()
+var developer_tuning: RefCounted
+var developer_workbench: Control
 var run_guardians := 0
 var map_rng := RandomNumberGenerator.new()
 var pressure_at := 0
 var damage_this_room := 0
 var ranged_damage_this_room := 0
 var ranged_clears := 0
-var drop_pos := Vector3.ZERO
-var has_drop := false
+const WildFlora = preload("res://wild_flora.gd")
+var wild_flora := WildFlora.new()
+var _resonance_floor := ""
+var _resonance_until := 0
 var rng := RandomNumberGenerator.new()
 var deepest_milestone := 0
-var recollection_checked:=false
 var checkpoint_pending:=false
 var checkpoint_ready: Dictionary={}
 const Altar=preload("res://altar_service.gd")
@@ -186,9 +193,15 @@ var spectator_view: Node
 
 const Items=preload("res://item_catalog.gd")
 const InventoryModel=preload("res://inventory_model.gd")
+const InventoryCustody=preload("res://inventory_custody_world.gd")
+var portable_inventory := false
+var legacy_inventory_assignment := false
+var custody_exit_intent := Session.Exit.NONE
+var custody_return_origin := ""
 var wild_item_drops: Array=[]
 var actor_presentation := preload("res://actor_presentation_world.gd").new(self)
-const LOOK_NAMES=preload("res://character_appearance.gd").OPTIONS
+const CharacterAppearance=preload("res://character_appearance.gd")
+const LOOK_NAMES=CharacterAppearance.OPTIONS
 var growth_clock := 0.0
 
 
@@ -203,7 +216,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		_refuse_unowned_world.call_deferred()
 		return
-	if has_meta(&"experimental_terrain") or preload("res://persistence_writer_integration.gd").default_route(get_tree()):
+	if not is_practice_world() and (has_meta(&"experimental_terrain") or preload("res://persistence_writer_integration.gd").default_route(get_tree())):
 		var owner_context: Variant = persistence_session if persistence_session.is_guarded() else null
 		if not (owner_context is GuardedTitleSession) or not owner_context.authorizes(local_character.path) or (not network_session.joined_from_title() and not owner_context.authorizes(progress.path)):
 			set_process(false)
@@ -212,10 +225,12 @@ func _ready() -> void:
 			return
 	get_tree().auto_accept_quit = false
 	toast_until = Time.get_ticks_msec() + 4800
+	var legacy_read_failed:=false
 	if not persistence_session.is_guarded():
 		var character_error := local_character.load_profile()
 		if character_error != OK and character_error != ERR_FILE_NOT_FOUND:
 			status = "Character progress could not be loaded."
+			legacy_read_failed=character_slot_claimed
 	configure_keys()
 	var soundscape := preload("res://soundscape.gd").new()
 	soundscape.name="Soundscape"
@@ -232,6 +247,15 @@ func _ready() -> void:
 	deaths.name="DeathEffects";deaths.stage=stage;stage.add_child(deaths)
 	var effects=preload("res://combat_effects.gd").new()
 	effects.name="CombatEffects";effects.stage=stage;stage.add_child(effects)
+	var apply_graphics := func():
+		stage.apply_local_visuals(app_settings.values.graphics)
+		effects.apply_local_visuals(app_settings.values.graphics)
+	apply_graphics.call()
+	settings_dialog.applied.connect(apply_graphics)
+	if preload("res://developer_mode.gd").is_test_garden(self):
+		developer_tuning = preload("res://developer_arena/tuning.gd").new()
+		developer_tuning.attach(self)
+		settings_dialog.applied.connect(func(): developer_tuning.discard_disabled(self))
 	var map=preload("res://exploration.gd").new()
 	map.name="Exploration";add_child(map)
 	world_view=WorldPresentation.new(stage,deaths,effects,map,event_audio,soundscape)
@@ -243,6 +267,18 @@ func _ready() -> void:
 		var result := progress.load_garden()
 		if result != OK and result != ERR_FILE_NOT_FOUND:
 			status = "Could not read Garden save (error %d)." % result
+			legacy_read_failed=legacy_read_failed or slot_claimed
+	if legacy_read_failed:
+		expedition_open_failed=true
+		set_physics_process(false);set_process(false)
+		_stop_guarded_session.call_deferred(status)
+		return
+	# A legacy session may not spend migrated records, even on an editor build.
+	if not portable_inventory and (not local_character.inventory_custody.is_empty() or not progress.personal_custody.is_empty() or not progress.legacy_personal_owner.is_empty()):
+		expedition_open_failed=true
+		set_physics_process(false);set_process(false)
+		_stop_guarded_session.call_deferred("This save uses portable inventory and requires guarded Garden access.")
+		return
 	var garden_terrain = preload("res://assets/terrain_m02/experimental/experiment_garden.gd").new()
 	stage.add_child(garden_terrain)
 	garden_terrain.configure(self,stage)
@@ -253,7 +289,20 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(session_world.joined)
 	multiplayer.connection_failed.connect(session_world.connection_failed)
 	multiplayer.server_disconnected.connect(session_world.server_disconnected)
+	if not network_session.joined_from_title():
+		if not InventoryCustody.local_enter(self,legacy_inventory_assignment):
+			expedition_open_failed=true
+			set_physics_process(false);set_process(false)
+			_stop_guarded_session.call_deferred(status)
+			return
 	add_player(HOST)
+	if not network_session.joined_from_title():
+		if not is_practice_world(): CombatClock.reset_live()
+		if not progress.suspended_expedition.is_empty() and not Continuation.open(self):
+			expedition_open_failed = true
+			set_physics_process(false)
+			set_process(false)
+			_stop_guarded_session.call_deferred(status)
 	diagnostic_watch=preload("res://diagnostic_watch.gd").new();diagnostic_watch.game=self;add_child(diagnostic_watch)
 	preload("res://menu_button_roots.gd").watch(self,func():return app_settings.values.get("ambient_motion",true))
 
@@ -267,7 +316,15 @@ func _refuse_unowned_world() -> void:
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT: mouse_controls.release(self)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if is_practice_world(): return # The claimed Garden owns the application close.
+		if persistence_session.is_blocked() and not persistence_session.is_guarded():
+			get_tree().quit()
+			return
+		if _continuable() or network_session.role()=="Guest" and Participation.is_wild(players.get(local_player_id(),{})):
+			save_and_quit(true)
+			return
 		if expedition_transitions.request_guest_exit(Session.Exit.APPLICATION): return
+		if InventoryCustody.request_exit(self,Session.Exit.APPLICATION):return
 		if persistence_session.is_guarded():
 			if not prepare_guarded_exit(): return
 			persistence_session.begin_shutdown()
@@ -277,8 +334,8 @@ func _notification(what: int) -> void:
 			return
 		if network_session.role() in ["Host","Solo"] and participation.active():
 			if not expedition_transitions.finish_voluntary(): return
-		if character_dirty:
-			save_local_character()
+		if character_dirty and persistence_session.can_write() and not save_local_character():
+			return
 		get_tree().quit()
 
 
@@ -294,7 +351,7 @@ func configure_gameplay_ui() -> void:
 	var entries: Array = []
 	for definition in Enemies.all(): entries.append({"name":definition.name,"description":definition.description})
 	ui.fill_bestiary(entries)
-	ui.configure_arena_menu(FileAccess.file_exists("res://neural_arena/arena_entry.gd"))
+	ui.configure_arena_menu(not is_practice_world() and FileAccess.file_exists("res://neural_arena/arena_entry.gd"))
 	for feature in ["inventory","progression","loadout","graft","altar","planting","summary"]:
 		var path: String = {"inventory":"inventory_panel","progression":"progression_panel",
 			"loadout":"loadout_panel","graft":"affinity_grafting_panel","altar":"garden_altar_panel",
@@ -326,11 +383,18 @@ func _handle_ui_request(command: String, data: Dictionary) -> void:
 		"settings":
 			mouse_controls.release(self)
 			settings_dialog.begin(app_settings)
-		"save": save_progress(HOST,"Garden saved.")
+		"save":
+			if persistence_session.is_blocked() and not persistence_session.is_guarded():
+				recover_departure_cleanup()
+			else: save_progress(HOST,"Garden saved.")
 		"host": request_host_session()
 		"join": request_ip_join()
 		"leave":
-			if not expedition_transitions.request_guest_exit(Session.Exit.SESSION): session_world.leave("Back in your own Garden.")
+			if _continuable() or network_session.role()=="Guest" and Participation.is_wild(players.get(local_player_id(),{})):
+				save_and_quit(false)
+			elif not expedition_transitions.request_guest_exit(Session.Exit.SESSION):
+				session_world.leave("Back in your own Garden.")
+		"save_quit": save_and_quit(false)
 		"abandon": request_abandon_run()
 		"arena_open":
 			if FileAccess.file_exists("res://neural_arena/arena_entry.gd"): load("res://neural_arena/arena_entry.gd").open_from(self)
@@ -344,8 +408,7 @@ func _handle_ui_request(command: String, data: Dictionary) -> void:
 		"ready": send_travel_ready(bool(data.unready))
 		"checkpoint": send_garden_action(affinity_checkpoint_action(int(data.revision),str(data.choice)))
 		"bank":
-			var value := int(data.value)
-			send_garden_action("bank_part_%d"%(value-1000) if value>=1000 else "bank_seed_%d"%value)
+			send_garden_action(str(data.get("command","")))
 		"refresh_progression": ui.present_progression(progression_ui_data(data))
 		"close_progression":
 			if bool(data.from_crafting) and at_weapon_gate(players.get(local_player_id(),{})): open_gate_preparation()
@@ -354,17 +417,13 @@ func _handle_ui_request(command: String, data: Dictionary) -> void:
 		"refresh_loadout": ui.present_loadout(loadout_ui_data())
 		"refresh_summary": ui.present_summary(run_summary_ui_data())
 		"inventory_transfer": send_inventory_action("transfer",str(data.source),str(data.target),str(data.item),int(data.quantity))
+		"inventory_withdrawals":send_garden_action("inventory_withdrawals:"+str(int(data.allowed)))
 		"garden_action": send_garden_action(str(data.action))
 		"altar_action": send_altar_action(str(data.operation),data.draft.duplicate(true),int(data.revision))
 		"depart":
 			if party_travel_state().get("ready",false): send_travel_ready(true)
 			else: send_garden_action("depart")
 		"inventory_drop": send_inventory_action("drop",str(data.source),"",str(data.item),int(data.quantity))
-		"face_heart":
-			var player: Dictionary = players.get(HOST,{})
-			if not player.is_empty():
-				player.pos=Stage.HEART
-				awaken_heart(HOST,player)
 
 
 
@@ -393,24 +452,30 @@ func add_player(id: int) -> void:
 	var party_slot := link.slot()
 	var spawn: Vector3 = Stage.SPAWN + [Vector3.ZERO,Vector3(1.1,0,0),Vector3(-1.1,0,0),Vector3(0,0,1.1)][party_slot]
 	var base_health:=Life.Preview.hp(MAX_HEALTH)
-	players[id] = {Session.STATE:link,"velocity":Vector3.ZERO,"damage_seq":0,"damage_amount":0,"pos": spawn, Participation.STATE: participation.attach(id), PlayerLifecycle.STATE: PlayerLifecycle.start_life(), "lost_health":0, "prepared": 0, "weapon": 0, "experiment": 0, ExpeditionWallet.STATE: ExpeditionWallet.Wallet.new(), "upgrade_seed":Crypto.new().generate_random_bytes(8).hex_encode().hash(),
+	players[id] = {Session.STATE:link,"velocity":Vector3.ZERO,"damage_seq":0,"damage_amount":0,"pos": spawn, Participation.STATE: participation.attach(id), PlayerLifecycle.STATE: PlayerLifecycle.start_life(), "lost_health":0, "prepared": 0, "weapon": 0, ExpeditionWallet.STATE: ExpeditionWallet.Wallet.new(), "upgrade_seed":Crypto.new().generate_random_bytes(8).hex_encode().hash(),
 		"weapon_kind":0, "catalyst":0, "prepared_catalyst":0, "cargo_plan":Parts.empty_counts(), "frame": Frames.WARDEN, Cooldowns.STATE: Cooldowns.Timers.new(), Protection.STATE: Protection.State.new(), WeaponActions.STATE: WeaponActions.State.new(), "contributed": false,
 		"character": local_character.data if id == HOST else Character.blank(),
-		"seed_choice": 0, "carried_seeds": [],"safe_items":[],"carried_items":{}, "pouch": false, "loot_pending": false,
+		"seed_choice": 0, "carried_seeds": [],"safe_items":[],"carried_items":{}, "pouch": false,
 		"donation_choice": Parts.EMPTY, "cache_claimed": false,
 		"carried_parts": Parts.empty_counts(), "secondary": Parts.EMPTY,
 		"prepared_secondary": Parts.EMPTY, Conditions.STATE: Conditions.State.new(), PlayerVitals.STATE: PlayerVitals.Health.new(float(base_health), base_health), "facing": Vector3.FORWARD}
 	restore_class_loadout(players[id])
-	preload("res://garden_growth_service.gd").register(self,id)
+	if not is_practice_world(): preload("res://garden_growth_service.gd").register(self,id)
 
 
 func _input(event: InputEvent) -> void:
+	if preload("res://developer_mode.gd").workbench_input(event) and preload("res://developer_mode.gd").toggle_workbench(self):
+		get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(developer_workbench) and developer_workbench.visible:
+		if event.is_action_pressed("session_menu"): developer_workbench.toggle(); get_viewport().set_input_as_handled()
+		return
 	if preload("res://ability_aim.gd").release_event(self,event):
 		get_viewport().set_input_as_handled()
 		return
 	if ui.cinematic_active():return
 	if settings_dialog!=null and settings_dialog.visible: return
-	if stage != null and stage.experimental_garden != null and stage.experimental_garden.cancel_placement_input(event):
+	if stage != null and stage.experimental_garden != null and stage.experimental_garden.build_input(event):
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("run_summary") and ui.summary_input(event,network_session.role()!="Connecting" and not returning_to_title
@@ -434,11 +499,13 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(developer_workbench) and developer_workbench.visible: return
 	if stage.experimental_garden != null and event is InputEventMouseMotion:
 		if stage.experimental_garden.placement_input(event): get_viewport().set_input_as_handled()
 	if event is InputEventMouseButton: _unhandled_key_input(event)
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if is_instance_valid(developer_workbench) and developer_workbench.visible: return
 	if stage.experimental_garden != null and stage.experimental_garden.placement_input(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -469,7 +536,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	var local_player: Dictionary=players.get(HOST if multiplayer.is_server() else multiplayer.get_unique_id(),{})
 	if not Participation.is_wild(local_player):
-		for old_action in ["research","experiment","catalyst","graft","donate","select_donation","awaken","destination","nurture","harvest_offshoot","trait","frame","expand_plot"]:
+		for old_action in ["research","experiment","catalyst","graft","donate","select_donation","destination","trait","frame","expand_plot"]:
 			if event.is_action_pressed(old_action): return
 		if event.is_action_pressed("craft") and nearby_plot(local_player.get("pos",Vector3.INF))<0: return
 	if event.is_action_pressed("interact"):
@@ -480,8 +547,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		send_garden_action("research")
 	elif event.is_action_pressed("flower"):
 		get_node("GardenInteractions").flower_shortcut()
-	elif event.is_action_pressed("experiment"):
-		send_garden_action("experiment")
 	elif event.is_action_pressed("catalyst"):
 		send_garden_action("catalyst")
 	elif event.is_action_pressed("craft"):
@@ -493,17 +558,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("graft"):
 		send_garden_action("graft")
 	elif event.is_action_pressed("donate"):
-		send_garden_action("donate")
+		open_deposit_menu()
 	elif event.is_action_pressed("select_donation"):
 		send_garden_action("select_donation")
-	elif event.is_action_pressed("awaken"):
-		send_garden_action("awaken")
 	elif event.is_action_pressed("destination"):
 		send_garden_action("destination")
-	elif event.is_action_pressed("nurture"):
-		send_garden_action("nurture")
-	elif event.is_action_pressed("harvest_offshoot"):
-		send_garden_action("harvest_offshoot")
 	elif event.is_action_pressed("trait"):
 		send_garden_action("trait")
 	elif event.is_action_pressed("frame"):
@@ -517,6 +576,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func send_action(strike: bool) -> void:
+	if not strike:
+		var peer := multiplayer.get_unique_id()
+		var actor: Dictionary = players.get(peer, {})
+		var flora := wild_flora_view(peer)
+		var field := battlefield if multiplayer.is_server() else stage.visual_field
+		var near_plant := WildFlora.within_reach(flora, actor.get("pos", Vector3.INF), field.clear_line)
+		if (near_plant or can_use_returning_root(actor)) and Life.nearest(self, actor) == 0:
+			var ground_item := nearest_inventory_drop(actor) if multiplayer.is_server() else nearest_visible_inventory_drop(actor)
+			if ground_item.is_empty():
+				if near_plant: send_wild_flora_harvest(flora.identity)
+				else: open_deposit_menu()
+				return
 	if multiplayer.is_server():
 		act(HOST, strike)
 	elif network_session.role() == "Guest":
@@ -540,7 +611,20 @@ func send_garden_action(action: String) -> void:
 func request_garden_action(action: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not multiplayer.is_server() or action.length()>512: return
+	if portable_inventory and action=="custody_return":
+		InventoryCustody.host_release(self,id);return
+	if portable_inventory and action.begins_with("custody_ack:"):
+		InventoryCustody.host_ack(self,id,action);return
 	if action in ["class_skill","class_skill_two"] or (action == "research" and Participation.is_wild(players.get(id,{}))): return
+	if action.begins_with("archive_read:"):
+		if not session_world.allow_remote(id,"archive_read",2,true) or not persistence_session.can_publish_state(): return
+		var actor: Dictionary = players.get(id,{})
+		if actor.is_empty() or not Session.ready_for(actor) or not at_garden_station(actor,"living_archive"): return
+		var character := network_session.identity(id)
+		var records := Progress.Archive.station(progress,character)
+		if action.trim_prefix("archive_read:") != JSON.stringify(records).sha256_text():
+			receive_archive.rpc_id(id,network_session.connection_key(id),character,records)
+		return
 	if action.begins_with("guest_projection:"):
 		if not session_world.allow_remote(id,"profile_receipt",120,true): return
 		var fields := action.split(":")
@@ -551,18 +635,22 @@ func request_garden_action(action: String) -> void:
 
 
 func garden_action(id: int, action: String) -> void:
-	if not persistence_session.can_write(): return
 	if action.begins_with("card_cast:"):
+		if not persistence_session.can_simulate(): return
 		preload("res://card_active_actions.gd").command(self,id,players.get(id,{}),action)
 		return
 	if action.begins_with("core_cast:"):
+		if not persistence_session.can_simulate(): return
 		preload("res://core_combat.gd").command(self,id,players.get(id,{}),action)
 		return
 	if action.begins_with("class_cast:"):
+		if not persistence_session.can_simulate(): return
 		preload("res://ability_aim.gd").command(self,id,players.get(id,{}),action)
 		return
+	if not persistence_session.can_write(): return
 	var diagnostic_request:=Journal.interaction(self,id,action,"begin")
-	var persistent: bool=action in ["experiment","donate"] or action.begins_with("breed_") or action.begins_with("care_")
+	if action=="donate" and Participation.is_wild(players.get(id,{})): return
+	var persistent: bool=action=="donate" or action.begins_with("care_")
 	if persistent and not persistence_session.is_guarded(): Transactions.run(self,func(): _garden_action(id,action))
 	else: _garden_action(id,action)
 	Journal.interaction(self,id,action,"end",diagnostic_request)
@@ -587,12 +675,17 @@ func _garden_action(id: int, action: String) -> void:
 	if action.begins_with("altar:"):
 		handle_altar_action(id,player,action.trim_prefix("altar:"))
 		return
-	if action=="altar_identify":
-		if at_garden_altar(player):
-			run_altar_save(id, player, Altar.identify.bind(self, player))
-		return
 	if action.begins_with("inventory:"):
 		handle_inventory_action(id,player,action.trim_prefix("inventory:"))
+		return
+	if action in ["inventory_withdrawals:0","inventory_withdrawals:1"]:
+		if id!=HOST or not multiplayer.is_server() or Participation.is_wild(player):return
+		var result:=Transactions.run_gameplay(self,Transactions.Scope.GARDEN,func():
+			progress.guest_withdrawals=action.ends_with(":1")
+			return true)
+		var confirmed: bool=Transactions.committed(result.persistence) or (result.completed and result.value==true)
+		var feedback: String=("Guest withdrawals enabled." if progress.guest_withdrawals else "Guest withdrawals disabled.") if confirmed else "Could not confirm withdrawal permission."
+		tell(id,Transactions.feedback_text(self,feedback))
 		return
 	if action.begins_with(preload("res://expedition_grafts.gd").COMMAND):
 		var result := _purchase_expedition_graft(id, player, action)
@@ -603,6 +696,9 @@ func _garden_action(id: int, action: String) -> void:
 		expedition_transitions.abandon(id,action.trim_prefix("abandon_run:") if action.begins_with("abandon_run:") else "")
 		return
 	if garden_commands.handle(id,action):return
+	if action.begins_with("extract_one:"):
+		expedition_transitions.extract_individually(id,action.trim_prefix("extract_one:"))
+		return
 	if action.begins_with("travel_ready:") or action.begins_with("travel_unready:"):
 		var token:=action.get_slice(":",1)
 		if not token.is_valid_int() or int(token)!=participation.travel_epoch() or participation.travel_kind().is_empty(): return
@@ -617,31 +713,23 @@ func _garden_action(id: int, action: String) -> void:
 	if action.begins_with(AffinityCards.COMMAND):
 		_affinity_checkpoint_command(id, player, action)
 		return
-	if action.begins_with("bank_"):
-		bank_checkpoint_item(id,player,action)
+	if action.begins_with(ReturningRoot.COMMAND):
+		ReturningRoot.deposit(self,id,player,action)
 		return
 	if (action.begins_with("class_") and action not in ["class_skill","class_skill_two"]) or action.begins_with("loadweapon_") or action.begins_with("loadpart_") or action.begins_with("pack_") or action.begins_with("learn_") or action.begins_with("respec_") or action=="clearpack":
 		handle_loadout_action(id,player,action)
 		return
-	if action.begins_with("breed_"):
-		var fields := action.split("_")
-		if fields.size() == 3 and fields[1].is_valid_int() and fields[2].is_valid_int() and not Participation.is_wild(player) and stage.altar_position().distance_to(player.pos) <= 1.65:
-			run_seed_experiment(id, player, int(fields[1]), int(fields[2]))
-		else:
-			tell(id, "Crossbreed at the Garden altar.")
-		return
 	if action.begins_with("look_"):
-		if not Participation.is_wild(player) and action in ["look_0", "look_1", "look_2", "look_3", "look_4"]:
-			var index := int(action.trim_prefix("look_"))
+		var choice := action.trim_prefix("look_")
+		var index := int(choice) if choice.is_valid_int() else -1
+		if not Participation.is_wild(player) and CharacterAppearance.option_field(index) >= 0 and action == "look_"+str(index):
 			if persistence_session.is_guarded() and id != HOST:
 				run_guarded_action(id,Transactions.Scope.GARDEN,func(effects):
-					var look: Array = player.character.appearance
-					look[index] = (int(look[index]) + 1) % LOOK_NAMES[index].size()
+					player.character.appearance = CharacterAppearance.cycle_option(player.character.appearance,index)
 					save_action_profile(id,effects))
 				return
 			var applied := Transactions.run_gameplay(self, Transactions.Scope.PROFILE, func():
-				var look: Array = player.character.appearance
-				look[index] = (int(look[index]) + 1) % LOOK_NAMES[index].size()
+				player.character.appearance = CharacterAppearance.cycle_option(player.character.appearance,index)
 				if not persistence_session.is_guarded(): publish_character(id)
 				return true, false)
 			if Transactions.committed(applied.persistence): record_character(id)
@@ -651,19 +739,11 @@ func _garden_action(id: int, action: String) -> void:
 			tell(id,"Select a planting-bed node in Heart / Knowledge to begin its research.")
 		"extract":
 			expedition_transitions.checkpoint(id,false)
-		"awaken":
-			if at_heart(player):
-				awaken_heart(id, player)
 		"destination":
 			if id == HOST and not Participation.is_wild(player) and not participation.active() and stage.gate_position().distance_to(player.pos) <= preload("res://gate_interaction.gd").RANGE:
 				cycle_destination()
-		"nurture", "harvest_offshoot":
-			return # Retired commands cannot consume materials or reserve a bed.
 		"donate":
-			if Participation.is_wild(player):
-				if id==HOST: open_deposit_menu()
-				else: show_checkpoint_deposit.rpc_id(id)
-				return
+			if Participation.is_wild(player): return
 			if at_heart(player):
 				donate_part(id, player)
 		"select_donation":
@@ -700,45 +780,14 @@ func _garden_action(id: int, action: String) -> void:
 				if progress.plots[slot].species<0: show_planting_picker(id,slot)
 			elif at_weapon_gate(player):
 				cycle_slot(id, player, "prepared", player.prepared_secondary)
-			elif not Participation.is_wild(player) and stage.altar_position().distance_to(player.pos) <= 1.65:
-				for step in range(1, Progress.ALTAR_PAIRS.size() + 1):
-					var next := (int(player.experiment) + step) % Progress.ALTAR_PAIRS.size()
-					var pair: Array = Progress.ALTAR_PAIRS[next]
-					if progress.discoveries[int(pair[0])] and progress.discoveries[int(pair[1])]:
-						player.experiment = next
-						break
-		"experiment":
-			if not Participation.is_wild(player) and stage.altar_position().distance_to(player.pos) <= 1.65:
-				run_seed_experiment(id, player, -1, -1, true)
 		"flower":
 			var slot := nearby_plot(player.pos)
 			if slot>=0:cultivation.harvest_seeds(id,slot)
 
 
-func awaken_heart(id: int, player: Dictionary) -> void:
-	if not Campaign.LEGACY_ENDING_ENABLED: return
-	if not participation.active() and participation.route()==Campaign.HEART and participation.travel_kind()=="depart":
-		expedition_transitions.enter(id);return
-	if participation.active():
-		if participation.route() == Campaign.HEART:
-			expedition_transitions.enter(id)
-		return
-	if id != HOST:
-		tell(id, "The host can begin the finale when the Heart is ready.")
-		return
-	if not progress.finale_available():
-		tell(id, "The Heart's restoration is incomplete. Check Inventory for progress.")
-		return
-	var previous := participation.route()
-	participation.select_route(Campaign.HEART)
-	expedition_transitions.enter(id)
-	if not Participation.is_wild(player) and participation.travel_kind()!="depart":
-		participation.select_route(previous)
-
-
 func cycle_destination() -> void:
-	for offset in range(1, Campaign.HEART + 1):
-		var site := (participation.route() + offset) % Campaign.HEART
+	for offset in range(1, Campaign.BIOME_COUNT + 1):
+		var site := (participation.route() + offset) % Campaign.BIOME_COUNT
 		if progress.campaign.available(site):
 			participation.select_route(site)
 			break
@@ -747,17 +796,10 @@ func cycle_destination() -> void:
 			Campaign.NAMES[participation.route()], Campaign.SHORTCUT_COST[participation.route()]])
 
 
-func route_rooms() -> int:
-	return 1 if participation.route() == Campaign.HEART else ROUTE_ROOMS
-
-
 func enemy_name() -> String:
 	if tactics.boss_kind>=0: return Enemies.get_kind(tactics.boss_kind).name
-	if participation.route() != Campaign.HEART:
-		return ("Longlimb " if tactics.longlimb else "Elite ")+Enemies.get_kind(enemy_kind).name+" · "+preload("res://elite_enemy.gd").empowered(enemy_kind)
-	if tactics.longlimb:
-		return "Longlimb " + Enemies.get_kind(enemy_kind).name
-	return "Awakened Heart" if participation.route() == Campaign.HEART else Enemies.get_kind(enemy_kind).name
+	return ("Longlimb " if tactics.longlimb else "Elite ")+Enemies.get_kind(enemy_kind).name+" · "+preload("res://elite_enemy.gd").empowered(enemy_kind)
+
 
 
 func campaign_snapshot() -> PackedInt32Array:
@@ -765,13 +807,13 @@ func campaign_snapshot() -> PackedInt32Array:
 	for i in progress.campaign.cleared.size():
 		if progress.campaign.cleared[i]:
 			flags |= 1 << i
-	var result := PackedInt32Array([participation.route(), flags, Campaign.DORMANT if not Campaign.LEGACY_ENDING_ENABLED else progress.campaign.offshoots[0],
-		Campaign.DORMANT if not Campaign.LEGACY_ENDING_ENABLED else progress.campaign.offshoots[1], Campaign.DORMANT if not Campaign.LEGACY_ENDING_ENABLED else progress.campaign.offshoots[2], Campaign.UNFINISHED if not Campaign.LEGACY_ENDING_ENABLED else progress.campaign.ending,
+	# Protocol 41 reserves campaign words 2–5 and 17. Active biomes use none of them.
+	var result := PackedInt32Array([participation.route(), flags, 0, 0, 0, 0,
 		roundi(tactics.active_radius * 100.0), 0, participation.seed(), participation.floor(),
 		participation.cycle(), maxi(0, ceili((pressure_at - CombatClock.now()) / 1000.0)),
 		progress.campaign.best_clear, progress.campaign.best_extraction,
 		progress.campaign.memories[0], progress.campaign.memories[1], progress.campaign.memories[2],
-		int(progress.finale_available()), Enemies.encode(enemy_kind, enemy_mutations, enemy_growth)])
+		0, Enemies.encode(enemy_kind, enemy_mutations, enemy_growth)])
 	result.append_array(encounter.scout_codes())
 	result.append(roundi(tactics.landing.x * 100.0))
 	result.append(roundi(tactics.landing.z * 100.0))
@@ -791,10 +833,10 @@ func selected_donation(player: Dictionary) -> int:
 	return choice if choice != Parts.EMPTY and parts[choice] > 0 else next_part(Parts.EMPTY, parts, Parts.EMPTY)
 
 
-# Only the guarded route queues feedback. Legacy callers retain their existing
-# write and publication order. The typed boundary decides whether to publish.
+# An expedition savepoint includes transient input, event and random state.
+# Both writers restore it on confirmed rollback.
 func snapshot_expedition_runtime() -> Dictionary:
-	return {"map_rng":map_rng.state, "heal_rng":Life.Preview.heal_rng.state, "battlefield":battlefield,
+	return {"map_rng":map_rng.state, "heal_rng":Life.Preview.heal_rng.state, "battlefield":battlefield, "wild_flora":wild_flora.savepoint(),
 		"mouse":Transactions.snapshot(mouse_controls), "weapons":weapon_attacks.savepoint(), "effects":effect_timeline.savepoint(),
 		"aim_visible":is_instance_valid(mouse_controls.marker) and mouse_controls.marker.visible}
 
@@ -802,6 +844,7 @@ func restore_expedition_runtime(state: Dictionary) -> void:
 	map_rng.state=state.map_rng
 	Life.Preview.heal_rng.state=state.heal_rng
 	battlefield=state.battlefield
+	wild_flora.restore(state.wild_flora)
 	Transactions.restore(mouse_controls,state.mouse)
 	weapon_attacks.restore_savepoint(state.weapons)
 	effect_timeline.restore_savepoint(state.effects)
@@ -823,7 +866,7 @@ func run_guarded_action(id: int, scope: Transactions.Scope, action: Callable) ->
 			tell(id, result.notice)
 	if committed:
 		for event in combat_events:
-			if int(event.id)>first_event: publish_combat_event(event)
+			if persistence_session.is_guarded() and int(event.id)>first_event: publish_combat_event(event)
 		for effect in effects:
 			effect.call()
 		if persistence_session.is_blocked() and persistence_session.can_publish_state() and multiplayer.is_server():
@@ -840,21 +883,6 @@ func action_feedback(effects, id: int, message: String) -> void:
 		tell(id, message)
 	else:
 		effects.append(tell.bind(id, message))
-
-func run_seed_experiment(id: int, player: Dictionary, first: int, second: int, legacy_recipe := false) -> void:
-	var action := func(effects):
-		var stock: Array = seed_reserve(player).stock
-		var outcome := progress.experiment(player.experiment, stock) if legacy_recipe else progress.breed(first, second, stock)
-		if outcome.is_empty():
-			action_feedback(effects, id, "Not enough identified seeds for this experiment." if legacy_recipe else "Need one identified seed of each parent (two for a matching pair).")
-		elif effects == null:
-			save_progress(id, outcome)
-		else:
-			action_feedback(effects, id, outcome)
-	if persistence_session.is_guarded():
-		run_guarded_action(id, Transactions.Scope.GARDEN, action)
-	else:
-		action.call(null)
 
 func donate_part(id: int, player: Dictionary) -> void:
 	if persistence_session.is_guarded():
@@ -880,16 +908,16 @@ func award_combat_progress() -> void:
 	flush_kill_rewards()
 
 func _defers_kill_profiles() -> bool:
-	return has_meta(&"experimental_terrain") and persistence_session.is_guarded()
+	return persistence_session.is_guarded()
 
 func flush_kill_rewards() -> bool:
 	if persistence_session.is_blocked():
 		return false
-	# The active experimental floor pays run loot promptly and banks Class XP
-	# at a checkpoint. Garden disconnects still use guarded settlement.
-	if _defers_kill_profiles() and participation.active():
+	# The active floor pays run loot promptly and banks Class XP
+	# at a checkpoint. Disconnected profiles use the departure settlement owner.
+	if _defers_kill_profiles() and participation.active() and departure_settlement.is_empty():
 		return true
-	if persistence_session.is_guarded():
+	if persistence_session.is_guarded() or (not SaveBatch.active and not departure_settlement.is_empty()):
 		if not monster_rewards.has_pending() and departure_settlement.is_empty():
 			return true
 		if Life.living_ids(self).is_empty() and departure_settlement.has_wild_departure():
@@ -903,6 +931,45 @@ func flush_kill_rewards() -> bool:
 	if not SaveBatch.active:
 		_publish_kill_reward_notices(monster_rewards.take_legacy_notices())
 	return true
+
+## Only an admitted character can supply personal credit.
+func expedition_stat_identity(peer: int) -> String:
+	if not players.has(peer) or not participation.contains(peer): return ""
+	return _kill_reward_identity(peer, players[peer])
+
+## Entry markers and frozen summaries share one ordered, reliable channel.
+func publish_expedition_results() -> void:
+	var entries := expedition_statistics.take_entries()
+	var finished := expedition_statistics.publishable()
+	if entries.is_empty() and finished.is_empty(): return
+	for peer in players:
+		var identity := _kill_reward_identity(peer,players[peer])
+		if entries.has(identity): send_expedition_result(peer,identity,entries[identity],{})
+		if identity in finished:
+			var report := expedition_statistics.result_for(identity)
+			if peer != HOST and persistence_session.is_guarded(): send_committed_profile(peer)
+			send_expedition_result(peer,identity,report.run,report)
+
+func send_expedition_result(peer: int, identity: String, run: int, report: Dictionary) -> void:
+	var connection := network_session.connection_key(peer)
+	if not report.is_empty():
+		Journal.event("expedition","result_published",{"actor":peer,"run":run,"outcome":report.outcome,"participants":report.players.size()})
+	if peer == HOST:
+		if is_instance_valid(ui): ui.expedition_result(connection,run,report)
+	elif network_session.transport() != null and multiplayer.get_peers().has(peer) and network_session.identity(peer) == identity:
+		receive_expedition_result.rpc_id(peer,connection,identity,run,report)
+
+@rpc("authority","call_remote","reliable")
+func receive_archive(connection: String, identity: String, records: Dictionary) -> void:
+	if not network_session.permits_details(connection) or identity != network_session.accepted_identity(): return
+	if records.get("version") != Progress.Archive.VERSION or not Progress.Archive.valid_id(records.get("origin")): return
+	guest_replication.archive = records.duplicate(true)
+	guest_replication.archive_digest = JSON.stringify(records).sha256_text()
+
+@rpc("authority","call_remote","reliable")
+func receive_expedition_result(connection: String, identity: String, run: int, report: Dictionary) -> void:
+	if network_session.permits_details(connection) and identity == network_session.accepted_identity():
+		ui.expedition_result(connection,run,report)
 
 func _kill_reward_identity(id: int, player: Dictionary) -> String:
 	return local_character.identity if id == HOST else Session.inventory_owner(player)
@@ -918,10 +985,12 @@ func _queue_monster_reward(spawn_token: String, kind: int, mask: int, world_posi
 				"id": id, "identity": _kill_reward_identity(id, player), "class": int(player.get("frame", Frames.WARDEN)),
 				"profile_ready": Session.ready_for(player,false), "wild": Participation.is_wild(player), "fallen": PlayerLifecycle.fallen(player),
 			})
-	var death := {"kind":kind, "position":world_position, "leader":leader, "summoned":summoned}
+	var death := {"depth":participation.floor(), "kind":kind, "position":world_position, "leader":leader, "summoned":summoned}
 	var key := monster_rewards.admit_kill(participation.epoch(), spawn_token, death, candidates, roll_kill_trophy.bind(kind, mask, leader), rng.randf)
 	if key.is_empty():
 		return false
+	for award in monster_rewards.experience_awards(key):
+		expedition_statistics.count(participation.run_id(),award.identity,"xp",award.xp)
 	if _defers_kill_profiles():
 		var receipt := monster_rewards.take_run_awards(key)
 		if not receipt.is_empty():
@@ -939,6 +1008,13 @@ func _apply_pending_kill_rewards(effects = null, departure_work: Array[Dictionar
 		for reward: Dictionary in receipt.rewards:
 			var id: int = reward.id
 			var player: Dictionary = players.get(id, {})
+			# Network peer numbers can change while a reward waits for its checkpoint.
+			if player.is_empty() or _kill_reward_identity(id,player)!=reward.identity:
+				for current_id in players:
+					if _kill_reward_identity(current_id,players[current_id])==reward.identity:
+						id = current_id
+						player = players[id]
+						break
 			var is_live: bool = not player.is_empty() and _kill_reward_identity(id, player) == reward.identity
 			if not is_live:
 				player = {}
@@ -946,6 +1022,8 @@ func _apply_pending_kill_rewards(effects = null, departure_work: Array[Dictionar
 					if entry.peer_id == id and entry.identity == reward.identity:
 						player = entry.actor
 						break
+			if not is_live and parked_explorers.has(reward.identity):
+				player = parked_explorers[reward.identity].actor
 			if player.is_empty():
 				continue
 			var profile: Dictionary = player.character
@@ -953,15 +1031,18 @@ func _apply_pending_kill_rewards(effects = null, departure_work: Array[Dictionar
 			var kind: int = receipt.kind
 			profile.xp[class_id] = mini(Character.Experience.MAX_XP, int(profile.xp[class_id]) + int(reward.xp))
 			profile.monsters[kind] = mini(9999, int(profile.monsters[kind]) + 1)
-			# DepartureSettlement banks detached profiles with protected cargo.
+			# Parked members keep only rewards earned while they were present.
 			if not is_live:
+				if parked_explorers.has(reward.identity):
+					if not receipt.run_rewards_granted: _apply_run_kill_reward(receipt,reward,player,id,true)
+					record_character(id,player)
 				continue
 			if effects == null:
 				publish_character(id)
 			else:
 				live_profiles[id] = true
 			if not receipt.run_rewards_granted:
-				notices.append(_apply_run_kill_reward(receipt, reward, player))
+				notices.append(_apply_run_kill_reward(receipt, reward, player,id))
 	if effects == null:
 		monster_rewards.defer_legacy_notices(notices)
 	else:
@@ -971,17 +1052,20 @@ func _apply_pending_kill_rewards(effects = null, departure_work: Array[Dictionar
 			effects.append(_publish_kill_reward_notices.bind(notices, true))
 	return true
 
-func _apply_run_kill_reward(receipt: Dictionary, reward: Dictionary, player: Dictionary) -> Dictionary:
-	var id: int = reward.id
-	grant_run_essence(id, player, int(reward.essence))
+func _apply_run_kill_reward(receipt: Dictionary, reward: Dictionary, player: Dictionary, current_peer := 0, parked := false) -> Dictionary:
+	var id: int = current_peer if current_peer!=0 else reward.id
+	if parked:
+		player[ExpeditionWallet.STATE] = wallet_for(player).credit_sparks(int(reward.essence))
+	else:
+		grant_run_essence(id, player, int(reward.essence))
 	if int(receipt.epoch) == participation.epoch():
 		var at: Vector3 = receipt.position
 		var drop_id := "%s:%d" % [receipt.key, id]
 		if not reward.item.is_empty():
-			wild_item_drops.append({"id":drop_id, "owner":id, "stack":{"item":reward.item,"quantity":1}, "position":[at.x, at.y, at.z]})
-		if reward.boss_seed:
+			wild_item_drops.append({"id":drop_id, "owner":id, "owner_identity":reward.identity, "stack":{"item":reward.item,"quantity":1}, "position":[at.x, at.y, at.z]})
+		if not reward.boss_seed.is_empty():
 			at.x += 0.7
-			wild_item_drops.append({"id":drop_id+":seed", "owner":id, "stack":{"item":"boss_mystery_seed","quantity":1}, "position":[at.x, at.y, at.z]})
+			wild_item_drops.append({"id":drop_id+":seed", "owner":id, "owner_identity":reward.identity, "stack":reward.boss_seed.duplicate(true), "position":[at.x, at.y, at.z]})
 	return {"id":id, "identity":reward.identity, "essence":reward.essence, "xp":reward.xp, "parts":int(not reward.item.is_empty())}
 
 func _publish_kill_reward_notices(notices: Array[Dictionary], require_profile := false, xp_pending := false) -> void:
@@ -996,6 +1080,8 @@ func _publish_kill_reward_notices(notices: Array[Dictionary], require_profile :=
 		totals[id].xp += int(notice.xp)
 		totals[id].parts += int(notice.parts)
 	for id in totals:
+		# A frozen recipient may lose its transport before reward feedback.
+		if id != HOST and not multiplayer.get_peers().has(id): continue
 		var notice: Dictionary = totals[id]
 		var essence := int(notice.essence) / float(Director.config().essence_sparks_per_point)
 		var message := "+%.2f essence · +%d class XP%s%s" % [essence, notice.xp, " pending" if xp_pending else "", " · Monster part nearby" if notice.parts > 0 else ""]
@@ -1047,11 +1133,12 @@ func settle_expedition_rewards(effects: Array[Callable], bank_kills := false) ->
 		_apply_pending_kill_rewards(effects, work)
 	for entry in work:
 		var leaving: Dictionary = entry.actor
-		if not Session.inventory_owner(leaving).is_empty():
-			record_character(entry.peer_id, leaving)
 		_recover_pouch(leaving)
 		if Participation.is_wild(leaving):
 			garden_commands.return_outcome(preload("res://garden_return_service.gd").Member.new(str(leaving.get("garden_run_actor","")),str(leaving.get("garden_run_id","")),bool(leaving.get("wild",false))),"disconnected")
+		var report := expedition_statistics.settled_disconnect(entry.identity)
+		Progress.Archive.settle(progress,str(leaving.get("garden_run_id","")),entry.identity,report)
+		if not Session.inventory_owner(leaving).is_empty(): record_character(entry.peer_id, leaving)
 		monster_rewards.finish_expedition(entry.identity, participation.run_id())
 
 func close_flow_for(id: int) -> void:
@@ -1093,6 +1180,7 @@ func grant_run_essence(id: int, player: Dictionary, sparks: int) -> void:
 func record_character(id: int, actor: Dictionary = {}) -> void:
 	var player: Dictionary = players[id] if actor.is_empty() else actor
 	var owner_context: String=local_character.identity if id==HOST else Session.inventory_owner(player)
+	Progress.Archive.set_slice(player.character, progress.archive, owner_context)
 	var record := {"profile":player.character.duplicate(true),"manifest":progress.ContentIDs.manifest()}
 	var base: Dictionary = player.get("projection_base", {})
 	if persistence_session.is_guarded() and id!=HOST and not base.is_empty():
@@ -1113,7 +1201,7 @@ func actor_profile_scope(id: int) -> Transactions.Scope:
 	return Transactions.Scope.PAIR if id == HOST else Transactions.Scope.GARDEN
 
 func save_action_profile(id: int, effects) -> void:
-	if effects == null:
+	if effects == null or not persistence_session.is_guarded():
 		publish_character(id)
 		return
 	record_character(id)
@@ -1154,6 +1242,9 @@ func guest_projection_status(id: int, origin: String, revision: int, digest: Str
 		player.projection_base = {"revision":revision,"digest":digest}
 		for message in delivery.feedback: tell(id,message)
 		delivery.feedback.clear()
+		if portable_inventory and player.get("custody_release_requested",false):
+			player.erase("custody_release_requested")
+			InventoryCustody.host_release.call_deferred(self,id,network_session.binding(id))
 	elif disposition in ["aborted","uncertain","refused"]:
 		delivery.feedback.clear()
 		Journal.event("save","guest_projection_unconfirmed",{"actor":id,"revision":revision,"state":disposition},"warning")
@@ -1175,6 +1266,12 @@ func publish_character(id: int) -> void:
 @rpc("authority", "call_remote", "reliable")
 func receive_character(profile: Dictionary) -> void:
 	if network_session.role() != "Guest": return
+	if portable_inventory and profile.has("custody_return"):
+		InventoryCustody.accept_guest_return(self,profile,false);return
+	if portable_inventory and profile.has("custody_acknowledged"):
+		if custody_return_origin==profile.custody_acknowledged and guest_character.inventory_custody.get("state")=="home" and guest_character.inventory_custody.sequence==profile.get("sequence"):
+			InventoryCustody.finish_return.call_deferred(self,custody_exit_intent)
+		return
 	var departure: String = str(profile.get("departure_receipt",""))
 	if persistence_session.is_guarded():
 		if not profile.get("origin") is String or not profile.get("projection") is Dictionary or not profile.get("profile") is Dictionary: return
@@ -1219,8 +1316,11 @@ func save_guest_projection(profile: Dictionary, origin: String, descriptor: Dict
 		_report_guest_projection(origin,descriptor,"refused")
 		return false
 	_report_guest_projection(origin,descriptor,"received")
-	var saved := Transactions.run_gameplay(self, Transactions.Scope.GUEST_PROFILE, func():
+	var scope:=Transactions.Scope.CUSTODY_CONNECTING if portable_inventory and network_session.role()=="Connecting" else Transactions.Scope.GUEST_PROFILE
+	var saved := Transactions.run_gameplay(self, scope, func():
 		guest_character.data = profile.duplicate(true)
+		var slice: Dictionary = profile.get("archive_slice",{})
+		if slice.get("origin") == origin: guest_character.archive_visits[origin] = slice.totals.duplicate()
 		guest_character.projection_receipts[origin] = {"revision":descriptor.revision,"digest":descriptor.digest}
 		return true)
 	var committed := Transactions.committed(saved.persistence)
@@ -1245,6 +1345,7 @@ func _report_guest_projection(origin: String, descriptor: Dictionary, dispositio
 
 
 func save_local_character() -> bool:
+	if persistence_session.is_blocked(): return false
 	var active := guest_character if network_session.role() == "Guest" else local_character
 	if persistence_session.is_guarded():
 		var scope := Transactions.Scope.GUEST_PROFILE if network_session.role() == "Guest" else Transactions.Scope.PROFILE
@@ -1288,7 +1389,7 @@ func skill_line_targets(origin: Vector3,facing: Vector3,distance: float,width: f
 	return result
 
 func graft_altar_open() -> bool:
-	return participation.route() != Campaign.HEART and participation.floor() % GRAFT_ROOM == 0
+	return participation.floor() % GRAFT_ROOM == 0
 
 
 func at_graft_altar(player: Dictionary) -> bool:
@@ -1317,6 +1418,7 @@ func _purchase_expedition_graft(id: int, player: Dictionary, action: String) -> 
 		carry[purchase.part] = int(carry[purchase.part]) - int(purchase.cost)
 		player.carried_parts = carry
 		player[grafts.STATE] = purchase.ledger
+		expedition_statistics.count(participation.run_id(),expedition_stat_identity(id),"grafts")
 		if purchase.has("health"):
 			var health: PlayerVitals.Health = player[PlayerVitals.STATE]
 			player[PlayerVitals.STATE] = health.with_native_max_hp(int(purchase.health) - health.temporary_hp())
@@ -1375,11 +1477,11 @@ func available_parts(player: Dictionary, part: int) -> int:
 
 
 func upgrade_checkpoint_open() -> bool:
-	return participation.route() != Campaign.HEART and participation.floor() % CHECKPOINT_INTERVAL == 0 and encounter_cleared()
+	return participation.floor() % CHECKPOINT_INTERVAL == 0 and encounter_cleared()
 
 
 func extraction_checkpoint_open() -> bool:
-	return participation.route() != Campaign.HEART and participation.floor() % EXTRACTION_INTERVAL == 0 and encounter_cleared()
+	return participation.floor() % EXTRACTION_INTERVAL == 0 and encounter_cleared()
 
 
 
@@ -1389,33 +1491,36 @@ func extraction_checkpoint_open() -> bool:
 
 
 func guarded_growth_tick(elapsed: float) -> void:
-	if not persistence_session.can_write(): return
+	if not persistence_session.can_simulate(): return
+	var in_wilds := participation.active()
 	var original: Array = progress.plots.duplicate(true)
-	if not progress.advance_growth(elapsed,participation.active()): return
+	var crop_due := progress.advance_growth(elapsed, in_wilds)
+	if not crop_due: return
 	var updated: Array = progress.plots.duplicate(true)
 	progress.plots.assign(original)
 	progress.sync_plot_flags()
-	Transactions.run_gameplay(self, Transactions.Scope.GARDEN, func():
-		progress.plots.assign(updated)
-		progress.sync_plot_flags())
+	var message := Transactions.save_growth_checkpoint(self, updated)
+	if not message.is_empty(): status = message
+
+# Credit the fraction of this growth tick at its previous rate inside the same transaction.
+func apply_cultivation_change(action: Callable) -> Dictionary:
+	var elapsed := growth_clock
+	var result := Transactions.run_gameplay(self,Transactions.Scope.GARDEN,func():
+		progress.advance_growth(elapsed,participation.active())
+		var value: Variant = action.call()
+		progress.advance_growth(0.0,participation.active())
+		return value)
+	if result.completed or Transactions.committed(result.persistence): growth_clock = 0.0
+	return result
 
 func run_heart_save(action: Callable) -> String:
-	var result := Transactions.run_gameplay(self, Transactions.Scope.GARDEN, action, false)
+	var result := apply_cultivation_change(action)
 	return Transactions.feedback(result, "Research could not be saved.")
 
 func use_heart_research(id: int) -> void:
 	if id!=HOST:
 		tell(id,"The host chooses the Garden's research.")
-		return
-	if progress.heart.active.is_empty():
-		if not progress.flowering_unlocked: tell(id,run_heart_save(progress.heart.start.bind(progress,"flowering")))
-		else: show_heart_tree(id)
-	else:
-		tell(id,run_heart_save(progress.heart.infuse.bind(progress)))
-
-func infuse_study(id: int) -> void:
-	if id==HOST: tell(id,run_heart_save(progress.heart.infuse.bind(progress)))
-
+	show_heart_tree(id)
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_action(strike: bool) -> void:
@@ -1444,13 +1549,14 @@ func submit_movement(commands: Array,epoch: String) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if persistence_session.is_guarded():
+	if is_instance_valid(developer_workbench) and developer_workbench.visible: return
+	if persistence_session.is_blocked() or persistence_session.is_guarded():
 		if returning_to_title or persistence_session.is_stopping(): return
 		if persistence_session.is_blocked():
 			if multiplayer.is_server() and persistence_session.can_publish_state():
 				send_expedition_state(delta)
 			return
-		if not persistence_session.can_write(): return
+		if not persistence_session.can_simulate(): return
 	if multiplayer.is_server():net_motion.frame(delta,players)
 	mouse_controls.frame(self)
 	var direction := Vector2.ZERO if ui.is_overlay_open() or ui.cinematic_active() else Input.get_vector("left", "right", "up", "down")
@@ -1462,16 +1568,9 @@ func _physics_process(delta: float) -> void:
 			growth_clock = 0.0
 			if persistence_session.is_guarded():
 				guarded_growth_tick(elapsed)
-				if persistence_session.can_write() and not progress.heart.active.is_empty():
-					var message := run_heart_save(progress.heart.tick.bind(progress,elapsed,participation.active()))
-					if not message.is_empty(): status = message
-				if stage.experimental_garden != null:
-					stage.experimental_garden.advance_assimilation(elapsed, participation.active())
 			else:
 				if progress.advance_growth(elapsed,participation.active()) and progress.save_garden() != OK:
 					status = "Plant growth could not be saved. Use Save Garden to retry."
-				var research_message:=progress.heart.tick(progress,elapsed,participation.active())
-				if not research_message.is_empty(): status=research_message
 		if persistence_session.is_blocked(): return
 		motions[HOST] = [direction, now]
 		for id in players:
@@ -1507,7 +1606,7 @@ func _physics_process(delta: float) -> void:
 		attract_loot(delta)
 		Bosses.tick_hazards(self,now)
 		if persistence_session.is_blocked(): return
-		if participation.active() and encounter_cleared() and pending_finale_at==0 and not encounter_rewarded and now>=reward_retry_at: finish_combat(HOST,tactics.position)
+		if participation.active() and encounter_cleared() and not encounter_rewarded and now>=reward_retry_at: finish_combat(HOST,tactics.position)
 		if now>=next_kill_reward_flush:
 			next_kill_reward_flush=now+150
 			flush_kill_rewards()
@@ -1518,9 +1617,6 @@ func _physics_process(delta: float) -> void:
 		preload("res://core_combat.gd").tick(self,now)
 		if persistence_session.is_blocked(): return
 		update_pressure(now)
-		if pending_finale_at>0 and now>=pending_finale_at:
-			pending_finale_at=0
-			complete_finale(pending_finale_peer)
 		if persistence_session.can_publish_state():
 			send_expedition_state(delta)
 	elif network_session.role() == "Guest":
@@ -1587,6 +1683,7 @@ func dodge_player(id: int, direction: Vector2) -> void:
 	p[Cooldowns.STATE]=p[Cooldowns.STATE].start(Cooldowns.DODGE,now,resolved.dodge_ms(DODGE_COOLDOWN_MS,prepared))
 	p.facing=facing
 	p.pos=landing
+	preload("res://weapon_delivery_visuals.gd").confirmed_dodge(self,id,previous,landing)
 	preload("res://spirit_affinity.gd").movement(self,p,previous,p.pos)
 	preload("res://spirit_affinity.gd").voluntary(self,id,previous,p.pos,now)
 
@@ -1608,11 +1705,7 @@ func nearest_wild_player(origin: Vector3) -> int:
 
 func make_scout(kind: int, world_position: Vector3, route: int, mutations: int = 0, growth: int = 0, juvenile: bool = false) -> Dictionary:
 	var definition := Enemies.get_kind(kind)
-	var hp: int
-	if participation.route()!=Campaign.HEART:
-		hp=Director.Balance.scout_hp(definition,participation.floor(),participation.cycle(),growth,encounter_party_size,juvenile)
-	else:
-		hp=Life.Preview.hp(1) if juvenile else Director.health(self,int(Director.config().scout_base_hp)+int(definition.hp)+growth,false)
+	var hp := Director.Balance.scout_hp(definition,participation.floor(),participation.cycle(),growth,encounter_party_size,juvenile)
 	return {"spawn_token":encounter.reserve_token(),"pos": world_position, "kind": kind, "mutations": mutations | (Enemies.JUVENILE if juvenile else 0),
 		"growth": growth, "hp": hp,
 		"windup": 0, "ready": 0, "rooted_until": 0, "recovery": 0, "engaged": juvenile,
@@ -1620,10 +1713,6 @@ func make_scout(kind: int, world_position: Vector3, route: int, mutations: int =
 		"stagger_until": 0, "mode": "", "repeat": 0, "summons": 0, "haste_until": 0,
 		"max_hp": hp,
 		"variant": "" if juvenile else preload("res://enemy_variants.gd").choose(self,kind,route)}
-
-
-func scout_radius(scout: Dictionary) -> float:
-	return Enemies.radius(int(scout.get("kind", 0)), int(scout.get("mutations", 0)))
 
 
 func can_vault(from: Vector3, to: Vector3) -> bool:
@@ -1671,8 +1760,13 @@ func act(id: int, strike: bool) -> void:
 	_act(id,strike)
 	if not strike:Journal.interaction(self,id,"interact","end",request)
 
+func is_practice_world() -> bool:
+	return false
+
 func _act(id: int, strike: bool) -> void:
-	if not persistence_session.can_write(): return
+	if strike:
+		if not persistence_session.can_simulate(): return
+	elif not persistence_session.can_write(): return
 	if not players.has(id) or not Session.ready_for(players[id]):
 		return
 	var p: Dictionary = players[id]
@@ -1685,25 +1779,23 @@ func _act(id: int, strike: bool) -> void:
 		weapon_attacks.try_start(weapon_attack_world, id, pos, CombatClock.now())
 	elif nearest_inventory_drop(p)!="":
 		pickup_inventory_drop(id,p,nearest_inventory_drop(p))
-	elif Participation.is_wild(p) and p.loot_pending and pos.distance_to(drop_pos) <= 1.45:
-		collect_drop(p)
-		tell(id,"Seeds collected.")
-	elif Participation.is_wild(p) and battlefield.has_seed_cache() and participation.route() != Campaign.HEART and (
+	elif Participation.is_wild(p) and battlefield.has_seed_cache() and (
 			not p.cache_claimed and pos.distance_to(battlefield.cache) <= 1.55):
 		var reserve := seed_reserve(p)
-		var kind := progress.roll_seed(reserve, p.carried_seeds, [], participation.route(), rng.randf(), participation.floor())
+		var carried: Array = p.carried_seeds.duplicate()
+		for item: String in p.carried_items:
+			var species: int = Items.get_item(item).get("legacy_seed",-1)
+			if species >= 0: carried.append(species)
+		var kind := progress.roll_seed(reserve, carried, [], participation.route(), rng.randf(), participation.floor())
 		p.carried_seeds.append(kind)
 		p.cache_claimed = true
-		tell(id, "Seed found. Extract to keep it.")
+		tell(id, "Mysterious Seed found. Return it to the Garden altar to identify it.")
 	elif not Participation.is_wild(p) and pos.distance_to(stage.gate_position()) <= preload("res://gate_interaction.gd").RANGE:
-		if participation.route() == Campaign.HEART:
-			tell(id, "Join the finale from the Heart in the Garden.")
-		else:
-			show_gate_preparation(id)
+		show_gate_preparation(id)
 	elif Participation.is_wild(p) and at_graft_altar(p) and preload("res://gate_interaction.gd").shrine_preferred(battlefield,pos):
 		show_graft_menu(id)
 	elif Participation.is_wild(p):
-		if participation.route() != Campaign.HEART and pos.distance_to(battlefield.advance) <= preload("res://gate_interaction.gd").RANGE:
+		if pos.distance_to(battlefield.advance) <= preload("res://gate_interaction.gd").RANGE:
 			expedition_transitions.checkpoint(id,true)
 		else:
 			tell(id, "Move closer to the seed or a checkpoint.")
@@ -1716,7 +1808,6 @@ func _act(id: int, strike: bool) -> void:
 	else:
 		var kind := nearby_plot(pos)
 		if kind >= 0:
-			if progress.offshoot_in_bed(kind)>=0: tell(id,"This bed nurtures a living offshoot. Its care is managed at the Heart.");return
 			if progress.plots[kind].species >= 0:
 				if int(progress.plots[kind].stage)<3:cultivation.focus(id,kind)
 				else:cultivation.harvest(id, kind)
@@ -1734,31 +1825,26 @@ func nearby_plot(pos: Vector3) -> int:
 	return -1
 
 
-func finish_combat(id: int,loot_position: Vector3) -> void:
+func finish_combat(id: int,_loot_position: Vector3) -> void:
 	if persistence_session.is_guarded():
-		if not persistence_session.can_write() or not participation.active() or encounter_rewarded or not encounter_cleared() or participation.route()==Campaign.HEART: return
+		if not persistence_session.can_write() or not participation.active() or encounter_rewarded or not encounter_cleared(): return
 		run_guarded_action(id, Transactions.Scope.PAIR, func(effects):
 			settle_expedition_rewards(effects, true)
-			_finish_combat(id,loot_position,effects))
+			_finish_combat(id,effects))
 		if not encounter_rewarded: reward_retry_at=CombatClock.now()+1000
 		return
 	if not flush_kill_rewards(): return
-	Transactions.run(self,func(): _finish_combat(id,loot_position))
+	Transactions.run(self,func(): _finish_combat(id))
 	if not encounter_rewarded: reward_retry_at=CombatClock.now()+1000
 
-func _finish_combat(id: int,loot_position: Vector3,effects = null) -> void:
-	if pending_finale_at>0 or encounter_rewarded: return
+func _finish_combat(id: int,effects = null) -> void:
+	if encounter_rewarded: return
 	encounter_rewarded=true
+	expedition_statistics.clear_encounter(participation.run_id(),participation.floor())
 	record_settlement_metric(effects,"encounter_clear",{"floor":participation.floor(),"biome":participation.route(),"kills":encounter_kills.size(),"cycle":participation.cycle()})
 	burst_clears+=int(burst_hits_this_room>=2)
 	choke_clears+=int(choke_kills_this_room>=3)
 	if effects == null: award_combat_progress()
-	if participation.route()==Campaign.HEART:
-		pending_finale_peer=id
-		pending_finale_at=CombatClock.now()+1500
-		tactics.winding_up=false
-		tell(id,"The Heart collapses as its last roots fall silent…")
-		return
 	var ranged_evidence:=Life.Vitals.counts_as_ranged(ranged_damage_this_room,damage_this_room,Life.Preview.scale())
 	if ranged_evidence: ranged_clears+=1
 	var previous_memory: Dictionary=progress.wilds_memory.score.duplicate()
@@ -1768,17 +1854,12 @@ func _finish_combat(id: int,loot_position: Vector3,effects = null) -> void:
 	Learning.observe(progress.wilds_memory,learned,participation.floor())
 	record_settlement_metric(effects,"wilds_learning",{"floor":participation.floor(),"encounters":progress.wilds_memory.encounters,"scores":progress.wilds_memory.score.duplicate(),"skill_evidence":skill_evidence,"party":encounter_party_size,"elapsed_ms":CombatClock.now()-encounter_started_at})
 	deepest_milestone=maxi(deepest_milestone,participation.floor())
-	if participation.depth()==ROUTE_ROOMS and participation.route()<Campaign.HEART: run_guardians|=1 << participation.route();guardian_counts[participation.route()]+=1
+	if participation.depth()==ROUTE_ROOMS: run_guardians|=1 << participation.route();guardian_counts[participation.route()]+=1
 	tactics.winding_up=false
-	drop_pos=loot_position
-	var seeds_available := battlefield.clear_seed_count(participation.depth()) > 0
-	for player in players.values(): player.loot_pending=seeds_available and Life.alive(player)
-	refresh_drop()
 	if encounter_cleared():
 		var cue := "extract_ready" if extraction_checkpoint_open() else "gate_ready"
 		preload("res://event_audio.gd").emit(self,cue,battlefield.advance)
-	var clear_message := "Encounter cleared. Press E near the glowing loot." if has_drop else "Encounter cleared."
-	action_feedback(effects,id,clear_message+Learning.notice(previous_memory,progress.wilds_memory.score))
+	action_feedback(effects,id,"Encounter cleared." +Learning.notice(previous_memory,progress.wilds_memory.score))
 
 
 func wild_entry(id: int) -> Vector3:
@@ -1787,32 +1868,8 @@ func wild_entry(id: int) -> Vector3:
 	return battlefield.slide(battlefield.entry,battlefield.entry+offset)
 
 
-func complete_finale(id: int) -> void:
-	if persistence_session.is_guarded(): return
-	if not Campaign.LEGACY_ENDING_ENABLED: return
-	if not players.has(id): id=HOST
-	progress.campaign.finish()
-	var message := ending_message(progress.campaign.ending)
-	for peer_id in players:
-		if Participation.is_wild(players[peer_id]):
-			expedition_transitions.return_member(preload("res://network_session.gd").peer_for(players[peer_id]))
-		if peer_id != id:
-			tell(peer_id, message)
-	participation.select_route(Campaign.GROVE)
-	expedition_transitions.reset()
-	save_progress(id, message)
-
-
-func ending_message(ending: int) -> String:
-	if ending == Campaign.SEED:
-		return "ENDING: A Seed Remains. The Heart can be cultivated anew."
-	if ending == Campaign.CORRUPTION:
-		return "ENDING: The Returning Wilds. Without the Heart, corruption returns."
-	return ""
-
-
 func seed_reserve(player: Dictionary) -> Dictionary:
-	return progress.reserve(Session.inventory_owner(player))
+	return progress.reserve(InventoryCustody.local_owner(self,player))
 
 
 func recover_pouch(player: Dictionary) -> bool:
@@ -1829,62 +1886,98 @@ func _recover_pouch(player: Dictionary) -> bool:
 	return true
 
 
-func refresh_drop() -> void:
-	has_drop = false
-	for player in players.values():
-		if player.get("loot_pending",false):
-			has_drop = true
-			return
+func wild_flora_view(peer: int) -> Dictionary:
+	var actor: Dictionary = players.get(peer, {})
+	if not Participation.is_wild(actor): return {}
+	if multiplayer.is_server():
+		var specimen := wild_flora.view(_kill_reward_identity(peer, actor))
+		if specimen.is_empty(): return {}
+		var owned: Array = progress.heart.unlocked
+		specimen.awareness = "botanical_awareness" in owned and Life.alive(actor)
+		specimen.resonance = not specimen.claimed and "root_resonance" in owned and not progress.discoveries[specimen.species]
+		specimen.benefits = WildFlora.harvest_description(owned,specimen.species)
+		return specimen
+	if peer != multiplayer.get_unique_id() or ActionIdentity.current_stamp(self, actor).is_empty(): return {}
+	return actor.get("wild_flora", {}).duplicate()
 
 
-func collect_drop(player: Dictionary) -> void:
-	if not player.get("loot_pending", false):
-		return
-	var count := battlefield.clear_seed_count(participation.depth())
-	var reserve := seed_reserve(player)
-	var bundle: Array = []
-	for i in count:
-		var seed_kind := progress.roll_seed(reserve, player.carried_seeds, bundle, participation.route(), rng.randf(), participation.floor())
-		bundle.append(seed_kind)
-		player.carried_seeds.append(seed_kind)
-	player.loot_pending = false
-	refresh_drop()
+func harvest_wild_flora(peer: int, identity: String) -> bool:
+	if not multiplayer.is_server() or not persistence_session.can_write(): return false
+	var actor: Dictionary = players.get(peer, {})
+	if not Session.belongs_to(actor, network_session) or Session.peer_for(actor) != peer \
+			or not Session.ready_for(actor) or not participation.contains(peer) or not Life.alive(actor): return false
+	var character := _kill_reward_identity(peer, actor)
+	var receipt := {}
+	var admitted := func(species: int) -> bool:
+		receipt.merge(InventoryModel.admit_wild_harvest(species,self,actor,identity,character))
+		if not receipt.is_empty(): return true
+		tell(peer,"Your carried inventory could not accept the harvest. The specimen is still available.")
+		return false
+	if not wild_flora.collect(identity,character,actor.pos,battlefield.clear_line,admitted): return false
+	expedition_statistics.count(participation.run_id(),character,"wild")
+	Journal.event("expedition", "flora_harvest", {"specimen":identity, "character":character, "species":Seeds.DEFINITIONS[receipt.species].id})
+	var rewards := PackedStringArray(["%s ×%d" % [Items.get_item(receipt.seed_item).name,receipt.seeds]])
+	for part: int in receipt.parts: rewards.append(Parts.part_name(part))
+	tell(peer, "Collected %s. Return with your finds to secure them." % ", ".join(rewards))
+	return true
 
 
-func activate_checkpoint() -> bool:
-	if not upgrade_checkpoint_open() or checkpoint_all_ready(): return false
+func activate_checkpoint(id: int) -> bool:
+	var player: Dictionary = players.get(id, {})
+	if not multiplayer.is_server() or not Life.alive(player) or not upgrade_checkpoint_open():
+		return false
+	if player.pos.distance_to(battlefield.advance) > preload("res://gate_interaction.gd").RANGE or int(checkpoint_ready.get(id, 0)) == participation.floor():
+		return false
 	if not checkpoint_pending:
 		checkpoint_pending=true
 		checkpoint_ready.clear()
-	for id in players:
-		if Life.alive(players[id]): present_checkpoint_cards(id)
+	present_checkpoint_cards(id)
 	return true
 
 func milestone_message(message: String, extracted: bool) -> String:
-	if deepest_milestone > 0 and participation.route() != Campaign.HEART:
+	if deepest_milestone > 0:
 		progress.remember_expedition(ranged_clears, burst_clears, choke_clears)
-		progress.campaign.advance_growth()
 		progress.campaign.record_expedition(deepest_milestone, extracted)
-	return message + progress.apply_milestone(deepest_milestone)
+	return message
 
 
-# Checkpoint rewards count whole groups of three cleared encounters.
-# Heart-route health scaling counts whole groups of three floors.
-@warning_ignore_start("integer_division")
 func encounter_health() -> int:
 	if not multiplayer.is_server(): return int(players.get(multiplayer.get_unique_id(),{}).get("enemy_max_hp",Life.Preview.hp(ENEMY_HEALTH)))
-	if participation.route()!=Campaign.HEART:
-		if tactics.boss_kind>=0: return Director.Balance.boss_hp(Enemies.get_kind(tactics.boss_kind),participation.floor(),participation.cycle(),encounter_party_size)
-		return Director.Balance.elite_hp(Enemies.get_kind(enemy_kind),participation.floor(),participation.depth(),participation.cycle(),encounter_party_size)
-	if tactics.boss_kind>=0: return Director.health(self,30+int(Enemies.get_kind(tactics.boss_kind).hp)+participation.floor()/3,true)
-	return Director.health(self,Campaign.FINAL_HP,true)
+	if tactics.boss_kind>=0: return Director.Balance.boss_hp(Enemies.get_kind(tactics.boss_kind),participation.floor(),participation.cycle(),encounter_party_size)
+	return Director.Balance.elite_hp(Enemies.get_kind(enemy_kind),participation.floor(),participation.depth(),participation.cycle(),encounter_party_size)
 
 
-@warning_ignore_restore("integer_division")
 func start_encounter() -> void:
 	wild_item_drops.clear()
 	reset_encounter(map_rng.randi_range(1, 2147483647))
+	# Only Wilds entry and advance populate botanical specimens. Combat-room
+	# rebuilds and Arena rounds use reset_encounter independently.
+	if participation.run_id() <= 0: return
+	var floor_key := "%s/%d/%d/%d/%d" % [network_session.session_identity(), participation.run_id(),
+		participation.route(), participation.floor(), participation.seed()]
+	var occupied: Array[Vector3] = [tactics.position]
+	for slot in encounter.scout_count(): occupied.append(encounter.position(slot))
+	var reserved_root := {}
+	wild_flora.begin(floor_key, func() -> Dictionary:
+		var starter := WildFlora.starter(participation.floor(), InventoryModel.garden_or_party_has_seed.bind(progress, players))
+		if developer_tuning != null and developer_tuning.authorized(self):
+			return developer_tuning.generate_specimen(self,starter,occupied,reserved_root)
+		return battlefield.generate_flora(participation.floor(),starter,occupied))
+	if "checkpoint_deposit" in progress.heart.unlocked:
+		wild_flora.generate_root(floor_key,func(plant: Vector3) -> Vector3:
+			if reserved_root.has("position"): return reserved_root.position
+			return battlefield.generate_returning_root(participation.floor(),"reaching_tendrils" in progress.heart.unlocked,occupied,plant))
 
+
+func clear_floor_effects(player: Dictionary) -> void:
+	preload("res://native_grafts.gd").clear(player)
+	preload("res://oracle_combat.gd").clear(player)
+	preload("res://vital_combat.gd").clear(self,player)
+	preload("res://wood_affinity.gd").clear(player)
+	preload("res://storm_affinity.gd").clear(player)
+	preload("res://spirit_affinity.gd").clear(player)
+	player.erase("affinity_void_form_ready")
+	player.erase("affinity_thorn_form_ready")
 
 func reset_encounter(seed_value: int = -1) -> void:
 	if not SaveBatch.guarded_active(): flush_kill_rewards()
@@ -1892,16 +1985,7 @@ func reset_encounter(seed_value: int = -1) -> void:
 	encounter_kill_records.clear();combat_threat.clear();combat_velocity.clear();combat_last_positions.clear();tactics.memory.clear();moving_ranged_hits=0;encounter_started_at=CombatClock.now();encounter_party_size=Director.party_size(self)
 	encounter_kills.clear();encounter_rewarded=false;reward_retry_at=0
 	participation.begin_floor(seed_value)
-	for player in players.values():
-		preload("res://native_grafts.gd").clear(player)
-	for player in players.values():
-		preload("res://oracle_combat.gd").clear(player)
-		preload("res://vital_combat.gd").clear(self,player)
-		preload("res://wood_affinity.gd").clear(player)
-		preload("res://storm_affinity.gd").clear(player)
-		preload("res://spirit_affinity.gd").clear(player)
-		player.erase("affinity_void_form_ready")
-		player.erase("affinity_thorn_form_ready")
+	for player in players.values(): clear_floor_effects(player)
 	preload("res://core_combat.gd").reset(self)
 	enemy_traits.clear();effect_timeline.clear_native()
 	weapon_attacks.clear()
@@ -1912,7 +1996,6 @@ func reset_encounter(seed_value: int = -1) -> void:
 	battlefield.configure(participation.route(), participation.depth(), participation.seed(),tactics.boss_kind,tactics.boss_phase)
 	pressure_at = 0
 	tactics.haste_until=0
-	pending_finale_at=0
 	enemy_death_events.clear()
 	encounter.clear_scouts()
 	tactics.position = Director.spawn(self,battlefield.leader,-1)
@@ -1921,7 +2004,7 @@ func reset_encounter(seed_value: int = -1) -> void:
 		if tactics.position == Vector3.INF:
 			# A generated leader room is already certified for enemy clearance.
 			tactics.position = battlefield.leader
-	enemy_kind = tactics.boss_kind if tactics.boss_kind>=0 else 9 if participation.route() == Campaign.HEART else preload("res://elite_enemy.gd").select(self)
+	enemy_kind = tactics.boss_kind if tactics.boss_kind>=0 else preload("res://elite_enemy.gd").select(self)
 	encounter.begin_floor(encounter_health())
 	tactics.reset_approach()
 	enemy_growth = Enemies.tier(participation.floor(), participation.cycle())
@@ -1932,7 +2015,7 @@ func reset_encounter(seed_value: int = -1) -> void:
 	var roster: Array[int]=composition.roster(self,count)
 	for i in count:
 		var origin: Vector3 = battlefield.spawn_points[i%battlefield.spawn_points.size()]
-		var spawn: Vector3=composition.companion_spawn(self,i) if i==1 and tactics.boss_kind<0 and participation.route()!=Campaign.HEART else Vector3.INF
+		var spawn: Vector3=composition.companion_spawn(self,i) if i==1 and tactics.boss_kind<0 else Vector3.INF
 		if spawn.is_finite() and not _experimental_spawn_reachable(spawn): spawn = Vector3.INF
 		if not spawn.is_finite():spawn=Director.spawn(self,origin,i)
 		if not spawn.is_finite():continue
@@ -1954,10 +2037,8 @@ func reset_encounter(seed_value: int = -1) -> void:
 	ranged_damage_this_room = 0
 	for player in players.values():
 		player.contributed = false
-		player.loot_pending = false
 		player.cache_claimed = false
 	tactics.reset_attack((enemy_mutations & Enemies.REACH)!=0)
-	has_drop = false
 
 
 func clear_spawn(world_position: Vector3) -> Vector3:
@@ -1979,9 +2060,6 @@ func _experimental_spawn_reachable(candidate: Vector3) -> bool:
 	return battlefield.can_spawn(candidate)
 
 
-func identify_seed(id: int) -> void:
-	if players.has(id):tell(id,Altar.identify(self,players[id]))
-
 func selected_seed(player: Dictionary) -> int:
 	var stock: Array = seed_reserve(player).stock
 	var selected := clampi(int(player.get("seed_choice", 0)), 0, Seeds.NAMES.size() - 1)
@@ -1994,17 +2072,22 @@ func selected_seed(player: Dictionary) -> int:
 	return selected
 
 
-func deferred_save_available(id: int) -> bool:
-	if not persistence_session.is_guarded(): return true
-	if persistence_session.can_write(): tell(id, "This action is unavailable in the guarded session.")
-	return false
+## Only a matching committed journal may release this live world's holds.
+func recover_departure_cleanup() -> bool:
+	if not persistence_session.finish_legacy_cleanup(): return false
+	departure_settlement.release_committed_cleanup()
+	monster_rewards.release_committed_cleanup()
+	status = "Saved. Recovery cleanup completed."
+	return true
 
 func save_session_garden() -> bool:
+	if persistence_session.is_blocked(): return false
 	if persistence_session.is_guarded():
 		return Transactions.run_gameplay(self, Transactions.Scope.GARDEN, func(): return true).completed
 	return progress.save_garden() == OK
 
 func save_progress(id: int, message: String) -> void:
+	if persistence_session.is_blocked(): return
 	if persistence_session.is_guarded():
 		if save_session_garden():
 			tell(id, message)
@@ -2032,7 +2115,7 @@ func refresh_feedback() -> void:
 func tell(id: int, message: String) -> void:
 	if id == HOST:
 		status = message
-	elif network_session.transport() != null:
+	elif network_session.transport() != null and not Transactions.queue_legacy_notice(self,id,message):
 		receive_message.rpc_id(id, Transactions.feedback_text(self, message))
 
 
@@ -2062,9 +2145,10 @@ func inventory_snapshot(player: Dictionary) -> Array:
 
 
 func garden_snapshot() -> Array:
-	return [progress.research_points, progress.studying_flowering, progress.flowering_unlocked,
+	# Protocol 41 reserves slots 9–11. Keep later Garden fields at their established indices.
+	return [0, false, true,
 		progress.flowering, progress.harvest_ready, progress.parts, progress.knowledge, progress.veilcap_discovered, progress.briar_hooks,
-		progress.studying_rift_hook, progress.rift_research_points, progress.rift_hook_discovered, progress.plot_snapshot(), progress.discoveries.duplicate(), progress.heartwood_barbs, shared_parts_snapshot(), progress.heart.snapshot(progress)]
+		false, 0, false, progress.plot_snapshot(), progress.discoveries.duplicate(), progress.heartwood_barbs, shared_parts_snapshot(), progress.heart.snapshot(progress)]
 
 
 @rpc("authority", "call_remote", "unreliable_ordered",4)
@@ -2077,6 +2161,8 @@ func apply_world_snapshot(frame: PackedByteArray, recovery: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	# Transport can already be offline while the outgoing guest scene awaits deletion.
+	if is_queued_for_deletion(): return
 	if not persistence_session.pending_notice().is_empty() or (network_session.role() == "Guest" and has_meta(&"guarded_host_cleanup_notice")):
 		refresh_feedback()
 	if not persistence_session.can_publish_state():
@@ -2092,13 +2178,7 @@ func _process(_delta: float) -> void:
 	session_world.update()
 	if returning_to_title: return
 	if not multiplayer.is_server() and not guest_replication.has_details(): return
-	if not persistence_session.is_guarded() and (slot_claimed or character_slot_claimed) and Time.get_unix_time_from_system() - slot_heartbeat_at >= 1.0:
-		var slots := preload("res://save_slots.gd").new()
-		slots.root_path = slot_storage_root
-		if slot_claimed: slots.heartbeat(active_slot)
-		if character_slot_claimed:
-			var roster:=preload("res://character_slots.gd").new();roster.root_path=character_storage_root;roster.heartbeat(active_character_slot)
-		slot_heartbeat_at = Time.get_unix_time_from_system()
+	renew_legacy_slot()
 	var local_id := multiplayer.get_unique_id()
 	var view_id: int=spectator_view.focus_id(local_id)
 	var observer: Vector3=actor_presentation.position(view_id)
@@ -2106,7 +2186,7 @@ func _process(_delta: float) -> void:
 	if ui.panel_is_open("graft"): ui.present_world_access("graft",at_graft_altar(local_player))
 	elif ui.panel_is_open("altar"): ui.present_world_access("altar",at_garden_altar(local_player))
 	var data: Array = inventory_snapshot(local_player) if multiplayer.is_server() and not local_player.is_empty() else guest_replication.inventory()
-	var visible_drop: bool = local_player.get("loot_pending", false) if multiplayer.is_server() else has_drop
+	var flora := wild_flora_view(local_id)
 	var briar_bound := CombatClock.now() < tactics.rooted_until if multiplayer.is_server() else guest_replication.briar_bound()
 	var campaign_state := campaign_snapshot() if multiplayer.is_server() else guest_replication.campaign()
 	var visual_field: RefCounted = battlefield if multiplayer.is_server() else stage.visual_field
@@ -2121,17 +2201,25 @@ func _process(_delta: float) -> void:
 		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint"])
 	world_view.prepare(warnings)
 	var rendered_pack := scout_snapshot(cooldown_now) if multiplayer.is_server() else guest_replication.scouts()
-	stage.draw_state(rendered_players, local_id, tactics.position, enemy_health(), tactics.winding_up, LeaderBehavior.strike_radius(self), drop_pos, visible_drop, data[3], participation.depth(), route_rooms(), graft_altar_open(), briar_bound, tactics.longlimb, campaign_state,
+	stage.draw_state(rendered_players, local_id, tactics.position, enemy_health(), tactics.winding_up, LeaderBehavior.strike_radius(self), data[3], participation.depth(), graft_altar_open(), briar_bound, tactics.longlimb, campaign_state,
 		rendered_pack, _delta,view_id)
-	update_ready_panel(p,local_id)
+	stage.show_wild_flora(flora, observer, wild)
+	var returning := ReturningRoot.view(self,local_id,p)
+	var root_access := ReturningRoot.nearby(returning,p,visual_field)
+	stage.show_returning_root(returning,observer,wild)
+	if flora.get("resonance",false) and flora.identity != _resonance_floor and Life.alive(p) and not ui.is_overlay_open():
+		_resonance_floor = flora.identity
+		_resonance_until = Time.get_ticks_msec() + 5000
+	var travel := party_travel_state()
+	ui.present_travel(travel)
 	world_view.present_effects({"site":participation.route(),"floor":participation.floor(),"seed":participation.seed(),
 		"wild":wild,"local_id":local_id,"observer":observer,"advance":visual_field.advance,
 		"deaths":death_events_snapshot() if multiplayer.is_server() and wild else p.get("death_events",[]) if wild else [],
 		"events":combat_events_snapshot() if multiplayer.is_server() else guest_combat_events(p),"warnings":warnings,
-		"thief_routes":preload("res://thief_escape.gd").map_routes(self,p) if wild else [],"drop":drop_pos,"visible_drop":visible_drop,
-		"cache_available":not p.get("cache_claimed",false) and participation.route()!=Campaign.HEART,"overlay_open":ui.is_overlay_open(),
+		"thief_routes":preload("res://thief_escape.gd").map_routes(self,p) if wild else [],
+		"cache_available":not p.get("cache_claimed",false),"overlay_open":ui.is_overlay_open(),
 		"graft_open":graft_altar_open(),"ground_items":inventory_floor_snapshot(p) if multiplayer.is_server() else p.get("ground_items",[])})
-	var carried: int = p.carried_seeds.size() if multiplayer.is_server() and wild else guest_replication.carried_count()
+	var carried: int = InventoryModel.carried_seed_count(p) if multiplayer.is_server() and wild else guest_replication.carried_count()
 	var health := PlayerVitals.current_hp(p)
 	var garden_facts := {}
 	if not wild:
@@ -2142,7 +2230,7 @@ func _process(_delta: float) -> void:
 			"flowering_unlocked":bool(garden[2]),"near_altar":stage.altar_position().distance_to(p.get("pos",Vector3.ZERO))<=1.65,
 			"near_gate":stage.gate_position().distance_to(p.get("pos",Vector3.ZERO))<=preload("res://gate_interaction.gd").RANGE,
 			"near_heart":at_heart(p),"development":stage.experimental_garden!=null,
-			"ending":ending_message(campaign_state[5]),"deepest_clear":campaign_state[12],"best_extraction":campaign_state[13]}
+			"deepest_clear":campaign_state[12],"best_extraction":campaign_state[13]}
 	var garden_prompt: String=get_node("GardenInteractions").context_prompt()
 	var rescue_id:=Life.nearest(self,p)
 	var rescue := {}
@@ -2154,28 +2242,29 @@ func _process(_delta: float) -> void:
 	var near_graft: bool=wild and graft_altar_open() and visual_field.graft.distance_to(p.pos)<=1.65 and preload("res://gate_interaction.gd").shrine_preferred(visual_field,p.pos)
 	var improvements: Dictionary=(preload("res://expedition_grafts.gd").owner_details(p,participation.floor()) if multiplayer.is_server() else p.get("graft_improvements",{})) if near_graft else {}
 	var context: Dictionary=WorldGuidance.project({"wild":wild,"position":p.get("pos",Vector3.ZERO),"fallen":PlayerLifecycle.fallen(p),
-		"floor":participation.floor(),"depth":participation.depth(),"route":participation.route(),"rooms":route_rooms(),
+		"floor":participation.floor(),"depth":participation.depth(),"route":participation.route(),
 		"role":network_session.role(),"party_size":players.size(),"host_port":network_session.port() if network_session.role()=="Host" else 0,
-		"cleared":encounter_cleared(),"visible_drop":visible_drop,
+		"cleared":encounter_cleared(),"harvest_benefits":flora.get("benefits",""),"flora_near":WildFlora.within_reach(flora, p.get("pos",Vector3.INF), visual_field.clear_line),
 		"leader":{"boss_kind":tactics.boss_kind,"winding_up":tactics.winding_up,"landing":tactics.landing,"attack_mode":tactics.attack_mode,"position":tactics.position,"radius":LeaderBehavior.strike_radius(self)},
 		"scouts":rendered_pack,"campaign":campaign_state,"warnings":warnings,
 		"gate_distance":visual_field.advance.distance_to(p.get("pos",Vector3.ZERO)),"upgrade_open":wild and upgrade_checkpoint_open(),"extraction_open":wild and extraction_checkpoint_open(),
 		"offer_floor":(AffinityCards.completed_floor(p) if multiplayer.is_server() else int(p.get("last_offer",0))) if wild else 0,
 		"wallet":(run_wallet(p) if multiplayer.is_server() else int(p.get("wallet",0))) if wild else 0,
-		"cache_near":wild and visual_field.has_seed_cache() and not p.get("cache_claimed",false) and visual_field.cache.distance_to(p.pos)<=1.55 and participation.route()!=Campaign.HEART,
+		"cache_near":wild and visual_field.has_seed_cache() and not p.get("cache_claimed",false) and visual_field.cache.distance_to(p.pos)<=1.55,
 		"graft_near":near_graft,"improvements":{"used":improvements.get("used",false),"remaining":improvements.remaining} if improvements.has("remaining") else {"used":improvements.get("used",false)},
-		"garden":garden_facts,"courier":wild and can_checkpoint_bank(p),"garden_prompt":garden_prompt,"rescue":rescue,"pickup":not ground_id.is_empty()})
+		"garden":garden_facts,"root_access":root_access,"garden_prompt":garden_prompt,"rescue":rescue,"pickup":not ground_id.is_empty()})
 	var prompt: String=context.prompt
 	var details: String=context.details
+	if wild and flora.get("resonance",false) and flora.identity == _resonance_floor and Time.get_ticks_msec() < _resonance_until:
+		details += "\nThe Heart senses unfamiliar life nearby."
 	var session_text: String=context.session_text
-	if multiplayer.is_server() and not participation.active(): consider_recollection()
 	refresh_feedback()
 
 	var shared := garden_snapshot() if multiplayer.is_server() else guest_replication.garden_progress()
 	var heart := heart_state()
 	world_view.present_garden(_delta,{"plots":Progress.decode_plots(shared[12]),"heart":heart,
 		"wild":wild,"site":participation.route(),"floor":participation.floor(),"boss":tactics.boss_kind>=0,"observer":observer,
-		"knowledge":int(shared[6]),"technologies":int(shared[2])+int(shared[7])+int(shared[11])})
+		"knowledge":int(shared[6]),"technologies":int(shared[2])+int(shared[7])})
 	var host_side := multiplayer.is_server()
 	var ready_skill := (local_timers == null or local_timers.ready(Cooldowns.Q, cooldown_now)) if host_side else bool(p.get("skill_ready", false))
 	var second_ready := (local_timers == null or local_timers.ready(Cooldowns.R, cooldown_now)) if host_side else bool(p.get("skill_two_ready", false))
@@ -2196,10 +2285,11 @@ func _process(_delta: float) -> void:
 	ui.present_menu({"session_text":"Developer Garden · Single player" if has_meta("developer_garden") else session_text,
 		"role":network_session.role(),"can_host":not has_meta("developer_garden") and network_session.role() in ["Host","Solo"] and not (network_session.role()=="Solo" and wild),
 		"can_join":not has_meta("developer_garden") and network_session.role()=="Solo" and not wild,
-		"can_leave":network_session.role()!="Solo","can_save":multiplayer.is_server(),"can_bank":can_checkpoint_bank(p),"wild":wild,
+		"only_absent_explorers":not parked_explorers.is_empty() and not participation.active(),
+		"can_resume_exit":_continuable() or network_session.role()=="Guest" and wild,"can_leave":network_session.role()!="Solo","can_save":multiplayer.is_server(),"can_bank":root_access,"wild":wild,
 		"look":Array(p.get("character",{}).get("appearance",p.get("appearance",[0,0,0,0,0])))})
 	ui.present_context(prompt,details)
-	ui.present_hud({"party":preload("res://party_hud.gd").members(players,local_id),
+	ui.present_hud({"party":preload("res://party_hud.gd").members(players,local_id,travel.get("members",[])),
 		"location": Campaign.NAMES[participation.route()] if wild else "Mystical Garden",
 		"floor":participation.floor(),
 		"encounter": "%d foes" % [int(enemy_health() > 0) + living_scout_count()] if wild else "Your living sanctuary",
@@ -2222,26 +2312,57 @@ func living_scout_count() -> int:
 
 
 
+func _continuable() -> bool:
+	return network_session.role() in ["Solo","Host"] and slot_claimed and (participation.active() or not parked_explorers.is_empty())
+
+func save_and_quit(application: bool) -> void:
+	if returning_to_title or expedition_open_failed: return
+	if network_session.role()=="Guest":
+		# An explicit abandonment already submitted must finish its profile correction.
+		if network_session.awaiting_abandonment_save() and expedition_transitions.request_guest_exit(Session.Exit.APPLICATION if application else Session.Exit.TITLE):
+			return
+		if not persistence_session.can_write(): return
+		if character_dirty and not save_local_character(): return
+	elif not _continuable() or not Continuation.suspend(self):
+		return
+	expedition_saved_for_exit = true
+	returning_to_title = true
+	set_physics_process(false)
+	set_process(false)
+	if application:
+		persistence_session.begin_shutdown()
+		session_world.offline()
+		release_slot()
+		get_tree().quit()
+	else:
+		_finish_title_return("Expedition saved. Choose Continue Expedition to resume." if multiplayer.is_server() else "Disconnected. Rejoin the host with this character to continue.")
+
 func request_main_menu() -> void:
-	if participation.active() and network_session.role() in ["Solo","Host"] or Participation.is_wild(players.get(local_player_id(),{})):
-		ui.show_title_confirmation()
+	if _continuable() or Participation.is_wild(players.get(local_player_id(),{})):
+		ui.show_title_confirmation(not parked_explorers.is_empty() and not participation.active())
 	else:
 		return_to_main_menu()
 
 
 func prepare_guarded_exit(save_garden := true) -> bool:
+	if expedition_saved_for_exit or expedition_open_failed: return true
 	if not persistence_session.can_write(): return true
 	if network_session.role() in ["Solo","Host"] and slot_claimed:
-		if participation.active():
+		if participation.active() or not parked_explorers.is_empty():
 			if not expedition_transitions.finish_voluntary(): return false
 			character_dirty=false
-			return true
+			if not portable_inventory:return true
 		if not departure_settlement.is_empty() or monster_rewards.has_pending():
 			if not flush_kill_rewards(): return false
 			character_dirty=false
-			return true
+			if not portable_inventory:return true
+		if portable_inventory:
+			if network_session.role()=="Host":InventoryCustody.host_release_all(self)
+			if save_garden:return InventoryCustody.local_release(self)
 		if save_garden:
-			var scope := Transactions.Scope.PAIR if character_dirty else Transactions.Scope.GARDEN
+			var here: Dictionary = progress.archive.characters.get(local_character.identity,{})
+			var mirror_due: bool = here != local_character.archive_visits.get(progress.archive.origin,{})
+			var scope := Transactions.Scope.PAIR if character_dirty or mirror_due else Transactions.Scope.GARDEN
 			var result := Transactions.run_gameplay(self,scope,func(): return true)
 			if not Transactions.committed(result.persistence): return false
 			character_dirty=false
@@ -2249,7 +2370,8 @@ func prepare_guarded_exit(save_garden := true) -> bool:
 	return not character_dirty or save_local_character()
 
 func return_to_main_menu(message: String = "") -> void:
-	if expedition_transitions.request_guest_exit(Session.Exit.TITLE): return
+	if persistence_session.can_write() and expedition_transitions.request_guest_exit(Session.Exit.TITLE): return
+	if InventoryCustody.request_exit(self,Session.Exit.TITLE):return
 	if returning_to_title:
 		return
 	returning_to_title = true
@@ -2260,14 +2382,17 @@ func return_to_main_menu(message: String = "") -> void:
 			return
 		_finish_title_return(message if owned else "This session lost access to its save. Returning to the title.")
 		return
+	if persistence_session.is_blocked():
+		_finish_title_return(message)
+		return
 	if network_session.role() in ["Solo","Host"] and not network_session.joined_from_title():
-		if participation.active():
+		if participation.active() or not parked_explorers.is_empty():
 			if not expedition_transitions.finish_voluntary():
 				returning_to_title = false
 				return
-			for player in players.values():
-				if Participation.is_wild(player):
-					expedition_transitions.return_member(preload("res://network_session.gd").peer_for(player))
+			# The paired departure already saved the Garden and host character.
+			_finish_title_return(message)
+			return
 		if not save_session_garden():
 			returning_to_title = false
 			if not persistence_session.is_guarded(): status = "Could not save this Garden. Use Save Garden before leaving."
@@ -2311,14 +2436,26 @@ func _finish_title_return(message: String) -> void:
 		recovery_paths.append(guest_character.path)
 	menu.accept_persistence_return(persistence_session.title_return_view(
 		network_session.role(), message, str(get_meta(&"guest_projection_notice", "")), recovery_paths))
-	if network_session.joined_from_title() or network_session.role()=="Connecting" or network_session.join_phase()=="garden":
+	var returned_inventory: bool=portable_inventory and not custody_return_origin.is_empty() and guest_character.inventory_custody.get("state")=="home"
+	if not returned_inventory and (network_session.joined_from_title() or network_session.role()=="Connecting" or network_session.join_phase()=="garden"):
 		menu.set_meta("join_return",{"address":network_session.address(),"port":network_session.port(),"open":not network_session.join_cancelled()})
 	set_process(false)
 	set_physics_process(false)
 	get_tree().root.add_child(menu)
 	get_tree().current_scene = menu
+	var report: Dictionary = ui.visible_expedition_result() if is_instance_valid(ui) else {}
+	if not report.is_empty(): preload("res://ui/gameplay/expedition_summary.gd").show_at_title(menu,report)
 	queue_free()
 
+
+func renew_legacy_slot() -> void:
+	if not persistence_session.is_guarded() and (slot_claimed or character_slot_claimed) and Time.get_unix_time_from_system() - slot_heartbeat_at >= GuardedTitleSession.RENEW_SECONDS:
+		var slots := preload("res://save_slots.gd").new()
+		slots.root_path = slot_storage_root
+		if slot_claimed: slots.heartbeat(active_slot)
+		if character_slot_claimed:
+			var roster:=preload("res://character_slots.gd").new();roster.root_path=character_storage_root;roster.heartbeat(active_character_slot)
+		slot_heartbeat_at = Time.get_unix_time_from_system()
 
 func release_slot() -> void:
 	if persistence_session.is_guarded():
@@ -2466,7 +2603,7 @@ func _apply_loadout_action(id: int, player: Dictionary, fields: PackedStringArra
 			var part:=int(fields[1])
 			var total:=0
 			for count in player.cargo_plan: total+=int(count)
-			if Parts.is_monster(part) and total<monster_cargo_limit() and int(stored_counts(player)[part])>int(player.cargo_plan[part]):
+			if Parts.is_monster(part) and total<monster_cargo_limit() and LoadoutMaterials.cargo_available(self,player,part)>int(player.cargo_plan[part]):
 				player.cargo_plan[part]+=1
 				player.loadout_reserving=true
 				tell(id,"Packed %s. Graft at a Wilds altar."%Parts.part_name(part))
@@ -2523,15 +2660,15 @@ func _apply_loadout_action(id: int, player: Dictionary, fields: PackedStringArra
 func heart_state() -> Dictionary:
 	if multiplayer.is_server(): return progress.heart.snapshot(progress)
 	if guest_replication.garden_progress().size()>16 and guest_replication.garden_progress()[16] is Dictionary: return guest_replication.garden_progress()[16]
-	return {"unlocked":["heart"],"paid":[],"active":"","progress":{},"natural":{},"infused":{},"spent":0,"insight":0,"phase":0,"clearing":0}
+	return {"unlocked":["heart"],"spent":0,"insight":0,"phase":0,"clearing":0}
 
 func monster_cargo_limit() -> int:
-	return Weapons.MONSTER_CARGO_LIMIT+(2 if heart_state().get("unlocked",[]).has("spore_bench") else 0)
+	return Weapons.MONSTER_CARGO_LIMIT
 
 func at_garden_station(player: Dictionary,id: String) -> bool:
 	if player.is_empty() or Participation.is_wild(player) or PlayerLifecycle.fallen(player) or participation.active() or not participation.travel_kind().is_empty():
 		return false
-	return Stage.HEART_STATIONS.has(id) and heart_state().get("unlocked",[]).has(id) and stage.station_position(id).distance_to(player.get("pos",Vector3.INF))<=1.8
+	return Stage.HEART_STATIONS.has(id) and (id == "living_archive" or heart_state().get("unlocked",[]).has(id)) and stage.station_position(id).distance_to(player.get("pos",Vector3.INF))<=1.8
 
 func show_heart_tree(id: int) -> void:
 	if id==HOST:
@@ -2554,45 +2691,48 @@ func reclamation_species(player: Dictionary) -> int:
 func reclamation_cost(kind: int) -> int:
 	return 2+int(Seeds.DEFINITIONS[kind].tier)
 
-func cycle_reclamation(player: Dictionary) -> void:
-	var start:=int(player.get("reclaim_choice",0))
-	var known: Array=progress.discoveries if multiplayer.is_server() else heart_state().get("discoveries",[])
-	for step in range(1,Seeds.NAMES.size()+1):
-		var kind: int=(start+step)%Seeds.NAMES.size()
-		if kind<known.size() and known[kind]:
-			player.reclaim_choice=kind
-			return
-
-func reclaim_seed(id: int,player: Dictionary,requested := -1) -> void:
+func reclaim_seed(id: int,player: Dictionary,requested := -1,personal_quantity := -1) -> void:
 	if not at_garden_station(player,"seed_archive"): return
 	if persistence_session.is_guarded():
-		run_guarded_action(id, Transactions.Scope.GARDEN, func(effects): _reclaim_seed(id, player, requested, effects))
+		run_guarded_action(id, Transactions.Scope.GARDEN, func(effects): _reclaim_seed(id, player, requested, effects,personal_quantity))
 	else:
-		_reclaim_seed(id, player, requested, null)
+		_reclaim_seed(id, player, requested, null,personal_quantity)
 
-func _reclaim_seed(id: int,player: Dictionary,requested: int,effects) -> void:
-	if requested >= 0: player.reclaim_choice=requested
-	var kind:=reclamation_species(player)
-	if not progress.discoveries[kind]:
+func _reclaim_seed(id: int,player: Dictionary,requested: int,effects,personal_quantity: int=-1) -> void:
+	var kind:=requested if requested>=0 else reclamation_species(player)
+	if kind>=Seeds.DEFINITIONS.size() or not progress.discoveries[kind]:
 		action_feedback(effects,id,"Discover a species before reclaiming its seed.")
 		return
+	player.reclaim_choice=kind
 	var part:=int(Seeds.DEFINITIONS[kind].part)
 	var cost:=reclamation_cost(kind)
-	if stored_counts(player)[part]<cost:
-		action_feedback(effects,id,"Need %d matching %s parts."%[cost,Seeds.NAMES[kind]])
+	var item:=Items.part_id(part)
+	var gateway=load("res://garden_inventory_gateway.gd")
+	var personal: int=gateway.available(self,player,"stash",item)
+	var shared: int=gateway.available(self,player,"shared",item)
+	var spend_personal:=personal_quantity
+	if spend_personal<0:spend_personal=0 if shared>=cost else cost if personal>=cost else -1
+	if spend_personal<0 or spend_personal>cost or spend_personal>personal or cost-spend_personal>shared:
+		action_feedback(effects,id,"Choose available sources for %d matching %s parts."%[cost,Seeds.NAMES[kind]])
 		return
-	var reserve:=seed_reserve(player)
-	var personal:=mini(int(reserve.parts[part]),cost)
-	reserve.parts[part]-=personal
-	progress.add_parts(part,-(cost-personal))
-	reserve.stock[kind]+=1
+	var taken: Array=[]
+	for row in [["stash",spend_personal],["shared",cost-spend_personal]]:
+		if row[1]==0:continue
+		var stack:=InventoryModel.take(self,player,row[0],item,row[1])
+		if stack.is_empty():
+			for entry in taken:InventoryModel.undo_take(self,player,entry.source,entry.stack)
+			action_feedback(effects,id,"The selected materials changed.")
+			return
+		taken.append({"source":row[0],"stack":stack})
+	var destination: String="stash" if spend_personal==cost else "shared"
+	var output: Dictionary={"item":Items.seed_id(kind),"quantity":1}
+	InventoryModel.put(self,player,destination,output)
 	if effects == null and progress.save_garden()!=OK:
-		reserve.parts[part]+=personal
-		progress.add_parts(part,cost-personal)
-		reserve.stock[kind]-=1
+		InventoryModel.undo_put(self,player,destination,output)
+		for entry in taken:InventoryModel.undo_take(self,player,entry.source,entry.stack)
 		tell(id,"Could not save reclamation. Materials were returned.")
 		return
-	action_feedback(effects,id,"Reclaimed one %s seed."%Seeds.NAMES[kind])
+	action_feedback(effects,id,"Reclaimed one %s seed into %s."%[Seeds.NAMES[kind],"your personal stash" if destination=="stash" else "shared Garden storage"])
 
 func selected_offering(player: Dictionary) -> int:
 	var part:=int(player.get("offering_choice",0))
@@ -2600,115 +2740,49 @@ func selected_offering(player: Dictionary) -> int:
 	if Parts.is_monster(part) and counts[part]>0: return part
 	return next_monster_part(0,counts)
 
-func offer_monster(id: int,player: Dictionary,requested := -1) -> void:
+func offer_monster(id: int,player: Dictionary,requested := -1,source: String="") -> void:
 	if not at_garden_station(player,"monster_studies"): return
 	if persistence_session.is_guarded():
-		run_guarded_action(id, Transactions.Scope.GARDEN, func(effects): _offer_monster(id, player, requested, effects))
+		run_guarded_action(id, Transactions.Scope.GARDEN, func(effects): _offer_monster(id, player, requested, effects,source))
 	else:
-		_offer_monster(id, player, requested, null)
+		_offer_monster(id, player, requested, null,source)
 
-func _offer_monster(id: int,player: Dictionary,requested: int,effects) -> void:
+func _offer_monster(id: int,player: Dictionary,requested: int,effects,source: String="") -> void:
 	if requested >= 0: player.offering_choice=requested
-	var part:=selected_offering(player)
-	if part==0: action_feedback(effects,id,"Bring a stored monster trophy.");return
-	var reserve:=seed_reserve(player)
-	var personal: bool=int(reserve.parts[part])>0
-	if personal: reserve.parts[part]-=1
-	else: progress.add_parts(part,-1)
+	var part:=requested if requested>=0 else selected_offering(player)
+	if not Parts.is_monster(part): action_feedback(effects,id,"Bring a stored monster trophy.");return
+	var item:=Items.part_id(part)
+	var bucket:=source
+	if bucket.is_empty():bucket="shared" if load("res://garden_inventory_gateway.gd").available(self,player,"shared",item)>0 else "stash"
+	if bucket not in ["stash","shared"]:return
+	var stack:=InventoryModel.take(self,player,bucket,item,1)
+	if stack.is_empty():action_feedback(effects,id,"That trophy is unavailable or reserved.");return
 	var fresh: bool=not progress.heart.offered.has(part)
 	var reward:=4 if fresh else 1
 	if fresh: progress.heart.offered.append(part)
 	progress.knowledge+=reward
 	if effects == null and progress.save_garden()!=OK:
-		if personal: reserve.parts[part]+=1
-		else: progress.add_parts(part,1)
+		InventoryModel.undo_take(self,player,bucket,stack)
 		progress.knowledge-=reward
 		if fresh: progress.heart.offered.erase(part)
 		tell(id,"Could not save offering. The trophy was returned.")
 		return
 	action_feedback(effects,id,"Offered %s. The Heart gained %d Knowledge."%[Parts.part_name(part),reward])
 
-func can_checkpoint_bank(player: Dictionary) -> bool:
-	return not player.is_empty() and Participation.is_wild(player) and upgrade_checkpoint_open() and heart_state().get("unlocked",[]).has("checkpoint_deposit") and player.get("pos",Vector3.INF).distance_to(battlefield.advance if multiplayer.is_server() else stage.visual_field.advance)<=preload("res://gate_interaction.gd").RANGE and int(player.get("last_deposit",0))!=participation.floor()
+func can_use_returning_root(player: Dictionary) -> bool:
+	var peer := local_player_id()
+	var field := battlefield if multiplayer.is_server() else stage.visual_field
+	return ReturningRoot.nearby(ReturningRoot.view(self,peer,player),player,field)
 
 func open_deposit_menu() -> void:
-	var id: int=HOST if multiplayer.is_server() else multiplayer.get_unique_id()
-	var player: Dictionary=players.get(id,{})
-	if not can_checkpoint_bank(player):
-		status="The courier needs Returning Mycelium and a cleared checkpoint gate. One item may be sent per checkpoint."
-		return
-	var items: Array = []
-	var seeds: int=player.carried_seeds.size() if multiplayer.is_server() else guest_replication.carried_count()
-	for i in seeds: items.append({"label":"Mysterious seed %d"%(i+1),"id":i})
-	for part in range(1,Parts.DEFINITIONS.size()):
-		if player.get("carried_parts",Parts.empty_counts())[part]>0:
-			items.append({"label":Parts.part_name(part),"id":1000+part})
-	ui.show_deposit(items)
-
-@rpc("authority","call_remote","reliable")
-func show_checkpoint_deposit() -> void:
-	open_deposit_menu()
-
-func bank_checkpoint_item(id: int,player: Dictionary,action: String) -> void:
-	if not can_checkpoint_bank(player): return
-	var fields:=action.split("_")
-	if fields.size()!=3 or not fields[2].is_valid_int(): return
-	if persistence_session.is_guarded():
-		run_guarded_action(id, Transactions.Scope.GARDEN, func(effects): _bank_checkpoint_item(id, player, fields, effects))
-	else:
-		_bank_checkpoint_item(id, player, fields, null)
-
-func _bank_checkpoint_item(id: int,player: Dictionary,fields: PackedStringArray,effects) -> void:
-	var index:=int(fields[2])
-	var return_before: Dictionary=progress.garden_interactions.duplicate(true)
-	var reserve:=seed_reserve(player)
-	var old_pouch: bool=player.pouch
-	var species_id: int=-1
-	if fields[1]=="seed":
-		if index<0 or index>=player.carried_seeds.size(): return
-		species_id=int(player.carried_seeds[index])
-		player.carried_seeds.remove_at(index)
-		garden_commands.credit_return(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),[species_id],"checkpoint:"+str(participation.floor()))
-		reserve.unknown.append(species_id)
-		if index==0 and player.get("safe_items",[]).is_empty(): player.pouch=false
-	elif fields[1]=="part":
-		if index<=0 or index>=Parts.DEFINITIONS.size() or player.carried_parts[index]<=0: return
-		player.carried_parts[index]-=1
-		reserve.parts[index]+=1
-	else: return
-	if effects == null and progress.save_garden()!=OK:
-		progress.garden_interactions=return_before
-		if species_id>=0:
-			reserve.unknown.pop_back()
-			player.carried_seeds.insert(index,species_id)
-			player.pouch=old_pouch
-		else:
-			player.carried_parts[index]+=1
-			reserve.parts[index]-=1
-		tell(id,"Could not save courier delivery. Your item was returned.")
-		return
-	player.last_deposit=participation.floor()
-	action_feedback(effects,id,"Item sent to Garden storage.")
-
-
-
-func consider_recollection() -> void:
-	if not Campaign.LEGACY_ENDING_ENABLED: return
-	if not progress.heart.has("perfect_recollection") or progress.heart.recollection_seen or progress.campaign.ending!=Campaign.UNFINISHED or players.is_empty(): return
-	if ui.is_overlay_open(): return
-	if persistence_session.is_guarded():
-		var result := Transactions.run_gameplay(self, Transactions.Scope.GARDEN, func(): progress.heart.recollection_seen=true)
-		if not Transactions.committed(result.persistence): return
-	else:
-		var before: bool=progress.heart.recollection_seen
-		progress.heart.recollection_seen=true
-		if progress.save_garden()!=OK:
-			progress.heart.recollection_seen=before
-			return
-	ui.toggle_panel("recollection")
-	for id in players:
-		if id!=HOST: tell(id,"The Heart perfectly remembers. Its final awakening awaits your party.")
-
+	var peer := local_player_id()
+	var actor: Dictionary = players.get(peer,{})
+	var root := ReturningRoot.view(self,peer,actor)
+	var stamp := ActionIdentity.current_stamp(self,actor)
+	var field := battlefield if multiplayer.is_server() else stage.visual_field
+	if stamp.is_empty() or not ReturningRoot.nearby(root,actor,field): return
+	var bag: Array = InventoryModel.snapshot(self,actor).carry if multiplayer.is_server() else actor.get("bag",{}).get("carry",[])
+	ui.show_deposit(ReturningRoot.choices(bag,root,stamp),root.remaining)
 
 func at_weapon_gate(player: Dictionary) -> bool:
 	return not player.is_empty() and not Participation.is_wild(player) and not PlayerLifecycle.fallen(player) and stage.gate_position().distance_to(player.get("pos",Vector3.INF))<=preload("res://gate_interaction.gd").RANGE
@@ -2784,8 +2858,7 @@ func _affinity_checkpoint_command(id: int, player: Dictionary, action: String) -
 	if fields.size() != 2 or not fields[0].is_valid_int():
 		return
 	var ledger := AffinityCards.ledger(player)
-	if ledger == null:
-		present_checkpoint_cards(id)
+	if ledger == null or not ledger.has_offer_for(participation.floor()):
 		return
 	var stats := combat_build(player).weapon_base_stats()
 	var revision := int(get_meta(AffinityCards.SERIAL, 0)) + 1
@@ -2805,6 +2878,7 @@ func _affinity_checkpoint_command(id: int, player: Dictionary, action: String) -
 			Journal.event("combat", "affinity_card_reroll", {"actor": id, "floor": participation.floor(),
 				"revision": revision, "cost": plan.cost, "rerolls": plan.rerolls})
 		if plan.has("copy"):
+			expedition_statistics.count(participation.run_id(),expedition_stat_identity(id),"cards")
 			var copy: Dictionary = plan.copy
 			if copy.id == "run_health":
 				player[PlayerVitals.STATE] = player[PlayerVitals.STATE].with_native_max_hp(Life.native_maximum(self,player))
@@ -2885,7 +2959,9 @@ func inventory_ui_data() -> Dictionary:
 	if data.is_empty(): return data
 	# Local projection from existing owner details; no additional wire state.
 	data.affinity_build=combat_build(player,not Participation.is_wild(data)).affinity_build()
+	data.can_manage_withdrawals=multiplayer.is_server() and local_player_id()==HOST and not Participation.is_wild(player)
 	data.notice = status
+	data.portable_inventory=portable_inventory
 	return data.duplicate(true)
 
 func progression_ui_data(selection: Dictionary) -> Dictionary:
@@ -2904,14 +2980,15 @@ func progression_ui_data(selection: Dictionary) -> Dictionary:
 	var refusal := progress.heart.requirements(progress,chosen_id) if may_start and int(selection.get("tab",0))==1 else ""
 	return {"class_id":int(player.get("frame",0)),
 		"profile":preload("res://ui/gameplay/player_build_projection.gd").progression_profile(player.get("character",guest_character.data)),
+		"recorded_seed_recipes":Altar.recorded_seed_species(progress) if host else player.get("recorded_seed_recipes",[]),
 		"known_seeds":garden[13] if garden.size()>13 else Seeds.counts(false),
 		"seed_stock":seed_reserve(player).stock if host else guest_replication.inventory()[6] if guest_replication.inventory().size()>6 else Seeds.counts(),
-		"heart":heart,"shared_parts":garden[5],"knowledge":int(garden[6]),"veilcap":bool(garden[7]),
-		"memories":[campaign[14],campaign[15],campaign[16]],"finale_available":bool(campaign[17]),
+		"heart":heart,"shared_parts":garden[5],"knowledge":int(garden[6]),
+		"memories":[campaign[14],campaign[15],campaign[16]],
 		"at_altar":not Participation.is_wild(player) and player.get("pos",Vector3.ZERO).distance_to(stage.altar_position())<=1.65,
 		"may_learn":preload("res://class_tree_access.gd").can_learn_here(self,player),"may_respec":at_home and between_runs,
-		"is_host":host,"may_start_research":may_start,"may_offer":at_home and not Participation.is_wild(player),
-		"research_refusal":refusal,"offering":preload("res://heart_progress.gd").plan_materials(garden[5],str(heart.get("material_choice","")),int(heart.get("offering_cost",preload("res://heart_progress.gd").OFFER_PARTS))),
+		"is_host":host,"may_start_research":may_start,
+		"research_refusal":refusal,
 		"stories":garden_commands.return_projection(id) if int(selection.get("tab",0))==3 else {},
 		"notice":status}.duplicate(true)
 
@@ -2920,8 +2997,21 @@ func loadout_ui_data() -> Dictionary:
 	if player.is_empty(): return {}
 	var host := multiplayer.is_server()
 	var prepared := not Participation.is_wild(player)
+	var counts: Array=stored_counts(player) if host else player.get("stored_parts",Parts.empty_counts())
+	var personal: Array=Parts.empty_counts()
+	var shared: Array=Parts.empty_counts()
+	var may_withdraw:=true
+	if prepared:
+		if host:personal=seed_reserve(player).parts.duplicate()
+		else:
+			var bag: Dictionary=player.get("bag",{})
+			may_withdraw=bag.get("may_withdraw",true)
+			for entry: Dictionary in bag.get("stash",[]):
+				var definition:=Items.get_item(entry.item)
+				if definition.has("legacy_part"):personal[definition.legacy_part]+=int(entry.quantity)
+		for part in range(1,counts.size()):shared[part]=maxi(0,int(counts[part])-int(personal[part]))
 	return {"class_id":int(player.get("frame",0)),"weapon_kind":int(player.get("weapon_kind",0)),
-		"prepared":prepared,"counts":stored_counts(player) if host else player.get("stored_parts",Parts.empty_counts()),
+		"prepared":prepared,"counts":counts,"personal_parts":personal,"shared_parts":shared,"may_withdraw":may_withdraw,
 		"equipment":[player.get("prepared",0),player.get("prepared_secondary",0),player.get("prepared_catalyst",0)] if prepared else [player.get("weapon",0),player.get("secondary",0),player.get("catalyst",0)],
 		"cargo":player.get("cargo_plan",Parts.empty_counts()),
 		"profile":preload("res://ui/gameplay/player_build_projection.gd").class_profile(player.get("character",guest_character.data),int(player.get("frame",0))),
@@ -2945,10 +3035,9 @@ func run_summary_ui_data(peer_id: int = -1) -> Dictionary:
 		"copies":AffinityCards.project_owned(player,stats,DODGE_COOLDOWN_MS) if host else player.get("affinity_run_cards",[]),
 		"grafts":preload("res://expedition_grafts.gd").owner_details(player,participation.floor()) if host else player.get("graft_improvements",{}),
 		"spirit_prepared":{"echoes":player.get("spirit_card_echoes",[]).size(),"shadows":player.get("spirit_card_shadows",[]).size(),"compatibility":load("res://spirit_replicas.gd").info()} if host else player.get("spirit_prepared",{}),"kill_heal_limit":Life.Sustain.KILL_BUDGET_HP}
-	if participation.route()!=Campaign.HEART:
-		var boundary := participation.depth()==ROUTE_ROOMS
-		var cycle := participation.cycle()+int(boundary and participation.route()==Campaign.HOLLOW)
-		facts.recovery_band = Life.Preview.heal_band(Life.Sustain.recovery_center_hp(boundary,cycle))
+	var boundary := participation.depth()==ROUTE_ROOMS
+	var cycle := participation.cycle()+int(boundary and participation.route()==Campaign.HOLLOW)
+	facts.recovery_band = Life.Preview.heal_band(Life.Sustain.recovery_center_hp(boundary,cycle))
 	return facts.duplicate(true)
 
 func send_inventory_action(operation: String,source: String,target: String,item: String,quantity: int) -> void:
@@ -2977,6 +3066,9 @@ func inventory_drop_list(player: Dictionary) -> Array:
 
 func can_see_item_drop(player: Dictionary,entry: Dictionary) -> bool:
 	if not entry.has("owner"): return true
+	if entry.has("owner_identity") and multiplayer.is_server():
+		var peer := Session.peer_for(player)
+		return peer>0 and _kill_reward_identity(peer,player)==entry.owner_identity
 	return players.has(int(entry.owner)) and is_same(players[int(entry.owner)],player)
 
 func inventory_floor_snapshot(player: Dictionary) -> Array:
@@ -3017,10 +3109,11 @@ func _drop_inventory_stack(id: int,player: Dictionary,source: String,item: Strin
 	var point: Vector3=player.pos+Vector3(.65,0,.35)
 	if Participation.is_wild(player): point=battlefield.dash(player.pos,point)
 	var drop: Dictionary={"id":Crypto.new().generate_random_bytes(12).hex_encode(),"stack":stack,"position":[point.x,point.y,point.z]}
+	if source=="shared" and not Participation.is_wild(player):drop.shared=true
 	var drops:=inventory_drop_list(player)
 	drops.append(drop)
 	if effects == null and not Participation.is_wild(player) and progress.save_garden()!=OK:
-		drops.erase(drop);InventoryModel.put(self,player,source,stack)
+		drops.erase(drop);InventoryModel.undo_take(self,player,source,stack)
 		tell(id,"Could not save the dropped item. The stack was returned.");return
 	action_feedback(effects,id,"Dropped %d %s. Close the inventory and press E nearby to recover it."%[quantity,Items.get_item(item).name])
 
@@ -3037,11 +3130,11 @@ func _pickup_inventory_drop(id: int,player: Dictionary,key: String,effects) -> v
 		if entry.id!=key or not can_see_item_drop(player,entry): continue
 		var values: Array=entry.position
 		if player.pos.distance_to(Vector3(values[0],values[1],values[2]))>1.65: return
-		var target: String="carry" if Participation.is_wild(player) else "stash"
+		var target: String="carry" if Participation.is_wild(player) else "shared" if entry.get("shared",false) else "stash"
 		drops.remove_at(index)
 		InventoryModel.put(self,player,target,entry.stack)
 		if effects == null and not Participation.is_wild(player) and progress.save_garden()!=OK:
-			InventoryModel.take(self,player,target,entry.stack.item,int(entry.stack.quantity));drops.insert(index,entry)
+			InventoryModel.undo_put(self,player,target,entry.stack);drops.insert(index,entry)
 			tell(id,"Could not save pickup. The stack remains on the ground.");return
 		action_feedback(effects,id,"Picked up %d %s."%[entry.stack.quantity,Items.get_item(entry.stack.item).name])
 		return
@@ -3073,7 +3166,7 @@ func at_garden_altar(player: Dictionary) -> bool:
 
 func show_garden_altar(id: int) -> void:
 	if not players.has(id) or not at_garden_altar(players[id]): return
-	var data:=Altar.snapshot(self,players[id],[{},{}],0)
+	var data:=Altar.snapshot(self,players[id],[{},{}],int(players[id].get("altar_revision",0)))
 	if id==HOST: open_garden_altar(data)
 	else: open_garden_altar.rpc_id(id,data)
 
@@ -3092,10 +3185,13 @@ func run_altar_save(id: int, player: Dictionary, action: Callable) -> void:
 func handle_altar_action(id: int,player: Dictionary,payload: String) -> void:
 	if not at_garden_altar(player) or payload.length()>2048: return
 	var request=JSON.parse_string(payload)
-	if not request is Dictionary or request.get("operation","") not in ["preview","combine","identify","identify_all"]: return
+	if not request is Dictionary or request.get("operation","") not in ["preview","combine","identify","identify_all","identify_shared","identify_all_shared"]: return
 	if not (request.get("revision",0) is int or request.get("revision",0) is float): return
 	var draft:=Altar.clean_draft(request.get("draft",[]))
 	var revision:=clampi(int(request.get("revision",0)),0,2147483647)
+	var previous := int(player.get("altar_revision",0))
+	if revision<=previous: return # Reliable replies already acknowledge the accepted request.
+	player.altar_revision=revision
 	if request.operation=="combine":
 		if persistence_session.is_guarded():
 			var result := run_guarded_action(id, Transactions.Scope.GARDEN, func(effects): return Altar.combine(self, player, draft, effects))
@@ -3105,6 +3201,8 @@ func handle_altar_action(id: int,player: Dictionary,payload: String) -> void:
 			run_altar_save(id, player, Altar.combine.bind(self, player, draft))
 	elif request.operation=="identify": run_altar_save(id, player, Altar.identify.bind(self, player))
 	elif request.operation=="identify_all": run_altar_save(id, player, Altar.identify_all.bind(self, player))
+	elif request.operation=="identify_shared": run_altar_save(id, player, Altar.identify.bind(self, player,"shared"))
+	elif request.operation=="identify_all_shared": run_altar_save(id, player, Altar.identify_all.bind(self, player,"shared"))
 	var data:=Altar.snapshot(self,player,draft,revision)
 	if id==HOST: update_garden_altar(data)
 	else: update_garden_altar.rpc_id(id,data)
@@ -3114,7 +3212,7 @@ func update_garden_altar(data: Dictionary) -> void:
 	ui.update_altar(data)
 
 
-func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expected_token: int = -1) -> void:
+func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expected_token: int = -1, finisher: String = "") -> void:
 	if not encounter.death_pending(target, expected_token):
 		return
 	var spawn_token := "leader" if target == -1 else str(encounter.token(target))
@@ -3124,6 +3222,10 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	if not _queue_monster_reward(spawn_token, kind, mask, world_position, target == -1, summoned):
 		return
 	encounter.confirm_death(target)
+	var boss := target == -1 and tactics.boss_kind >= 0
+	# LeaderBehavior dispatches this role even before its lazy elite body exists.
+	var elite := target == -1 and not boss
+	expedition_statistics.defeat(participation.run_id(),finisher,elite,boss)
 	if not summoned:
 		encounter_kills.append(kind)
 		encounter_kill_records.append({"kind":kind,"mask":mask})
@@ -3132,7 +3234,7 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	var growth: int=enemy_growth if target==-1 else int(encounter.scout(target).get("growth",0))
 	var direction: Vector3=(world_position-origin).normalized()
 	enemy_death_serial+=1
-	var scale_value: float=1.0 if tactics.boss_kind>=0 and target==-1 else (1.9 if participation.route()==Campaign.HEART or participation.depth()==ROUTE_ROOMS else 1.0 if participation.depth()==1 else 1.22) if target==-1 else 1.0
+	var scale_value: float=1.0 if tactics.boss_kind>=0 and target==-1 else (1.9 if participation.depth()==ROUTE_ROOMS else 1.0 if participation.depth()==1 else 1.22) if target==-1 else 1.0
 	enemy_death_events.append({"id":enemy_death_serial,"position":[world_position.x,world_position.y,world_position.z],"direction":[direction.x,0,direction.z],"code":Enemies.encode(kind,mask,growth),"scale":scale_value,"born":CombatClock.now()})
 	while enemy_death_events.size()>24: enemy_death_events.pop_front()
 
@@ -3165,8 +3267,9 @@ func emit_combat_event(kind: String,shape: String,from: Vector3,to: Vector3,dura
 
 	var latest: Dictionary=combat_events.back()
 	for key in options:
-		if key in ["form","pattern","contact","width","span","projectile_radius","height","owner","clip","target_token","core_shapes","core_phase"]:latest[key]=options[key]
+		if key in ["form","pattern","contact","width","span","yaw_offset","projectile_radius","height","owner","clip","weapon_release","target_token","core_shapes","core_phase","damage_cue"]:latest[key]=options[key]
 	if kind=="impact" and shape in ["hit","hurt","block","heal"]:
+		if options.has("strike_point"):latest.strike_point=options.strike_point
 		latest.amount=maxi(0,roundi(reach));latest.target_id=combo
 		latest.target_token=encounter.token(combo) if shape=="hit" and combo>=0 and combo<encounter.scout_count() else -1
 	if kind=="subclass_release":
@@ -3215,7 +3318,7 @@ func combat_events_snapshot() -> Array:
 func attack_hints_snapshot() -> Array:
 	var result: Array=Bosses.hints(self)
 	result.append_array(preload("res://glasscap_feint.gd").hints(self,CombatClock.now()))
-	if tactics.boss_kind<0 and participation.route()!=Campaign.HEART and not encounter.leader_tactics().is_empty():result.append_array(preload("res://elite_enemy.gd").hints(self))
+	if tactics.boss_kind<0 and not encounter.leader_tactics().is_empty():result.append_array(preload("res://elite_enemy.gd").hints(self))
 	if enemy_health()>0 and tactics.winding_up and not Bosses.owns_warnings(tactics.boss_kind) and (tactics.boss_kind>=0 or encounter.leader_tactics().is_empty()):
 		var target:=tactics.landing if tactics.attack_mode=="vault" or tactics.boss_kind>=0 else tactics.position
 		result.append({"id":-1,"role":("charge" if tactics.attack_mode in ["root_sweep","orchard_march","drowned_surge","matriarch_lunge","memory_lance","remembered_rend"] else "volley") if tactics.boss_kind>=0 else "vault" if tactics.attack_mode=="vault" else "swipe","from":[tactics.position.x,0,tactics.position.z],"to":[target.x,0,target.z],"radius":Bosses.warning_radius(self) if tactics.boss_kind>=0 else LeaderBehavior.strike_radius(self),"width":Bosses.warning_width(self) if tactics.boss_kind>=0 else .85,"remaining":maxf(0,(tactics.strike_at-CombatClock.now())/1000.0)})
@@ -3237,13 +3340,14 @@ func attack_hints_snapshot() -> Array:
 
 func show_planting_picker(id: int,slot: int) -> void:
 	var p: Dictionary=players[id]
-	if Participation.is_wild(p) or slot<0 or slot>=progress.plots.size() or p.pos.distance_to(stage.bed_position(slot))>1.65 or progress.plots[slot].species>=0 or progress.offshoot_in_bed(slot)>=0: return
+	if Participation.is_wild(p) or slot<0 or slot>=progress.plots.size() or p.pos.distance_to(stage.bed_position(slot))>1.65 or progress.plots[slot].species>=0: return
 	var stock: Array=seed_reserve(p).stock.duplicate()
-	if id==HOST: open_planting_picker(slot,stock)
-	else: open_planting_picker.rpc_id(id,slot,stock)
+	var shared: Array=InventoryModel.reserve(self,p,"shared").stock.duplicate()
+	if id==HOST: open_planting_picker(slot,stock,shared)
+	else: open_planting_picker.rpc_id(id,slot,stock,shared)
 @rpc("authority","call_remote","reliable")
-func open_planting_picker(slot: int,stock: Array) -> void:
-	ui.show_planting(slot,stock,persistence_session.pending_notice().is_empty())
+func open_planting_picker(slot: int,stock: Array,shared: Array=[]) -> void:
+	ui.show_planting(slot,stock,persistence_session.pending_notice().is_empty(),shared)
 @rpc("authority","call_remote","reliable")
 func close_planting_picker() -> void:
 	if ui.panel_is_open("planting"): ui.close_panels()
@@ -3287,10 +3391,6 @@ func party_travel_state() -> Dictionary:
 func send_travel_ready(unready: bool) -> void:
 	var state:=party_travel_state()
 	if not state.is_empty(): send_garden_action(("travel_unready:" if unready else "travel_ready:")+str(state.epoch))
-
-func update_ready_panel(player: Dictionary,id: int) -> void:
-	var state: Dictionary=PartyTravel.snapshot(self,id) if multiplayer.is_server() else player.get("party_travel",{})
-	ui.present_travel(state,participation.route()==Campaign.HEART)
 
 func update_combat_tracking(delta: float) -> void:
 	for id in players:
@@ -3336,3 +3436,20 @@ func enemy_contact_point(target: int,origin: Vector3) -> Vector3:
 func submit_combat(aim: Vector2,held: bool) -> void:
 	var id:=multiplayer.get_remote_sender_id()
 	if multiplayer.is_server() and aim.is_finite() and session_world.allow_remote(id,"combat_input",60):mouse_controls.receive(self,id,aim,held,CombatClock.now())
+
+func send_wild_flora_harvest(identity: String) -> void:
+	if identity.is_empty(): return
+	if multiplayer.is_server():
+		harvest_wild_flora(HOST,identity)
+	elif network_session.role() == "Guest":
+		var actor: Dictionary = players.get(multiplayer.get_unique_id(),{})
+		var stamp := ActionIdentity.current_stamp(self,actor)
+		if not stamp.is_empty(): request_wild_flora.rpc_id(HOST,identity,stamp)
+
+@rpc("any_peer","call_remote","reliable")
+func request_wild_flora(identity: String, stamp: String) -> void:
+	var peer := multiplayer.get_remote_sender_id()
+	if not multiplayer.is_server() or identity.is_empty() or identity.length()>256 or stamp.is_empty() or stamp.length()>96: return
+	if not session_world.allow_remote(peer,"action",30): return
+	if stamp == ActionIdentity.current_stamp(self,players.get(peer,{})):
+		harvest_wild_flora(peer,identity)

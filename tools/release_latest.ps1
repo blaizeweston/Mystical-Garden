@@ -1,13 +1,18 @@
-param([string]$Engine=(Join-Path $PSScriptRoot '../../Godot_v4.7.2-stable_win64_console.exe'),[Alias('Target')][string]$TargetPath='', [switch]$Full, [switch]$VerifyOnly, [string]$PlaytestVersion='', [string]$PlaytestCommit='', [string]$InputManifestSha256='', [switch]$ExperimentalTerrain, [switch]$CombatAffinities)
+param([string]$Engine=(Join-Path $PSScriptRoot '../../Godot_v4.7.2-stable_win64_console.exe'),[Alias('Target')][string]$TargetPath='', [switch]$Full, [switch]$VerifyOnly, [string]$PlaytestVersion='', [string]$PlaytestCommit='', [string]$InputManifestSha256='', [switch]$ExperimentalTerrain, [switch]$CombatAffinities, [switch]$DeveloperTools)
 $ErrorActionPreference='Stop'
 # Historical alias requests isolated terrain only; gameplay is always modern.
 if($CombatAffinities){$ExperimentalTerrain=$true}
 if($ExperimentalTerrain -and -not $PlaytestVersion){throw 'Experimental terrain requires a versioned VerifyOnly build.'}
+if($DeveloperTools -and (-not $PlaytestVersion -or -not $VerifyOnly)){throw 'Developer tools require an explicitly numbered VerifyOnly playtest.'}
 $project=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if($PlaytestVersion){
  if(-not $VerifyOnly -or $TargetPath -or $PlaytestVersion -cnotmatch '\A(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})-playtest\.[1-9][0-9]{0,5}\z' -or $PlaytestCommit -cnotmatch '\A[0-9a-f]{40}\z' -or $InputManifestSha256 -cnotmatch '\A[0-9a-f]{64}\z'){
   throw 'Playtest export requires VerifyOnly and an exact version, commit and input digest.'
  }
+}
+# Remember the installed template location before isolating the game's profile.
+if(-not $env:MYSTICAL_GODOT_TEMPLATE_DIR){
+ $env:MYSTICAL_GODOT_TEMPLATE_DIR=Join-Path $env:APPDATA 'Godot/export_templates/4.7.2.stable'
 }
 $env:APPDATA=Join-Path $project '.godot/stabilization-appdata'
 $env:LOCALAPPDATA=Join-Path $project '.godot/stabilization-localappdata'
@@ -79,28 +84,21 @@ if($PlaytestVersion){
  $metadata.git_commit=$PlaytestCommit
  $metadata.input_manifest_sha256=$InputManifestSha256
  $metadata.save_root="Mystical Garden Playtest $PlaytestVersion"
- $metadata.persistence='legacy with native containment'
+ $metadata.persistence='guarded sessions with a version-specific save root'
+ $metadata.persistence_label='guarded'
+ if($DeveloperTools){$metadata.developer_tools=$true}
  if($ExperimentalTerrain){
   $mode=Get-Content -LiteralPath (Join-Path $project 'assets/terrain_m02/experimental/experiment_mode.gd') -Raw
   $modeVersion=[regex]::Match($mode,'const NETWORK_VERSION := "([a-z0-9-]+)"')
   if(-not $modeVersion.Success){throw 'Experimental terrain version is missing.'}
   $metadata.terrain_mode=$modeVersion.Groups[1].Value
-  $metadata.persistence='guarded experimental sessions with a version-specific save root'
-  $metadata.persistence_label='experimental-terrain'
  }
  $env:MYSTICAL_VALIDATION_DATA_DIR=$metadata.save_root
 }
-$metadata | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $project 'assets/content/build_manifest.json')
-$templates=Join-Path $env:USERPROFILE 'AppData/Roaming/Godot/export_templates/4.7.2.stable'
+$manifest=Join-Path $project 'assets/content/build_manifest.json'
 $preset=Join-Path $project 'export_presets.cfg'
-$text=Get-Content -LiteralPath $preset -Raw
-$text=[regex]::Replace($text,'export_path="[^"]+"',('export_path="./'+$target.Name+'"'))
-foreach($mode in @('debug','release')) {
- $template=(Join-Path $templates ('windows_'+$mode+'_x86_64.exe')).Replace('\','/')
- if(-not (Test-Path -LiteralPath $template)){throw ('Missing export template: '+$template)}
- $text=[regex]::Replace($text,('custom_template/'+$mode+'="[^"]*"'),('custom_template/'+$mode+'="'+$template+'"'))
-}
-[IO.File]::WriteAllText($preset,$text,[Text.UTF8Encoding]::new($false))
+$template=$packagePlan.release_template
+if(-not $template -or (Get-FileHash -LiteralPath $template).Hash -ne $packagePlan.template){throw 'The Windows template differs from the package plan.'}
 $stageDirectory=Join-Path $build ([Guid]::NewGuid().ToString('N').Substring(0,12))
 New-Item -ItemType Directory -Path $stageDirectory | Out-Null
 $staged=Join-Path $stageDirectory $(if($PlaytestVersion){'Mystical Garden.exe'}else{'Mystical Garden-staged.exe'})
@@ -110,18 +108,33 @@ $installedLock=Join-Path $targetDirectory 'b0_native_lock.dll'
 $log=Join-Path $build 'export.log'
 $settings=Join-Path $project 'project.godot'
 $originalSettings=[IO.File]::ReadAllBytes($settings)
+$originalPreset=[IO.File]::ReadAllBytes($preset)
+$originalManifest=[IO.File]::ReadAllBytes($manifest)
 $importSettings=@{}
-if($PlaytestVersion){
+if($VerifyOnly){
  Get-ChildItem -LiteralPath (Join-Path $project 'assets') -Recurse -File -Filter '*.import' | ForEach-Object {
   $importSettings[$_.FullName]=[IO.File]::ReadAllBytes($_.FullName)
  }
 }
 try {
+ $metadata | ConvertTo-Json | Set-Content -Encoding utf8 $manifest
+ Copy-Item -LiteralPath $manifest -Destination (Join-Path $stageDirectory 'export-build.json')
+ $text=Get-Content -LiteralPath $preset -Raw
+ $text=$text.Replace(([regex]::Match($text,'(?m)^custom_template/release="[^"]*"')).Value,('custom_template/release="'+$template.Replace('\','/')+'"'))
+ if($DeveloperTools){
+  $developerPattern='(?m)^custom_features=""\r?$'
+  if([regex]::Matches($text,$developerPattern).Count -ne 1){throw 'Expected an unmarked Windows export preset.'}
+  $text=[regex]::Replace($text,$developerPattern,'custom_features="developer_tools"')
+ }
+ [IO.File]::WriteAllText($preset,$text,[Text.UTF8Encoding]::new($false))
  if($PlaytestVersion){
   $configuration=[IO.File]::ReadAllText($settings)
   $pattern='(?m)^config/custom_user_dir_name="Mystical Garden Prototype"\r?$'
   if([regex]::Matches($configuration,$pattern).Count -ne 1){throw 'Unexpected committed user-data configuration.'}
-  $configuration=[regex]::Replace($configuration,$pattern,('config/custom_user_dir_name="'+$metadata.save_root+"`"`nconfig/mystical_playtest=true`nconfig/disable_project_settings_override.template_release=true"))
+  $configuration=[regex]::Replace($configuration,$pattern,('config/custom_user_dir_name="'+$metadata.save_root+"`"`nconfig/mystical_playtest=true"))
+  $releaseRoot='(?m)^config/custom_user_dir_name\.template_release="Mystical Garden Guarded 1"\r?$'
+  if([regex]::Matches($configuration,$releaseRoot).Count -ne 1){throw 'Missing guarded release root.'}
+  $configuration=[regex]::Replace($configuration,$releaseRoot,('config/custom_user_dir_name.template_release="'+$metadata.save_root+'"'))
   if($configuration -notmatch '(?m)^\[debug\]'){throw 'Missing Godot debug settings section.'}
   $configuration=[regex]::Replace($configuration,'(?m)^\[debug\]\r?$',"[debug]`nfile_logging/enable_file_logging=false`nfile_logging/enable_file_logging.pc=false")
   if($configuration -match '(?m)^\[editor\]'){throw 'Unexpected existing editor settings section.'}
@@ -135,20 +148,36 @@ try {
  $exportExit=$LASTEXITCODE
 }finally {
  if($PlaytestVersion){[IO.File]::WriteAllBytes($settings,$originalSettings)}
+ [IO.File]::WriteAllBytes($preset,$originalPreset)
+ [IO.File]::WriteAllBytes($manifest,$originalManifest)
+ if($VerifyOnly){
+  $problems=@()
+  $currentImports=@(Get-ChildItem -LiteralPath (Join-Path $project 'assets') -Recurse -File -Filter '*.import')
+  foreach($file in $currentImports){
+   if(-not $importSettings.ContainsKey($file.FullName)){$problems+=("Unexpected import sidecar: "+$file.FullName)}
+  }
+  foreach($path in $importSettings.Keys){
+   $original=$importSettings[$path]
+   if(-not (Test-Path -LiteralPath $path)){
+    $problems+=("Missing import sidecar: "+$path)
+    [IO.File]::WriteAllBytes($path,$original)
+    continue
+   }
+   $current=[IO.File]::ReadAllBytes($path)
+   if([Convert]::ToBase64String($original) -cne [Convert]::ToBase64String($current)){
+    if([Text.Encoding]::UTF8.GetString($original).Replace("`r`n","`n") -cne [Text.Encoding]::UTF8.GetString($current).Replace("`r`n","`n")){
+     $problems+=("Export changed import settings: "+$path)
+    }
+    [IO.File]::WriteAllBytes($path,$original)
+   }
+  }
+  if($problems.Count){throw ($problems -join "`n")}
+ }
 }
 if($exportExit -ne 0 -or -not (Test-Path -LiteralPath $staged)){throw 'Export failed; current EXE remains intact.'}
 if($PlaytestVersion){
  if(Select-String -LiteralPath $log -Pattern '^\s*(?:(?:USER )?ERROR:|SCRIPT ERROR:|Parse Error:)' -Quiet){
   throw 'Godot reported an error while exporting the playtest. See the staged export log.'
- }
- $currentImports=@(Get-ChildItem -LiteralPath (Join-Path $project 'assets') -Recurse -File -Filter '*.import')
- if($currentImports.Count -ne $importSettings.Count){throw 'Export changed the set of committed import sidecars.'}
- foreach($file in $currentImports){
-  if(-not $importSettings.ContainsKey($file.FullName)){throw ('Unexpected import sidecar: '+$file.FullName)}
-  $before=[Text.Encoding]::UTF8.GetString($importSettings[$file.FullName])
-  $after=[IO.File]::ReadAllText($file.FullName)
-  if($before.Replace("`r`n","`n") -cne $after.Replace("`r`n","`n")){throw ('Export changed committed import settings: '+$file.FullName)}
-  if($before -cne $after){[IO.File]::WriteAllBytes($file.FullName,$importSettings[$file.FullName])}
  }
 }
 if(-not (Test-Path -LiteralPath $stagedLock -PathType Leaf) -or (Get-FileHash -LiteralPath $stagedLock).Hash -ne (Get-FileHash -LiteralPath $sourceLock).Hash){throw 'Missing or mismatched exported persistence lock.'}

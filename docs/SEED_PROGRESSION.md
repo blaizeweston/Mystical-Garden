@@ -1,19 +1,78 @@
-> Current expansion: 24 species, seven class levels, 12 choices per class and 104 checkpoint cards. See [current content depth](CONTENT_DEPTH_2026-11-08.md); historical counts below describe earlier milestones.
-
 # Seed lineages and living-root progression
 
-Open **Living Roots** with **O**, or from the Garden menu. It contains Seeds, Heart / Knowledge and Classes tabs. The Heart tab displays existing Garden milestones; the Classes tab now supports the five-class upgrade system described in CLASSES_AND_WEAPONS.md.
+## Wilds exploration research (HG05)
 
-## Discovery and sacrifice
+Prices and probabilities are provisional. These are shared, immediate Heart purchases.
 
-- All species can be found as mysterious seeds in the Wilds once their encounter threshold is reached. Rarer tiers have lower weighted chances. Biomes favor particular species; depth unlocks opportunities rather than guaranteeing a drop.
-- Bank a mysterious seed, then identify it at the altar. First identification or successful breeding records the host-world discovery and grants 4 knowledge once.
-- At the altar, choose two identified parent seeds in Living Roots and sacrifice them. Parent order does not matter. One of each is consumed; a matching pair costs two. Successful recipes return one child seed and become permanent discoveries. A failed combination returns one crafting part and a clue.
-- Locked nodes conceal their names. Discovering lower lineages reveals hints. Discovered nodes become enveloped in living roots; connections grow between discovered parents and children.
-- Each species grows in any bed. Mature harvest gives its crafting material and character-owned familiarity. Flowering returns two seeds instead of materials. Higher-tier plants take longer to mature; the original three retain their existing growth times.
-- New material effects apply in both primary and graft slots. Technique upgrades use the primary material scaling. Long reach, strike damage, wind-up damage, enemy recovery, pull, attack speed, knockback, stagger and kill healing are implemented. Powerful damage or sustain plants often slow attacks. Rarity is not a uniform damage multiplier.
+| Research | Knowledge | Requires | Effect |
+|---|---:|---|---|
+| Careful Gathering | 8 | Sheltered Heart | Each accepted specimen harvest has a 25% chance of a second seed of the same species. |
+| Wild Harvest | 16 | Careful Gathering | Each harvest also yields one ordinary part from the specimen. |
+| Refined Gathering | 30 | Wild Harvest | Independent 15% chance of one additional refined part. |
+| Botanical Awareness | 6 | Sheltered Heart | An unclaimed specimen catches the light within 6 m and a clear line of sight. |
+| Root Resonance | 20 | Botanical Awareness | One brief floor hint when the specimen is unfamiliar to the shared Garden. |
+| Returning Root | 8 | Sheltered Heart | An eligible floor has a 25% chance of one root. Each explorer can secure one carried resource unit there. |
+| Deep Root Network | 30 | Returning Root | Two individually selected units per explorer per root. |
+| Reaching Tendrils | 20 | Returning Root | Increase the per-floor chance to 40%. |
 
-## Initial collection
+A physical specimen can be harvested once by the party. The successful harvester receives a named, plantable seed and the complete researched bundle into their carried inventory. Both bonus draws depend on the floor specimen and that harvester. Rejected admission leaves the specimen available. Wild material recovery grants no familiarity or discovery Knowledge. Securing a named seed awards the usual shared first discovery. The altar identifies mystery seeds from caches and bosses. Returning Root allowances remain individual.
+
+## Local cultivation tuning (HG04)
+
+Each initial research grants a stored structure. The first sprinkler purchase also grants a unique Water Intake. Prices below list base, effectiveness and coverage research in that order. Each upgrade requires only that type’s initial research. The two upgrades apply to placed and future instances independently.
+
+| Structure | Research Knowledge | Additional construction | Base to improved effect | Base to extended radius |
+|---|---:|---|---|---|
+| Living Sprinkler | 4 / 30 / 20 | 24 Energy | Watering ×1.25 to ×1.40, including manual watering | 3.5 to 5 m |
+| Pollination Bloom | 10 / 42 / 24 | 32 Energy | 3 to 4 seeds per seed harvest | 3 to 4.5 m |
+| Symbiotic Nursery | 8 / 24 / 16 | 28 Energy | 2 to 3 familiarity per harvest for the harvesting character | 3 to 4.5 m |
+| Refinement Grove | 20 / 38 / 22 | 40 Energy + 1 Ironwood Core | +15 to +25 percentage points of refined chance | 2.5 to 4 m |
+| Vital Roots | 16 / 44 / 28 | 32 Energy | Growth ×1.30 to ×1.50 | 4 to 6 m |
+| Bud Sanctuary | 12 / 28 / 18 | 36 Energy + 1 Pristine Dewcap material | Automatic standard care, then optional enhanced care | 3 to 4.5 m |
+
+An ordinary harvest gives one material or two same-species seeds to shared Garden storage and one familiarity to the harvesting character. Propagation is available from the start. Independent effects can cover the same bed. An effect applies once across overlapping sources. Only automatic watering requires an active intake. Growth combines watering, Vital Roots and the ×2 expedition rate. Moving infrastructure changes future work. Seed yield, familiarity gain and Grove bonus use the layout at harvest.
+
+The base refined chance uses the harvester’s familiarity before the reward. It starts at 5%, gains 4 percentage points for each of the first five familiarity points, then 0.5 points per additional familiarity, up to 45%. Familiarity caps at 9,999. Standard care adds 20% of the species’ original growth work and 15 percentage points of refined chance. Enhanced care adds 40% work and 25 points. The care component caps at 60% or 70% respectively. The Grove bonus applies afterward, giving a current combined maximum of 95%. Seed harvesting forfeits any refined-material opportunity.
+
+Sanctuaries begin with automatic care disabled. The host chooses standard or researched enhanced care under **Build → Placed**. The strongest enabled eligible sanctuary in range acts once in the young-bud stage. Moving it later preserves the accepted care. Manual tending offers the same tradeoffs. The crop owns a hidden draw and its inspection panel shows only probabilities. Historical preserved buds keep their saved draw. Older ordinary crops with a valid cycle and no draw derive one deterministically from that cycle. For saves predating crop cycles, conversion derives a stable identity and draw from the historical save contents and bed slot, including when a migration write must be retried.
+
+Seed Conservation costs 10 Knowledge and requires Sheltered Heart. A failed two-seed offering salvages the ordinary material of the lexically first stable seed ID and returns the other parent to the output storage. Identical parents cost one net seed. Known failures preview both outputs. Personal-only offerings produce personal results. Shared-only or mixed offerings produce shared results, including salvage and returned seeds.
+
+## Current botanical progression (WF02)
+
+All 24 species grow in ordinary Garden beds. Every mature bed can reproduce the species planted. Natural specimens use the WF01 floor roll, depth bands and biome weights. A find fixes one species for everyone and awards one personal bundle to the first successful harvester.
+
+The host can enable or disable guest withdrawals from shared storage in the inventory. Shared seed planting, communal harvesting and equipment preparation remain available regardless of the toggle. Prepared weapon parts use the existing personal-first allocation. When withdrawals are disabled, guests may only pack personal trophies as expedition cargo: unused cargo can return as personal loot, unlike consumed equipment. Planting and reclamation identify the chosen source; altar ingredients may come from either storage and mixed-source results remain shared. In guarded title sessions (INV01), personal reserves move with the character through exclusive inventory custody. Shared reserves never move automatically. A visiting character keeps a durable lock on the original Garden until the returned inventory is saved; reconnect there to reconcile an interrupted transfer. An already identified seed can be planted in another Garden without identifying it again. The first cultivation or legitimate local discovery grants the Garden's one-time species reward; merely arriving or moving resources does not grant Knowledge.
+
+| Natural founder | Earliest global encounter | Species reachable after adding this founder |
+|---|---:|---:|
+| Thorn Bloom and Lantern Moss | 1 | 5 |
+| Ember Fern | 3 | 15 |
+| Moon Lotus | 18 | 17 |
+| Mirror Mint | 22 | 19 |
+| Star Orchid | 31 | 21 |
+| Sun Spire | 35 | 23 |
+| Crownroot | 60 | 24 |
+
+The last five founders require natural discovery for new rewards. Their catalog entries carry `seed_acquisition = wild_only`. Their parents still synthesize ordinary materials. Once a founder is obtained it can be shared, propagated and used in other recipes. The table is a reachability exercise with unlimited propagation. Finding other eligible species directly can open different routes.
+
+Theoretical natural chances per eligible floor are shown below. Each range spans the three biomes and includes the 40% specimen roll, before terrain placement failures. The first column uses the founder’s first eligible encounter. Intervening floors change as more species and rarity tiers unlock.
+
+| Founder | At first eligibility | From encounter 60 |
+|---|---:|---:|
+| Moon Lotus | 1.45–1.85% | 1.33–2.00% |
+| Mirror Mint | 0.94–1.50% | 1.33–2.00% |
+| Star Orchid | 1.60–2.40% | 1.67–2.50% |
+| Sun Spire | 1.14–1.71% | 1.67–2.73% |
+| Crownroot | 1.14–1.50% | 1.14–1.50% |
+
+Ordinary caches retain their 20% opportunity, depth, biome and starter rules, drawing from the 19 open species. New Ancient seeds have their contents fixed at the boss's global encounter. Available Rare, Epic and Mythic tiers have relative weights of 25, 55 and 20. Early bosses use the highest available tier if none of those qualify. The altar reveals the concealed result. Pre-WF02 quantity-only Ancient stock retains its original identification roll, including the original chance of a now-exclusive species.
+
+A discovered plant and a tested recipe are separate Garden records. Only a successful offering reveals a seed recipe in Living Roots. A failed pair records its one-material salvage. First species discovery grants 4 Knowledge. The first successful seed recipe independently grants 2 Knowledge, for a total of 6 if it also discovers a species. See [Garden Altar](GARDEN_ALTAR.md) for the transaction rules.
+
+## Historical initial collection
+
+The table below records the initial prototype. For current acquisition, use the table above. Current growth and affinities are defined in `seed_catalog.gd` and the affinity families.
 
 |Species|Rarity|Parents|Possible Wilds find from encounter|Growth (seconds)|Crafting effects|
 |---|---|---|---:|---:|---|
@@ -43,7 +102,7 @@ stage.gd:build_lineage_crop builds seed/sprout/young/mature forms from the same 
 
 progression_tree.gd is a reusable view. It accepts node id, label, parent IDs, position, unlocked, detail and color; emits node_selected; draws dormant nodes and animated enclosing roots. See assets/data/progression_node_template.json. Unlock rules, currency costs and persistence stay in each progression system.
 
-progression_panel.gd adapts plant discoveries, existing Heart flags and character class XP into that view. Extend those adapters as Heart and class progression are built out. Class levels 2–5 now each grant a choice row; see CLASSES_AND_WEAPONS.md.
+progression_panel.gd adapts plant discoveries and character class XP into that view. Heart research uses the three branch lists in the same panel. Extend those adapters as Heart and class progression are built out. Class levels 2–5 now each grant a choice row; see CLASSES_AND_WEAPONS.md.
 
 ## Compatibility and verification
 

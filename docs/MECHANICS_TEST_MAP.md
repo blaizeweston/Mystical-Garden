@@ -6,6 +6,12 @@ Edges describe gameplay/data relationships. Selection uses explicit suite covera
 
 ```mermaid
 flowchart LR
+  developer_scenarios["Reproducible developer practice scenarios"]
+  developer_live_tuning["Developer Workbench property tuning and presets"]
+  developer_testing_arena["Isolated Developer Testing Arena"]
+  living_archive["Living Archive records and character copies"]
+  wild_flora["Natural Wilds specimens<br/> deterministic selection<br/> party-wide harvest and individual Returning Roots"]
+  expedition_statistics["Host expedition statistics<br/> committed results and summary tabs"]
   actor_collision["Shared tangent sliding<br/> mesh-fitted walking bodies and low-stone step-over"]
   garden_development["Terrain-only Garden water<br/> movable owned structures and transactional saved development"]
   garden_heart_view["Imported-only Garden Heart<br/> authored stages and research growth"]
@@ -19,6 +25,9 @@ flowchart LR
   combat_builds["Shared resolved native<br/> basic<br/> class and preview values"]
   weapon_attacks["Owned ordinary-attack launch<br/> release<br/> projectile lifecycle and rollback"]
   arena_combat_bridge["Neural Arena outgoing-contact integration"]
+  neural_arena["Neural Arena practice world<br/> setup<br/> view and enemy ability port"]
+  mob_simulation["Enemy framework simulation<br/> definitions and native core (own checks: ai/tests/run_checks.ps1)"]
+  mob_neural_brain["Neural enemy brain<br/> observations<br/> rewards and training environment (own checks: ai/tests/run_checks.ps1)"]
   progression_ui["Detached seed<br/> Heart research<br/> connected-class and Garden-story views"]
   player_build_ui["Detached inventory<br/> gate-loadout and Tab stat presentation"]
   garden_feature_ui["Detached Altar<br/> expedition graft and seed planting views"]
@@ -49,7 +58,7 @@ flowchart LR
   combat_affinity_contracts["CR02 development build resolution<br/> Catalyst contracts and event provenance"]
   plant_affinities["Explicit plant affinities and material quality for the inactive combat rework"]
   hex_terrain["Standalone M02 hex grid<br/> terrain data<br/> generator and welded surface"]
-  persistence_operations["Guarded persistence operations<br/> explicit session holds and activation gate"]
+  persistence_operations["Guarded release saves<br/> session leases<br/> recovery holds and migrated-save admission"]
   health_pool_hud["Main health pool and floor map layout"]
   persistence_save_access["Opt-in save directory bootstrap and passive inspection"]
   persistence_recovery_plan["Read-only save participant and journal discovery"]
@@ -57,13 +66,14 @@ flowchart LR
   foundation["Save formats<br/> identity<br/> transactions and global contracts"]
   seeds["Seed species<br/> cultivation and crossbreeding"]
   items["Item definitions<br/> stacks<br/> stash and safe pouch"]
+  inventory_custody["Exclusive personal inventory custody<br/> guarded checkout<br/> return and recovery"]
   weapons["Crafting<br/> grafting<br/> part tags and weapon effects"]
   classes["Class levels<br/> choices and abilities"]
   combat["Cursor aiming<br/> hit shapes<br/> cooldowns and damage"]
   enemies["Enemy families<br/> bosses and adaptation"]
   terrain["Procedural paths<br/> collision and floor exploration"]
   garden["Garden beds<br/> care<br/> scenery and Heart appearance"]
-  knowledge["Knowledge research and Garden unlocks"]
+  knowledge["Immediate Heart research<br/> Knowledge accounting and Garden unlocks"]
   progression["Reusable progression tree UI"]
   expeditions["Gates<br/> ready checks<br/> cards and extraction"]
   loot["Individual monster rewards and loot ownership"]
@@ -73,7 +83,7 @@ flowchart LR
   settings["Bindings<br/> audio<br/> display and aim settings"]
   presentation["HUD<br/> world drawing<br/> animation and effects"]
   diagnostics["Saved diagnostic logs and report export"]
-  party_ui["Compact teammate portraits<br/> names<br/> health and fallen indicators"]
+  party_ui["Party portraits<br/> health<br/> fallen indicators and travel readiness"]
   gate_access["Gate interaction distances<br/> prompts and readiness boundaries"]
   garden_observations["Garden location hierarchy<br/> observation commands<br/> receipts and presentation"]
   garden_costs["Garden offering previews and existing party material claims"]
@@ -85,7 +95,7 @@ flowchart LR
   cultivation_growth["Tier growth times<br/> Wilds/Knowledge rates<br/> spring watering and seed harvest choice"]
   avatar_motion_view["Visible traveller gait<br/> weapon poses and grips"]
   garden_returns["Committed expedition banking/identification<br/> homecoming discovery and reactive life"]
-  garden_conduit["Researched next-cycle Garden conditions and terrace presentation"]
+  garden_cultivation_structures["Localized cultivation structures<br/> harvest benefits and configured bud care"]
   expedition_pressure["Avoidable escalating reinforcement waves and replicated spawn warnings"]
   expedition_ui["Numbered Wilds floor track<br/> revealed history and checkpoint icons"]
   heart_growth_visual["Per-technology Heart growth<br/> sapling/tree model and local cinematic interpolation"]
@@ -127,8 +137,16 @@ flowchart LR
   enemy_tactics["Host enemy tactics<br/> behavior decisions and attack intent validation"]
   enemy_attack_execution["Host enemy attack execution<br/> scheduled identity and detached contacts"]
   incoming_player_hit["Host incoming hit defenses<br/> guarded health loss and life outcomes"]
+  expedition_continuation["Save & Quit<br/> mid-fight restore and disconnected expedition seats"]
   expedition_participation["Expedition membership<br/> run/floor identity and travel consent"]
   network_session["Peer authorization<br/> session lifecycle<br/> explicit RPC contract and action identity"]
+  neural_arena -->|"Arena enemies run on the framework simulation and resolve their attacks through the game's player-hit rules"| mob_simulation
+  mob_simulation -->|"Framework species, speed factors and health follow the enemy catalog and balance"| enemies
+  mob_neural_brain -->|"The network reads the simulation's observations and returns its decisions"| mob_simulation
+  wild_flora -->|"One shared specimen uses the botanical catalog for species, minimum encounter, rarity and biome preference"| seeds
+  wild_flora -->|"Biomes use the existing walkable terrain, navigation and placement exclusions"| terrain
+  wild_flora -->|"The first successful party-wide claim admits the identified fixed-species seed and researched rewards to the harvester's carried inventory"| items
+  wild_flora -->|"Reliable owner details expose the current specimen and its shared party-wide harvest state"| guest_replication
   progression_ui -->|"One feature presents detached research/class/seed/story facts and emits explicit refresh and existing action requests"| gameplay_ui
   progression_ui -->|"Research offering previews and authoritative spending share HeartProgress material planning"| knowledge
   progression_ui -->|"Story presentation receives a bounded discovery projection without a world reference"| garden_returns
@@ -237,9 +255,9 @@ flowchart LR
   expeditions -->|"One saved run identity and bank/outcome receipts"| garden_returns
   garden_returns -->|"Only identified banked discoveries trigger persistent cosmetic responses"| garden_life
   garden_returns -->|"Existing local scene queue and per-viewer acknowledgements"| garden_cinematics
-  knowledge -->|"Existing focused research unlocks a usable terrace tool"| garden_conduit
-  garden_zones -->|"Catalog footprint and existing universal bed membership"| garden_conduit
-  garden_conduit -->|"Host setting snapshots a bounded policy for future crop cycles"| garden_care
+  knowledge -->|"Existing focused research unlocks a usable terrace tool"| garden_cultivation_structures
+  garden_zones -->|"Catalog footprint and existing universal bed membership"| garden_cultivation_structures
+  garden_cultivation_structures -->|"Host setting snapshots a bounded policy for future crop cycles"| garden_care
   characters -->|"Shared rig and palm sockets align customized bodies with authored weapon poses"| weapons
   expedition_pressure -->|"Normal enemy attacks, bounded populations and safe spawn sites"| enemies
   expedition_pressure -->|"Clear/travel cancels pending waves"| expeditions
@@ -247,7 +265,7 @@ flowchart LR
   expeditions -->|"Authoritative global floor drives the read-only HUD"| expedition_ui
   expedition_ui -->|"Root-connected numbered nodes and checkpoint icons"| presentation
   knowledge -->|"Completed technologies determine persistent visual size"| heart_growth_visual
-  garden_cinematics -->|"Each unlock animates one permanent growth step"| heart_growth_visual
+  garden_cinematics -->|"Completed research sets Heart size independently of the Build expansion camera"| heart_growth_visual
   knowledge -->|"researched landmarks"| garden_stations
   garden_stations -->|"spring water carried to a bed"| garden_care
   garden_stations -->|"local station transactions"| items
@@ -315,7 +333,7 @@ flowchart LR
   event_audio -->|"One-shot cues use the effects bus while ambience and score stay independent"| soundscape
   event_audio -->|"A committed trophy theft emits one alert to the party"| thief_escape
   event_audio -->|"A committed clear plays the gate or extraction cue once"| expeditions
-  event_audio -->|"Committed research plays its cue at the Garden reveal or when the player skips growth scenes"| garden_cinematics
+  event_audio -->|"Committed research plays its completion cue without taking the camera"| garden_cinematics
   weapons -->|"Weapon delivery and contact phase drive the two grips and the displayed shaft"| avatar_motion_view
   ranged_release -->|"Cursor updates steer the draw pose through release, then the projectile follows the committed aim"| avatar_motion_view
   weapons -->|"Crafting opens the Class tree and returns to the prepared loadout"| class_tree_access
@@ -385,92 +403,102 @@ flowchart LR
 
 | System | Source files | Covering suites |
 |---|---|---|
-| actor_collision | `assets/terrain_m02/terrain_actor_motion.gd`, `assets/terrain_m02/terrain_actor_motion.gd.uid`, `assets/terrain_m02/terrain_prop_geometry.gd`, `assets/terrain_m02/terrain_prop_geometry.gd.uid` | `terrain_actor_collision`, `heart_build_reservation`, `garden_layout_persistence`, `garden_layout_transactions`, `ce04_void`, `ce04_spirit`, `modern_terrain_cutover`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `experimental_terrain`, `garden_construction`, `garden_expansion`, `wilds_boundary`, `wilds_play_floor`, `terrain_botanical_art`, `guarded_gameplay_transactions`, `boss_lairs`, `four_players_coop`, `garden_spring`, `heart_growth_visual`, `projectile_terrain`, `network_movement_coop`, `network_contract`, `network_contract_coop` |
-| garden_development | `garden_development_state.gd`, `garden_development_state.gd.uid`, `garden_structure_catalog.gd`, `garden_structure_catalog.gd.uid` | `terrain_actor_collision`, `heart_build_reservation`, `garden_layout_persistence`, `garden_layout_transactions`, `shared_affinity_party`, `modern_terrain_cutover`, `garden_cinematic_view`, `garden_feature_ui`, `experimental_terrain_coop`, `experimental_terrain`, `garden_offerings_preview`, `garden_knowledge_preview`, `garden_construction`, `garden_expansion`, `candidate_release_solo`, `candidate_release_party`, `serializer_integrity`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `four_players_coop`, `garden_cleanup`, `garden_cleanup_coop`, `garden_conduit`, `garden_conduit_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gate_garden_services`, `timed_research` |
+| developer_scenarios | `developer_arena/scenarios.gd`, `tools/render_benchmark.gd`, `tools/render_benchmark.py`, `developer_arena/scenarios.gd.uid`, `developer_arena/scenario_editor.gd`, `developer_arena/scenario_editor.gd.uid`, `tests/support/dev04_scenario_case.gd` | `dev02_lifecycle` |
+| developer_live_tuning | `developer_arena/named_files.gd`, `developer_arena/named_files.gd.uid`, `developer_arena/tuning.gd`, `developer_arena/tuning.gd.uid`, `developer_arena/tuning_editor.gd`, `developer_arena/tuning_editor.gd.uid`, `developer_arena/contact_lab.gd`, `developer_arena/contact_lab.gd.uid`, `developer_arena/weapon_exhibit.gd`, `developer_arena/weapon_exhibit.gd.uid`, `developer_arena/garden_exhibit.gd`, `developer_arena/garden_exhibit.gd.uid`, `developer_arena/tuning_presets.gd`, `developer_arena/tuning_presets.gd.uid`, `tests/support/dev03_tuning_case.gd` | `dev02_lifecycle` |
+| developer_testing_arena | `developer_arena/session.gd`, `developer_arena/practice_world.gd`, `developer_arena/practice_encounter.gd`, `developer_arena/workbench.gd`, `developer_arena/build_editor.gd`, `developer_arena/build_plan.gd`, `developer_arena/session.gd.uid`, `developer_arena/practice_world.gd.uid`, `developer_arena/practice_encounter.gd.uid`, `developer_arena/workbench.gd.uid`, `developer_arena/build_editor.gd.uid`, `developer_arena/build_plan.gd.uid`, `tools/dev02_release_probe.py`, `tests/support/dev02_combat_case.gd`, `tests/support/dev02_build_case.gd`, `tests/support/dev02_release_boundary.gd` | `dev02_lifecycle` |
+| living_archive | `living_archive.gd`, `living_archive.gd.uid`, `living_archive_view.gd`, `living_archive_view.gd.uid` | `wild_flora_party`, `wild_flora_harvest`, `legacy_departure_outcomes`, `expedition_results_rejoin`, `expedition_statistics`, `garden_construction_inventory`, `garden_layout_persistence`, `serializer_integrity`, `guarded_expedition_coop`, `guarded_garden_actions`, `persistence_destructive_slots`, `four_players_coop`, `garden_altar`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `gate_garden_services`, `seed_progression`, `network_contract` |
+| wild_flora | `returning_root.gd`, `returning_root.gd.uid`, `wild_flora.gd`, `wild_flora.gd.uid`, `wild_flora_generation.gd`, `wild_flora_generation.gd.uid` | `inventory_custody_coop`, `inventory_custody_party`, `dev02_lifecycle`, `wild_flora_coop`, `wild_flora_party`, `wild_flora_generation`, `wild_flora_harvest`, `world_guidance`, `gameplay_ui`, `experimental_terrain`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_garden_actions`, `exploration_ui`, `heart_progression` |
+| expedition_statistics | `expedition_statistics.gd`, `expedition_statistics.gd.uid`, `ui/gameplay/expedition_summary.gd`, `ui/gameplay/expedition_summary.gd.uid` | `inventory_custody_coop`, `inventory_custody_party`, `dev02_lifecycle`, `legacy_departure_rejoin`, `legacy_departure_outcomes`, `expedition_results_rejoin`, `expedition_statistics`, `shared_affinity_status`, `experimental_terrain_coop`, `expedition_forfeiture_coop`, `guarded_expedition`, `four_players_coop` |
+| actor_collision | `assets/terrain_m02/terrain_actor_motion.gd`, `assets/terrain_m02/terrain_actor_motion.gd.uid`, `assets/terrain_m02/terrain_prop_geometry.gd`, `assets/terrain_m02/terrain_prop_geometry.gd.uid` | `terrain_actor_collision`, `heart_build_reservation`, `garden_living_infrastructure`, `garden_construction_inventory`, `garden_layout_persistence`, `garden_layout_transactions`, `ce04_void`, `ce04_spirit`, `modern_terrain_cutover`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `experimental_terrain`, `garden_construction`, `garden_expansion`, `wilds_boundary`, `wilds_play_floor`, `terrain_botanical_art`, `guarded_gameplay_transactions`, `boss_lairs`, `four_players_coop`, `garden_spring`, `heart_growth_visual`, `projectile_terrain`, `network_movement_coop`, `network_contract`, `network_contract_coop` |
+| garden_development | `garden_development_state.gd`, `garden_development_state.gd.uid`, `garden_structure_inventory.gd`, `garden_structure_inventory.gd.uid`, `garden_structure_catalog.gd`, `garden_structure_catalog.gd.uid`, `garden_irrigation.gd`, `garden_irrigation.gd.uid`, `garden_infrastructure_view.gd`, `garden_infrastructure_view.gd.uid`, `assets/terrain_m02/garden_ambient.gd`, `assets/terrain_m02/garden_ambient.gd.uid`, `assets/shaders/garden_fissure.gdshader`, `assets/shaders/garden_fissure.gdshader.uid`, `assets/shaders/garden_flower.gdshader`, `assets/shaders/garden_flower.gdshader.uid`, `assets/shaders/garden_motes.gdshader`, `assets/shaders/garden_motes.gdshader.uid`, `assets/terrain_m02/garden_motes.svg`, `assets/terrain_m02/garden_motes.svg.import` | `dev02_lifecycle`, `wild_flora_coop`, `wild_flora_party`, `terrain_actor_collision`, `heart_build_reservation`, `garden_living_infrastructure`, `garden_construction_inventory`, `garden_layout_persistence`, `garden_layout_transactions`, `shared_affinity_party`, `modern_terrain_cutover`, `garden_cinematic_view`, `garden_feature_ui`, `experimental_terrain_coop`, `experimental_terrain`, `garden_offerings_preview`, `garden_knowledge_preview`, `garden_construction`, `garden_expansion`, `candidate_release_solo`, `candidate_release_party`, `serializer_integrity`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `four_players_coop`, `garden_cleanup`, `garden_cleanup_coop`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gate_garden_services`, `heart_foundation` |
 | garden_heart_view | `assets/terrain_m02/terrain_heart_preview.gd`, `assets/terrain_m02/terrain_heart_preview.gd.uid` | `terrain_actor_collision`, `heart_build_reservation`, `modern_terrain_cutover`, `garden_cinematic_view`, `experimental_terrain_coop`, `experimental_terrain`, `garden_construction`, `garden_expansion`, `wilds_massing`, `wilds_biomes`, `terrain_continuity`, `four_players_coop`, `garden_growth`, `garden_growth_coop`, `heart_growth_visual`, `heart_progression` |
 | garden_canopy | `garden_canopy.gd`, `garden_canopy.gd.uid`, `garden_canopy_catalog.gd`, `garden_canopy_catalog.gd.uid`, `garden_boundary.gd`, `garden_boundary.gd.uid` | `garden_canopy`, `modern_terrain_cutover`, `experimental_terrain_coop`, `experimental_terrain`, `garden_construction`, `garden_expansion`, `four_players_coop` |
 | combat_effects | `combat_effect_timeline.gd`, `combat_effect_timeline.gd.uid`, `native_effects_world.gd`, `native_effects_world.gd.uid` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `combat_effects` |
 | actor_presentation | `actor_presentation_world.gd`, `actor_presentation_world.gd.uid`, `spectator_view.gd`, `spectator_view.gd.uid`, `inventory_drop_visuals.gd`, `inventory_drop_visuals.gd.uid` | `actor_presentation` |
 | garden_view_ports | `garden_presentation_world.gd` | `garden_view_ports_coop`, `garden_view_ports` |
-| world_presentation | `world_presentation.gd` | `world_presentation` |
+| world_presentation | `world_presentation.gd`, `tools/render_network_case.gd` | `dev02_lifecycle`, `world_presentation` |
 | world_guidance | `ui/gameplay/world_guidance.gd` | `world_guidance` |
-| guest_replication | `guest_replication.gd`, `guest_replication_world.gd` | `guest_replication`, `network_presentation` |
+| guest_replication | `guest_replication.gd`, `guest_replication_world.gd` | `wild_flora_coop`, `wild_flora_party`, `staff_attacks`, `staff_attacks_coop`, `maul_attacks_coop`, `wand_attacks_coop`, `guest_replication`, `network_presentation` |
 | combat_builds | `resolved_combat_build.gd` | `ce02_thorn`, `card_eligibility`, `affinity_scaling`, `resolved_combat_build` |
-| weapon_attacks | `weapon_attack_queue.gd`, `weapon_attack_world.gd` | `weapon_attack_queue` |
+| weapon_attacks | `weapon_attack_queue.gd`, `weapon_attack_world.gd` | `staff_attacks`, `staff_attacks_coop`, `rootblade_attacks`, `maul_attacks`, `maul_attacks_coop`, `reviewed_weapon_attacks`, `seed_focus_attacks`, `wand_attacks`, `wand_attacks_coop`, `spear_attacks`, `weapon_attack_queue` |
 | arena_combat_bridge | `neural_arena/arena_world.gd`, `neural_arena/arena_mob_bridge.gd` | `outgoing_hits` |
-| progression_ui | `progression_panel.gd`, `progression_panel.gd.uid`, `garden_story_panel.gd`, `garden_story_panel.gd.uid`, `ui/gameplay/player_build_projection.gd`, `ui/gameplay/player_build_projection.gd.uid` | `progression_ui`, `player_build_ui`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct01_warden`, `ct02_weaver`, `ct03_ranger`, `ct04_reaper`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `crafting_availability_coop`, `garden_returns`, `garden_returns_coop`, `gate_crafting_rules`, `gate_garden_services`, `heart_progression`, `network_research_coop`, `seed_coop`, `seed_progression`, `timed_research`, `tree_portraits` |
+| neural_arena | `neural_arena/arena_abilities.gd`, `neural_arena/arena_characters.gd`, `neural_arena/arena_config.gd`, `neural_arena/arena_darkness_view.gd`, `neural_arena/arena_entry.gd`, `neural_arena/arena_fields.gd`, `neural_arena/arena_handler_port.gd`, `neural_arena/arena_headless.gd`, `neural_arena/arena_hud.gd`, `neural_arena/arena_light.gd`, `neural_arena/arena_mouse.gd`, `neural_arena/arena_player_bot.gd`, `neural_arena/arena_presentation.gd` | `outgoing_hits` |
+| mob_simulation | `mob_sim/abilities/ability_handler.gd`, `mob_sim/abilities/aim_adjust.gd`, `mob_sim/abilities/anchored_rite.gd`, `mob_sim/abilities/brood_hatch.gd`, `mob_sim/abilities/canopy_shift.gd`, `mob_sim/abilities/choir_pulse.gd`, `mob_sim/abilities/corpse_tether.gd`, `mob_sim/abilities/cover_first.gd`, `mob_sim/abilities/handler_geometry.gd`, `mob_sim/abilities/handler_port.gd`, `mob_sim/abilities/handler_registry.gd`, `mob_sim/abilities/host_behaviour.gd`, `mob_sim/abilities/learned_approach.gd`, `mob_sim/abilities/shepherd_command.gd`, `mob_sim/abilities/side_approach.gd`, `mob_sim/abilities/sim_handler_port.gd`, `mob_sim/data/abilities.json`, `mob_sim/data/modifiers.json`, `mob_sim/data/species.json`, `mob_sim/definitions/ability_def.gd`, `mob_sim/definitions/definition_enums.gd`, `mob_sim/definitions/definition_loader.gd`, `mob_sim/definitions/definition_reader.gd`, `mob_sim/definitions/definition_set.gd`, `mob_sim/definitions/definition_tables.gd`, `mob_sim/definitions/effect_def.gd`, `mob_sim/definitions/modifier_def.gd`, `mob_sim/definitions/shape_def.gd`, `mob_sim/definitions/species_def.gd`, `mob_sim/definitions/trait_set.gd`, `mob_sim/mob_abilities.gd`, `mob_sim/mob_actions.gd`, `mob_sim/mob_brain.gd`, `mob_sim/mob_clock.gd`, `mob_sim/mob_command.gd`, `mob_sim/mob_contract.gd`, `mob_sim/mob_contract.json`, `mob_sim/mob_decision_batch.gd`, `mob_sim/mob_events.gd`, `mob_sim/mob_executors.gd`, `mob_sim/mob_executors_reference.gd`, `mob_sim/mob_fields.gd`, `mob_sim/mob_locomotion.gd`, `mob_sim/mob_nav.gdextension`, `mob_sim/mob_nav_world.gd`, `mob_sim/mob_party.gd`, `mob_sim/mob_perception.gd`, `mob_sim/mob_pool.gd`, `mob_sim/mob_release.gd`, `mob_sim/mob_rules.gd`, `mob_sim/mob_scripted_brain.gd`, `mob_sim/mob_scripted_brain_reference.gd`, `mob_sim/mob_sim.gd`, `mob_sim/mob_species.gd`, `mob_sim/mob_status.gd`, `mob_sim/native/mob_decide.c`, `mob_sim/native/mob_decide.h`, `mob_sim/native/mob_exec.c`, `mob_sim/native/mob_exec.h`, `mob_sim/native/mob_nav.c`, `mob_sim/native/mob_nav.h`, `mob_sim/native/mob_nav_gdextension.c`, `mob_sim/native/mob_nav_test.c`, `mob_sim/native/mob_obs.c`, `mob_sim/native/mob_obs.h`, `mob_sim/native/mob_policy.c`, `mob_sim/native/mob_policy.h`, `mob_sim/native/mob_sense.c`, `mob_sim/native/mob_sense.h`, `mob_sim/perf/budgets.json`, `mob_sim/perf/system_timers.gd` | `outgoing_hits` |
+| mob_neural_brain | `ai/choice_test.gd`, `ai/coordination_probe.gd`, `ai/defend_probe.gd`, `ai/evaluate_policies.gd`, `ai/evaluation_env.gd`, `ai/game_pace.gd`, `ai/game_temperature_brain.gd`, `ai/mob_history.gd`, `ai/mob_native_runtime.gd`, `ai/mob_neural_brain.gd`, `ai/mob_observation_builder.gd`, `ai/mob_policy_reference.gd`, `ai/mob_rewards.gd`, `ai/mob_schema.gd`, `ai/rollout_recorder.gd`, `ai/schema.json`, `ai/squad_tactics_brain.gd`, `ai/stall_trace.gd`, `ai/stand_in_party.gd`, `ai/training_brain.gd`, `ai/training_env.gd`, `ai/training_worker.gd` | `outgoing_hits` |
+| progression_ui | `progression_panel.gd`, `progression_panel.gd.uid`, `garden_story_panel.gd`, `garden_story_panel.gd.uid`, `ui/gameplay/player_build_projection.gd`, `ui/gameplay/player_build_projection.gd.uid` | `progression_ui`, `player_build_ui`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct01_warden`, `ct02_weaver`, `ct03_ranger`, `ct04_reaper`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `crafting_availability_coop`, `garden_cleanup_coop`, `garden_returns`, `garden_returns_coop`, `gate_crafting_rules`, `gate_garden_services`, `heart_progression`, `network_research_coop`, `seed_coop`, `seed_progression`, `heart_foundation`, `tree_portraits` |
 | player_build_ui | `inventory_panel.gd`, `inventory_panel.gd.uid`, `loadout_panel.gd`, `loadout_panel.gd.uid`, `run_summary_panel.gd`, `run_summary_panel.gd.uid`, `ui/gameplay/player_build_projection.gd`, `ui/gameplay/player_build_projection.gd.uid` | `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `card_eligibility`, `affinity_scaling`, `resolved_combat_build`, `player_build_ui`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `cr05_native_grafts`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_gameplay_transactions`, `crafting_availability_coop`, `gate_crafting_rules`, `gate_garden_services`, `inventory_grid`, `inventory_party`, `menu_coop`, `party_ready_coop`, `player_hud`, `run_flow`, `combat_balance_preview`, `weapon_balance_preview`, `expedition_sustain` |
 | garden_feature_ui | `affinity_grafting_panel.gd`, `affinity_grafting_panel.gd.uid`, `garden_altar_panel.gd`, `garden_altar_panel.gd.uid`, `planting_panel.gd`, `planting_panel.gd.uid`, `altar_input_slot.gd`, `altar_input_slot.gd.uid` | `garden_feature_ui`, `cr05_native_grafts`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `guarded_gameplay_transactions`, `garden_cleanup`, `menu_coop`, `seed_inventory` |
-| gameplay_ui | `ui/gameplay/gameplay_ui.gd`, `ui/gameplay/gameplay_ui.gd.uid`, `ui/gameplay/gameplay_ui.tscn`, `ui/gameplay/rooted_frame.gd`, `ui/gameplay/rooted_frame.gd.uid`, `inventory_drop_surface.gd`, `inventory_drop_surface.gd.uid` | `garden_view_ports_coop`, `garden_view_ports`, `world_guidance`, `progression_ui`, `player_build_ui`, `garden_cinematic_view`, `garden_feature_ui`, `gameplay_ui`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `guarded_expedition`, `ability_aim`, `inventory_grid`, `menu_controls`, `menu_coop`, `network_movement_coop`, `network_settings`, `party_hud_gates`, `party_hud_gates_coop`, `party_ready_coop`, `player_hud`, `run_flow`, `seed_inventory`, `start_menu`, `ui_copy` |
+| gameplay_ui | `ui/gameplay/gameplay_ui.gd`, `ui/gameplay/gameplay_ui.gd.uid`, `ui/gameplay/gameplay_ui.tscn`, `ui/gameplay/rooted_frame.gd`, `ui/gameplay/rooted_frame.gd.uid`, `inventory_drop_surface.gd`, `inventory_drop_surface.gd.uid` | `character_customization`, `character_customization_coop`, `garden_view_ports_coop`, `garden_view_ports`, `world_guidance`, `progression_ui`, `player_build_ui`, `garden_cinematic_view`, `garden_feature_ui`, `gameplay_ui`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `guarded_expedition`, `ability_aim`, `inventory_grid`, `menu_controls`, `menu_coop`, `network_movement_coop`, `network_settings`, `party_hud_gates`, `party_hud_gates_coop`, `party_ready_coop`, `player_hud`, `run_flow`, `seed_inventory`, `start_menu`, `ui_copy` |
 | player_hit_conditions | `player_hit_conditions.gd`, `player_hit_conditions.gd.uid` | `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `shared_affinity_status`, `player_hit_conditions`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct03_ranger`, `ct04_reaper`, `cr04c_spirit`, `cr04c_spirit_coop`, `cr04b_wood`, `cr04a_water`, `cr04a_water_coop`, `guarded_expedition`, `loot_revival`, `loot_revival_coop`, `network_presentation`, `status_feedback`, `status_feedback_coop`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `combat_vitals_baseline`, `combat_balance_preview`, `expedition_sustain` |
 | player_protection | `player_protection.gd`, `player_protection.gd.uid` | `shared_affinity_status`, `native_class_actions`, `player_protection`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct03_ranger`, `ct03_ranger_coop`, `ct04_reaper`, `ct04_reaper_coop`, `cr03_frost`, `cr03_frost_coop`, `cr02_combat_contracts`, `guarded_expedition`, `four_players_coop`, `status_feedback_coop`, `combat_vitals_baseline`, `combat_balance_preview` |
-| player_weapon_actions | `player_weapon_actions.gd`, `player_weapon_actions.gd.uid` | `actor_presentation`, `weapon_attack_queue`, `player_weapon_actions` |
+| player_weapon_actions | `player_weapon_actions.gd`, `player_weapon_actions.gd.uid` | `staff_attacks`, `staff_attacks_coop`, `rootblade_attacks`, `maul_attacks`, `maul_attacks_coop`, `reviewed_weapon_attacks`, `seed_focus_attacks`, `wand_attacks`, `wand_attacks_coop`, `spear_attacks`, `actor_presentation`, `weapon_attack_queue`, `player_weapon_actions` |
 | persistence_cutover | `persistence_root.gd`, `persistence_root.gd.uid`, `assets/content/save_cutover.json`, `tools/save_cutover.py`, `tools/tests/test_save_cutover.py` | `persistence_cutover` |
 | encounter_roster | `encounter_roster.gd`, `encounter_roster.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid` | `outgoing_hits`, `encounter_roster`, `ec01_affinity_cards_party`, `world_snapshot_codec`, `experimental_terrain_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `combat_animation`, `enemy_support`, `expedition_pressure`, `expedition_pressure_coop`, `four_players_coop`, `monster_rewards`, `projectile_terrain`, `support_rite_responses`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `thief_escape`, `thief_escape_coop`, `combat_vitals_baseline` |
 | expedition_grafts | `expedition_grafts.gd`, `expedition_grafts.gd.uid`, `affinity_grafting_panel.gd`, `affinity_grafting_panel.gd.uid` | `card_eligibility`, `affinity_scaling`, `world_replication`, `resolved_combat_build`, `garden_feature_ui`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct02_weaver`, `ct04_reaper`, `cr05_native_grafts`, `cr05_native_grafts_coop`, `cr05_native_grafts_party` |
-| departure_settlement | `departure_settlement.gd`, `departure_settlement.gd.uid` | `experimental_terrain_coop`, `candidate_release_party`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `monster_rewards` |
-| player_lifecycle | `player_lifecycle.gd`, `player_lifecycle.gd.uid` | `ce02_thorn`, `shared_affinity_party`, `affinity_scaling`, `combat_effects`, `actor_presentation`, `weapon_attack_queue`, `outgoing_hits`, `native_class_actions`, `ct05_oracle`, `cr05_native_grafts`, `world_snapshot_codec`, `cr02_combat_contracts`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `loot_revival`, `loot_revival_coop`, `network_movement_coop`, `network_action_identity` |
+| departure_settlement | `departure_settlement.gd`, `departure_settlement.gd.uid` | `inventory_custody_coop`, `inventory_custody_party`, `expedition_suspend`, `wild_flora_coop`, `wild_flora_party`, `legacy_departure_rejoin`, `legacy_departure_outcomes`, `expedition_results_rejoin`, `experimental_terrain_coop`, `candidate_release_party`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `checkpoint_extraction`, `four_players_coop`, `monster_rewards`, `party_ready_coop` |
+| player_lifecycle | `player_lifecycle.gd`, `player_lifecycle.gd.uid` | `wild_flora_harvest`, `ce02_thorn`, `shared_affinity_party`, `affinity_scaling`, `combat_effects`, `actor_presentation`, `weapon_attack_queue`, `outgoing_hits`, `native_class_actions`, `ct05_oracle`, `cr05_native_grafts`, `world_snapshot_codec`, `cr02_combat_contracts`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `loot_revival`, `loot_revival_coop`, `network_movement_coop`, `network_action_identity` |
 | player_vitals | `player_vitals.gd`, `player_vitals.gd.uid` | `affinity_scaling`, `actor_presentation`, `world_replication`, `ec01_affinity_cards`, `world_snapshot_codec`, `cr04a_vital`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `loot_revival`, `loot_revival_coop`, `party_hud_gates_coop`, `player_hud`, `combat_vitals_baseline`, `expedition_sustain` |
 | player_cooldowns | `player_cooldowns.gd`, `player_cooldowns.gd.uid` | `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `resolved_combat_build`, `native_class_actions`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct01_warden`, `ct02_weaver`, `ct03_ranger`, `ct04_reaper`, `world_snapshot_codec`, `cr02_combat_contracts`, `experimental_terrain`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `ability_aim`, `classes_weapons`, `network_warden_coop`, `player_hud` |
 | expedition_wallet | `expedition_wallet.gd`, `expedition_wallet.gd.uid` | `card_eligibility`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `cr05_native_grafts`, `world_snapshot_codec`, `cr02_mode_coop`, `experimental_terrain`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `monster_rewards`, `run_flow` |
-| affinity_cards | `affinity_cards.gd`, `affinity_cards.gd.uid`, `affinity_card_ledger.gd`, `affinity_card_ledger.gd.uid`, `affinity_card_catalog.gd`, `affinity_card_catalog.gd.uid`, `card_requirements.gd`, `card_requirements.gd.uid`, `card_eligibility.gd`, `card_eligibility.gd.uid`, `card_active_actions.gd`, `card_active_actions.gd.uid` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn_coop`, `ce02_thorn_party`, `ce02_thorn`, `card_eligibility`, `affinity_scaling`, `world_replication`, `resolved_combat_build`, `player_build_ui`, `gameplay_ui`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `cr05_native_grafts`, `cr02_mode_coop` |
+| affinity_cards | `affinity_cards.gd`, `affinity_cards.gd.uid`, `affinity_card_ledger.gd`, `affinity_card_ledger.gd.uid`, `affinity_card_catalog.gd`, `affinity_card_catalog.gd.uid`, `card_requirements.gd`, `card_requirements.gd.uid`, `card_eligibility.gd`, `card_eligibility.gd.uid`, `card_active_actions.gd`, `card_active_actions.gd.uid` | `dev02_lifecycle`, `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn_coop`, `ce02_thorn_party`, `ce02_thorn`, `card_eligibility`, `affinity_scaling`, `world_replication`, `resolved_combat_build`, `player_build_ui`, `gameplay_ui`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `cr05_native_grafts`, `cr02_mode_coop` |
 | oracle_progression | `oracle_connected_tree.gd`, `oracle_connected_tree.gd.uid`, `oracle_combat.gd`, `oracle_combat.gd.uid`, `oracle_omens.gd`, `oracle_omens.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `combat_status.gd`, `combat_status.gd.uid` | `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party` |
 | void_affinity | `void_affinity.gd`, `void_affinity.gd.uid` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `cr04c_void`, `cr04c_void_coop`, `cr04c_mixed_party` |
 | spirit_affinity | `spirit_replicas.gd`, `spirit_replicas.gd.uid`, `spirit_affinity.gd`, `spirit_affinity.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid` | `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `cr04c_mixed_party`, `cr04c_spirit`, `cr04c_spirit_coop` |
 | storm_affinity | `basic_attack_timing.gd`, `basic_attack_timing.gd.uid`, `storm_affinity.gd`, `storm_affinity.gd.uid` | `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `cr04c_mixed_party`, `cr04c_storm`, `cr04c_storm_coop` |
-| world_snapshot | `world_snapshot.gd`, `world_snapshot.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `world_replication.gd`, `world_replication_source.gd` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn_coop`, `ce02_thorn_party`, `shared_affinity_party`, `garden_view_ports_coop`, `guest_replication`, `world_replication`, `encounter_roster`, `ec01_affinity_cards_party`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden_coop`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04c_void_coop`, `cr04c_mixed_party`, `cr04c_spirit_coop`, `cr04c_storm_coop`, `world_snapshot_codec`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn_coop`, `cr04a_mixed_party`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `candidate_release_party`, `expedition_forfeiture_coop`, `guarded_expedition_coop`, `diagnostics_coop`, `four_players_coop`, `network_movement_coop`, `network_presentation`, `status_feedback_coop`, `weapon_actions_coop`, `network_contract`, `network_contract_coop` |
+| world_snapshot | `world_snapshot.gd`, `world_snapshot.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `world_replication.gd`, `world_replication_source.gd` | `wild_flora_coop`, `wild_flora_party`, `staff_attacks`, `staff_attacks_coop`, `maul_attacks`, `maul_attacks_coop`, `reviewed_weapon_attacks`, `seed_focus_attacks`, `wand_attacks`, `wand_attacks_coop`, `character_customization`, `character_customization_coop`, `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn_coop`, `ce02_thorn_party`, `shared_affinity_party`, `garden_view_ports_coop`, `guest_replication`, `world_replication`, `encounter_roster`, `ec01_affinity_cards_party`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden_coop`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04c_void_coop`, `cr04c_mixed_party`, `cr04c_spirit_coop`, `cr04c_storm_coop`, `world_snapshot_codec`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn_coop`, `cr04a_mixed_party`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `candidate_release_party`, `expedition_forfeiture_coop`, `guarded_expedition_coop`, `diagnostics_coop`, `four_players_coop`, `garden_returns_coop`, `network_movement_coop`, `network_presentation`, `status_feedback_coop`, `weapon_actions_coop`, `network_contract`, `network_contract_coop` |
 | wood_affinity | `wood_affinity.gd`, `wood_affinity.gd.uid` | `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `shared_affinity_party`, `affinity_scaling`, `cr04b_wood`, `cr04b_wood_coop`, `cr04b_mixed_party` |
 | thorn_affinity | `thorn_affinity.gd`, `thorn_affinity.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid` | `ce02_thorn_coop`, `ce02_thorn_party`, `ce02_thorn`, `shared_affinity_party`, `affinity_scaling`, `shared_affinity_status`, `cr04b_wood`, `cr04b_mixed_party`, `cr04b_thorn`, `cr04b_thorn_coop` |
 | vital_affinity | `vital_combat.gd`, `vital_combat.gd.uid` | `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `shared_affinity_party`, `affinity_scaling`, `cr04a_vital`, `cr04a_vital_coop`, `cr04a_mixed_party` |
 | water_affinity | `water_combat.gd`, `water_combat.gd.uid`, `water_tidal_return.gd`, `water_tidal_return.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid` | `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `shared_affinity_party`, `affinity_scaling`, `shared_affinity_status`, `cr04a_vital`, `cr04a_mixed_party`, `cr04a_water`, `cr04a_water_coop` |
 | fire_affinity | `affinity_time.gd`, `affinity_time.gd.uid`, `fire_combat.gd`, `fire_combat.gd.uid` | `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `shared_affinity_party`, `affinity_scaling`, `shared_affinity_status`, `cr04a_vital`, `cr04a_mixed_party`, `cr04a_water`, `cr04a_fire`, `cr04a_fire_coop` |
 | frost_affinity | `frost_balance.gd`, `frost_balance.gd.uid`, `frost_combat.gd`, `frost_combat.gd.uid`, `ward_responses.gd`, `ward_responses.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid` | `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `shared_affinity_party`, `affinity_scaling`, `shared_affinity_status`, `cr04a_vital`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost`, `cr03_frost_coop`, `cr03_frost_party` |
-| combat_affinity_contracts | `affinity_build.gd`, `affinity_build.gd.uid`, `catalyst_adapters.gd`, `catalyst_adapters.gd.uid`, `combat_action_events.gd`, `combat_action_events.gd.uid`, `affinity_status_source.gd`, `affinity_status_source.gd.uid`, `combat_ruleset.gd`, `combat_ruleset.gd.uid`, `native_grafts.gd`, `native_grafts.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn_coop`, `ce02_thorn_party`, `ce02_thorn`, `card_eligibility`, `shared_affinity_party`, `affinity_scaling`, `shared_affinity_status`, `weapon_attack_queue`, `outgoing_hits`, `native_class_actions`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04c_void`, `cr04c_void_coop`, `cr04c_mixed_party`, `cr04c_spirit`, `cr04c_spirit_coop`, `cr04c_storm`, `cr04c_storm_coop`, `cr04b_wood`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn`, `cr04b_thorn_coop`, `cr04a_vital`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water`, `cr04a_water_coop`, `cr04a_fire`, `cr04a_fire_coop`, `cr03_frost`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_combat_contracts`, `cr02_mode_coop`, `cr02_definitions_mismatch` |
+| combat_affinity_contracts | `affinity_build.gd`, `affinity_build.gd.uid`, `catalyst_adapters.gd`, `catalyst_adapters.gd.uid`, `combat_action_events.gd`, `combat_action_events.gd.uid`, `affinity_status_source.gd`, `affinity_status_source.gd.uid`, `enemy_affinity_effects.gd`, `enemy_affinity_effects.gd.uid`, `combat_ruleset.gd`, `combat_ruleset.gd.uid`, `native_grafts.gd`, `native_grafts.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn_coop`, `ce02_thorn_party`, `ce02_thorn`, `card_eligibility`, `shared_affinity_party`, `affinity_scaling`, `shared_affinity_status`, `weapon_attack_queue`, `outgoing_hits`, `native_class_actions`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04c_void`, `cr04c_void_coop`, `cr04c_mixed_party`, `cr04c_spirit`, `cr04c_spirit_coop`, `cr04c_storm`, `cr04c_storm_coop`, `cr04b_wood`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn`, `cr04b_thorn_coop`, `cr04a_vital`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water`, `cr04a_water_coop`, `cr04a_fire`, `cr04a_fire_coop`, `cr03_frost`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_combat_contracts`, `cr02_mode_coop`, `cr02_definitions_mismatch` |
 | plant_affinities | `plant_affinities.gd`, `plant_affinities.gd.uid` | `card_eligibility`, `shared_affinity_status`, `cr04a_fire`, `cr03_frost`, `cr02_combat_contracts`, `plant_affinities` |
-| hex_terrain | `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid`, `assets/terrain_m02/wilds_boss_layout.gd`, `assets/terrain_m02/wilds_boss_layout.gd.uid` | `terrain_actor_collision`, `heart_build_reservation`, `weapon_attack_queue`, `modern_terrain_cutover`, `ec01_affinity_cards_party`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn_coop`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_mode_coop`, `experimental_terrain_coop`, `experimental_terrain`, `garden_offerings_preview`, `garden_knowledge_preview`, `garden_construction`, `garden_expansion`, `wilds_combat_preview`, `wilds_route_variation`, `wilds_boundary`, `wilds_play_floor`, `wilds_massing`, `wilds_biomes`, `terrain_continuity`, `terrain_botanical_art`, `terrain_enclosure`, `terrain_features`, `hex_terrain`, `projectile_terrain` |
-| persistence_operations | `guest_profile_projection.gd`, `guest_profile_projection.gd.uid`, `guarded_title_session.gd`, `guarded_title_session.gd.uid`, `legacy_save_import.gd`, `legacy_save_import.gd.uid`, `persistence_operations.gd`, `persistence_operations.gd.uid`, `persistence_writer_integration.gd`, `persistence_writer_integration.gd.uid` | `heart_build_reservation`, `garden_layout_persistence`, `garden_layout_transactions`, `garden_feature_ui`, `persistence_cutover`, `experimental_terrain`, `legacy_import_recovery`, `legacy_mutation_containment`, `candidate_release_solo`, `candidate_release_party`, `production_persistence`, `guest_projection_coop`, `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_slot_roster`, `persistence_group_one`, `persistence_restart_recovery`, `persistence_durable_evidence`, `persistence_outcomes`, `persistence_operations`, `network_contract_coop` |
+| hex_terrain | `tools/art/wilds_surface_texture.py`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid`, `assets/terrain_m02/wilds_boss_layout.gd`, `assets/terrain_m02/wilds_boss_layout.gd.uid` | `wild_flora_generation`, `staff_attacks`, `staff_attacks_coop`, `rootblade_attacks`, `maul_attacks`, `seed_focus_attacks`, `wand_attacks`, `spear_attacks`, `terrain_actor_collision`, `heart_build_reservation`, `weapon_attack_queue`, `modern_terrain_cutover`, `ec01_affinity_cards_party`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn_coop`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_mode_coop`, `experimental_terrain_coop`, `experimental_terrain`, `garden_offerings_preview`, `garden_knowledge_preview`, `garden_construction`, `garden_expansion`, `wilds_combat_preview`, `wilds_route_variation`, `wilds_boundary`, `wilds_play_floor`, `wilds_massing`, `wilds_biomes`, `terrain_continuity`, `terrain_botanical_art`, `terrain_enclosure`, `terrain_features`, `hex_terrain`, `projectile_terrain` |
+| persistence_operations | `guest_profile_projection.gd`, `guest_profile_projection.gd.uid`, `guarded_title_session.gd`, `guarded_title_session.gd.uid`, `legacy_save_import.gd`, `legacy_save_import.gd.uid`, `persistence_operations.gd`, `persistence_operations.gd.uid`, `persistence_writer_integration.gd`, `persistence_writer_integration.gd.uid` | `inventory_custody`, `inventory_custody_coop`, `inventory_custody_party`, `dev02_lifecycle`, `expedition_suspend`, `wild_flora_harvest`, `legacy_departure_rejoin`, `legacy_departure_outcomes`, `expedition_results_rejoin`, `character_customization_coop`, `heart_build_reservation`, `garden_living_infrastructure`, `garden_construction_inventory`, `garden_layout_persistence`, `garden_layout_transactions`, `garden_feature_ui`, `persistence_cutover`, `experimental_terrain`, `legacy_import_recovery`, `legacy_mutation_containment`, `candidate_release_solo`, `candidate_release_party`, `production_persistence`, `guest_projection_coop`, `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_slot_roster`, `persistence_group_one`, `persistence_restart_recovery`, `persistence_durable_evidence`, `persistence_outcomes`, `persistence_operations`, `network_contract_coop` |
 | health_pool_hud | `health_pool.gdshader`, `health_pool.gdshader.uid` | `exploration_ui`, `four_players_coop`, `party_hud_gates`, `player_hud`, `combat_balance_saves`, `combat_balance_preview` |
-| persistence_save_access | `persistence_save_inspection.gd`, `persistence_save_inspection.gd.uid` | `legacy_import_recovery`, `production_persistence`, `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_operations`, `persistence_save_access` |
+| persistence_save_access | `persistence_save_inspection.gd`, `persistence_save_inspection.gd.uid` | `inventory_custody`, `legacy_import_recovery`, `production_persistence`, `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_operations`, `persistence_save_access` |
 | persistence_recovery_plan | `persistence_recovery_plan.gd`, `persistence_recovery_plan.gd.uid`, `persistence_evidence.gd`, `persistence_evidence.gd.uid` | `garden_layout_transactions`, `legacy_import_recovery`, `legacy_mutation_containment`, `production_persistence`, `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_gameplay_transactions`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_slot_roster`, `persistence_group_one`, `persistence_restart_recovery`, `persistence_durable_evidence`, `persistence_outcomes`, `persistence_operations`, `persistence_save_access`, `persistence_recovery_plan` |
 | persistence_authorization | `legacy_persistence.gd`, `legacy_persistence.gd.uid`, `persistence_authorization.gd`, `persistence_authorization.gd.uid`, `persistence_save_layout.gd`, `persistence_save_layout.gd.uid`, `assets/native/persistence_lock/persistence_lock.gdextension`, `assets/native/persistence_lock/persistence_lock.gdextension.uid`, `assets/native/persistence_lock/b0_native_lock.dll` | `garden_layout_transactions`, `legacy_import_recovery`, `legacy_mutation_containment`, `candidate_release_solo`, `candidate_release_party`, `production_persistence`, `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_gameplay_transactions`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_slot_roster`, `persistence_group_one`, `persistence_restart_recovery`, `persistence_durable_evidence`, `persistence_outcomes`, `persistence_operations`, `persistence_save_access`, `persistence_recovery_plan`, `persistence_authorization` |
 | foundation | `save_batch.gd`, `game_transaction.gd`, `progress.gd`, `character_profile.gd`, `content_ids.gd`, `network_compatibility.gd`, `network_settings.gd`, `content_validator.gd`, `project.godot`, `world.tscn`, `main_menu.tscn`, `export_presets.cfg`, `save_slots.gd` | `All registered suites (implicit shared contract)` |
-| seeds | `seed_catalog.gd`, `altar_recipes.gd`, `altar_service.gd`, `planting_panel.gd`, `garden_altar_panel.gd`, `altar_input_slot.gd` | `garden_cultivation`, `garden_view_ports_coop`, `progression_ui`, `garden_feature_ui`, `plant_affinities`, `guarded_garden_actions`, `boss_coop`, `boss_roster`, `classes_weapons`, `crafting_availability_coop`, `cultivation_growth`, `foundations`, `garden_altar`, `garden_cleanup`, `garden_cleanup_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `heart_progression`, `inventory_grid`, `inventory_party`, `network_research_coop`, `seed_coop`, `seed_inventory`, `seed_progression`, `seed_template`, `species_depth`, `timed_research`, `tree_portraits`, `developer_garden` |
-| items | `item_catalog.gd`, `inventory_model.gd`, `inventory_panel.gd`, `inventory_slot.gd`, `inventory_drop_surface.gd` | `garden_cultivation`, `actor_presentation`, `garden_view_ports_coop`, `world_replication`, `player_build_ui`, `garden_feature_ui`, `plant_affinities`, `candidate_release_solo`, `guarded_garden_actions`, `checkpoint_extraction`, `classes_weapons`, `crafting_availability_coop`, `cultivation_growth`, `diagnostics`, `foundations`, `four_players_coop`, `garden_altar`, `garden_cleanup`, `garden_cleanup_coop`, `garden_conduit`, `garden_crop_care`, `garden_crop_care_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gate_crafting_rules`, `inventory_grid`, `inventory_party`, `loot_revival`, `loot_revival_coop`, `monster_rewards`, `player_hud`, `seed_coop`, `seed_inventory`, `seed_template`, `species_depth`, `developer_garden` |
-| weapons | `weapon_parts.gd`, `weapon_system.gd`, `weapon_frames.gd`, `loadout_materials.gd`, `loadout_panel.gd` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `shared_affinity_status`, `resolved_combat_build`, `weapon_attack_queue`, `outgoing_hits`, `player_build_ui`, `player_weapon_actions`, `ec01_affinity_cards`, `cr05_native_grafts`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04b_wood`, `cr04b_thorn`, `cr04a_vital`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water`, `cr04a_water_coop`, `cr04a_fire`, `cr04a_fire_coop`, `cr03_frost`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_combat_contracts`, `cr02_mode_coop`, `plant_affinities`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `boss_roster`, `character_locomotion`, `character_overhaul`, `character_rig`, `classes_weapons`, `combat_animation`, `crafting_availability_coop`, `enemy_depth`, `foundations`, `four_players_coop`, `garden_altar`, `garden_interactions`, `garden_interactions_coop`, `garden_spring`, `garden_spring_coop`, `gate_crafting_rules`, `gate_garden_services`, `inventory_grid`, `inventory_party`, `menu_coop`, `mouse_combat`, `mouse_combat_coop`, `network_presentation`, `network_warden_coop`, `party_ready`, `party_ready_coop`, `run_flow`, `seed_coop`, `seed_template`, `shrines_hits`, `species_depth`, `status_feedback`, `weapon_actions`, `weapon_actions_coop`, `developer_garden` |
+| seeds | `seed_catalog.gd`, `ancient_seed.gd`, `ancient_seed.gd.uid`, `altar_recipes.gd`, `altar_service.gd`, `planting_panel.gd`, `garden_altar_panel.gd`, `altar_input_slot.gd` | `inventory_custody`, `inventory_custody_coop`, `inventory_custody_party`, `wild_flora_coop`, `wild_flora_party`, `wild_flora_generation`, `wild_flora_harvest`, `garden_cultivation`, `garden_view_ports_coop`, `progression_ui`, `garden_feature_ui`, `plant_affinities`, `guarded_garden_actions`, `boss_coop`, `boss_roster`, `classes_weapons`, `crafting_availability_coop`, `cultivation_growth`, `foundations`, `garden_altar`, `garden_cleanup`, `garden_cleanup_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `heart_progression`, `inventory_grid`, `inventory_party`, `network_research_coop`, `seed_coop`, `seed_inventory`, `seed_progression`, `seed_template`, `species_depth`, `heart_foundation`, `tree_portraits`, `developer_garden` |
+| items | `item_catalog.gd`, `inventory_model.gd`, `inventory_panel.gd`, `inventory_slot.gd`, `inventory_drop_surface.gd` | `inventory_custody`, `inventory_custody_coop`, `inventory_custody_party`, `wild_flora_coop`, `wild_flora_party`, `wild_flora_harvest`, `garden_cultivation`, `actor_presentation`, `garden_view_ports_coop`, `garden_view_ports`, `world_replication`, `player_build_ui`, `garden_feature_ui`, `plant_affinities`, `candidate_release_solo`, `guarded_garden_actions`, `checkpoint_extraction`, `classes_weapons`, `crafting_availability_coop`, `cultivation_growth`, `diagnostics`, `foundations`, `four_players_coop`, `garden_altar`, `garden_cleanup`, `garden_cleanup_coop`, `garden_cultivation_structures`, `garden_crop_care`, `garden_crop_care_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gate_crafting_rules`, `inventory_grid`, `inventory_party`, `loot_revival`, `loot_revival_coop`, `monster_rewards`, `player_hud`, `seed_coop`, `seed_inventory`, `seed_template`, `species_depth`, `developer_garden` |
+| inventory_custody | `inventory_custody.gd`, `inventory_custody.gd.uid`, `inventory_custody_world.gd`, `inventory_custody_world.gd.uid` | `inventory_custody`, `inventory_custody_coop`, `inventory_custody_party`, `dev02_lifecycle`, `garden_view_ports`, `garden_feature_ui`, `candidate_release_party`, `guest_projection_coop`, `serializer_integrity`, `guarded_lifecycle`, `expedition_forfeiture`, `guarded_expedition`, `guarded_garden_actions`, `persistence_destructive_slots`, `foundations`, `garden_returns_coop`, `gardening`, `gate_garden_services` |
+| weapons | `weapon_parts.gd`, `weapon_system.gd`, `weapon_frames.gd`, `loadout_materials.gd`, `loadout_panel.gd` | `staff_attacks`, `staff_attacks_coop`, `rootblade_attacks`, `maul_attacks`, `maul_attacks_coop`, `reviewed_weapon_attacks`, `seed_focus_attacks`, `wand_attacks`, `wand_attacks_coop`, `spear_attacks`, `weapon_presentation`, `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `shared_affinity_status`, `resolved_combat_build`, `weapon_attack_queue`, `outgoing_hits`, `player_build_ui`, `player_weapon_actions`, `ec01_affinity_cards`, `cr05_native_grafts`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04b_wood`, `cr04b_thorn`, `cr04a_vital`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water`, `cr04a_water_coop`, `cr04a_fire`, `cr04a_fire_coop`, `cr03_frost`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_combat_contracts`, `cr02_mode_coop`, `plant_affinities`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `boss_roster`, `character_locomotion`, `character_overhaul`, `character_rig`, `classes_weapons`, `combat_animation`, `crafting_availability_coop`, `enemy_depth`, `foundations`, `four_players_coop`, `garden_altar`, `garden_interactions`, `garden_interactions_coop`, `garden_spring`, `garden_spring_coop`, `gate_crafting_rules`, `gate_garden_services`, `inventory_grid`, `inventory_party`, `menu_coop`, `mouse_combat`, `mouse_combat_coop`, `network_presentation`, `network_warden_coop`, `party_ready`, `party_ready_coop`, `run_flow`, `seed_coop`, `seed_template`, `shrines_hits`, `species_depth`, `status_feedback`, `weapon_actions`, `weapon_actions_coop`, `developer_garden` |
 | classes | `class_experience.gd`, `class_experience.gd.uid`, `class_catalog.gd`, `skill_catalog.gd`, `combat_traits.gd`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid`, `native_class_actions.gd`, `class_caster.gd` | `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `card_eligibility`, `shared_affinity_status`, `combat_effects`, `world_replication`, `resolved_combat_build`, `weapon_attack_queue`, `outgoing_hits`, `native_class_actions`, `progression_ui`, `player_build_ui`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04b_wood`, `cr04b_thorn`, `cr04a_vital`, `cr04a_water`, `cr04a_fire`, `cr03_frost`, `cr02_combat_contracts`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `classes_weapons`, `enemy_depth`, `foundations`, `four_players_coop`, `inventory_party`, `monster_rewards`, `mouse_combat`, `projectile_terrain`, `mouse_combat_coop`, `network_warden_coop`, `player_hud`, `run_flow`, `seed_template`, `species_depth`, `status_feedback`, `status_feedback_coop`, `weapon_actions` |
-| combat | `mouse_combat.gd`, `attack_geometry.gd`, `weapon_motion.gd`, `enemy_hurtbox.gd`, `enemy_hurtbox.gd.uid`, `weapon_contact.gd`, `weapon_contact.gd.uid`, `combat_status.gd`, `combat_status.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid`, `combat_clock.gd`, `combat_clock.gd.uid`, `outgoing_hits.gd`, `outgoing_hit_context.gd` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn`, `shared_affinity_status`, `weapon_attack_queue`, `outgoing_hits`, `native_class_actions`, `player_hit_conditions`, `player_protection`, `player_weapon_actions`, `encounter_roster`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts`, `cr04c_void`, `cr04c_spirit`, `cr04c_storm`, `cr04b_wood`, `cr04b_thorn`, `cr04a_vital`, `cr04a_water`, `candidate_release_solo`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `classes_weapons`, `combat_animation`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `diagnostics`, `diagnostics_coop`, `enemy_depth`, `enemy_support`, `four_players_coop`, `gate_elites`, `gate_elites_coop`, `health_points`, `menu_coop`, `monster_behaviors`, `mouse_combat`, `projectile_terrain`, `mouse_combat_coop`, `network_presentation`, `network_warden_coop`, `player_hud`, `shrines_hits`, `status_feedback`, `status_feedback_coop`, `supplied_network_smoke`, `support_deaths`, `support_rite_responses`, `support_rite_responses_coop`, `terrain_generation_coop`, `weapon_actions`, `weapon_actions_coop`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `thief_escape`, `thief_escape_coop` |
+| combat | `mouse_combat.gd`, `attack_geometry.gd`, `weapon_motion.gd`, `enemy_hurtbox.gd`, `enemy_hurtbox.gd.uid`, `weapon_contact.gd`, `weapon_contact.gd.uid`, `combat_status.gd`, `combat_status.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid`, `combat_clock.gd`, `combat_clock.gd.uid`, `outgoing_hits.gd`, `outgoing_hit_context.gd` | `expedition_statistics`, `staff_attacks`, `staff_attacks_coop`, `rootblade_attacks`, `maul_attacks`, `maul_attacks_coop`, `reviewed_weapon_attacks`, `seed_focus_attacks`, `wand_attacks`, `wand_attacks_coop`, `spear_attacks`, `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn`, `shared_affinity_status`, `weapon_attack_queue`, `outgoing_hits`, `native_class_actions`, `player_hit_conditions`, `player_protection`, `player_weapon_actions`, `encounter_roster`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts`, `cr04c_void`, `cr04c_spirit`, `cr04c_storm`, `cr04b_wood`, `cr04b_thorn`, `cr04a_vital`, `cr04a_water`, `candidate_release_solo`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `classes_weapons`, `combat_animation`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `diagnostics`, `diagnostics_coop`, `enemy_depth`, `enemy_support`, `four_players_coop`, `gate_elites`, `gate_elites_coop`, `health_points`, `menu_coop`, `monster_behaviors`, `mouse_combat`, `projectile_terrain`, `mouse_combat_coop`, `network_presentation`, `network_warden_coop`, `player_hud`, `shrines_hits`, `status_feedback`, `status_feedback_coop`, `supplied_network_smoke`, `support_deaths`, `support_rite_responses`, `support_rite_responses_coop`, `terrain_generation_coop`, `weapon_actions`, `weapon_actions_coop`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `thief_escape`, `thief_escape_coop` |
 | enemies | `enemy_catalog.gd`, `enemy_behaviors.gd`, `boss_encounters.gd`, `combat_director.gd`, `wilds_learning.gd`, `game_balance.gd`, `elite_enemy.gd`, `elite_enemy.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_formation.gd`, `enemy_formation.gd.uid` | `outgoing_hits`, `encounter_roster`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `combat_animation`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `enemy_depth`, `enemy_roster`, `enemy_support`, `expedition_pressure`, `expedition_pressure_coop`, `gate_elites`, `gate_elites_coop`, `monster_behaviors`, `monster_rewards`, `shrines_hits`, `status_feedback`, `support_deaths`, `terrain_generation`, `enemy_balance_preview` |
-| terrain | `battlefield.gd`, `encounter_config.gd`, `exploration.gd`, `tests/support/terrain_case.gd` | `world_presentation`, `modern_terrain_cutover`, `ct03_ranger`, `ct04_reaper`, `experimental_terrain_coop`, `experimental_terrain`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `expedition_pressure`, `exploration_maps`, `exploration_ui`, `garden_presentation`, `gate_elites`, `loot_revival`, `loot_revival_coop`, `menu_controls`, `mouse_combat`, `projectile_terrain`, `mouse_combat_coop`, `natural_world`, `network_movement_coop`, `network_presentation`, `path_junctions`, `shrines_hits`, `support_rite_responses`, `terrain_generation`, `terrain_generation_coop`, `weapon_actions`, `wilds_skill_tactics`, `regular_enemy_responses`, `thief_escape`, `thief_escape_coop` |
-| garden | `garden_visuals.gd`, `heart_visuals.gd`, `tests/support/garden_case.gd` | `heart_build_reservation`, `garden_layout_persistence`, `garden_layout_transactions`, `garden_view_ports_coop`, `world_guidance`, `modern_terrain_cutover`, `cr04a_vital_coop`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost_coop`, `cr02_mode_coop`, `experimental_terrain_coop`, `candidate_release_solo`, `candidate_release_party`, `guest_projection_coop`, `garden_cleanup`, `garden_cleanup_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `gardening`, `gate_garden_services`, `heart_progression`, `network_research_coop`, `seed_inventory`, `timed_research` |
-| knowledge | `heart_catalog.gd`, `heart_progress.gd` | `garden_layout_persistence`, `garden_view_ports_coop`, `progression_ui`, `guarded_garden_actions`, `guarded_gameplay_transactions`, `cultivation_growth`, `foundations`, `garden_altar`, `garden_cleanup`, `garden_cleanup_coop`, `garden_conduit`, `garden_conduit_coop`, `garden_growth`, `garden_growth_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `heart_growth_visual`, `heart_progression`, `network_research_coop`, `seed_coop`, `seed_progression`, `seed_template`, `species_depth`, `timed_research`, `developer_garden` |
+| terrain | `battlefield.gd`, `encounter_config.gd`, `exploration.gd`, `tests/support/terrain_case.gd` | `wild_flora_generation`, `world_presentation`, `modern_terrain_cutover`, `ct03_ranger`, `ct04_reaper`, `experimental_terrain_coop`, `experimental_terrain`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `expedition_pressure`, `exploration_maps`, `exploration_ui`, `garden_presentation`, `gate_elites`, `loot_revival`, `loot_revival_coop`, `menu_controls`, `mouse_combat`, `projectile_terrain`, `mouse_combat_coop`, `natural_world`, `network_movement_coop`, `network_presentation`, `path_junctions`, `shrines_hits`, `support_rite_responses`, `terrain_generation`, `terrain_generation_coop`, `weapon_actions`, `wilds_skill_tactics`, `regular_enemy_responses`, `thief_escape`, `thief_escape_coop` |
+| garden | `heart_visuals.gd`, `tests/support/garden_case.gd` | `inventory_custody`, `inventory_custody_coop`, `inventory_custody_party`, `heart_build_reservation`, `garden_living_infrastructure`, `garden_construction_inventory`, `garden_layout_persistence`, `garden_layout_transactions`, `garden_view_ports_coop`, `world_guidance`, `modern_terrain_cutover`, `cr04a_vital_coop`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost_coop`, `cr02_mode_coop`, `experimental_terrain_coop`, `candidate_release_solo`, `candidate_release_party`, `guest_projection_coop`, `garden_cleanup`, `garden_cleanup_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `gardening`, `gate_garden_services`, `heart_progression`, `network_research_coop`, `seed_inventory`, `heart_foundation` |
+| knowledge | `heart_catalog.gd`, `heart_progress.gd` | `wild_flora_coop`, `wild_flora_party`, `legacy_departure_outcomes`, `garden_living_infrastructure`, `garden_construction_inventory`, `garden_layout_persistence`, `garden_view_ports_coop`, `progression_ui`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_gameplay_transactions`, `checkpoint_extraction`, `cultivation_growth`, `foundations`, `four_players_coop`, `garden_altar`, `garden_cleanup`, `garden_cleanup_coop`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_growth`, `garden_growth_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `heart_growth_visual`, `heart_progression`, `network_research_coop`, `party_ready_coop`, `seed_coop`, `seed_progression`, `seed_template`, `species_depth`, `heart_foundation`, `tree_portraits`, `developer_garden` |
 | progression | `progression_panel.gd`, `progression_tree.gd` | `garden_cleanup`, `garden_cleanup_coop`, `heart_progression`, `seed_progression`, `tree_portraits` |
-| expeditions | `party_travel.gd`, `campaign.gd`, `expedition_transitions.gd`, `expedition_transitions.gd.uid` | `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `candidate_release_solo`, `candidate_release_party`, `guest_projection_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `boss_coop`, `boss_roster`, `checkpoint_extraction`, `combat_balance`, `crafting_availability_coop`, `diagnostics_coop`, `enemy_depth`, `expedition_pressure`, `expedition_pressure_coop`, `expedition_track`, `expedition_track_coop`, `foundations`, `four_players_coop`, `garden_cleanup`, `garden_cleanup_coop`, `garden_growth`, `garden_growth_coop`, `garden_returns`, `garden_returns_coop`, `gate_crafting_rules`, `heart_progression`, `loot_revival`, `loot_revival_coop`, `party_hud_gates`, `party_hud_gates_coop`, `party_ready`, `party_ready_coop`, `run_flow`, `shrines_hits`, `species_depth`, `supplied_network_smoke`, `terrain_generation`, `terrain_generation_coop`, `regular_enemy_responses`, `thief_escape`, `thief_escape_coop`, `soundscape`, `event_audio`, `expedition_participation` |
-| loot | `monster_rewards.gd` | `outgoing_hits`, `cr03_frost_coop`, `cr03_frost_party`, `experimental_terrain_coop`, `experimental_terrain`, `candidate_release_party`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_gameplay_transactions`, `boss_coop`, `boss_phase_fights`, `boss_roster`, `checkpoint_extraction`, `combat_balance`, `enemy_depth`, `enemy_roster`, `enemy_support`, `expedition_pressure`, `four_players_coop`, `gate_elites`, `inventory_grid`, `loot_revival`, `loot_revival_coop`, `monster_rewards`, `seed_inventory`, `seed_template`, `support_deaths` |
-| life | `expedition_life.gd`, `combat_status.gd`, `combat_status.gd.uid` | `actor_presentation`, `world_guidance`, `guest_replication`, `world_replication`, `resolved_combat_build`, `native_class_actions`, `player_hit_conditions`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts`, `cr04b_wood`, `cr04b_wood_coop`, `cr04b_mixed_party`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `checkpoint_extraction`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `diagnostics_coop`, `expedition_pressure`, `expedition_pressure_coop`, `four_players_coop`, `health_points`, `loot_revival`, `loot_revival_coop`, `mouse_combat`, `mouse_combat_coop`, `network_movement_coop`, `network_presentation`, `network_warden_coop`, `party_hud_gates`, `party_hud_gates_coop`, `party_ready`, `party_ready_coop`, `player_hud`, `run_flow`, `status_feedback`, `status_feedback_coop`, `supplied_network_smoke`, `expedition_sustain` |
-| characters | `character_slots.gd`, `character_creator.gd`, `character_appearance.gd`, `traveller_avatar.gd` | `garden_view_ports_coop`, `legacy_import_recovery`, `legacy_mutation_containment`, `candidate_release_solo`, `candidate_release_party`, `production_persistence`, `guest_projection_coop`, `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_slot_roster`, `character_locomotion`, `character_overhaul`, `character_rig`, `character_roster`, `delete_saves`, `direct_ip_coop`, `four_players_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_presentation`, `menu_controls`, `menu_coop`, `network_presentation`, `network_research_coop`, `network_settings`, `party_hud_gates`, `start_menu`, `supplied_network_smoke`, `weapon_actions`, `weapon_actions_coop`, `combat_balance_saves` |
-| menus | `network_panel.gd` | `legacy_import_recovery`, `legacy_mutation_containment`, `candidate_release_solo`, `candidate_release_party`, `production_persistence`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_slot_roster`, `character_rig`, `character_roster`, `delete_saves`, `direct_ip_coop`, `four_players_coop`, `gate_garden_services`, `menu_controls`, `menu_coop`, `network_settings`, `start_menu`, `developer_garden`, `combat_balance_saves` |
-| settings | `preference_file.gd`, `preference_file.gd.uid`, `app_settings.gd`, `settings_panel.gd` | `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `diagnostics`, `exploration_ui`, `garden_growth`, `garden_growth_coop`, `menu_controls`, `mouse_combat`, `mouse_combat_coop`, `network_warden_coop`, `player_hud`, `start_menu`, `soundscape` |
-| presentation | `root_ui.gd`, `stage.gd`, `combat_effects.gd`, `enemy_death_effects.gd`, `boss_lair_visuals.gd`, `weapon_visuals.gd`, `game_metrics.gd`, `network_movement.gd`, `network_movement.gd.uid`, `combat_feedback.gd`, `combat_feedback.gd.uid`, `assets/characters/weapon_actions.json`, `status_feedback.gd`, `status_feedback.gd.uid` | `actor_presentation`, `world_presentation`, `world_guidance`, `guest_replication`, `world_replication`, `garden_cinematic_view`, `gameplay_ui`, `world_snapshot_codec`, `boss_lairs`, `boss_phase_fights`, `character_locomotion`, `character_overhaul`, `character_rig`, `combat_animation`, `combat_readability`, `combat_readability_coop`, `enemy_roster`, `enemy_support`, `expedition_pressure`, `expedition_pressure_coop`, `expedition_track`, `expedition_track_coop`, `exploration_ui`, `garden_presentation`, `gate_elites`, `gate_elites_coop`, `health_points`, `inventory_party`, `loot_revival`, `natural_world`, `network_movement_coop`, `network_presentation`, `party_hud_gates`, `party_hud_gates_coop`, `player_hud`, `status_feedback`, `status_feedback_coop`, `supplied_network_smoke`, `support_deaths`, `support_rite_responses_coop`, `terrain_generation`, `terrain_generation_coop`, `tree_portraits`, `weapon_actions`, `weapon_actions_coop`, `wilds_skill_tactics_coop`, `regular_enemy_responses_coop`, `thief_escape_coop` |
+| expeditions | `party_travel.gd`, `campaign.gd`, `expedition_transitions.gd`, `expedition_transitions.gd.uid` | `inventory_custody_coop`, `inventory_custody_party`, `wild_flora_coop`, `wild_flora_party`, `wild_flora_harvest`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `candidate_release_solo`, `candidate_release_party`, `guest_projection_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `boss_coop`, `boss_roster`, `checkpoint_extraction`, `combat_balance`, `crafting_availability_coop`, `diagnostics_coop`, `enemy_depth`, `expedition_pressure`, `expedition_pressure_coop`, `expedition_track`, `expedition_track_coop`, `foundations`, `four_players_coop`, `garden_cleanup`, `garden_cleanup_coop`, `garden_growth`, `garden_growth_coop`, `garden_returns`, `garden_returns_coop`, `gate_crafting_rules`, `heart_progression`, `loot_revival`, `loot_revival_coop`, `party_hud_gates`, `party_hud_gates_coop`, `party_ready`, `party_ready_coop`, `run_flow`, `shrines_hits`, `species_depth`, `supplied_network_smoke`, `terrain_generation`, `terrain_generation_coop`, `regular_enemy_responses`, `thief_escape`, `thief_escape_coop`, `soundscape`, `event_audio`, `expedition_participation` |
+| loot | `monster_rewards.gd` | `legacy_departure_outcomes`, `expedition_statistics`, `outgoing_hits`, `cr03_frost_coop`, `cr03_frost_party`, `experimental_terrain_coop`, `experimental_terrain`, `candidate_release_party`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_gameplay_transactions`, `boss_coop`, `boss_phase_fights`, `boss_roster`, `checkpoint_extraction`, `combat_balance`, `enemy_depth`, `enemy_roster`, `enemy_support`, `expedition_pressure`, `four_players_coop`, `gate_elites`, `inventory_grid`, `loot_revival`, `loot_revival_coop`, `monster_rewards`, `seed_inventory`, `seed_template`, `support_deaths` |
+| life | `expedition_life.gd`, `combat_status.gd`, `combat_status.gd.uid` | `expedition_statistics`, `actor_presentation`, `world_guidance`, `guest_replication`, `world_replication`, `resolved_combat_build`, `native_class_actions`, `player_hit_conditions`, `ec01_affinity_cards`, `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts`, `cr04b_wood`, `cr04b_wood_coop`, `cr04b_mixed_party`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `checkpoint_extraction`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `diagnostics_coop`, `expedition_pressure`, `expedition_pressure_coop`, `four_players_coop`, `health_points`, `loot_revival`, `loot_revival_coop`, `mouse_combat`, `mouse_combat_coop`, `network_movement_coop`, `network_presentation`, `network_warden_coop`, `party_hud_gates`, `party_hud_gates_coop`, `party_ready`, `party_ready_coop`, `player_hud`, `run_flow`, `status_feedback`, `status_feedback_coop`, `supplied_network_smoke`, `expedition_sustain` |
+| characters | `character_slots.gd`, `character_creator.gd`, `character_appearance.gd`, `traveller_avatar.gd`, `assets/characters/field_skill_poses_male.res`, `assets/characters/field_skill_poses_female.res` | `inventory_custody`, `inventory_custody_coop`, `inventory_custody_party`, `weapon_presentation`, `character_customization`, `character_customization_coop`, `garden_view_ports_coop`, `legacy_import_recovery`, `legacy_mutation_containment`, `candidate_release_solo`, `candidate_release_party`, `production_persistence`, `guest_projection_coop`, `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_slot_roster`, `character_locomotion`, `character_overhaul`, `character_rig`, `character_roster`, `delete_saves`, `direct_ip_coop`, `four_players_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_presentation`, `menu_controls`, `menu_coop`, `network_presentation`, `network_research_coop`, `network_settings`, `party_hud_gates`, `start_menu`, `supplied_network_smoke`, `weapon_actions`, `weapon_actions_coop`, `combat_balance_saves` |
+| menus | `network_panel.gd` | `inventory_custody`, `legacy_import_recovery`, `legacy_mutation_containment`, `candidate_release_solo`, `candidate_release_party`, `production_persistence`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `guarded_title_session`, `persistence_destructive_slots`, `persistence_slot_roster`, `character_rig`, `character_roster`, `delete_saves`, `direct_ip_coop`, `four_players_coop`, `gate_garden_services`, `menu_controls`, `menu_coop`, `network_settings`, `start_menu`, `developer_garden`, `combat_balance_saves` |
+| settings | `visual_preferences.gd`, `visual_preferences.gd.uid`, `preference_file.gd`, `preference_file.gd.uid`, `app_settings.gd`, `settings_panel.gd` | `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `diagnostics`, `exploration_ui`, `garden_growth`, `garden_growth_coop`, `menu_controls`, `mouse_combat`, `mouse_combat_coop`, `network_warden_coop`, `player_hud`, `start_menu`, `soundscape` |
+| presentation | `traveller_avatar.gd`, `root_ui.gd`, `stage.gd`, `combat_effects.gd`, `contact_particles.gd`, `contact_particles.gd.uid`, `affinity_glyphs.gd`, `affinity_glyphs.gd.uid`, `astral_visuals.gd`, `astral_visuals.gd.uid`, `build_payoff_visuals.gd`, `build_payoff_visuals.gd.uid`, `assets/shaders/build_payoff.gdshader`, `assets/shaders/build_payoff.gdshader.uid`, `class_release_visuals.gd`, `class_release_visuals.gd.uid`, `assets/shaders/class_release.gdshader`, `assets/shaders/class_release.gdshader.uid`, `assets/shaders/astral_currents.gdshader`, `assets/shaders/astral_currents.gdshader.uid`, `assets/shaders/spectral_skin.gdshader`, `assets/shaders/spectral_skin.gdshader.uid`, `shelter_visuals.gd`, `shelter_visuals.gd.uid`, `assets/shaders/shelter_affinities.gdshader`, `assets/shaders/shelter_affinities.gdshader.uid`, `assets/shaders/affinity_growth.gdshader`, `assets/shaders/affinity_growth.gdshader.uid`, `assets/shaders/affinity_masks.svg`, `assets/shaders/affinity_masks.svg.import`, `weapon_delivery_visuals.gd`, `weapon_delivery_visuals.gd.uid`, `weapon_motion_trail.gd`, `weapon_motion_trail.gd.uid`, `assets/shaders/weapon_edge.gdshader`, `assets/shaders/weapon_edge.gdshader.uid`, `assets/shaders/contact_fragments.gdshader`, `assets/shaders/contact_fragments.gdshader.uid`, `enemy_death_effects.gd`, `boss_lair_visuals.gd`, `weapon_visuals.gd`, `game_metrics.gd`, `network_movement.gd`, `network_movement.gd.uid`, `combat_feedback.gd`, `combat_feedback.gd.uid`, `assets/characters/weapon_actions.json`, `status_feedback.gd`, `status_feedback.gd.uid` | `staff_attacks`, `staff_attacks_coop`, `rootblade_attacks`, `maul_attacks`, `maul_attacks_coop`, `reviewed_weapon_attacks`, `seed_focus_attacks`, `wand_attacks`, `wand_attacks_coop`, `spear_attacks`, `weapon_presentation`, `actor_presentation`, `world_presentation`, `world_guidance`, `guest_replication`, `world_replication`, `garden_cinematic_view`, `gameplay_ui`, `world_snapshot_codec`, `boss_lairs`, `boss_phase_fights`, `character_locomotion`, `character_overhaul`, `character_rig`, `combat_animation`, `combat_readability`, `combat_readability_coop`, `enemy_roster`, `enemy_support`, `expedition_pressure`, `expedition_pressure_coop`, `expedition_track`, `expedition_track_coop`, `exploration_ui`, `garden_presentation`, `gate_elites`, `gate_elites_coop`, `health_points`, `inventory_party`, `loot_revival`, `natural_world`, `network_movement_coop`, `network_presentation`, `party_hud_gates`, `party_hud_gates_coop`, `player_hud`, `status_feedback`, `status_feedback_coop`, `supplied_network_smoke`, `support_deaths`, `support_rite_responses_coop`, `terrain_generation`, `terrain_generation_coop`, `tree_portraits`, `weapon_actions`, `weapon_actions_coop`, `wilds_skill_tactics_coop`, `regular_enemy_responses_coop`, `thief_escape_coop` |
 | diagnostics | `diagnostic_journal.gd`, `diagnostic_watch.gd`, `diagnostics_boot.gd`, `playtest_storage.gd`, `diagnostics_panel.gd` | `serializer_integrity`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `diagnostics`, `diagnostics_coop`, `four_players_coop`, `network_movement_coop` |
-| party_ui | `party_hud.gd`, `party_hud.gd.uid` | `world_guidance`, `gameplay_ui`, `four_players_coop`, `loot_revival_coop`, `network_presentation`, `party_hud_gates`, `party_hud_gates_coop`, `player_hud` |
+| party_ui | `party_hud.gd`, `party_hud.gd.uid` | `inventory_custody_coop`, `inventory_custody_party`, `world_guidance`, `gameplay_ui`, `four_players_coop`, `loot_revival_coop`, `network_presentation`, `party_hud_gates`, `party_hud_gates_coop`, `party_ready_coop`, `player_hud` |
 | gate_access | `gate_interaction.gd`, `gate_interaction.gd.uid` | `checkpoint_extraction`, `crafting_availability_coop`, `four_players_coop`, `gate_crafting_rules`, `gate_garden_services`, `party_hud_gates`, `party_hud_gates_coop`, `party_ready`, `party_ready_coop`, `run_flow`, `shrines_hits` |
-| garden_observations | `garden_interaction_catalog.gd`, `garden_interaction_catalog.gd.uid`, `garden_interaction_state.gd`, `garden_interaction_state.gd.uid`, `garden_interaction_service.gd`, `garden_interaction_service.gd.uid`, `garden_interaction_view.gd`, `garden_interaction_view.gd.uid`, `garden_commands_world.gd`, `garden_commands_world.gd.uid` | `garden_commands`, `garden_view_ports_coop`, `garden_view_ports`, `garden_cleanup`, `garden_conduit`, `garden_conduit_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `menu_controls` |
+| garden_observations | `garden_interaction_catalog.gd`, `garden_interaction_catalog.gd.uid`, `garden_interaction_state.gd`, `garden_interaction_state.gd.uid`, `garden_interaction_service.gd`, `garden_interaction_service.gd.uid`, `garden_interaction_view.gd`, `garden_interaction_view.gd.uid`, `garden_commands_world.gd`, `garden_commands_world.gd.uid` | `garden_commands`, `garden_view_ports_coop`, `garden_view_ports`, `garden_cleanup`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `menu_controls` |
 | garden_costs | `garden_inventory_gateway.gd`, `garden_inventory_gateway.gd.uid` | `crafting_availability_coop`, `foundations`, `garden_altar`, `garden_interactions`, `garden_interactions_coop`, `inventory_party` |
-| garden_zones | `garden_layout.gd`, `garden_layout.gd.uid`, `garden_water.gd`, `garden_water.gd.uid` | `garden_layout_persistence`, `garden_conduit`, `garden_conduit_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `heart_progression`, `menu_controls`, `soundscape` |
+| garden_zones | `garden_layout.gd`, `garden_layout.gd.uid`, `garden_water.gd`, `garden_water.gd.uid` | `garden_layout_persistence`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `heart_progression`, `menu_controls`, `soundscape` |
 | garden_relationships | `garden_relationships.gd`, `garden_relationships.gd.uid` | `garden_commands`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `heart_progression`, `menu_controls` |
 | garden_life | `garden_ambience.gd`, `garden_ambience.gd.uid`, `garden_scenery.gd`, `garden_scenery.gd.uid` | `garden_view_ports_coop`, `garden_view_ports`, `garden_growth`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `gate_garden_services`, `heart_growth_visual`, `heart_progression`, `menu_controls` |
-| garden_cinematics | `garden_growth_catalog.gd`, `garden_growth_catalog.gd.uid`, `garden_growth_state.gd`, `garden_growth_state.gd.uid`, `garden_growth_service.gd`, `garden_growth_service.gd.uid`, `garden_growth_view.gd`, `garden_growth_view.gd.uid` | `garden_view_ports_coop`, `garden_view_ports`, `garden_cinematic_view`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `guarded_gameplay_transactions`, `delete_saves`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gate_garden_services`, `heart_growth_visual`, `heart_progression`, `menu_controls`, `menu_coop`, `network_research_coop`, `party_ready`, `party_ready_coop`, `run_flow`, `start_menu`, `timed_research`, `developer_garden`, `event_audio` |
-| garden_care | `garden_crop_catalog.gd`, `garden_crop_catalog.gd.uid`, `garden_crop_state.gd`, `garden_crop_state.gd.uid`, `garden_cultivation.gd`, `garden_cultivation.gd.uid`, `garden_cultivation_world.gd`, `garden_cultivation_world.gd.uid`, `garden_crop_view.gd`, `garden_crop_view.gd.uid`, `garden_commands_world.gd`, `garden_commands_world.gd.uid` | `garden_cultivation`, `garden_view_ports_coop`, `garden_view_ports`, `experimental_terrain`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `cultivation_growth`, `foundations`, `garden_conduit`, `garden_conduit_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `network_research_coop`, `seed_inventory`, `seed_progression`, `species_depth` |
-| cultivation_growth | `cultivation_growth.gd`, `cultivation_growth.gd.uid` | `garden_layout_persistence`, `garden_cultivation`, `checkpoint_extraction`, `cultivation_growth`, `direct_ip_coop`, `foundations`, `garden_conduit`, `garden_conduit_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `network_research_coop`, `network_settings`, `network_warden_coop`, `run_flow`, `seed_inventory`, `seed_progression`, `seed_template`, `species_depth`, `supplied_network_smoke` |
-| avatar_motion_view | `avatar_motion_view.gd`, `avatar_motion_view.gd.uid`, `field_traveller.gd`, `field_traveller.gd.uid`, `plant_polearms.gd`, `plant_polearms.gd.uid`, `traveller_locomotion.gd`, `traveller_locomotion.gd.uid`, `plant_weapon_models.gd`, `plant_weapon_models.gd.uid` | `actor_presentation`, `character_locomotion`, `character_overhaul`, `character_rig`, `combat_animation`, `combat_readability`, `combat_readability_coop`, `four_players_coop`, `garden_presentation`, `network_movement_coop`, `network_presentation`, `network_research_coop`, `supplied_network_smoke`, `weapon_actions`, `weapon_actions_coop` |
-| garden_returns | `garden_return_catalog.gd`, `garden_return_catalog.gd.uid`, `garden_return_state.gd`, `garden_return_state.gd.uid`, `garden_return_service.gd`, `garden_return_service.gd.uid`, `garden_return_view.gd`, `garden_return_view.gd.uid`, `garden_story_panel.gd`, `garden_story_panel.gd.uid`, `garden_commands_world.gd`, `garden_commands_world.gd.uid` | `garden_view_ports_coop`, `garden_view_ports`, `progression_ui`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `checkpoint_extraction`, `direct_ip_coop`, `garden_altar`, `garden_cleanup`, `garden_cleanup_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `heart_growth_visual`, `inventory_grid`, `inventory_party`, `loot_revival`, `network_warden_coop`, `party_ready`, `party_ready_coop`, `run_flow` |
-| garden_conduit | `garden_conduit.gd`, `garden_conduit.gd.uid`, `garden_terrace_view.gd`, `garden_terrace_view.gd.uid`, `garden_commands_world.gd`, `garden_commands_world.gd.uid` | `garden_commands`, `garden_view_ports_coop`, `garden_view_ports`, `garden_conduit`, `garden_conduit_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_presentation`, `garden_spring`, `heart_progression`, `timed_research` |
+| garden_cinematics | `garden_growth_catalog.gd`, `garden_growth_catalog.gd.uid`, `garden_growth_state.gd`, `garden_growth_state.gd.uid`, `garden_growth_service.gd`, `garden_growth_service.gd.uid`, `garden_growth_view.gd`, `garden_growth_view.gd.uid` | `garden_layout_persistence`, `garden_view_ports_coop`, `garden_view_ports`, `garden_cinematic_view`, `experimental_terrain_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `guarded_gameplay_transactions`, `delete_saves`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `gate_garden_services`, `heart_growth_visual`, `heart_progression`, `menu_controls`, `menu_coop`, `network_research_coop`, `party_ready`, `party_ready_coop`, `run_flow`, `start_menu`, `heart_foundation`, `developer_garden`, `event_audio` |
+| garden_care | `garden_crop_catalog.gd`, `garden_crop_catalog.gd.uid`, `garden_crop_state.gd`, `garden_crop_state.gd.uid`, `garden_cultivation.gd`, `garden_cultivation.gd.uid`, `garden_cultivation_world.gd`, `garden_cultivation_world.gd.uid`, `garden_crop_view.gd`, `garden_crop_view.gd.uid`, `garden_commands_world.gd`, `garden_commands_world.gd.uid` | `garden_cultivation`, `garden_view_ports_coop`, `garden_view_ports`, `experimental_terrain`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `cultivation_growth`, `foundations`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `network_research_coop`, `seed_inventory`, `seed_progression`, `species_depth` |
+| cultivation_growth | `cultivation_growth.gd`, `cultivation_growth.gd.uid` | `garden_living_infrastructure`, `garden_construction_inventory`, `garden_layout_persistence`, `garden_cultivation`, `checkpoint_extraction`, `cultivation_growth`, `direct_ip_coop`, `foundations`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_spring`, `garden_spring_coop`, `gardening`, `network_research_coop`, `network_settings`, `network_warden_coop`, `run_flow`, `seed_inventory`, `seed_progression`, `seed_template`, `species_depth`, `supplied_network_smoke` |
+| avatar_motion_view | `traveller_avatar.gd`, `character_appearance.gd`, `assets/characters/field_skill_poses_male.res`, `assets/characters/field_skill_poses_female.res`, `avatar_motion_view.gd`, `avatar_motion_view.gd.uid`, `field_traveller.gd`, `field_traveller.gd.uid`, `plant_polearms.gd`, `plant_polearms.gd.uid`, `traveller_locomotion.gd`, `traveller_locomotion.gd.uid`, `plant_weapon_models.gd`, `plant_weapon_models.gd.uid`, `weapon_pose_catalog.gd`, `weapon_pose_catalog.gd.uid`, `traveller_weapon_animation.gd`, `traveller_weapon_animation.gd.uid`, `tools/build_weapon_combat_library.py`, `assets/characters/weapon_combat.glb`, `assets/characters/weapon_combat.glb.import`, `assets/characters/weapon_combat_sources.json`, `spear_animation.gd`, `spear_animation.gd.uid`, `assets/characters/spear_thrust.glb`, `assets/characters/spear_thrust.glb.import`, `assets/characters/spear_sweep.glb`, `assets/characters/spear_sweep.glb.import`, `assets/characters/spear_motion.json`, `maul_animation.gd`, `maul_animation.gd.uid`, `tools/export_reviewed_maul.py`, `assets/characters/maul_motion.json`, `assets/characters/maul_overhead.glb`, `assets/characters/maul_overhead.glb.import`, `assets/characters/maul_sweep.glb`, `assets/characters/maul_sweep.glb.import`, `assets/characters/maul_recover_overhead.glb`, `assets/characters/maul_recover_overhead.glb.import`, `assets/characters/maul_recover_sweep.glb`, `assets/characters/maul_recover_sweep.glb.import`, `assets/characters/maul_ready.glb`, `assets/characters/maul_ready.glb.import`, `assets/characters/maul_sweep_ready.glb`, `assets/characters/maul_sweep_ready.glb.import`, `rootblade_animation.gd`, `rootblade_animation.gd.uid`, `assets/characters/rootblade_motion.json`, `assets/characters/rootblade_forehand.glb`, `assets/characters/rootblade_forehand.glb.import`, `assets/characters/rootblade_backhand.glb`, `assets/characters/rootblade_backhand.glb.import`, `assets/characters/rootblade_recover_left.glb`, `assets/characters/rootblade_recover_left.glb.import`, `assets/characters/rootblade_recover_right.glb`, `assets/characters/rootblade_recover_right.glb.import`, `assets/characters/rootblade_ready.glb`, `assets/characters/rootblade_ready.glb.import`, `staff_animation.gd`, `staff_animation.gd.uid`, `tools/export_reviewed_staff.py`, `assets/characters/staff_motion.json`, `assets/characters/staff_forward.glb`, `assets/characters/staff_forward.glb.import`, `assets/characters/staff_side.glb`, `assets/characters/staff_side.glb.import`, `assets/characters/staff_recover_forward.glb`, `assets/characters/staff_recover_forward.glb.import`, `assets/characters/staff_recover_side.glb`, `assets/characters/staff_recover_side.glb.import`, `assets/characters/staff_ready.glb`, `assets/characters/staff_ready.glb.import`, `wand_animation.gd`, `wand_animation.gd.uid`, `tools/export_reviewed_wand.py`, `assets/characters/wand_motion.json`, `assets/characters/wand_forward.glb`, `assets/characters/wand_forward.glb.import`, `assets/characters/wand_sweep.glb`, `assets/characters/wand_sweep.glb.import`, `assets/characters/wand_recover_forward.glb`, `assets/characters/wand_recover_forward.glb.import`, `assets/characters/wand_recover_sweep.glb`, `assets/characters/wand_recover_sweep.glb.import`, `assets/characters/wand_ready.glb`, `assets/characters/wand_ready.glb.import`, `assets/characters/seed_focus_casts.glb`, `assets/characters/seed_focus_casts.glb.import`, `assets/characters/seed_focus_motion.json`, `seed_focus_animation.gd`, `seed_focus_animation.gd.uid`, `tools/export_reviewed_seed_focus.py`, `reviewed_weapon_attacks.gd`, `reviewed_weapon_attacks.gd.uid`, `assets/characters/ranger_and_knife_attacks.glb`, `assets/characters/ranger_and_knife_attacks.glb.import`, `assets/characters/ranger_and_knife_grips.json`, `tools/export_reviewed_weapon_attacks.py`, `tools/export_root_lash.py`, `assets/characters/root_lash_attacks.glb`, `assets/characters/root_lash_attacks.glb.import`, `assets/characters/root_lash_grips.json`, `assets/characters/scythe_attacks.glb`, `assets/characters/scythe_attacks.glb.import`, `assets/characters/scythe_grips.json`, `tools/export_scythe.py`, `tools/reviewed_rig_export.py`, `tools/export_oracle_attacks.py`, `assets/characters/bell_attacks.glb`, `assets/characters/bell_attacks.glb.import`, `assets/characters/bell_grips.json`, `assets/characters/censer_attacks.glb`, `assets/characters/censer_attacks.glb.import`, `assets/characters/censer_grips.json`, `assets/characters/fan_attacks.glb`, `assets/characters/fan_attacks.glb.import`, `assets/characters/fan_grips.json` | `staff_attacks`, `staff_attacks_coop`, `rootblade_attacks`, `maul_attacks`, `maul_attacks_coop`, `reviewed_weapon_attacks`, `seed_focus_attacks`, `wand_attacks`, `wand_attacks_coop`, `spear_attacks`, `weapon_presentation`, `character_customization`, `character_customization_coop`, `actor_presentation`, `character_locomotion`, `character_overhaul`, `character_rig`, `combat_animation`, `combat_readability`, `combat_readability_coop`, `four_players_coop`, `garden_presentation`, `network_movement_coop`, `network_presentation`, `network_research_coop`, `supplied_network_smoke`, `weapon_actions`, `weapon_actions_coop` |
+| garden_returns | `garden_return_catalog.gd`, `garden_return_catalog.gd.uid`, `garden_return_state.gd`, `garden_return_state.gd.uid`, `garden_return_service.gd`, `garden_return_service.gd.uid`, `garden_return_view.gd`, `garden_return_view.gd.uid`, `garden_story_panel.gd`, `garden_story_panel.gd.uid`, `garden_commands_world.gd`, `garden_commands_world.gd.uid` | `legacy_departure_outcomes`, `staff_attacks_coop`, `maul_attacks_coop`, `wand_attacks_coop`, `garden_view_ports_coop`, `garden_view_ports`, `progression_ui`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `checkpoint_extraction`, `direct_ip_coop`, `four_players_coop`, `garden_altar`, `garden_cleanup`, `garden_cleanup_coop`, `garden_growth`, `garden_growth_coop`, `garden_interactions`, `garden_interactions_coop`, `garden_returns`, `garden_returns_coop`, `garden_spring`, `garden_spring_coop`, `heart_growth_visual`, `inventory_grid`, `inventory_party`, `loot_revival`, `network_warden_coop`, `party_ready`, `party_ready_coop`, `run_flow`, `thief_escape_coop` |
+| garden_cultivation_structures | `garden_irrigation.gd`, `garden_structure_catalog.gd`, `garden_commands_world.gd`, `garden_commands_world.gd.uid` | `garden_commands`, `garden_view_ports_coop`, `garden_view_ports`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `garden_growth_coop`, `garden_presentation`, `garden_spring`, `heart_progression`, `heart_foundation` |
 | expedition_pressure | `expedition_pressure.gd`, `expedition_pressure.gd.uid` | `expedition_pressure`, `expedition_pressure_coop`, `enemy_balance_preview` |
 | expedition_ui | `expedition_track.gd`, `expedition_track.gd.uid` | `expedition_track`, `expedition_track_coop` |
-| heart_growth_visual | `heart_growth_visuals.gd`, `heart_growth_visuals.gd.uid`, `assets/shaders/heart_foliage.gdshader`, `assets/shaders/heart_foliage.gdshader.uid` | `garden_cinematic_view`, `garden_cleanup`, `garden_cleanup_coop`, `garden_growth`, `garden_growth_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `heart_growth_visual`, `heart_progression` |
+| heart_growth_visual | `heart_growth_visuals.gd`, `heart_growth_visuals.gd.uid` | `garden_cinematic_view`, `garden_cleanup`, `garden_cleanup_coop`, `garden_growth`, `garden_growth_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `heart_growth_visual`, `heart_progression` |
 | garden_stations | `garden_care_panel.gd` | `garden_view_ports_coop`, `garden_view_ports`, `guarded_garden_actions`, `cultivation_growth`, `direct_ip_coop`, `four_players_coop`, `garden_cleanup`, `garden_cleanup_coop`, `garden_crop_care_coop`, `garden_spring`, `garden_spring_coop`, `gate_garden_services`, `heart_progression`, `network_settings` |
 | menu_layout | `main_menu.gd`, `settings_panel.gd`, `menu_button_roots.gd`, `menu_button_roots.gd.uid` | `menu_root_render`, `guarded_title_session`, `character_rig`, `character_roster`, `delete_saves`, `direct_ip_coop`, `four_players_coop`, `gate_garden_services`, `menu_controls`, `menu_coop`, `network_settings`, `start_menu`, `developer_garden` |
-| ui_copy |  | `ec01_affinity_cards_party`, `ec01_affinity_cards`, `classes_weapons`, `cultivation_growth`, `direct_ip_coop`, `four_players_coop`, `garden_altar`, `garden_conduit`, `garden_conduit_coop`, `garden_crop_care`, `garden_crop_care_coop`, `gate_garden_services`, `heart_progression`, `inventory_grid`, `inventory_party`, `menu_controls`, `seed_progression`, `species_depth`, `start_menu`, `status_feedback`, `tree_portraits`, `ui_copy` |
+| ui_copy |  | `ec01_affinity_cards_party`, `ec01_affinity_cards`, `classes_weapons`, `cultivation_growth`, `direct_ip_coop`, `four_players_coop`, `garden_altar`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_crop_care`, `garden_crop_care_coop`, `gate_garden_services`, `heart_progression`, `inventory_grid`, `inventory_party`, `menu_controls`, `seed_progression`, `species_depth`, `start_menu`, `status_feedback`, `tree_portraits`, `ui_copy` |
 | enemy_attack_plan | `enemy_attack.gd`, `enemy_attack.gd.uid`, `enemy_variants.gd`, `enemy_variants.gd.uid`, `enemy_support.gd`, `enemy_support.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_formation.gd`, `enemy_formation.gd.uid` | `boss_coop`, `boss_roster`, `combat_animation`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `enemy_depth`, `enemy_roster`, `enemy_support`, `enemy_variants`, `expedition_pressure`, `expedition_pressure_coop`, `gate_elites`, `gate_elites_coop`, `monster_behaviors`, `monster_rewards`, `projectile_terrain`, `network_presentation`, `status_feedback`, `status_feedback_coop`, `support_deaths`, `support_rite_responses`, `support_rite_responses_coop`, `wilds_skill_tactics`, `wilds_skill_tactics_coop`, `regular_enemy_responses`, `regular_enemy_responses_coop` |
 | encounter_composition | `wilds_composition.gd`, `wilds_composition.gd.uid`, `enemy_formation.gd`, `enemy_formation.gd.uid` | `boss_coop`, `boss_roster`, `combat_balance`, `enemy_roster`, `expedition_pressure`, `expedition_pressure_coop`, `four_players_coop`, `gate_elites`, `gate_elites_coop`, `supplied_network_smoke`, `support_deaths`, `terrain_generation`, `terrain_generation_coop` |
 | boss_lair_fights | `boss_lair_fights.gd`, `boss_lair_fights.gd.uid`, `boss_lair_routes.gd`, `boss_lair_routes.gd.uid`, `orchard_moves.gd`, `orchard_moves.gd.uid` | `modern_terrain_cutover`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `enemy_balance_preview` |
@@ -480,16 +508,16 @@ flowchart LR
 | thorn_adaptation | `scout_behavior.gd`, `scout_behavior.gd.uid` | `ability_aim`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `diagnostics_coop`, `enemy_variants`, `gate_elites`, `gate_elites_coop`, `terrain_generation`, `terrain_generation_coop` |
 | wilds_skill_tactics | `wilds_skill_tactics.gd`, `wilds_skill_tactics.gd.uid`, `enemy_skill_responses.gd`, `enemy_skill_responses.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_formation.gd`, `enemy_formation.gd.uid` | `ability_aim`, `boss_coop`, `boss_phase_fights`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `diagnostics_coop`, `enemy_depth`, `enemy_support`, `enemy_variants`, `gate_elites`, `gate_elites_coop`, `status_feedback`, `status_feedback_coop`, `support_rite_responses`, `support_rite_responses_coop`, `terrain_generation`, `terrain_generation_coop`, `wilds_skill_tactics`, `wilds_skill_tactics_coop`, `regular_enemy_responses`, `regular_enemy_responses_coop` |
 | enemy_move_feedback | `enemy_move_feedback.gd`, `enemy_move_feedback.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid` | `boss_phase_fights`, `combat_readability`, `combat_readability_coop`, `enemy_support`, `status_feedback`, `status_feedback_coop`, `support_rite_responses`, `support_rite_responses_coop`, `wilds_skill_tactics`, `regular_enemy_responses`, `regular_enemy_responses_coop` |
-| warden_progression | `connected_class_tree.gd`, `connected_class_tree.gd.uid`, `warden_connected_tree.gd`, `warden_connected_tree.gd.uid`, `warden_tree.gd`, `warden_tree.gd.uid`, `warden_combat.gd`, `warden_combat.gd.uid`, `subclass_catalog.gd`, `subclass_catalog.gd.uid`, `subclass_combat.gd`, `subclass_combat.gd.uid`, `subclass_visuals.gd`, `subclass_visuals.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid` | `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `ability_aim`, `character_roster`, `classes_weapons`, `foundations`, `four_players_coop`, `menu_coop`, `network_warden_coop`, `player_hud`, `seed_template`, `status_feedback`, `status_feedback_coop` |
+| warden_progression | `field_traveller.gd`, `assets/characters/field_skill_poses_male.res`, `assets/characters/field_skill_poses_female.res`, `connected_class_tree.gd`, `connected_class_tree.gd.uid`, `warden_connected_tree.gd`, `warden_connected_tree.gd.uid`, `warden_tree.gd`, `warden_tree.gd.uid`, `warden_combat.gd`, `warden_combat.gd.uid`, `subclass_catalog.gd`, `subclass_catalog.gd.uid`, `subclass_combat.gd`, `subclass_combat.gd.uid`, `subclass_visuals.gd`, `subclass_visuals.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid` | `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `ability_aim`, `character_roster`, `classes_weapons`, `foundations`, `four_players_coop`, `menu_coop`, `network_warden_coop`, `player_hud`, `seed_template`, `status_feedback`, `status_feedback_coop` |
 | weaver_progression | `weaver_connected_tree.gd`, `weaver_connected_tree.gd.uid`, `weaver_combat.gd`, `weaver_combat.gd.uid` | `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger_party`, `ct04_reaper_party` |
 | ranger_progression | `ranger_connected_tree.gd`, `ranger_connected_tree.gd.uid`, `ranger_combat.gd`, `ranger_combat.gd.uid` | `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper` |
 | reaper_progression | `reaper_connected_tree.gd`, `reaper_connected_tree.gd.uid`, `reaper_combat.gd`, `reaper_combat.gd.uid` | `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party` |
-| connection_flow |  | `ce02_thorn`, `shared_affinity_party`, `garden_view_ports_coop`, `guest_replication`, `world_replication`, `modern_terrain_cutover`, `ec01_affinity_cards_party`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden_coop`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04c_void_coop`, `cr04c_mixed_party`, `cr04c_spirit_coop`, `cr04c_storm_coop`, `world_snapshot_codec`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn_coop`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `candidate_release_party`, `production_persistence`, `guest_projection_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `guarded_title_session`, `direct_ip_coop`, `four_players_coop`, `menu_coop`, `network_movement_coop`, `network_settings`, `start_menu`, `supplied_network_smoke`, `network_session`, `network_contract`, `network_contract_coop` |
-| developer_garden | `developer_mode.gd`, `developer_mode.gd.uid`, `developer_settings.gd`, `developer_settings.gd.uid` | `legacy_import_recovery`, `production_persistence`, `guarded_title_session`, `direct_ip_coop`, `garden_growth`, `heart_growth_visual`, `heart_progression`, `menu_controls`, `menu_coop`, `start_menu`, `timed_research`, `developer_garden` |
+| connection_flow |  | `inventory_custody_coop`, `inventory_custody_party`, `character_customization_coop`, `ce02_thorn`, `shared_affinity_party`, `garden_view_ports_coop`, `guest_replication`, `world_replication`, `modern_terrain_cutover`, `ec01_affinity_cards_party`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden_coop`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04c_void_coop`, `cr04c_mixed_party`, `cr04c_spirit_coop`, `cr04c_storm_coop`, `world_snapshot_codec`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn_coop`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `candidate_release_party`, `production_persistence`, `guest_projection_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `guarded_title_session`, `direct_ip_coop`, `four_players_coop`, `garden_returns_coop`, `menu_coop`, `network_movement_coop`, `network_settings`, `start_menu`, `supplied_network_smoke`, `network_session`, `network_contract`, `network_contract_coop` |
+| developer_garden | `developer_mode.gd`, `developer_mode.gd.uid`, `developer_settings.gd`, `developer_settings.gd.uid` | `dev02_lifecycle`, `legacy_import_recovery`, `production_persistence`, `guarded_title_session`, `direct_ip_coop`, `garden_growth`, `heart_growth_visual`, `heart_progression`, `menu_controls`, `menu_coop`, `start_menu`, `heart_foundation`, `developer_garden` |
 | thief_escape | `thief_escape.gd`, `thief_escape.gd.uid`, `thief_escape_view.gd`, `thief_escape_view.gd.uid` | `enemy_depth`, `enemy_support`, `exploration_ui`, `gate_elites`, `gate_elites_coop`, `monster_rewards`, `party_hud_gates`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `thief_escape`, `thief_escape_coop`, `event_audio` |
 | soundscape | `soundscape.gd`, `soundscape.gd.uid`, `title_music.gd`, `title_music.gd.uid` | `world_presentation`, `four_players_coop`, `garden_growth`, `menu_controls`, `start_menu`, `soundscape`, `event_audio` |
 | event_audio | `event_audio.gd`, `event_audio.gd.uid`, `combat_audio.gd`, `combat_audio.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid` | `world_presentation`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `boss_lairs`, `boss_phase_fights`, `combat_readability_coop`, `cultivation_growth`, `direct_ip_coop`, `enemy_support`, `garden_crop_care`, `garden_crop_care_coop`, `garden_growth`, `menu_controls`, `party_hud_gates`, `party_hud_gates_coop`, `supplied_network_smoke`, `thief_escape`, `thief_escape_coop`, `event_audio` |
-| ranged_release |  | `weapon_attack_queue`, `combat_animation`, `combat_readability`, `combat_readability_coop`, `mouse_combat`, `mouse_combat_coop`, `network_presentation`, `supplied_network_smoke`, `weapon_actions`, `weapon_actions_coop` |
+| ranged_release |  | `weapon_presentation`, `weapon_attack_queue`, `combat_animation`, `combat_readability`, `combat_readability_coop`, `mouse_combat`, `mouse_combat_coop`, `network_presentation`, `supplied_network_smoke`, `weapon_actions`, `weapon_actions_coop` |
 | class_tree_access | `class_tree_access.gd`, `class_tree_access.gd.uid` | `ct05_oracle`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden`, `ct01_warden_coop`, `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party`, `guarded_garden_actions`, `classes_weapons`, `garden_cleanup`, `gate_crafting_rules`, `gate_garden_services` |
 | class_skill_icons | `class_skill_icons.gd`, `class_skill_icons.gd.uid`, `assets/ui/class_skills.png`, `assets/ui/class_skills.png.import`, `assets/ui/class_skill_icons.json` | `player_hud` |
 | expedition_summary | `run_summary_panel.gd`, `run_summary_panel.gd.uid` | `player_build_ui`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `menu_controls`, `menu_coop`, `player_hud`, `expedition_sustain` |
@@ -505,9 +533,10 @@ flowchart LR
 | spectator_layout |  | `loot_revival`, `loot_revival_coop`, `party_hud_gates`, `party_hud_gates_coop`, `expedition_sustain` |
 | enemy_tactics | `enemy_tactics.gd`, `enemy_tactics.gd.uid`, `leader_behavior.gd`, `leader_behavior.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_formation.gd`, `enemy_formation.gd.uid` | `shared_affinity_status`, `encounter_roster`, `ct05_oracle`, `world_snapshot_codec`, `cr04a_water`, `cr03_frost`, `experimental_terrain_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `combat_animation`, `enemy_roster`, `enemy_support`, `expedition_pressure`, `four_players_coop`, `gate_elites`, `gate_elites_coop`, `monster_rewards`, `projectile_terrain`, `support_rite_responses`, `wilds_skill_tactics`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `thief_escape`, `combat_vitals_baseline` |
 | enemy_attack_execution | `enemy_attack.gd`, `enemy_attack.gd.uid`, `enemy_attack_hits.gd`, `enemy_attack_hits.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `combat_status.gd`, `combat_status.gd.uid` | `ec01_affinity_cards`, `cr05_native_grafts`, `world_snapshot_codec`, `cr04b_wood`, `experimental_terrain_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `boss_coop`, `boss_lairs`, `boss_phase_fights`, `boss_roster`, `combat_animation`, `enemy_support`, `four_players_coop`, `gate_elites`, `gate_elites_coop`, `health_points`, `monster_rewards`, `projectile_terrain`, `network_research_coop`, `support_rite_responses`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `combat_vitals_baseline` |
-| incoming_player_hit | `incoming_player_hit.gd`, `incoming_player_hit.gd.uid` | `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `shared_affinity_party`, `shared_affinity_status`, `ec01_affinity_cards`, `ct05_oracle`, `ct01_warden`, `ct04_reaper`, `cr05_native_grafts`, `world_snapshot_codec`, `cr04b_wood`, `cr04a_vital`, `cr04a_water`, `cr04a_fire`, `experimental_terrain_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `boss_coop`, `boss_phase_fights`, `combat_animation`, `combat_readability_coop`, `four_players_coop`, `gate_elites`, `gate_elites_coop`, `health_points`, `loot_revival`, `loot_revival_coop`, `projectile_terrain`, `support_rite_responses`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `combat_vitals_baseline` |
-| expedition_participation | `expedition_participation.gd`, `expedition_participation.gd.uid` | `ce02_thorn_coop`, `ce02_thorn_party`, `shared_affinity_party`, `actor_presentation`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `cr05_native_grafts`, `world_snapshot_codec`, `experimental_terrain_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `expedition_track`, `expedition_track_coop`, `four_players_coop`, `loot_revival`, `loot_revival_coop`, `monster_rewards`, `party_ready`, `party_ready_coop`, `expedition_participation`, `network_action_identity` |
-| network_session | `network_session.gd`, `network_session.gd.uid`, `session_world.gd`, `session_world.gd.uid`, `network_contract.gd`, `network_contract.gd.uid`, `network_action_identity.gd`, `network_action_identity.gd.uid` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn_coop`, `ce02_thorn_party`, `guest_replication`, `world_replication`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `world_snapshot_codec`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `ability_aim`, `four_players_coop`, `menu_coop`, `network_presentation`, `network_settings`, `expedition_participation`, `network_session`, `network_contract`, `network_action_identity`, `network_contract_coop` |
+| incoming_player_hit | `incoming_player_hit.gd`, `incoming_player_hit.gd.uid` | `dev02_lifecycle`, `expedition_statistics`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `shared_affinity_party`, `shared_affinity_status`, `ec01_affinity_cards`, `ct05_oracle`, `ct01_warden`, `ct04_reaper`, `cr05_native_grafts`, `world_snapshot_codec`, `cr04b_wood`, `cr04a_vital`, `cr04a_water`, `cr04a_fire`, `experimental_terrain_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `boss_coop`, `boss_phase_fights`, `combat_animation`, `combat_readability_coop`, `four_players_coop`, `gate_elites`, `gate_elites_coop`, `health_points`, `loot_revival`, `loot_revival_coop`, `projectile_terrain`, `support_rite_responses`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `combat_vitals_baseline` |
+| expedition_continuation | `expedition_continuation.gd`, `expedition_continuation.gd.uid`, `expedition_suspend_codec.gd`, `expedition_suspend_codec.gd.uid`, `tests/support/suspended_process.gd`, `tests/support/suspended_process.gd.uid` | `inventory_custody_coop`, `inventory_custody_party`, `dev02_lifecycle`, `expedition_suspend`, `wild_flora_coop`, `wild_flora_party`, `staff_attacks_coop`, `maul_attacks_coop`, `wand_attacks_coop`, `candidate_release_party`, `guarded_lifecycle`, `expedition_forfeiture`, `persistence_save_access`, `thief_escape_coop` |
+| expedition_participation | `expedition_participation.gd`, `expedition_participation.gd.uid` | `expedition_suspend`, `wild_flora_coop`, `wild_flora_party`, `wild_flora_harvest`, `legacy_departure_rejoin`, `legacy_departure_outcomes`, `expedition_results_rejoin`, `expedition_statistics`, `ce02_thorn_coop`, `ce02_thorn_party`, `shared_affinity_party`, `actor_presentation`, `ec01_affinity_cards_party`, `ec01_affinity_cards`, `cr05_native_grafts`, `world_snapshot_codec`, `experimental_terrain_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `expedition_track`, `expedition_track_coop`, `four_players_coop`, `loot_revival`, `loot_revival_coop`, `monster_rewards`, `party_ready`, `party_ready_coop`, `expedition_participation`, `network_action_identity` |
+| network_session | `network_session.gd`, `network_session.gd.uid`, `session_world.gd`, `session_world.gd.uid`, `network_contract.gd`, `network_contract.gd.uid`, `network_action_identity.gd`, `network_action_identity.gd.uid` | `inventory_custody_coop`, `inventory_custody_party`, `dev02_lifecycle`, `expedition_suspend`, `wild_flora_coop`, `wild_flora_party`, `legacy_departure_rejoin`, `expedition_results_rejoin`, `staff_attacks`, `staff_attacks_coop`, `maul_attacks_coop`, `wand_attacks_coop`, `character_customization`, `character_customization_coop`, `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `ce02_fire`, `ce02_fire_coop`, `ce02_fire_party`, `ce02_frost`, `ce02_frost_coop`, `ce02_frost_party`, `ce02_thorn_coop`, `ce02_thorn_party`, `guest_replication`, `world_replication`, `modern_gameplay_cutover`, `ec01_affinity_cards_party`, `world_snapshot_codec`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `ability_aim`, `four_players_coop`, `menu_coop`, `network_presentation`, `network_settings`, `expedition_participation`, `network_session`, `network_contract`, `network_action_identity`, `network_contract_coop` |
 
 ## Existing game dispatcher functions
 
@@ -515,20 +544,20 @@ flowchart LR
 
 | Function | Systems |
 |---|---|
-| `_act` | foundation |
+| `_act` | foundation, garden, gate_access, hex_terrain, loot, persistence_operations, terrain |
 | `_affinity_checkpoint_command` | expeditions, affinity_cards |
 | `_apply_loadout_action` | classes, characters, weapons, items |
 | `_apply_pending_kill_rewards` | loot |
 | `_apply_run_kill_reward` | loot |
-| `_bank_checkpoint_item` | items, garden_returns |
 | `_capture_pending_departure` | departure_settlement |
+| `_continuable` | expedition_continuation |
 | `_cycle_slot` | weapons, items |
 | `_defers_kill_profiles` | loot |
 | `_donate_part` | items, garden |
 | `_drop_inventory_stack` | loot, items |
 | `_exit_tree` | foundation |
 | `_experimental_spawn_reachable` | hex_terrain, terrain |
-| `_finish_combat` | loot, enemies, expeditions, classes |
+| `_finish_combat` | wild_flora, loot, enemies, expeditions, classes |
 | `_finish_title_return` | menus, connection_flow, persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, characters, developer_garden, expeditions, garden |
 | `_garden_action` | foundation, affinity_cards |
 | `_handle_ui_request` | gameplay_ui, garden_feature_ui, seeds, expedition_grafts, affinity_cards, network_session, party_ui, life |
@@ -540,7 +569,7 @@ flowchart LR
 | `_physics_process` | foundation |
 | `_pickup_inventory_drop` | loot, items |
 | `_plan_essence_debit` | expedition_wallet |
-| `_process` | foundation, affinity_cards, class_balance, combat_builds, world_guidance, world_presentation, garden_view_ports, actor_presentation |
+| `_process` | wild_flora, foundation, affinity_cards, class_balance, combat_builds, world_guidance, world_presentation, garden_view_ports, actor_presentation |
 | `_publish_kill_reward_notices` | loot |
 | `_purchase_expedition_graft` | expedition_grafts |
 | `_queue_monster_reward` | loot |
@@ -560,6 +589,7 @@ flowchart LR
 | `actor_profile_scope` | persistence_operations, characters |
 | `add_player` | foundation |
 | `affinity_checkpoint_action` | expeditions, affinity_cards |
+| `apply_cultivation_change` | garden_development, garden_cultivation_structures, cultivation_growth, persistence_operations |
 | `apply_world_snapshot` | world_snapshot, presentation, life, guest_replication |
 | `at_garden_altar` | seeds |
 | `at_garden_station` | knowledge, garden_stations |
@@ -567,56 +597,50 @@ flowchart LR
 | `at_heart` | knowledge |
 | `at_weapon_gate` | foundation |
 | `attack_animation_snapshot` | player_weapon_actions, presentation, ranged_release, warden_progression |
-| `attack_hints_snapshot` | presentation, enemy_attack_plan |
+| `attack_hints_snapshot` | boss_lair_fights, combat_affinity_contracts, core_combat, enemy_attack_execution, enemy_attack_plan, expedition_pressure, glasscap_feints, presentation, thorn_affinity, warden_progression, world_snapshot |
 | `attract_loot` | loot |
 | `available_parts` | weapons |
-| `awaken_heart` | knowledge |
 | `award_combat_progress` | loot |
-| `bank_checkpoint_item` | items |
 | `bound_position` | terrain |
 | `campaign_snapshot` | foundation |
-| `can_checkpoint_bank` | items |
 | `can_see_item_drop` | loot |
+| `can_use_returning_root` | wild_flora, items |
 | `can_vault` | terrain |
 | `checkpoint_all_ready` | expeditions |
 | `checkpoint_card_data` | expeditions, affinity_cards |
+| `clear_floor_effects` | expeditions, expedition_continuation |
 | `clear_spawn` | terrain |
 | `close_flow_for` | expeditions, connection_flow |
 | `close_planting_picker` | seeds |
 | `close_run_flow_panel` | expeditions |
 | `closest_enemy` | enemies |
-| `collect_drop` | loot |
 | `combat_build` | weapons, classes, expeditions, combat, combat_builds |
 | `combat_events_snapshot` | presentation |
 | `combat_pose` | presentation |
-| `complete_finale` | expeditions |
 | `configure_gameplay_ui` | gameplay_ui, menus, classes, garden_observations, garden_view_ports, actor_presentation |
 | `configure_keys` | settings |
 | `connection_accepted` | foundation |
 | `connection_rejected` | foundation |
-| `consider_recollection` | knowledge |
 | `current_mutations` | enemies |
 | `cycle_destination` | expeditions |
-| `cycle_reclamation` | seeds |
 | `cycle_slot` | weapons |
 | `death_events_snapshot` | presentation |
-| `deferred_save_available` | persistence_operations |
 | `dodge_player` | combat, affinity_cards, player_cooldowns, combat_builds |
 | `donate_part` | seeds |
 | `drop_inventory_stack` | loot |
 | `emit_combat_event` | presentation |
 | `emit_weapon_attack` | presentation |
 | `encounter_cleared` | expeditions, encounter_roster |
-| `encounter_health` | expeditions |
-| `ending_message` | expeditions |
+| `encounter_health` | combat_balance_preview, enemy_balance, expeditions |
 | `enemy_contact_point` | combat |
 | `enemy_health` | encounter_roster, combat, world_snapshot |
 | `enemy_name` | enemies |
 | `enemy_position` | enemies |
+| `expedition_stat_identity` | expedition_statistics |
 | `extraction_checkpoint_open` | expeditions |
 | `finish_combat` | loot, enemies, expeditions, classes |
 | `flush_kill_rewards` | loot |
-| `garden_action` | foundation |
+| `garden_action` | ability_aim, core_combat, cultivation_growth, foundation, persistence_operations |
 | `garden_snapshot` | foundation |
 | `graft_altar_open` | seeds |
 | `graft_feedback` | weapons |
@@ -624,21 +648,21 @@ flowchart LR
 | `grant_run_essence` | expedition_wallet, loot |
 | `guarded_growth_tick` | persistence_operations |
 | `guest_combat_events` | presentation, guest_replication |
-| `guest_projection_status` | persistence_operations, connection_flow, characters, expeditions, garden |
+| `guest_projection_status` | inventory_custody, persistence_operations, connection_flow, characters, expeditions, garden |
 | `handle_altar_action` | seeds |
 | `handle_inventory_action` | items, weapons, seeds, loot |
 | `handle_loadout_action` | weapons, classes, items |
+| `harvest_wild_flora` | wild_flora |
 | `heart_state` | knowledge |
-| `identify_seed` | seeds |
-| `infuse_study` | knowledge |
 | `inventory_drop_list` | loot |
 | `inventory_floor_snapshot` | items |
 | `inventory_snapshot` | items |
-| `inventory_ui_data` | items |
+| `inventory_ui_data` | items, inventory_custody |
+| `is_practice_world` | developer_testing_arena |
 | `living_scout_count` | enemies, encounter_roster |
 | `loadout_ui_data` | player_build_ui, gameplay_ui, classes, weapons, items, affinity_cards, expedition_grafts, life |
 | `local_player_id` | menus |
-| `make_scout` | enemies, enemy_attack_plan, encounter_roster |
+| `make_scout` | combat_balance_preview, encounter_roster, enemies, enemy_attack_plan, enemy_balance |
 | `mark_checkpoint_ready` | expeditions, affinity_cards |
 | `milestone_message` | expeditions |
 | `monster_cargo_limit` | knowledge |
@@ -652,7 +676,7 @@ flowchart LR
 | `next_part` | seeds |
 | `offer_monster` | seeds, garden_stations |
 | `open_checkpoint_cards` | expeditions, combat_affinity_contracts, ui_copy, affinity_cards |
-| `open_deposit_menu` | items |
+| `open_deposit_menu` | wild_flora, items |
 | `open_garden_altar` | seeds |
 | `open_gate_preparation` | expeditions |
 | `open_graft_menu` | weapons |
@@ -662,14 +686,17 @@ flowchart LR
 | `persist_loadout` | weapons |
 | `pickup_inventory_drop` | loot |
 | `player_snapshot` | foundation, affinity_cards, world_snapshot |
-| `prepare_guarded_exit` | persistence_operations, menus, expeditions |
+| `prepare_guarded_exit` | inventory_custody, persistence_operations, menus, expeditions |
 | `present_checkpoint_cards` | expeditions |
 | `progression_ui_data` | progression_ui, gameplay_ui, classes, knowledge, seeds, garden_returns, garden, items |
 | `publish_character` | foundation |
 | `publish_combat_event` | combat, connection_flow |
-| `receive_character` | foundation |
+| `publish_expedition_results` | expedition_statistics |
+| `receive_archive` | living_archive, network_session |
+| `receive_character` | foundation, inventory_custody |
 | `receive_combat_event` | foundation, guest_replication |
 | `receive_details` | foundation, guest_replication |
+| `receive_expedition_result` | expedition_statistics, network_session |
 | `receive_message` | foundation |
 | `receive_state` | foundation, encounter_roster |
 | `receive_vitals` | foundation, guest_replication |
@@ -679,56 +706,57 @@ flowchart LR
 | `record_character` | persistence_operations |
 | `record_enemy_death` | enemies, loot, encounter_roster |
 | `record_settlement_metric` | diagnostics, expeditions |
+| `recover_departure_cleanup` | persistence_operations, departure_settlement, loot |
 | `recover_pouch` | life |
-| `refresh_drop` | loot |
 | `refresh_feedback` | persistence_operations, presentation |
 | `register_character` | foundation |
 | `release_slot` | foundation |
+| `renew_legacy_slot` | persistence_operations, developer_testing_arena |
 | `request_abandon_run` | expeditions |
 | `request_action` | foundation |
 | `request_dodge` | foundation |
-| `request_garden_action` | foundation |
+| `request_garden_action` | foundation, inventory_custody |
 | `request_host_session` | gameplay_ui, network_session, menus |
 | `request_ip_join` | menus |
 | `request_main_menu` | menus |
+| `request_wild_flora` | wild_flora |
 | `reset_encounter` | expeditions, encounter_composition, encounter_roster |
 | `restore_class_loadout` | weapons |
-| `restore_expedition_runtime` | expeditions, persistence_operations |
+| `restore_expedition_runtime` | wild_flora, expeditions, persistence_operations |
 | `resume_checkpoint_if_ready` | expeditions |
-| `return_to_main_menu` | foundation |
+| `return_to_main_menu` | foundation, inventory_custody |
 | `revive_player` | life, persistence_operations |
 | `roll_kill_trophy` | loot |
 | `roll_monster_item` | loot |
-| `route_rooms` | expeditions |
 | `run_altar_save` | persistence_operations |
 | `run_guarded_action` | persistence_operations |
 | `run_heart_save` | persistence_operations |
-| `run_seed_experiment` | seeds, items, knowledge |
 | `run_summary_ui_data` | player_build_ui, gameplay_ui, classes, weapons, items, affinity_cards, expedition_grafts, life |
 | `run_wallet` | expeditions, affinity_cards, expedition_wallet |
 | `save_action_profile` | characters, persistence_operations |
-| `save_guest_projection` | characters, persistence_operations, connection_flow |
+| `save_and_quit` | expedition_continuation |
+| `save_guest_projection` | inventory_custody, characters, persistence_operations, connection_flow |
 | `save_local_character` | foundation |
 | `save_progress` | foundation |
 | `save_session_garden` | persistence_operations |
-| `scout_radius` | enemies |
 | `scout_snapshot` | enemies, encounter_roster |
-| `seed_reserve` | seeds |
+| `seed_reserve` | seeds, inventory_custody |
 | `select_attack_target` | combat |
 | `select_class` | classes, weapons, characters |
 | `selected_donation` | seeds |
 | `selected_offering` | seeds |
 | `selected_seed` | seeds |
-| `send_action` | foundation |
+| `send_action` | wild_flora, foundation |
 | `send_altar_action` | seeds |
 | `send_committed_profile` | characters, connection_flow |
+| `send_expedition_result` | expedition_statistics, network_session |
 | `send_expedition_state` | connection_flow, expeditions, life, world_snapshot |
 | `send_garden_action` | foundation |
 | `send_inventory_action` | items |
 | `send_travel_ready` | expeditions |
+| `send_wild_flora_harvest` | wild_flora |
 | `settle_expedition_rewards` | loot, persistence_operations, garden_returns |
 | `shared_parts_snapshot` | weapons |
-| `show_checkpoint_deposit` | items |
 | `show_garden_altar` | seeds |
 | `show_gate_preparation` | expeditions |
 | `show_graft_menu` | weapons |
@@ -736,8 +764,8 @@ flowchart LR
 | `show_planting_picker` | seeds |
 | `skill_area_targets` | classes |
 | `skill_line_targets` | classes |
-| `snapshot_expedition_runtime` | expeditions, persistence_operations |
-| `start_encounter` | expeditions |
+| `snapshot_expedition_runtime` | wild_flora, expeditions, persistence_operations |
+| `start_encounter` | wild_flora, expeditions |
 | `stored_counts` | weapons |
 | `submit_combat` | foundation |
 | `submit_motion` | foundation |
@@ -748,13 +776,13 @@ flowchart LR
 | `update_combat_tracking` | enemies |
 | `update_garden_altar` | seeds |
 | `update_pressure` | enemies |
-| `update_ready_panel` | expeditions |
 | `upgrade_checkpoint_open` | expeditions |
 | `use_heart_research` | knowledge |
 | `wallet_for` | expedition_wallet |
 | `weapon_effect_color` | presentation |
 | `weapon_stats` | weapons, classes, expeditions, combat, combat_builds |
 | `wild_entry` | expeditions |
+| `wild_flora_view` | wild_flora |
 | `world_direction` | terrain |
 
 ## Scoped integration wiring
@@ -770,23 +798,16 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::save_guest_projection` | ct01_whole_xp_0 | classes, connection_flow, characters, persistence_operations |
 | `game.gd::receive_character` | ct01_whole_xp_0 | classes, connection_flow, characters, persistence_operations |
 | `game.gd::_apply_loadout_action` | ct02_0 | weaver_progression, warden_progression, combat_affinity_contracts |
+| `game.gd::dodge_player` | foot_scuff | presentation |
 | `game.gd::move_player` | ct03_ranger_1 | terrain, ranger_progression |
 | `game.gd::move_player` | cr04c_spirit_0 | spirit_affinity, combat_affinity_contracts, world_snapshot |
 | `game.gd::move_player` | cr04c_spirit_1 | spirit_affinity, combat_affinity_contracts, world_snapshot |
-| `game.gd::collect_drop` | experimental_seed_rewards_1 | hex_terrain, loot, terrain |
+| `game.gd::_garden_action` | individual_extraction | knowledge, departure_settlement, expedition_participation, party_ui |
 | `game.gd::_garden_action` | ar08_lifecycle_1 | player_lifecycle |
-| `game.gd::_garden_action` | experimental_terrain_3 | hex_terrain, terrain, garden, persistence_operations |
 | `game.gd::_garden_action` | experimental_terrain_5 | hex_terrain, terrain, garden, persistence_operations |
-| `game.gd::_garden_action` | experimental_terrain_7 | hex_terrain, terrain, garden, persistence_operations |
-| `game.gd::_garden_action` | experimental_terrain_9 | hex_terrain, terrain, garden, persistence_operations |
 | `game.gd::_garden_action` | growth_balance | cultivation_growth |
 | `game.gd::_garden_action` | crop_care_adapter | garden_care |
 | `game.gd::_garden_action` | gate_range | gate_access |
-| `game.gd::_act` | experimental_seed_rewards_1 | hex_terrain, loot, terrain |
-| `game.gd::_act` | experimental_terrain_1 | hex_terrain, terrain, garden, persistence_operations |
-| `game.gd::_act` | experimental_terrain_3 | hex_terrain, terrain, garden, persistence_operations |
-| `game.gd::_act` | prefer_nearest_gate | gate_access |
-| `game.gd::_act` | gate_range | gate_access |
 | `game.gd::_process` | ar08_lifecycle_3 | player_lifecycle |
 | `game.gd::_process` | ar07_vitals_1 | player_vitals |
 | `game.gd::_process` | ar07_vitals_3 | player_vitals |
@@ -803,7 +824,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_process` | core_stale_terrain | core_combat |
 | `game.gd::_process` | party_panel | party_ui |
 | `game.gd::_process` | gate_range | gate_access |
-| `game.gd::can_checkpoint_bank` | gate_range | gate_access |
 | `game.gd::at_weapon_gate` | ar08_lifecycle_1 | player_lifecycle |
 | `game.gd::at_weapon_gate` | experimental_terrain_1 | hex_terrain, terrain, garden, persistence_operations |
 | `game.gd::at_weapon_gate` | gate_range | gate_access |
@@ -811,13 +831,14 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_affinity_checkpoint_command` | ar07_vitals_1 | player_vitals |
 | `game.gd::_affinity_checkpoint_command` | ar03_wallet_reroll_debit | expedition_wallet, affinity_cards |
 | `game.gd::run_guarded_action` | ar04_departure_result | departure_settlement |
+| `game.gd::settle_expedition_rewards` | archive_departure | living_archive, departure_settlement |
 | `game.gd::settle_expedition_rewards` | ar05_reward_lifecycle | loot |
 | `game.gd::settle_expedition_rewards` | ar04_departure_staging | departure_settlement |
 | `game.gd::prepare_guarded_exit` | ar05_reward_lifecycle | loot |
 | `game.gd::prepare_guarded_exit` | ar04_departure_exit | departure_settlement |
 | `game.gd::add_player` | ar03_wallet_initialization | expedition_wallet |
 | `game.gd::add_player` | preview_starting_capacity | combat_balance_preview |
-| `game.gd::_input` | experimental_placement_cancel | hex_terrain, garden |
+| `game.gd::_input` | garden_build_input | hex_terrain, garden |
 | `game.gd::_input` | run_summary_shortcut | expedition_summary |
 | `game.gd::_unhandled_key_input` | experimental_coop_1 | hex_terrain, terrain, connection_flow, garden |
 | `game.gd::_unhandled_key_input` | experimental_terrain_1 | hex_terrain, terrain, garden, persistence_operations |
@@ -830,26 +851,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_physics_process` | cr04c_spirit_0 | spirit_affinity, combat_affinity_contracts, world_snapshot |
 | `game.gd::_physics_process` | wood_affinity_1 | wood_affinity, combat_affinity_contracts |
 | `game.gd::_physics_process` | thorn_tick | thorn_affinity, combat_affinity_contracts |
-| `game.gd::_physics_process` | experimental_heart_assimilation | hex_terrain |
 | `game.gd::_physics_process` | growth_balance | cultivation_growth |
-| `game.gd::garden_action` | class_aim_command | ability_aim |
-| `game.gd::garden_action` | core_cast | core_combat |
-| `game.gd::garden_action` | growth_balance | cultivation_growth |
-| `game.gd::bank_checkpoint_item` | guarded_garden_actions | persistence_operations, items, ui_copy, garden_returns |
-| `game.gd::bank_checkpoint_item` | guarded_gameplay_writer | persistence_operations |
-| `game.gd::bank_checkpoint_item` | ui_copy | ui_copy |
-| `game.gd::bank_checkpoint_item` | garden_returns | garden_returns |
-| `game.gd::identify_seed` | garden_returns | garden_returns |
 | `game.gd::update_pressure` | reinforcement_service | expedition_pressure |
-| `game.gd::attack_hints_snapshot` | ar11_scout_hint_projection | enemy_attack_execution, enemy_attack_plan, world_snapshot |
-| `game.gd::attack_hints_snapshot` | thorn_fields | thorn_affinity, combat_affinity_contracts |
-| `game.gd::attack_hints_snapshot` | publish_glasscap_formation | glasscap_feints |
-| `game.gd::attack_hints_snapshot` | warden_anchor_ground_marker | warden_progression |
-| `game.gd::attack_hints_snapshot` | core_terrain_projection | core_combat |
-| `game.gd::attack_hints_snapshot` | boss_lair_fights | boss_lair_fights |
-| `game.gd::attack_hints_snapshot` | heavy_and_support | enemy_attack_plan |
-| `game.gd::attack_hints_snapshot` | enemy_attack_plan | enemy_attack_plan |
-| `game.gd::attack_hints_snapshot` | reinforcement_hints | expedition_pressure |
+| `game.gd::at_garden_station` | starting_archive | garden_stations, knowledge |
 | `game.gd::at_garden_station` | ar08_lifecycle_1 | player_lifecycle |
 | `game.gd::at_garden_station` | experimental_terrain_1 | hex_terrain, terrain, garden, persistence_operations |
 | `game.gd::at_garden_station` | station_access | garden_stations |
@@ -865,10 +869,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::handle_loadout_action` | display_learned_warden_node | warden_progression |
 | `game.gd::handle_loadout_action` | ui_copy | ui_copy |
 | `game.gd::current_mutations` | enemy_attack_plan | enemy_attack_plan |
-| `game.gd::make_scout` | cb06_12 | enemy_balance |
-| `game.gd::make_scout` | preview_juvenile_hp | combat_balance_preview |
-| `game.gd::make_scout` | heavy_and_support | enemy_attack_plan |
-| `game.gd::make_scout` | species_variants | enemy_attack_plan |
 | `game.gd::reset_encounter` | ar05_reward_lifecycle | loot |
 | `game.gd::reset_encounter` | experimental_certified_leader | hex_terrain, terrain |
 | `game.gd::reset_encounter` | experimental_floor_diagnostic | hex_terrain, terrain |
@@ -877,11 +877,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::send_garden_action` | cleanup_feedback | persistence_operations |
 | `game.gd::send_garden_action` | class_aim_log | ability_aim |
 | `game.gd::send_garden_action` | core_cast_log | core_combat |
-| `game.gd::_finish_combat` | experimental_seed_rewards_1 | hex_terrain, loot, terrain |
-| `game.gd::_finish_combat` | experimental_seed_rewards_2 | hex_terrain, loot, terrain |
 | `game.gd::_finish_combat` | preview_ranged_threshold | combat_balance_preview |
 | `game.gd::_finish_combat` | vitals_ranged_observation | combat_vitals |
 | `game.gd::_finish_combat` | vitals_ranged_threshold | combat_vitals |
+| `game.gd::emit_combat_event` | strike_point | presentation |
+| `game.gd::emit_combat_event` | rupture_damage_cue | presentation |
 | `game.gd::emit_combat_event` | ct01_0 | warden_progression, classes, combat_affinity_contracts |
 | `game.gd::emit_combat_event` | guarded_expedition | persistence_operations, presentation, expedition_sustain, core_combat, warden_progression |
 | `game.gd::emit_combat_event` | cb07_2 | expedition_sustain |
@@ -896,8 +896,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_ready` | event_audio_node | event_audio |
 | `game.gd::_ready` | soundscape_lifetime | soundscape |
 | `game.gd::_ready` | developer_game_settings | developer_garden |
-| `game.gd::encounter_health` | cb06_4 | enemy_balance |
-| `game.gd::encounter_health` | preview_guest_enemy_hp | combat_balance_preview |
 | `game.gd::restore_class_loadout` | ar07_vitals_1 | player_vitals |
 | `game.gd::_init` | preview_guest_storage | combat_balance_preview |
 | `garden_presentation_world.gd` | saved_garden_structure_revision | garden_development, garden_view_ports |
@@ -908,9 +906,14 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `garden_interaction_view.gd` | saved_garden_layout_2 | garden_development |
 | `garden_interaction_view.gd` | saved_garden_layout_3 | garden_development |
 | `garden_interaction_view.gd` | saved_garden_layout_4 | garden_development |
+| `assets/terrain_m02/terrain_natural.gdshader` | wilds_habitat_336 | hex_terrain |
+| `assets/terrain_m02/terrain_natural.gdshader` | wilds_surface_334 | hex_terrain |
+| `assets/terrain_m02/terrain_natural.gdshader` | wilds_surface_322 | hex_terrain |
 | `assets/terrain_m02/terrain_natural.gdshader` | saved_garden_layout_1 | garden_development |
 | `assets/terrain_m02/terrain_natural.gdshader` | saved_garden_layout_2 | garden_development |
 | `assets/terrain_m02/experimental/experiment_mode.gd` | saved_garden_layout_1 | garden_development, connection_flow |
+| `assets/terrain_m02/garden_construction.gd` | hg02__access_9 | garden_development, knowledge |
+| `assets/terrain_m02/garden_construction.gd` | hg02_placement_issue_2 | garden_development, knowledge |
 | `assets/terrain_m02/garden_construction.gd` | saved_garden_layout_1 | garden_development |
 | `assets/terrain_m02/garden_construction.gd` | saved_garden_layout_2 | garden_development |
 | `assets/terrain_m02/garden_construction.gd` | saved_garden_layout_3 | garden_development |
@@ -922,26 +925,67 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/terrain_m02/garden_forest_barrier.gd` | query_only_assets | garden_canopy |
 | `assets/terrain_m02/garden_forest_barrier.gd` | query_only_begin | garden_canopy |
 | `assets/terrain_m02/garden_forest_barrier.gd` | query_only_update | garden_canopy |
+| `assets/terrain_m02/garden_expansion.gd` | hg02_release_structure_landmarks_7 | garden_development, knowledge |
 | `assets/terrain_m02/garden_expansion.gd` | saved_garden_layout_1 | garden_development |
 | `assets/terrain_m02/garden_expansion.gd` | rounded_join_import | garden_canopy |
 | `assets/terrain_m02/garden_expansion.gd` | rounded_join_proposal | garden_canopy |
 | `affinity_cards.gd` | ar08_lifecycle_1 | player_lifecycle |
 | `affinity_cards.gd` | ar08_lifecycle_2 | player_lifecycle |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | archive_contribute | living_archive |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | archive_construct | living_archive |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_construction_scrolling_1 | garden_development, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_construction_scrolling_2 | garden_development, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_construction_scrolling_3 | garden_development, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__show_placed_info_17 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__refresh_connections_16 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__show_ghost_15 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_open_development_14 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__refresh_build_choices_13 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__show_cost_12 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__initialize_controls_11 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__initialize_controls_10 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__initialize_controls_9 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_place_8 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__commit_structure_7 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__project_inventory_6 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_sync_inventory_5 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__refresh_guest_review_4 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04__apply_layout_3 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_snapshot_2 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg04_definitions_1 | garden_development, garden_cultivation_structures, cultivation_growth, world_snapshot, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03__commit_development_10 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03__refresh_build_choices_8 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03__show_cost_7 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03__show_cost_6 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03__initialize_controls_5 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03__project_inventory_4 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03__refresh_guest_review_3 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03_expand_2 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg03_configure_1 | garden_development, cultivation_growth, garden, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__refresh_structure_views_20 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__commit_development_19 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__restore_development_18 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__restore_development_17 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__cancel_placement_16 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02_open_development_11 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__initialize_controls_9 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__may_place_7 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__apply_layout_6 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02_receive_snapshot_5 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02__generate_habitat_3 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | hg02_definitions_1 | garden_development, knowledge, persistence_operations, terrain, world_snapshot |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_1 | garden_development |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_2 | garden_development |
-| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_3 | garden_development |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_4 | garden_development |
-| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_5 | garden_development |
-| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_6 | garden_development |
-| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_7 | garden_development |
-| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_8 | garden_development |
-| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_9 | garden_development |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_5 | garden_development, knowledge, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_6 | garden_development, knowledge, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_8 | garden_cinematics, garden_canopy, garden_development |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_9 | garden_cinematics, garden_canopy, garden_development |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_10 | garden_development |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_11 | garden_development |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_12 | garden_development |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_13 | garden_development |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_14 | garden_development |
-| `assets/terrain_m02/experimental/experiment_garden.gd` | saved_garden_layout_15 | garden_development |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | retire_hidden_heart | garden_heart_view |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | forest_query_boundary | garden_canopy |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | imported_heart_binding | garden_heart_view |
@@ -954,7 +998,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/terrain_m02/experimental/experiment_garden.gd` | canopy_apply_layout | garden_canopy |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | playtest9_transaction_acceptance_4 | garden, knowledge, persistence_operations |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | playtest9_transaction_acceptance_3 | garden, knowledge, persistence_operations |
-| `assets/terrain_m02/experimental/experiment_garden.gd` | playtest9_transaction_acceptance_2 | garden, knowledge, persistence_operations |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | playtest9_transaction_acceptance_1 | garden, knowledge, persistence_operations |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | ar08_lifecycle_1 | player_lifecycle |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | ar08_lifecycle_2 | player_lifecycle |
@@ -1010,6 +1053,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `weaver_combat.gd` | ar06_cooldown_1 | player_cooldowns |
 | `weaver_combat.gd` | ar06_cooldown_2 | player_cooldowns |
 | `weaver_combat.gd` | ar06_cooldown_3 | player_cooldowns |
+| `game_transaction.gd` | er01_legacy_capture | expedition_statistics |
 | `game_transaction.gd` | receipt_owner | loot |
 | `game_transaction.gd` | legacy_capture | loot |
 | `game_transaction.gd` | legacy_rollback | loot |
@@ -1048,6 +1092,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `affinity_build.gd` | ct05_oracle_2 | oracle_progression, class_tree_access |
 | `core_footprint.gd` | cr04b_thorn_1 | thorn_affinity, combat_affinity_contracts |
 | `warden_tree.gd` | ct01_1 | warden_progression, classes, combat_affinity_contracts |
+| `warden_combat.gd` | suspended_expedition_1 | expedition_continuation, player_protection |
+| `warden_combat.gd` | suspended_expedition_2 | expedition_continuation, player_protection |
 | `warden_combat.gd` | ar08_lifecycle_1 | player_lifecycle |
 | `warden_combat.gd` | ar08_lifecycle_2 | player_lifecycle |
 | `warden_combat.gd` | ar08_lifecycle_3 | player_lifecycle |
@@ -1122,36 +1168,76 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `party_travel.gd` | guarded_expedition_3 | persistence_operations, expeditions, connection_flow |
 | `party_travel.gd` | hold_range | gate_access |
 | `party_travel.gd` | request_range | gate_access |
+| `progress.gd` | suspended_expedition_1 | expedition_continuation |
+| `progress.gd` | suspended_expedition_2 | expedition_continuation |
+| `progress.gd` | suspended_expedition_3 | expedition_continuation |
+| `progress.gd` | archive_retired_recipe | living_archive, seeds |
+| `progress.gd` | archive_storage | living_archive |
+| `progress.gd` | archive_read_garden | living_archive |
+| `progress.gd` | archive_serialize_save | living_archive |
+| `progress.gd` | hg06_economy_7 | knowledge, persistence_operations, items |
+| `progress.gd` | hg06_economy_6 | knowledge, persistence_operations, items |
+| `progress.gd` | hg06_economy_5 | knowledge, persistence_operations, items |
+| `progress.gd` | hg06_economy_4 | knowledge, persistence_operations, items |
+| `progress.gd` | hg06_economy_3 | knowledge, persistence_operations, items |
+| `progress.gd` | hg06_economy_2 | knowledge, persistence_operations, items |
+| `progress.gd` | hg06_economy_1 | knowledge, persistence_operations, items |
+| `progress.gd` | hg06_economy_0 | knowledge, persistence_operations, items |
+| `progress.gd` | hg04_historical_crop_draw_1 | cultivation_growth, garden_care, persistence_operations |
+| `progress.gd` | hg04_historical_crop_draw_2 | cultivation_growth, garden_care, persistence_operations |
+| `progress.gd` | hg04_historical_crop_draw_3 | cultivation_growth, garden_care, persistence_operations |
+| `progress.gd` | hg04_advance_growth_14 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04_advance_growth_13 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04__serialize_save_12 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04__serialize_save_11 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04_confirm_migration_10 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04_migration_backup_paths_9 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04__read_garden_8 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04__read_garden_7 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04__read_garden_6 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04__read_garden_5 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04__read_garden_4 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04__read_garden_3 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04_definitions_2 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg04_definitions_1 | garden_development, cultivation_growth, knowledge, persistence_operations |
+| `progress.gd` | hg03_advance_growth_6 | garden_development, cultivation_growth, garden, persistence_operations |
+| `progress.gd` | hg03_sync_plot_flags_5 | garden_development, cultivation_growth, garden, persistence_operations |
+| `progress.gd` | hg03__serialize_save_4 | garden_development, cultivation_growth, garden, persistence_operations |
+| `progress.gd` | hg03__read_garden_2 | garden_development, cultivation_growth, garden, persistence_operations |
+| `progress.gd` | hg03__read_garden_1 | garden_development, cultivation_growth, garden, persistence_operations |
+| `progress.gd` | hg02__serialize_save_8 | garden_development, knowledge, persistence_operations |
+| `progress.gd` | hg02__serialize_save_7 | garden_development, knowledge, persistence_operations |
+| `progress.gd` | hg02__migration_backup_6 | garden_development, knowledge, persistence_operations |
+| `progress.gd` | hg02__read_garden_4 | garden_development, knowledge, persistence_operations |
+| `progress.gd` | hg02__read_garden_3 | garden_development, knowledge, persistence_operations |
+| `progress.gd` | hg02__read_garden_2 | garden_development, knowledge, persistence_operations |
+| `progress.gd` | retired_research_fields | knowledge, persistence_operations |
+| `progress.gd` | retired_research_load | knowledge, persistence_operations |
+| `progress.gd` | load_growth_history | knowledge, garden_cinematics, persistence_operations |
+| `progress.gd` | retired_research_save | knowledge, persistence_operations |
 | `progress.gd` | saved_garden_layout_1 | garden_development |
-| `progress.gd` | saved_garden_layout_2 | garden_development |
-| `progress.gd` | saved_garden_layout_3 | garden_development |
+| `progress.gd` | saved_garden_layout_3 | garden_development, knowledge, persistence_operations |
 | `progress.gd` | saved_garden_layout_4 | garden_development |
 | `progress.gd` | saved_garden_layout_5 | garden_development |
 | `progress.gd` | experimental_terrain_1 | hex_terrain, terrain, garden, persistence_operations |
-| `progress.gd` | guest_projection | persistence_operations, connection_flow, characters, expeditions, garden |
-| `progress.gd` | serializer_commit_integrity | foundation, persistence_operations |
+| `progress.gd` | profile_origin_field | persistence_operations, connection_flow, characters, expeditions, garden |
+| `progress.gd` | profile_origin_read | persistence_operations, connection_flow, characters, expeditions, garden |
+| `progress.gd` | ordinary_save_lease | persistence_operations, connection_flow, characters, expeditions, garden |
+| `progress.gd` | profile_origin_write | persistence_operations, connection_flow, characters, expeditions, garden |
 | `progress.gd` | guarded_expedition_1 | persistence_operations, expeditions, garden |
-| `progress.gd` | load_garden_returns | garden_returns |
-| `progress.gd` | growth_backup_save | cultivation_growth |
 | `progress.gd` | growth_backup_flag | cultivation_growth |
-| `progress.gd` | apply_milestone_growth_balance | cultivation_growth |
 | `progress.gd` | advance_growth_growth_balance | cultivation_growth |
-| `progress.gd` | load_garden_growth_balance | cultivation_growth |
 | `progress.gd` | advance_growth_crop_care | garden_care |
-| `progress.gd` | load_garden_crop_care | garden_care |
-| `progress.gd` | save_garden_growth | garden_cinematics |
-| `progress.gd` | load_garden_growth | garden_cinematics |
 | `progress.gd` | interaction_state | garden_observations |
 | `progress.gd` | interaction_load | garden_observations |
-| `progress.gd` | interaction_save | garden_observations |
+| `altar_service.gd` | archive_combine | living_archive |
+| `altar_service.gd` | archive_retired_success | living_archive |
+| `altar_service.gd` | archive_combine_receipt | living_archive |
+| `altar_service.gd` | hg04_definitions_1 | seeds, garden_cultivation_structures, garden, items |
 | `altar_service.gd` | guarded_garden_actions_1 | persistence_operations, garden_care, seeds, items |
 | `altar_service.gd` | guarded_garden_actions_2 | persistence_operations, garden_care, seeds, items |
 | `altar_service.gd` | guarded_gameplay_save_dispatch | persistence_operations |
 | `altar_service.gd` | guarded_gameplay_writer_1 | persistence_operations |
-| `altar_service.gd` | ui_copy_1 | ui_copy |
-| `altar_service.gd` | ui_copy_0 | ui_copy |
-| `altar_service.gd` | restore_returns | garden_returns |
-| `altar_service.gd` | capture_returns | garden_returns |
 | `altar_service.gd` | garden_offering_plan | garden_costs |
 | `content_validator.gd` | ct01_whole_xp_1 | classes, characters, loot, persistence_operations |
 | `content_validator.gd` | plant_affinity_validation | plant_affinities |
@@ -1161,20 +1247,12 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `content_validator.gd` | validate_warden_parents | warden_progression |
 | `content_validator.gd` | validate_warden_node_effects | warden_progression |
 | `content_validator.gd` | garden_catalog | garden_observations |
-| `garden_visuals.gd` | meadow_paths_and_flowers | garden_life |
-| `garden_visuals.gd` | accents_growth | garden_cinematics |
-| `garden_visuals.gd` | accents_adapter | garden_zones, garden_life |
-| `garden_visuals.gd` | observation_anchors | garden_observations |
+| `stage.gd` | hg02_altar_position_3 | garden_development, knowledge |
 | `stage.gd` | saved_garden_layout_1 | garden_development |
 | `stage.gd` | saved_garden_layout_2 | garden_development |
-| `stage.gd` | saved_garden_layout_3 | garden_development |
-| `stage.gd` | imported_heart_setup | garden_heart_view |
-| `stage.gd` | imported_heart_visibility | garden_heart_view |
-| `stage.gd` | imported_heart_growth | garden_heart_view, heart_growth_visual |
 | `stage.gd` | experimental_seed_rewards_1 | hex_terrain, loot, terrain |
 | `stage.gd` | experimental_terrain_9 | hex_terrain, terrain, garden, persistence_operations |
 | `stage.gd` | experimental_terrain_11 | hex_terrain, terrain, garden, persistence_operations |
-| `stage.gd` | experimental_terrain_31 | hex_terrain, terrain, garden, persistence_operations |
 | `stage.gd` | experimental_terrain_33 | hex_terrain, terrain, garden, persistence_operations |
 | `stage.gd` | experimental_terrain_35 | hex_terrain, terrain, garden, persistence_operations |
 | `stage.gd` | experimental_crop_soil_height | hex_terrain, terrain, garden |
@@ -1202,13 +1280,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `stage.gd` | enemy_attack_plan_2 | enemy_attack_plan |
 | `stage.gd` | enemy_attack_plan_1 | enemy_attack_plan |
 | `stage.gd` | enemy_attack_plan_0 | enemy_attack_plan |
-| `stage.gd` | heart_growth_sync | heart_growth_visual |
-| `stage.gd` | update_plots_growth | garden_cinematics |
 | `stage.gd` | build_garden_plot_growth | garden_cinematics |
-| `stage.gd` | update_heart_progress_growth | garden_cinematics |
 | `stage.gd` | garden_growth_growth | garden_cinematics |
 | `stage.gd` | focus_growth | garden_cinematics |
-| `stage.gd` | garden_pond_positions_adapter | garden_zones |
+| `app_settings.gd` | local_graphics_16 | settings |
 | `app_settings.gd` | guarded_lifecycle_1 | persistence_operations, connection_flow, menus, settings |
 | `app_settings.gd` | guarded_lifecycle_2 | persistence_operations, connection_flow, menus, settings |
 | `app_settings.gd` | first_launch_volume | soundscape |
@@ -1222,6 +1297,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `app_settings.gd` | developer_preference_default | developer_garden |
 | `app_settings.gd` | defaults_growth | garden_cinematics |
 | `app_settings.gd` | garden_motion_default | garden_life |
+| `settings_panel.gd` | local_graphics_189 | settings |
+| `settings_panel.gd` | local_graphics_106 | settings |
+| `settings_panel.gd` | local_graphics_60 | settings |
 | `settings_panel.gd` | display_hint_field | menu_layout, menus |
 | `settings_panel.gd` | display_hint_label | menu_layout, menus |
 | `settings_panel.gd` | display_hint_refresh | menu_layout, menus |
@@ -1264,10 +1342,14 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `network_compatibility.gd` | cultivation_auth_out | cultivation_growth |
 | `inventory_model.gd` | guarded_gameplay_writer_1 | persistence_operations |
 | `garden_growth_state.gd` | prepare_returns | garden_returns |
+| `garden_layout.gd` | hg06_economy_0 | garden_stations, garden_development |
+| `garden_layout.gd` | hg02_zone_beds_1 | garden_development, knowledge |
 | `garden_layout.gd` | saved_garden_layout_1 | garden_development |
 | `garden_layout.gd` | saved_garden_layout_2 | garden_development |
 | `garden_layout.gd` | saved_garden_layout_3 | garden_development |
-| `garden_layout.gd` | reserved_g07 | garden_zones, garden_conduit |
+| `garden_layout.gd` | reserved_g07 | garden_zones, garden_cultivation_structures |
+| `garden_growth_catalog.gd` | hg06_economy_0 | knowledge, garden_cinematics |
+| `garden_growth_catalog.gd` | hg02_describe_1 | garden_development, knowledge |
 | `garden_growth_catalog.gd` | heart_counts | heart_growth_visual |
 | `garden_growth_service.gd` | guarded_lifecycle_1 | persistence_operations, connection_flow, menus, settings |
 | `garden_growth_service.gd` | guarded_lifecycle_2 | persistence_operations, connection_flow, menus, settings |
@@ -1278,14 +1360,14 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `garden_growth_service.gd` | guarded_gameplay_writer_2 | persistence_operations |
 | `garden_growth_service.gd` | guarded_gameplay_writer_3 | persistence_operations |
 | `garden_growth_service.gd` | register_title_join | garden_cinematics, menus |
-| `traveller_avatar.gd` | weapon_ready_during_action_only | avatar_motion_view |
-| `traveller_avatar.gd` | field_rig_animation | avatar_motion_view |
-| `traveller_avatar.gd` | field_rig_build | avatar_motion_view |
-| `traveller_avatar.gd` | field_rig_swap | avatar_motion_view |
-| `traveller_avatar.gd` | field_rig_import | avatar_motion_view |
-| `traveller_avatar.gd` | subclass_clip | warden_progression |
-| `traveller_avatar.gd` | character_overhaul | characters, presentation, avatar_motion_view |
-| `weapon_visuals.gd` | censer_pendulum | avatar_motion_view, combat_readability |
+| `weapon_visuals.gd` | vfx05c_98 | presentation |
+| `weapon_visuals.gd` | vfx05c_89 | presentation |
+| `weapon_visuals.gd` | vfx05c_83 | presentation |
+| `weapon_visuals.gd` | vfx05c_56 | presentation |
+| `weapon_visuals.gd` | vfx05c_50 | presentation |
+| `weapon_visuals.gd` | vfx05c_13 | presentation |
+| `weapon_visuals.gd` | vfx05c_11 | presentation |
+| `weapon_visuals.gd` | vfx04_weapon_mount | presentation |
 | `weapon_visuals.gd` | botanical_weapon_dynamics | avatar_motion_view |
 | `weapon_visuals.gd` | lash_segment_transform | avatar_motion_view |
 | `weapon_visuals.gd` | botanical_weapon_anchors | avatar_motion_view |
@@ -1293,7 +1375,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `weapon_visuals.gd` | botanical_weapon_catalog | avatar_motion_view |
 | `weapon_visuals.gd` | nock_only_during_attack | avatar_motion_view |
 | `weapon_visuals.gd` | plant_polearm_orientation | avatar_motion_view |
-| `weapon_visuals.gd` | plant_polearm_ready_basis | avatar_motion_view |
 | `weapon_visuals.gd` | plant_polearm_seed | avatar_motion_view |
 | `weapon_visuals.gd` | plant_polearm_models | avatar_motion_view |
 | `weapon_visuals.gd` | plant_polearm_catalog | avatar_motion_view |
@@ -1305,8 +1386,24 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `weapon_visuals.gd` | field_weapon_imports | avatar_motion_view |
 | `weapon_visuals.gd` | crafted_ready_transition | avatar_motion_view |
 | `weapon_visuals.gd` | character_overhaul | characters, presentation, avatar_motion_view |
-| `assets/characters/rig_manifest.json` | character_overhaul | characters, presentation, avatar_motion_view |
 | `character_creator.gd` | portrait_framing | characters, menus, presentation |
+| `combat_effects.gd` | vfx06_165 | presentation |
+| `combat_effects.gd` | vfx06_163 | presentation |
+| `combat_effects.gd` | vfx05c_479 | presentation |
+| `combat_effects.gd` | vfx05c_148 | presentation |
+| `combat_effects.gd` | vfx05b_tide_captions | presentation |
+| `combat_effects.gd` | vfx05b_tide_color | presentation |
+| `combat_effects.gd` | vfx05b_tide_geometry | presentation |
+| `combat_effects.gd` | vfx05b_dewfall_mount | presentation |
+| `combat_effects.gd` | vfx05b_affinity_captions | presentation |
+| `combat_effects.gd` | vfx05b_healing_art | presentation |
+| `combat_effects.gd` | affinity_field_projection | presentation |
+| `combat_effects.gd` | affinity_phase_captions | presentation |
+| `combat_effects.gd` | vfx04_circular_warning | presentation |
+| `combat_effects.gd` | vfx04_sweep_warning | presentation |
+| `combat_effects.gd` | vfx04_flight_wake | presentation |
+| `combat_effects.gd` | vfx04_shared_flight_models | presentation |
+| `combat_effects.gd` | local_rupture_labels | presentation |
 | `combat_effects.gd` | ct03_ranger_1 | presentation, ranger_progression |
 | `combat_effects.gd` | ct03_ranger_2 | presentation, ranger_progression |
 | `combat_effects.gd` | ct03_ranger_3 | presentation, ranger_progression |
@@ -1374,28 +1471,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `exploration.gd` | fog_coordinates | terrain |
 | `exploration.gd` | fog_extent_input | terrain |
 | `exploration.gd` | chart_extent | terrain |
-| `heart_visuals.gd` | tree_attach | heart_growth_visual |
 | `cultivation_growth.gd` | watering_compatibility | garden_stations |
-| `garden_altar_panel.gd` | ui_copy_3 | ui_copy |
 | `garden_altar_panel.gd` | ui_copy_1 | ui_copy |
 | `garden_altar_panel.gd` | ui_copy_0 | ui_copy |
-| `heart_catalog.gd` | ui_copy_17 | ui_copy |
-| `heart_catalog.gd` | ui_copy_16 | ui_copy |
-| `heart_catalog.gd` | ui_copy_15 | ui_copy |
-| `heart_catalog.gd` | ui_copy_14 | ui_copy |
-| `heart_catalog.gd` | ui_copy_13 | ui_copy |
-| `heart_catalog.gd` | ui_copy_12 | ui_copy |
-| `heart_catalog.gd` | ui_copy_11 | ui_copy |
-| `heart_catalog.gd` | ui_copy_10 | ui_copy |
-| `heart_catalog.gd` | ui_copy_9 | ui_copy |
-| `heart_catalog.gd` | ui_copy_8 | ui_copy |
-| `heart_catalog.gd` | ui_copy_6 | ui_copy |
-| `heart_catalog.gd` | ui_copy_5 | ui_copy |
-| `heart_catalog.gd` | ui_copy_4 | ui_copy |
-| `heart_catalog.gd` | ui_copy_3 | ui_copy |
-| `heart_catalog.gd` | ui_copy_2 | ui_copy |
-| `heart_catalog.gd` | ui_copy_1 | ui_copy |
-| `heart_catalog.gd` | ui_copy_0 | ui_copy |
 | `class_catalog.gd` | ec01_speed_modifier_text | ui_copy, classes, weapons |
 | `class_catalog.gd` | ct05_oracle_1 | oracle_progression, class_tree_access |
 | `class_catalog.gd` | ct05_oracle_2 | oracle_progression, class_tree_access |
@@ -1437,34 +1515,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `skill_catalog.gd` | healing_roll_3 | healing_rolls |
 | `skill_catalog.gd` | healing_roll_4 | healing_rolls |
 | `skill_catalog.gd` | cb04_5 | class_balance |
-| `assets/enemies/catalog.json` | cb06_0 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_1 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_2 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_3 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_4 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_5 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_6 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_7 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_8 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_9 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_10 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_11 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_12 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_13 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_14 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_15 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_16 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_17 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_18 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_19 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_20 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_21 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_22 | enemy_balance |
-| `assets/enemies/catalog.json` | cb06_23 | enemy_balance |
-| `assets/enemies/catalog.json` | species_variants_1 | enemy_attack_plan |
-| `assets/enemies/catalog.json` | species_variants_0 | enemy_attack_plan |
-| `assets/enemies/catalog.json` | enemy_attack_plan_0 | enemy_attack_plan |
-| `assets/enemies/catalog.json` | choir_copy | enemy_attack_plan |
 | `elite_enemy.gd` | tc01_ranged_clearance_1 | enemies, enemy_attack_plan, hex_terrain |
 | `elite_enemy.gd` | cr04c_spirit_1 | spirit_affinity, core_combat, combat_affinity_contracts |
 | `elite_enemy.gd` | cr03_tick | frost_affinity |
@@ -1528,6 +1578,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `wilds_learning.gd` | thorn_learning_key | thorn_adaptation |
 | `wilds_learning.gd` | enemy_attack_plan_1 | enemy_attack_plan |
 | `wilds_learning.gd` | enemy_attack_plan_0 | enemy_attack_plan |
+| `combat_status.gd` | vfx06_162 | presentation |
+| `combat_status.gd` | vfx05b_bark_capacity | presentation |
 | `combat_status.gd` | ct05_oracle_1 | oracle_progression |
 | `combat_status.gd` | ct05_oracle_2 | oracle_progression |
 | `combat_status.gd` | ct05_oracle_3 | oracle_progression |
@@ -1696,6 +1748,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `enemy_skill_responses.gd` | cb06_0 | enemy_balance |
 | `enemy_skill_responses.gd` | canopy_release | event_audio |
 | `enemy_skill_responses.gd` | resolved_canopy_circle | enemy_move_feedback |
+| `combat_feedback.gd` | vfx06_59 | presentation |
+| `combat_feedback.gd` | vfx04_label_lanes | presentation |
+| `combat_feedback.gd` | vfx04_label_signature | presentation |
 | `combat_feedback.gd` | cb07_0 | expedition_sustain |
 | `combat_feedback.gd` | space_pull_from_slow | enemy_move_feedback |
 | `combat_feedback.gd` | callout_height_override | enemy_move_feedback |
@@ -1729,6 +1784,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `ability_aim.gd` | core_curved_and_link_guides | core_combat |
 | `ability_aim.gd` | subclass_aim_preview | warden_progression |
 | `ability_aim.gd` | subclass_commit_aim | warden_progression |
+| `main_menu.gd` | suspended_expedition_1 | expedition_continuation |
+| `main_menu.gd` | suspended_expedition_2 | expedition_continuation |
+| `main_menu.gd` | suspended_expedition_3 | expedition_continuation |
+| `main_menu.gd` | suspended_expedition_4 | expedition_continuation |
+| `main_menu.gd` | suspended_expedition_5 | expedition_continuation |
 | `main_menu.gd` | experimental_coop_1 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_3 | hex_terrain, terrain, connection_flow, garden |
@@ -1785,10 +1845,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | host_port_state | connection_flow |
 | `thief_escape.gd` | committed_theft_cue | event_audio |
 | `assets/shaders/garden_path.gdshader` | scan_soil | garden_life |
-| `character_appearance.gd` | field_appearance | avatar_motion_view |
-| `assets/characters/weapon_actions.json` | fan_release_profile | ranged_release, combat_readability, ability_aim |
-| `assets/characters/weapon_actions.json` | censer_release_profile | combat_readability, avatar_motion_view, ranged_release |
-| `assets/characters/weapon_actions.json` | orb_release_profile | ranged_release, avatar_motion_view, core_combat, combat_readability |
 | `field_traveller.gd` | lift_seed_focus | avatar_motion_view, ranged_release |
 | `combat_director.gd` | ar08_lifecycle_1 | player_lifecycle |
 | `combat_director.gd` | ar08_lifecycle_2 | player_lifecycle |
@@ -1800,8 +1856,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `combat_director.gd` | ar07_vitals_4 | player_vitals |
 | `combat_director.gd` | cb06_0 | enemy_balance |
 | `combat_director.gd` | cb06_1 | enemy_balance |
-| `combat_director.gd` | cb02_combat_director_1_2 | combat_balance_preview |
-| `combat_director.gd` | vitals_enemy_capacity | combat_vitals |
 | `combat_director.gd` | dream_lure_pursuit | core_combat |
 | `boss_lair_fights.gd` | ar11_execution_1 | enemy_attack_execution |
 | `boss_lair_fights.gd` | ct05_oracle_1 | oracle_progression |
@@ -1824,6 +1878,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `boss_phase_fights.gd` | boss_windup | event_audio |
 | `enemy_move_feedback.gd` | orchard_locked_release | boss_lair_fights |
 | `combat_audio.gd` | orchard_cage_cast_audio | boss_lair_fights |
+| `subclass_combat.gd` | suspended_expedition_1 | expedition_continuation, player_protection |
+| `subclass_combat.gd` | suspended_expedition_2 | expedition_continuation, player_protection |
+| `subclass_combat.gd` | er01_ally_heal | expedition_statistics |
 | `subclass_combat.gd` | ar08_lifecycle_1 | player_lifecycle |
 | `subclass_combat.gd` | ar08_lifecycle_4 | player_lifecycle |
 | `subclass_combat.gd` | ar08_lifecycle_5 | player_lifecycle |
@@ -1866,6 +1923,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `subclass_combat.gd` | cb02_subclass_combat_1_2 | combat_balance_preview |
 | `subclass_combat.gd` | vitals_subclass_ally | combat_vitals |
 | `subclass_combat.gd` | vitals_subclass_siphon | combat_vitals |
+| `expedition_life.gd` | er01_falls | expedition_statistics |
+| `expedition_life.gd` | er01_revivals | expedition_statistics |
 | `expedition_life.gd` | ar08_lifecycle_1 | player_lifecycle |
 | `expedition_life.gd` | ar08_lifecycle_2 | player_lifecycle |
 | `expedition_life.gd` | ar08_lifecycle_3 | player_lifecycle |
@@ -1912,7 +1971,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `diagnostic_watch.gd` | ar07_vitals_1 | player_vitals, diagnostics |
 | `diagnostic_watch.gd` | ar07_vitals_2 | player_vitals, diagnostics |
 | `diagnostic_watch.gd` | preview_logged_health_scale | combat_balance_preview |
-| `assets/data/weapon_template.json` | cb03_template_roll_spread | weapon_balance |
 | `combat_balance_preview.gd` | ar07_vitals_1 | player_vitals |
 | `combat_balance_preview.gd` | ar07_vitals_2 | player_vitals |
 | `combat_balance_preview.gd` | ar07_vitals_3 | player_vitals |
@@ -1932,7 +1990,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `combat_balance_preview.gd` | cb03_authored_spread | weapon_balance |
 | `combat_balance_preview.gd` | cb03_fractional_vitals | weapon_balance |
 | `combat_balance_preview.gd` | cb03_component_hp_fields | weapon_balance |
-| `inventory_slot.gd` | cb03_slot_component_tooltip | weapon_balance |
 | `subclass_catalog.gd` | ec01_playtest_5 | weaver_progression, classes, class_tree_access |
 | `subclass_catalog.gd` | ct05_oracle_1 | oracle_progression |
 | `subclass_catalog.gd` | ct04_reaper_1 | warden_progression, reaper_progression |
@@ -1953,6 +2010,86 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `health_orb.gd` | cb07_2 | expedition_sustain |
 | `health_orb.gd` | cb07_3 | expedition_sustain |
 | `health_orb.gd` | cb07_4 | expedition_sustain |
+| `assets/characters/weapon_actions.json` | fan_release_profile (fan) | ranged_release, ability_aim |
+| `assets/characters/weapon_actions.json` | censer_release_profile (censer) | avatar_motion_view, ranged_release |
+| `assets/characters/weapon_actions.json` | orb_release_profile (orb) | ranged_release, avatar_motion_view, core_combat |
+| `assets/enemies/catalog.json` | cb06_0 (nameless.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_1 (matriarch.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_2 (drowned.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_3 (orchard.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_4 (root_choir.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_5 (glasscap.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_6 (ashen_hart.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_7 (graft_thief.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_8 (pallbearer.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_9 (spore_widow.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_10 (seamroot.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_11 (lantern_lure.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_12 (hollowback.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_13 (root_shepherd.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_14 (broodmother.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_15 (wasp.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_16 (colossus.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_17 (orchid.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_18 (willow.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_19 (thornmaw.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_20 (bellcap.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_21 (gallhorn.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_22 (nightbloom.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | cb06_23 (rootbound.preview_hp, preview_hit_hp) | enemy_balance |
+| `assets/enemies/catalog.json` | species_variants_1 (seamroot.description) | enemy_attack_plan |
+| `assets/enemies/catalog.json` | species_variants_0 (orchid.description) | enemy_attack_plan |
+| `assets/enemies/catalog.json` | enemy_attack_plan_0 (colossus.description) | enemy_attack_plan |
+| `assets/enemies/catalog.json` | choir_copy (root_choir.description) | enemy_attack_plan |
+| `assets/data/weapon_template.json` | cb03_template_roll_spread (roll_spread_hp) | weapon_balance |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | configure (method body) | garden_development, garden_canopy, garden_cinematics |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | _restore_development (method body) | garden_development, garden_canopy, garden_cinematics |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | _building_name (method body) | garden_development |
+| `progress.gd` | _read_garden (method body) | garden_development, garden_returns, cultivation_growth, garden_care, garden_cinematics, garden_observations, inventory_custody, persistence_operations, living_archive |
+| `progress.gd` | _serialize_save (method body) | foundation, persistence_operations, cultivation_growth, garden_cinematics, garden_observations, inventory_custody, living_archive |
+| `altar_service.gd` | capture (method body) | living_archive, garden_returns, inventory_custody |
+| `altar_service.gd` | restore (method body) | living_archive, garden_returns, inventory_custody |
+| `altar_service.gd` | preview (method body) | seeds, garden_cultivation_structures, garden, items, ui_copy |
+| `altar_service.gd` | combine (method body) | seeds, garden_cultivation_structures, garden, items |
+| `altar_service.gd` | identify (method body) | ui_copy, seeds |
+| `altar_service.gd` | identify_all (method body) | ui_copy, seeds |
+| `garden_altar_panel.gd` | render (method body) | ui_copy, garden_feature_ui |
+| `inventory_slot.gd` | setup (method body) | weapon_balance, items |
+| `living_archive.gd` | fresh (method body) | living_archive |
+| `living_archive.gd` | valid_id (method body) | living_archive |
+| `living_archive.gd` | valid_totals (method body) | living_archive |
+| `living_archive.gd` | valid_visits (method body) | living_archive |
+| `living_archive.gd` | valid (method body) | living_archive |
+| `living_archive.gd` | add (method body) | living_archive |
+| `living_archive.gd` | join_totals (method body) | living_archive |
+| `living_archive.gd` | activity (method body) | living_archive |
+| `living_archive.gd` | harvest (method body) | living_archive |
+| `living_archive.gd` | set_slice (method body) | living_archive |
+| `living_archive.gd` | personal (method body) | living_archive |
+| `living_archive.gd` | settle (method body) | living_archive |
+| `living_archive.gd` | station (method body) | living_archive |
+| `heart_catalog.gd` | garden_development (method body) | knowledge, garden_development |
+| `heart_catalog.gd` | cultivation (method body) | knowledge, garden_cultivation_structures, garden_development |
+| `heart_catalog.gd` | wilds_exploration (method body) | knowledge, wild_flora, garden_returns |
+| `expedition_transitions.gd` | extract_individually (method body) | knowledge, expeditions, departure_settlement, party_ui |
+| `garden_return_service.gd` | extraction_reward (method body) | knowledge, departure_settlement, garden_returns |
+| `garden_return_service.gd` | settle_extraction (method body) | knowledge, departure_settlement, garden_returns |
+| `battlefield.gd` | root_random (method body) | wild_flora |
+| `battlefield.gd` | generate_returning_root (method body) | wild_flora |
+| `battlefield.gd` | generate_flora (method body) | wild_flora |
+| `battlefield.gd` | _flora_position (method body) | wild_flora |
+| `battlefield.gd` | _starter_flora_position (method body) | wild_flora |
+| `battlefield.gd` | _flora_site_clear (method body) | wild_flora |
+| `inventory_model.gd` | garden_or_party_has_seed (method body) | wild_flora |
+| `inventory_model.gd` | _reserve_has_seed (method body) | wild_flora |
+| `inventory_model.gd` | admit_wild_harvest (method body) | wild_flora |
+| `inventory_model.gd` | carried_seed_count (method body) | wild_flora, items |
+| `inventory_model.gd` | bank_recovered_stack (method body) | wild_flora, seeds, garden_returns, items |
+| `stage.gd` | set_wilds_art (method body) | hex_terrain, developer_live_tuning |
+| `stage.gd` | show_returning_root (method body) | wild_flora |
+| `stage.gd` | show_wild_flora (method body) | wild_flora |
+| `stage.gd` | update_heart_progress (method body) | garden, garden_cinematics, garden_development, garden_heart_view, heart_growth_visual, hex_terrain, persistence_operations, terrain |
+| `stage.gd` | update_plots (method body) | garden, garden_cinematics, garden_development |
 
 ## Scoped visual assets
 
@@ -1960,5 +2097,3 @@ The base identity is the verified pre-scope asset hash, preserved for unrelated 
 
 | Asset | Visual consumers | Contract |
 |---|---|---|
-| `assets/characters/traveller_male.glb` | characters, presentation, avatar_motion_view | Same 25 bones, six named morphs and action IDs; normalized skins; cosmetic mesh/animation only, no gameplay collision |
-| `assets/characters/traveller_female.glb` | characters, presentation, avatar_motion_view | Same 25 bones, six named morphs and action IDs; normalized skins; cosmetic mesh/animation only, no gameplay collision |

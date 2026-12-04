@@ -1,4 +1,5 @@
 extends SceneTree
+const Effects = preload("res://enemy_affinity_effects.gd")
 const Case=preload("res://tests/support/affinity_card_case.gd")
 const Spirit=preload("res://spirit_affinity.gd")
 const Replica=preload("res://spirit_replicas.gd")
@@ -58,6 +59,32 @@ func run():
  check(int(p[Spirit.FOLLOW].damage)==15 and int(live.until)==Spirit.STRIDE_MS+150,"Ghostcut boosts native follow-up; Flowing Edge extends live stride once")
  Spirit.voluntary(g,1,Vector3.ZERO,Vector3.RIGHT,now)
  check(Spirit.tempo_percent(g,p,now)==6,"legal movement provides actual temporary basic speed")
+ reset();c.equip(1,"spirit");c.own(1,["stored_momentum","spectral_tempo","mirrorstep"])
+ Clock.begin_stepped(10000)
+ g.dodge_player(1,Vector2.RIGHT)
+ check(Spirit.tempo_percent(g,p,10000)==6 and p[Spirit.ECHOES].size()==1,"first accepted dodge prepares speed and an echo immediately")
+ for tick in 30:Clock.step()
+ g.dodge_player(1,Vector2.LEFT)
+ check(Spirit.tempo_percent(g,p,10500)==12 and p[Spirit.ECHOES].size()==2,"second accepted dodge adds its own stack without waiting for a proc cooldown")
+ g.dodge_player(1,Vector2.RIGHT)
+ check(Spirit.tempo_percent(g,p,10500)==12 and p[Spirit.ECHOES].size()==2,"refused dodge creates no new preparations")
+ core.command(g,1,p,core.request(g,p,Vector2.RIGHT))
+ check(Spirit.tempo_percent(g,p,10500)==18 and p[Spirit.ECHOES].size()==3,"same-tick Phantom Step adds another independent stack and echo without a dodge charge")
+ var base_interval:int=g.combat_build(p).basic_stats().interval
+ check(g.weapon_attack_world.capture_attack(1,10500).interval==maxi(c.Cards.STRIKE_MIN_MS,roundi(base_interval/1.18)),
+  "the real basic-attack snapshot consumes the combined movement speed bonus")
+ check(Spirit.tempo_percent(g,p,12000)==12 and Spirit.tempo_percent(g,p,12499)==12
+  and Spirit.tempo_percent(g,p,12500)==0,"each speed stack expires exactly two seconds after its own movement")
+ check(Spirit.hints(g,13000).size()==2 and Spirit.hints(g,13500).is_empty(),"Mirrorstep echoes expire independently after three seconds")
+ var tempo_source: Dictionary=p[Spirit.ECHOES][0]
+ p[Spirit.TEMPO]={"source":tempo_source,"until":11500,"percent":6}
+ check(Spirit.tempo_percent(g,p,10500)==6,"historical suspended single speed preparation remains active")
+ Spirit.voluntary(g,1,Vector3.ZERO,Vector3.RIGHT,10500)
+ check(Spirit.tempo_percent(g,p,10500)==12 and Spirit.tempo_percent(g,p,11500)==6,
+  "a restored single preparation can accumulate and expire independently alongside new movement")
+ Spirit.prune_preparations(g,p,12500)
+ check(Spirit.tempo_percent(g,p,12500)==0,"expired movement speed preparations are cleared")
+ Clock.end_stepped()
  reset();c.equip(1,"spirit");c.own(1,["veiled_casting","flowing_invocation","wraiths_followthrough","evasive_spirit"])
  event=c.action(1,"catalyst")
  event.publish(g,"class_action","offense","",now,{"response":"self_stride","enemies":[-1]})
@@ -71,10 +98,13 @@ func run():
  Spirit.voluntary(g,1,Vector3.ZERO,Vector3.RIGHT,now)
  Spirit.voluntary(g,1,Vector3(.1,0,0),Vector3(1.1,0,0),now+10)
  check(p[Spirit.ECHOES].size()==2 and p[Spirit.SHADOWS].size()==2 and p[Spirit.SHADOWS][0].point==Vector3.ZERO,"each movement prepares both independent families at departure positions")
+ var images:=Spirit.hints(g,now+10)
+ check(images.size()==4 and images.map(func(h):return h.id).count(images[0].id)==1 and images.all(func(h):return h.owner==1),"each echo and shadow projects one owned departure position")
  check(int(p[Spirit.SHADOWS][0].until)==now+4500 and int(p[Spirit.ECHOES][0].until)==now+3500,"Lingering Echoes extends each preparation's own base lifetime")
  check(g.weapon_attacks.try_start(g.weapon_attack_world,1,p.pos,now),"primary basic attack admits through existing executor")
  var queued: Array=g.weapon_attacks.views()
  check(queued.size()==3 and p.get(Spirit.ECHOES,[]).is_empty() and p[Spirit.SHADOWS].size()==2,"next basic attack releases all echoes simultaneously without consuming shadows")
+ check(Spirit.hints(g,now+10).all(func(h):return h.skill=="wraithcast_shadow") and g.combat_events.filter(func(e):return e.shape=="mirrorstep_attack").size()==2,"accepted replicas consume exactly their own prepared images")
  var original: Dictionary=queued.filter(func(row):return not row.stats.get("spirit_replica",false))[0]
  for echo in queued.filter(func(row):return row.stats.get("spirit_replica",false)):
   check(echo.release==original.release and echo.stats.affinity_hp==maxi(1,roundi(int(original.stats.preview_strike_hp)*.4)),"phantom release timing and captured weapon potency match the authored scale")
@@ -86,6 +116,7 @@ func run():
  check(g.enemy_health()<1000000 and g.weapon_attacks.is_empty() and p.get(Spirit.ECHOES,[]).is_empty(),"real phantom attacks resolve without recursive copies")
  var skill: Dictionary=g.combat_build(p).class_skill(0)
  Replica.class_cast(g,1,skill,p.pos,g.tactics.position,float(skill.get("radius",2.0)),now,{"forward":Vector3.FORWARD,"endpoint":Vector3(0,0,-3)})
+ check(Spirit.hints(g,now+10).is_empty(),"released shadows disappear from the current manifest")
  check(p.get(Spirit.SHADOWS,[]).is_empty(),"compatible skill consumes every shadow once")
  var hp:int=g.enemy_health()
  Replica.class_cast(g,1,skill,p.pos,g.tactics.position,2.0,now)
@@ -165,7 +196,7 @@ func run():
  var water_q: Dictionary=water_event.potency();water_q.replica_scale=.4
  var water_copy: RefCounted=water_event.replicated(g,water_q,now)
  water_copy.publish(g,"weapon_contact","echo","leader",now,{"enemy":-1,"point":g.tactics.position,"origin":Vector3.ZERO})
- check(not p.has(water.SEQUENCE) and not p.has(water.REFRESH) and int(g.tactics.memory[water.DRENCHED].saturation)==6,"phantom applies six real Saturation without advancing ordinary hit sequences or preparing restoration")
+ check(not p.has(water.SEQUENCE) and not p.has(water.REFRESH) and int(Effects.read(g,-1)[water.DRENCHED].saturation)==6,"phantom applies six real Saturation without advancing ordinary hit sequences or preparing restoration")
  # The real queue keeps each class weapon's radial/sweep/projectile pattern.
  for frame in 5:
   for weapon in g.Classes.DEFINITIONS[frame].weapons.size():

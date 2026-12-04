@@ -1,6 +1,8 @@
 extends Control
 const Slots = preload("res://save_slots.gd")
 const GuardedSession = preload("res://guarded_title_session.gd")
+const InventoryCustody=preload("res://inventory_custody.gd")
+var reviewed_inventory_assignment: Dictionary={}
 const Persistence = preload("res://persistence_writer_integration.gd")
 # Earlier fixtures can still exercise the guarded handlers directly.
 # Default-route selection is owned by Persistence.
@@ -112,7 +114,9 @@ func _ready() -> void:
 			set_process_unhandled_key_input(false)
 			return
 	production_route = Persistence.default_route(get_tree())
-	if production_route: guarded_persistence = true
+	if production_route:
+		guarded_persistence = true
+		if OS.has_feature("template_release"): import_legacy = false
 	get_tree().auto_accept_quit = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = RootUI.make_theme()
@@ -205,9 +209,13 @@ void fragment() {
 		var version: String = Playtest.build().playtest_version
 		var build_label := label(sidebar,version,14,Color("#bfc594"))
 		build_label.name = "PlaytestVersion"
-		print("PLAYTEST READY: %s · protocol %d · %s" % [build_label.text,Network.PROTOCOL,Playtest.build().get("persistence_label","legacy-contained")])
+		print("PLAYTEST READY: %s · protocol %d · %s" % [build_label.text,Network.PROTOCOL,"guarded" if production_route and guarded_persistence and production_backend_ready else "unavailable"])
 		label(sidebar,"Plant affinities",14,Color("#bfc594"))
 		print("PLAYTEST COMBAT: " + preload("res://combat_ruleset.gd").ID)
+		var developer_build := preload("res://developer_mode.gd").authorized_build()
+		print("PLAYTEST DEVELOPER TOOLS: " + ("enabled" if developer_build else "disabled"))
+		if developer_build:
+			label(sidebar,"Developer-enabled playtest",13,Color("#bfc594"))
 	var title_space:=Control.new()
 	title_space.custom_minimum_size.y=16
 	sidebar.add_child(title_space)
@@ -453,11 +461,17 @@ func select_slot(slot: int) -> void:
 	var character:=character_summary(selected_character)
 	var is_ready: bool=character.exists and character.error==OK and not character.active
 	continue_button.disabled=not content_valid or not is_ready or not current.exists or current.error!=OK or current.active
+	var owner := str(current.get("suspended_owner",""))
+	continue_button.text = "Continue Expedition" if not owner.is_empty() else "Continue"
+	if not owner.is_empty() and owner != character.get("identity",""):
+		continue_button.disabled = true
+		continue_button.tooltip_text = "Select the character who saved this expedition."
+	else: continue_button.tooltip_text = ""
 	delete_button.disabled=transitioning or current.active or not current.exists
 	new_button.disabled=not content_valid or character.error!=OK or character.active or current.active
 	join_button.disabled=not content_valid or not is_ready
 	host_choice.disabled=current.active
-	if has_meta(&"experimental_terrain"):
+	if has_meta(&"experimental_terrain") and owner.is_empty():
 		continue_button.disabled = true
 	if guarded_persistence:
 		delete_button.disabled = transitioning or current.state != "healthy"
@@ -608,6 +622,9 @@ func refresh_characters() -> void:
 		character_buttons[i].button_pressed=i==selected_character
 		character_buttons[i].tooltip_text=data.name
 		character_buttons[i].text="CHARACTER %d\n%s\n%s"%[i+1,data.name,GuardedSession.label(data.state) if guarded_persistence and data.state not in ["healthy", "empty"] else "In use in another window" if data.active else "Profile needs attention" if data.error!=OK else "%s · Level %d"%[data.class_name,data.level] if data.exists else "Create your traveller"]
+		if data.get("inventory_held",false):
+			character_buttons[i].text+="\nInventory held by Garden"
+			character_buttons[i].tooltip_text="Reconnect to "+str(data.get("inventory_endpoint","")) if not str(data.get("inventory_endpoint","")).is_empty() else "Open the original local Garden to recover personal inventory."
 	var chosen:=character_summary(selected_character)
 	var summary: String="Playing as %s · %s · Level %d"%[chosen.name,chosen.class_name,chosen.level] if character_ready() else "Choose an available character to play."
 	play_character.text=summary
@@ -616,8 +633,8 @@ func refresh_characters() -> void:
 		create_character_button.disabled=true
 		delete_character_button.disabled=true
 		return
-	delete_character_button.disabled=chosen.active or not chosen.exists or transitioning
-	create_character_button.disabled=chosen.active or chosen.error!=OK or transitioning
+	delete_character_button.disabled=chosen.active or not chosen.exists or transitioning or chosen.get("inventory_held",false)
+	create_character_button.disabled=chosen.active or chosen.error!=OK or transitioning or chosen.get("inventory_held",false)
 	create_character_button.text=GuardedSession.label(chosen.state) if guarded_persistence and chosen.state not in ["healthy", "empty"] else "Create Character" if not chosen.exists else "Customize: %s · %s"%[chosen.name,chosen.class_name]
 
 func select_character(slot: int) -> void:
@@ -668,6 +685,9 @@ func create_character(character_name: String,class_id: int,appearance: Array) ->
 
 func new_game() -> void:
 	if transitioning or new_button.disabled: return
+	if character_summary(selected_character).get("inventory_held",false):
+		notice.text="Return your personal inventory from the original Garden before creating another Garden."
+		return
 	if not character_ready():
 		request_create_character(true)
 		return
@@ -710,7 +730,6 @@ func create_and_launch(confirmed: bool) -> void:
 	launch(false)
 
 func continue_game() -> void:
-	if has_meta(&"experimental_terrain"): return
 	if not continue_button.disabled: launch(false)
 
 func join_game() -> void:
@@ -766,7 +785,7 @@ func launch(join: bool) -> void:
 		var error: int=game.session_world.join()
 		if error!=OK:
 			game.return_to_main_menu(game.status)
-	elif host_choice.button_pressed:
+	elif host_choice.button_pressed and not game.expedition_open_failed and game.network_session.role()=="Solo" and not game.participation.active():
 		game.request_host_session()
 	queue_free()
 
@@ -904,7 +923,7 @@ func _launch_guarded(join: bool) -> void:
 	if has_meta(&"experimental_terrain"):
 		game.set_meta(&"experimental_terrain", true)
 	var session_owner: GuardedSession = game.persistence_session
-	var result := session_owner.start(game.progress, game.local_character, game.guest_character, null if join else storage, selected, garden.get("digest", ""), characters, selected_character, profile.digest, game.has_meta(&"experimental_terrain"))
+	var result := session_owner.start(game.progress, game.local_character, game.guest_character, null if join else storage, selected, garden.get("digest", ""), characters, selected_character, profile.digest, (production_route or game.has_meta(&"experimental_terrain")))
 	if not GuardedSession.completed(result):
 		game.free()
 		notice.text = GuardedSession.notice(result)
@@ -912,6 +931,35 @@ func _launch_guarded(join: bool) -> void:
 		refresh_characters()
 		select_slot(selected)
 		return
+	game.portable_inventory=true
+	var custody: Dictionary=game.local_character.inventory_custody
+	if InventoryCustody.locked(custody) and ((join and custody.endpoint=="") or (not join and (custody.endpoint!="" or custody.origin!=game.progress.archive.origin))):
+		session_owner.release();game.free()
+		notice.text="Your personal inventory is held by another Garden. Open the original local Garden or reconnect to the original host first."
+		return
+	if not join and not InventoryCustody.locked(custody) and InventoryCustody.needs_host_assignment(game.progress):
+		# A pre-Archive Garden can have a provisional random origin on each read.
+		# Authorize the exact reviewed save paths and durable bytes, not that
+		# transient value. Persist the new origin only in the guarded checkout.
+		var reviewed: Dictionary={"character":game.local_character.identity,"character_path":game.local_character.path,"garden_path":game.progress.path,"profile":profile.digest,"garden":garden.digest}
+		if reviewed_inventory_assignment!=reviewed:
+			var traveller: String=game.local_character.data.name
+			session_owner.release();game.free()
+			var prompt:=ConfirmationDialog.new()
+			prompt.title="Assign legacy personal resources"
+			prompt.dialog_text="This Garden's historical personal stash was not assigned to a character. Permanently assign those resources to %s? Shared resources remain in this Garden."%traveller
+			prompt.ok_button_text="Assign to "+traveller
+			prompt.confirmed.connect(func():
+				reviewed_inventory_assignment=reviewed
+				prompt.hide()
+				prompt.queue_free()
+				_launch_guarded(false))
+			prompt.canceled.connect(prompt.queue_free)
+			add_child(prompt)
+			prompt.popup_centered(Vector2i(570,200))
+			return
+		game.legacy_inventory_assignment=true
+	reviewed_inventory_assignment={}
 	if not join:
 		var preference := GuardedSession.outcome(storage.remember_slot_guarded(selected))
 		if not GuardedSession.completed(preference):
@@ -938,7 +986,7 @@ func _launch_guarded(join: bool) -> void:
 	if network_dialog.visible: network_dialog.dismiss()
 	get_tree().current_scene = game
 	preload("res://title_music.gd").set_playing(get_tree(),false)
-	if not join and host_choice.button_pressed: game.request_host_session()
+	if not join and host_choice.button_pressed and not game.expedition_open_failed and game.network_session.role()=="Solo" and not game.participation.active(): game.request_host_session()
 	queue_free()
 
 

@@ -29,6 +29,14 @@ func run() -> void:
 	check(funds.quote({Items.seed_id(0): 1}).is_empty() and funds.quote({plant: -1}).is_empty()
 		and funds.quote({plant: 1.5}).is_empty() and funds.quote({plant: funds.available(plant) + 1}).is_empty(),
 		"reject seed, invalid quantities, and reserved stock")
+	var rates := {"Common":Vector2i(2,1),"Uncommon":Vector2i(3,2),"Rare":Vector2i(4,3),"Epic":Vector2i(6,5),"Mythic":Vector2i(9,8)}
+	var checked := {}
+	for id: String in funds.items:
+		var rarity: String = funds.items[id].rarity
+		var single := funds.quote({id: 1})
+		check(Vector2i(single.energy, single.knowledge)==rates[rarity], "both unit rewards for "+id)
+		checked[rarity]=true
+	check(checked.size()==5,"material catalog exercises all five rarities")
 	var reserve_probe := Offerings.new()
 	check(reserve_probe.offer(reserve_probe.quote({plant: reserve_probe.available(plant)}))
 		and reserve_probe.inventory[plant] == reserve_probe.reserved[plant] and reserve_probe.available(plant) == 0,
@@ -74,7 +82,7 @@ func run() -> void:
 	view.set_active(true)
 	check(not view.active, "stored energy cannot bypass the Knowledge prerequisite")
 	view.knowledge.grant_test_knowledge()
-	check(view.knowledge.research("clearing_1") and view.knowledge.research("plot_4"),
+	check(view.knowledge.research("clearing_1") and view.knowledge.research("cultivation_grounds"),
 		"existing research grants eligibility without changing the layout")
 	var model = view.construction.model
 	var id: int = model.commit("bed", Vector2(2.34, -4.58), 0.37, view.pawn)

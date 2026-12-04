@@ -3,7 +3,6 @@ extends Node3D
 const WeaponMotion=preload("res://weapon_motion.gd")
 const GardenScenery=preload("res://garden_scenery.gd")
 const Frames = preload("res://weapon_frames.gd")
-const Campaign = preload("res://campaign.gd")
 const Battlefield = preload("res://battlefield.gd")
 const EncounterConfig=preload("res://encounter_config.gd")
 const PACK_STRIDE := EncounterConfig.PACK_STRIDE
@@ -16,7 +15,6 @@ const PINE = preload("res://assets/root_tree.glb")
 const SNAG = preload("res://assets/root_snag.glb")
 const RUIN = preload("res://assets/wild_ruin.glb")
 const Classes = preload("res://class_catalog.gd")
-const Parts = preload("res://weapon_parts.gd")
 const Seeds = preload("res://seed_catalog.gd")
 const FLAGSTONES = preload("res://assets/wild_path.glb")
 const WILD_BOUNDS := Vector2(25.0, 23.0)
@@ -31,8 +29,8 @@ const GRAFT_ALTAR := Vector3(-4.6, 0, 2.4)
 const DEEPER_GATE := Vector3(0, 0, 13.2)
 const HEART := Vector3(0, 0, 0)
 const HEART_STATIONS := {"seed_archive":Vector3(7.2,0,-4.2),"monster_studies":Vector3(-7.8,0,1),"living_archive":Vector3(0,0,9.2)}
-const ALTAR := Vector3(-3.5, 0, -2)
-const PLOTS := [Vector3(3.6, 0, -1.6), Vector3(3.6, 0, 2.6), Vector3(-3.6, 0, 2.6), Vector3(-5.0,0,-5.0), Vector3(0,0,6.4), Vector3(5.7,0,5.4), Vector3(-6,0,5.6), Vector3(7.9,0,1.7), Vector3(3.3,0,-6.8)]
+const ALTAR := preload("res://garden_structure_catalog.gd").ORIGINAL_ALTAR
+const PLOTS := preload("res://garden_structure_catalog.gd").ORIGINAL_BEDS
 const ENEMY_START := Vector3(0, 0, 5.4)
 
 @onready var camera: Camera3D = $Camera
@@ -58,7 +56,12 @@ var terrain_key := Vector3i(-1, -1, -1)
 var support_hit_until: Array[int] = []
 var last_foe_hp := 0
 var foe_hit_until := 0
-var seed_drop: Node3D
+var _root_mesh: MeshInstance3D
+var _root_identity := ""
+var _specimen_light: OmniLight3D
+var _wild_specimen: Node3D
+var _wild_specimen_id := ""
+var _wild_specimen_picked := false
 var attack_ring: MeshInstance3D
 var garden_portal: Node3D
 var wild_portal: Node3D
@@ -68,22 +71,19 @@ var graft_altar: Node3D
 var briar_vines: MeshInstance3D
 var longlimb_legs: Node3D
 var heart_phase := 0
-var heart_tech_key := ""
+var heart_development := 0
 var heart_stations := {}
 var heart_unlocked: Array=[]
 var heart_size := 0.9
-var heart_core: MeshInstance3D
 var heart_tree: Node3D
-var heart_seed: MeshInstance3D
 var garden_edge: Node3D
 var garden_tier := -1
 var active_plots := 3
-var occupied_offshoots: Array=[]
 var garden_extent := 11.5
 var garden_beds: Node3D
+var rendered_plot_data: Array = []
 var plot_key := ""
-var returning_corruption: Node3D
-var offshoot_models: Array[Node3D] = []
+var rendered_beds := {} # Crop-slot view cache. Layout changes can move or store an individual bed.
 var scenery: Array[Node3D] = []
 var crown: Node3D
 var foe_surface: StandardMaterial3D
@@ -128,13 +128,45 @@ static func make_environment() -> Environment:
 	return env
 
 
+const VisualPreferences = preload("res://visual_preferences.gd")
+var local_graphics := VisualPreferences.normalize({})
+var reference_shadow_mode: int
+
+func apply_local_visuals(prefs: Dictionary) -> void:
+	local_graphics = prefs
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun != null:
+		sun.shadow_enabled = prefs.shadows != 0
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if prefs.shadows == 1 else reference_shadow_mode
+	set_wilds_art(wilds_art_values)
+
+var wilds_art_values: Dictionary = {}
+const WildsAtmosphere = preload("res://assets/terrain_m02/wilds_atmosphere.gd")
+var wilds_air: WildsAtmosphere
+
+func set_wilds_art(values: Dictionary) -> void:
+	wilds_art_values = values
+	var applied := VisualPreferences.wilds(values, local_graphics)
+	if is_instance_valid(wilds_air): wilds_air.tune(applied)
+	var floor_surface := terrain.get_node_or_null("Wilds/Ground") as MeshInstance3D if terrain != null else null
+	if floor_surface != null:
+		preload("res://assets/terrain_m02/wilds_surface_art.gd").apply(floor_surface.material_override, applied)
+
+var production_sun_energy: float
+var preview_sun_energy := NAN
+
+func apply_scene_sun(production: float) -> void:
+	production_sun_energy = production
+	$Sun.light_energy = production if is_nan(preview_sun_energy) else preview_sun_energy
+
 func _ready() -> void:
 	if has_node("WorldEnvironment"):
 		$WorldEnvironment.environment = make_environment()
 	if has_node("Sun"):
 		var sun := $Sun as DirectionalLight3D
 		sun.light_color = Color("#ffe9c6")
-		sun.light_energy = 1.35
+		apply_scene_sun(1.35)
+		reference_shadow_mode = sun.directional_shadow_mode
 		sun.shadow_enabled = true
 		sun.shadow_bias = 0.04
 		sun.shadow_blur = 1.4
@@ -144,20 +176,6 @@ func _ready() -> void:
 	add_child(garden_edge)
 	deeper_gate = build_wild_gateway(DEEPER_GATE, "GO DEEPER", Color("#ef9690"))
 	wild_portal=build_gate_swirl(deeper_gate,WILD_OFFSET+DEEPER_GATE)
-	var heart := HEART
-	# The generated Garden installs the imported Heart. Do not construct a second
-	# organic seed/tree underneath it; heart_visuals.build remains boss-only art.
-	returning_corruption = Node3D.new()
-	add_child(returning_corruption)
-	for i in 6:
-		var angle := TAU * float(i) / 6.0
-		var radial := Vector3(cos(angle), 0, sin(angle))
-		var root := box(heart + radial * 1.25 + Vector3.UP * 0.7,
-			Vector3(0.26, 1.6, 0.34), Color("#713451"))
-		root.rotation_degrees.z = 31.0
-		root.rotation.y = angle
-		root.reparent(returning_corruption)
-	returning_corruption.hide()
 	build_tactical_cover()
 	graft_altar = preload("res://assets/altar.glb").instantiate() as Node3D
 	add_child(graft_altar)
@@ -189,8 +207,6 @@ func _ready() -> void:
 	longlimb_legs = Node3D.new()
 	foe.add_child(longlimb_legs)
 	longlimb_legs.hide()
-	seed_drop = build_seed_model()
-	seed_drop.scale = Vector3.ONE * 1.35
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.90
 	ring.outer_radius = 1.0
@@ -229,7 +245,7 @@ func _ready() -> void:
 func focus(origin: Vector3, wild: bool, delta: float = 1.0) -> void:
 	if has_node("Sun"):
 		$Sun.light_color=Color("#ffe9c6") if wild else Color("#fff4dc")
-		$Sun.light_energy=1.35 if wild else 1.05
+		apply_scene_sun(1.35 if wild else 1.05)
 	if has_node("WorldEnvironment"):
 		$WorldEnvironment.environment.adjustment_saturation=.88 if wild else .98
 		$WorldEnvironment.environment.ambient_light_energy=.9 if wild else 1.05
@@ -246,7 +262,7 @@ func focus(origin: Vector3, wild: bool, delta: float = 1.0) -> void:
 
 
 func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
-		winding_up: bool, strike_radius: float, drop: Vector3, has_drop: bool, _planted: Array, depth: int, route_rooms: int, show_graft_altar: bool, briar_bound: bool, longlimb: bool, campaign: PackedInt32Array, pack: PackedFloat32Array, delta: float, view_id: int=-1) -> void:
+		winding_up: bool, strike_radius: float, _planted: Array, depth: int, show_graft_altar: bool, briar_bound: bool, longlimb: bool, campaign: PackedInt32Array, pack: PackedFloat32Array, delta: float, view_id: int=-1) -> void:
 	var now := preload("res://combat_clock.gd").now()
 	for id in avatars.keys():
 		if not players.has(id):
@@ -266,9 +282,13 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		var p: Dictionary = players[id]
 		var offset := WILD_OFFSET if bool(p.wild) else Vector3.ZERO
 		var actor: Dictionary = avatar_models[id]
+		actor.living_in_wilds=bool(p.wild) and not bool(p.fallen)
 		actor.name_label.text="YOU" if id==local_id else str(p.name)
 		if bool(p.fallen): actor.name_label.text+=" · FALLEN"
 		actor.name_label.modulate=[Color("d8edb3"),Color("a3d5ef"),Color("e5bcf2"),Color("efcf9f")][clampi(int(p.party_slot),0,3)]
+		var floor_view:=Vector3i(campaign[0],depth,campaign[8])
+		actor.trail_floor_changed=actor.get("trail_floor",floor_view)!=floor_view
+		actor.trail_floor=floor_view
 		update_avatar(avatars[id], actor, p, offset + p.pos, delta)
 		var effect: Dictionary=p.get("skill_fx",{})
 		if bool(p.wild) and not effect.is_empty() and not effect.get("event_driven",false) and int(effect.get("seq",0))!=int(actor.get("skill_fx_seq",-1)):
@@ -285,14 +305,13 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		var center: Vector3 = WILD_OFFSET + Vector3(player_position.x,
 			0, player_position.z) if wild else avatars[camera_id].position
 		focus(center, wild, delta)
-	deeper_gate.visible = campaign[0] != Campaign.HEART
 	graft_altar.visible = show_graft_altar
 	if garden_portal: garden_portal.visible=true
 	if wild_portal:
 		var cleared: bool=hp<=0
 		for index in range(0,pack.size(),PACK_STRIDE):
 			if pack[index+2]>0: cleared=false
-		wild_portal.visible=cleared and campaign[0]!=Campaign.HEART
+		wild_portal.visible=cleared
 	var site := campaign[0]
 	var boss: int=campaign[EncounterConfig.BOSS_KIND] if campaign.size()>EncounterConfig.BOSS_PHASE else -1
 	var phase: int=campaign[EncounterConfig.BOSS_PHASE] if campaign.size()>EncounterConfig.BOSS_PHASE else 0
@@ -302,22 +321,23 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		terrain_key = map_key
 		redraw_terrain(site, depth, campaign[8],boss,phase)
 		set_meta("rendered_lair",rendered_lair)
-	seed_cache.visible = visual_field.has_seed_cache() and site != Campaign.HEART
+	seed_cache.visible = visual_field.has_seed_cache()
 	var claimed: bool = players.get(local_id, {}).get("cache_claimed", false)
 	for kernel in cache_kernels:
 		kernel.visible = not claimed
 	cache_label.text = "SEARCHED POD" if claimed else "ABANDONED SEED POD"
 	seed_cache.position = WILD_OFFSET + visual_field.cache
 
-	if not visual_field.generated.is_empty():
+	if bool(players.get(camera_id, {}).get("wild",false)) and not visual_field.generated.is_empty():
 		var climate: Dictionary=visual_field.generated.climate
-		$Sun.light_color=climate.sun
-		$Sun.light_energy=climate.sun_energy
-		$WorldEnvironment.environment.ambient_light_color=climate.ambient
+		$Sun.light_color=preload("res://assets/terrain_m02/wilds_surface_art.gd").sunlight(climate.weights)
+		apply_scene_sun(climate.sun_energy)
+		$WorldEnvironment.environment.ambient_light_color=preload("res://assets/terrain_m02/wilds_surface_art.gd").skylight(climate.weights)
 		$WorldEnvironment.environment.ambient_light_energy=climate.ambient_energy
+	else:
+		$WorldEnvironment.environment.ambient_light_color=Color("#9fb4c4")
 	ensure_enemy(foe, foe_model, campaign[18] if campaign.size() > 18 else 0)
-	ensure_finale_form(foe_model,site==Campaign.HEART)
-	preload("res://elite_enemy.gd").decorate(self,foe_model,boss<0 and site!=Campaign.HEART)
+	preload("res://elite_enemy.gd").decorate(self,foe_model,boss<0)
 	foe_surface = foe_model.tint
 	if hp > 0 and hp < last_foe_hp:
 		foe_hit_until = now + 115
@@ -326,23 +346,15 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	last_foe_hp = hp
 	foe_model.hit_until = foe_hit_until
 	foe_surface.albedo_color = Color.WHITE if now < foe_hit_until else Color(Enemies.get_kind(foe_model.kind).core)
-	var guardian := site == Campaign.HEART or depth == route_rooms
+	var guardian := depth == EncounterConfig.BIOME_LENGTH
 	var expedition_boss: bool=boss>=0
 	crown.visible = guardian and hp>0
 	foe.scale = Vector3.ONE * (float(Enemies.get_kind(foe_model.kind).get("model_scale",1.0)) if expedition_boss else 1.9 if guardian else (1.0 if depth == 1 else 1.22))
-	if is_instance_valid(heart_tree):
-		heart_tree.visible = campaign[5] == Campaign.UNFINISHED
-	returning_corruption.visible = campaign[5] == Campaign.CORRUPTION
-	for i in offshoot_models.size():
-		var state := campaign[2 + i]
-		var sapling := offshoot_models[i]
-		sapling.visible = Campaign.LEGACY_ENDING_ENABLED and (state == Campaign.GROWING or state == Campaign.MATURE) and not occupied_offshoots.has(i)
-		sapling.scale.y = 1.0 if state == Campaign.MATURE else 0.44
 	longlimb_legs.visible = longlimb
 	foe.visible = hp > 0
 	var attack_poses: Dictionary=get_meta("enemy_attack_poses",{})
 	animate_enemy(foe, foe_model, WILD_OFFSET + enemy, winding_up, delta,attack_poses.get(-1,{}))
-	attack_ring.visible = winding_up and hp > 0 and (boss>=22 or site==Campaign.HEART)
+	attack_ring.visible = winding_up and hp > 0 and boss>=22
 	var warning_position := Vector3(campaign[EncounterConfig.LANDING_X] / 100.0, 0, campaign[EncounterConfig.LANDING_Z] / 100.0) if campaign.size() > EncounterConfig.ATTACK_MODE and campaign[EncounterConfig.ATTACK_MODE] != 0 else enemy
 	attack_ring.position = WILD_OFFSET + warning_position + Vector3.UP * 0.06
 	attack_ring.scale = Vector3(strike_radius, 0.25, strike_radius)
@@ -381,10 +393,67 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 			support_rings[i].position = impact
 			support_rings[i].scale = Vector3(radius, 0.25, radius)
 			support_binds[i].position = p + Vector3.UP * 0.13
-	seed_drop.visible = has_drop
-	seed_drop.position = WILD_OFFSET + drop + Vector3.UP * (0.38 + sin(now * 0.002) * 0.06)
-	seed_drop.rotation.y = now * 0.0004
-	pass # Plot presentation is driven by individual bed snapshots.
+
+
+## Draw the same mature silhouette as a Garden crop. Each viewer sees shorter,
+## picked growth after their own harvest. Flora uses no marker or physics body.
+func show_wild_flora(view: Dictionary, observer: Vector3, wild: bool) -> void:
+	var identity := str(view.get("identity", "")) if wild else ""
+	var picked := bool(view.get("claimed", false))
+	if _wild_specimen != null and (identity != _wild_specimen_id or picked != _wild_specimen_picked):
+		_wild_specimen.free()
+		_wild_specimen = null
+	if identity.is_empty():
+		return
+	var at: Vector3 = view.position
+	var nearby := at.distance_squared_to(observer) <= preload("res://exploration.gd").SIGHT ** 2
+	if nearby and _wild_specimen == null:
+		var species := int(view.species)
+		if species < 0 or species >= Seeds.DEFINITIONS.size():
+			return
+		_wild_specimen = build_crop(species, 2 if picked else 3, false)
+		_wild_specimen.name = "WildSpecimen"
+		_wild_specimen.position = WILD_OFFSET + at
+		_wild_specimen.scale = Vector3.ONE * (0.72 if picked else 1.25)
+		_wild_specimen_id = identity
+		_wild_specimen_picked = picked
+		_specimen_light = OmniLight3D.new()
+		_specimen_light.light_color = Color("#c0deb0")
+		_specimen_light.light_energy = 0.95
+		_specimen_light.omni_range = 1.15
+		_specimen_light.position.y = 0.48
+		_wild_specimen.add_child(_specimen_light)
+	if _wild_specimen != null:
+		_wild_specimen.visible = nearby
+		_specimen_light.visible = nearby and preload("res://wild_flora.gd").aware(view,observer,visual_field.clear_line)
+
+func show_returning_root(view: Dictionary, observer: Vector3, wild: bool) -> void:
+	var identity := str(view.get("identity","")) if wild else ""
+	if _root_mesh != null and identity != _root_identity:
+		_root_mesh.free()
+		_root_mesh = null
+	if identity.is_empty(): return
+	var nearby := observer.distance_squared_to(view.position) <= preload("res://exploration.gd").SIGHT ** 2
+	if _root_mesh == null and nearby:
+		var bark := ShaderMaterial.new()
+		bark.shader = preload("res://assets/terrain_m02/heart_bark.gdshader")
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.set_material(bark)
+		var vertices := 0
+		for i in 3:
+			var angle := TAU * i / 3.0
+			var path: Array[Vector3] = []
+			for point: Vector3 in [Vector3(0.76,-0.05,0.1),Vector3(0.53,0.18,0.08),Vector3(0.26,0.57,0),Vector3(0.14,0.72,0.11),Vector3(-0.14,0.49,0.2)]:
+				path.append(point.rotated(Vector3.UP,angle))
+			vertices = preload("res://assets/terrain_m02/garden_heart_roots.gd").append_root(surface,{"main":path,"radius":0.19,"branches":[]},vertices)
+		_root_mesh = MeshInstance3D.new()
+		_root_mesh.name = "ReturningRoot"
+		_root_mesh.mesh = surface.commit()
+		_root_mesh.position = WILD_OFFSET + view.position
+		add_child(_root_mesh)
+		_root_identity = identity
+	if _root_mesh != null: _root_mesh.visible = nearby
 
 
 func build_actor(parent: Node3D, scene: PackedScene, leg_prefix: String, count: int) -> Dictionary:
@@ -439,13 +508,17 @@ func slide_actor(root: Node3D, actor: Dictionary, target: Vector3, delta: float,
 	return visible_motion
 
 
+var weapon_vfx_values := {}
+
 func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_position: Vector3, delta: float) -> void:
+	var teleport: bool=actor.last!=Vector3.INF and Vector3(actor.last).distance_squared_to(world_position)>4.
 	var speed_hint: Vector3=player.get("velocity",Vector3.INF)
 	var travel:=slide_actor(root,actor,world_position,delta,Vector3.INF if speed_hint.is_zero_approx() else speed_hint)
 	actor.gait_vector=travel
 	actor.gait_phase=fposmod(float(actor.get("gait_phase",0.0))+travel.length()/2.0,1.0)
 	actor.gait_travel=travel.length()
 	apply_appearance(actor, Array(player.appearance))
+	actor.spectral_appearance=player.appearance
 	var yaw:=float(player.yaw)
 	var swing:=float(player.swing)
 	var animation: Dictionary=player.attack_anim
@@ -494,12 +567,17 @@ func update_avatar(root: Node3D, actor: Dictionary, player: Dictionary, world_po
 			var other:=preload("res://weapon_visuals.gd").build(self,class_id,weapon_id);other.reparent(actor.model,false);actor.secondary_weapon=other
 		actor.visual_weapon=effect_visual
 		actor.weapon_key=visual_key
-	var visual: Node3D=actor.visual_weapon
+		actor.spectral_frame=class_id
+		actor.spectral_weapon=weapon_id
 	preload("res://weapon_visuals.gd").animate(actor,str(player.weapon_form),attack_phase,active,yaw,float(motion.reach),motion)
-	var core:=int(player.core_part)
-	if core>0 and core<Parts.DEFINITIONS.size() and Parts.is_plant(core):
-		var core_seed: MeshInstance3D=visual.get_node("CoreSeed")
-		(core_seed.material_override as StandardMaterial3D).albedo_color=Color(Seeds.DEFINITIONS[Parts.plant_source(core)].color)
+	motion.interrupt=fallen or not motion.equipped or motion.ability or teleport or actor.get("trail_floor_changed",false)
+	preload("res://weapon_motion_trail.gd").sample_actor(actor,str(player.weapon_form),attack_phase,active and not animation.is_empty(),motion,delta,weapon_vfx_values)
+
+
+func spectral_body(owner:int) -> Dictionary:
+	var actor:Dictionary=avatar_models.get(owner,{})
+	if not actor.has("spectral_frame"):return {}
+	return {"frame":actor.spectral_frame,"weapon_kind":actor.spectral_weapon,"appearance":actor.spectral_appearance,"yaw":actor.model.rotation.y}
 
 
 func attack_material(tint: Color) -> StandardMaterial3D:
@@ -643,6 +721,8 @@ func redraw_terrain(site: int, depth: int, map_seed: int, boss: int = -1, phase:
 	for detail: Node3D in deeper_gate.get_children():
 		if detail!=wild_portal and not detail is Label3D:detail.hide()
 	experimental_exit=preload("res://assets/terrain_m02/experimental/experiment_terrain_view.gd").draw_wilds(terrain,WILD_OFFSET,visual_field.generated,map_seed)
+	wilds_air = terrain.get_node("Wilds/Features").atmosphere
+	set_wilds_art(wilds_art_values)
 	if boss>=0:preload("res://boss_lair_visuals.gd").build(self,terrain,visual_field)
 	preload("res://game_metrics.gd").record("floor_generation",{"seed":map_seed,"biome":site,"depth":depth,
 		"terrain":Battlefield.SIGNATURE,"layout_kind":visual_field.generated.layout.get("layout_kind","generated"),
@@ -657,7 +737,8 @@ func altar_position() -> Vector3:
 	return ALTAR if experimental_garden == null else experimental_garden.station_position("altar")
 
 func bed_position(index: int) -> Vector3:
-	return PLOTS[index] if experimental_garden == null else experimental_garden.bed_position(index)
+	if experimental_garden != null: return experimental_garden.bed_position(index)
+	return PLOTS[index] if index >= 0 and index < PLOTS.size() else Vector3.INF
 
 func bed_positions() -> Array:
 	return PLOTS if experimental_garden == null else range(active_plots).map(bed_position)
@@ -788,6 +869,7 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 	if not wild:
 		return
 	var observer := WILD_OFFSET + world_position
+	if is_instance_valid(wilds_air): wilds_air.observe(Vector2(observer.x, observer.z),radius)
 	if is_instance_valid(experimental_exit):
 		experimental_exit.visible = gate_seen
 		deeper_gate.visible = gate_seen
@@ -799,7 +881,6 @@ func apply_exploration_sight(world_position: Vector3, wild: bool, radius: float,
 		support_models[i].visible = support_models[i].visible and nearby
 		support_rings[i].visible = support_rings[i].visible and support_rings[i].position.distance_to(observer) <= radius
 		support_binds[i].visible = support_binds[i].visible and nearby
-	seed_drop.visible = seed_drop.visible and seed_drop.position.distance_to(observer) <= radius
 	seed_cache.visible = seed_cache.visible and seed_cache.position.distance_to(observer) <= radius
 
 static func garden_growth(knowledge: int, technologies: int) -> int:
@@ -857,36 +938,16 @@ func build_garden_plot(world_position: Vector3, parent: Node3D = self) -> void:
 	bark.albedo_color = Color("#66502e")
 	rim.material_override = bark
 
-func build_heart_growth() -> Node3D:
-	return preload("res://heart_visuals.gd").build(self,heart_phase)
-
 func update_heart_progress(state: Dictionary) -> void:
-	if experimental_garden != null:
-		var unlocked_technologies: Array=state.get("unlocked",[])
-		if heart_unlocked!=unlocked_technologies:garden_tier=-1
-		heart_unlocked = unlocked_technologies.duplicate()
-		heart_phase = clampi(int(get_meta("garden_growth_phase", state.get("phase", 0))), 0, 5)
-		experimental_garden.show_heart_stage(heart_phase)
-		preload("res://heart_growth_visuals.gd").sync(self,state)
-		return
-	var phase:=clampi(int(get_meta("garden_growth_phase",state.get("phase",0))),0,5)
-	var unlocked: Array=state.get("unlocked",[])
-	if phase!=heart_phase and is_instance_valid(heart_tree):
-		var shown: bool=heart_tree.visible
-		heart_tree.free()
-		heart_phase=phase
-		heart_tree=build_heart_growth()
-		heart_tree.visible=shown
-	var key:=str(unlocked)
-	if heart_tech_key!=key:
-		heart_tech_key=key
-		heart_unlocked=unlocked.duplicate()
-		garden_tier=-1
-		for id in HEART_STATIONS:
-			if not heart_stations.has(id):
-				heart_stations[id]=preload("res://heart_visuals.gd").station(self,id,HEART_STATIONS[id])
-			heart_stations[id].visible=unlocked.has(id)
-	preload("res://heart_growth_visuals.gd").sync(self,state)
+	if experimental_garden == null: return
+	var unlocked: Array = state.get("unlocked", [])
+	if heart_unlocked != unlocked:
+		garden_tier = -1
+		heart_unlocked = unlocked.duplicate()
+	heart_phase = clampi(int(get_meta("garden_growth_phase", state.get("phase", 0))), 0, 4)
+	heart_development = int(state.get("development",unlocked.size()-1))
+	experimental_garden.show_heart_stage(heart_phase)
+	preload("res://heart_growth_visuals.gd").sync(self, state)
 
 
 static func garden_camera_target(player: Vector3, radius: float) -> Vector3:
@@ -895,16 +956,25 @@ static func garden_camera_target(player: Vector3, radius: float) -> Vector3:
 	return Vector3(point.x, 0, point.y)
 
 func update_plots(beds: Array) -> void:
-	if garden_beds == null or plot_key == str(beds):
-		return
-	plot_key = str(beds)
+	if garden_beds == null: return
+	if not plot_key.is_empty() and rendered_plot_data == beds: return
+	rendered_plot_data = beds.duplicate(true)
+	plot_key = "current"
 	active_plots = beds.size()
-	occupied_offshoots.clear()
-	for child in garden_beds.get_children():
-		child.free()
+	for i: int in rendered_beds.keys():
+		if i < beds.size() and bed_position(i).is_finite(): continue
+		if is_instance_valid(rendered_beds[i].node): rendered_beds[i].node.free()
+		rendered_beds.erase(i)
 	for i in beds.size():
 		var p := bed_position(i)
 		if not p.is_finite(): continue
+		var bed: Dictionary = beds[i]
+		var yaw := 0.0 if experimental_garden == null else float(experimental_garden.bed_yaw(i))
+		var signature := [bed.species, bed.stage, bed.flowering, p, yaw]
+		var cached: Dictionary = rendered_beds.get(i,{})
+		if not cached.is_empty() and is_instance_valid(cached.node):
+			if cached.signature == signature: continue
+			cached.node.free()
 		var bed_group: Node3D
 		if experimental_garden == null:
 			build_garden_plot(p, garden_beds)
@@ -912,9 +982,7 @@ func update_plots(beds: Array) -> void:
 		else:
 			bed_group = experimental_garden.make_bed(i)
 			garden_beds.add_child(bed_group)
-		var bed: Dictionary = beds[i]
-		if Campaign.LEGACY_ENDING_ENABLED and int(bed.get("offshoot",-1))>=0:
-			occupied_offshoots.append(int(bed.offshoot));var sapling=PINE.instantiate();natural_materials(sapling);garden_beds.add_child(sapling);sapling.position=p;sapling.scale=Vector3.ONE*(.45 if int(bed.stage)==3 else .27)
+		rendered_beds[i] = {"node":bed_group,"signature":signature}
 		if bed.species >= 0:
 			var plant := build_crop(int(bed.species), int(bed.stage), bool(bed.flowering))
 			plant.reparent(bed_group, false)
@@ -928,7 +996,6 @@ func update_plots(beds: Array) -> void:
 		label.outline_size = 7
 		label.text = "BED %d Â· EMPTY" % (i + 1) if bed.species < 0 else "%s Â· %s" % [
 			Seeds.NAMES[int(bed.species)].to_upper(), ["SEED", "SPROUT", "YOUNG", "READY"][bed.stage]]
-		if Campaign.LEGACY_ENDING_ENABLED and int(bed.get("offshoot",-1))>=0: label.text="LIVING OFFSHOOT Â· "+("MATURE" if int(bed.stage)==3 else "GROWING")
 		label.modulate = Color("#d4d5ad") if bed.stage < 3 else Color("#f3dc92")
 
 
@@ -1168,23 +1235,43 @@ func emit_skill_effect(at: Vector3,radius: float,color: Color) -> void:
 
 
 
-func apply_biome_material(material: ShaderMaterial,site: int,depth: int) -> void:
-	var palettes: Array[Vector3]=[Vector3(1.,1.,.90),Vector3(.72,.86,.87),Vector3(.78,.71,.88),Vector3(.82,.68,.75)]
-	material.set_shader_parameter("biome_tint",palettes[clampi(site,0,palettes.size()-1)])
-	material.set_shader_parameter("corruption",clampf((depth-1)/8.,0,1))
-
-func ensure_finale_form(actor: Dictionary,finale: bool) -> void:
-	var model: Node3D=actor.model
-	if not model.has_meta("finale_form") and finale:
-		var originals: Array=model.find_children("*","MeshInstance3D",true,false)
-		var saved_core:=heart_core
-		var growth:=preload("res://heart_visuals.gd").build(self,5)
-		heart_core=saved_core
-		growth.reparent(model,false);growth.position=Vector3.ZERO;growth.scale=Vector3.ONE*.75
-		for child in growth.find_children("*","Label3D",true,false): child.hide()
-		model.set_meta("finale_form",growth);model.set_meta("original_meshes",originals)
-	if model.has_meta("finale_form"):
-		var growth: Node3D=model.get_meta("finale_form");growth.visible=finale
-		growth.scale.y=.75+sin(Time.get_ticks_msec()*.002)*.025
-		for original in model.get_meta("original_meshes"):
-			if is_instance_valid(original): original.visible=not finale
+## Read-only rendering query. Reliable release facts survive a skipped pose frame;
+## the current matching pose uses its visible marker. Collision stays host-owned.
+func weapon_release_point(event: Dictionary) -> Vector3:
+	var release: Variant=event.get("weapon_release",{})
+	if not release is Dictionary:return Vector3.INF
+	var position: Variant=release.get("position",[])
+	if not position is Array or position.size()!=3:return Vector3.INF
+	for value in position:
+		if not (value is float or value is int) or not is_finite(float(value)):return Vector3.INF
+	var body:=int(release.get("body",-1))
+	var height:=float(release.get("height",0))
+	var yaw:=float(release.get("yaw",NAN))
+	var clip:=str(event.get("clip",""))
+	var form: String="wand" if clip in ["Attack_wand_forward","Attack_wand_sweep"] else "staff" if clip in ["Attack_staff_forward","Attack_staff_side"] else ""
+	var focus_cast := clip in ["Attack_focus_push","Attack_focus_gather"]
+	if focus_cast: form="orb"
+	var reviewed_form := str(event.get("form",""))
+	if reviewed_form in ["bow","crossbow","ring","fan"] and clip.begins_with("Attack_"+reviewed_form+"_"): form=reviewed_form
+	if body not in [0,1] or not is_finite(yaw) or not is_finite(height) or height<.92 or height>1.08 or form.is_empty():return Vector3.INF
+	var actor: Dictionary=avatar_models.get(int(event.get("owner",0)),{})
+	if form in ["bow","crossbow","ring","fan"]:
+		var contact := preload("res://reviewed_weapon_attacks.gd").release_offset(body,clip,height,int(release.get("rim",1)))
+		if not contact.is_finite():return Vector3.INF
+		return WILD_OFFSET+Vector3(position[0],position[1],position[2])+Basis(Vector3.UP,yaw)*contact
+	if focus_cast:
+		var local_center := preload("res://seed_focus_animation.gd").contact_offset(body,clip,height)
+		var captured := WILD_OFFSET+Vector3(position[0],position[1],position[2])+Basis(Vector3.UP,yaw)*local_center
+		if actor.is_empty() or actor.get("rig_kind",-1)!=body or actor.get("motion_key","")!="weapon:"+str(event.get("combo",-1)):
+			return captured
+		if actor.field_rig.player.current_animation==clip and actor.field_rig.focus.has("offset"):
+			var held := preload("res://seed_focus_animation.gd").held_center(actor.field_rig)
+			# A late event can arrive while the same actor is already moving away.
+			if held.distance_to(captured)<=float(event.projectile_radius): return held
+		return captured
+	if not actor.is_empty() and actor.get("rig_kind",-1)==body and actor.get("motion_key","")=="weapon:"+str(event.get("combo",-1)) and actor.field_rig.get(form+"_active",false):
+		var weapon: Node3D=actor.get("visual_weapon")
+		if is_instance_valid(weapon) and weapon.has_node("WeaponTip"):return weapon.get_node("WeaponTip").global_position
+	var offset: Vector3=preload("res://wand_animation.gd").release_offset(body,clip,height) if form=="wand" else preload("res://staff_animation.gd").release_offset(body,clip,height)
+	if not offset.is_finite():return Vector3.INF
+	return WILD_OFFSET+Vector3(position[0],position[1],position[2])+Basis(Vector3.UP,yaw)*offset

@@ -23,12 +23,9 @@ const EnemyBehaviors = preload("res://enemy_behaviors.gd")
 const Glasscap = preload("res://glasscap_feint.gd")
 const Thief = preload("res://thief_escape.gd")
 const Tactics = preload("res://wilds_skill_tactics.gd")
-const Campaign = preload("res://campaign.gd")
 const Elite = preload("res://elite_enemy.gd")
 
 const MS_PER_TICK := 1000.0 / 60.0
-const MOBILITY_SPEED := 1.18
-const JUVENILE_SPEED := 1.15
 const NO_HITTER := -1
 ## Legacy play-style score at which a signature move becomes available.
 const PLAYSTYLE_SCORE := 6
@@ -140,9 +137,9 @@ func game_slot(slot: int) -> int:
 	return -1 if slot == leader_slot else slot
 
 
-## Whether the framework runs the gate elite: an ordinary elite (not a boss, not the Heart's Briar) is alive.
+## Whether the framework runs the gate elite: an ordinary elite (not a boss) is alive.
 func drives_elite() -> bool:
-	return sim != null and game.tactics.boss_kind < 0 and game.participation.route() != Campaign.HEART and game.encounter.alive(-1)
+	return sim != null and game.tactics.boss_kind < 0 and game.encounter.alive(-1)
 
 
 ## The game's record for an enemy: a scout, or the gate elite's body kept in step with the game's tactics.
@@ -424,8 +421,8 @@ func _speed(scout: Dictionary, now: int) -> float:
 	if not _speed_cache.has(kind):
 		_speed_cache[kind] = game.Director.speed(game, float(game.Enemies.get_kind(kind).speed))
 	var mask := int(scout.get("mutations", 0))
-	return float(_speed_cache[kind]) * Frost.motion_scale(scout, now) * (ELITE_PURSUIT if scout.get("gate_elite", false) else 1.0) \
-		* (MOBILITY_SPEED if mask & Catalog.MOBILITY else 1.0) * (JUVENILE_SPEED if mask & Catalog.JUVENILE else 1.0)
+	var base: float = float(_speed_cache[kind]) * Frost.motion_scale(scout, now) * (ELITE_PURSUIT if scout.get("gate_elite", false) else 1.0)
+	return Catalog.movement_speed(base, mask)
 
 
 func _ticks_until(deadline: int, now: int) -> int:

@@ -3,6 +3,7 @@ extends RefCounted
 const Session = preload("res://network_session.gd")
 
 const Participation = preload("res://expedition_participation.gd")
+const Ancient=preload("res://ancient_seed.gd")
 const Items=preload("res://item_catalog.gd")
 const POUCH_SLOTS:=1
 const SHARED_OWNER:="__shared_garden_inventory__"
@@ -13,7 +14,7 @@ static func extras(game: Node,player: Dictionary,bucket: String) -> Dictionary:
  if not game.progress.item_stashes.has(SHARED_OWNER):game.progress.item_stashes[SHARED_OWNER]={}
  return game.progress.item_stashes[SHARED_OWNER]
 static func extra_stash(game,player: Dictionary) -> Dictionary:
- var owner: String=Session.inventory_owner(player)
+ var owner: String=game.InventoryCustody.local_owner(game,player) if game.get("portable_inventory")==true else Session.inventory_owner(player)
  if not game.progress.item_stashes.has(owner): game.progress.item_stashes[owner]={}
  return game.progress.item_stashes[owner]
 static func normalize_pouch(player: Dictionary) -> void:
@@ -52,6 +53,7 @@ static func counts(game,player: Dictionary,bucket: String) -> Dictionary:
   result.merge(extras(game,player,bucket),true)
   for part in range(1,game.Parts.DEFINITIONS.size()):
    if game.progress.part_count(part)>0: result[Items.part_id(part)]=game.progress.part_count(part)
+ if result.has(Ancient.ITEM): result[Ancient.ITEM]=Ancient.quantity(result[Ancient.ITEM])
  return result
 static func stacks(values: Dictionary,bucket: String) -> Array:
  var result: Array=[]
@@ -66,8 +68,21 @@ static func stacks(values: Dictionary,bucket: String) -> Array:
  return result
 static func snapshot(game,player: Dictionary) -> Dictionary:
  var wild: bool=Participation.is_wild(player)
- var result: Dictionary={"wild":wild,"carry":[],"stash":[],"shared":[],"pouch":[],"equipment":[player.get("weapon",0),player.get("secondary",0),player.get("catalyst",0)] if wild else [player.get("prepared",0),player.get("prepared_secondary",0),player.get("prepared_catalyst",0)]}
- for bucket in (["carry","pouch"] if wild else ["stash","shared"]): result[bucket]=stacks(counts(game,player,bucket),bucket)
+ var result: Dictionary={"wild":wild,"carry":[],"stash":[],"shared":[],"pouch":[],"guest_withdrawals":game.progress.guest_withdrawals,"may_withdraw":Session.peer_for(player)==game.HOST or game.progress.guest_withdrawals,"equipment":[player.get("weapon",0),player.get("secondary",0),player.get("catalyst",0)] if wild else [player.get("prepared",0),player.get("prepared_secondary",0),player.get("prepared_catalyst",0)]}
+ var gateway=load("res://garden_inventory_gateway.gd")
+ for bucket in (["carry","pouch"] if wild else ["stash","shared"]):
+  var held:=counts(game,player,bucket)
+  var entries:=stacks(held,bucket)
+  if not wild:
+   # Quantities remain owned by the same stash. Partition the available amount
+   # across displayed stacks so reservations are visible without double counting.
+   var available: Dictionary={}
+   for entry: Dictionary in entries:
+    var item: String=entry.item
+    if not available.has(item):available[item]=gateway.available(game,player,bucket,item,int(held[item]))
+    entry.free=mini(int(entry.quantity),int(available[item]))
+    available[item]-=int(entry.free)
+  result[bucket]=entries
  return result
 static func take(game,player: Dictionary,bucket: String,id: String,amount: int,protect: bool=true) -> Dictionary:
  normalize_pouch(player)
@@ -81,6 +96,7 @@ static func take(game,player: Dictionary,bucket: String,id: String,amount: int,p
  if bucket=="pouch":
   var held: Dictionary=player.safe_items[0]
   if id=="unidentified_seed": stack.seeds=held.seeds.slice(0,amount);held.seeds=held.seeds.slice(amount)
+  if id==Ancient.ITEM: stack.lineages=Ancient.take(held.lineages,amount)
   held.quantity-=amount
   if held.quantity==0: player.safe_items.clear()
   player.pouch=not player.safe_items.is_empty()
@@ -96,15 +112,76 @@ static func take(game,player: Dictionary,bucket: String,id: String,amount: int,p
  elif definition.has("legacy_seed") and bucket in ["stash","shared"]: reserve(game,player,bucket).stock[int(definition.legacy_seed)]-=amount
  else:
   var values: Dictionary=player.get("carried_items",{}) if bucket=="carry" else extras(game,player,bucket)
+  if id==Ancient.ITEM:
+   stack.lineages=Ancient.take(values[id],amount)
+   if values[id].is_empty(): values.erase(id)
+   return stack
   values[id]=int(values.get(id,0))-amount
   if int(values[id])<=0: values.erase(id)
  return stack
+## Read-only supply check at floor generation. Opening a reserve here would
+## create an empty saved stash for a guest who has never recovered anything.
+static func garden_or_party_has_seed(species: int, progress, players: Dictionary) -> bool:
+ var item := Items.seed_id(species)
+ if progress.discoveries[species] or progress.stock[species] > 0 or progress.unknown.has(species):
+  return true
+ if _reserve_has_seed(progress.guest_seeds.get(SHARED_OWNER, {}), species):
+  return true
+ for player: Dictionary in players.values():
+  var holder:=Session.inventory_owner(player)
+  if holder.is_empty() and progress.personal_custody.has(Session.identity_for(player)):
+   holder=Session.identity_for(player)
+  var stored: Dictionary = progress.guest_seeds.get(holder, {})
+  if _reserve_has_seed(stored, species) or player.carried_seeds.has(species): return true
+  if player.get("carried_items",{}).get(item,0)>0: return true
+  for stack: Dictionary in player.safe_items:
+   if stack.item==item or stack.get("seeds", []).has(species): return true
+ return false
+
+static func _reserve_has_seed(stored: Dictionary, species: int) -> bool:
+ return not stored.is_empty() and (stored.stock[species] > 0 or stored.unknown.has(species))
+
+## Loose seeds shown in the expedition HUD. Named and Ancient seeds use the ordinary item bag.
+static func carried_seed_count(player: Dictionary) -> int:
+ var count: int = player.get("carried_seeds",[]).size()
+ var bag: Dictionary = player.get("carried_items",{})
+ for item: String in bag:
+  if item==Ancient.ITEM: count+=Ancient.quantity(bag[item])
+  elif Items.get_item(item).has("legacy_seed"): count+=int(bag[item])
+ return count
+
+## A specimen awards its own ready-to-plant seed. Discovery waits for recovery.
+static func admit_wild_harvest(species: int, game: Node, player: Dictionary, identity: String, character: String) -> Dictionary:
+ const Flora=preload("res://wild_flora.gd")
+ if not Participation.is_wild(player) or species < 0 or species >= game.Seeds.DEFINITIONS.size(): return {}
+ if not player.get("carried_items") is Dictionary or player.carried_items.is_read_only(): return {}
+ var seed_item := Items.seed_id(species)
+ var owned: Array=game.progress.heart.unlocked
+ var quantity := 1
+ if "careful_gathering" in owned and Flora.bonus_roll(identity,character,"seed") < Flora.BONUS_SEED: quantity+=1
+ var held: Variant = player.carried_items.get(seed_item,0)
+ if not held is int or held<0 or held>9223372036854775807-quantity: return {}
+ var parts := []
+ if "wild_harvest" in owned: parts.append(game.Seeds.DEFINITIONS[species].part)
+ if "refined_gathering" in owned and Flora.bonus_roll(identity,character,"refined") < Flora.REFINED_MATERIAL:
+  parts.append(game.Parts.rare_part(species))
+ # Validate every destination before changing any stack or marking the specimen claimed.
+ for part: int in parts:
+  if not game.Parts.is_plant(part) or not player.get("carried_parts") is Array or player.carried_parts.is_read_only(): return {}
+  if part >= player.carried_parts.size() or not player.carried_parts[part] is int or player.carried_parts[part] < 0 or player.carried_parts[part] == 9223372036854775807: return {}
+ put(game,player,"carry",{"item":seed_item,"quantity":quantity})
+ for part: int in parts: put(game,player,"carry",{"item":Items.part_id(part),"quantity":1})
+ return {"species":species,"seed_item":seed_item,"seeds":quantity,"parts":parts}
+
 static func put(game,player: Dictionary,bucket: String,stack: Dictionary) -> void:
  var id:=str(stack.item);var amount:=int(stack.quantity);var definition:=Items.get_item(id)
+ if id==Ancient.ITEM:
+  if amount<=0 or Ancient.quantity(Ancient.clean(stack.get("lineages")))!=amount: return
  if bucket=="pouch":
   if player.safe_items.is_empty(): player.safe_items.append(stack.duplicate(true))
   else:
    player.safe_items[0].quantity+=amount
+   if id==Ancient.ITEM: Ancient.add(player.safe_items[0].lineages,stack.lineages)
    if id=="unidentified_seed": player.safe_items[0].seeds.append_array(stack.seeds)
   player.pouch=true
  elif id=="unidentified_seed":
@@ -119,7 +196,29 @@ static func put(game,player: Dictionary,bucket: String,stack: Dictionary) -> voi
  else:
   if not player.has("carried_items"): player.carried_items={}
   var values: Dictionary=player.carried_items if bucket=="carry" else extras(game,player,bucket)
-  values[id]=int(values.get(id,0))+amount
+  if id==Ancient.ITEM:
+   if not values.has(id): values[id]={}
+   Ancient.add(values[id],stack.lineages)
+  else: values[id]=int(values.get(id,0))+amount
+## Undo the exact concealed item appended to a Garden bucket on a failed save.
+static func undo_put(game,player: Dictionary,bucket: String,stack: Dictionary) -> void:
+ if stack.item==Ancient.ITEM:
+  var values:=extras(game,player,bucket)
+  Ancient.remove(values[Ancient.ITEM],stack.lineages)
+  if values[Ancient.ITEM].is_empty(): values.erase(Ancient.ITEM)
+ elif stack.item=="unidentified_seed":
+  var seeds: Array=reserve(game,player,bucket).unknown
+  seeds.resize(seeds.size()-int(stack.quantity))
+ else:
+  take(game,player,bucket,stack.item,stack.quantity,false)
+
+static func undo_take(game,player: Dictionary,bucket: String,stack: Dictionary) -> void:
+ if stack.item=="unidentified_seed":
+  var stored: Array=reserve(game,player,bucket).unknown
+  stored.assign(stack.seeds+stored)
+ else:
+  put(game,player,bucket,stack)
+
 static func transfer(game,player: Dictionary,source: String,target: String,id: String,amount: int) -> String:
  normalize_pouch(player)
  if source==target: return ""
@@ -127,6 +226,8 @@ static func transfer(game,player: Dictionary,source: String,target: String,id: S
   if source not in ["carry","pouch"] or target not in ["carry","pouch"]: return "Garden storage is unavailable in the Wilds."
  else:
   if source not in ["stash","shared"] or target not in ["stash","shared"]: return "The safe pouch is used during expeditions."
+  if source=="shared" and target=="stash" and Session.peer_for(player)!=game.HOST and not game.progress.guest_withdrawals:
+   return "The host has disabled withdrawals from shared storage."
  var definition:=Items.get_item(id)
  if definition.is_empty(): return "Unknown item."
  if target=="shared" and not definition.has("legacy_part") and definition.get("category","")!="seed": return "Shared Garden storage accepts seeds and crafting parts."
@@ -138,23 +239,39 @@ static func transfer(game,player: Dictionary,source: String,target: String,id: S
  if stack.is_empty(): return "That stack changed or is reserved for a weapon. Clear the relevant gate slots and retry."
  put(game,player,target,stack)
  if not Participation.is_wild(player) and not preload("res://save_batch.gd").guarded_active() and game.progress.save_garden()!=OK:
-  var restored:=take(game,player,target,id,amount,false);put(game,player,source,restored)
+  undo_put(game,player,target,stack);undo_take(game,player,source,stack)
   return "Could not save the transfer. Items were returned."
  return "Moved %d %s."%[amount,definition.name]
+## Called inside extraction, pouch recovery or a Returning Root deposit. An ordinary
+## inventory transfer must never grant first-discovery Knowledge.
+static func bank_recovered_stack(game,player: Dictionary,stack: Dictionary,source: String) -> void:
+ put(game,player,"stash",stack)
+ var species: int = Items.get_item(stack.item).get("legacy_seed",-1)
+ if species < 0: return
+ const Returns=preload("res://garden_return_service.gd")
+ var member:=Returns.Member.new(player.get("garden_run_actor",""),player.get("garden_run_id",""),Participation.is_wild(player))
+ game.garden_commands.credit_return(member,[species],source+":"+str(stack.item))
+ game.progress.discover(species)
+ Returns.identified(game.progress,species)
+
 static func bank_safe(game,player: Dictionary) -> int:
  normalize_pouch(player)
  game.garden_commands.protected_return(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),player.get("safe_items",[]).duplicate(true))
  var total:=0
  for stack in player.safe_items:
-  put(game,player,"stash",stack)
+  bank_recovered_stack(game,player,stack,"protected")
   total+=int(stack.quantity)
  player.safe_items.clear();player.pouch=false
  return total
 static func bank_extra(game,player: Dictionary) -> void:
- game.garden_commands.extra_return(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),int(player.get("carried_items",{}).get("boss_mystery_seed",0))>0)
- for id in player.get("carried_items",{}): put(game,player,"stash",{"item":id,"quantity":int(player.carried_items[id])})
+ game.garden_commands.extra_return(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),player.get("carried_items",{}).has(Ancient.ITEM))
+ for id in player.get("carried_items",{}):
+  if id==Ancient.ITEM:
+   var contents: Dictionary=player.carried_items[id]
+   put(game,player,"stash",{"item":id,"quantity":Ancient.quantity(contents),"lineages":contents})
+  else: bank_recovered_stack(game,player,{"item":id,"quantity":int(player.carried_items[id])},"extract")
  player.carried_items={}
-static func clean_ground(value) -> Array:
+static func clean_ground(value,historical: bool=false) -> Array:
  var result: Array=[]
  if not value is Array: return result
  for entry in value:
@@ -170,5 +287,11 @@ static func clean_ground(value) -> Array:
   if stack.item=="unidentified_seed":
    if not stack.get("seeds") is Array or stack.seeds.size()!=int(stack.quantity): continue
    for species_id in stack.seeds: valid=valid and species_id is int and species_id>=0 and species_id<Items.Seeds.DEFINITIONS.size()
-  if valid: result.append(entry.duplicate(true))
+  if not valid: continue
+  var saved: Dictionary=entry.duplicate(true)
+  if stack.item==Ancient.ITEM:
+   var contents:=Ancient.clean(stack.get("lineages",stack.quantity),historical and not stack.has("lineages"))
+   if Ancient.quantity(contents)!=int(stack.quantity): continue
+   saved.stack.lineages=contents
+  result.append(saved)
  return result

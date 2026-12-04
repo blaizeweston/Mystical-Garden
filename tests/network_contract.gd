@@ -17,10 +17,13 @@ func run() -> void:
 	var script: Script = load("res://game.gd")
 	var methods: Array = script.get_script_method_list()
 	var signature := Contract.signature(methods)
+	check(Contract.CAPABILITIES.get("garden_growth_events") == 2,"peers negotiate Garden expansion playback and acknowledgement")
 	check(not signature.is_empty() and signature.begins_with("session-1/"),"actual Game satisfies explicit versioned contract")
 	check(Settings.PROTOCOL == 41 and Snapshot.PAYLOAD_BUDGET == 1200,"snapshot transport remains protocol 41 with its existing payload budget")
 	check(Contract.CAPABILITIES.get("terrain_actor_motion") == preload("res://assets/terrain_m02/terrain_actor_motion.gd").VERSION,
 		"shared movement semantics participate in the existing compatibility handshake")
+	check(Contract.CAPABILITIES.get("character_appearance") == preload("res://character_appearance.gd").VERSION,
+		"expanded cosmetic fields require matching appearance semantics without changing protocol 41")
 	var private_edit := methods.duplicate(true)
 	private_edit.append({"name":"private_refactor_example","args":[],"default_args":[],"return":{"type":TYPE_INT}})
 	check(Contract.signature(private_edit) == signature,"a new private method does not change multiplayer compatibility")
@@ -59,7 +62,7 @@ func run() -> void:
 		var channel := 0 if match.get_string(3).is_empty() else int(match.get_string(3))
 		check(definition.sender == match.get_string(1) and definition.delivery == match.get_string(2)
 			and int(definition.channel) == channel,"sender, delivery and channel agree for "+name)
-	check(found.size() == Contract.RPCS.size() and found.size() == 25,"all current RPCs are covered once")
+	check(found.size() == Contract.RPCS.size() and found.size() == 27 and found.has("receive_archive") and not found.has("show_checkpoint_deposit") and Contract.CAPABILITIES.get("returning_root")==1,"all current RPCs are covered once")
 	var scene_source := FileAccess.get_file_as_string("res://world.tscn")
 	check(('[node name="'+Contract.RPC_NODE+'" type="Node3D"]') in scene_source,"RPC root NodePath is preserved")
 	if not failed: print("PASS: explicit network RPC contract, private-method independence, signature incompatibility and protocol-41 schema")

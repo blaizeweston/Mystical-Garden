@@ -16,6 +16,10 @@ const FERN_MASK := preload("res://assets/garden/field/fern_opacity.png")
 
 var variants := {}
 var botanical_variants := {}
+# Three fixed Wilds families. Per-floor transforms and atmospheric overrides stay on the batches.
+static var wilds_meshes := {}
+const Atmosphere = preload("res://assets/terrain_m02/wilds_atmosphere.gd")
+var atmosphere: Atmosphere
 var botanical_material: StandardMaterial3D
 var bridge_material: StandardMaterial3D
 var vegetation: Node3D
@@ -39,7 +43,10 @@ func _group(label: String) -> Node3D:
 	return group
 
 func rebuild(layout: Dictionary, profile: Dictionary = {}, biome: int = 0, wilds: bool = false,
-		integrated_wilds: bool = false) -> Dictionary:
+		integrated_wilds: bool = false, weights := Vector3.RIGHT) -> Dictionary:
+	if is_instance_valid(atmosphere):
+		atmosphere.free()
+		atmosphere = null
 	_ensure_botanical_material()
 	var assets := variants
 	if not wilds:
@@ -93,6 +100,10 @@ func rebuild(layout: Dictionary, profile: Dictionary = {}, biome: int = 0, wilds
 		_gate(gate_position, gate_yaw)
 	if layout.has("boundary"):
 		_build_boundary(layout.boundary, layout.seed, integrated_wilds)
+	if wilds:
+		atmosphere = Atmosphere.new()
+		add_child(atmosphere)
+		atmosphere.build(self, layout.plants, weights, integrated_wilds)
 	return {"plant_instances": layout.plants.size(), "rock_instances": layout.rocks.size(),
 		"instance_batches": batches.size()}
 
@@ -144,10 +155,9 @@ func _gate(at: Vector2, yaw: float) -> void:
 	massing.add_child(view)
 
 func _wilds_assets(family: int) -> Dictionary:
-	var key := family + 4
-	if not botanical_variants.has(key):
-		botanical_variants[key] = _make_botanicals(Art.profile(family + 1), family + 1, family)
-	return botanical_variants[key]
+	if not wilds_meshes.has(family):
+		wilds_meshes[family] = _make_botanicals(Art.profile(family + 1), family + 1, family)
+	return wilds_meshes[family]
 
 func _make_botanicals(profile: Dictionary, biome: int, family: int = -1) -> Dictionary:
 	_ensure_botanical_material()

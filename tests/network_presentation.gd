@@ -104,12 +104,14 @@ func run():
  for frame in 480:
   if frame%12==0:packet.pos.x+=.18
   game.stage.update_avatar(avatar,actor,game.actor_presentation.avatar(1,Time.get_ticks_msec()),packet.pos,1.0/240.0)
-  var pose=actor.skeleton.get_bone_pose_rotation(actor.skeleton.find_bone("thigh.L"))
+  var pose=actor.field_rig.skeleton.get_bone_pose_rotation(actor.field_rig.skeleton.find_bone("thigh_l"))
   if frame==120:first=pose
   if frame>120:excursion=maxf(excursion,first.angle_to(pose))
  game.players[1]=p
  check(actor.pace>.7 and excursion>.5,"packet gaps do not stop guest walking at high frame rates")
  preload("res://tests/support/guest_replication_case.gd").health_checks(check)
- game.queue_free();await process_frame
+ # An outgoing guest projection has no host-only combat fields after transport teardown.
+ game.players[1]=packet
+ game.queue_free();game._process(.016);await process_frame
  if not failed:print("PASS: predicted collision, loss recovery, reconciliation, bounded replay, remote interpolation, high-FPS guest locomotion, sequenced snapshots, reliable health reconciliation and deduplicated damage feedback")
  quit(1 if failed else 0)

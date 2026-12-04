@@ -12,7 +12,7 @@ const Gate = preload("res://persistence_writer_integration.gd")
 const Ops = preload("res://persistence_operations.gd")
 const Plan = preload("res://persistence_recovery_plan.gd")
 var garden_path := "user://saves/slot_1/garden.cfg"
-const C := "user://saves/characters/slot_1/character.cfg"
+var C := "user://saves/characters/slot_1/character.cfg"
 var failed := false
 var world: Node
 
@@ -75,6 +75,7 @@ func close_world() -> void:
 
 func mature(slot: int, species: int) -> void:
  world.progress.plots[slot] = world.progress.empty_plot().merged({"species":species,"stage":3,"age":10000.0},true)
+ preload("res://garden_crop_state.gd").ensure(world.progress.plots[slot])
  world.progress.sync_plot_flags()
 
 func audio_count() -> int:
@@ -87,7 +88,12 @@ func run() -> void:
   return
  await gameplay()
  if not failed:
+  # The first profile may still have inventory in its original Garden after
+  # the terminal fault cases. A separate disposable character owns slot two;
+  # never bypass custody or overwrite the first Garden's valid handoff.
+  current_scene.select_character(1)
   current_scene.select_slot(1)
+  C = "user://saves/characters/slot_2/character.cfg"
   garden_path = "user://saves/slot_2/garden.cfg"
   await caller_effects()
  if not failed: print("PASS: guarded Garden actions, harvest, modern cards, loadouts, abort, uncertainty and cleanup")
@@ -134,21 +140,11 @@ func gameplay() -> void:
  var items = world.Items
  var before := disk()
  p.pos = world.stage.altar_position()
- world.progress.stock[0] = 4
- world.progress.stock[1] = 4
+ world.seed_reserve(p).stock[0] = 4
+ world.seed_reserve(p).stock[1] = 4
  world.garden_action(1,"experiment")
- check(world.progress.stock[0]==3 and world.progress.stock[1]==3 and disk()[garden_path]!=before[garden_path] and disk()[C]==before[C], "experiment consumes seeds and commits only Garden")
- var breeding_before := disk()
- var breeding_rng: int = world.rng.state
- var breeding_stock: Array = world.progress.stock.duplicate()
- world.set_meta(&"guarded_gameplay_test_fault",fail_stage)
  world.garden_action(1,"breed_0_1")
- world.remove_meta(&"guarded_gameplay_test_fault")
- check(disk()==breeding_before and world.progress.stock==breeding_stock and world.rng.state==breeding_rng
-  and world.status.begins_with("Save cancelled"),"breeding abort restores both parents and RNG")
- record("breeding_abort",breeding_before,{"feedback":world.status})
- world.garden_action(1,"breed_0_1")
- check(world.progress.stock[0]==2 and world.progress.stock[1]==2 and world.status.contains("seed gained"), "breeding consumes one per parent and reports success")
+ check(world.seed_reserve(p).stock[0]==4 and world.seed_reserve(p).stock[1]==4 and disk()==before,"retired experiment commands cannot transact")
  var altar_before := disk()
  var ingredients := [{"source":"stash","item":items.seed_id(0)},{"source":"stash","item":items.seed_id(1)}]
  var recipes_before: Dictionary = world.progress.altar_recipes.duplicate(true)
@@ -157,11 +153,11 @@ func gameplay() -> void:
  world.send_altar_action("combine",ingredients,1)
  world.remove_meta(&"guarded_gameplay_test_fault")
  check(disk()==altar_before and world.progress.altar_recipes==recipes_before and world.rng.state==altar_rng
-  and world.status.begins_with("Save cancelled"),"Altar combine abort restores ingredients, recipes and RNG")
+  and world.seed_reserve(p).stock[0]==4 and world.seed_reserve(p).stock[1]==4 and world.status.begins_with("Save cancelled"),"Altar combine abort restores ingredients, recipes and RNG")
  record("altar_combine_abort",altar_before,{"feedback":world.status})
  world.send_altar_action("combine",ingredients,2)
  check(disk()[garden_path]!=altar_before[garden_path] and disk()[C]==altar_before[C]
-  and world.progress.altar_recipes.size()==recipes_before.size()+1,"Altar combine commits Garden-only recipe")
+  and world.seed_reserve(p).stock[0]==3 and world.seed_reserve(p).stock[1]==3 and world.progress.altar_recipes.size()==recipes_before.size()+1,"Altar combine commits one recipe and consumes the personal ingredients")
  record("altar_combine_commit",altar_before,{"feedback":world.status})
  world.seed_reserve(p).unknown.assign([0,1])
  var identify_before := disk()
@@ -176,16 +172,17 @@ func gameplay() -> void:
   and disk()[C]==identify_before[C],"identify-all commits only Garden")
  record("identify_all_commit",identify_before,{"feedback":world.status})
  # Restore the ingredient count needed by the independent donation scenarios.
- world.progress.stock[0]=2
- world.progress.stock[1]=2
+ world.seed_reserve(p).stock[0]=2
+ world.seed_reserve(p).stock[1]=2
  p.pos = world.Stage.HEART
  world.seed_reserve(p).parts[1] = 2
  var shared: int = world.progress.part_count(1)
  world.garden_action(1,"donate")
  check(world.seed_reserve(p).parts[1]==1 and world.progress.part_count(1)==shared+1 and world.status.begins_with("Donated"), "part donation commits shared storage")
+ var shared_seeds: int=world.InventoryModel.reserve(world,p,"shared").stock[0]
  world.handle_inventory_action(1,p,JSON.stringify({"operation":"transfer","source":"stash","target":"shared","item":items.seed_id(0),"quantity":1}))
- check(world.progress.stock[0]==1 and world.status.contains("Moved"), "seed donation uses guarded stash transfer")
- record("experiment_breeding_donations",before,{"stock":world.progress.stock.slice(0,3),"status":world.status})
+ check(world.seed_reserve(p).stock[0]==1 and world.InventoryModel.reserve(world,p,"shared").stock[0]==shared_seeds+1 and world.status.contains("Moved"), "seed donation uses guarded stash transfer")
+ record("experiment_breeding_donations",before,{"stock":world.seed_reserve(p).stock.slice(0,3),"status":world.status})
  world.progress.knowledge = 40
  world.progress.add_parts(1, 4)
  var research_before := disk()
@@ -195,36 +192,48 @@ func gameplay() -> void:
  world.set_meta(&"guarded_gameplay_test_fault", func(phase, path):
   if phase == "stage": research_stages.append(path)
   return ERR_FILE_CANT_WRITE if phase == "stage" else OK)
- world.garden_action(1, "research")
+ world.garden_action(1, "heart_start_seed_conservation")
  world.remove_meta(&"guarded_gameplay_test_fault")
  check(disk() == research_before and world.progress.heart.serialize() == heart_before
   and world.progress.parts == parts_before and world.status.begins_with("Save cancelled")
   and research_stages == [garden_path + ".txn_stage"], "research abort restores Knowledge, research and bytes without success")
  record("research_abort",research_before,{"stages":research_stages,"feedback":world.status})
- world.garden_action(1, "research")
- check(world.progress.heart.active == "flowering" and world.status.begins_with("Researching")
-  and disk()[garden_path] != research_before[garden_path] and disk()[C] == research_before[C], "research starts with Garden-only commit")
- var infused_before: int = world.progress.heart.infused.get("flowering", 0)
- world.garden_action(1, "research")
- check(int(world.progress.heart.infused.get("flowering", 0)) == infused_before + 1,
-  "offering advances the committed research")
- record("research_start_and_infuse_commit",research_before,{"active":world.progress.heart.active,"feedback":world.status})
- var heart = world.progress.heart
- heart.work.flowering = heart.duration("flowering") - 0.1
- var timer_before := disk()
- var timer_model: Dictionary = heart.serialize()
- world.set_meta(&"guarded_gameplay_test_fault",fail_stage)
- world.growth_clock=1.0
- world._physics_process(0.2)
+ world.garden_action(1, "heart_start_seed_conservation")
+ check(world.progress.heart.has("seed_conservation") and world.status.contains("unlocked")
+  and disk()[garden_path] != research_before[garden_path] and disk()[C] == research_before[C], "selected free research unlocks in a Garden-only commit")
+ record("research_purchase_commit",research_before,{"feedback":world.status})
+ var saved_bed: Dictionary = world.progress.plots[0].duplicate(true)
+ var bed: Dictionary = world.progress.empty_plot()
+ bed.species = 0
+ preload("res://garden_crop_state.gd").ensure(bed)
+ preload("res://cultivation_growth.gd").initialize(bed)
+ world.progress.plots[0] = bed
+ var tick_stages: Array[String] = []
+ var record_stages := func(phase,path):
+  if phase=="stage": tick_stages.append(path)
+  return OK
+ world.set_meta(&"guarded_gameplay_test_fault", record_stages)
+ var before_ticks := disk()
+ for second in 29: world.guarded_growth_tick(1.0)
+ check(disk()==before_ticks and tick_stages.is_empty() and bed.age==29.0,
+  "29 ordinary ticks accrue crop growth without a save")
+ var old_plots: Array = world.progress.plots.duplicate(true)
+ var old_events: Dictionary = world.progress.garden_interactions.duplicate(true)
+ world.set_meta(&"guarded_gameplay_test_fault",func(phase,path):
+  return ERR_FILE_CANT_WRITE if phase=="replace" and path==garden_path else OK)
+ world.guarded_growth_tick(1.0)
+ check(disk()==before_ticks and world.progress.plots==old_plots
+  and world.progress.garden_interactions==old_events, "post-stage refusal restores crop age, research, reveal and canonical files")
+ world.set_meta(&"guarded_gameplay_test_fault", record_stages)
+ world.guarded_growth_tick(1.0)
+ check(tick_stages==[garden_path+".txn_stage"] and disk()[C]==before_ticks[C],
+  "crop checkpoints stage just one Garden")
+ var checkpoint := ConfigFile.new()
+ check(checkpoint.load(garden_path)==OK and checkpoint.get_value("heart","state").unlocked.has("seed_conservation"),
+  "crop checkpoint retains the committed research")
  world.remove_meta(&"guarded_gameplay_test_fault")
- check(disk()==timer_before and heart.serialize()==timer_model and not world.progress.flowering_unlocked,
-  "periodic completion abort restores research and unlock state")
- record("research_completion_abort",timer_before,{"feedback":world.status})
- world.growth_clock=1.0
- world._physics_process(0.2)
- check(world.progress.flowering_unlocked and disk()[garden_path]!=timer_before[garden_path] and disk()[C]==timer_before[C],
-  "periodic completion commits Garden unlock")
- record("research_completion_commit",timer_before,{"feedback":world.status})
+ world.progress.plots[0] = saved_bed
+ world.progress.sync_plot_flags()
  var growth = world.progress.garden_interactions.growth
  var who: String = world.local_character.identity
  var seen_before: int = growth.seen.get(who,0)
@@ -244,16 +253,16 @@ func gameplay() -> void:
  world.garden_action(1,"growth_ack:"+str(sequence))
  check(disk()==acknowledged,"duplicate growth receipt cannot stage again")
  record("growth_receipt_commit",receipt_before,{"seen":sequence})
- world.progress.heart.unlocked.append("seed_archive")
- world.progress.heart.unlocked.append("monster_studies")
+ world.progress.heart.complete(world.progress,"seed_archive")
+ world.progress.heart.complete(world.progress,"monster_studies")
  check(preload("res://tests/support/garden_case.gd").place_researched(world,"archive"),"researched reclamation station is physically placed")
  check(preload("res://tests/support/garden_case.gd").place_researched(world,"study"),"researched offering station is physically placed")
  p.pos = world.stage.station_position("seed_archive")
  world.progress.discoveries[0] = true
  world.seed_reserve(p).parts[int(world.Seeds.DEFINITIONS[0].part)] = 20
- var seed_count: int = world.progress.stock[0]
- world.garden_action(1,"care_reclaim_0")
- check(world.progress.stock[0]==seed_count+1 and world.status.begins_with("Reclaimed"), "reclaim commits replacement seed")
+ var seed_count: int = world.seed_reserve(p).stock[0]
+ world.garden_action(1,"care_reclaim_0_%d"%world.reclamation_cost(0))
+ check(world.seed_reserve(p).stock[0]==seed_count+1 and world.status.begins_with("Reclaimed"), "personal-only reclaim commits a personal replacement seed")
  p.pos = world.stage.station_position("monster_studies")
  world.seed_reserve(p).parts[parts.HOOK] = 1
  var knowledge: int = world.progress.knowledge
@@ -312,23 +321,24 @@ func gameplay() -> void:
   and world.status.begins_with("Save cancelled"), "abort restores bytes, bed, profile, RNG and withholds audio")
  record("harvest_serializer_abort",before,{"staged":stage_attempts,"status":world.status,"audio":audio_count()})
  check(world.cultivation.harvest(1,0) and world.progress.plots[0].species<0 and p.character.plants[0]==1
-  and world.rng.state!=rng_before and disk()[garden_path]!=before[garden_path] and disk()[C]!=before[C] and audio_count()==start_audio+1,
+  and world.rng.state==rng_before and disk()[garden_path]!=before[garden_path] and disk()[C]!=before[C] and audio_count()==start_audio+1,
   "retry commits crop, Garden and profile, with one post-commit cue")
  check(not world.cultivation.harvest(1,0) and audio_count()==start_audio+1, "duplicate harvest cannot reward or emit")
  record("harvest_retry_committed",before,{"profile":p.character.plants[0],"status":world.status,"audio":audio_count()})
- world.progress.flowering_unlocked=true
+
  mature(0,0)
  before=disk()
  rng_before=world.rng.state
- seed_count=world.progress.stock[0]
+ seed_count=world.InventoryModel.reserve(world,p,"shared").stock[0]
+ var personal_seed_count: int=world.seed_reserve(p).stock[0]
  world.set_meta(&"guarded_gameplay_test_fault",func(phase,_path):return ERR_CANT_CREATE if phase=="publish_receipt" else OK)
  world.garden_action(1,"flower")
  world.remove_meta(&"guarded_gameplay_test_fault")
  world.refresh_feedback()
- check(world.progress.stock[0]==seed_count+2 and p.character.plants[0]==2 and world.rng.state==rng_before and audio_count()==start_audio+2
+ check(world.InventoryModel.reserve(world,p,"shared").stock[0]==seed_count+2 and world.seed_reserve(p).stock[0]==personal_seed_count and p.character.plants[0]==2 and world.rng.state==rng_before and audio_count()==start_audio+2
   and disk()[garden_path]!=before[garden_path] and disk()[C]!=before[C] and Plan.discover(PackedStringArray([garden_path])).state=="pending_recovery"
-  and UIFixture.control(world,"feedback").text.contains("Harvested two") and UIFixture.control(world,"feedback").text.contains("Recovery cleanup is pending"),
-  "flowering confirmed with one success/audio and retained cleanup warning")
+  and UIFixture.control(world,"feedback").text.contains("Harvested 2") and UIFixture.control(world,"feedback").text.contains("Recovery cleanup is pending"),
+  "shared propagation confirmed with one success/audio and retained cleanup warning")
  var committed:=disk()
  world.garden_action(1,"flower")
  check(disk()==committed and audio_count()==start_audio+2,"pending blocks replay")
@@ -359,12 +369,17 @@ func gameplay() -> void:
  check(Cards.ledger(p).count()==1 and world.wallet_for(p).spent_essence()==spent,"duplicate card cannot acquire or spend twice")
  world.progress.heart.unlocked.append("checkpoint_deposit")
  p.carried_parts[1]=1
- world.garden_action(1,"bank_part_1")
- check(p.last_deposit==18 and p.carried_parts[1]==0 and world.seed_reserve(p).parts[1]==1, "courier persists one stack item")
- world.progress.heart.unlocked.append("perfect_recollection")
- world.consider_recollection()
- check(not world.progress.heart.recollection_seen, "retired finale recollection remains dormant")
- record("cards_courier_recollection",before,{"spent":spent,"floor":world.participation.floor(),"cards":Cards.ledger(p).count(),"status":world.status})
+ ExpeditionCase.returning_root(world,p,"guarded-deposit")
+ var bank := ExpeditionCase.deposit_request(world,p,world.Items.part_id(1))
+ var initial_bank := disk()
+ world.set_meta(&"guarded_gameplay_test_fault",func(phase,_path):return ERR_CANT_CREATE if phase=="replace" else OK)
+ world.garden_action(1,bank)
+ world.remove_meta(&"guarded_gameplay_test_fault")
+ check(p.carried_parts[1]==1 and world.can_use_returning_root(p) and disk()==initial_bank,"verified rollback restores allowance and durable resources")
+ world.garden_action(1,bank)
+ world.garden_action(1,bank)
+ check(not world.can_use_returning_root(p) and p.carried_parts[1]==0 and world.seed_reserve(p).parts[1]==1, "courier persists one stack item")
+ record("cards_courier",before,{"spent":spent,"floor":world.participation.floor(),"cards":Cards.ledger(p).count(),"status":world.status})
 
  ExpeditionCase.set_membership(world, p, false)
  p.pos=world.Stage.PLOTS[0]
@@ -377,7 +392,7 @@ func gameplay() -> void:
  check(not world.cultivation.harvest(1,0), "uncertain actual harvest withholds success")
  world.remove_meta(&"guarded_gameplay_test_fault")
  var split:=disk()
- check(world.progress.plots[0].species<0 and p.character.plants[0]==3 and world.rng.state!=rng_before and audio_count()==0
+ check(world.progress.plots[0].species<0 and p.character.plants[0]==3 and world.rng.state==rng_before and audio_count()==0
   and split[C]!=before[C] and split[garden_path]==before[garden_path] and world.persistence_session.pending_notice().contains("uncertain"),"uncertainty preserves tentative memory and split proof without cue")
  check(not world.cultivation.harvest(1,0) and split==disk(),"uncertain replay refused")
  record("harvest_uncertain",before,{"tentative_familiarity":p.character.plants[0],"notice":world.persistence_session.pending_notice()})
@@ -426,16 +441,18 @@ func terminal_wilds_faults() -> void:
  actor.pos=world.battlefield.advance
  world.progress.heart.unlocked.append("checkpoint_deposit")
  actor.carried_parts[1]=1
+ ExpeditionCase.returning_root(world,actor,"uncertain-root")
+ var bank := ExpeditionCase.deposit_request(world,actor,world.Items.part_id(1))
  var initial:=disk()
  world.set_meta(&"guarded_gameplay_test_fault",func(phase,_path):
   return ERR_CANT_CREATE if phase in ["publish_commit_marker","restore"] else OK)
- world.garden_action(1,"bank_part_1")
+ world.garden_action(1,bank)
  world.remove_meta(&"guarded_gameplay_test_fault")
- check(actor.carried_parts[1]==0 and actor.last_deposit==6 and world.persistence_session.pending_notice().contains("uncertain")
+ check(actor.carried_parts[1]==0 and not world.can_use_returning_root(actor) and world.persistence_session.pending_notice().contains("uncertain")
   and not world.status.begins_with("Banked") and disk()[garden_path+".transaction"]!="absent",
   "courier uncertainty retains tentative cargo and withholds success")
  var unresolved := disk()
- world.garden_action(1,"bank_part_1")
+ world.garden_action(1,bank)
  check(disk()==unresolved,"courier replay is blocked")
  record("courier_uncertain",initial,{"notice":world.persistence_session.pending_notice()})
  close_world()
@@ -443,6 +460,25 @@ func terminal_wilds_faults() -> void:
  current_scene.garden_recovery_button.pressed.emit()
  current_scene.recovery_confirmation.confirmed.emit()
  check(disk()==initial,"title B2 restores courier original bytes")
+ if not open_world(): return
+ actor=world.players[1]
+ ExpeditionCase.set_membership(world,actor,true)
+ world.progress.heart.unlocked.append("checkpoint_deposit")
+ actor.carried_parts[1]=2
+ actor.pos=world.battlefield.advance
+ var secured_before: int=world.seed_reserve(actor).parts[1]
+ ExpeditionCase.returning_root(world,actor,"cleanup-root")
+ bank=ExpeditionCase.deposit_request(world,actor,world.Items.part_id(1))
+ world.set_meta(&"guarded_gameplay_test_fault",func(phase,_path):return ERR_CANT_CREATE if phase=="publish_receipt" else OK)
+ world.garden_action(1,bank)
+ world.remove_meta(&"guarded_gameplay_test_fault")
+ var secured:=disk()
+ check(actor.carried_parts[1]==1 and world.seed_reserve(actor).parts[1]==secured_before+1 and not world.can_use_returning_root(actor) and world.persistence_session.is_blocked(),"confirmed deposit retains its spent allowance during cleanup: "+world.status)
+ world.garden_action(1,bank)
+ check(secured==disk() and Ops.recover(PackedStringArray([garden_path])).value.verified and disk()[garden_path]==secured[garden_path],"recovery preserves committed unit without replay")
+ close_world()
+ await process_frame
+
 
 func caller_effect_fault(phase: String, _path: String, outcome: String, attempts: Dictionary) -> Error:
  if phase=="stage":
@@ -454,7 +490,7 @@ func caller_effect_fault(phase: String, _path: String, outcome: String, attempts
 
 func caller_effects() -> void:
  var fresh := true
- for action in ["water","observation"]:
+ for action in ["irrigation_grant","water","observation","purchase","contribution","construct","refund","sprinkler_purchase","sprinkler_refund","grove_purchase","grove_refund"]:
   for outcome in ["ABORTED_RESTORED","UNCERTAIN","COMMITTED_CLEANUP_PENDING"]:
    if not open_world(fresh): return
    fresh=false
@@ -462,7 +498,57 @@ func caller_effects() -> void:
    var committed: bool = outcome=="COMMITTED_CLEANUP_PENDING"
    var aborted: bool = outcome=="ABORTED_RESTORED"
    var command := ""
+   var quote := {}
+   var garden = world.stage.experimental_garden
+   var invoke := Callable()
+   var prior_spent: int = world.progress.heart.spent
+   var prior_energy: int = garden.funds.energy
+   var prior_instances := 0
+   var ironwood: int = world.Items.get_item("plant_part_rare_ironroot").legacy_part
+   var prior_ironwood := 0
    match action:
+    "construct","refund","sprinkler_purchase","sprinkler_refund","grove_purchase","grove_refund":
+     player.pos = world.Stage.HEART
+     world.run_heart_save(func():
+      world.progress.knowledge=80
+      world.progress.garden_development.energy=60
+      world.progress.add_parts(ironwood,1)
+      return "")
+     garden.funds.energy=60
+     world.garden_action(1,"heart_start_cultivation_grounds")
+     var kind := "sprinkler" if str(action).begins_with("sprinkler") else "bed"
+     if str(action).begins_with("grove"):
+      kind="refinement_grove"
+      world.garden_action(1,"heart_start_nursery")
+      world.garden_action(1,"heart_start_refinement_grove")
+     if kind=="sprinkler":
+      for tech in ["flowering","clearing_1","irrigation"]: world.garden_action(1,"heart_start_"+tech)
+     if action in ["construct","sprinkler_purchase","grove_purchase"]:
+      invoke=garden.construct.bind(kind,world.progress.structures.revision)
+     else:
+      check(garden.construct(kind,world.progress.structures.revision),"prepare a refundable receipt")
+      invoke=garden.retire_structure.bind(world.progress.structures.next_id-1,world.progress.structures.revision,true)
+     prior_ironwood=world.progress.part_count(ironwood)
+     prior_energy=garden.funds.energy
+     prior_instances=world.progress.structures.instances.size()
+    "purchase", "contribution", "irrigation_grant":
+     player.pos=world.Stage.HEART
+     world.run_heart_save(func():
+      world.progress.knowledge=40
+      world.progress.parts[0]=20
+      return "")
+     if action=="irrigation_grant":
+      for tech in ["flowering","clearing_1"]: world.garden_action(1,"heart_start_"+tech)
+      prior_spent = world.progress.heart.spent
+      prior_instances = world.progress.structures.instances.size()
+      command="heart_start_irrigation"
+     elif action=="purchase":
+      command="heart_start_cultivation_grounds"
+     else:
+      garden._refresh_parts()
+      quote=garden.funds.quote({world.Items.part_id(world.Parts.THORN): 2})
+      check(not quote.is_empty() and garden.available_here(),"disposable contribution is eligible before fault injection")
+      invoke=garden.contribute.bind(quote)
     "water":
      for tech in ["clearing_1","irrigation"]:
       if not world.progress.heart.has(tech): world.progress.heart.unlocked.append(tech)
@@ -481,13 +567,16 @@ func caller_effects() -> void:
      player.pos=point.position
      command="garden:"+JSON.stringify({"point":point.id,"action":"observe","request":"f6-observation",
       "revision":world.progress.garden_interactions.get("revision",0)})
+   if not invoke.is_valid(): invoke=world.send_garden_action.bind(command)
+   var recorded_energy: int = world.progress.archive.garden.get("energy",0)
+   var recorded_builds: int = world.progress.archive.garden.get("built",0)
    var before := disk()
    var journal = preload("res://diagnostic_journal.gd").current
    var sequence_before: int=journal.sequence
    var rng_before: int=world.rng.state
    var attempts := {"count":0}
    world.set_meta(&"guarded_gameplay_test_fault",caller_effect_fault.bind(outcome,attempts))
-   world.send_garden_action(command)
+   invoke.call()
    var after := disk()
    var status: String=world.status
    var notice: String = world.persistence_session.pending_notice()
@@ -507,6 +596,24 @@ func caller_effects() -> void:
      and ((notice==Tx.CLEANUP_NOTICE) if committed else notice.contains("uncertain"))),action+" "+outcome+" evidence")
    player=world.players[1]
    match action:
+    "irrigation_grant":
+     check(world.progress.heart.has("irrigation")==not aborted and world.progress.structures.instances.size()==prior_instances+(0 if aborted else 2) and world.progress.heart.spent==prior_spent+(0 if aborted else 4),"both free grants and their payment agree with "+outcome)
+    "construct","refund","sprinkler_purchase","sprinkler_refund","grove_purchase","grove_refund":
+     var price := 24 if str(action).begins_with("sprinkler") else 12
+     if str(action).begins_with("grove"): price=40
+     var delta := 1 if action in ["construct","sprinkler_purchase","grove_purchase"] else -1
+     check(world.progress.archive.garden.get("built",0)==recorded_builds+int(not aborted and delta>0),"only accepted paid construction increments Archive activity")
+     if str(action).begins_with("grove"):
+      check(world.progress.part_count(ironwood)==prior_ironwood-(0 if aborted else delta),"material receipt and balance agree with "+outcome)
+     check(world.progress.structures.instances.size()==prior_instances+(0 if aborted else delta)
+      and world.progress.garden_development.energy==prior_energy-(0 if aborted else delta*price)
+      and garden.funds.energy==prior_energy-(delta*price if committed else 0),"ownership, debit and published Energy match "+outcome)
+    "purchase":
+     check(world.progress.heart.has("cultivation_grounds")==not aborted and world.progress.heart.spent==prior_spent+(0 if aborted else 4) and world.progress.knowledge==40, "research accounting matches "+outcome)
+    "contribution":
+     check(world.progress.archive.garden.get("energy",0)==recorded_energy+(0 if aborted else 4),"contributed Energy follows the guarded transaction outcome")
+     check(world.progress.parts[0]==(20 if aborted else 18) and world.progress.knowledge==(40 if aborted else 42)
+      and garden.funds.energy==prior_energy+(4 if committed else 0), "material debit, tentative Knowledge and published Energy match "+outcome)
     "water":
      var watered := preload("res://cultivation_growth.gd").watered(world.progress.plots[0])
      var cues: int=world.combat_events.filter(func(event):return event.shape=="crop_watered").size()
@@ -522,7 +629,7 @@ func caller_effects() -> void:
       and status.begins_with("Garden observation recorded")==committed,"observation discovery and notification match "+outcome)
      facts.merge({"recorded":recorded,"receipt":receipt,"revision":state.get("revision",0)})
    if not aborted:
-    world.send_garden_action(command)
+    invoke.call()
     world.refresh_feedback()
     check(attempts.count==staged and disk()==after and world.rng.state==rng_before
      and UIFixture.control(world,"feedback").text.contains(notice),action+" replay leaves bytes, RNG, and visible warning intact")

@@ -58,7 +58,14 @@ func admit_kill(epoch: int, spawn_token: String, death: Dictionary, candidates: 
 		if not candidate.profile_ready or not candidate.wild or candidate.fallen:
 			continue
 		var item := str(roll_trophy.call())
-		var boss_seed := boss and float(roll_seed.call()) < float(definition.get("seed_drop_chance", 1.0))
+		var boss_seed := {}
+		if boss:
+			var chance_roll := float(roll_seed.call())
+			if chance_roll < float(definition.get("seed_drop_chance", 1.0)):
+				# A separate stream freezes the contents without consuming another trophy/drop roll.
+				var random := RandomNumberGenerator.new()
+				random.seed = ("%s/%s/%s" % [key,candidate.identity,var_to_str(chance_roll)]).sha256_buffer().decode_u32(0)
+				boss_seed = preload("res://ancient_seed.gd").award(int(death.depth),random)
 		rewards.append({
 			"id": candidate.id, "class": candidate["class"], "identity": candidate.identity,
 			"item": item, "essence": sparks, "boss_seed": boss_seed, "xp": xp,
@@ -68,6 +75,11 @@ func admit_kill(epoch: int, spawn_token: String, death: Dictionary, candidates: 
 		"rewards": rewards, "run_rewards_granted": false, "phase": Phase.PENDING,
 	}
 	return key
+
+## Gross Class XP earned, before any later forfeiture. Called once, only for a
+## newly admitted death. Excluded summons have no awards.
+func experience_awards(key: String) -> Array:
+	return _receipts.get(key,{}).get("rewards",[]).map(func(row): return {"identity":row.identity,"xp":row.xp})
 
 ## Claims expedition-only awards before a permanent checkpoint settlement.
 func take_run_awards(key: String) -> Dictionary:
@@ -138,6 +150,11 @@ func pending_profile_ids() -> Array[String]:
 			if not identity.is_empty() and not identities.has(identity):
 				identities.append(identity)
 	return identities
+
+func release_committed_cleanup() -> void:
+	for key in _receipts:
+		if _receipts[key].phase == Phase.CLEANUP_PENDING:
+			_receipts[key].phase = Phase.COMMITTED
 
 func retire_completed() -> void:
 	if has_pending():

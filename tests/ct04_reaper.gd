@@ -1,4 +1,5 @@
 extends SceneTree
+const OutgoingHits = preload("res://outgoing_hits.gd")
 const WeaponCase = preload("res://tests/support/weapon_attack_case.gd")
 const ClassActions = preload("res://native_class_actions.gd")
 const Conditions = preload("res://player_hit_conditions.gd")
@@ -225,7 +226,7 @@ func momentum() -> void:
 	Ranger.track(game,8,ally,-1,78,at)
 	before=game.enemy_health()
 	var roll := fire_melee()
-	check(before-game.enemy_health()==roll+20 and not player.has(Reaper.MOMENTUM) and Frost.state(Frost.body(game,-1),at).stacks.size()==1
+	check(before-game.enemy_health()==roll+20 and not player.has(Reaper.MOMENTUM) and Frost.state(game.tactics.memory,at).stacks.size()==1
 		and not game.enemy_traits.has(Ranger.PREY),"ordinary contact spends Momentum and Tracked Prey while preserving an independent Frost status")
 	prepare(["veilwalker"],Vector3.ZERO,Vector3(2.7,0,0))
 	cast(0)
@@ -334,8 +335,12 @@ func siphon_effects() -> void:
 	player[Cooldowns.STATE] = player[Cooldowns.STATE].with_deadline(Cooldowns.DODGE, Time.get_ticks_msec()+3000)
 	now=Time.get_ticks_msec()
 	cast(1)
-	check(is_equal_approx(player.pos.x,-1.36) and game.enemy_health()==280 and player[Cooldowns.STATE].deadline(Cooldowns.DODGE)<=now+20
-		and field.projectile_clear(player.pos,game.tactics.position,.03),"water stops Veil Dance but the legal Siphon Cut still recovers dodge")
+	# The certified motion sweep may use the small legal gap before the bank,
+	# but the character's entire radius must remain outside the water.
+	check(player.pos.x>-1.36 and player.pos.x<=-1.0-Surface.CLEARANCE and is_zero_approx(player.pos.z)
+		and field.ground.walkable(field.planar(player.pos)) and game.enemy_health()==280
+		and player[Cooldowns.STATE].deadline(Cooldowns.DODGE)<=now+20
+		and field.projectile_clear(player.pos,game.tactics.position,.03),"water bounds Veil Dance at legal bank clearance while Siphon Cut still hits and recovers dodge")
 	prepare(DANCE)
 	cast(0)
 	player.pos=Vector3.ZERO
@@ -457,7 +462,7 @@ func charges_and_void() -> void:
 	check(game.encounter.hp_for(summon)==0 and Grafts.grave_count(player)==0,"summoned enemy deaths do not generate class charges (HP %s, charges %s)" % [game.encounter.hp_for(summon),Grafts.grave_count(player)])
 	var victim := scout(Vector3(6,0,0),1)
 	player.grave_charges=1
-	preload("res://frost_combat.gd").damage(game,1,1,10,Time.get_ticks_msec())
+	OutgoingHits.affinity_and_clear(game,1,1,10,Time.get_ticks_msec(),Frost.COLOR)
 	check(game.encounter.hp_for(victim)==0 and player.grave_charges==1,"Core and affinity secondary damage cannot spend or award native charges")
 
 	prepare(["blood_harvester"])

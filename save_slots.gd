@@ -64,6 +64,8 @@ func summary(slot: int) -> Dictionary:
 	result.exists = true
 	if result.error != OK:
 		return result
+	var suspended: Variant = file.get_value("expedition","suspended",{})
+	result.suspended_owner = suspended.get("owner","") if suspended is Dictionary else ""
 	result.knowledge = int(file.get_value("garden","knowledge",0))
 	result.best = int(file.get_value("campaign","best_clear",0))
 	var beds = file.get_value("garden","plots_v2",[])
@@ -100,6 +102,7 @@ func _legacy_new_game(slot: int, replace_confirmed: bool = false) -> Error:
 		return ERR_INVALID_PARAMETER
 	if is_active(slot): return ERR_BUSY
 	var location := paths(slot)
+	if Progress.Custody.file_held(location.garden) or Character.Custody.file_held(location.character):return ERR_BUSY
 	var occupied := FileAccess.file_exists(location.garden) or FileAccess.file_exists(location.character)
 	if occupied and not replace_confirmed:
 		return ERR_ALREADY_EXISTS
@@ -225,6 +228,7 @@ func archive_deleted_save(location: Dictionary) -> Error:
 	return Legacy.run(_legacy_scope(location, true), func(_plan): return _legacy_archive_deleted_save(location))
 
 func _legacy_archive_deleted_save(location: Dictionary) -> Error:
+	if Progress.Custody.file_held(location.garden) or Character.Custody.file_held(location.character):return ERR_BUSY
 	# Move only the two live save files. Existing recovery archives remain intact.
 	var stamp:=Time.get_datetime_string_from_system().replace(":","-")+"-"+Crypto.new().generate_random_bytes(6).hex_encode()
 	var archive: String=location.directory.path_join("backups").path_join("deleted-"+stamp)
@@ -272,6 +276,7 @@ func _legacy_new_world(slot: int,confirmed: bool=false) -> Error:
 	if slot<0 or slot>=capacity: return ERR_INVALID_PARAMETER
 	if is_active(slot): return ERR_BUSY
 	var location:=paths(slot)
+	if Progress.Custody.file_held(location.garden):return ERR_BUSY
 	if FileAccess.file_exists(location.garden) and not confirmed: return ERR_ALREADY_EXISTS
 	var error:=DirAccess.make_dir_recursive_absolute(location.directory)
 	if error!=OK: return error
@@ -293,6 +298,7 @@ func _legacy_delete_world(slot: int,confirmed: bool=false) -> Error:
 	if not confirmed: return ERR_UNAUTHORIZED
 	if is_active(slot): return ERR_BUSY
 	var location:=paths(slot)
+	if Progress.Custody.file_held(location.garden):return ERR_BUSY
 	if not FileAccess.file_exists(location.garden): return ERR_DOES_NOT_EXIST
 	var error:=claim(slot)
 	if error!=OK: return error
@@ -412,6 +418,8 @@ func _initialize_guarded(slot: int, pair: bool, confirmed: bool, character_only 
 					return Ops.management_result(ERR_UNAUTHORIZED, "stale_replacement_confirmation")
 		if current_occupied and not confirmed:
 			return Ops.management_result(ERR_ALREADY_EXISTS, "occupied")
+		if current_occupied and Array(sources).any(Progress.Custody.file_held):
+			return Ops.management_result(ERR_BUSY,"inventory_custody_held")
 		var archives := {}
 		if current_occupied:
 			var prepared := Ops.archive_copies(context, targets, fault)
@@ -472,6 +480,8 @@ func _delete_guarded(slot: int, pair: bool, confirmed: bool, digests: Dictionary
 				removals.append(source)
 		if removals.is_empty():
 			return Ops.management_result(ERR_DOES_NOT_EXIST, "save_missing")
+		if Array(removals).any(Progress.Custody.file_held):
+			return Ops.management_result(ERR_BUSY,"inventory_custody_held")
 		var prepared := _archive_deleted_save_guarded(context, targets, fault)
 		if prepared.error != OK:
 			return prepared
@@ -551,7 +561,8 @@ func _lease_guarded(slot: int, operation: String, roster := false, catalog := ""
 	if not catalog.is_empty():
 		auxiliary.append(catalog)
 		auxiliary.append(catalog + ".tmp")
-	return Ops.run_management(participants, auxiliary, func(context):
+	var marker := ConfigFile.new()
+	var validate := func():
 		if paths(slot) != location or slot >= capacity:
 			return Ops.management_result(ERR_BUSY, "destination_changed")
 		if not catalog.is_empty() and FileAccess.file_exists(catalog + ".tmp"):
@@ -561,7 +572,6 @@ func _lease_guarded(slot: int, operation: String, roster := false, catalog := ""
 			var status := info.load(catalog)
 			if status != OK or slot >= clampi(int(info.get_value("roster", "capacity", COUNT)), COUNT, 128):
 				return Ops.management_result(ERR_INVALID_DATA, "roster_capacity_changed")
-		var marker := ConfigFile.new()
 		var error := marker.load(file) if FileAccess.file_exists(file) else ERR_FILE_NOT_FOUND
 		if error != OK and error != ERR_FILE_NOT_FOUND:
 			return Ops.management_result(error, "session_marker_unreadable")
@@ -572,10 +582,17 @@ func _lease_guarded(slot: int, operation: String, roster := false, catalog := ""
 			return Ops.management_result(ERR_UNAUTHORIZED, "stale_lease")
 		marker.set_value("session", "process_id", OS.get_process_id())
 		marker.set_value("session", "updated", Time.get_unix_time_from_system())
-		var result := Ops.write_metadata(context, file, marker)
-		if result.error == OK:
-			_owned_markers[file] = FileAccess.get_sha256(file)
-		return result)
+		return Ops.management_result(OK, "")
+	var result: Dictionary
+	if operation == "heartbeat":
+		result = Ops.renew_lease(file, marker, validate)
+	else:
+		result = Ops.run_management(participants, auxiliary, func(context):
+			var checked: Dictionary = validate.call()
+			return Ops.write_metadata(context, file, marker) if checked.error == OK else checked)
+	if result.get("ran", false) and result.value is Dictionary and result.value.error == OK:
+		_owned_markers[file] = marker.encode_to_text().sha256_text()
+	return result
 
 func remember_slot_guarded(slot: int) -> Dictionary:
 	var location := paths(slot)

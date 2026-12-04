@@ -6,13 +6,40 @@ Architecture and overlap decisions: [Garden development map](GARDEN_DEVELOPMENT_
 
 ## Current handoff
 
+**INV01:** Portable personal inventory is implemented on the isolated custody branch, using the guarded title/profile and Garden settlement owners. Review [the custody architecture](ARCHITECTURE.md#portable-character-inventory-inv01) and its recovery limitations before integration; shared resources and UI01 ownership policies remain unchanged.
+
 | Field | Value |
 |---|---|
-| Recent work | The removed spring's observation markers no longer reserve empty construction ground; terrain water, the Heart base, real structures and access remain protected. Garden/Wilds edge sliding, mesh-fitted walking bodies and step-over stones remain intact. Existing crops/placements, saved terrain generation and historical observation IDs are preserved. The startup-warning/menu-root corrections remain intact. Source only; main, Playtest 9, protected tags and real saves are preserved. Focused evidence is recorded in ARCHITECTURE.md. |
+| LA01 Living Archive | The starting Archive presents personal and Garden botanical, expedition, combat and development records. The next check is a manual station and controller readability pass. [Counting and persistence](ARCHITECTURE.md#living-archive-la01). |
+| Recent work | The Garden pass through `5fdd294` is integrated into main. Character customization is committed at `e017e88`; `art/weapon-animation-pass` builds on it with raised Focus, nine imported upper-body clips and alternating sword/knife strikes. Follow-up corrections restore neutral omitted animation tracks, relaxed carry, a level side-on spear thrust, lateral bow draw, downward scythe blade and forward utility sweeps. Full-cycle visual review and focused verification cover both bodies and local co-op; subjective motion remains in the playtest queue. Garden/Wilds sliding, saved placement, water and Heart-base protections remain intact. Main, Playtest 9, protected tags and real saves are preserved; evidence is recorded in ARCHITECTURE.md. |
+| HG05 Wilds exploration | Shared gathering, nearby botanical cues and independently discoverable Returning Roots extend the Heart into the Wilds. Manual exploration and balance evaluation precede final catalog pricing. [Provisional research tuning](SEED_PROGRESSION.md#wilds-exploration-research-hg05). |
+| HG04 localized cultivation | Six structure types support independent strength and coverage upgrades, configurable bud care, starting propagation and Seed Conservation. Next is manual layout and balance playtesting. [Rules and prices](SEED_PROGRESSION.md#local-cultivation-tuning-hg04). |
+| HG03 living infrastructure | Automatic roots, shoreline intake, local sprinkler coverage and starting manual watering are implemented. Next is visual and spacing playtesting with the Build preview. [Editing paths](ARCHITECTURE.md#living-garden-infrastructure-hg03). |
+| HG02 construction | Build manages Inventory, Construct and Placed. The next Garden check is a manual walk through compact beds, station approaches and reclaimed frontiers. [Editing paths and migration](ARCHITECTURE.md#garden-construction-hg02). |
+| HG01 research foundation | On the WF02 development line, explicit Heart purchases unlock immediately and material contributions pay both currencies. The full Knowledge catalog redesign remains a separate milestone. See [Heart research and offerings](ARCHITECTURE.md#heart-research-and-offerings-hg01). |
+| Botanical development branch | WF02 builds on WF01 with five exploration founders and depth-correct Ancient seeds. Next botanical step is manual playtesting of natural placement, readability and founder availability. See [botanical progression](SEED_PROGRESSION.md). |
 | Next combat objective | **CB-08 · Live playtest and release.** Compare pacing and sustain in solo and co-op, apply any tuning, then promote the verified balance. [Combat balance catalogue](COMBAT_BALANCE_MILESTONES.md#live-playtest). |
-| Next player-facing milestone | Review building on the former spring-marker ground, beneath the canopy, and saved bed/altar positions after reopening or joining. Check terrain-water filling and walking around rotated structures, trees, rocks and shoreline; glancing contacts should slide while head-on solid contacts stop. G-08 pacing/listening review remains open. Weapon-animation work follows separately; idle/walk/run remain unchanged. |
+| Next player-facing milestone | Review male/female customization and the weapon-presentation pass: elevated Seed Focus carry, forward weapon stances, corrected striking planes, alternating sword/knife attacks, bow draw and bell/censer/fan sweeps. Lower-body idle/walk/run and gameplay contact timing stay unchanged. Continue reviewing building on former spring ground, saved layouts, water and edge sliding. G-08 pacing/listening review remains open. Source work is separate from the installed playtest. |
 | Project state | G-00–G-07 and W-00–W-07 are complete. G-08, W-08 and C-07 remain in the playtest queue. |
 | Listening review | Use A-06 to gather human feedback on cue recognition, mix balance and listening fatigue. The same sessions can cover the existing Garden and Wilds playtest milestones. |
+
+### Knowledge tree review and expansion playback
+
+The tree includes the starting Heart and one bed-construction unlock. Research updates the Heart. The expansion cutscene now belongs to the frontier purchase in Build. See [Garden expansion scenes](GARDEN_GROWTH_SCENES.md).
+
+| Nodes | Current gameplay payoff |
+|---|---|
+| Sheltered Heart, Cultivation Grounds | The starting Heart is the prerequisite. Spending four Knowledge grants a stored bed and enables repeatable bed construction. |
+| Reaching Roots, Verdant Refuge, Living Sanctuary | Unlock repeatable frontier purchases, then discount their growth-energy cost by 10% and 20% from the first tier. Verdant Refuge also unlocks the cultivation terrace. |
+| Flowering, Root Irrigation, Symbiotic Nursery | Harvest mature plants for seeds, fill a vessel at terrain water, grow crops faster and earn additional familiarity. |
+| Reclamation Altar, Offering Altar | Build the corresponding station to reclaim discovered seeds or exchange trophies for Knowledge. Modern graft purchases have no Offering Altar chance bonus. |
+| Trophy Preservation, Returning Mycelium | Increase expedition monster-part cargo from six to eight, or send one eligible item home per player at a cleared third gate. |
+| Living Water Conduit | The host selects the bud policy for future crops in Bed 4. The benefit follows the bed identity when moved. |
+| Living Archive and three Remembrances | The Archive tracks guardian memories. The three thresholds are 12, 16 and 20. They record progress and the Archive contributes to the Heart’s late visual phase. |
+
+Current saves omit the former finale and offshoots. On loading an older Garden, the Heart releases up to six Knowledge for paid Rift Resonance and up to twelve for paid Perfect Recollection, while preserving spending on supported research. Existing guardian memories and earned research remain available.
+
+Living Archive and the three Remembrances are under design review. They still record guardian progress. One possible replacement would use the Archive to open a final expedition route, with the fight before extraction while the party still has its cards and grafts. That route has not been approved or implemented.
 
 ## Rules for continuing and editing
 
@@ -684,3 +711,7 @@ Updated only `C:/Users/sutte/Desktop/Mystical Garden v0.5.2.2.exe`; installed SH
 ## Heart form correction — 2026-11-10
 
 Removed the overlapping old seed-organ from grown stages. It now shrinks away as the sapling emerges; the tree has its own ground-connected roots. Save/guest/skip/reload checks pass, and the highest EXE was updated with a retained previous build. See [Heart visual growth correction and release evidence](HEART_VISUAL_GROWTH.md). Garden milestone statuses and the deferred ending are unchanged.
+
+## HG06B playtest handoff
+
+The 31-node Heart, shared checkpoint Knowledge, independent Archive, migrated frontier discounts and five development stages are ready for gameplay review. Mixed-solo and exploration-solo pacing figures are model estimates. See [architecture and provisional pacing](ARCHITECTURE.md#heart-progression-and-the-garden-economy-hg06b).

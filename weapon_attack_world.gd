@@ -28,6 +28,9 @@ func start_facts(peer: int, now: int) -> Dictionary:
 func capture_attack(peer: int, now: int) -> Dictionary:
 	var actor: Dictionary = _world.players[peer]
 	var stats: Dictionary = _world.combat_build(actor).basic_stats()
+	if Motion.form(actor) == "spear" and _world.developer_tuning != null and _world.developer_tuning.authorized(_world):
+		var tuning = _world.developer_tuning
+		stats.reach += tuning.applied(tuning.SPEAR) - tuning.baseline(tuning.SPEAR)
 	stats.interval = preload("res://basic_attack_timing.gd").interval(int(stats.interval),preload("res://basic_attack_timing.gd").temporary_percent(_world,actor,now))
 	var build: Dictionary = stats.get("affinity_build", {})
 	if build.is_empty(): return stats
@@ -53,9 +56,14 @@ func capture_attack(peer: int, now: int) -> Dictionary:
 
 func start_timeline(peer: int, stats: Dictionary, form: String, now: int) -> int:
 	var actor: Dictionary = _world.players[peer]
-	var started = actor[Actions.STATE].try_start(now, int(stats.interval), roundi(float(Motion.profile(form).duration) * 1000), float(stats.reach))
+	var started = actor[Actions.STATE].try_start(now, int(stats.interval), roundi(float(Motion.profile(form).duration) * 1000), float(stats.reach), form)
 	if started == null: return -1
 	actor[Actions.STATE] = started
+	if form=="spear" and _world.developer_tuning != null and _world.developer_tuning.authorized(_world):
+		var tune = _world.developer_tuning
+		tune.last_used[tune.SPEAR] = tune.applied(tune.SPEAR)
+	var variant := Motion.basic_variant(form, started.basic_step())
+	if not variant.is_empty(): stats.weapon_variant = variant.clip
 	preload("res://vital_combat.gd").launch(_world,actor,stats,now)
 	Spirit.basic_launch(_world,actor,stats,now)
 	actor.cast_until = 0
@@ -113,10 +121,22 @@ func telegraph(peer: int, origin: Vector3, end: Vector3, stats: Dictionary, now:
 func sound(peer: int, form: String, origin: Vector3, is_melee: bool) -> void:
 	preload("res://event_audio.gd").weapon(_world, form, _world.players[peer].pos if is_melee else origin)
 
-func show_projectile(peer: int, form: String, origin: Vector3, end: Vector3, flight: float, stats: Dictionary, secondary_effect: bool) -> int:
+func show_projectile(peer: int, form: String, origin: Vector3, end: Vector3, flight: float, stats: Dictionary, secondary_effect: bool, source_sequence: int = -1, volley_direction := Vector3.ZERO, fan_rim := 1) -> int:
 	var color: Color = _world.weapon_effect_color(_world.players[peer])
 	if secondary_effect: color = color.lerp(Color("#e6bd69"), .65)
-	_world.emit_combat_event("projectile", str(Motion.profile(form).shape), origin, end, flight, color, float(stats.reach), 0, Contact.describe(form, stats))
+	var description:=Contact.describe(form,stats)
+	if form in ["staff","wand","orb","bow","crossbow","ring","fan"] and not stats.get("spirit_replica",false):
+		var actor: Dictionary=_world.players[peer]
+		var look:=preload("res://character_appearance.gd").normalize(Array(actor.character.get("appearance",[])))
+		var variants: Array=Motion.profile(form).basic_variants
+		if not variants.any(func(v):return v.clip==description.clip):description.clip=variants[0].clip
+		description.owner=peer
+		description.weapon_release={"position":[actor.pos.x,actor.pos.y,actor.pos.z],"yaw":atan2((end-origin).x,(end-origin).z),"body":int(look[5]),"height":lerpf(.92,1.08,float(look[6])/100.0)}
+		if form=="fan":
+			description.weapon_release.rim=fan_rim
+			if not volley_direction.is_zero_approx():
+				description.weapon_release.yaw=atan2(volley_direction.x,volley_direction.z)
+	_world.emit_combat_event("projectile", str(Motion.profile(form).shape), origin, end, flight, color, float(stats.reach), source_sequence if form in ["staff","wand","orb","bow","crossbow","ring","fan"] else 0, description)
 	return _world.combat_event_serial
 
 func end_projectile(event_id: int, origin: Vector3, end: Vector3) -> void:
@@ -157,7 +177,7 @@ func pierce(previous: Vector3, point: Vector3, target: int) -> void:
 	preload("res://combat_status.gd").proc(_world, "pierce", previous, point, target)
 
 func hit(peer: int, target: int, origin: Vector3, point: Vector3, forward: Vector3, stats: Dictionary, now: int) -> void:
-	Outgoing.hit_world(_world, peer, target, origin, stats, now)
+	Outgoing.hit_world(_world, peer, target, origin, stats, now, -1, point)
 	if stats.has(Events.CONTEXT):
 		Events.contact(_world, stats, target, now, false, point, forward)
 
@@ -167,7 +187,7 @@ func secondary(peer: int, stats: Dictionary, point: Vector3, hits: Array, budget
 	return hits
 
 func finish_encounter(peer: int, point: Vector3) -> void:
-	if _world.encounter_cleared() and _world.pending_finale_at == 0: _world.finish_combat(peer, point)
+	if _world.encounter_cleared(): _world.finish_combat(peer, point)
 
 
 func release_mirrors(peer: int, stats: Dictionary, form: String, now: int, duration: int) -> void:

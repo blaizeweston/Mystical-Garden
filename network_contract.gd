@@ -10,14 +10,25 @@ const ActorMotion = preload("res://assets/terrain_m02/terrain_actor_motion.gd")
 const VERSION := 1
 const RPC_NODE := "MysticalGarden"
 const CAPABILITIES := {
+	"living_archive": 1,
+	"garden_growth_events": preload("res://garden_growth_state.gd").NETWORK_VERSION,
+	"character_appearance": preload("res://character_appearance.gd").VERSION,
 	"terrain_actor_motion": ActorMotion.VERSION,
 	"session_admission": 1,
 	"owner_details_binding": 1,
 	"action_identity": ActionIdentity.VERSION,
 	"native_class_request": 1,
 	"guest_profile_projection": 1,
-	"expedition_travel_consent": 1,
+	"expedition_travel_consent": 2,
 	"expedition_abandonment_forfeiture": 1,
+	"wild_flora_harvest": 4,
+	"shared_inventory_access": 1,
+	"portable_inventory_custody": 1,
+	"expedition_resume": 1,
+	"returning_root": 1,
+	"botanical_acquisition": 2,
+	"immediate_heart_research": 2,
+	"structure_inventory": 3,
 }
 
 ## Authored sender, transport/channel, ordered argument types and optional count.
@@ -27,10 +38,13 @@ const RPCS := {
 	"register_character": {"sender":"any_peer", "delivery":"reliable", "channel":0, "args":[TYPE_STRING,TYPE_DICTIONARY,TYPE_DICTIONARY,TYPE_INT], "optional":2},
 	"request_garden_action": {"sender":"any_peer", "delivery":"reliable", "channel":0, "args":[TYPE_STRING], "optional":0},
 	"request_action": {"sender":"any_peer", "delivery":"reliable", "channel":0, "args":[TYPE_BOOL], "optional":0},
+	"request_wild_flora": {"sender":"any_peer", "delivery":"reliable", "channel":0, "args":[TYPE_STRING,TYPE_STRING], "optional":0},
 	"request_dodge": {"sender":"any_peer", "delivery":"reliable", "channel":0, "args":[TYPE_VECTOR2], "optional":0},
 	"submit_motion": {"sender":"any_peer", "delivery":"unreliable_ordered", "channel":0, "args":[TYPE_VECTOR2], "optional":0},
 	"submit_movement": {"sender":"any_peer", "delivery":"unreliable_ordered", "channel":3, "args":[TYPE_ARRAY,TYPE_STRING], "optional":0},
 	"submit_combat": {"sender":"any_peer", "delivery":"unreliable_ordered", "channel":1, "args":[TYPE_VECTOR2,TYPE_BOOL], "optional":0},
+	"receive_archive": {"sender":"authority","delivery":"reliable","channel":0,"args":[TYPE_STRING,TYPE_STRING,TYPE_DICTIONARY],"optional":0},
+	"receive_expedition_result": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_STRING,TYPE_STRING,TYPE_INT,TYPE_DICTIONARY], "optional":0},
 	"receive_character": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_DICTIONARY], "optional":0},
 	"receive_message": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_STRING], "optional":0},
 	"receive_state": {"sender":"authority", "delivery":"unreliable_ordered", "channel":4, "args":[TYPE_PACKED_BYTE_ARRAY], "optional":0},
@@ -40,14 +54,13 @@ const RPCS := {
 	"connection_accepted": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_DICTIONARY], "optional":0},
 	"connection_rejected": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_STRING], "optional":0},
 	"open_heart_tree": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[], "optional":0},
-	"show_checkpoint_deposit": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[], "optional":0},
 	"open_gate_preparation": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[], "optional":0},
 	"close_run_flow_panel": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[], "optional":0},
 	"open_checkpoint_cards": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_ARRAY,TYPE_INT,TYPE_INT,TYPE_BOOL], "optional":0},
 	"open_graft_menu": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_DICTIONARY], "optional":0},
 	"open_garden_altar": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_DICTIONARY], "optional":0},
 	"update_garden_altar": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_DICTIONARY], "optional":0},
-	"open_planting_picker": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_INT,TYPE_ARRAY], "optional":0},
+	"open_planting_picker": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[TYPE_INT,TYPE_ARRAY,TYPE_ARRAY], "optional":1},
 	"close_planting_picker": {"sender":"authority", "delivery":"reliable", "channel":0, "args":[], "optional":0},
 }
 

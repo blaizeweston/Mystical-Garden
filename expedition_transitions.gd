@@ -10,6 +10,7 @@ const Participation = preload("res://expedition_participation.gd")
 const PlayerVitals = preload("res://player_vitals.gd")
 const WeaponActions = preload("res://player_weapon_actions.gd")
 const Session = preload("res://network_session.gd")
+const Returns = preload("res://garden_return_service.gd")
 
 var _world: WeakRef
 
@@ -58,8 +59,11 @@ func _admit(id: int, binding: int, reserved_override: Array = [], effects = null
 	if not refusal.is_empty():
 		game.action_feedback(effects,id,refusal)
 		return false
+	if not game.participation.active() and not game.parked_explorers.is_empty():
+		game.action_feedback(effects,id,"An expedition member can still reconnect to this run.")
+		return false
 	var starting: bool = not game.participation.active()
-	var available: bool = game.progress.finale_available() if game.participation.route() == game.Campaign.HEART else game.progress.campaign.available(game.participation.route())
+	var available: bool = game.progress.campaign.available(game.participation.route())
 	if starting and not available:
 		game.action_feedback(effects,id, "This path is still sealed.")
 		return false
@@ -67,6 +71,10 @@ func _admit(id: int, binding: int, reserved_override: Array = [], effects = null
 		game.action_feedback(effects,id, "Wait for your party to finish the expedition.")
 		return false
 	var selected: Array = [p.prepared, p.prepared_secondary, p.get("prepared_catalyst",0)]
+	var cargo_error:=preload("res://loadout_materials.gd").cargo_refusal(game,p)
+	if not cargo_error.is_empty():
+		game.action_feedback(effects,id,cargo_error)
+		return false
 	var available_parts: Array = game.Parts.empty_counts()
 	for part in range(1, available_parts.size()): available_parts[part] = game.available_parts(p, part)
 	var plan: Dictionary = preload("res://loadout_materials.gd").departure_plan(
@@ -76,7 +84,7 @@ func _admit(id: int, binding: int, reserved_override: Array = [], effects = null
 		return false
 	var reserved: Array = plan.reserved
 	if starting:
-		var cost: int = 0 if game.participation.route() == game.Campaign.HEART else game.Campaign.SHORTCUT_COST[game.participation.route()]
+		var cost: int = game.Campaign.SHORTCUT_COST[game.participation.route()]
 		if cost > 0:
 			if id != game.HOST:
 				game.action_feedback(effects,id, "The host must open this paid route first.")
@@ -95,6 +103,8 @@ func _admit(id: int, binding: int, reserved_override: Array = [], effects = null
 		game.SaveBatch.record_serializer_error(ERR_UNAUTHORIZED, game.progress.path)
 		game.action_feedback(effects,id,"Could not establish this expedition's reward boundary. Nothing was consumed.")
 		return false
+	game.expedition_statistics.bind_session(game.network_session.session_identity())
+	game.expedition_statistics.admit(game.participation.run_id(),profile_owner,str(p.character.name),game.Frames.DEFINITIONS[int(p.frame)].name,game.participation.floor(),Time.get_ticks_msec())
 	game.garden_commands.join_returns(id)
 	p[game.PlayerLifecycle.STATE] = game.PlayerLifecycle.start_life()
 	p.lost_health=0
@@ -160,12 +170,17 @@ func return_member(id: int) -> void:
 	var p := _actor(id)
 	if not p.is_empty(): _return_member(p)
 
-func _return_member(p: Dictionary) -> void:
+func _return_member(p: Dictionary, outcome := "Voluntary return") -> void:
 	var game = _world.get_ref()
 	var peer := Participation.peer_for(p)
 	if peer == 0 or not game.players.has(peer) or not is_same(game.players[peer],p): return
 	if not game.SaveBatch.guarded_active(): game.flush_kill_rewards()
-	game.monster_rewards.finish_expedition(game._kill_reward_identity(peer, p), game.participation.run_id())
+	var identity: String = game._kill_reward_identity(peer,p)
+	game.expedition_statistics.reached(game.participation.run_id(),game.participation.floor())
+	var report: Dictionary = game.expedition_statistics.finish(game.participation.run_id(),identity,outcome,Time.get_ticks_msec())
+	if game.Progress.Archive.settle(game.progress,str(p.get("garden_run_id","")),identity,report):
+		game.record_character(peer,p)
+	game.monster_rewards.finish_expedition(identity, game.participation.run_id())
 	p[WeaponActions.STATE] = p[WeaponActions.STATE].clear_active()
 	p.cast_until=0
 	preload("res://oracle_combat.gd").clear(p)
@@ -191,8 +206,6 @@ func _return_member(p: Dictionary) -> void:
 	p.safe_items=[]
 	p.carried_items={}
 	p.pouch = false
-	p.loot_pending = false
-	game.refresh_drop()
 	p.secondary = game.Parts.EMPTY
 	p.catalyst=0
 	p.erase(preload("res://expedition_grafts.gd").STATE)
@@ -212,8 +225,8 @@ func checkpoint(id: int, descend: bool) -> void:
 		if not game.persistence_session.can_write() or not game.encounter_rewarded or not game.Life.alive(game.players.get(id,{})): return
 	if game.PartyTravel.members(game,"advance").size()>1:
 		game.PartyTravel.request(game,id,"advance" if descend else "extract");return
+	if descend and game.activate_checkpoint(id): return
 	if game.persistence_session.is_guarded():
-		if descend and game.players[id].pos.distance_to(game.battlefield.advance)<=preload("res://gate_interaction.gd").RANGE and game.activate_checkpoint(): return
 		game.run_guarded_action(id, game.Transactions.Scope.PAIR, func(effects):
 			if not game.network_session.matches(id,binding): return false
 			if not commit_checkpoint(id,descend,effects,binding): return false
@@ -221,16 +234,36 @@ func checkpoint(id: int, descend: bool) -> void:
 			return true)
 		return
 	var returned=game.Transactions.run(game,func(): commit_checkpoint(id,descend))
-	if returned==false:game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed())
+	if returned==false and game.persistence_session.can_write():game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed())
 
 # Opening cards is presentation. Buying a card and consenting to a floor
 # change remain separate actions in the guarded route.
 
 
-func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding := 0) -> bool:
+## An individual may leave an open party extraction vote while another standing
+## member continues. The ticket binds the button to this vote, life and floor.
+func extract_individually(peer: int, ticket: String) -> void:
 	var game = _world.get_ref()
-	if _actor(id,expected_binding).is_empty(): return false
-	if not game.players.has(id) or not game.Life.alive(game.players[id]):
+	var actor := _actor(peer)
+	if actor.is_empty() or not Participation.is_wild(actor) or not game.persistence_session.can_write(): return
+	var stamp := preload("res://network_action_identity.gd").current_stamp(game,actor)
+	if stamp.is_empty() or ticket != "%d:%s" % [game.participation.travel_epoch(),stamp]: return
+	if game.participation.travel_kind() != "extract" or game.PartyTravel.members(game,"extract").size() < 2: return
+	if not game.extraction_checkpoint_open() or not game.encounter_rewarded or not game.Life.alive(actor): return
+	if actor.pos.distance_to(game.battlefield.advance) > preload("res://gate_interaction.gd").RANGE: return
+	var binding: int = game.network_session.binding(peer)
+	if game.persistence_session.is_guarded():
+		game.run_guarded_action(peer,game.Transactions.Scope.PAIR,func(effects):
+			return commit_checkpoint(peer,false,effects,binding,true))
+	else:
+		if game.Transactions.run(game,func(): return commit_checkpoint(peer,false,null,binding,true)):
+			game.close_flow_for(peer)
+
+
+func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding := 0, individual := false) -> bool:
+	var game = _world.get_ref()
+	if _actor(id,expected_binding).is_empty() or not game.participation.contains(id): return false
+	if not game.Life.alive(game.players[id]):
 		return false
 	if not descend and not game.extraction_checkpoint_open():
 		game.action_feedback(effects,id, "Extraction opens after clearing every sixth gate.")
@@ -243,18 +276,11 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 		return false
 	var checkpoint_index: Vector3 = game.battlefield.advance
 	for player in game.players.values():
-		if game.Life.alive(player) and checkpoint_index.distance_to(player.pos) > preload("res://gate_interaction.gd").RANGE+preload("res://gate_interaction.gd").READY_MARGIN:
+		if not individual and Participation.is_wild(player) and game.Life.alive(player) and checkpoint_index.distance_to(player.pos) > preload("res://gate_interaction.gd").RANGE+preload("res://gate_interaction.gd").READY_MARGIN:
 			game.action_feedback(effects,id, "Gather your expedition party at this checkpoint.")
 			return false
 	if descend and game.upgrade_checkpoint_open():
-		if effects != null and not game.checkpoint_all_ready(): return false
-		if not game.checkpoint_pending:
-			game.checkpoint_pending=true
-			game.checkpoint_ready.clear()
-		if not game.checkpoint_all_ready():
-			for peer_id in game.players:
-				if game.Life.alive(game.players[peer_id]): game.present_checkpoint_cards(peer_id)
-			return false
+		if not game.checkpoint_all_ready(): return false
 		game.checkpoint_pending=false
 		game.checkpoint_ready.clear()
 		if effects == null:
@@ -264,11 +290,10 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 		else:
 			for peer_id in game.players: effects.append(game.close_flow_for.bind(peer_id))
 	if descend:
-		if game.participation.route() == game.Campaign.HEART:
-			return false
 		if effects != null: game.settle_expedition_rewards(effects)
 		var crossed_biome: bool = game.participation.depth() == game.ROUTE_ROOMS
-		if not game.participation.advance(game.participation.epoch(),game.ROUTE_ROOMS,game.Campaign.HEART): return false
+		if not game.participation.advance(game.participation.epoch(),game.ROUTE_ROOMS): return false
+		game.expedition_statistics.reached(game.participation.run_id(),game.participation.floor())
 		game.start_encounter()
 		var recovery_hp: int =game.Life.Sustain.recovery_hp(crossed_biome,game.participation.cycle())
 		for peer_id in game.players:
@@ -281,36 +306,48 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 					" A grafting shrine waits off the main path." if game.graft_altar_open() else ""])
 		return true
 	if effects != null: game.settle_expedition_rewards(effects, true)
+	var recipients: Array = [id] if individual else game.participation.participants()
 	var banked := 0
 	var banked_parts := 0
-	for player in game.players.values():
-		if Participation.is_wild(player) and game.PlayerLifecycle.fallen(player):
+	var gained := 0
+	for peer_id in recipients:
+		var player: Dictionary = game.players[peer_id]
+		var member := Returns.Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),Participation.is_wild(player))
+		if game.PlayerLifecycle.fallen(player):
 			if effects == null: game.recover_pouch(player)
 			else: game._recover_pouch(player)
-		elif Participation.is_wild(player):
-			game.InventoryModel.bank_safe(game,player)
-			game.InventoryModel.bank_extra(game,player)
-			banked += player.carried_seeds.size()
-			game.garden_commands.credit_return(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),player.carried_seeds,"extract")
-			game.seed_reserve(player).unknown.append_array(player.carried_seeds)
-			for part in range(1, game.Parts.DEFINITIONS.size()):
-				var count: int = player.carried_parts[part]
-				game.seed_reserve(player).parts[part] += count
-				banked_parts += count
+			game.garden_commands.return_outcome(member,"fallen")
+			_return_member(player,"Returned fallen")
+			continue
+		game.InventoryModel.normalize_pouch(player)
+		banked += game.InventoryModel.carried_seed_count(player)
+		for stack: Dictionary in player.safe_items:
+			if game.Items.get_item(stack.item).get("category") == "seed": banked += int(stack.quantity)
+		game.InventoryModel.bank_safe(game,player)
+		game.InventoryModel.bank_extra(game,player)
+		game.garden_commands.credit_return(member,player.carried_seeds,"extract")
+		game.seed_reserve(player).unknown.append_array(player.carried_seeds)
+		for part in range(1, game.Parts.DEFINITIONS.size()):
+			var count: int = player.carried_parts[part]
+			game.seed_reserve(player).parts[part] += count
+			banked_parts += count
+		var clears: int = game.deepest_milestone
+		gained += Returns.settle_extraction(game.progress,member,clears,game.guardian_counts)
+		game.garden_commands.return_outcome(member,"extracted")
+		_return_member(player,"Extraction")
+	var message := "Extracted with %d seed(s) and %d part(s). Shared Garden Knowledge +%d." % [banked,banked_parts,gained]
 	var milestone: int = game.deepest_milestone
-	var message: String = game.milestone_message("Extracted with %d seed(s) and %d weapon part(s)." % [banked, banked_parts], true)
-	if game.participation.route() != game.Campaign.HEART:
-		game.progress.campaign.record_guardian_memories(game.run_guardians,game.guardian_counts)
-	for site in game.Campaign.HEART:
-		if (game.run_guardians & (1 << site)) != 0 and game.progress.campaign.record_clear(site):
-			message += " %s awaits at the Heart." % game.Campaign.OFFSHOOTS[site]
-	for peer_id in game.players:
-		var player: Dictionary = game.players[peer_id]
-		if Participation.is_wild(player):
-			game.garden_commands.return_outcome(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),"fallen" if game.PlayerLifecycle.fallen(player) else "extracted")
-			_return_member(player)
-			if peer_id != id:
-				game.action_feedback(effects,peer_id, message)
+	if individual:
+		game.progress.campaign.record_expedition(milestone,true)
+		game.PartyTravel.clear(game)
+		game.checkpoint_ready.erase(id)
+		game.save_action_profile(id,effects)
+		game.action_feedback(effects,id,message)
+		if effects != null: effects.append(game.close_flow_for.bind(id))
+		return true
+	message = game.milestone_message(message,true)
+	for peer_id in recipients:
+		if peer_id != id: game.action_feedback(effects,peer_id,message)
 	game.participation.select_route(game.Campaign.GROVE)
 	reset()
 	if effects == null and (banked > 0 or banked_parts > 0 or milestone > 0):
@@ -327,7 +364,10 @@ func reset() -> void:
 	var held_peers: Array[int] = []
 	for player in game.players.values():
 		if Participation.is_waiting(player): held_peers.append(Participation.peer_for(player))
+	if game.participation.active(): return
+	game.Continuation.settle_absent(game)
 	if not game.participation.reset_run(): return
+	game.wild_flora.clear()
 	game.mouse_controls.clear(game)
 	game.tactics.begin_boss(-1);game.boss_floors.clear();game.used_bosses.clear();game.enemy_hazards.clear()
 	game.PartyTravel.clear(game)
@@ -347,7 +387,6 @@ func reset() -> void:
 		player[game.ExpeditionWallet.STATE] = game.ExpeditionWallet.Wallet.new()
 		game.AffinityCards.clear(player)
 		player.upgrade_seed=Crypto.new().generate_random_bytes(8).hex_encode().hash()
-		player.last_deposit=0
 		player.carried_parts.fill(0)
 		player.carried_seeds.clear()
 		player.pouch = false
@@ -367,15 +406,15 @@ func finish_if_empty() -> void:
 
 func finish_failed() -> bool:
 	var game = _world.get_ref()
-	if game.persistence_session.is_guarded():
+	if game.persistence_session.is_guarded() or (not game.SaveBatch.active and not game.departure_settlement.is_empty()):
 		var result: Dictionary = game.run_guarded_action(game.HOST, game.Transactions.Scope.PAIR, func(effects): commit_failed(effects))
 		return game.Transactions.committed(result.persistence)
 	var returned=game.Transactions.run(game,func(): commit_failed())
-	if returned==false:game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed())
+	if returned==false and game.persistence_session.can_write():game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed())
 	return returned!=false
 
 
-func commit_failed(effects = null) -> void:
+func commit_failed(effects = null, outcome := "Party wipe") -> void:
 	var game = _world.get_ref()
 	if effects != null: game.settle_expedition_rewards(effects, true)
 	for player in game.players.values():
@@ -383,7 +422,7 @@ func commit_failed(effects = null) -> void:
 		else: game._recover_pouch(player)
 		if Participation.is_wild(player):
 			game.garden_commands.return_outcome(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),"wipe")
-			_return_member(player)
+			_return_member(player,outcome)
 	var milestone: int = game.deepest_milestone
 	var message: String = game.milestone_message("Expedition ended. Only safe-pouch contents are kept.", false)
 	game.participation.select_route(game.Campaign.GROVE)
@@ -423,7 +462,7 @@ func abandon(id: int, exit_nonce := "") -> void:
 	if not Participation.is_wild(player):
 		# Retransmit a committed correction, never replay forfeiture. This also
 		# handles an exit request arriving just after a successful extraction.
-		if not exit_nonce.is_empty() and (not game.persistence_session.is_guarded() or game.persistence_session.can_publish_state()):
+		if not exit_nonce.is_empty() and game.persistence_session.can_publish_state():
 			confirm_departure(id,exit_nonce)
 		return
 	if game.persistence_session.is_guarded():
@@ -432,7 +471,7 @@ func abandon(id: int, exit_nonce := "") -> void:
 			if not _forfeit_progress(id,player,effects): return false
 			game.settle_expedition_rewards(effects, true)
 			game.garden_commands.return_outcome(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),"abandoned")
-			_return_member(player)
+			_return_member(player,"Abandonment")
 			game.checkpoint_ready.erase(id)
 			if not exit_nonce.is_empty(): effects.append(game.network_session.mark_departure_saved.bind(id,game.network_session.binding(id),exit_nonce))
 			game.save_action_profile(id,effects)
@@ -449,10 +488,9 @@ func abandon(id: int, exit_nonce := "") -> void:
 		if not game.network_session.matches(id,binding): return false
 		if not _forfeit_progress(id,player): return false
 		game.garden_commands.return_outcome(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),"abandoned")
-		_return_member(player)
+		_return_member(player,"Abandonment")
 		game.checkpoint_ready.erase(id)
 		game.save_action_profile(id,null)
-		game.tell(id,"Expedition abandoned. This run's rewards were forfeited, including banked Class XP and safe-pouch contents.")
 		if game.participation.active() and game.Life.living_ids(game).is_empty():
 			finish_failed()
 		elif not game.participation.active():
@@ -460,10 +498,11 @@ func abandon(id: int, exit_nonce := "") -> void:
 			reset()
 		else:
 			game.resume_checkpoint_if_ready()
-		if id==game.HOST: game.close_run_flow_panel()
-		elif game.network_session.transport()!=null: game.close_run_flow_panel.rpc_id(id)
 		return true)
-	if saved and not exit_nonce.is_empty(): confirm_departure(id,exit_nonce)
+	if saved:
+		game.tell(id,"Expedition abandoned. This run's rewards were forfeited, including banked Class XP and safe-pouch contents.")
+		game.close_flow_for(id)
+		if not exit_nonce.is_empty(): confirm_departure(id,exit_nonce)
 
 func confirm_departure(id: int, nonce: String) -> void:
 	var game = _world.get_ref()
@@ -499,6 +538,7 @@ func complete_guest_exit(intent: int) -> void:
 		Session.Exit.TITLE: game.return_to_main_menu()
 		Session.Exit.SESSION: game.session_world.leave("Back in your own Garden.")
 		Session.Exit.APPLICATION:
+			if game.InventoryCustody.request_exit(game,Session.Exit.APPLICATION):return
 			if game.persistence_session.is_guarded():
 				if not game.prepare_guarded_exit(): return
 				game.persistence_session.begin_shutdown()
@@ -511,6 +551,7 @@ func complete_guest_exit(intent: int) -> void:
 ## involuntarily disconnected and retain the existing failed-run settlement.
 func finish_voluntary() -> bool:
 	var game = _world.get_ref()
+	if not game.participation.active() and game.parked_explorers.is_empty(): return game.persistence_session.can_publish_state()
 	if game.persistence_session.is_guarded():
 		var saved: Dictionary = game.run_guarded_action(game.HOST,game.Transactions.Scope.PAIR,func(effects): return commit_voluntary(effects))
 		return game.Transactions.committed(saved.persistence)
@@ -522,7 +563,7 @@ func commit_voluntary(effects = null) -> bool:
 	if Participation.is_wild(player):
 		if not _forfeit_progress(game.HOST,player,effects): return false
 		game.garden_commands.return_outcome(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),"abandoned")
-		_return_member(player)
+		_return_member(player,"Abandonment")
 		game.save_action_profile(game.HOST,effects)
-	commit_failed(effects)
+	commit_failed(effects,"Host ended expedition")
 	return true

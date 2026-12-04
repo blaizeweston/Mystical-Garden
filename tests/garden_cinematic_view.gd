@@ -25,7 +25,7 @@ func run() -> void:
 	camera.name="Camera"
 	stage.add_child(camera)
 	root.add_child(stage)
-	stage.heart_unlocked=["plot_4"]
+	stage.heart_unlocked=["cultivation_grounds"]
 	# Authored visual targets use the existing formation metadata contract.
 	# Current generated construction placement is tested separately.
 	var bed := Node3D.new()
@@ -49,7 +49,7 @@ func run() -> void:
 	view.set_process(false)
 	view.force_playback=true
 	ui.bind_cinematic(view)
-	var event := {"sequence":7,"technology":"plot_4","kind":"bed","slot":0,"name":"A new bed",
+	var event := {"sequence":7,"technology":"cultivation_grounds","kind":"bed","slot":0,"name":"A new bed",
 		"from_growth":0,"to_growth":1,"from_phase":0,"to_phase":0}
 	var incoming := facts([event.duplicate(true)])
 	view.present(incoming)
@@ -103,6 +103,12 @@ func run() -> void:
 	check(requests.size()==count,"a pending acknowledgement is not sent every frame")
 	view._process(.7)
 	check(requests.size()==count+1 and requests.back().data.action=="growth_ack:8","a delayed acknowledgement retains the existing one-second retry")
+	next_event.sequence=9
+	view.present(facts([next_event]))
+	view._process(0)
+	check(not view.is_active() and requests.back().data.action=="growth_ack:9" and not stage.has_meta("garden_growth_camera")
+		and requests[-2].command=="research_audio" and requests[-2].data.sequence==9,
+		"even with cinematics enabled, research plays its completion cue and leaves the camera alone")
 	view.present(facts([event]))
 	view.begin(event)
 	view.free()

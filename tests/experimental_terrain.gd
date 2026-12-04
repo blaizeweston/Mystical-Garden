@@ -115,24 +115,12 @@ func run() -> void:
 	check(garden.funds.quote({plant: initial_parts + 1}).is_empty(), "insufficient inventory cannot be confirmed")
 	var initial_quote: Dictionary = garden.funds.quote({plant: 8})
 	select_offering(panel, plant, 8)
-	check(panel.study_status.text.contains("+8 from selection"), "Heart panel previews provisional Knowledge")
+	check(panel.status.text.contains("+8 Knowledge"), "panel quotes immediate Knowledge")
 	panel.confirm_offer.pressed.emit()
 	check(game.progress.part_count(Parts.THORN) == initial_parts - 8 and garden.funds.energy == initial_quote.energy
-		and game.progress.knowledge == initial_knowledge and garden.assimilation.queue.size() == 1,
-		"Heart dialog confirms a partial offering, consumes it once and queues rather than grants Knowledge")
+		and game.progress.knowledge == initial_knowledge + 8,
+		"confirmed materials and both currency rewards apply once")
 	check(not garden.contribute(initial_quote), "confirmed offering cannot be replayed")
-	var first: Dictionary = garden.assimilation.queue[0]
-	var rare: Dictionary = {}
-	for item: Dictionary in garden.funds.items.values():
-		if item.rarity == "Rare":
-			rare = garden.Study.quote({item.id: 1})
-			break
-	check(not rare.is_empty() and rare.knowledge > first.knowledge / 8.0 and rare.required > first.required / 8.0,
-		"existing rare parts have more Knowledge and longer work per unit")
-	step_progress(game, 1.0)
-	check(is_equal_approx(garden.assimilation.queue[0].done, 1.0)
-		and is_equal_approx(panel.study_progress.value, 1.0), "Garden rate and visible study progress agree")
-	await _capture("assimilation")
 	paused = true
 	game.growth_clock = 1.0
 	game.set_physics_process(true)
@@ -140,34 +128,25 @@ func run() -> void:
 		await physics_frame
 	game.set_physics_process(false)
 	paused = false
-	check(is_equal_approx(garden.assimilation.queue[0].done, 1.0) and game.growth_clock == 1.0,
-		"paused world consumes no gameplay clock or assimilation work")
+	check(game.growth_clock == 1.0, "paused world consumes no gameplay clock")
 	game.growth_clock = 0.99
 	game.set_physics_process(true)
 	for frame in 4:
 		await physics_frame
 	game.set_physics_process(false)
-	var resumed_work: float = garden.assimilation.queue[0].done
-	check(resumed_work > 1.99 and resumed_work < 2.1, "normal physics frames resume assimilation")
 	if DisplayServer.get_name() == "headless":
 		var bytes := FileAccess.get_file_as_bytes(game.progress.path)
+		var energy_before: int = garden.funds.energy
 		game.set_meta(&"guarded_gameplay_test_fault", func(phase, _path): return ERR_CANT_CREATE if phase == "stage" else OK)
-		step_progress(game, first.required)
+		check(not garden.contribute(garden.funds.quote({plant: 1})), "failed contribution refused")
 		game.remove_meta(&"guarded_gameplay_test_fault")
-		check(game.progress.knowledge == initial_knowledge and garden.assimilation.queue.size() == 1
-			and is_equal_approx(garden.assimilation.queue[0].done, resumed_work)
-			and FileAccess.get_file_as_bytes(game.progress.path) == bytes,
-			"verified abort preserves canonical bytes and leaves study unpaid")
-	step_progress(game, first.required)
-	check(garden.assimilation.queue.is_empty() and game.progress.knowledge == initial_knowledge + 8,
-		"confirmed completion credits real Knowledge")
-	step_progress(game, first.required)
-	check(game.progress.knowledge == initial_knowledge + 8 and game.progress.part_count(Parts.THORN) == initial_parts - 8,
-		"repeated completion tick cannot award or debit again")
+		check(game.progress.knowledge == initial_knowledge + 8 and garden.funds.energy == energy_before
+			and game.progress.part_count(Parts.THORN) == initial_parts - 8 and FileAccess.get_file_as_bytes(game.progress.path) == bytes,
+			"aborted contribution restores inventory, both balances and Garden bytes")
 	panel.hide()
 	garden.open_development()
 	var build_choices: OptionButton = garden.construction_kind
-	check(build_choices.item_count == garden.Build.CATALOG.size() and garden.build_button.disabled,
+	check(build_choices.item_count == 0 and garden.build_button.disabled,
 		"no new structure can be selected at the start")
 	for index in range(1, build_choices.item_count):
 		check(build_choices.is_item_disabled(index) and build_choices.get_item_tooltip(index).begins_with("Research "),
@@ -178,17 +157,13 @@ func run() -> void:
 	garden.development_dialog.hide()
 	var available_before: int = game.progress.heart.available_insight(game.progress)
 	game.run_heart_save(func():
-		return game.progress.heart.start(game.progress, "plot_4"))
-	game.run_heart_save(func():
-		return game.progress.heart.add_work(game.progress, 60.0))
-	check(game.progress.heart.has("plot_4") and game.progress.plots.size() == 3,
+		return game.progress.heart.purchase(game.progress, "cultivation_grounds"))
+	check(game.progress.heart.has("cultivation_grounds") and game.progress.plots.size() == 3,
 		"real research unlocks a bed without placing it")
-	check(game.progress.heart.available_insight(game.progress) == available_before - 2,
-		"existing research spends the Knowledge earned through study")
+	check(game.progress.heart.available_insight(game.progress) == available_before - 4,
+		"existing research spends the Knowledge earned through contributions")
 	game.run_heart_save(func():
-		return game.progress.heart.start(game.progress, "clearing_1"))
-	game.run_heart_save(func():
-		return game.progress.heart.add_work(game.progress, 60.0))
+		return game.progress.heart.purchase(game.progress, "clearing_1"))
 	check(game.progress.heart.has("clearing_1") and garden.state.reclaimed_cells == 0, "research grants permission without paid reclamation")
 	view._process(0.0)
 	check(view.points[scar.id].visible and game.garden_commands.allowed(scar),
@@ -206,6 +181,12 @@ func run() -> void:
 		root.push_input(motion, true)
 		check(garden.build_kind == "bed" and garden.ghost != null,
 			"starting placement creates a preview on pointer motion")
+		var bumper := InputEventJoypadButton.new()
+		bumper.button_index = JOY_BUTTON_RIGHT_SHOULDER
+		bumper.pressed = true
+		var before_yaw: float = garden.build_yaw
+		root.push_input(bumper, true)
+		check(is_equal_approx(garden.build_yaw, before_yaw + deg_to_rad(15.0)), "controller bumper rotates the active preview")
 		var cancel: InputEvent
 		if cancel_with_mouse:
 			var click := InputEventMouseButton.new()
@@ -231,16 +212,16 @@ func run() -> void:
 	check(game.ui.is_overlay_open(), "Escape still opens the session menu outside placement")
 	root.push_input(menu_key, true)
 	check(not game.ui.is_overlay_open(), "Escape closes the session menu outside placement")
-	var built: bool = garden.place("bed", place, 0.37)
+	var built: bool = garden.place("bed", place, 0.37,garden.inventory_picker.get_selected_id())
 	check(built and game.progress.plots.size() == 4, "placed bed receives a real production plot")
 	if not built:
 		printerr("FAIL: placement reason ", game.status)
 		call("quit", 1)
 		return
 	garden.open_development()
-	check(garden.build_button.disabled and build_choices.is_item_disabled(1)
-		and build_choices.get_item_tooltip(1) == "All researched bed spaces are used.",
-		"the picker disables another bed once the researched capacity is used")
+	check(garden.build_button.disabled and garden.inventory_picker.item_count==0
+		and build_choices.item_count == 1,
+		"a placed free bed leaves storage and more beds remain constructible")
 	garden.development_dialog.hide()
 	player.pos = game.stage.bed_position(3) + Vector3(0, 0, 1.43)
 	check(game.nearby_plot(player.pos) == 3 and game.cultivation.plant_seed(game.HOST, 3), "real seed plants in the movable bed")
@@ -265,8 +246,7 @@ func run() -> void:
 	var monster_before: int = game.progress.part_count(Parts.HOOK)
 	check(garden.contribute(quote) and not garden.contribute(quote) and game.progress.part_count(Parts.THORN) == before - 32
 		and game.progress.part_count(Parts.HOOK) == monster_before - 12, "mixed guarded offering debits both parts once")
-	check(garden.contribute(garden.funds.quote({plant: 2})) and garden.assimilation.queue.size() == 2,
-		"another offering queues behind the active mixed study")
+	check(garden.contribute(garden.funds.quote({plant: 2})), "next valid contribution succeeds")
 	garden.offering_dialog.hide()
 	for iteration in 2:
 		garden.open_development()
@@ -298,20 +278,12 @@ func run() -> void:
 		and plot.get_child_count() == 2, "bed and crop render together after relocation")
 	await _capture("garden-after-growth")
 
-	game.run_heart_save(func(): return game.progress.heart.start(game.progress, "flowering"))
-	var research: float = game.progress.heart.work.get("flowering", 0)
-	var study_work: float = garden.assimilation.queue[0].done
-	step_progress(game, 1.0)
-	check(is_equal_approx(garden.assimilation.queue[0].done, study_work + 1.0)
-		and is_equal_approx(game.progress.heart.work.flowering, research + 1.0),
-		"research and assimilation advance concurrently in the Garden")
-	study_work = garden.assimilation.queue[0].done
-	research = game.progress.heart.work.flowering
+	check(game.progress.heart.requirements(game.progress,"flowering")=="Unknown memory.", "propagation has no purchasable Flowering node")
 	player.pos = game.stage.gate_position()
 	var starting_tree = game.Classes.connected_tree(int(player.frame))
 	game.handle_loadout_action(game.HOST, player, "learn_%d_%d" % [player.frame, starting_tree.REQUEST_OFFSET])
 	check(starting_tree.focus(player.character) == "vanguard", "the fresh Warden explicitly selects its free starting focus before departure")
-	game.map_rng.seed = 16 # First floor rolls a clear seed; the second has an off-route cache.
+	game.map_rng.seed = 16 # The second floor has an off-route cache.
 	game.PartyTravel.request(game, game.HOST, "depart")
 	for ignored in 3:
 		await process_frame
@@ -329,11 +301,7 @@ func run() -> void:
 		"arrival is separated from the Gate and its marker stays hidden under unexplored fog")
 	check(field.can_spawn(game.tactics.position) and game.encounter.scout_tactics().all(func(scout): return field.can_spawn(scout.pos)),
 		"every live enemy is admitted to certified continuous terrain")
-	check(is_equal_approx(garden.assimilation.queue[0].done, study_work), "departure adds no extra work")
 	step_progress(game, 1.0)
-	check(is_equal_approx(garden.assimilation.queue[0].done, study_work + 3.0)
-		and is_equal_approx(game.progress.heart.work.flowering, research + 3.0),
-		"live Wilds tick accelerates assimilation and research together")
 	var shortcut := InputEventKey.new()
 	shortcut.physical_keycode = KEY_B
 	shortcut.pressed = true
@@ -406,6 +374,7 @@ func run() -> void:
 			and game.wallet_for(player) == expected_wallet and game.run_wallet(player) == before_clear_balance
 			and game.wild_item_drops == expected_drops,
 			"verified settlement abort restores the tally without rerolling or revoking live loot")
+	var carried_before: int = player.carried_seeds.size()
 	var rewarded: bool = game.flush_kill_rewards()
 	game.finish_combat(game.HOST, game.tactics.position)
 	check(game.encounter_rewarded, "the guarded combat settlement authorizes Gate progression")
@@ -422,12 +391,7 @@ func run() -> void:
 	for ignored in 3:
 		await process_frame
 	check(rewarded and game.encounter_cleared() and game.stage.wild_portal.visible, "real kills settle and activate the Gate")
-	var carried_before: int = player.carried_seeds.size()
-	check(player.loot_pending, "the first floor rolled one clear seed")
-	game.collect_drop(player)
-	game.collect_drop(player)
-	check(not player.loot_pending and player.carried_seeds.size() == carried_before + 1,
-		"a floor clear reward grants only one seed and cannot be collected twice")
+	check(player.carried_seeds.size() == carried_before, "ordinary clear and duplicate settlement never award a seed")
 	check(not game.wild_item_drops.is_empty() and Items.get_item(game.wild_item_drops[0].stack.item).category == "monster_part",
 		"real enemy-specific part drops use the production item catalog")
 	await _capture("cleared-gate")
@@ -437,7 +401,6 @@ func run() -> void:
 	game.pickup_inventory_drop(game.HOST, player, drop.id)
 	transfer_part(game, player, trophy, "carry", "pouch")
 	check(not player.safe_items.is_empty() and player.safe_items[0].item == trophy, "real monster drop fits in safe pouch")
-	study_work = garden.assimilation.queue[0].done
 	player.pos = field.advance
 	game.expedition_transitions.checkpoint(game.HOST,true)
 	await process_frame
@@ -466,10 +429,9 @@ func run() -> void:
 	await process_frame
 	check(player.cache_claimed and player.carried_seeds.size() == carried_before + 1 and not WorldViewCase.component(game,"map").has_cache,
 		"the cache interaction grants one carried seed once and removes its map marker")
-	check(is_equal_approx(garden.assimilation.queue[0].done, study_work), "floor change does not reset or double-count work")
+	check(game.InventoryModel.counts(game,player,"carry").get("unidentified_seed")==player.carried_seeds.size(),
+		"abandoned caches still award the Mysterious Seed item")
 	step_progress(game, 1.0)
-	check(is_equal_approx(garden.assimilation.queue[0].done, study_work + 3.0), "second Wilds floor uses the same clock")
-	study_work = garden.assimilation.queue[0].done
 	player.pos = Vector3(game.tactics.position) + Vector3(0.1, 0, 0)
 	var last_hit: Dictionary = game.weapon_stats(player)
 	last_hit.damage = 10000
@@ -490,37 +452,27 @@ func run() -> void:
 	check(not ExpeditionCase.is_wild(player) and garden.network.size() == 2 and garden.bed_ids[3] == stable_id
 		and game.progress.plots[3].species == planted and garden.barrier.walkable(garden.planar(player.pos)),
 		"production return retains the session Garden and crop")
-	check(is_equal_approx(garden.assimilation.queue[0].done, study_work), "return preserves study progress without extra work")
 	step_progress(game, 1.0)
-	check(is_equal_approx(garden.assimilation.queue[0].done, study_work + 1.0), "return restores the Garden work rate")
 	var trophy_part: int = Items.get_item(trophy).legacy_part
 	var shared_before: int = game.progress.part_count(trophy_part)
 	transfer_part(game, player, trophy, "stash", "shared")
 	check(game.progress.part_count(trophy_part) == shared_before + 1, "recovered monster part moves to shared storage")
 	player.pos = Vector3(0, 0, 1.5)
 	garden.open_offerings()
-	var waiting_before: int = garden.assimilation.queue.size()
+	var expected: int = garden.funds.quote({trophy: 1}).knowledge
+	var knowledge_before: int = game.progress.knowledge
 	select_offering(panel, trophy, 1)
 	panel.confirm_offer.pressed.emit()
-	check(game.progress.part_count(trophy_part) == shared_before and garden.assimilation.queue.size() == waiting_before + 1,
-		"monster drop from the real encounter is consumed and queued")
-	await _capture("queued-studies")
-	var expected: int = garden.assimilation.summary().pending
-	var knowledge_before: int = game.progress.knowledge
-	# Cross all remaining batch boundaries using one real shared progression tick.
-	step_progress(game, 600.0)
 	var cfg := ConfigFile.new()
-	check(garden.assimilation.queue.is_empty() and game.progress.knowledge == knowledge_before + expected
+	check(game.progress.part_count(trophy_part) == shared_before and game.progress.knowledge == knowledge_before + expected
 		and cfg.load(game.progress.path) == OK and cfg.get_value("garden", "knowledge") == knowledge_before + expected,
-		"queued completions credit canonical Knowledge exactly once")
-	check(panel.study_status.text.contains("0 pending"), "Heart view refreshes after completion")
+		"actual monster drop pays its Knowledge immediately and durably")
 	panel.hide()
-	var after_study: int = game.progress.heart.available_insight(game.progress)
-	game.run_heart_save(func(): return game.progress.heart.start(game.progress, "plot_5"))
-	step_progress(game, 60.0)
-	check(game.progress.heart.has("plot_5") and game.progress.plots.size() == 4
-		and game.progress.heart.available_insight(game.progress) == after_study - 3,
-		"Knowledge from the queue funds the next existing bed research without automatic placement")
+	var after_contribution: int = game.progress.heart.available_insight(game.progress)
+	game.garden_action(game.HOST,"heart_start_flowering")
+	check(not game.progress.heart.has("flowering") and game.progress.plots.size() == 4
+		and game.progress.heart.available_insight(game.progress) == after_contribution,
+		"A retired research command cannot debit contributed Knowledge or create a bed")
 	garden.open_development()
 	if not garden.plans.is_empty():
 		check(garden.expand(garden.plans.keys()[0]), "energy still funds player-chosen expansion after return")
@@ -529,8 +481,7 @@ func run() -> void:
 	garden.development_dialog.hide()
 	check(garden.network.size() == 3 and garden.state.entrance_clear() and garden.bed_ids[3] == stable_id
 		and game.progress.plots[3].species == planted, "further growth preserves ownership, Gate and cultivation")
-	game.run_heart_save(func(): return game.progress.heart.start(game.progress, "irrigation"))
-	step_progress(game, game.progress.heart.duration("irrigation"))
+	game.run_heart_save(func(): return game.progress.heart.purchase(game.progress, "irrigation"))
 	var bank:=preload("res://garden_water.gd").anchor(game.stage)
 	player.pos=bank;view._process(0.0)
 	check(game.progress.heart.has("irrigation") and bank.is_finite() and garden.barrier.walkable(garden.planar(bank))
@@ -562,14 +513,14 @@ func run() -> void:
 	var lair := Field.new()
 	lair.configure(0, 6, 241, 20, 0)
 	check(lair.generated.layout.layout_kind == "boss_lair" and lair.boss_kind == 20 and lair.connected(), "boss preserves its authored lair on the modern terrain pipeline")
-	check(not lair.has_seed_cache() and lair.clear_seed_count(6) == 0, "boss ambient seed rewards stay separate from authored rewards")
+	check(not lair.has_seed_cache() and lair.generate_flora(6).is_empty(), "boss ambient seed rewards stay separate from authored rewards")
 	var repeat := Field.new()
 	repeat.configure(game.Campaign.GROVE, 2, 91301383)
 	check(repeat.has_seed_cache() and repeat.cache.is_equal_approx(next_field.cache)
-		and repeat.clear_seed_count(2) == next_field.clear_seed_count(2), "the same floor seed reproduces placement and drops")
+		and repeat.generate_flora(2) == next_field.generate_flora(2), "the same floor seed reproduces cache and flora placement")
 	var miss := Field.new()
 	miss.configure(game.Campaign.GROVE, 1, 1095491782)
-	check(not miss.has_seed_cache() and miss.clear_seed_count(1) == 0, "a floor can roll neither seed source")
+	check(not miss.has_seed_cache(), "this floor has no ordinary mystery seed cache")
 	print("M17_ROUTE peak_usec=", query_peak, " failures=", route_failures, " cases=", samples)
 	game.return_to_main_menu()
 	await process_frame

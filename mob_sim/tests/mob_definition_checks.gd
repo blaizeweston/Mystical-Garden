@@ -174,8 +174,8 @@ func check_kits(definitions, tables) -> void:
 
 
 func check_mutations(tables) -> void:
-	check(is_equal_approx(tables.mutation_speed_scale[3], Pool.MOBILITY_SPEED), "Mobility speed matches the legacy value")
-	check(is_equal_approx(tables.mutation_speed_scale[4], Pool.JUVENILE_SPEED), "Juvenile speed matches the legacy value")
+	check(is_equal_approx(tables.mutation_speed_scale[3], Catalog.MOBILITY_SPEED_SCALE), "Mobility speed matches the legacy value")
+	check(is_equal_approx(tables.mutation_speed_scale[4], Catalog.JUVENILE_SPEED_SCALE), "Juvenile speed matches the legacy value")
 	check(is_equal_approx(tables.mutation_range_bonus[0], Pool.REACH_BONUS), "Reach range bonus matches the legacy value")
 	check(tables.mutation_armour[1] == 1, "Bark grants armour")
 	check(tables.mutation_enables[3] & (1 << Enums.Movement.VAULT) != 0, "Mobility enables the cover vault")

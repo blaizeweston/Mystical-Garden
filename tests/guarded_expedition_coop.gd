@@ -46,6 +46,20 @@ func until(predicate: Callable) -> bool:
  while not predicate.call() and Time.get_ticks_msec()<deadline: await process_frame
  return predicate.call()
 
+func until_publication(predicate: Callable) -> bool:
+ # Simulation is deliberately paused in this fixture. Drive the ordinary
+ # 20 Hz publication owner until the exact guest assertion acknowledges it;
+ # one unreliable snapshot is not a sufficient transport barrier.
+ var deadline:=Time.get_ticks_msec()+8500
+ var next_frame:=0
+ while not predicate.call() and Time.get_ticks_msec()<deadline:
+  var now:=Time.get_ticks_msec()
+  if now>=next_frame:
+   world.send_expedition_state(.05)
+   next_frame=now+50
+  await process_frame
+ return predicate.call()
+
 func record(key: String,before: String,facts: Dictionary) -> void:
  print("CASE ",JSON.stringify({"case":key,"run_id":OS.get_environment("MYSTICAL_VALIDATION_RUN"),
   "garden_before":before,"garden_after":Slots._save_digest(G),"guest_profile":Slots._save_digest(C),"facts":facts}))
@@ -134,7 +148,7 @@ func host_run() -> void:
   "party consumed one reserved part and both wallets start at zero")
  world.send_expedition_state(0,true)
  mark("departed")
- if not await until(func():return marked("saw-departure")):
+ if not await until_publication(func():return marked("saw-departure")):
   check(false,"guest sees committed floor")
   return
  world.encounter.set_hp(-1, 0)
@@ -153,7 +167,7 @@ func host_run() -> void:
  world.send_expedition_state(0,true)
  mark("reward-wallet",str(reward_balance))
  mark("rewards",str(world.enemy_kind))
- if not await until(func():return marked("saw-rewards")):
+ if not await until_publication(func():return marked("saw-rewards")):
   check(false,"guest stores one XP/monster projection")
   return
  check(guest.character.monsters[world.enemy_kind]==1,"duplicate kill is ignored")
@@ -189,10 +203,11 @@ func host_run() -> void:
  check(health_before.hp()==1.0 and recovered.hp()>1.0 and recovered.max_hp()==health_before.max_hp(),"floor recovery preserves native capacity")
  mark("advance-hp",str(recovered.hp()))
  world.send_expedition_state(0,true)
- if not await until(func():return marked("saw-advance")):
+ if not await until_publication(func():return marked("saw-advance")):
   check(false,"guest sees committed advancement")
   return
  ExpeditionCase.set_world(world, {"encounter_number": 6})
+ var knowledge_before_extract: int=world.progress.knowledge
  world.deepest_milestone=6
  world.encounter.set_hp(-1, 0)
  world.encounter.clear_scouts()
@@ -211,7 +226,7 @@ func host_run() -> void:
  # now that no further simulation or canonical writes are allowed.
  world.set_physics_process(true)
  var committed:=Slots._save_digest(G)
- check(world.progress.reserve(guest_identity).unknown==[0] and FileAccess.file_exists(G+".transaction")
+ check(world.progress.knowledge==knowledge_before_extract+2 and world.progress.reserve(guest_identity).unknown==[0] and FileAccess.file_exists(G+".transaction")
   and world.run_wallet(leader)==0 and world.run_wallet(guest)==0,"extraction banks the guest seed and clears both wallets")
  if not await until(func():return marked("saw-extraction")):
   check(false,"guest sees Garden transition and retained warning")
@@ -221,7 +236,7 @@ func host_run() -> void:
  if not await until(func():return marked("guest-offline") and world.multiplayer.get_peers().is_empty()):
   check(false,"guest detached before host teardown")
   return
- check(Slots._save_digest(G)==committed and world.progress.reserve(guest_identity).unknown==[0],"pending, duplicate votes and disconnect cannot change committed Garden")
+ check(Slots._save_digest(G)==committed and world.progress.knowledge==knowledge_before_extract+2 and world.progress.reserve(guest_identity).unknown==[0],"pending, duplicate votes and disconnect cannot change committed Garden")
  check(SessionCase.Session.peer_for(guest)==0 and not SessionCase.Session.ready_for(guest),"released guest link cannot authorize later work")
  record("party_extraction_cleanup",before,{"guest_seed":1,"notice":world.persistence_session.pending_notice(),"offline_guest":true})
 
@@ -255,11 +270,14 @@ func guest_run() -> void:
  if not await until(reward_received):
   check(false,"guest persists one reward projection")
   return
- var after:=Slots._save_digest(C)
  var verified:=Profile.new()
  verified.path=C
  check(verified.load_profile(false)==OK and verified.data.monsters[int(read("rewards"))]==1,"guest disk confirms one kill receipt")
  mark("saw-rewards")
+ if not await until(func():return marked("cards")):
+  check(false,"host reaches the upgrade gate")
+  return
+ world.send_action(false)
  if not await until(func():return marked("cards") and UIFixture.control(world,"checkpoint_menu").visible):
   check(false,"guest sees checkpoint cards")
   return
@@ -295,7 +313,14 @@ func guest_run() -> void:
   return
  world.toast_until=0
  world.refresh_feedback()
- check(UIFixture.control(world,"feedback").text==Tx.CLEANUP_NOTICE and Slots._save_digest(C)==after,"cleanup warning survives toast and extraction does not duplicate profile credit")
+ var before_profile:=verified.data.duplicate(true)
+ before_profile.erase("archive_slice")
+ var origin: String=world.get_meta("guest_projection_origin")
+ check(await until(func():return world.guest_character.archive_visits.get(origin,{}).get("extracts")==1),"confirmed cleanup-pending extraction delivers the portable Archive slice")
+ check(verified.load_profile(false)==OK and verified.archive_visits.get(origin,{}).get("runs")==1,"one expedition on the guest disk")
+ var current_profile:=verified.data.duplicate(true)
+ current_profile.erase("archive_slice")
+ check(UIFixture.control(world,"feedback").text==Tx.CLEANUP_NOTICE and before_profile==current_profile,"cleanup notice persists and archive delivery leaves XP, monster rewards and equipment intact")
  record("guest_transition_and_warning",original,{"floor":world.participation.floor(),"feedback":UIFixture.control(world,"feedback").text})
  world.session_world.leave("Guest fixture complete")
  check(world.network_session.transport()==null and world.multiplayer.multiplayer_peer is OfflineMultiplayerPeer,"guest offline before detachment")

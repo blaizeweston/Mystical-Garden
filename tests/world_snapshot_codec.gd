@@ -28,7 +28,7 @@ func run() -> void:
 	game.set_physics_process(false)
 
 	var people: Dictionary = {}
-	var appearance := PackedByteArray([3, 2, 1, 2, 1, 1, 100, 0, 37, 83, 75, 41, 98])
+	var appearance := PackedByteArray([3, 2, 1, 2, 1, 1, 100, 0, 37, 83, 75, 41, 98, 0, 1, 0, 1])
 	var p: Dictionary = game.player_snapshot(1, false)[1]
 	for i in Network.MAX_PLAYERS:
 		people[i + 1] = p.duplicate(true)
@@ -55,6 +55,8 @@ func run() -> void:
 		check(Codec.CLIPS.has(profile.clip) and Codec.DELIVERIES.has(profile.delivery), "weapon presentation IDs are in the wire dictionary")
 		for clip in profile.get("variants", {}).values():
 			check(Codec.CLIPS.has(clip), "weapon variant clip is in the wire dictionary")
+		for variant: Dictionary in profile.get("basic_variants",[]):
+			check(Codec.CLIPS.has(variant.clip),"basic variant clip has a compact snapshot ID")
 	for clip in preload("res://subclass_combat.gd").CLIPS.values():
 		check(Codec.CLIPS.has(clip), "class presentation IDs are in the wire dictionary")
 
@@ -67,6 +69,22 @@ func run() -> void:
 	var leader := Vector3(2.5, 0, -3.125)
 	var drop := Vector3(-8.5, 0, 4.25)
 	var frame := Codec.encode(10, people, campaign, scouts, leader, 487, 500, drop, 74, 25)
+	check(Codec.CLIPS.find("Attack_spear_sweep")==24 and Codec.CLIPS.find("Attack_whip_sweep")==25,
+		"existing protocol-41 clip IDs retain their indices")
+	var established_attacks := ["Attack_wand_forward", "Attack_wand_sweep", "Attack_focus_push", "Attack_focus_gather", "Attack_bow_upright", "Attack_bow_canted", "Attack_crossbow_raised", "Attack_crossbow_low", "Attack_ring_sidearm", "Attack_ring_rising", "Attack_knives_right", "Attack_knives_left"]
+	for index in established_attacks.size():
+		check(Codec.CLIPS.find(established_attacks[index])==28+index, "existing multiplayer attack keeps its published clip ID")
+	for clip in ["Attack_rootblade_forehand","Attack_rootblade_backhand","Attack_staff_forward","Attack_staff_side"]:
+		var named_people:=people.duplicate(true)
+		named_people[1].attack_anim.clip=clip
+		var named_frame:=Codec.encode(10,named_people,campaign,scouts,leader,487,500,drop,74,25)
+		var named:=Codec.decode(named_frame)
+		check(named_frame.size()==frame.size() and not named.is_empty() and named.people[1].attack_anim.clip==clip,
+			"Reviewed weapon clip round-trips without changing snapshot size")
+	var retired_route := frame.duplicate()
+	retired_route.encode_s32(Codec.HEADER, 3)
+	check(Codec.decode(retired_route).is_empty(), "retired route fails before any actor projection")
+	check(campaign[2] == 0 and campaign[3] == 0 and campaign[4] == 0 and campaign[5] == 0 and campaign[17] == 0, "retired protocol-41 fields stay reserved")
 	var viewer := Codec.for_viewer(frame, 317, true, true)
 	check(frame.size() == Codec.MAX_FRAME and frame.size() <= Codec.PAYLOAD_BUDGET, "full four-player and twenty-scout frame fits the budget")
 	var decoded := Codec.decode(viewer)

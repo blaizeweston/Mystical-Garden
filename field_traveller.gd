@@ -3,23 +3,34 @@ extends RefCounted
 const Polearms := preload("res://plant_polearms.gd")
 const WeaponModels := preload("res://plant_weapon_models.gd")
 const Locomotion := preload("res://traveller_locomotion.gd")
+const WeaponAnimation := preload("res://traveller_weapon_animation.gd")
+const WeaponPoses := preload("res://weapon_pose_catalog.gd")
+const Spear := preload("res://spear_animation.gd")
+const Staff := preload("res://staff_animation.gd")
+const Maul := preload("res://maul_animation.gd")
+const Wand := preload("res://wand_animation.gd")
+const Reviewed := preload("res://reviewed_weapon_attacks.gd")
+const SeedFocus := preload("res://seed_focus_animation.gd")
+const Rootblade := preload("res://rootblade_animation.gd")
+
+# Seconds the traveller stays ready for a follow-up after an attack or equipment change.
+const READY_HOLD_SECONDS := 0.65
 
 const MODELS := [
 	preload("res://assets/characters/field_traveller_male.glb"),
 	preload("res://assets/characters/field_traveller_female.glb"),
 ]
-const DRIVER_JOINTS := {
-	"spine_01":"spine", "spine_03":"chest", "neck_01":"neck", "Head":"head",
-	"clavicle_l":"clavicle.L", "upperarm_l":"upper_arm.L", "lowerarm_l":"forearm.L", "hand_l":"hand.L",
-	"clavicle_r":"clavicle.R", "upperarm_r":"upper_arm.R", "lowerarm_r":"forearm.R", "hand_r":"hand.R",
-	"thumb_01_l":"thumb.L", "thumb_01_r":"thumb.R",
-	"index_01_l":"fingers.L", "middle_01_l":"fingers.L", "ring_01_l":"fingers.L", "pinky_01_l":"fingers.L",
-	"index_01_r":"fingers.R", "middle_01_r":"fingers.R", "ring_01_r":"fingers.R", "pinky_01_r":"fingers.R",
-}
+# The class animation tracks contain model-space rotations for joints on the visible
+# skeleton. They overlay locomotion, including when the hips are turning.
+const SKILL_POSES := [
+	preload("res://assets/characters/field_skill_poses_male.res"),
+	preload("res://assets/characters/field_skill_poses_female.res"),
+]
 static var libraries: Dictionary = {}
+static var model_grips: Dictionary = {}
 
 
-static func build(model: Node3D, driver: Skeleton3D, kind: int) -> Dictionary:
+static func build(model: Node3D, kind: int) -> Dictionary:
 	kind = clampi(kind,0,MODELS.size()-1)
 	var visual := MODELS[kind].instantiate() as Node3D
 	model.add_child(visual)
@@ -29,15 +40,20 @@ static func build(model: Node3D, driver: Skeleton3D, kind: int) -> Dictionary:
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	if not libraries.has(kind):
 		libraries[kind] = Locomotion.library(visual,skeleton)
+		WeaponAnimation.add_clips(libraries[kind],visual,skeleton)
+		Spear.add_clips(libraries[kind],visual,skeleton)
+		Staff.add_clips(libraries[kind],visual,skeleton)
+		Maul.add_clips(libraries[kind],visual,skeleton)
+		Wand.add_clips(libraries[kind],visual,skeleton)
+		WeaponAnimation.add_from(libraries[kind],visual,skeleton,SeedFocus.CASTS)
+		Rootblade.add_clips(libraries[kind],visual,skeleton)
+		WeaponAnimation.add_from(libraries[kind],visual,skeleton,Reviewed.CLIPS)
+		WeaponAnimation.add_from(libraries[kind],visual,skeleton,preload("res://assets/characters/root_lash_attacks.glb"))
+		WeaponAnimation.add_from(libraries[kind],visual,skeleton,preload("res://assets/characters/scythe_attacks.glb"))
+		WeaponAnimation.add_from(libraries[kind],visual,skeleton,preload("res://assets/characters/bell_attacks.glb"))
+		WeaponAnimation.add_from(libraries[kind],visual,skeleton,preload("res://assets/characters/censer_attacks.glb"))
+		WeaponAnimation.add_from(libraries[kind],visual,skeleton,preload("res://assets/characters/fan_attacks.glb"))
 	player.add_animation_library("", libraries[kind])
-	var links: Dictionary = {}
-	for name in DRIVER_JOINTS:
-		var target := skeleton.find_bone(name)
-		var source := driver.find_bone(DRIVER_JOINTS[name])
-		links[target] = {
-			"source":source,
-			"alignment":driver.get_bone_global_rest(source).basis.inverse() * skeleton.get_bone_global_rest(target).basis,
-		}
 	var soles: Array = []
 	for side in ["l", "r"]:
 		for joint in ["foot_", "ball_"]:
@@ -46,11 +62,28 @@ static func build(model: Node3D, driver: Skeleton3D, kind: int) -> Dictionary:
 			var point := rest.origin
 			point.y = 0.006
 			soles.append({"bone":bone, "point":rest.affine_inverse() * point})
-	return {
-		"scene":visual, "skeleton":skeleton, "player":player, "links":links, "soles":soles,
+	var pelvis := skeleton.find_bone("pelvis")
+	# Imported rest geometry is fixed for each of the two bodies. Separate each actor's mutable playback state.
+	if not model_grips.has(kind):
+		model_grips[kind] = {
+			"spear":Spear.calibration(skeleton,player,pelvis),
+			"staff":Staff.calibration(skeleton,player,pelvis),
+			"maul":Maul.calibration(skeleton,player,pelvis),
+			"wand":Wand.calibration(skeleton,player,pelvis),
+			"review_joints":Reviewed.grip_joints(skeleton), "focus_pelvis_basis": SeedFocus.idle_hip_basis(skeleton, player),
+			"rootblade":Rootblade.calibration(skeleton,player,pelvis),
+		}
+	var field: Dictionary={
+		"scene":visual, "skeleton":skeleton, "player":player, "skill_poses":SKILL_POSES[kind], "soles":soles,
 		"left":socket(skeleton,"l"), "right":socket(skeleton,"r"), "gait":0.0,
-		"pelvis":skeleton.find_bone("pelvis"),
+		"reviewed": {}, "focus": {}, "pelvis":pelvis, "carry": {}, "ready_elapsed": 0.0, "carry_form": "",
 	}
+	field.merge(model_grips[kind].duplicate(true))
+	cache_staff_releases(field,kind)
+	Reviewed.cache_releases(field, kind)
+	SeedFocus.cache_contacts(field, kind)
+	Wand.cache_releases(skeleton,player,field.pelvis,field.wand,kind)
+	return field
 
 
 static func socket(skeleton: Skeleton3D, side: String) -> Dictionary:
@@ -62,25 +95,137 @@ static func socket(skeleton: Skeleton3D, side: String) -> Dictionary:
 
 static func hand(actor: Dictionary, left: bool) -> Vector3:
 	var field: Dictionary = actor.field_rig
-	var anchor: Dictionary = field.left if left else field.right
+	if field.reviewed.has("form"):
+		return field.skeleton.to_global(Reviewed.grip_center(field,field.reviewed.form,left))
+	var grips: Dictionary=field.staff if field.get("staff_active",false) else field.maul if field.get("maul_active",false) else field.spear if field.get("spear_active",false) else field
+	var anchor: Dictionary = grips.left if left else grips.right
+	if not left and field.get("wand_active",false):anchor=field.wand.right
+	if not left and field.get("rootblade_active",false):anchor=field.rootblade.right
 	var skeleton: Skeleton3D = field.skeleton
 	return skeleton.to_global(skeleton.get_bone_global_pose(anchor.bone) * anchor.point)
+
+
+static func weapon_orientation(actor: Dictionary, form: String, phase: float, active: bool, yaw: float, motion: Dictionary) -> Basis:
+	if form=="wand" and actor.field_rig.get("wand_active",false):
+		var field: Dictionary=actor.field_rig
+		var skeleton: Skeleton3D=field.skeleton
+		return (skeleton.global_basis*skeleton.get_bone_global_pose(field.wand.right.bone).basis*Basis(field.wand.mount)).orthonormalized()
+	if form=="staff" and actor.field_rig.get("staff_active",false):
+		return (actor.field_rig.skeleton.global_basis*Basis(actor.field_rig.staff_sample.weapon)).orthonormalized()
+	if form=="hammer" and actor.field_rig.get("maul_active",false):
+		return (actor.field_rig.skeleton.global_basis*Basis(actor.field_rig.maul_sample.weapon)).orthonormalized()
+	if form=="spear" and actor.field_rig.get("spear_active",false):
+		return (actor.field_rig.skeleton.global_basis*Basis(actor.field_rig.spear_sample.weapon)).orthonormalized()
+	if form=="blade" and actor.field_rig.get("rootblade_active",false):
+		var field: Dictionary=actor.field_rig
+		var skeleton: Skeleton3D=field.skeleton
+		return (skeleton.global_basis*skeleton.get_bone_global_pose(field.rootblade.right.bone).basis*Basis(field.rootblade.mount)).orthonormalized()
+	return WeaponPoses.orientation(form,phase,active,yaw,motion)
 
 
 static func animate(actor: Dictionary, active: bool, phase: float, form: String, motion: Dictionary, delta: float) -> void:
 	var field: Dictionary = actor.field_rig
 	var skeleton: Skeleton3D = field.skeleton
-	var driver: Skeleton3D = actor.skeleton
+	var carry: Dictionary = field.carry
+	if active or field.carry_form != form:
+		field.carry_form = form
+		field.ready_elapsed = 0.0
+		carry.clear()
+	else:
+		field.ready_elapsed = minf(READY_HOLD_SECONDS,field.ready_elapsed+maxf(0.0,delta))
+	var lower_weapon: bool = not active and WeaponPoses.DEFINITIONS.has(form) and field.ready_elapsed >= READY_HOLD_SECONDS
+	# Sample the final ready grip once. After that, locomotion owns the arms and
+	# torso. The holding wrist and fingers keep the reviewed grip on the prop.
+	field.at_ease = lower_weapon and carry.has("grip_rotations")
+	pose_equipped(actor,active,phase,"" if field.at_ease else form,motion,delta)
+	if lower_weapon and not field.at_ease:
+		var grip_rotations := {}
+		for side in ["l","r"]:
+			if form!="knives" and side!=("l" if form=="bow" else "r"):
+				continue
+			var wrist := skeleton.find_bone("hand_"+side)
+			grip_rotations[wrist] = skeleton.get_bone_pose_rotation(wrist)
+			var joints := skeleton.get_bone_children(wrist)
+			while not joints.is_empty():
+				var joint := joints[-1]
+				joints.resize(joints.size()-1)
+				grip_rotations[joint] = skeleton.get_bone_pose_rotation(joint)
+				joints.append_array(skeleton.get_bone_children(joint))
+		carry.grip_rotations = grip_rotations
+
+
+static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: String, motion: Dictionary, delta: float) -> void:
+	var field: Dictionary = actor.field_rig
+	var skeleton: Skeleton3D = field.skeleton
+	var skill_rotations := {}
+	if active and motion.get("ability", false):
+		var library: AnimationLibrary = field.skill_poses
+		var name := StringName(motion.get("clip", ""))
+		var skill := library.get_animation(name if library.has_animation(name) else &"Cast")
+		for track in skill.get_track_count():
+			var joint := skeleton.find_bone(skill.track_get_path(track).get_subname(0))
+			skill_rotations[joint] = skill.rotation_track_interpolate(track, clampf(phase, 0.0, 1.0))
 	var old_pose: Array[Quaternion] = []
 	for index in skeleton.get_bone_count():
 		old_pose.append(skeleton.get_bone_pose_rotation(index))
 	var old_hips := skeleton.get_bone_pose_position(field.pelvis)
 	var locomotion := Locomotion.pose(actor,field,delta)
+	var carry_grip: Dictionary = field.carry.get("grip_rotations",{})
+	var spear_basic := form=="spear" and not bool(motion.get("ability",false))
+	field.spear_active=spear_basic
+	var staff_basic := form=="staff" and not bool(motion.get("ability",false))
+	field.staff_active=staff_basic
+	if not staff_basic:Staff.clear(field)
+	var wand_basic := form=="wand" and not bool(motion.get("ability",false))
+	field.wand_active=wand_basic
+	if not wand_basic:Wand.clear(field)
+	var reviewed_basic: bool = form in Reviewed.FORMS and not bool(motion.get("ability",false)) and motion.get("clip","") not in ["Attack_knives_line","Attack_whip_sweep","Attack_scythe_line","Attack_bell_line","Attack_bell_sweep","Attack_censer_line"]
+	if not reviewed_basic: field.reviewed.clear()
+	var focus_basic := form == "orb" and not bool(motion.get("ability", false))
+	if not focus_basic: field.focus.clear()
+	var maul_basic := form=="hammer" and not bool(motion.get("ability",false))
+	field.maul_active=maul_basic
+	if not maul_basic:Maul.clear(field)
+	var rootblade_basic := form=="blade" and not bool(motion.get("ability",false))
+	field.rootblade_active=rootblade_basic
+	var basic_stance := not bool(motion.get("ability",false)) and WeaponPoses.procedural_stance(form)
+	var constrained_pose := not bool(motion.get("ability",false)) and WeaponPoses.DEFINITIONS.has(form) and (active or not WeaponPoses.relaxed_carry(form))
+	var body_pose := WeaponPoses.body_pose(form,phase,active) if not bool(motion.get("ability",false)) else Vector2.ZERO
+	var native_action: Array[Quaternion] = []
+	if reviewed_basic:
+		native_action = Reviewed.sample(field,form,motion,phase,active,delta)
+		body_pose = Vector2.ZERO
+	if focus_basic:
+		native_action = SeedFocus.sample(field, motion, phase, active, delta)
+	var wand_pose: Dictionary={}
+	if wand_basic:
+		wand_pose=Wand.pose(field,motion,phase,active,delta)
+		native_action=wand_pose.rotations
+		body_pose=Vector2.ZERO
+	var rootblade_pose: Dictionary={}
+	if rootblade_basic:
+		rootblade_pose=Rootblade.pose(field,motion,phase,active,delta,locomotion.rotations)
+		native_action=rootblade_pose.rotations
+	else:
+		Rootblade.clear(field)
+	if active and not bool(motion.get("ability",false)) and not reviewed_basic and not focus_basic and not wand_basic and not maul_basic and not spear_basic and not rootblade_basic and not staff_basic:
+		native_action=WeaponAnimation.pose(field,form,phase,int(motion.get("combo",0)),locomotion.rotations,str(motion.get("clip","")))
+	if spear_basic:
+		native_action=Spear.rotations(field,motion,phase,active,locomotion.rotations)
+		body_pose=Vector2.ZERO
+	if maul_basic:
+		native_action=Maul.rotations(field,motion,phase,active,locomotion.rotations,delta)
+		body_pose=Vector2.ZERO
+	if staff_basic:
+		native_action=Staff.rotations(field,motion,phase,active,locomotion.rotations,delta)
+		body_pose=Vector2.ZERO
 	var global_bases: Array[Basis] = []
 	var pose_blend := 1.0-exp(-20.0*maxf(delta,0))
 	skeleton.set_bone_pose_position(field.pelvis,old_hips.lerp(locomotion.pelvis,pose_blend))
-	# Idle and locomotion own the whole visible rig between actions.
+	# Imported attacks replace upper-body rotations only; locomotion keeps the legs.
 	var action_weight := smoothstep(0.0,.16,phase)*(1.0-smoothstep(.78,1.0,phase)) if active else 0.0
+	if wand_basic:action_weight=float(wand_pose.weight)
+	if rootblade_basic:action_weight=float(rootblade_pose.weight)
 	for index in skeleton.get_bone_count():
 		var parent := skeleton.get_bone_parent(index)
 		var parent_basis := global_bases[parent] if parent>=0 else Basis.IDENTITY
@@ -88,13 +233,41 @@ static func animate(actor: Dictionary, active: bool, phase: float, form: String,
 		if index==int(field.pelvis):
 			var turn := parent_basis.inverse()*Basis(Vector3.UP,float(locomotion.yaw))*parent_basis
 			rotation = turn.get_rotation_quaternion()*rotation
-		var link: Dictionary = field.links.get(index,{})
-		var has_action := action_weight>0.0 and not link.is_empty()
+		var bone_name := skeleton.get_bone_name(index)
+		var native_bone := not native_action.is_empty() and WeaponAnimation.upper_body(bone_name)
+		# Constrained grips solve these joints below. Imported arm twists would fight
+		# that solution; retain native torso/free-arm motion and locomotion wrists.
+		var grip_joint := not reviewed_basic and not wand_basic and not maul_basic and not spear_basic and not staff_basic and constrained_pose and grip_controls_joint(form,bone_name)
+		var has_action := action_weight>0.0 and not basic_stance and not grip_joint and (native_bone or skill_rotations.has(index))
 		if has_action:
-			var goal: Basis = driver.get_bone_global_pose(link.source).basis * link.alignment
-			var action_pose := (parent_basis.inverse()*goal).orthonormalized().get_rotation_quaternion()
+			var action_pose: Quaternion
+			if native_bone:
+				action_pose=native_action[index]
+			else:
+				var goal: Basis = Basis(skill_rotations[index])
+				action_pose=(parent_basis.inverse()*goal).orthonormalized().get_rotation_quaternion()
 			rotation = rotation.slerp(action_pose,action_weight)
-		rotation = old_pose[index].slerp(rotation,lerpf(pose_blend,1.0,action_weight) if has_action else pose_blend).normalized()
+		var body_weight := .45 if bone_name=="spine_01" else .55 if bone_name=="spine_03" else -1.0 if bone_name=="neck_01" else 0.0
+		if body_weight!=0.0 and not body_pose.is_zero_approx():
+			var adjustment := Basis(Vector3.UP,body_pose.x*body_weight)*Basis(Vector3.RIGHT,body_pose.y*body_weight)
+			rotation=(parent_basis.inverse()*adjustment*parent_basis).get_rotation_quaternion()*rotation
+		# IK needs a fresh input pose, never a blend containing last frame's IK
+		# rotations. Feeding that result back accumulates wrist twist.
+		rotation = native_action[index] if (spear_basic or maul_basic or staff_basic) and WeaponAnimation.upper_body(bone_name) else rotation.normalized() if grip_joint else old_pose[index].slerp(rotation,lerpf(pose_blend,1.0,action_weight) if has_action else pose_blend).normalized()
+		if rootblade_basic and WeaponAnimation.upper_body(bone_name) and bone_name.ends_with("_r"):
+			var target: Quaternion=field.rootblade.ready[index].slerp(native_action[index],action_weight)
+			rotation=old_pose[index].slerp(target,lerpf(pose_blend,1.0,action_weight)).normalized()
+		if (maul_basic or staff_basic) and bone_name=="spine_01":
+			# Keep the reviewed torso/grip direction while locomotion turns the hips.
+			rotation=(parent_basis.inverse()*(field.staff if staff_basic else field.maul).pelvis_basis*Basis(rotation)).orthonormalized().get_rotation_quaternion()
+		if wand_basic and WeaponAnimation.upper_body(bone_name) and bone_name.ends_with("_r"):
+			var target: Quaternion=field.wand.ready[index].slerp(native_action[index],action_weight)
+			rotation=old_pose[index].slerp(target,lerpf(pose_blend,1.0,action_weight)).normalized()
+		if (focus_basic or reviewed_basic) and WeaponAnimation.upper_body(bone_name):
+			rotation = native_action[index]
+		if (wand_basic or focus_basic or reviewed_basic) and bone_name=="spine_01":
+			rotation=(parent_basis.inverse()*(field.focus_pelvis_basis if focus_basic or reviewed_basic else field.wand.pelvis_basis)*Basis(rotation)).orthonormalized().get_rotation_quaternion()
+		if field.at_ease and carry_grip.has(index):rotation=carry_grip[index]
 		skeleton.set_bone_pose_rotation(index,rotation)
 		global_bases.append(parent_basis*Basis(rotation))
 	skeleton.force_update_all_bone_transforms()
@@ -105,65 +278,142 @@ static func animate(actor: Dictionary, active: bool, phase: float, form: String,
 	var penetration := maxf(0.0,-lowest*actor.model.scale.y)
 	field.floor_lift=maxf(penetration,move_toward(float(field.get("floor_lift",0.0)),0.0,3.5*delta))
 	actor.model.position.y=field.floor_lift
-	if action_weight<=0.0:
+	if not WeaponPoses.DEFINITIONS.has(form) or (active and bool(motion.get("ability",false))):
 		return
+	if staff_basic:
+		pose_staff_hands(skeleton,field)
+		return
+	if maul_basic:
+		pose_maul_hands(skeleton,field)
+		return
+	if spear_basic:
+		pose_spear_hands(skeleton,field,motion,phase,active)
+		return
+	if rootblade_basic:
+		return
+	if reviewed_basic and form in ["bow","crossbow","scythe"]:
+		# Preserve the reviewed elbow plane and finger rotations. Correct only the
+		# small reach difference between the mannequin and the two traveller rigs.
+		var support_left := form!="bow"
+		var wrist: int=field.left.bone if support_left else field.right.bone
+		var support := Reviewed.grip_center(field,form,support_left)
+		var socket_point := skeleton.get_bone_global_pose(wrist).affine_inverse()*support
+		var mount := Reviewed.mount(field,not support_left)
+		var local: Vector3
+		if form=="scythe":
+			local = Reviewed.sampled_point(field.reviewed,Reviewed.SCYTHE_SUPPORT)
+		else:
+			var prop_scale := Reviewed.BOW_SCALE if form=="bow" else Reviewed.HELD_SCALE
+			local = Reviewed.sampled_point(field.reviewed,Reviewed.SUPPORT_HAND)/prop_scale
+		var target := mount * local
+		pose_hand(skeleton,{"bone":wrist,"point":socket_point},target,Vector3.ZERO,1.0,true)
+	if wand_basic or focus_basic or reviewed_basic:return
+	pose_weapon_hands(actor,skeleton,field,form,phase,active,motion,action_weight)
+
+
+static func pose_maul_hands(skeleton: Skeleton3D, field: Dictionary) -> void:
+	var sample: Dictionary=field.maul_sample
+	var grips: Dictionary=field.maul
+	for side in ["right","left"]:
+		set_world_rotation(skeleton,grips[side].bone,Basis(sample[side])*Basis(grips[side].alignment))
+	var wrist: int=grips.right.bone
+	var elbow:=skeleton.get_bone_parent(wrist)
+	var shoulder:=skeleton.get_bone_parent(elbow)
+	var arm_length:=skeleton.get_bone_global_rest(shoulder).origin.distance_to(skeleton.get_bone_global_rest(elbow).origin)+skeleton.get_bone_global_rest(elbow).origin.distance_to(skeleton.get_bone_global_rest(wrist).origin)
+	var center:=shoulder_position(skeleton,grips.right).lerp(shoulder_position(skeleton,grips.left),.5)
+	var offset: Vector3=(Vector3(sample.right_point)-Vector3(sample.shoulder_center))*arm_length/float(sample.arm_length)
+	var palm:=center+skeleton.global_basis*offset
+	var separation: Vector3=skeleton.global_basis*Basis(sample.weapon).y*(float(sample.left_grip)-float(sample.right_grip))*Polearms.SCALE
+	# Use the reviewed elbow planes, including the low, forward-pointing left
+	# forearm in the sweep return. Do not borrow the spear's extra guiding offset.
+	hold_pair(skeleton,grips,palm,separation,1.0,sample.right_elbow,sample.left_elbow)
+
+
+static func pose_spear_hands(skeleton: Skeleton3D, field: Dictionary, motion: Dictionary, phase: float, active: bool) -> void:
+	var sample:=Spear.sample(field,motion,phase,active)
+	field.spear_sample=sample
+	var grips: Dictionary=field.spear
+	for side in ["right","left"]:
+		set_world_rotation(skeleton,grips[side].bone,Basis(sample[side])*Basis(grips[side].alignment))
+	# Fit the authored palm path to the target arm length. Local rotation
+	# retargeting alone distorts the regrip on the differently proportioned rigs.
+	var wrist: int=grips.right.bone
+	var elbow:=skeleton.get_bone_parent(wrist)
+	var shoulder:=skeleton.get_bone_parent(elbow)
+	var arm_length:=skeleton.get_bone_global_rest(shoulder).origin.distance_to(skeleton.get_bone_global_rest(elbow).origin)+skeleton.get_bone_global_rest(elbow).origin.distance_to(skeleton.get_bone_global_rest(wrist).origin)
+	var center:=shoulder_position(skeleton,grips.right).lerp(shoulder_position(skeleton,grips.left),.5)
+	var shoulder_width:=shoulder_position(skeleton,grips.right).distance_to(shoulder_position(skeleton,grips.left))
+	var offset: Vector3=Vector3(sample.rear_point)-Vector3(sample.shoulder_center)
+	offset*=arm_length/float(sample.arm_length)
+	var rear: Vector3=center+skeleton.global_basis*offset
+	var separation: Vector3=skeleton.global_basis*Basis(sample.weapon).y*(float(sample.front_grip)-float(sample.rear_grip))*Polearms.SCALE
+	# The guiding arm crosses to the shaft. Preserve its authored bend while
+	# allowing the broader game torso the extra clearance the mannequin lacks.
+	var left_pole: Vector3=sample.left_elbow+Vector3.BACK*shoulder_width*Spear.GUIDING_ELBOW_FORWARD_SHOULDERS
+	hold_pair(skeleton,grips,rear,separation,1.0,sample.right_elbow,left_pole)
+
+
+static func grip_controls_joint(form: String, bone: String) -> bool:
+	if form in ["blade","knives"]:
+		return false
+	if not (bone.begins_with("clavicle_") or bone.begins_with("upperarm_") or bone.begins_with("lowerarm_") or bone.begins_with("hand_")):
+		return false
+	return bone.ends_with("_r") or form in ["spear","hammer","scythe","orb","bow","crossbow"]
+
+
+static func pose_weapon_hands(actor: Dictionary, skeleton: Skeleton3D, field: Dictionary, form: String, phase: float, active: bool, motion: Dictionary, action_weight: float) -> void:
+	if not active and WeaponPoses.relaxed_carry(form):
+		return
+	var yaw := float(motion.get("aim_yaw",actor.model.rotation.y))
+	var aim := Basis(Vector3.UP,yaw)
+	var center := shoulder_position(skeleton,field.left).lerp(shoulder_position(skeleton,field.right),.5)
+	var orientation := WeaponPoses.orientation(form,phase,active,yaw,motion)
 	if form=="bow":
 		var release := float(motion.get("contact",.55))
-		var draw := smoothstep(0.0,release,phase) if phase<=release else 1.0-smoothstep(release+.035,.96,phase)
-		var yaw := float(motion.get("aim_yaw",actor.model.rotation.y))
-		var forward := Vector3(sin(yaw),0,cos(yaw))
-		var side := Vector3.UP.cross(forward)
-		var center := shoulder_position(skeleton,field.left).lerp(shoulder_position(skeleton,field.right),.5)
-		# Use the same aim plane as the weapon, with room for the rear hand at full draw.
-		var bow_hand := center+forward*.35+side*.12-Vector3.UP*.17
-		pose_hand(skeleton,field.left,bow_hand,Vector3.ZERO,action_weight)
-		pose_hand(skeleton,field.right,hand(actor,true)-forward*(.18+.225*draw),Vector3.ZERO,action_weight)
+		var draw := smoothstep(0.0,release,phase) if active and phase<release else 1.0-smoothstep(release,release+.08,phase) if active else 0.0
+		# Bow and draw hand share the same string plane, including the ready pose.
+		var bow_hand := center+aim*WeaponPoses.BOW_DRAW
+		var string_offset := orientation*Vector3(0,0,-.20-.25*draw)*Polearms.SCALE
+		hold_pair(skeleton,field,bow_hand+string_offset,-string_offset,action_weight,Vector3(-1,-.1,-.35),Vector3(1,-.15,.55))
 	elif form=="crossbow":
-		var yaw := float(motion.get("aim_yaw",actor.model.rotation.y))
-		var aim := Basis(Vector3.UP,yaw)
-		var center := shoulder_position(skeleton,field.right).lerp(shoulder_position(skeleton,field.left),.5)
 		var rear := center+aim*Vector3(-.075,-.20,.18)
-		hold_pair(skeleton,field,rear,aim*WeaponModels.ARBALEST_SUPPORT*Polearms.SCALE,action_weight)
-	elif form=="orb":
-		var profile: Dictionary = preload("res://weapon_motion.gd").profile(form)
-		var aim := Basis(Vector3.UP,float(motion.get("aim_yaw",actor.model.rotation.y)))
-		var release := float(profile.release)
-		var weight := smoothstep(.12,release,phase)*(1.0-smoothstep(release+.06,.85,phase))
-		var focus: Dictionary = WeaponModels.MODELS.orb
-		var offset: Vector3 = (focus.core-focus.grip)*Polearms.SCALE
-		var ground: Vector3 = actor.model.get_parent_node_3d().global_position
-		var center := ground+aim*(Vector3(0,float(profile.height),float(profile.muzzle_forward))-offset)
-		var separation := aim*Vector3(-.26,0,0)
-		hold_pair(skeleton,field,center-separation*.5,separation,weight)
+		hold_pair(skeleton,field,rear,orientation*WeaponModels.ARBALEST_SUPPORT*Polearms.SCALE,1.0)
 	elif Polearms.WEAPONS.has(form):
-		hold_polearm(actor,skeleton,field,form,phase,motion,action_weight)
+		hold_polearm(actor,skeleton,field,form,phase,active,motion,action_weight if WeaponPoses.relaxed_carry(form) else 1.0)
+	elif form in ["staff","wand"]:
+		var profile: Dictionary = preload("res://weapon_motion.gd").profile(form)
+		var ground: Vector3 = actor.model.get_parent_node_3d().global_position
+		var emitter := ground+aim*Vector3(0,float(profile.height),float(profile.muzzle_forward))
+		var target: Vector3 = emitter-orientation*WeaponModels.SPELL_TIPS[form]*Polearms.SCALE
+		pose_hand(skeleton,field.right,(center+aim*WeaponPoses.CARRY_RIGHT).lerp(target,WeaponPoses.pulse(form,phase,active)),Vector3(-1,-.7,-.2),1.0)
+	elif form in ["ring","whip","bell","censer","fan"]:
+		var target := center+aim*WeaponPoses.hand_offset(form,phase,active,int(motion.get("combo",0)))
+		pose_hand(skeleton,field.right,target,Vector3(-1,-.2,.6),action_weight)
+	else:
+		if not WeaponPoses.relaxed_carry(form):
+			pose_hand(skeleton,field.right,center+aim*WeaponPoses.CARRY_RIGHT,Vector3(-1,-.65,-.2),1.0-action_weight)
+	if form not in ["bow","crossbow","orb","spear","hammer","scythe"] and not WeaponPoses.relaxed_carry(form):
+		pose_hand(skeleton,field.left,center+aim*WeaponPoses.CARRY_LEFT,Vector3(1,-.65,-.2),1.0-action_weight)
 
 
-static func hold_polearm(actor: Dictionary, skeleton: Skeleton3D, field: Dictionary, form: String, phase: float, motion: Dictionary, weight: float) -> void:
+static func hold_polearm(actor: Dictionary, skeleton: Skeleton3D, field: Dictionary, form: String, phase: float, active: bool, motion: Dictionary, weight: float) -> void:
 	var yaw := float(motion.get("aim_yaw",actor.model.rotation.y))
-	var pose := Polearms.orientation(form,phase,true,yaw,motion)
-	var separation := pose.y*Polearms.SCALE*float(Polearms.WEAPONS[form].support)
+	var pose := WeaponPoses.orientation(form,phase,active,yaw,motion)
+	var separation := pose.y*Polearms.SCALE*Polearms.support_distance(form,phase,active,motion)
 	var middle := shoulder_position(skeleton,field.right).lerp(shoulder_position(skeleton,field.left),.5)
-	var desired := middle+Polearms.grip_target(form,phase,true,yaw)
+	var desired := middle+Polearms.grip_target(form,phase,active,yaw)
 	# Keep some of the authored strike's hand travel while the paired grips share one shaft.
-	hold_pair(skeleton,field,desired.lerp(hand(actor,false),.17),separation,weight)
+	if form in ["spear","scythe"]:
+		hold_pair(skeleton,field,desired,separation,weight,Vector3(-1,-.35,-.3),Vector3(.6,-.4,.7))
+	else:
+		hold_pair(skeleton,field,desired,separation,weight)
 
 
-static func hold_pair(skeleton: Skeleton3D, field: Dictionary, desired: Vector3, separation: Vector3, weight: float) -> void:
+static func hold_pair(skeleton: Skeleton3D, field: Dictionary, desired: Vector3, separation: Vector3, weight: float, right_elbow := Vector3(-1,-.78,-.24), left_elbow := Vector3(1,-.78,-.24)) -> void:
 	var offset := skeleton.global_basis.inverse()*separation
-	var rear := skeleton.to_local(desired)
-	var right := palm_reach(skeleton,field.right)
-	var left := palm_reach(skeleton,field.left)
-	var rear_center := Vector3(right.x,right.y,right.z)
-	var support_center := Vector3(left.x,left.y,left.z)-offset
-	# Project the rear palm into the intersection of both arms' reach in rig space.
-	for pass_index in 4:
-		rear = rear_center+(rear-rear_center).limit_length(right.w)
-		rear = support_center+(rear-support_center).limit_length(left.w)
-	if rear.distance_to(rear_center)>right.w+.001:
-		rear = rear_center.lerp(support_center,right.w/(right.w+left.w))
-	pose_hand(skeleton,field.right,skeleton.to_global(rear),Vector3(-1,-.78,-.24),weight)
-	pose_hand(skeleton,field.left,skeleton.to_global(rear+offset),Vector3(1,-.78,-.24),weight)
+	var rear:=WeaponAnimation.fit_grip_pair(skeleton.to_local(desired),offset,palm_reach(skeleton,field.right),palm_reach(skeleton,field.left))
+	pose_hand(skeleton,field.right,skeleton.to_global(rear),right_elbow,weight)
+	pose_hand(skeleton,field.left,skeleton.to_global(rear+offset),left_elbow,weight)
 
 
 static func palm_reach(skeleton: Skeleton3D, palm: Dictionary) -> Vector4:
@@ -182,7 +432,7 @@ static func shoulder_position(skeleton: Skeleton3D, palm: Dictionary) -> Vector3
 	return skeleton.to_global(skeleton.get_bone_global_pose(upper_arm).origin)
 
 
-static func pose_hand(skeleton: Skeleton3D, socket_data: Dictionary, target: Vector3, preferred_elbow: Vector3, weight: float) -> void:
+static func pose_hand(skeleton: Skeleton3D, socket_data: Dictionary, target: Vector3, preferred_elbow: Vector3, weight: float, preserve_roll := false) -> void:
 	var wrist: int = socket_data.bone
 	var elbow := skeleton.get_bone_parent(wrist)
 	var shoulder := skeleton.get_bone_parent(elbow)
@@ -210,11 +460,20 @@ static func pose_hand(skeleton: Skeleton3D, socket_data: Dictionary, target: Vec
 	var along := (upper*upper-fore*fore+span*span)/(2.0*span)
 	var joint := a.origin+axis*along+bend*sqrt(maxf(0,upper*upper-along*along))
 	var endpoint := a.origin+axis*span
-	var upper_pose := Basis(Quaternion(current.normalized(),(joint-a.origin).normalized()))*a.basis
+	var rest_a := skeleton.get_bone_global_rest(shoulder)
+	var rest_b := skeleton.get_bone_global_rest(elbow)
+	var rest_c := skeleton.get_bone_global_rest(wrist)
+	var rest_normal := (rest_b.origin-rest_a.origin).cross(rest_c.origin-rest_b.origin).normalized()
+	var normal := (joint-a.origin).cross(endpoint-joint).normalized()
+	var upper_pose := segment_rotation(rest_a,rest_b.origin-rest_a.origin,rest_normal,joint-a.origin,normal)
+	if preserve_roll:
+		upper_pose=Basis(Quaternion((b.origin-a.origin).normalized(),(joint-a.origin).normalized()))*a.basis
 	set_world_rotation(skeleton,shoulder,upper_pose)
 	var posed_elbow := skeleton.get_bone_global_pose(elbow)
-	var posed_wrist := skeleton.get_bone_global_pose(wrist)
-	var fore_pose := Basis(Quaternion((posed_wrist.origin-posed_elbow.origin).normalized(),(endpoint-posed_elbow.origin).normalized()))*posed_elbow.basis
+	var fore_pose := segment_rotation(rest_b,rest_c.origin-rest_b.origin,rest_normal,endpoint-posed_elbow.origin,normal)
+	if preserve_roll:
+		var posed_wrist := skeleton.get_bone_global_pose(wrist)
+		fore_pose=Basis(Quaternion((posed_wrist.origin-posed_elbow.origin).normalized(),(endpoint-joint).normalized()))*posed_elbow.basis
 	set_world_rotation(skeleton,elbow,fore_pose)
 	set_world_rotation(skeleton,wrist,c.basis)
 	if weight<1.0:
@@ -224,9 +483,71 @@ static func pose_hand(skeleton: Skeleton3D, socket_data: Dictionary, target: Vec
 	skeleton.force_update_all_bone_transforms()
 
 
+static func segment_rotation(rest: Transform3D, rest_direction: Vector3, rest_normal: Vector3, direction: Vector3, normal: Vector3) -> Basis:
+	# Match both the segment direction and elbow plane. A shortest-arc rotation
+	# alone inherits changing source twist and can flip near an opposed pose.
+	var local_axis := (rest.basis.inverse()*rest_direction).normalized()
+	var local_normal := (rest.basis.inverse()*rest_normal).normalized()
+	var target_axis := direction.normalized()
+	var local_frame := Basis(local_axis,local_normal.cross(local_axis).normalized(),local_normal)
+	var target_frame := Basis(target_axis,normal.cross(target_axis).normalized(),normal)
+	return target_frame*local_frame.transposed()
+
+
 static func set_world_rotation(skeleton: Skeleton3D, bone: int, rotation: Basis) -> void:
 	# Only write the rotation. Reapplying full transforms can accumulate drift in joint length.
 	var parent := skeleton.get_bone_parent(bone)
 	var parent_rotation := skeleton.get_bone_global_pose(parent).basis.orthonormalized()
 	var local := parent_rotation.transposed()*rotation.orthonormalized()
 	skeleton.set_bone_pose_rotation(bone,local.get_rotation_quaternion().normalized())
+
+
+static func pose_staff_hands(skeleton: Skeleton3D, field: Dictionary) -> void:
+	var sample: Dictionary=field.staff_sample
+	var grips: Dictionary=field.staff
+	for side in ["right","left"]:
+		set_world_rotation(skeleton,grips[side].bone,Basis(sample[side])*Basis(grips[side].alignment))
+	var wrist: int=grips.right.bone
+	var elbow:=skeleton.get_bone_parent(wrist)
+	var shoulder:=skeleton.get_bone_parent(elbow)
+	var arm_length:=skeleton.get_bone_global_rest(shoulder).origin.distance_to(skeleton.get_bone_global_rest(elbow).origin)+skeleton.get_bone_global_rest(elbow).origin.distance_to(skeleton.get_bone_global_rest(wrist).origin)
+	var center:=shoulder_position(skeleton,grips.right).lerp(shoulder_position(skeleton,grips.left),.5)
+	var palm: Vector3=center+skeleton.global_basis*(Vector3(sample.right_point)-Vector3(sample.shoulder_center))*arm_length/float(sample.arm_length)
+	# Weapons keep their model size when character height changes. Fit to that
+	# world-space shaft, not a stretched copy of the skeleton's Y axis.
+	var orientation: Basis=(skeleton.global_basis*Basis(sample.weapon)).orthonormalized()
+	var separation:=orientation.y*(float(sample.left_grip)-float(sample.right_grip))*Polearms.SCALE
+	hold_pair(skeleton,grips,palm,separation,1.0,sample.right_elbow,sample.left_elbow)
+
+
+static func cache_staff_releases(field: Dictionary, body: int) -> void:
+	if Staff.release_layouts.has(body):return
+	var skeleton: Skeleton3D=field.skeleton
+	var player: AnimationPlayer=field.player
+	var old: Array[Quaternion]=[]
+	for bone in skeleton.get_bone_count():old.append(skeleton.get_bone_pose_rotation(bone))
+	var hips:=skeleton.get_bone_pose_position(field.pelvis)
+	var idle:=Locomotion.clip_pose(skeleton,player,field.pelvis,Locomotion.IDLE,4.0/24.0)
+	var layouts: Dictionary={}
+	for clip in ["Attack_staff_forward","Attack_staff_side"]:
+		var time:=float(Staff.data.clips[clip].contact_seconds)
+		var pose:=Locomotion.sample_clip(skeleton,player.get_animation(clip),field.pelvis,time,idle.rotations)
+		for bone in skeleton.get_bone_count():skeleton.set_bone_pose_rotation(bone,pose.rotations[bone])
+		skeleton.set_bone_pose_position(field.pelvis,idle.pelvis)
+		skeleton.force_update_all_bone_transforms()
+		var sample:=Staff.sample_at(clip,time)
+		var grips: Dictionary=field.staff
+		for side in ["right","left"]:set_world_rotation(skeleton,grips[side].bone,Basis(sample[side])*Basis(grips[side].alignment))
+		var wrist: int=grips.right.bone
+		var elbow:=skeleton.get_bone_parent(wrist)
+		var shoulder:=skeleton.get_bone_parent(elbow)
+		var length:=skeleton.get_bone_global_rest(shoulder).origin.distance_to(skeleton.get_bone_global_rest(elbow).origin)+skeleton.get_bone_global_rest(elbow).origin.distance_to(skeleton.get_bone_global_rest(wrist).origin)
+		var center:=skeleton.to_local(shoulder_position(skeleton,grips.right).lerp(shoulder_position(skeleton,grips.left),.5))
+		var lowest:=INF
+		for sole in field.soles:lowest=minf(lowest,(skeleton.get_bone_global_pose(sole.bone)*sole.point).y)
+		layouts[clip]={"weapon":Basis(sample.weapon),"desired":center+(Vector3(sample.right_point)-Vector3(sample.shoulder_center))*length/float(sample.arm_length),
+			"right":palm_reach(skeleton,grips.right),"left":palm_reach(skeleton,grips.left),"right_grip":sample.right_grip,"grip_distance":sample.left_grip-sample.right_grip,"lowest":lowest}
+	for bone in skeleton.get_bone_count():skeleton.set_bone_pose_rotation(bone,old[bone])
+	skeleton.set_bone_pose_position(field.pelvis,hips)
+	skeleton.force_update_all_bone_transforms()
+	Staff.release_layouts[body]=layouts

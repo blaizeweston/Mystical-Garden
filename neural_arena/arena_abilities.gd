@@ -14,7 +14,6 @@ const Glasscap = preload("res://glasscap_feint.gd")
 const Hits = preload("res://enemy_attack_hits.gd")
 const IncomingHit = preload("res://incoming_player_hit.gd")
 const Life = preload("res://expedition_life.gd")
-const Frost = preload("res://frost_combat.gd")
 const Omens = preload("res://oracle_omens.gd")
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
 const ScoutBehavior = preload("res://scout_behavior.gd")
@@ -234,7 +233,7 @@ func tick_windups(tick: int) -> void:
 		if release == null:
 			# A move the game itself started, such as a Graft Thief's loot grab, releases through the game.
 			var definition: Dictionary = game.Enemies.get_kind(int(scout.kind))
-			Frost.with_attacker(game, bridge.game_slot(slot), ScoutBehavior.release.bind(game, scout, definition, now, scout.get("attack", {}), int(scout.windup)))
+			game.tactics.resolve_attack_from(bridge.game_slot(slot), ScoutBehavior.release.bind(game, scout, definition, now, scout.get("attack", {}), int(scout.windup)))
 			if not game.participation.active():
 				return
 			bridge.after_release(slot, scout)

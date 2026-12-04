@@ -4,7 +4,6 @@ extends RefCounted
 const Interactions = preload("res://garden_interaction_service.gd")
 const Returns = preload("res://garden_return_service.gd")
 const Growth = preload("res://garden_growth_service.gd")
-const Conduit = preload("res://garden_conduit.gd")
 const Participation = preload("res://expedition_participation.gd")
 var _world: WeakRef
 
@@ -31,7 +30,6 @@ func frame(kind: String, selection: Dictionary={}) -> Dictionary:
 		"crop":return _crop_frame(world,peer,actor)
 		"station":return _station_frame(world,actor,str(selection.get("station","")))
 		"return":return _return_frame(world,peer,actor,str(selection.get("context","")))
-		"conduit":return world.garden_commands.conduit_projection(peer).duplicate(true)
 		"ambience":return _ambience_frame(world,peer,actor)
 		"cinematic":return _cinematic_frame(world,peer,actor)
 	return {}
@@ -71,11 +69,33 @@ func _station_frame(world: Node, actor: Dictionary, station: String) -> Dictiona
 	if actor.is_empty():return {}
 	var result: Dictionary={"present":true,"status":world.status}
 	if station=="living_archive":
-		result.campaign=(world.campaign_snapshot() if world.multiplayer.is_server() else world.guest_replication.campaign()).duplicate()
+		if not world.persistence_session.can_publish_state(): return result
+		var records: Dictionary
+		var profile: RefCounted
+		if world.multiplayer.is_server():
+			profile = world.local_character
+			records = world.Progress.Archive.station(world.progress,profile.identity)
+		else:
+			profile = world.guest_character
+			if world.network_session.role() != "Guest": return result
+			world.request_garden_action.rpc_id(world.HOST,"archive_read:"+world.guest_replication.archive_digest)
+			records = world.guest_replication.archive.duplicate(true)
+		if not records.is_empty():
+			records.personal = world.Progress.Archive.personal(profile.archive_visits,records.origin,records.personal)
+			result.records = records
 		return result
+	if station=="monster_studies": result.studied=world.heart_state().get("offered",[]).duplicate()
 	var garden: Array=world.garden_snapshot() if world.multiplayer.is_server() else world.guest_replication.garden_progress()
 	if garden.size()<=13:return result
-	result.counts=(world.stored_counts(actor) if world.multiplayer.is_server() else actor.get("stored_parts",world.Parts.empty_counts())).duplicate()
+	var bag: Dictionary=world.InventoryModel.snapshot(world,actor) if world.multiplayer.is_server() else actor.get("bag",{})
+	var available: Dictionary={"stash":world.Parts.empty_counts(),"shared":world.Parts.empty_counts()}
+	for bucket in available:
+		for entry: Dictionary in bag.get(bucket,[]):
+			var part: int=world.Items.get_item(entry.item).get("legacy_part",0)
+			if part>0:available[bucket][part]+=int(entry.get("free",entry.quantity))
+	result.available=available
+	result.counts=world.Parts.empty_counts()
+	for part in result.counts.size():result.counts[part]=available.stash[part]+available.shared[part]
 	result.discoveries=garden[13].duplicate()
 	var costs: Array[int]=[]
 	for species in world.Seeds.NAMES.size():costs.append(world.reclamation_cost(species))
@@ -93,18 +113,22 @@ func _ambience_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
 	var data = world.garden_commands.observation_projection(peer)
 	data.returns=world.garden_commands.return_projection(peer)
 	return {"data":data.duplicate(true),
-		"water_position":preload("res://garden_water.gd").anchor(world.stage),"position":actor.get("pos",Vector3.INF),"heart_observer":actor.get("pos",Vector3(10000,0,0)),
+		"water_position":preload("res://garden_water.gd").anchor(world.stage),"position":actor.get("pos",Vector3.INF),
 		"wild":Participation.is_wild(actor),"development":world.stage.experimental_garden!=null,
 		"motion":world.app_settings.values.get("ambient_motion",true)}
 
 func _cinematic_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
 	var data:=Growth.projection(world,peer)
+	var pending: Array=data.get("pending",[])
+	var expansion: bool=not pending.is_empty() and pending[0].get("kind")=="expansion"
+	var garden=world.stage.experimental_garden
+	var building_menu_open: bool=garden!=null and (garden.development_dialog.visible or garden.offering_dialog.visible)
 	return {"context":str(world.network_session.role()=="Guest")+":"+str(peer),
-		"pending":data.get("pending",[]).duplicate(true),"player_present":not actor.is_empty(),
+		"pending":pending.duplicate(true),"player_present":not actor.is_empty(),
 		"player_position":actor.get("pos",world.Stage.SPAWN),"blocked":world.persistence_session.is_blocked(),
 		"safe":not Participation.is_wild(actor) and data.get("ready",false) and world.network_session.role()!="Connecting",
-		"skip_playback":world.has_meta(&"experimental_terrain") or not world.app_settings.values.get("garden_cinematics",true) or not world.app_settings.values.get("ambient_motion",true),
-		"can_start":not world.ui.is_overlay_open() and world.settings_dialog!=null and not world.settings_dialog.visible}
+		"skip_playback":(world.has_meta(&"experimental_terrain") and not expansion) or not world.app_settings.values.get("garden_cinematics",true) or not world.app_settings.values.get("ambient_motion",true),
+		"can_start":not building_menu_open and not world.ui.is_overlay_open() and world.settings_dialog!=null and not world.settings_dialog.visible}
 
 ## Presentation Nodes are separate from the detached data frames.
 func interface_layers() -> Array:

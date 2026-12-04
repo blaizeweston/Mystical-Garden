@@ -1,4 +1,5 @@
 extends RefCounted
+const Effects = preload("res://enemy_affinity_effects.gd")
 const Conditions = preload("res://player_hit_conditions.gd")
 const Protection = preload("res://player_protection.gd")
 
@@ -64,7 +65,10 @@ static func sync(game: Node,now: int) -> void:
     add(desired,game,"spirit_"+str(follow.phase),id,false,now+int(follow.until)-elapsed,1,now)
    if spirit.scale(player,elapsed)>1.0:
     add(desired,game,"spirit_stride",id,false,now+60000,1,now)
-  if player.has("affinity_bark_grants"):add(desired,game,"bark_armor",id,false,now+60000,1,now)
+  if player.has("affinity_bark_grants"):
+   var wood=preload("res://wood_affinity.gd")
+   var remaining:int=wood.capacity(wood.live_grants(player,preload("res://affinity_time.gd").now(game)))
+   if remaining>0:add(desired,game,"bark_armor",id,false,now+60000,remaining,now)
   add(desired,game,"holdfast",id,false,Warden.holdfast_until(game,player,now),1,now)
   add(desired,game,"protective_filaments",id,false,preload("res://weaver_combat.gd").filaments_until(game,player,now),1,now)
   add(desired,game,"slow",id,false,player[Conditions.STATE].slow_until_ms(),1,now)
@@ -99,14 +103,14 @@ static func sync(game: Node,now: int) -> void:
    add(desired,game,Ranger.PREY,target,true,int(prey.get("until",0)),1,now)
   var root_until: int = game.tactics.rooted_until if target==-1 else int(game.encounter.scout(target).get("rooted_until",0))
   var frost = preload("res://frost_combat.gd")
-  var body := frost.body(game,target)
-  var brittle := frost.state(body,now)
+  var body := Effects.read(game,target)
+  var brittle := frost.active_brittle(body,now)
   add(desired,game,"brittle",target,true,int(brittle.get("expires",0)),brittle.get("stacks",[]).size(),now)
   if not body.get("affinity_burning",{}).is_empty():add(desired,game,"burning",target,true,now+60000,Fire.count(body[Fire.BURNING]),now)
   if not body.get("affinity_bleed",{}).is_empty():add(desired,game,"bleeding",target,true,now+60000,1,now)
   if body.has("affinity_thorn_slow"):add(desired,game,"thorn_slow",target,true,now+60000,1,now)
   var elapsed: int=preload("res://affinity_time.gd").now(game)
-  if Water.reduction(body,elapsed)>0.0:add(desired,game,"drenched",target,true,now+60000,int(body[Water.DRENCHED].saturation),now)
+  if Water.reduction(body.get(Water.DRENCHED,{}),elapsed)>0.0:add(desired,game,"drenched",target,true,now+60000,int(body[Water.DRENCHED].saturation),now)
   root_until=maxi(root_until,int(body.get("frost_root_until",0)))
   add(desired,game,"rooted",target,true,root_until,1,now)
   add(desired,game,"staggered",target,true,game.tactics.stagger_until if target==-1 else int(game.encounter.scout(target).get("stagger_until",0)),1,now)
@@ -153,9 +157,11 @@ static func snapshot(game: Node,now: int) -> Array:
   var event: Dictionary=item.event.duplicate(true)
   event.age=maxf(0,(now-int(event.born))/1000.0);event.erase("born");result.append(event)
  return result
-static func proc(game: Node,kind: String,from: Vector3,to: Vector3,target: int=-2,reach: float=0.0) -> void:
+static func proc(game: Node,kind: String,from: Vector3,to: Vector3,target: int=-2,reach: float=0.0,source: String="") -> void:
  var height:=1.8+preload("res://enemy_hurtbox.gd").radius(game,target) if kind=="mark_break" and target>=-1 else .85
- game.emit_combat_event("proc",kind,from,to,.55,tint(kind),reach,target,{"height":height})
+ var art:={"height":height}
+ if not source.is_empty():art.form=source
+ game.emit_combat_event("proc",kind,from,to,.55,tint(kind),reach,target,art)
 
 
 static func root(game: Node, target: int, until: int) -> void:

@@ -18,12 +18,14 @@ func run():
  p.pos=game.Stage.HEART;game.act(1,false);check(UIFixture.control(game,"progression_menu").visible,"E opens detailed Heart menu")
  UIFixture.control(game,"progression_view").tabs.current_tab=3;UIFixture.control(game,"progression_view").refresh();check(UIFixture.control(game,"progression_view").care.visible,"Garden care tab is reachable")
  check(not UIFixture.control(game,"guide").text.contains("N ") and not UIFixture.control(game,"detail_label").text.contains("Select donation"),"legacy Heart hotkey clutter removed")
- game.progress.heart.unlock_direct("seed_archive");game.progress.heart.unlock_direct("monster_studies")
- game.progress.heart.unlock_direct("living_archive")
+ game.progress.heart.complete(game.progress,"seed_archive");game.progress.heart.complete(game.progress,"monster_studies")
+ check(not game.progress.heart.has("living_archive") and game.stage.heart_stations.living_archive.visible,"Archive stands in a starting Garden without research")
  check(preload("res://tests/support/terrain_case.gd").place_structure(game,"archive") and preload("res://tests/support/terrain_case.gd").place_structure(game,"study"),"researched stations use actual placed structures")
  var view=game.get_node("GardenInteractions")
  var seeds: Array=game.seed_reserve(p).stock
  var before: int=seeds[0]
+ var shared: Array=game.InventoryModel.reserve(game,p,"shared").stock
+ var shared_before: int=shared[0]
  game.progress.discoveries[0]=true;game.progress.parts[0]=10
  game.garden_action(1,"care_reclaim_0")
  check(seeds[0]==before and game.progress.parts[0]==10,"Heart cannot reclaim a seed")
@@ -34,9 +36,25 @@ func run():
   check(UIFixture.control(game,"guide").text.contains(view.station_controls.label(station)),"nearby station offers a matching prompt")
   game.act(1,false);view._process(0.0)
   check(view.station_panel.visible and view.station_controls.station==station,"interact opens "+station)
+  if station=="living_archive":
+   var archive=view.station_controls.archive_view
+   check(archive.visible and archive.scope.tab_count==2 and archive.categories.tab_count==4,"Archive offers both scopes and all four categories")
+   check(archive.facts.current.retired==0 and archive.facts.current.species==[1,24] and archive.facts.current.research[1]==31,"starting collections and research come from current ledgers")
+   archive.categories.current_tab=1
+   var historical: Dictionary=archive.facts.duplicate(true)
+   historical.current.best_clear=12
+   archive.present(historical)
+   check(archive.grid.get_children().any(func(cell):return cell.text=="At least 12"),"a historical clear is only a lower bound for deepest reached")
+   await process_frame;await process_frame
+   archive.scroll.grab_focus()
+   var down:=InputEventAction.new();down.action="ui_down";down.pressed=true
+   archive.scroll.gui_input.emit(down)
+   check(archive.scroll.scroll_vertical>0,"directional input scrolls longer Archive categories")
+   archive.scope.current_tab=1;archive.categories.current_tab=2
+   check(archive.grid.get_children().any(func(cell):return cell.text=="Damage prevented on this character"),"personal protection is labeled by recipient")
   if station=="seed_archive":
    view.station_controls.apply.pressed.emit()
-   check(game.seed_reserve(p).stock[0]==before+1 and game.progress.parts[0]==10-game.reclamation_cost(0),"station button completes reclamation")
+   check(shared[0]==shared_before+1 and seeds[0]==before and game.progress.parts[0]==10-game.reclamation_cost(0),"station button completes shared-only reclamation into the shared Garden")
   p.pos=game.Stage.HEART
   view._process(0.0)
   check(not view.station_panel.visible,"walking away closes "+station)

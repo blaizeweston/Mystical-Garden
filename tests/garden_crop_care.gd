@@ -34,9 +34,7 @@ func run() -> void:
  ExpeditionCase.set_membership(game, p, true);check(act(game,request).has("error"),"Wilds actors cannot tend Garden crops");ExpeditionCase.set_membership(game, p, false)
  p.pos=game.stage.gate_position();check(act(game,request).has("error"),"remote crop request is rejected");p.pos=game.Stage.PLOTS[0]
  # Fix a roll that misses the ordinary 5% but succeeds with preservation's 20%.
- for seed_value in 10000:
-  game.rng.seed=seed_value;var roll: float=game.rng.randf()
-  if roll>.05 and roll<.20:game.rng.seed=seed_value;break
+ g.plots[0].care.harvest_draw = 150000
  var rng_before: int=game.rng.state;var parts: Array=g.parts.duplicate();var familiarity: Array=p.character.plants.duplicate();var xp: Array=p.character.xp.duplicate()
  var result:=act(game,request)
  check(result.get("changed",false) and State.preserved(g.plots[0]) and game.rng.state==rng_before,"preserving commits once without advancing gameplay RNG")
@@ -66,15 +64,15 @@ func run() -> void:
  check(g.parts[0]==before+1 and g.part_count(rare)==rare_before+1 and p.character.plants[0]==fam_before+1,"repeated harvest cannot duplicate either payout or familiarity")
  plant(game,0)
  check(g.plots[0].care.cycle!=cycle and act(game,request).has("error"),"replanting the same species invalidates old cycle commands")
- g.advance_growth(168.75);g.flowering_unlocked=true
+ g.advance_growth(168.75)
  var current:=View.request(shown(game,0),"preserve_bud");check(act(game,current).get("changed",false),"second crop may choose its own care")
  var phase_request:=View.request(shown(game,0),"preserve_bud")
  var before_age: float=g.plots[0].age
  check(act(game,View.request(shown(game,0),"flower_crop")).has("error") and g.plots[0].age==before_age,"immature seed harvesting does not reset growth")
- g.advance_growth(360);var seeds_before: int=game.seed_reserve(p).stock[0];before=g.parts[0];rare_before=g.part_count(rare);fam_before=p.character.plants[0]
+ g.advance_growth(360);var seeds_before: int=g.reserve("__shared_garden_inventory__").stock[0];before=g.parts[0];rare_before=g.part_count(rare);fam_before=p.character.plants[0]
  check(act(game,View.request(shown(game,0),"flower_crop")).get("changed",false),"mature flowering harvest uses the existing payout atomically")
  check(g.plots[0].species<0 and act(game,phase_request).has("error"),"seed harvesting consumes the crop and invalidates old intents")
- check(game.seed_reserve(p).stock[0]==seeds_before+2 and g.parts[0]==before and g.part_count(rare)==rare_before and p.character.plants[0]==fam_before+1,"seed choice yields only two seeds and normal harvest familiarity")
+ check(g.reserve("__shared_garden_inventory__").stock[0]==seeds_before+2 and g.parts[0]==before and g.part_count(rare)==rare_before and p.character.plants[0]==fam_before+1,"seed choice yields two shared seeds and normal harvest familiarity")
  plant(game,2);g.advance_growth(168.75);var leave:=View.request(shown(game,2),"leave_bud")
  check(act(game,leave).get("changed",false) and not act(game,leave).changed,"normal-growth choice is also bounded and idempotent")
  g.advance_growth(131.25);check(g.plots[2].stage==3,"choosing normal growth adds no delay")
@@ -94,6 +92,8 @@ func run() -> void:
  var legacy:=ConfigFile.new();legacy.set_value("garden","plots_v2",[{"species":1,"stage":2,"age":45.0,"flowering":false}]);legacy.save(base+"-old.cfg")
  var old=game.Progress.new();old.path=base+"-old.cfg"
  check(old.load_garden()==OK and old.plots[0].species==1 and is_equal_approx(old.plots[0].age/300.0,45.0/80.0) and State.compatible(old.plots[0]),"old planted crops migrate without losing progress")
+ var first_care: Dictionary=old.plots[0].care.duplicate(true)
+ check(old.load_garden()==OK and first_care==old.plots[0].care,"reopening a pre-cycle save before migration is committed cannot reroll the crop")
  old.save_garden();var old_again=game.Progress.new();old_again.path=old.path;old_again.load_garden()
  check(old_again.plots[0].care.cycle==old.plots[0].care.cycle,"migrated crop identity persists")
  game.queue_free();await process_frame

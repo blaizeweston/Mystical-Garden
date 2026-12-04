@@ -17,7 +17,14 @@ static var LEVEL_THRESHOLDS: Array=preload("res://game_balance.gd").levels()
 var path := "user://character.cfg"
 var data := blank()
 var identity := Crypto.new().generate_random_bytes(16).hex_encode()
+const Archive = preload("res://living_archive.gd")
+var archive_visits: Dictionary = {}
 var projection_receipts: Dictionary = {}
+const Custody=preload("res://inventory_custody.gd")
+var inventory_custody: Dictionary = {}
+var needs_custody_backup:=false
+## Private rejoin credentials for hosts visited with this character.
+var rejoin_ticket := {}
 
 
 static func blank() -> Dictionary:
@@ -38,6 +45,9 @@ static func blank() -> Dictionary:
 
 static func normalize(source: Dictionary) -> Dictionary:
 	var result := blank()
+	var slice: Variant = source.get("archive_slice")
+	if slice is Dictionary and Archive.valid_id(slice.get("origin")) and Archive.valid_totals(slice.get("totals")):
+		result.archive_slice = {"origin":slice.origin,"totals":slice.totals.duplicate()}
 	result.name=clean_name(str(source.get("name","Wanderer")))
 	result.quarantine=source.get("quarantine",{}).duplicate(true) if source.get("quarantine",{}) is Dictionary else {}
 	for c in result.xp.size():
@@ -160,6 +170,10 @@ func _read_profile() -> Error:
 	var file := ConfigFile.new()
 	var result := file.load(path)
 	if result == OK:
+		var custody: Variant=file.get_value("character","inventory_custody",{})
+		if not Custody.valid_profile(custody):return ERR_INVALID_DATA
+		inventory_custody=custody
+		needs_custody_backup=not file.has_section_key("character","inventory_custody")
 		var receipts: Variant = file.get_value("character", "projection_receipts", {})
 		if not load("res://guest_profile_projection.gd").valid_receipts(receipts):
 			return ERR_INVALID_DATA
@@ -171,6 +185,11 @@ func _read_profile() -> Error:
 			identity = saved_id
 		needs_content_backup=not file.has_section("content")
 		data = normalize(ContentIDs.profile(saved,file.get_value("content","manifest",ContentIDs.legacy()))) if saved is Dictionary else blank()
+		var visits: Variant = file.get_value("character","archive_visits",{})
+		if not Archive.valid_visits(visits): return ERR_INVALID_DATA
+		archive_visits = visits
+		var ticket: Variant = file.get_value("character","rejoin_ticket",{})
+		rejoin_ticket = ticket if ticket is Dictionary else {}
 		projection_receipts = receipts
 	return result
 
@@ -198,11 +217,12 @@ func save_profile_guarded() -> Dictionary:
 	return load("res://persistence_operations.gd").run_serializers([self], path, save_profile)
 
 func migration_backup_paths() -> PackedStringArray:
-	return PackedStringArray([path + ".pre-content-v2.bak"])
+	return PackedStringArray([path + ".pre-content-v2.bak",path + ".pre-portable-inventory-v1.bak"])
 
 func confirm_migration(saved_path: String) -> void:
 	if path == saved_path:
 		needs_content_backup = false
+		if not inventory_custody.is_empty():needs_custody_backup=false
 
 func _migration_backup(target: String, guarded: bool) -> Error:
 	if guarded:
@@ -216,17 +236,24 @@ func _serialize_save(stage := Callable()) -> Error:
 		var operations = load("res://persistence_operations.gd")
 		if not operations.authorizes_serializer(self, stage):
 			return SaveBatch.record_serializer_error(ERR_UNAUTHORIZED, path)
-	if not Experience.current(data):
+	if not Experience.current(data) or not Custody.valid_profile(inventory_custody):
 		return ERR_INVALID_DATA
 	if needs_content_backup and FileAccess.file_exists(path):
 		var copied := _migration_backup(path + ".pre-content-v2.bak", stage.is_valid())
 		if copied != OK:
 			return copied
+	if needs_custody_backup and not inventory_custody.is_empty() and FileAccess.file_exists(path):
+		var copied := _migration_backup(path+".pre-portable-inventory-v1.bak",stage.is_valid())
+		if copied!=OK:return copied
 	var file := ConfigFile.new()
 	file.set_value("content","manifest",ContentIDs.manifest())
+	if not archive_visits.is_empty(): file.set_value("character","archive_visits",archive_visits)
 	file.set_value("character", "progress", data)
 	file.set_value("character", "identity", identity)
+	if not rejoin_ticket.is_empty(): file.set_value("character","rejoin_ticket",rejoin_ticket)
 	if not projection_receipts.is_empty():
 		file.set_value("character", "projection_receipts", projection_receipts)
+	if not inventory_custody.is_empty():
+		file.set_value("character","inventory_custody",inventory_custody)
 	var bytes := file.encode_to_text().to_utf8_buffer()
 	return (stage.call(path, bytes) if stage.is_valid() else SaveBatch.write(path, bytes))

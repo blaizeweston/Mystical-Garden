@@ -166,6 +166,8 @@ func _start_join() -> Error:
 	if result != OK:
 		status = "Could not start the connection. Check the address and port."
 		return result
+	# The game saves a new rejoin ticket to the character file. One that is already known is not written.
+	guest_character.rejoin_ticket[Network.format_endpoint(network_session.address(), network_session.port())] = Crypto.new().generate_random_bytes(32).hex_encode()
 	replication.clear_session()
 	guest_replication.clear_session()
 	net_motion.clear()
@@ -176,7 +178,8 @@ func _start_join() -> Error:
 	return OK
 
 
-## Lets a guest join while a round is running, which the normal game only allows in the Garden.
+## Lets a guest join while a round is running, which the normal game only allows in the Garden. Without its rejoin
+## ticket a guest that leaves is gone, instead of holding a seat in an expedition the arena does not have.
 @rpc("any_peer", "call_remote", "reliable")
 func register_character(identity: String, profile: Dictionary, catalog: Dictionary = {}, protocol: int = 0) -> void:
 	var held: Dictionary = participation.savepoint()
@@ -184,7 +187,9 @@ func register_character(identity: String, profile: Dictionary, catalog: Dictiona
 	for peer: int in idle.members:
 		idle.members[peer].active = false
 	participation.restore_savepoint(idle)
-	super(identity, profile, catalog, protocol)
+	var known := catalog.duplicate()
+	known.erase("rejoin_ticket")
+	super(identity, profile, known, protocol)
 	participation.restore_savepoint(held)
 
 

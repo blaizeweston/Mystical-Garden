@@ -82,11 +82,8 @@ func run() -> void:
 	test_material_stock(game, tools, base)
 	game.settings_dialog.cancel()
 
-	progress.heart.start(progress,"plot_4")
-	game.settings_dialog.begin(game.app_settings)
-	check(not tools.finish_button.disabled,"active research can be finished from Settings")
-	tools.finish_button.pressed.emit()
-	check(progress.heart.has("plot_4") and progress.plots.size()==3 and not game.settings_dialog.visible,"finish research grants bed permission without free construction and closes Settings")
+	game.run_heart_save(progress.heart.purchase.bind(progress,"cultivation_grounds"))
+	check(progress.heart.has("cultivation_grounds") and progress.plots.size()==3,"research grants permission without free construction")
 	var count: int = progress.garden_interactions.growth.events.size()
 	game.settings_dialog.begin(game.app_settings)
 	for index in tools.tech_picker.item_count:
@@ -95,7 +92,7 @@ func run() -> void:
 			break
 	tools.unlock_button.pressed.emit()
 	var events: Array = progress.garden_interactions.growth.events
-	check(progress.heart.has("irrigation") and progress.heart.has("flowering"),"selected unlock stages its prerequisites")
+	check(progress.heart.has("irrigation") and progress.heart.has("clearing_1"),"selected unlock stages its prerequisites")
 	check(events.size()==count+1 and events.back().technology=="irrigation" and events.back().kind=="spring","the selected unlock queues one real spring reveal")
 	check(Growth.projection(game,1).pending.any(func(event):return event.technology=="irrigation"),"the reveal reaches the normal playback queue")
 	var restored: RefCounted = game.Progress.new()
@@ -105,7 +102,7 @@ func run() -> void:
 	var stable_state: Dictionary = progress.heart.serialize()
 	var stable_path: String = progress.path
 	progress.path = base.path_join("missing").path_join("garden.cfg")
-	check(Developer.test_unlock(game,"plot_6").contains("Could not save"),"a save error is reported")
+	check(Developer.test_unlock(game,"checkpoint_deposit").begins_with("Save cancelled"),"a save error is reported")
 	check(progress.heart.serialize()==stable_state and progress.plots.size()==3,"failed test unlock rolls prerequisites and plots back")
 	progress.path = stable_path
 	game.app_settings.values.developer_mode = false
@@ -194,7 +191,7 @@ func test_material_stock(game: Node, tools: Node, base: String) -> void:
 	var restored: RefCounted = game.Progress.new()
 	restored.path = progress.path
 	check(restored.load_garden()==OK and restored.part_count(rare)==Developer.MATERIAL_STOCK+2 and restored.part_count(trophy)==Developer.MATERIAL_STOCK,"rare parts and trophies persist in the Garden save")
-	check(restored.reserve(SessionCase.Session.inventory_owner(player)).stock==stock and restored.item_stashes[SessionCase.Session.inventory_owner(player)].boss_mystery_seed==Developer.SEED_STOCK,"identified and mystery seeds survive reload")
+	check(restored.reserve(SessionCase.Session.inventory_owner(player)).stock==stock and Inventory.Ancient.quantity(restored.item_stashes[SessionCase.Session.inventory_owner(player)].boss_mystery_seed)==Developer.SEED_STOCK,"identified and mystery seeds survive reload")
 
 	progress.add_parts(trophy, -1)
 	progress.add_parts(rare, -3)
@@ -202,7 +199,7 @@ func test_material_stock(game: Node, tools: Node, base: String) -> void:
 	var unknown: Array = game.seed_reserve(player).unknown
 	unknown.pop_back()
 	var extras := Inventory.extra_stash(game, player)
-	extras.boss_mystery_seed -= 1
+	Inventory.Ancient.take(extras.boss_mystery_seed,1)
 	var stable_path: String = progress.path
 	progress.path=base.path_join("missing").path_join("garden.cfg")
 	var shared_before := Inventory.counts(game, player, "shared")

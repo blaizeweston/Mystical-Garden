@@ -98,7 +98,7 @@ static func after_q(game: Node, id: int, player: Dictionary, skill: Dictionary, 
 	bestow(game,id,skill,cast,affected,allies,now)
 	var nodes: Array = skill.oracle_nodes
 	if nodes.has("kindled_ward") and not allies.is_empty():
-		lowest_recipient(game,allies)[Protection.STATE] = lowest_recipient(game,allies)[Protection.STATE].grant(now+Balance.WARD_MS,1,now,game.participation.epoch())
+		lowest_recipient(game,allies)[Protection.STATE] = lowest_recipient(game,allies)[Protection.STATE].grant(now+Balance.WARD_MS,1,preload("res://combat_clock.gd").now(),game.participation.epoch())
 	if nodes.has("quiet_ground"):
 		for ally in allies:
 			ally[Conditions.STATE] = ally[Conditions.STATE].cleanse_slow()
@@ -153,7 +153,7 @@ static func finish_chime(game: Node, id: int, player: Dictionary, skill: Diction
 static func ward_blocked(game: Node, player: Dictionary, id: int, event: RefCounted, direct_attack: bool) -> void:
 	if event.has_meta(MERCIFUL) and Omens.direct_context(game,direct_attack) \
 			and event.take_response("oracle_merciful_chime/%d"%id):
-		var restored: float = game.Life.Sustain.restore(game,player,int(event.get_meta(MERCIFUL)),"merciful_chime")
+		var restored: float = game.Life.Sustain.restore(game,player,int(event.get_meta(MERCIFUL)),"merciful_chime",-1,event.actor)
 		Journal.event("combat","oracle_chime_block",{"source":event.actor,"cast":event.identity,"recipient":id,"restored_hp":restored})
 
 

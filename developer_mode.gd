@@ -12,8 +12,47 @@ const SEED_STOCK := 5
 const WORLD_META := &"developer_garden"
 
 
+# Only the title launcher issues a developer session. A saved preference or
+# arbitrary node metadata cannot turn an ordinary world into a developer world.
+static var _authorized_world: WeakRef
+
+static func authorized_build() -> bool:
+	return OS.has_feature("editor") or (OS.has_feature("template_debug") and OS.has_feature("developer_tools")) \
+		or preload("res://playtest_storage.gd").developer_tools_allowed()
+
+static func workbench_input(event: InputEvent) -> bool:
+	return event.is_action_pressed("developer_workbench") or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START)
+
 static func is_test_garden(game: Node) -> bool:
-	return game.has_meta(WORLD_META)
+	return authorized_build() and is_instance_valid(game) and _authorized_world != null and _authorized_world.get_ref() == game
+
+static func can_enter_arena(game: Node) -> bool:
+	return can_edit(game) and game.slot_claimed and game.progress.suspended_expedition.is_empty() \
+		and game.parked_explorers.is_empty() and game.departure_settlement.is_empty() and not game.expedition_open_failed
+
+static func toggle_workbench(game: Node) -> bool:
+	if not is_test_garden(game) or game.developer_tuning == null or not game.developer_tuning.authorized(game): return false
+	if game.settings_dialog.visible or game.ui.cinematic_active(): return false
+	if not is_instance_valid(game.developer_workbench) or not game.developer_workbench.visible: game.ui.close_panels()
+	if game.developer_workbench == null:
+		var overlay := CanvasLayer.new()
+		overlay.layer = 15
+		game.add_child(overlay)
+		var panel = load("res://developer_arena/workbench.gd").new()
+		panel.world = game
+		game.developer_workbench = panel
+		overlay.add_child(panel)
+		game.mouse_controls.release(game)
+	else: game.developer_workbench.toggle()
+	return true
+
+static func enter_arena(game: Node) -> bool:
+	if not can_enter_arena(game) or game.get_node_or_null("TestingArena") != null:
+		return false
+	var session = load("res://developer_arena/session.gd").new()
+	session.name = "TestingArena"
+	game.add_child(session)
+	return session.open(game)
 
 
 static func is_solo(game: Node) -> bool:
@@ -24,11 +63,13 @@ static func is_solo(game: Node) -> bool:
 
 static func can_edit(game: Node) -> bool:
 	return is_test_garden(game) and is_solo(game) and game.app_settings.values.get("developer_mode",false) \
+		and (not game.has_node("TestingArena") or game.get_node("TestingArena").garden==null) \
 		and not game.participation.active() and not game.returning_to_title \
 		and not game.ui.cinematic_active() and game.persistence_session.can_write()
 
 
 static func open_garden(menu: Node, reset: bool, digests := {}) -> Error:
+	if not authorized_build(): return ERR_UNAUTHORIZED
 	if not preload("res://persistence_writer_integration.gd").startup_refusal().is_empty():
 		return ERR_UNAVAILABLE
 	if menu.transitioning or not menu.content_valid or not menu.app_settings.values.get("developer_mode",false):
@@ -62,6 +103,7 @@ static func open_garden(menu: Node, reset: bool, digests := {}) -> Error:
 	world.progress.path = paths.garden
 	world.local_character.path = paths.character
 	world.guest_character.path = paths.character
+	_authorized_world = weakref(world)
 	menu.transitioning = true
 	menu.get_tree().root.add_child(world)
 	menu.get_tree().current_scene = world
@@ -115,6 +157,7 @@ static func _open_guarded(menu: Node, reset: bool, digests: Dictionary) -> Dicti
 		world.free()
 		return result
 	world.slot_claimed = true
+	_authorized_world = weakref(world)
 	menu.transitioning = true
 	if menu.settings_dialog.visible: menu.settings_dialog.exclusive = false
 	menu.get_tree().root.add_child(world)
@@ -132,6 +175,7 @@ static func grant_resources(game: Node) -> String:
 	return Transactions.feedback(result, "Could not save the developer action.")
 
 static func _grant_resources(game: Node, details: Dictionary) -> String:
+	if not can_edit(game): return "Developer session required."
 	var progress: RefCounted = game.progress
 	var old_knowledge: int = progress.knowledge
 	var old_parts: Array = progress.parts.duplicate()
@@ -158,6 +202,7 @@ static func stock_materials(game: Node) -> String:
 	return Transactions.feedback(result, "Could not save the developer action.")
 
 static func _stock_materials(game: Node, details: Dictionary) -> String:
+	if not can_edit(game): return "Developer session required."
 	if not game.players.has(game.HOST):
 		return "Developer tools are available in the single-player Developer Garden."
 	var player: Dictionary = game.players[game.HOST]
@@ -185,6 +230,8 @@ static func _stock_materials(game: Node, details: Dictionary) -> String:
 		if item.id == "unidentified_seed":
 			var species_count: int = game.Seeds.DEFINITIONS.size()
 			stack.seeds = range(current, minimum).map(func(index): return index % species_count)
+		elif item.id==Inventory.Ancient.ITEM:
+			stack.lineages={"thorn_bloom":missing}
 		Inventory.put(game, player, "stash", stack)
 		added += missing
 
@@ -195,19 +242,6 @@ static func _stock_materials(game: Node, details: Dictionary) -> String:
 		return "Could not save the material stock."
 	details.merge({"quantity_added":added,"part_minimum":MATERIAL_STOCK,"seed_minimum":SEED_STOCK})
 	return "Materials stocked. Crafting parts are in shared storage and seeds are in your stash."
-
-
-static func finish_research(game: Node) -> String:
-	if not can_edit(game):
-		return "Developer tools are available in the single-player Developer Garden."
-	var progress: RefCounted = game.progress
-	var project: String = progress.heart.active
-	if project.is_empty():
-		return "Start research at the Heart first."
-	var result := Transactions.run_gameplay(game, Transactions.Scope.GARDEN,
-		progress.heart.tick.bind(progress,progress.heart.duration(project),false), false)
-	if result.completed: Journal.event("developer","finish_research",{"tech":project,"unlocked":progress.heart.has(project)})
-	return Transactions.feedback(result, "Research could not be saved.")
 
 
 static func available_tech(game: Node) -> Array[Dictionary]:
@@ -235,35 +269,22 @@ static func test_unlock(game: Node, id: String) -> String:
 	if not can_edit(game):
 		return "Developer tools are available in the single-player Developer Garden."
 	var details := {}
-	var result := Transactions.run_gameplay(game, Transactions.Scope.GARDEN, _test_unlock.bind(game,id,details), false)
+	var result := Transactions.run_gameplay(game, Transactions.Scope.GARDEN, _test_unlock.bind(game,id,details))
 	if result.completed and not details.is_empty(): Journal.event("developer","test_unlock",details)
 	return Transactions.feedback(result, "Could not save the developer action.")
 
 static func _test_unlock(game: Node, id: String, details: Dictionary) -> String:
+	if not can_edit(game): return "Developer session required."
 	var progress: RefCounted = game.progress
 	var path: Array[String] = []
 	if progress.heart.has(id) or not collect_path(progress.heart,id,path) or path.is_empty():
 		return "Choose an available Garden technology."
-	var before: Dictionary = progress.heart.capture(progress)
-	var old_discoveries: Array = progress.discoveries.duplicate()
-	var old_veilcap: bool = progress.veilcap_discovered
-	var old_growth: Dictionary = progress.garden_interactions.duplicate(true)
 	for tech in path:
-		var node := Catalog.get_node(tech)
-		if node.get("fact","") == "veilcap":
-			progress.discover(progress.VEILCAP)
-		progress.knowledge = maxi(progress.knowledge,int(node.knowledge))
 		if tech == id:
 			# Treat the prerequisite path as the starting Garden for this reveal.
 			var baseline := Growth.snapshot(progress)
 			progress.garden_interactions = Growth.initialize(progress.garden_interactions,baseline)
 			progress.garden_interactions.growth.baseline = baseline
 		progress.heart.complete(progress,tech)
-	if not preload("res://save_batch.gd").guarded_active() and progress.save_garden() != OK:
-		progress.heart.rollback(progress,before)
-		progress.discoveries.assign(old_discoveries)
-		progress.veilcap_discovered = old_veilcap
-		progress.garden_interactions = old_growth
-		return "Could not save the developer unlock."
 	details.merge({"tech":id,"prerequisites":path.slice(0,-1)})
 	return "%s restored." % Catalog.get_node(id).name

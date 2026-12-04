@@ -133,6 +133,10 @@ func hp_for(tactics: Dictionary) -> int:
 func token(slot: int) -> int:
 	return _scouts[slot].token if slot >= 0 and slot < _scouts.size() else -1
 
+## Stable text key used by one attack to claim each contacted occupant once.
+func contact_key(slot: int) -> String:
+	return "leader" if slot == -1 else str(token(slot))
+
 ## Both leaders and scouts have a member identity. Keep token()'s historical
 ## scout-only convention unchanged for its existing callers and packet logic.
 func spawn_identity(slot: int) -> int:
@@ -227,7 +231,7 @@ func savepoint() -> Dictionary:
 	var members: Array[Dictionary] = []
 	for member in _scouts:
 		members.append(_capture(member))
-	return {"leader": _capture(_leader), "scouts": members}
+	return {"leader": _capture(_leader), "scouts": members, "last_token": _last_token}
 
 func _capture(member: Member) -> Dictionary:
 	return {"token": member.token, "hp": member.hp, "ended": member.ended, "tactics": member.tactics.duplicate(true)}
@@ -240,6 +244,7 @@ func _restore_member(state: Dictionary) -> Member:
 func restore_savepoint(state: Dictionary) -> void:
 	# An aborted plan must never make an ID available to another spawn.
 	_reserved_tokens.clear()
+	_last_token = maxi(_last_token,int(state.get("last_token",0)))
 	_leader = _restore_member(state.leader)
 	_scouts.clear()
 	for member in state.scouts:

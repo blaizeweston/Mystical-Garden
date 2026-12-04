@@ -15,6 +15,7 @@ static var _variants: Script
 
 var _world: Node
 var _actor: Dictionary
+var _identity: String
 var _peer: int
 var _life: int
 var _epoch: int
@@ -26,6 +27,7 @@ var _bloom := {}
 func _init(world: Node, peer: int, accepted_affinity := false) -> void:
 	_world = world
 	_peer = peer
+	_identity = world.expedition_stat_identity(peer)
 	_actor = world.players.get(peer, {})
 	_departed_affinity = accepted_affinity and _actor.is_empty()
 	_life = Lifecycle.generation(_actor)
@@ -101,7 +103,7 @@ func target_facts(target: int, stats: Dictionary, origin: Vector3, now: int) -> 
 	var facts := {"point":target_position(target), "facing":_actor.get("facing", Vector3.FORWARD),
 		"winding":bool(stats.get("was_winding", _world.tactics.winding_up if leader else float(body.windup) > 0)),
 		"boss":leader and _world.tactics.boss_kind >= 0,
-		"guardian":leader and (_world.participation.depth() == _world.ROUTE_ROOMS or _world.participation.route() == _world.Campaign.HEART),
+		"guardian":leader and _world.participation.depth() == _world.ROUTE_ROOMS,
 		"bark_guard":bark_guard, "guards":guards,
 		"bark":bool(mutations & _world.Enemies.BARK), "exposed":leader and _world.Bosses.exposed(_world, now)}
 	facts.make_read_only()
@@ -178,7 +180,9 @@ func install_hit(target: int, token: int, point: Vector3, applied: int, recovery
 
 
 func finish_contact(target: int, token: int, origin: Vector3, point: Vector3, contact_point: Vector3,
-		stats: Dictionary, graft: Dictionary, now: int, before: int, applied: int) -> void:
+		stats: Dictionary, graft: Dictionary, now: int, before: int, applied: int, visual_contact: Vector3) -> void:
+	var attribution: Dictionary = stats.get("stat_weights",{_identity:1})
+	_world.expedition_statistics.damage(_world.participation.run_id(),applied,attribution,stats.get("stat_affinity",""))
 	if stats.get("rite_suppressed", false) and applied < before:
 		var body: Dictionary = _roster.scout(target) if target >= 0 else _roster.leader_tactics()
 		load("res://wilds_skill_tactics.gd").interrupted(_world, body, "suppression")
@@ -186,10 +190,22 @@ func finish_contact(target: int, token: int, origin: Vector3, point: Vector3, co
 		if int(_actor.get("frame", -1)) == 4 or _actor.has("oracle_omens"):
 			load("res://oracle_combat.gd").ordinary_contact(_world, _actor, target, contact_point, stats, now)
 		var form := "magic" if stats.get("trait_secondary", false) else str(stats.get("audio_form", Motion.form(_actor)))
-		_world.emit_combat_event("impact", "hit", origin, point, .85, stats.get("affinity_color", _world.weapon_effect_color(_actor)), float(applied), target, {"form":form})
+		var presentation := {"form":form}
+		if stats.get("damage_cue")=="storm_arc":presentation.damage_cue="storm_arc"
+		if Motion.PROFILES.has(form):
+			# Swept projectiles already know their intersection. Melee admission
+			# uses a body footprint; mark its incoming face before knockback.
+			if not visual_contact.is_finite():
+				visual_contact=contact_point.move_toward(origin,preload("res://enemy_hurtbox.gd").radius(_world,target))
+			presentation.strike_point=[visual_contact.x,visual_contact.y,visual_contact.z]
+		match stats.get("stat_affinity",""):
+			"Brittle rupture": presentation.damage_cue="frost_rupture"
+			"Burning": presentation.damage_cue="burn_tick"
+			"Bleed": presentation.damage_cue="bleed_tick"
+		_world.emit_combat_event("impact", "hit", origin, point, .85, stats.get("affinity_color", _world.weapon_effect_color(_actor)), float(applied), target, presentation)
 	if _roster.death_pending(target, token):
 		load("res://thorn_affinity.gd").on_death(_world, target, now, stats.get("card_secondary",false))
-		_world.record_enemy_death(target, point, origin, token)
+		_world.record_enemy_death(target, point, origin, token, _identity)
 		Life.Sustain.heal_on_kill(_world, _actor, target, Life.Preview.authored_amount(float(stats.get("heal_on_kill", 0))))
 	_world.Traits.after_hit(_world, _actor, target, stats, now, before > 0 and applied >= before)
 	if not graft.is_empty() and applied > 0:
@@ -232,9 +248,3 @@ func drain_eligible(target: int) -> bool:
 
 func release_bloom(skill: Dictionary, now: int) -> void:
 	load("res://affinity_cards.gd").bloom_echo(_world, _actor, _bloom, skill, now)
-
-
-func heart_message(before: int) -> void:
-	var campaign = _world.Campaign
-	if _world.participation.route() == campaign.HEART and before > campaign.FINAL_HP / 2.0 and enemy_hp(-1) > 0 and enemy_hp(-1) <= campaign.FINAL_HP / 2.0:
-		for peer in _world.players: _world.tell(peer, "The Heart remembers: I sheltered them, too. I will not let it happen again.")

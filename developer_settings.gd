@@ -12,7 +12,7 @@ var reset: CheckBox
 var reset_digests := {}
 var tech_picker: OptionButton
 var unlock_button: Button
-var finish_button: Button
+var arena_button: Button
 var grant_button: Button
 var materials_button: Button
 
@@ -21,9 +21,9 @@ func _ready() -> void:
 	toggle = settings.check(self,"Developer Mode")
 	toggle.toggled.connect(func(_value): refresh_tools())
 	hint = settings.label(self,"")
-	if context != null:
+	if context != null and (not OS.has_feature("template_release") or Developer.is_test_garden(context)):
 		settings.button(self,"Stock affinity materials in isolated Garden",func():
-			settings.notice.text = preload("res://frost_combat.gd").stock_test_garden(context))
+			settings.notice.text = stock_test_garden(context))
 	tools = VBoxContainer.new()
 	tools.add_theme_constant_override("separation",8)
 	add_child(tools)
@@ -38,6 +38,13 @@ func _ready() -> void:
 				settings.cancel()
 				context.review_developer_recovery())
 	elif context != null and Developer.is_test_garden(context):
+		arena_button = Button.new()
+		arena_button.text = "Enter Testing Arena"
+		arena_button.pressed.connect(func():
+			if Developer.can_enter_arena(context):
+				settings.cancel()
+				Developer.enter_arena(context))
+		tools.add_child(arena_button)
 		grant_button = Button.new()
 		grant_button.text = "Grant Knowledge and starter supplies"
 		grant_button.pressed.connect(func(): run_tool("grant"))
@@ -47,10 +54,6 @@ func _ready() -> void:
 		materials_button.tooltip_text = "Top up to 25 of each crafting part and 5 of each seed, including mystery seeds."
 		materials_button.pressed.connect(func(): run_tool("materials"))
 		tools.add_child(materials_button)
-		finish_button = Button.new()
-		finish_button.text = "Finish current research"
-		finish_button.pressed.connect(func(): run_tool("finish"))
-		tools.add_child(finish_button)
 		var unlock_row := HBoxContainer.new()
 		tools.add_child(unlock_row)
 		tech_picker = OptionButton.new()
@@ -63,7 +66,7 @@ func _ready() -> void:
 
 
 func setup(enabled: bool) -> void:
-	if preload("res://playtest_storage.gd").retail():
+	if not Developer.authorized_build():
 		toggle.set_pressed_no_signal(false)
 		hide()
 		return
@@ -95,7 +98,7 @@ func refresh_tools() -> void:
 			tech_picker.select(tech_picker.item_count-1)
 	var available := Developer.can_edit(context)
 	unlock_button.disabled = not available or tech_picker.item_count == 0
-	finish_button.disabled = not available or context.progress.heart.active.is_empty()
+	arena_button.disabled = not Developer.can_enter_arena(context)
 	grant_button.disabled = not available
 	materials_button.disabled = not available
 	if not available and toggle.button_pressed and not context.app_settings.values.get("developer_mode",false):
@@ -139,9 +142,6 @@ func run_tool(action: String) -> void:
 			result = Developer.grant_resources(context)
 		"materials":
 			result = Developer.stock_materials(context)
-		"finish":
-			tech = context.progress.heart.active
-			result = Developer.finish_research(context)
 		"unlock":
 			if tech_picker.selected < 0:
 				return
@@ -155,3 +155,21 @@ func run_tool(action: String) -> void:
 		context.tell(context.HOST,result)
 		settings.cancel()
 		context.ui.close_panels()
+
+
+static func stock_test_garden(game: Node) -> String:
+	# The older source-editor affinity fixture permits an isolated host tool.
+	# A marked retail developer playtest must never grant to an ordinary Garden,
+	# even if the experimental-terrain presentation is enabled.
+	if OS.has_feature("template_release"):
+		return Developer.stock_materials(game) if Developer.can_edit(game) else "Developer tools are available only in the isolated solo Developer Garden."
+	var ruleset = load("res://combat_ruleset.gd")
+	if not Developer.authorized_build() or not game.has_meta(&"experimental_terrain") or not "participation" in game or not preload("res://assets/terrain_m02/experimental/experiment_mode.gd").verified() or not game.multiplayer.is_server() or game.participation.active() or not game.persistence_session.is_guarded():
+		return "Affinity supplies are available to the host in the isolated affinity Garden."
+	return game.run_heart_save(func():
+		for part in game.Parts.DEFINITIONS.size():
+			var material := preload("res://plant_affinities.gd").for_part(part)
+			if not ruleset.FAMILIES.has(material.get("primary_affinity", "")):
+				continue
+			game.progress.add_parts(part, maxi(0, 12 - game.progress.part_count(part)))
+		return "Test Garden stocked with supported ordinary and refined affinity materials.")

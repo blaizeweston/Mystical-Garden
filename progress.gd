@@ -11,11 +11,20 @@ var heart := Heart.new()
 var needs_heart_backup := false
 var needs_research_backup := false
 const InventoryModel=preload("res://inventory_model.gd")
+const Custody=preload("res://inventory_custody.gd")
+var personal_custody: Dictionary={}
+var legacy_personal_owner: String=""
+var needs_custody_backup:=false
 var component_crafts: Dictionary={}
 var shared_components: Dictionary={}
+const Archive = preload("res://living_archive.gd")
+var archive := Archive.fresh()
 var character_records: Dictionary={}
 var projection_origin := ""
+## Present only after an explicit host Save & Quit. Consumed through the Garden transaction.
+var suspended_expedition := {}
 var item_stashes: Dictionary={}
+var guest_withdrawals := true
 var ground_items: Array=[]
 var needs_inventory_backup:=false
 var altar_recipes: Dictionary={}
@@ -30,7 +39,6 @@ const Parts = preload("res://weapon_parts.gd")
 const Campaign = preload("res://campaign.gd")
 
 static var PLANT_NAMES: Array = Seeds.NAMES
-static var ALTAR_PAIRS: Array = Seeds.PAIRS
 const VEILCAP := 2
 
 var path := "user://garden.cfg"
@@ -41,15 +49,18 @@ var discoveries: Array = Seeds.counts(false)
 var attempted_pairs: Array = []
 var seed_history: Array = [-1, 0]
 var personal_parts := Parts.empty_counts()
-const MAX_PLOTS := 9
+const Structures = preload("res://garden_structure_inventory.gd")
+var structures := Structures.new_garden()
+var irrigation := preload("res://garden_irrigation.gd").new()
+var needs_heart_economy_backup := false
+var needs_cultivation_backup := false
+var needs_irrigation_backup := false
+var needs_construction_backup := false
 const GROWTH_TIMES := [0.0, 18.0, 45.0, 80.0]
 var needs_plot_backup := false
 var needs_growth_backup:=false
 var plots: Array = [empty_plot(), empty_plot(), empty_plot()]
 var planted: Array = Seeds.counts(false)
-var research_points := 0
-var studying_flowering := false
-var flowering_unlocked := false
 var flowering: Array = Seeds.counts(false)
 var harvest_ready: Array = Seeds.counts(false)
 var parts: Array = Seeds.counts(0)
@@ -69,14 +80,8 @@ var briar_hooks := 0
 var crafted_hook := false
 var heartwood_barbs := 0
 var crafted_heartwood := false
-var rift_hook_discovered := false
-var studying_rift_hook := false
-var rift_research_points := 0
-const RIFT_RESEARCH_COST := 4
 var veilcap_discovered := false
 var crafted: Array = Seeds.counts(false)
-const INFUSION_KNOWLEDGE := 5
-const FLOWERING_COST := 3
 
 
 func load_garden(recover_interrupted: bool=true) -> Error:
@@ -99,6 +104,15 @@ func _read_garden() -> Error:
 	var result := file.load(path)
 	if result != OK:
 		return result
+	var custody: Variant=file.get_value("inventory","personal_custody",{})
+	var assigned_owner: Variant=file.get_value("inventory","legacy_personal_owner","")
+	if not Custody.valid_records(custody) or not assigned_owner is String or (not assigned_owner.is_empty() and not Custody.hex_id(assigned_owner,32)):return ERR_INVALID_DATA
+	personal_custody=custody
+	legacy_personal_owner=assigned_owner
+	needs_custody_backup=not file.has_section_key("inventory","personal_custody")
+	var suspended: Variant = file.get_value("expedition", "suspended", {})
+	if not suspended is Dictionary: return ERR_FILE_CORRUPT
+	suspended_expedition = suspended
 	var development: Variant = file.get_value("garden_development", "state", {})
 	garden_development_error = GardenDevelopment.refusal(development)
 	if not garden_development_error.is_empty():
@@ -122,17 +136,21 @@ func _read_garden() -> Error:
 		var saved_parts = file.get_value("garden", "parts_%d" % i, 0)
 		parts[i] = maxi(saved_parts, 0) if saved_parts is int else 0
 		crafted[i] = file.get_value("garden", "crafted_%d" % i, false) == true
+	var historic_crop_source := ""
 	var saved_plots = file.get_value("garden", "plots_v2", false)
 	plots.clear()
 	needs_plot_backup = not (saved_plots is Array)
 	if saved_plots is Array:
-		for item in saved_plots.slice(0, MAX_PLOTS):
+		for item in saved_plots:
 			if item is Dictionary:
 				var species := clampi(int(item.get("species", -1)), -1, PLANT_NAMES.size() - 1)
 				plots.append({"species": species, "age": maxf(0.0,float(item.get("age",0.0))),
 					"stage": clampi(int(item.get("stage",0)),0,3), "flowering": bool(item.get("flowering", false)) if species >= 0 else false})
 				if species>=0:
-					plots[-1].care=preload("res://garden_crop_state.gd").restore(item.get("care",{}),species)
+					var saved_care: Variant = item.get("care",{})
+					if (not saved_care is Dictionary or saved_care.is_empty()) and historic_crop_source.is_empty():
+						historic_crop_source = file.encode_to_text().sha256_text()
+					plots[-1].care=preload("res://garden_crop_state.gd").restore(saved_care,species,historic_crop_source+":"+str(plots.size()-1))
 					preload("res://cultivation_growth.gd").restore(item,plots[-1])
 	else:
 		# Migrate the former species-specific beds without discarding planted crops.
@@ -140,19 +158,19 @@ func _read_garden() -> Error:
 			plots.append({"species": i if planted[i] else -1, "age": 80.0 if harvest_ready[i] else 18.0,
 				"stage": 3 if harvest_ready[i] else 1, "flowering": bool(flowering[i])})
 			if planted[i]:
-				preload("res://garden_crop_state.gd").ensure(plots[-1])
+				if historic_crop_source.is_empty(): historic_crop_source = file.encode_to_text().sha256_text()
+				plots[-1].care=preload("res://garden_crop_state.gd").restore({},i,historic_crop_source+":"+str(i))
 				preload("res://cultivation_growth.gd").restore({},plots[-1])
 	while plots.size() < 3:
 		plots.append(empty_plot())
 	needs_growth_backup=not saved_plots is Array or saved_plots.any(func(b):return b is Dictionary and int(b.get("species",-1))>=0 and int(b.get("growth_rules",1))<2)
-	advance_growth(0.0)
 	veilcap_discovered = file.get_value("garden", "veilcap_discovered", false) == true
 	var saved_discoveries = file.get_value("garden", "seed_discoveries", [])
 	attempted_pairs = file.get_value("garden", "seed_attempts", [])
 	if not attempted_pairs is Array:
 		attempted_pairs = []
 	for i in PLANT_NAMES.size():
-		discoveries[i] = (saved_discoveries is Array and i < saved_discoveries.size() and saved_discoveries[i] == true) or stock[i] > 0 or planted[i] or (not file.has_section("altar") and (crafted[i] or parts[i] > 0))
+		discoveries[i] = (saved_discoveries is Array and i < saved_discoveries.size() and saved_discoveries[i] == true) or stock[i] > 0 or planted[i] or (not file.has_section("altar") and not Seeds.wild_only(i) and (crafted[i] or parts[i] > 0))
 	discoveries[VEILCAP] = discoveries[VEILCAP] or veilcap_discovered
 	personal_parts = normalized_reserve({"parts": file.get_value("garden", "personal_parts", [])}).parts
 	seed_history = normalized_reserve({"history": file.get_value("garden", "seed_history", [])}).history
@@ -162,8 +180,11 @@ func _read_garden() -> Error:
 		for key in reserves:
 			if key is String and reserves[key] is Dictionary:
 				guest_seeds[key] = normalized_reserve(reserves[key])
-				for species in PLANT_NAMES.size():
-					discoveries[species] = discoveries[species] or guest_seeds[key].stock[species] > 0
+				# Historical reserves implied discovery. A modern checked-out
+				# inventory can contain seeds brought from elsewhere.
+				if not personal_custody.has(key) and (key!=InventoryModel.SHARED_OWNER or personal_custody.is_empty()):
+					for species in PLANT_NAMES.size():
+						discoveries[species] = discoveries[species] or guest_seeds[key].stock[species] > 0
 	var grafts=file.get_value("garden","monster_crafts",[])
 	monster_crafts=[]
 	if grafts is Array:
@@ -176,10 +197,6 @@ func _read_garden() -> Error:
 	var barbs = file.get_value("garden", "heartwood_barbs", 0)
 	heartwood_barbs = maxi(0, barbs) if barbs is int else 0
 	crafted_heartwood = file.get_value("garden", "crafted_heartwood", false) == true
-	rift_hook_discovered = file.get_value("garden", "rift_hook_discovered", false) == true
-	studying_rift_hook = not rift_hook_discovered and file.get_value("garden", "studying_rift_hook", false) == true
-	var rift_points = file.get_value("garden", "rift_research_points", 0)
-	rift_research_points = clampi(rift_points, 0, RIFT_RESEARCH_COST) if rift_points is int else 0
 	campaign.load_state(file)
 	wilds_memory=Learning.normalize(file.get_value("wilds","memory_v1",{}))
 	var pressure = file.get_value("wilds", "ranged_pressure", 0)
@@ -193,10 +210,6 @@ func _read_garden() -> Error:
 	quiet_expeditions = clampi(quiet, 0, 1) if quiet is int else 0
 	var saved_knowledge = file.get_value("garden", "knowledge", 0)
 	knowledge = maxi(saved_knowledge, 0) if saved_knowledge is int else 0
-	var points = file.get_value("garden", "research_points", 0)
-	research_points = clampi(points, 0, FLOWERING_COST) if points is int else 0
-	studying_flowering = file.get_value("garden", "studying_flowering", false) == true
-	flowering_unlocked = file.get_value("garden", "flowering_unlocked", false) == true
 	component_crafts=file.get_value("content","component_crafts",{})
 	if not component_crafts is Dictionary: component_crafts={}
 	shared_components=file.get_value("content","shared_components",{})
@@ -207,12 +220,22 @@ func _read_garden() -> Error:
 	if not origin is String or (not origin.is_empty() and not load("res://guest_profile_projection.gd").valid_origin(origin)):
 		return ERR_INVALID_DATA
 	projection_origin = origin
+	if file.has_section_key("archive","records"):
+		var records: Variant = file.get_value("archive","records")
+		if not Archive.valid(records): return ERR_INVALID_DATA
+		archive = records
+	else: archive = Archive.fresh(origin)
+	var historical_ancient := not file.has_section_key("inventory","ancient_seed_format")
+	guest_withdrawals=bool(file.get_value("inventory","guest_withdrawals",true))
 	item_stashes={}
 	var stashes=file.get_value("inventory","stashes",{})
 	if stashes is Dictionary:
 		for owner in stashes:
-			if owner is String: item_stashes[owner]=InventoryModel.Items.clean_counts(stashes[owner])
-	ground_items=InventoryModel.clean_ground(file.get_value("inventory","ground",[]))
+			if owner is String: item_stashes[owner]=InventoryModel.Items.clean_counts(stashes[owner],historical_ancient)
+	ground_items=InventoryModel.clean_ground(file.get_value("inventory","ground",[]),historical_ancient)
+	for owner: String in personal_custody:
+		if personal_custody[owner].state!="active" and Custody.capture(self,owner)!=Custody.blank_payload():return ERR_INVALID_DATA
+	if not legacy_personal_owner.is_empty() and Custody.capture(self,"")!=Custody.blank_payload():return ERR_INVALID_DATA
 	garden_interactions=preload("res://garden_interaction_state.gd").normalize(file.get_value("garden_interactions","state",{}))
 	altar_recipes={}
 	var recorded=file.get_value("altar","recipes",{})
@@ -220,11 +243,13 @@ func _read_garden() -> Error:
 		for key in recorded:
 			if key is String and recorded[key] is Dictionary and recorded[key].get("item") is String and not InventoryModel.Items.get_item(recorded[key].item).is_empty():
 				altar_recipes[key]={"item":recorded[key].item,"success":recorded[key].get("success",false)==true}
+				if recorded[key].get("historical_success",false)==true: altar_recipes[key].historical_success=true
 	needs_altar_backup=not file.has_section("altar")
 	if needs_altar_backup:
 		for pair in attempted_pairs:
 			if not pair is Array or pair.size()!=2 or not pair[0] is int or not pair[1] is int or pair[0]<0 or pair[1]<0 or pair[0]>=PLANT_NAMES.size() or pair[1]>=PLANT_NAMES.size(): continue
-			var child:=Seeds.recipe(int(pair[0]),int(pair[1]))
+			var child:=Seeds.lineage_child(int(pair[0]),int(pair[1]))
+			if child>=0 and Seeds.wild_only(child): continue
 			var inputs: Array=[InventoryModel.Items.seed_id(int(pair[0])),InventoryModel.Items.seed_id(int(pair[1]))];inputs.sort()
 			var result_id: String
 			if child>=0:
@@ -238,8 +263,50 @@ func _read_garden() -> Error:
 	if not garden_development_error.is_empty():
 		return ERR_FILE_CORRUPT
 	needs_inventory_backup=not file.has_section("inventory")
+	var heart_data: Variant = file.get_value("heart", "state", {})
+	if not heart_data is Dictionary or heart_data.get("version", 0) not in [0, 1, 2, 3, 4, 5, heart.VERSION]:
+		garden_development_error = "Unsupported Heart research record."
+		return ERR_FILE_CORRUPT
+	needs_research_backup = heart_data.get("version") in [1, 2] or garden_development.get("version") == 1
+	if garden_development.get("version") == 1:
+		# A batch was removed only when its full Knowledge was paid. Energy
+		# and material consumption were already durable on contribution.
+		for batch in garden_development.queue: knowledge += int(batch.knowledge)
+		garden_development.erase("queue")
+		garden_development.version = 2
+	needs_cultivation_backup = int(heart_data.get("version",0)) < 5
+	needs_heart_economy_backup = int(heart_data.get("version",0)) < heart.VERSION
 	needs_heart_backup=heart.load_state(file,self)
-	garden_interactions=preload("res://garden_growth_state.gd").initialize(garden_interactions,preload("res://garden_growth_state.gd").snapshot(self))
+	needs_irrigation_backup = false
+	needs_construction_backup = not file.has_section_key("construction","inventory")
+	if needs_construction_backup:
+		if plots.size() > Structures.Catalog.ORIGINAL_BEDS.size() or garden_development.get("version") == GardenDevelopment.VERSION:
+			garden_development_error = "Missing construction ownership for saved beds or terrain."
+			return ERR_FILE_CORRUPT
+		structures = Structures.migrate(garden_development,plots,heart.unlocked,heart_data)
+		if not garden_development.is_empty():
+			garden_development.erase("buildings")
+			garden_development.erase("next_id")
+			garden_development.version = GardenDevelopment.VERSION
+	else:
+		var inventory: Variant = file.get_value("construction","inventory")
+		needs_irrigation_backup = inventory is Dictionary and inventory.get("version") == 1
+		if needs_irrigation_backup: inventory.version = 2
+		if not Structures.valid(inventory,plots):
+			garden_development_error = "Invalid saved construction inventory."
+			return ERR_FILE_CORRUPT
+		if needs_irrigation_backup and heart.has("irrigation"):
+			Structures.grant_research(inventory,"irrigation")
+		structures = inventory
+	if int(heart_data.get("version", 0)) < 5:
+		for tech in ["nursery","vital_roots","bud_sanctuary"]:
+			if heart.has(tech): Structures.grant_research(structures,tech)
+		garden_interactions.erase("conduit")
+	if not Structures.valid(structures,plots):
+		garden_development_error = "Historical structures and crop slots disagree."
+		return ERR_FILE_CORRUPT
+	advance_growth(0.0)
+	garden_interactions=preload("res://garden_growth_state.gd").load_history(garden_interactions,self)
 	garden_interactions=preload("res://garden_return_state.gd").initialize(garden_interactions)
 	return OK
 
@@ -267,16 +334,21 @@ func save_garden_guarded() -> Dictionary:
 	return outcome
 
 func migration_backup_paths() -> PackedStringArray:
-	return PackedStringArray([path + ".pre-tier-growth-v2.bak", path + ".pre-timed-research-v2.bak", path + ".pre-content-v2.bak", path + ".pre-altar-v1.bak", path + ".pre-inventory-v1.bak", path + ".pre-heart-v1.bak", path + ".pre-plots-v2.bak"])
+	return PackedStringArray([path + ".pre-heart-economy-v6.bak", path + ".pre-cultivation-v5.bak", path + ".pre-irrigation-v2.bak", path + ".pre-construction-v1.bak", path + ".pre-tier-growth-v2.bak", path + ".pre-timed-research-v2.bak", path + ".pre-immediate-heart-v3.bak", path + ".pre-content-v2.bak", path + ".pre-altar-v1.bak", path + ".pre-inventory-v1.bak", path + ".pre-heart-v1.bak", path + ".pre-plots-v2.bak",path + ".pre-portable-inventory-v1.bak"])
 
 func confirm_migration(saved_path: String) -> void:
 	if path != saved_path:
 		return
+	needs_heart_economy_backup = false
+	needs_cultivation_backup = false
+	needs_irrigation_backup = false
+	needs_construction_backup = false
 	needs_growth_backup = false
 	needs_research_backup = false
 	needs_content_backup = false
 	needs_altar_backup = false
 	needs_inventory_backup = false
+	if not personal_custody.is_empty():needs_custody_backup=false
 	needs_heart_backup = false
 	needs_plot_backup = false
 
@@ -288,19 +360,38 @@ func _migration_backup(target: String, guarded: bool) -> Error:
 	return OK if FileAccess.file_exists(target) else DirAccess.copy_absolute(path, target)
 
 func _serialize_save(stage := Callable()) -> Error:
-	if not garden_development_error.is_empty() or not GardenDevelopment.refusal(garden_development, plots.size()).is_empty():
+	if not Custody.valid_records(personal_custody) or (not legacy_personal_owner.is_empty() and not Custody.hex_id(legacy_personal_owner,32)):
+		return SaveBatch.record_serializer_error(ERR_INVALID_DATA,path)
+	for owner: String in personal_custody:
+		var held:=Custody.capture(self,owner)
+		if not Custody.valid_payload(held) or (personal_custody[owner].state!="active" and held!=Custody.blank_payload()):
+			return SaveBatch.record_serializer_error(ERR_INVALID_DATA,path)
+	if not legacy_personal_owner.is_empty() and Custody.capture(self,"")!=Custody.blank_payload():return SaveBatch.record_serializer_error(ERR_INVALID_DATA,path)
+	if not Structures.valid(structures,plots) or not garden_development_error.is_empty() or not GardenDevelopment.refusal(garden_development, plots.size()).is_empty():
 		return SaveBatch.record_serializer_error(ERR_FILE_CORRUPT, path)
 	if require_guarded_access or SaveBatch.guarded_active():
 		var operations = load("res://persistence_operations.gd")
 		if not operations.authorizes_serializer(self, stage):
 			return SaveBatch.record_serializer_error(ERR_UNAUTHORIZED, path)
 	ensure_storage()
+	if needs_heart_economy_backup and FileAccess.file_exists(path):
+		var copied := _migration_backup(path + ".pre-heart-economy-v6.bak", stage.is_valid())
+		if copied != OK: return copied
+	if needs_cultivation_backup and FileAccess.file_exists(path):
+		var copied := _migration_backup(path + ".pre-cultivation-v5.bak", stage.is_valid())
+		if copied != OK: return copied
+	if needs_irrigation_backup and FileAccess.file_exists(path):
+		var copied := _migration_backup(path + ".pre-irrigation-v2.bak", stage.is_valid())
+		if copied != OK: return copied
+	if needs_construction_backup and FileAccess.file_exists(path):
+		var copied := _migration_backup(path + ".pre-construction-v1.bak", stage.is_valid())
+		if copied != OK: return copied
 	if needs_growth_backup and FileAccess.file_exists(path):
 		var copied := _migration_backup(path + ".pre-tier-growth-v2.bak", stage.is_valid())
 		if copied != OK:
 			return copied
 	if needs_research_backup and FileAccess.file_exists(path):
-		var copied := _migration_backup(path + ".pre-timed-research-v2.bak", stage.is_valid())
+		var copied := _migration_backup(path + ".pre-immediate-heart-v3.bak", stage.is_valid())
 		if copied != OK:
 			return copied
 	if needs_content_backup and FileAccess.file_exists(path):
@@ -315,6 +406,9 @@ func _serialize_save(stage := Callable()) -> Error:
 		var copied := _migration_backup(path + ".pre-inventory-v1.bak", stage.is_valid())
 		if copied != OK:
 			return copied
+	if needs_custody_backup and not personal_custody.is_empty() and FileAccess.file_exists(path):
+		var copied := _migration_backup(path+".pre-portable-inventory-v1.bak",stage.is_valid())
+		if copied!=OK:return copied
 	if needs_heart_backup and FileAccess.file_exists(path):
 		var copied := _migration_backup(path + ".pre-heart-v1.bak", stage.is_valid())
 		if copied != OK:
@@ -324,8 +418,10 @@ func _serialize_save(stage := Callable()) -> Error:
 		if copied != OK:
 			return copied
 	var file := ConfigFile.new()
+	if not suspended_expedition.is_empty(): file.set_value("expedition","suspended",suspended_expedition)
 	file.set_value("content","component_crafts",component_crafts)
 	file.set_value("content","shared_components",shared_components)
+	file.set_value("archive","records",archive)
 	file.set_value("characters","records",character_records)
 	if not projection_origin.is_empty():
 		file.set_value("characters", "projection_origin", projection_origin)
@@ -333,17 +429,21 @@ func _serialize_save(stage := Callable()) -> Error:
 	file.set_value("content","quarantine",content_quarantine)
 	sync_plot_flags()
 	file.set_value("altar","recipes",altar_recipes)
+	file.set_value("inventory","ancient_seed_format",1)
 	file.set_value("inventory","stashes",item_stashes)
+	file.set_value("inventory","guest_withdrawals",guest_withdrawals)
+	if not personal_custody.is_empty():file.set_value("inventory","personal_custody",personal_custody)
+	if not legacy_personal_owner.is_empty():file.set_value("inventory","legacy_personal_owner",legacy_personal_owner)
 	file.set_value("inventory","ground",ground_items)
 	var growth_state:=preload("res://garden_growth_state.gd").prepare(self)
 	file.set_value("garden_interactions","state",growth_state)
 	file.set_value("garden_development", "state", garden_development)
+	file.set_value("construction","inventory",structures)
 	file.set_value("garden", "plots_v2", plots)
 	file.set_value("garden", "unknown", unknown)
 	file.set_value("garden", "guest_seeds", guest_seeds)
 	file.set_value("garden", "seed_history", seed_history)
 	file.set_value("garden", "personal_parts", personal_parts)
-	file.set_value("garden", "research_points", research_points)
 	file.set_value("garden", "seed_discoveries", discoveries)
 	file.set_value("garden", "seed_attempts", attempted_pairs)
 	file.set_value("garden", "knowledge", knowledge)
@@ -361,12 +461,7 @@ func _serialize_save(stage := Callable()) -> Error:
 	file.set_value("garden", "crafted_hook", crafted_hook)
 	file.set_value("garden", "heartwood_barbs", heartwood_barbs)
 	file.set_value("garden", "crafted_heartwood", crafted_heartwood)
-	file.set_value("garden", "rift_hook_discovered", rift_hook_discovered)
-	file.set_value("garden", "studying_rift_hook", studying_rift_hook)
-	file.set_value("garden", "rift_research_points", rift_research_points)
 	file.set_value("garden", "veilcap_discovered", veilcap_discovered)
-	file.set_value("garden", "studying_flowering", studying_flowering)
-	file.set_value("garden", "flowering_unlocked", flowering_unlocked)
 	for i in PLANT_NAMES.size():
 		file.set_value("garden", "stock_%d" % i, stock[i])
 		file.set_value("garden", "planted_%d" % i, planted[i])
@@ -402,35 +497,6 @@ func remember_expedition(ranged_clears: int, burst_clears: int = 0, choke_clears
 		if quiet_expeditions == 2:
 			ranged_pressure -= 1
 			quiet_expeditions = 0
-
-
-func apply_milestone(depth: int) -> String:
-	if depth == 0:
-		return ""
-	return advance_research(depth)
-
-
-func advance_research(points: int) -> String:
-	return heart.advance(self,points)
-
-
-func discover_rift_hook() -> void:
-	if not rift_hook_discovered:
-		knowledge += 4
-	rift_hook_discovered = true
-	heart.unlock_direct("rift_hook")
-	studying_rift_hook = false
-
-
-func heart_restored() -> bool:
-	return heart.has("perfect_recollection") and flowering_unlocked and veilcap_discovered and rift_hook_discovered and (
-		knowledge >= Campaign.FULL_KNOWLEDGE and campaign.memories_complete())
-
-
-func finale_available() -> bool:
-	if not Campaign.LEGACY_ENDING_ENABLED: return false
-	return campaign.ending == Campaign.UNFINISHED and heart_restored() and (
-		not campaign.offshoots.has(Campaign.PENDING))
 
 
 func pay_shortcut(cost: int, reserved: Array = []) -> Error:
@@ -491,11 +557,15 @@ func record_part_craft(part: int) -> int:
 			seen = crafted_heartwood
 			crafted_heartwood = true
 		_:
-			seen = crafted[Seeds.species_for_part(part)]
-			crafted[Seeds.species_for_part(part)] = true
+			var species := Seeds.species_for_part(part)
+			seen = species >= 0 and crafted[species]
+			if species >= 0: crafted[species] = true
 	var id: String=Parts.DEFINITIONS[part].id
 	if component_crafts.has(id): seen=bool(component_crafts[id])
-	elif Parts.DEFINITIONS[part].get("rare",false): seen=false
+	elif Parts.DEFINITIONS[part].get("rare",false) or part == Seeds.DEFINITIONS[Seeds.index_of("crownroot")].part:
+		# Crownroot shipped with component receipts. Older negative species indices
+		# could mark the last legacy flag without ever crafting its ordinary part.
+		seen=false
 	component_crafts[id]=true
 	var gained := 1 if seen else 4
 	knowledge += gained
@@ -546,39 +616,12 @@ func discover(kind: int) -> bool:
 		veilcap_discovered = true
 	return true
 
-func breed(first: int, second: int, stock_for_player: Array) -> String:
-	if first < 0 or second < 0 or first >= PLANT_NAMES.size() or second >= PLANT_NAMES.size() or stock_for_player.size() < PLANT_NAMES.size():
-		return ""
-	if stock_for_player[first] < (2 if first == second else 1) or stock_for_player[second] < 1:
-		return ""
-	stock_for_player[first] -= 1
-	stock_for_player[second] -= 1
-	var pair := [mini(first, second), maxi(first, second)]
-	if not attempted_pairs.has(pair):
-		attempted_pairs.append(pair)
-	var child := Seeds.recipe(first, second)
-	if child < 0:
-		parts[first] += 1
-		return "Incompatible seeds. Recovered one %s part. Clue: %s" % [PLANT_NAMES[first], next_seed_hint(first)]
-	stock_for_player[child] += 1
-	var fresh := discover(child)
-	return ("%s %s. Recipe permanently recorded. One seed gained." % ["Discovered" if fresh else "Cultivated", PLANT_NAMES[child]])
-
 func next_seed_hint(parent: int) -> String:
-	for entry in Seeds.DEFINITIONS:
-		if entry.parents.has(parent) and not discoveries[Seeds.NAMES.find(entry.name)]:
+	for i in Seeds.DEFINITIONS.size():
+		var entry: Dictionary = Seeds.DEFINITIONS[i]
+		if not Seeds.wild_only(i) and entry.parents.has(parent) and not discoveries[i]:
 			return entry.hint
 	return "Different species may share a hidden affinity. Try another lineage."
-
-func experiment(choice: int, stock_for_player: Array) -> String:
-	if choice < 0 or choice >= ALTAR_PAIRS.size():
-		return ""
-	# Legacy callers may provide a short array; expand without losing stock.
-	while stock_for_player.size() < PLANT_NAMES.size():
-		stock_for_player.append(0)
-	var pair: Array = ALTAR_PAIRS[choice]
-	return breed(int(pair[0]), int(pair[1]), stock_for_player)
-
 
 func roll_seed(personal: Dictionary, carried: Array, bundle: Array, site: int, roll: float, encounter: int = 1) -> int:
 	var moss_chance: float = [0.40, 0.68, 0.52][site]
@@ -589,7 +632,7 @@ func roll_seed(personal: Dictionary, carried: Array, bundle: Array, site: int, r
 		var total := 0.0
 		for i in Seeds.DEFINITIONS.size():
 			var entry: Dictionary = Seeds.DEFINITIONS[i]
-			if encounter < int(entry.wild_min):
+			if encounter < int(entry.wild_min) or Seeds.wild_only(i):
 				continue
 			var weight: float = [70.0, 22.0, 6.0, 1.5, 0.25][int(entry.tier) - 1]
 			weight *= 1.5 if int(entry.biome) == site else 1.0
@@ -636,8 +679,10 @@ func sync_plot_flags() -> void:
 
 
 func advance_growth(seconds: float,in_wilds: bool=false) -> bool:
+	irrigation.resolve(structures,heart.unlocked)
 	var changed := false
-	for bed in plots:
+	for slot in plots.size():
+		var bed: Dictionary = plots[slot]
 		if bed.species < 0:
 			bed.stage = 0
 			continue
@@ -645,10 +690,18 @@ func advance_growth(seconds: float,in_wilds: bool=false) -> bool:
 		if not preload("res://cultivation_growth.gd").supported(bed):continue
 		preload("res://cultivation_growth.gd").initialize(bed)
 		var base: float = Seeds.DEFINITIONS[int(bed.species)].grow_seconds
-		var duration: float = preload("res://garden_crop_state.gd").duration(bed,base)
-		var previous_age: float=bed.age
-		bed.age = minf(duration, float(bed.age) + maxf(0,seconds) * preload("res://cultivation_growth.gd").rate(self,bed,in_wilds))
-		changed=changed or int(previous_age/preload("res://cultivation_growth.gd").SAVE_WORK_INTERVAL)!=int(bed.age/preload("res://cultivation_growth.gd").SAVE_WORK_INTERVAL)
+		var care = preload("res://garden_crop_state.gd")
+		var local: Dictionary = irrigation.effects.get(slot,{})
+		var previous_age: float = bed.age
+		var work := maxf(0,seconds) * preload("res://cultivation_growth.gd").rate(self,bed,in_wilds,local.has("watering"),local.get("growth",1.0))
+		# A long tick can cross the bud window. Accept care at that boundary before clamping maturity.
+		if local.has("care") and bed.stage < 3 and previous_age + work >= GROWTH_TIMES[2] * base / 80.0 and care.compatible(bed) and bed.care.choice == "":
+			bed.stage = 2
+			care.choose(bed,"preserve",care.crop_draw(bed),"deep_bud" if local.care >= 2 else "patient_bud")
+			changed = true
+		var duration: float = care.duration(bed,base)
+		bed.age = minf(duration, previous_age + work)
+		changed=changed or not in_wilds and int(previous_age/preload("res://cultivation_growth.gd").SAVE_WORK_INTERVAL)!=int(bed.age/preload("res://cultivation_growth.gd").SAVE_WORK_INTERVAL)
 		var stage := 0
 		for i in range(1, 4):
 			if bed.age >= (duration if i==3 else GROWTH_TIMES[i] * base / 80.0):
@@ -660,29 +713,17 @@ func advance_growth(seconds: float,in_wilds: bool=false) -> bool:
 	return changed
 
 
-func expand_plot() -> Error:
-	if plots.size()>=MAX_PLOTS: return ERR_UNAVAILABLE
-	var id: String="plot_%d"%(plots.size()+1)
-	if not heart.requirements(self,id).is_empty(): return ERR_UNAVAILABLE
-	heart.start(self,id)
-	return OK if heart.paid.has(id) or plots.size()==int(id.trim_prefix("plot_")) else ERR_CANT_CREATE
-
-
-func offshoot_in_bed(slot: int) -> int:
-	if not Campaign.LEGACY_ENDING_ENABLED: return -1
-	return campaign.offshoot_beds.find(slot)
 func plot_snapshot() -> PackedByteArray:
 	var packed := PackedByteArray()
-	for i in plots.size():
-		var bed: Dictionary=plots[i];var offshoot:=offshoot_in_bed(i)
+	for bed: Dictionary in plots:
 		packed.append(int(bed.species)+1)
-		packed.append(3 if offshoot>=0 and campaign.offshoots[offshoot]==Campaign.MATURE else int(bed.stage))
-		packed.append(int(bed.flowering)|((offshoot+1)<<2))
+		packed.append(int(bed.stage))
+		packed.append(int(bed.flowering))
 	return packed
 
 
 static func decode_plots(packed: PackedByteArray) -> Array:
 	var beds: Array = []
 	for i in range(0, packed.size() - 2, 3):
-		beds.append({"species": int(packed[i]) - 1, "stage": int(packed[i + 1]), "flowering": (packed[i+2]&1)!=0,"offshoot":((packed[i+2]>>2)&3)-1 if Campaign.LEGACY_ENDING_ENABLED else -1})
+		beds.append({"species": int(packed[i]) - 1, "stage": int(packed[i + 1]), "flowering": (packed[i+2]&1)!=0})
 	return beds

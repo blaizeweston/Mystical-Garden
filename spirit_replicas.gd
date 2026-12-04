@@ -49,7 +49,8 @@ static func weapon(game: Node,peer: int,stats: Dictionary,form: String,now: int,
 		copy[Events.CONTEXT]=event.replicated(game,q,now)
 		var direction: Vector3=player.get("aim_direction",player.facing) if player.get("mouse_aim",false) else player.facing
 		var pose:={"direction":direction.normalized(),"mouse":false,"sequence":-1,"epoch":echo.epoch,"life":echo.life,"binding":echo.binding}
-		game.weapon_attacks.schedule(game.weapon_attack_world,peer,echo.point,copy,now,form,duration,-2,pose)
+		if game.weapon_attacks.schedule(game.weapon_attack_world,peer,echo.point,copy,now,form,duration,-2,pose)>0:
+			game.emit_combat_event("ability","mirrorstep_attack",echo.point,echo.point+direction,duration*.001,Spirit.COLOR,float(stats.reach),peer,{"label":"","clip":stats.get("weapon_variant","")})
 	Journal_event("mirrorstep_released",peer,echoes.size())
 
 static func Journal_event(kind: String,peer: int,count: int) -> void:
@@ -92,7 +93,7 @@ static func form_contact(game: Node,event: RefCounted,details: Dictionary,now: i
 			q.bonus_hp=roundi(float(q.bonus_hp)*amount);q.regen_per_second=roundi(float(q.regen_per_second)*amount)
 			load("res://vital_combat.gd").grant(game,event.replicated(game,q,now),event.actor,load("res://affinity_time.gd").now(game))
 		"void":
-			load("res://frost_combat.gd").damage(game,event.actor,target,maxi(1,roundi(float(q.form_hp)*amount)),now,load("res://void_affinity.gd").COLOR,true)
+			load("res://outgoing_hits.gd").affinity_and_clear(game,event.actor,target,maxi(1,roundi(float(q.form_hp)*amount)),now,load("res://void_affinity.gd").COLOR,true)
 			load("res://void_affinity.gd").queue_motion(game,event,target,details.get("origin",point),true,float(q.form_force)*amount)
 
 static func class_cast(game: Node,peer: int,skill: Dictionary,origin: Vector3,center: Vector3,radius: float,now: int,cast: Dictionary = {}) -> void:
@@ -125,7 +126,7 @@ static func class_cast(game: Node,peer: int,skill: Dictionary,origin: Vector3,ce
 		var hp:=maxi(0,roundi(Preview.effect_hp(Preview.authored_amount(float(skill.get("damage",0))))*strength))
 		for target in targets:
 			if game.persistence_session.is_blocked() or not Sources.current(game,shadow):break
-			if hp>0:load("res://frost_combat.gd").damage(game,peer,int(target),hp,now,Spirit.COLOR,true)
+			if hp>0:load("res://outgoing_hits.gd").affinity_and_clear(game,peer,int(target),hp,now,Spirit.COLOR,true)
 		var healing:=maxi(0,roundi(Preview.effect_hp(Balance.direct_heal(skill,native))*strength)) if mode=="subclass" and skill.has("heal") else 0
 		var protection: bool=mode in ["ward","guard","front_guard","counter_guard"] or bool(skill.get("ward",false))
 		var ward_ms:=roundi(Balance.protection_ms(skill,native)*strength) if mode!="subclass" else roundi(Balance.WARD_MS*strength)
@@ -135,7 +136,7 @@ static func class_cast(game: Node,peer: int,skill: Dictionary,origin: Vector3,ce
 			if offset.length()>maxf(.01,radius) or not game.battlefield.clear_line(destination,ally.pos):continue
 			if mode in ["guard","counter_guard"] and recipient!=peer:continue
 			if mode=="front_guard" and offset.length_squared()>.001 and offset.normalized().dot(player.facing)<.15:continue
-			if healing>0:game.Life.Sustain.restore(game,ally,healing,"wraithcast/"+str(peer))
+			if healing>0:game.Life.Sustain.restore(game,ally,healing,"wraithcast/"+str(peer),-1,peer)
 			if protection and ward_ms>0:ally[Protection.STATE]=ally[Protection.STATE].grant(now+ward_ms,maxi(1,int(skill.get("charges",1))),now,game.participation.epoch())
 		game.emit_combat_event("ability","wraithcast",at,destination,.5,Spirit.COLOR,radius,peer,{"label":"Wraithcast · "+str(skill.name)})
 	Journal_event("wraithcast_class",peer,shadows.size())

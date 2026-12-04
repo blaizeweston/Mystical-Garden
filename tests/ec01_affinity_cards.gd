@@ -1,4 +1,5 @@
 extends SceneTree
+const Effects = preload("res://enemy_affinity_effects.gd")
 const WeaponCase = preload("res://tests/support/weapon_attack_case.gd")
 const ClassActions = preload("res://native_class_actions.gd")
 const UIFixture = preload("res://tests/support/gameplay_ui_case.gd")
@@ -199,6 +200,7 @@ func verify_offers() -> void:
 	game.present_checkpoint_cards(1)
 	var original_ledger := Cards.ledger(player)
 	var original := original_ledger.offer()
+	var first_message: Array = game.checkpoint_card_data(player)
 	check(original.cards.size()==3 and game.ui.checkpoint_revision()==original.revision and game.run_wallet(player)==0,
 		"three owner options are offered at zero Essence")
 	var detached_offer := original_ledger.offer()
@@ -251,6 +253,13 @@ func verify_offers() -> void:
 	check(claimed.copies()==receipts and claimed.amount(offered.id)==int(offered.amount),
 		"mutating receipt and contribution projections cannot alter owned cards")
 	at_checkpoint(6)
+	game.ui.close_panels()
+	game.open_checkpoint_cards(first_message,0,3,false)
+	check(not UIFixture.control(game,"checkpoint_menu").visible and Cards.ledger(player)==claimed,
+		"delayed offer publication for a passed floor does not reopen it")
+	action(rev,"reroll")
+	check(Cards.ledger(player)==claimed and not UIFixture.control(game,"checkpoint_menu").visible,
+		"a delayed command from the previous floor cannot open the next checkpoint offer")
 	var next := checkpoint_view()
 	check(next.choices.size()==3 and next.revision>rev and next.reroll_cost==2
 		and Cards.ledger(player).copies()==receipts and Cards.ledger(player).completed_floor()==3,
@@ -273,6 +282,11 @@ func verify_offers() -> void:
 	var braked_ledger := Cards.ledger(player)
 	var braked_offer := braked_ledger.offer()
 	check(braked.choices.size()==3,"remaining legal pool fits exactly one offer")
+	var new_wallet = game.wallet_for(player)
+	action(original.revision,"0")
+	check(Cards.ledger(player)==braked_ledger and braked_ledger.offer()==braked_offer
+		and game.wallet_for(player)==new_wallet and not game.checkpoint_ready.has(1),
+		"a selection from a previous expedition cannot claim an offer on the same numbered floor")
 	var funded_wallet = game.wallet_for(player)
 	action(braked.revision,"reroll")
 	check(Cards.ledger(player)==braked_ledger and braked_ledger.offer()==braked_offer and game.wallet_for(player)==funded_wallet,
@@ -356,9 +370,9 @@ func verify_core() -> void:
 		match family:
 			"frost":
 				Frost.bloom_phase(game,{"center":game.tactics.position,"owner":1,"affinity_action":event},"open",2,now)
-				check(game.enemy_health()==400-Frost.Balance.BLOOM_OPEN_HP-bonus
-					and game.tactics.memory[Frost.BRITTLE].stacks.size()==2
-					and game.tactics.memory[Frost.BRITTLE].stacks[0].numerator==baseline.max_shatter_hp*1000,"Frost opening improves damage alone")
+				check(game.enemy_health()==400-Frost.BLOOM_OPEN_HP-bonus
+					and Effects.read(game,-1)[Frost.BRITTLE].stacks.size()==2
+					and Effects.read(game,-1)[Frost.BRITTLE].stacks[0].numerator==baseline.max_shatter_hp*1000,"Frost opening improves damage alone")
 			"fire":
 				event.publish(game,"core_action","test","leader",now,data)
 				check(game.enemy_health()==400-baseline.impact_hp-floori((Rules.Fire.APPLICATION_STACKS.core+baseline.stack_bonus)*Rules.Fire.TICK_HP_PER_STACK)-bonus,"Ember Wake impact leaves burn intensity unchanged")
@@ -442,7 +456,7 @@ func verify_form_and_catalyst() -> void:
 		game.encounter.register_scout(scout)
 		Events.contact(game,{Events.CONTEXT:event},-1,now,false,game.tactics.position,Vector3.FORWARD)
 		match family:
-			"fire": check(Rules.Fire.count(game.tactics.memory[Rules.Fire.BURNING])==Rules.Fire.APPLICATION_STACKS.form+plain.stack_bonus+bonus,"Fire Form adds its acquired stack contribution")
+			"fire": check(Rules.Fire.count(Effects.read(game,-1)[Rules.Fire.BURNING])==Rules.Fire.APPLICATION_STACKS.form+plain.stack_bonus+bonus,"Fire Form adds its acquired stack contribution")
 			"wood": check(game.enemy_health()==400-plain.impact_hp and game.encounter.hp_for(scout)==400-plain.fragment_hp-bonus,"Wood Form improves only fragment damage")
 			"storm": check(player[Rules.Storm.FORM_READY]==Rules.Storm.FORM_INTERVAL-bonus and game.enemy_health()==400-plain.arc,"Storm Form reduces only trigger interval")
 			"void": check(game.enemy_health()==400-plain.form_hp-bonus,"Void Form increases compression damage")
@@ -456,8 +470,8 @@ func verify_form_and_catalyst() -> void:
 		check(cards_by_family[family] in card_ledger(player).eligible(game.weapon_stats(player),game.DODGE_COOLDOWN_MS),"working Catalyst mapping eligible for "+family)
 		ClassActions.cast_world(game, 1, 1)
 		match family:
-			"fire": check(Rules.Fire.count(game.tactics.memory[Rules.Fire.BURNING])==Rules.Fire.APPLICATION_STACKS.catalyst+plain.stack_bonus+bonus,"Fire Catalyst adds its source-owned stack contribution")
-			"water": check(game.tactics.memory[Rules.Water.DRENCHED].sources.values()[0].until==Rules.Water.DURATION_MS+bonus,"Water Catalyst extends only Drenched")
+			"fire": check(Rules.Fire.count(Effects.read(game,-1)[Rules.Fire.BURNING])==Rules.Fire.APPLICATION_STACKS.catalyst+plain.stack_bonus+bonus,"Fire Catalyst adds its source-owned stack contribution")
+			"water": check(Effects.read(game,-1)[Rules.Water.DRENCHED].sources.values()[0].until==Rules.Water.DURATION_MS+bonus,"Water Catalyst extends only Drenched")
 			"vital": check(player[Rules.Vital.SOURCES].values()[0].regen_per_second==plain.regen_per_second+bonus
 				and player[Rules.Vital.SOURCES].values()[0].bonus_hp==plain.bonus_hp,"Vital Catalyst adds regen without adding maximum health")
 			"wood": check(player[Rules.Wood.GRANTS][0].until==Rules.Wood.CATALYST_MS+bonus and player[Rules.Wood.GRANTS][0].admitted==plain.catalyst_capacity,"Wood Catalyst extends only existing Bark Armor")
@@ -582,14 +596,27 @@ func verify_presentation() -> void:
 		"the real Tab view groups copies and exposes individual contributions")
 	player.catalyst = material("water")
 	grant_fixture_copy("catalyst_drench_time")
-	fixture_offer({"id":"catalyst_drench_time","amount":250,"rarity":"Common"})
+	var water_offer := fixture_offer({"id":"catalyst_drench_time","amount":250,"rarity":"Common"})
 	choice = checkpoint_view().choices[0]
 	check(choice.preview == "Duration bonus: +0.25 s → +0.50 s" and "by 0.25 seconds" in choice.description,
 		"picker presents the exact status duration extension")
+	check(choice.detail.begins_with(Catalog.DEFINITIONS.catalyst_drench_time.detail),
+		"picker details start with the effect instead of acquisition requirements")
 	player.catalyst = 0
-	var inactive: Dictionary = Cards.owned_rows(Cards.project_owned(player,game.weapon_stats(player),game.DODGE_COOLDOWN_MS))[1]
+	var owned := Cards.project_owned(player,game.weapon_stats(player),game.DODGE_COOLDOWN_MS)
+	var inactive: Dictionary = Cards.owned_rows(owned)[1]
 	check("Duration bonus: +0.25 s · Active: +0 s" in inactive.summary
-		and "Equip a Water Catalyst" in inactive.summary,"unequipped card stays owned with its real inactive reason")
+		and inactive.summary.ends_with("\nInactive") and owned.back().reason == "Equip a Water Catalyst."
+		and inactive.tooltip.begins_with(Catalog.DEFINITIONS.catalyst_drench_time.detail),
+		"owned cards show inactive state and effect while keeping the actual requirement internal")
+	choice = checkpoint_view().choices[0]
+	check(not choice.enabled and choice.preview == "This upgrade is currently unavailable.",
+		"an outdated offer displays generic unavailability")
+	var before_refusal := Cards.ledger(player)
+	action(water_offer.revision,"0")
+	check(Cards.ledger(player) == before_refusal and not game.checkpoint_ready.has(1)
+		and game.status == "This upgrade is currently unavailable.",
+		"the authoritative requirement still rejects acquisition without revealing it")
 	for species in game.Seeds.DEFINITIONS.size():
 		var seed: Dictionary = game.Seeds.DEFINITIONS[species]
 		var plant := Build.planting_description(species)
@@ -743,6 +770,35 @@ func verify_attack_speed() -> void:
 		"dodge uses cooldown terminology and Form's arc trigger keeps its own label")
 
 
+func verify_unresolved_rejoin() -> void:
+	reset()
+	at_checkpoint(3)
+	var identity := "6a7c3d11180b4c4281f6bb8aef799a51"
+	var ticket := "ab".repeat(32)
+	SessionCase.set_identity(game, ally, identity)
+	ally.rejoin_digest = ticket.sha256_text()
+	var original: Dictionary = game.checkpoint_card_data(ally)[0]
+	var ledger := Cards.ledger(ally)
+	var wallet = game.wallet_for(ally)
+	check(game.Continuation.park(game,2),"departed seat holds its unresolved offer")
+	ExpeditionCase.remove_actor(game,2)
+	game.add_player(3)
+	SessionCase.set_identity(game,game.players[3],identity)
+	game.players[3].character = ally.character.duplicate(true)
+	check(game.Continuation.authorized(game,identity,ticket),"returning character can reclaim its seat")
+	game.Continuation.rejoin(game,3,identity)
+	var returned: Dictionary = game.players[3]
+	var current: Dictionary = game.checkpoint_card_data(returned)[0]
+	check(current==original and Cards.ledger(returned)==ledger and game.wallet_for(returned)==wallet
+		and not game.checkpoint_ready.has(3),"new peer binding recovers the exact unresolved choices, revision and wallet")
+	var command: String = game.affinity_checkpoint_action(current.revision,"0")
+	game.garden_action(3,command)
+	game.garden_action(3,command)
+	check(Cards.ledger(returned).copies().size()==1 and Cards.ledger(returned).offer().closed
+		and game.checkpoint_ready.get(3)==3 and game.wallet_for(returned)==wallet,
+		"the rejoined character resolves that offer once and becomes gate-ready")
+
+
 func run() -> void:
 	game = preload("res://world.tscn").instantiate()
 
@@ -761,6 +817,7 @@ func run() -> void:
 	verify_authoring()
 	verify_presentation()
 	verify_attack_speed()
+	verify_unresolved_rejoin()
 	if failures==0:
 		print("PASS: EC01 all 28 real card consumers and offer/lifecycle contracts (%d checks)" % checks)
 	quit(int(failures>0))

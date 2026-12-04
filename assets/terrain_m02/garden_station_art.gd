@@ -20,6 +20,39 @@ static func build(id: String, decorative_bed_shoots := true) -> ArrayMesh:
 	match id:
 		"starter_bed":
 			_bed(tool, decorative_bed_shoots)
+		"intake", "sprinkler":
+			var intake := id == "intake"
+			for i in 5:
+				var angle := i * TAU / 5.0
+				var outward := Vector3(cos(angle),0,sin(angle))
+				Wood._tube(tool,[outward*0.38+Vector3.UP*0.035,outward*0.18+Vector3.UP*0.16,Vector3.UP*0.32],[0.045,0.08,0.09],BARK)
+				var height := 0.52 if intake else 0.83
+				Wood._tube(tool,[Vector3.UP*0.23,outward*0.08+Vector3.UP*(height-0.18),outward*0.28+Vector3.UP*height],[0.095,0.073,0.028],OLIVE)
+			Wood._crown(tool, _fixed_random(), Vector3.UP*(0.36 if intake else 0.61),Vector3(0.14,0.16,0.14),Color("#61958d"))
+		"pollination_bloom":
+			_pollination_flower(tool)
+		"nursery":
+			_basin(tool,0.38,0.20,BARK,SOIL)
+			for i in 3:
+				var stem := Vector3(cos(i*TAU/3)*0.15,0,sin(i*TAU/3)*0.15)
+				Wood._tube(tool,[stem,stem+Vector3.UP*0.45],[0.04,0.025],OLIVE)
+				Wood._crown(tool,_fixed_random(),stem+Vector3.UP*0.45,Vector3(0.16,0.2,0.14),Color("#90ba64"))
+		"refinement_grove":
+			_basin(tool,0.36,0.18,STONE,SOIL)
+			for i in 5:
+				var dir := Vector3(cos(i*TAU/5),0,sin(i*TAU/5))
+				Wood._tube(tool,[dir*0.10,dir*0.18+Vector3.UP*0.38,dir*0.27+Vector3.UP*(0.63+0.12*(i%2))],[0.09,0.12,0.008],Color("#a885c6"))
+		"vital_roots":
+			for i in 5:
+				var dir := Vector3(cos(i*TAU/5),0,sin(i*TAU/5))
+				Wood._tube(tool,[dir*0.4,dir*0.24+Vector3.UP*0.15,dir*0.08+Vector3.UP*0.5,Vector3.UP*0.73],[0.035,0.1,0.08,0.02],BARK.lerp(GARNET,0.55))
+			Wood._crown(tool,_fixed_random(),Vector3.UP*0.55,Vector3(0.14,0.18,0.14),Color("#dc6555"))
+		"bud_sanctuary":
+			_basin(tool,0.34,0.22,BARK,OLIVE)
+			Wood._crown(tool,_fixed_random(),Vector3.UP*0.45,Vector3(0.16,0.25,0.16),Color("#eac7ae"))
+			for i in 4:
+				var dir := Vector3(cos(i*PI/2),0,sin(i*PI/2))
+				Wood._tube(tool,[dir*0.14,dir*0.30+Vector3.UP*0.42,dir*0.08+Vector3.UP*0.76],[0.07,0.045,0.012],OLIVE)
 		"altar":
 			_basin(tool, 0.86, 0.77, STONE, GARNET)
 			Wood._tube(tool, [Vector3(-0.41, 0.08, 0.42), Vector3(-0.42, 0.46, 0.19),
@@ -28,6 +61,34 @@ static func build(id: String, decorative_bed_shoots := true) -> ArrayMesh:
 		_:
 			_archive(tool, id)
 	return tool.commit()
+
+## A tall, reflexed corolla around an exposed pollen cone reads above the beds.
+static func _pollination_flower(tool: SurfaceTool) -> void:
+	var head := Vector3(0,1.09,0)
+	Wood._tube(tool,[Vector3.ZERO,Vector3(-.09,.42,.04),Vector3(.07,.79,0),head],[.092,.065,.045,.05],OLIVE)
+	for i in 8:
+		var radial := Vector3(cos(i*TAU/8),0,sin(i*TAU/8))
+		var side := radial.cross(Vector3.UP)
+		var base := head + radial*.04
+		var shoulder := head + radial*.26 + Vector3.UP*.095
+		var tip := head + radial*(.44+.035*(i%2)) - Vector3.UP*(.12+.055*(i%3))
+		var left := shoulder - side*.095
+		var right := shoulder + side*.095
+		var ridge := shoulder + Vector3.UP*.035
+		Wood._face(tool,base,left,ridge,Color("#dbc28e"))
+		Wood._face(tool,base,ridge,right,Color("#e6d7ab"))
+		Wood._face(tool,left,tip,ridge,Color("#ca9e76"))
+		Wood._face(tool,ridge,tip,right,Color("#dfb988"))
+		if i%2==0:
+			var start := Vector3.UP*(.32+.12*(i%3))
+			var middle := start + radial*.20 + Vector3.UP*.065
+			_quad(tool,start,middle+side*.08,start+radial*.34+Vector3.UP*.18,middle-side*.08,OLIVE.lightened(.12))
+	Wood._crown(tool,_fixed_random(),head+Vector3.UP*.13,Vector3(.125,.19,.125),Color("#ba8939"))
+
+static func _fixed_random() -> RandomNumberGenerator:
+	var random := RandomNumberGenerator.new()
+	random.seed = 117
+	return random
 
 static func _bed(tool: SurfaceTool, decorative_shoots: bool) -> void:
 	var rim := PackedVector3Array()

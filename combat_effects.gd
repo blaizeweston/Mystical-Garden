@@ -3,6 +3,23 @@ const CoreVisuals = preload("res://core_skill_visuals.gd")
 const Ranger = preload("res://ranger_combat.gd")
 const EnemyFeedback = preload("res://enemy_move_feedback.gd")
 var stage: Node3D
+const Contacts = preload("res://contact_particles.gd")
+const Delivery = preload("res://weapon_delivery_visuals.gd")
+const Affinities = preload("res://affinity_glyphs.gd")
+const Payoffs=preload("res://build_payoff_visuals.gd")
+var overlap_layout:Dictionary={}
+const ClassArt = preload("res://class_release_visuals.gd")
+const Astral = preload("res://astral_visuals.gd")
+const Shelter = preload("res://shelter_visuals.gd")
+const VisualPreferences = preload("res://visual_preferences.gd")
+var local_graphics := VisualPreferences.normalize({})
+var affinity_art := {}
+var affinity_overrides := {}
+var motion_overrides := {}
+var contact_overrides := {}
+const IMPACT_EMISSION := 0.65
+var impact_emission := IMPACT_EMISSION
+var preview_effects: Array[Dictionary] = []
 var active: Dictionary={}
 var seen: Dictionary={}
 var hints: Dictionary={}
@@ -15,11 +32,40 @@ func _ready() -> void:
  feedback.stage=stage;add_child(feedback)
  statuses.stage=stage;add_child(statuses)
 
-func material(color: Color) -> StandardMaterial3D:
- var result:=StandardMaterial3D.new();result.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;result.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;result.cull_mode=BaseMaterial3D.CULL_DISABLED;result.vertex_color_use_as_albedo=true;result.albedo_color=color;result.emission_enabled=true;result.emission=color;result.emission_energy_multiplier=.65;return result
-func visual(color: Color) -> Dictionary:
+func apply_local_visuals(prefs: Dictionary) -> void:
+ local_graphics = prefs
+ feedback.damage_numbers = prefs.damage_numbers
+ feedback.routine_captions = prefs.captions
+ set_affinity_tuning(affinity_art)
+
+func set_affinity_tuning(art:Dictionary) -> void:
+ affinity_art=art
+ var values:=art.duplicate()
+ if local_graphics.spectral != 1.0:
+  values["spirit.veil"]=maxf(0.15,float(art.get("spirit.veil",Astral.CONTROLS["spirit.veil"][0]))*float(local_graphics.spectral))
+ if values==affinity_overrides:return
+ affinity_overrides=values
+ statuses.settings=values
+ for hint in hints.values():
+  if hint.has("astral"):Astral.configure(hint.astral,values)
+  for plant in hint.get("plants",[]): Affinities.configure(plant,values)
+ for effect in active.values():
+  if effect.has("build_payoff"):Payoffs.configure(effect.build_payoff,values)
+  if effect.has("class_release"):ClassArt.configure(effect.class_release,values)
+  if effect.has("astral"):Astral.configure(effect.astral,values)
+  if effect.has("shelter"):Shelter.configure(effect.shelter,values)
+  for key in ["petals","mist","payoff"]:
+   if effect.has(key):Affinities.configure(effect[key],values)
+ for item in statuses.active.values():
+  if item.has("astral"):Astral.configure(item.astral,values)
+  if item.has("shelter"):Shelter.configure(item.shelter,values)
+  if item.has("mark"):Affinities.configure(item.mark,values)
+
+func material(color: Color, emission := IMPACT_EMISSION) -> StandardMaterial3D:
+ var result:=StandardMaterial3D.new();result.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;result.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;result.cull_mode=BaseMaterial3D.CULL_DISABLED;result.vertex_color_use_as_albedo=true;result.albedo_color=color;result.emission_enabled=true;result.emission=color;result.emission_energy_multiplier=emission;return result
+func visual(color: Color, emission := IMPACT_EMISSION) -> Dictionary:
  var root:=Node3D.new();add_child(root);root.position=stage.WILD_OFFSET
- var mesh:=MeshInstance3D.new();root.add_child(mesh);mesh.mesh=ImmediateMesh.new();mesh.material_override=material(color);mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var mesh:=MeshInstance3D.new();root.add_child(mesh);mesh.mesh=ImmediateMesh.new();mesh.material_override=material(color,emission);mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  return {"root":root,"mesh":mesh,"age":0.0}
 func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,radius: float=6.8) -> void:
  if key!=floor_key: clear();floor_key=key
@@ -32,32 +78,110 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
   seen[event.id]=true
   if event.kind in ["status","status_end"]:statuses.consume(event);continue
   if event.kind=="windup":continue
+  # Field hints own these visuals. A spent charge already has its resolved discharge.
+  if (event.kind=="field" and event.shape=="gravity_well") or (event.kind=="link" and event.shape=="storm_charge"):continue
   if event.kind=="projectile_end":
    var ended:=int(event.shape)
-   if active.has(ended):active[ended].root.queue_free();active.erase(ended)
+   seen[ended]=true
+   if active.has(ended):
+    active[ended].root.hide()
+    active[ended].root.queue_free()
+    active.erase(ended)
    continue
   if event.kind=="field_end":
    var ended:=int(event.shape)
    if active.has(ended): active[ended].root.queue_free();active.erase(ended)
    continue
+  if event.kind=="impact" and event.shape=="hit" and int(event.get("amount",0))<=0: continue
   if float(event.get("age",0))>=float(event.duration): continue
   if event.kind=="impact" and event.shape=="heal":
    var at:=point(event.to)
    if at.distance_to(observer)<=sight:feedback.confirmed(event,at)
+   if event.get("form","") not in ["water_heal","vital_heal"] or event.get("amount",0)<=0:continue
+  var at:=point(event.to)
+  var visible_hit:=at.distance_to(observer)<=sight
+  if event.kind=="ability" and event.shape=="ember_trail":
+   # The field snapshot owns the rooted trail, including when joining mid-cast.
+   if visible_hit and not str(event.get("label","")).is_empty():
+    feedback.text_at(str(event.label),at,Color("#bcebdd"),int(event.id),true)
    continue
-  if active.size()>=80:
-   var old=active.keys()[0];active[old].root.queue_free();active.erase(old)
-  var effect:=visual(Color(event.color));effect.event=event;effect.age=float(event.get("age",0))
-  var visible_hit: bool=point(event.to).distance_to(observer)<=sight
-  if event.kind=="impact" and visible_hit:feedback.confirmed(event,point(event.to))
+  var family:=Contacts.kind(event)
+  if event.kind=="impact" and event.shape!="heal" and visible_hit:
+   var flash:=float(contact_overrides.get("impact.flash",Contacts.DEFAULTS["impact.flash"])) if family=="impact" else 1.0
+   if event.get("damage_cue")=="storm_arc":flash*=.16
+   feedback.confirmed(event,at,0.0 if event.get("damage_cue","") in ["frost_rupture","burn_tick","bleed_tick"] else flash * float(local_graphics.flash))
+  # The rupture already supplies the contact visual; its damage receipt still shows HP.
+  if event.get("damage_cue","") in ["frost_rupture","burn_tick","bleed_tick","storm_arc"]:continue
+  var age:=float(event.get("age",0))
+  var effect: Dictionary
+  if not family.is_empty():
+   if age>=float(contact_overrides.get(family+".lifetime",Contacts.DEFAULTS[family+".lifetime"])):continue
+   var strike:=point(event.strike_point) if event.has("strike_point") else at
+   effect=Contacts.create(self,family,stage.WILD_OFFSET+strike,strike-point(event.from),event.get("form",""),int(event.id),VisualPreferences.contact(contact_overrides,family,local_graphics),impact_emission,event.has("strike_point"))
+  elif Payoffs.accepts(event):
+   var root:=Node3D.new()
+   add_child(root)
+   root.position=stage.WILD_OFFSET
+   effect={"root":root,"build_payoff":Payoffs.create(root,event.shape,point(event.from),at,event.reach,affinity_overrides)}
+  elif ClassArt.accepts(event):
+   var root:=Node3D.new()
+   add_child(root)
+   root.position=stage.WILD_OFFSET
+   effect={"root":root,"class_release":ClassArt.create(root,event.shape,point(event.from),at,event.reach,event,affinity_overrides)}
+  elif event.kind in ["link","ability"] and event.shape in Astral.RECEIPTS:
+   var root:=Node3D.new()
+   add_child(root)
+   root.position=stage.WILD_OFFSET
+   var start:=point(event.from)
+   var path:=at-start
+   var body:Dictionary=stage.spectral_body(int(event.combo)) if event.shape in Astral.BODIES else {}
+   if not body.is_empty():
+    if path.length_squared()>.001:body.yaw=atan2(path.x,path.z)
+    body.clip=event.get("clip","")
+    if event.shape=="mirrorstep_attack":body.reach=event.reach
+   var extent:=float(event.reach)
+   if event.shape=="void_pulse" and event.get("form")=="compression":extent=.55
+   effect={"root":root,"astral":Astral.create(root,event.shape,start,path,extent,int(event.id),affinity_overrides,event.get("form",""),body)}
+  else:
+   var art:String=event.shape if event.shape in Shelter.RECEIPTS and event.kind in ["projectile","ability","link"] else ""
+   if event.kind=="impact" and event.shape=="heal":art=event.form
+   if art=="wood_burst" and event.get("form","")=="wood_spent":art="wood_spent"
+   if not art.is_empty():
+    var root:=Node3D.new()
+    add_child(root)
+    root.position=stage.WILD_OFFSET
+    var origin:=point(event.from)
+    var extent:=float(event.reach)
+    if art=="wood_fragment":extent=origin.distance_to(at)
+    if event.kind=="impact":extent=.55
+    effect={"root":root,"shelter":Shelter.create(root,art,origin,extent,at-origin,int(event.id),affinity_overrides),"art":art}
+   else:
+    effect=visual(Color(event.color), impact_emission if event.kind=="impact" else IMPACT_EMISSION)
+   if event.kind=="ability" and event.shape in ["frost_open","frost_close"]:
+    var phase: String="open" if event.shape=="frost_open" else "close"
+    effect.petals=Affinities.create(effect.root,phase,at,Vector2.ONE*float(event.reach),0.,0,affinity_overrides)
+    effect.mesh.hide()
+   elif event.kind=="ability" and event.shape in ["flashover","wildfire","hemorrhagic_rupture"]:
+    # The existing area cue owns the real radius. This burst stays at the source.
+    effect.payoff=Affinities.create(effect.root,event.shape,at+Vector3.UP*.35,Vector2.ONE*.56,0.,int(event.id),affinity_overrides)
+  effect.event=event
+  effect.age=age
   if event.kind=="proc" and visible_hit:
    var display_name: String={"mark_break":"Mark triggered","core_mark_burst":"Core Mark burst","shatter":"Shatter!","suppress":"Interrupted","echo":"Echo","link":"Linked hit","chorus":"Chorus","counter":"Counter!","brace":"Braced","momentum":"Death charge","pierce":"Pierced","punish":"Wind-up punished","siphon":"Life restored"}.get(str(event.shape),str(event.shape).capitalize())
-   feedback.text_at(display_name,point(event.to),Color(event.color),int(event.id),true)
+   feedback.proc_caption(display_name,at,Color(event.color),int(event.id),motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])>0)
   if event.kind=="enemy_release" and visible_hit:
    if event.shape=="pulled":feedback.text_at("Pulled",point(event.to),Color(event.color),int(event.id),true,3.45)
    elif event.shape=="restored" and int(event.reach)>0:feedback.text_at("+%d"%int(event.reach),point(event.to),Color(event.color),int(event.id))
    elif event.shape=="trophy":feedback.text_at("Trophy stolen",point(event.to),Color(event.color),int(event.id),true)
-  if event.kind=="ability" and visible_hit and not str(event.get("label",event.shape)).is_empty():feedback.text_at(str(event.get("label",event.shape)),point(event.to),Color("#bcebdd"),int(event.id),true)
+  var phase_caption: bool=event.shape in ["harvest_spend","rift_shear","wraithcast","frost_close","ironbark","vital_bloom","wood_splinters","riptide_return","tidal_ring_return"] and motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])==0
+  if event.kind=="ability" and visible_hit and not phase_caption and not str(event.get("label",event.shape)).is_empty():
+   if event.shape=="shatterwave":
+    feedback.proc_caption("Shatterwave",at,Color("#d1e7ef"),int(event.id),motion_overrides.get("text.detail",0)>0,16.)
+   elif event.shape in ["tidal_ring","riptide"]:
+    feedback.proc_caption(str(event.get("label",event.shape)),at,Color("#bcebdd"),int(event.id),motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])>0)
+   elif family!="rupture" or contact_overrides.get("rupture.repeat_labels",0)>0 or not feedback.recent_rupture_near(at):
+    feedback.text_at(str(event.get("label",event.shape)),at,Color("#bcebdd"),int(event.id),true)
+    if family=="rupture":feedback.labels.back().rupture_at=at
   if event.kind=="subclass_release" and visible_hit and not str(event.get("label","")).is_empty():
    feedback.text_at(event.label,point(event.to),Color(event.color),int(event.id),true)
   if event.kind=="field" and event.shape not in [Ranger.CORRIDOR,Ranger.ESCAPE]:
@@ -66,32 +190,49 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
    if plant_index>=0:
     var growth: Node3D=stage.build_crop(plant_index,2,false)
     growth.reparent(effect.root,false);growth.position=point(event.to);effect.growth=growth
-  if event.kind=="projectile" and event.get("form","")==event.shape and event.shape in ["orb","ring"]:
-   var model:=preload("res://plant_weapon_models.gd").in_flight(event.shape,float(event.projectile_radius))
-   effect.root.add_child(model)
-   effect.glyph=model
-  elif event.kind=="projectile" and event.shape in ["spell","needle","orb","ring"]:
-   var glyph:=MeshInstance3D.new();effect.root.add_child(glyph)
-   if event.shape=="ring":
-    var ring:=TorusMesh.new();ring.inner_radius=.14;ring.outer_radius=.22;ring.rings=12;ring.ring_segments=8;glyph.mesh=ring
-   else:
-    var sphere:=SphereMesh.new();sphere.radius=float(event.get("projectile_radius",.1));sphere.height=sphere.radius*2;sphere.radial_segments=8;sphere.rings=4;glyph.mesh=sphere
-   glyph.material_override=material(Color(event.color));glyph.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;effect.glyph=glyph
+  if event.kind=="projectile" and not effect.has("shelter"): mount_projectile_glyph(effect,event)
+  if active.size()>=80:
+   var old=active.keys()[0];active[old].root.queue_free();active.erase(old)
   active[event.id]=effect
   pose(effect)
  while seen.size()>2048:seen.erase(seen.keys()[0])
+ var layout:Dictionary={}
  var keep: Array=[]
  for warning in telegraphs:
   if warning.role in ["memory_growth","glasscap_feint"]:continue
   keep.append(warning.id)
   if not hints.has(warning.id): hints[warning.id]=visual(Color("#ffa766"))
   var hint: Dictionary=hints[warning.id];hint.event=warning;draw_hint(hint)
+  if hint.has("astral"):layout[warning.id]=hint.astral.position
  for id in hints.keys():
   if not keep.has(id): hints[id].root.queue_free();hints.erase(id)
+ if layout!=overlap_layout:
+  Payoffs.assign_overlaps(hints,layout)
+  overlap_layout=layout
+## Presentation only. These IDs live outside the replicated event sequence.
+func preview_skill_impact(skill: Dictionary, from: Vector3, to: Vector3, wild: bool, emission: float, form: String, values: Dictionary) -> void:
+ for previous in preview_effects: previous.root.queue_free()
+ preview_effects.clear()
+ for kind in ["ability","impact"]:
+  var color := Color(skill.color)
+  var offset: Vector3=stage.WILD_OFFSET if wild else Vector3.ZERO
+  var effect: Dictionary
+  if kind=="impact":
+   effect=Contacts.create(self,"impact",offset+to,to-from,form,17,values,emission)
+  else:
+   effect=visual(color)
+   effect.root.position=offset
+  effect.event={"id":-1,"kind":kind,"shape":skill.mode if kind=="ability" else "hit","duration":effect.get("life",.8),"from":[from.x,from.y,from.z],"to":[to.x,to.y,to.z],"reach":maxf(.8,skill.get("radius",1.2)),"color":color}
+  effect.preview=true
+  preview_effects.append(effect)
+  pose(effect)
 func clear() -> void:
+ for preview in preview_effects: preview.root.queue_free()
+ preview_effects.clear()
  for collection in [active,hints]:
   for effect in collection.values(): effect.root.queue_free()
   collection.clear()
+ overlap_layout.clear()
  seen.clear()
  feedback.clear()
  statuses.clear()
@@ -101,12 +242,77 @@ func ribbon(mesh: ImmediateMesh,a: Vector3,b: Vector3,width: float) -> void:
  var side: Vector3=(b-a).cross(Vector3.UP).normalized()*width*.5
  if side.length_squared()<.00001: side=Vector3.RIGHT*width*.5
  for vertex in [a-side,a+side,b+side,a-side,b+side,b-side]: mesh.surface_add_vertex(vertex)
+func mount_projectile_glyph(effect: Dictionary,event: Dictionary) -> void:
+ if event.get("form","")==event.shape and event.shape in ["orb","ring"]:
+  var held_scale := preload("res://plant_polearms.gd").SCALE if event.has("weapon_release") else 0.0
+  var model:=preload("res://plant_weapon_models.gd").in_flight(event.shape,float(event.projectile_radius),held_scale)
+  effect.root.add_child(model)
+  effect.glyph=model
+ elif event.shape in ["spell","needle","orb","ring"]:
+  var glyph:=MeshInstance3D.new();effect.root.add_child(glyph)
+  if event.shape=="ring":
+   var ring:=TorusMesh.new();ring.inner_radius=.14;ring.outer_radius=.22;ring.rings=12;ring.ring_segments=8;glyph.mesh=ring
+  else:
+   var sphere:=SphereMesh.new();sphere.radius=float(event.get("projectile_radius",.1));sphere.height=sphere.radius*2;sphere.radial_segments=8;sphere.rings=4;glyph.mesh=sphere
+  glyph.material_override=material(Color(event.color));glyph.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;effect.glyph=glyph
+
 func circle(mesh: ImmediateMesh,center: Vector3,radius: float,width: float=.06) -> void:
  for i in 40:
   var first:=i*TAU/40.0;var second:=(i+1)*TAU/40.0
   ribbon(mesh,center+Vector3(cos(first),0,sin(first))*radius,center+Vector3(cos(second),0,sin(second))*radius,width)
 func pose(effect: Dictionary) -> void:
  var event: Dictionary=effect.event
+ if effect.has("class_release") or effect.has("build_payoff"):
+  var start:=point(event.from)
+  var end:=point(event.to)
+  var nearest:=start if start.is_equal_approx(end) else Geometry3D.get_closest_point_to_segment(observer,start,end)
+  effect.root.visible=nearest.distance_to(observer)<=sight+float(event.reach)
+  if effect.has("build_payoff"):Payoffs.seek(effect.build_payoff,effect.age,event.duration)
+  else:ClassArt.seek(effect.class_release,effect.age,event.duration)
+  return
+ if effect.has("astral"):
+  var start:=point(event.from)
+  var end:=point(event.to)
+  var near:=start if start.is_equal_approx(end) else Geometry3D.get_closest_point_to_segment(observer,start,end)
+  var present:bool=event.shape not in Astral.BODIES or stage.avatar_models.get(int(event.combo),{}).get("living_in_wilds",false)
+  effect.root.visible=present and near.distance_to(observer)<=sight+float(event.reach)
+  if effect.root.visible and event.shape in ["storm_arc","storm_burst"]:
+   # Clip the original filaments in glyph space. A hidden contact has no visible spark, even at the edge.
+   var offset:=observer-start
+   var surface:ShaderMaterial=effect.astral.material_override
+   surface.set_shader_parameter("storm_sight",Vector3(offset.x,offset.z,sight))
+   surface.set_shader_parameter("show_contact",end.distance_to(observer)<=sight)
+  Astral.seek(effect.astral,effect.age,event.duration)
+  return
+ if effect.has("shelter"):
+  var start:=point(event.from)
+  var end:=point(event.to)
+  var travel:bool=effect.art in Shelter.TRAVEL
+  var age:float=effect.age+int(event.get("core_phase",0))*.001
+  var progress:=clampf(age/float(event.duration),0.,1.)
+  effect.shelter.position=start.lerp(end,progress) if travel else start
+  if effect.art=="wood_fragment":effect.shelter.position=end
+  var center:Vector3=effect.shelter.position
+  if effect.art in ["riptide","riptide_return","tidal_ring","tidal_ring_return"] and not stage.avatar_models.get(int(event.combo),{}).get("living_in_wilds",false):
+   effect.root.hide()
+   return
+  effect.root.visible=progress<1. and center.distance_to(observer)<=sight+(float(event.reach) if effect.art not in ["water_heal","vital_heal"] else .5)
+  Shelter.seek(effect.shelter,age,event.duration)
+  return
+ if effect.has("payoff"):Affinities.seek(effect.payoff,effect.age,float(event.duration)-float(effect.age))
+ if effect.has("petals"):
+  Affinities.seek(effect.petals,effect.age,float(event.duration)-float(effect.age))
+  effect.root.visible=point(event.to).distance_to(observer)<=sight+float(event.reach)
+  return
+ if effect.has("family"):
+  Contacts.pose(effect,effect.age)
+  effect.root.visible=effect.has("preview") or point(event.to).distance_to(observer)<=sight
+  return
+ if event.kind=="projectile" and event.has("weapon_release") and not effect.has("visual_from"):
+  var origin: Vector3=stage.weapon_release_point(event)
+  if not origin.is_finite():effect.root.visible=false;return
+  effect.visual_from=origin-stage.WILD_OFFSET
+  effect.visual_to=point(event.to)+Vector3.UP*float(event.get("height",1.05))
  var mesh: ImmediateMesh=effect.mesh.mesh;mesh.clear_surfaces();mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
  var t:=clampf(float(effect.age)/float(event.duration),0,1)
  var from:=point(event.from);var to:=point(event.to)
@@ -141,20 +347,9 @@ func pose(effect: Dictionary) -> void:
   else:
    circle(mesh,to+Vector3.UP*.12,maxf(.3,float(event.reach))*t,.045)
  elif event.kind=="projectile":
-  var at: Vector3=from.lerp(to,t)+Vector3.UP*float(event.get("height",1.05))
-  ribbon(mesh,at-direction*(.40+.35*t),at,float(event.get("projectile_radius",.08)))
-  if event.shape in ["arrow","bolt","petal"]:
-   var tip: Vector3=at
-   if event.shape=="petal":
-    var radius:=float(event.get("projectile_radius",.10))
-    for vertex in [tip,at-direction*.12+side*radius,at-direction*.32,tip,at-direction*.32,at-direction*.12-side*radius]:
-     mesh.surface_add_vertex(vertex)
-   else:
-    for vertex in [tip,at-direction*.18+side*float(event.get("projectile_radius",.1)),at-direction*.18-side*float(event.get("projectile_radius",.1))]: mesh.surface_add_vertex(vertex)
-   if event.shape=="arrow":
-    for vertex in [at-direction*.32,at-direction*.47+side*.08,at-direction*.47-side*.08]: mesh.surface_add_vertex(vertex)
-  if effect.has("glyph"):
-   effect.glyph.position=at;effect.glyph.rotation.y=t*TAU*3
+  Delivery.projectile(self,mesh,effect,from,to,t,motion_overrides.get("projectile.tail",Delivery.CONTROLS["projectile.tail"][0]))
+ elif event.kind=="dodge":
+  Delivery.foot_scuff(mesh,from,to,t,motion_overrides.get("dodge.dust",Delivery.CONTROLS["dodge.dust"][0]))
  elif event.kind=="field" and event.shape in [Ranger.CORRIDOR,Ranger.ESCAPE]:
   var width := float(event.reach)
   var lane_from := from+Vector3.UP*.055
@@ -183,20 +378,6 @@ func pose(effect: Dictionary) -> void:
     ribbon(mesh,base+Vector3.UP*.1,base+Vector3.UP*(.3+.25*sin(t*TAU*4+i)),.05)
  elif event.kind=="ability" and event.has("core_shapes"):
   CoreVisuals.draw(self,mesh,event,to,t,false)
- elif event.kind=="ability" and event.shape in ["tidal_ring","tidal_ring_return"]:
-  var effect_scale:=1.0-t if event.shape=="tidal_ring_return" else t
-  for band in 3:circle(mesh,to+Vector3.UP*(.08+.04*band),maxf(0,float(event.reach)*effect_scale-.10*band),.08-.015*band)
- elif event.kind=="ability" and event.shape in ["riptide","riptide_return"]:
-  var crest:=from.lerp(to,t)+Vector3.UP*.09
-  var width:=float(event.reach)
-  for band in 3:
-   var trail:=float(band)*.16
-   for index in 18:
-    var a:=index/9.0-1.0
-    var b:=(index+1)/9.0-1.0
-    var first:=crest+side*a*width-direction*(a*a*.32+trail)+Vector3.UP*(1-a*a)*.19
-    var second:=crest+side*b*width-direction*(b*b*.32+trail)+Vector3.UP*(1-b*b)*.19
-    ribbon(mesh,first,second,.15-float(band)*.035)
  elif event.kind=="ability" and event.shape in ["mirror_bloom","lantern_burst"]:
   var center:=to+Vector3.UP*.12
   var radius:=float(event.reach)
@@ -267,11 +448,18 @@ func pose(effect: Dictionary) -> void:
   var outline:=preload("res://weapon_contact.gd").outline(shape,from,to)
   var center:=from if event.pattern!="line" else from.lerp(to,.5)
   mesh.surface_set_color(Color(1,1,1,.12))
-  for i in outline.size():
-   for vertex in [center,outline[i],outline[(i+1)%outline.size()]]:mesh.surface_add_vertex(vertex+Vector3.UP*.09)
-  mesh.surface_set_color(Color.WHITE)
+  var lash:=preload("res://weapon_contact.gd").lash_path(shape,from,to)
+  if not lash.is_empty():
+   var polygon:=PackedVector2Array()
+   for vertex in outline:polygon.append(Vector2(vertex.x,vertex.z))
+   for i in Geometry2D.triangulate_polygon(polygon):mesh.surface_add_vertex(outline[i]+Vector3.UP*.09)
+  else:
+   for i in outline.size():
+    for vertex in [center,outline[i],outline[(i+1)%outline.size()]]:mesh.surface_add_vertex(vertex+Vector3.UP*.09)
+  mesh.surface_set_color(Color(1,1,1,.53))
   for i in outline.size():ribbon(mesh,outline[i]+Vector3.UP*.10,outline[(i+1)%outline.size()]+Vector3.UP*.10,.045)
-  if event.pattern=="line":ribbon(mesh,from+Vector3.UP*.85,to+Vector3.UP*.85,float(event.width)*2)
+  if not lash.is_empty():
+   for i in range(1,lash.size()):ribbon(mesh,lash[i-1]+Vector3.UP*.10,lash[i]+Vector3.UP*.10,.035)
   elif event.shape=="smoke" and event.pattern=="sweep":
    var reach:=float(event.reach)
    var angle:=lerpf(-float(event.span)*.5,float(event.span)*.5,clampf(t/float(event.get("contact",.5)),0,1))
@@ -312,13 +500,20 @@ func pose(effect: Dictionary) -> void:
  mesh.surface_end()
  var surface:=effect.mesh.material_override as StandardMaterial3D
  var color:=Color(event.color);color.a=.95 if event.kind=="projectile" else (1.0-t)*.9
- if event.shape in ["riptide","riptide_return"]:color.a=.85
- if event.kind=="impact":color=Color("#fff2ce") if event.shape!="hurt" else Color("#ff957d");color.a=(1-clampf(float(effect.age)/.2,0,1))*.95
+ if event.kind=="dodge":color.a=1.
+ if event.kind=="impact":
+  color=Color("#fff2ce") if event.shape!="hurt" else Color("#ff957d")
+  # Compatibility draws this unshaded material from albedo. Keep its original
+  # appearance at the production emission and show experimental energy changes.
+  if not is_equal_approx(surface.emission_energy_multiplier,IMPACT_EMISSION):
+   var intensity: float=(1.0+surface.emission_energy_multiplier)/(1.0+IMPACT_EMISSION)
+   color=Color(color.r*intensity,color.g*intensity,color.b*intensity)
+  color.a=(1-clampf(float(effect.age)/.2,0,1))*.95
  if event.kind=="swing" and event.has("pattern"):
   var contact:=float(event.get("contact",.42));var band:=.12
   color.a*=smoothstep(contact-band,contact,t)*(1-smoothstep(contact,contact+.26,t))
  surface.albedo_color=color
- effect.root.visible=Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight
+ effect.root.visible=effect.has("preview") or Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight
 func snare_roots(mesh: ImmediateMesh, center: Vector3, radius: float, count: int) -> void:
  for index in count:
   var ray:=Vector3(cos(index*TAU/count),0,sin(index*TAU/count))
@@ -331,6 +526,39 @@ func snare_roots(mesh: ImmediateMesh, center: Vector3, radius: float, count: int
 
 func draw_hint(hint: Dictionary) -> void:
  var event: Dictionary=hint.event
+ if event.role=="spirit_image" or (event.role=="core_field" and event.get("skill")=="gravity_well"):
+  if not hint.has("astral"):
+   var art:String="singularity" if event.get("form")=="singularity" else event.skill
+   var body:Dictionary=stage.spectral_body(int(event.owner)) if event.role=="spirit_image" else {}
+   if event.role=="spirit_image" and body.is_empty():return
+   body.yaw=event.get("yaw",0.)
+   hint.astral=Astral.create(hint.root,art,point(event.from),Vector3.ZERO,event.radius,str(event.id).hash(),affinity_overrides,event.get("form",""),body)
+  hint.phase_anchor=maxf(0.,event.get("core_phase",0)*.001)
+  hint.ttl_anchor=float(event.remaining)
+  hint.age=clampf(hint.age,hint.phase_anchor,hint.phase_anchor+.10)
+  hint.root.visible=point(event.from).distance_to(observer)<=sight+float(event.radius)
+  Astral.seek(hint.astral,hint.age,hint.phase_anchor+hint.ttl_anchor)
+  return
+ if event.role=="core_field" and event.get("skill","") in ["ember_wake","thorn_line"] and not event.get("core_shapes",[]).is_empty():
+  if not hint.has("plants"):
+   hint.plants=[]
+   var boundary:ImmediateMesh=hint.mesh.mesh
+   boundary.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+   for shape in event.core_shapes:
+    hint.plants.append(Affinities.field(hint.root,event.skill,shape,str(event.id).hash(),affinity_overrides))
+    CoreVisuals.outline(self,boundary,shape,.027)
+   boundary.surface_end()
+   var edge:StandardMaterial3D=hint.mesh.material_override
+   edge.albedo_color=Color(event.color,.34)
+   edge.emission_enabled=false
+  # Interpolate briefly between snapshots. An unchanged or paused field keeps its phase.
+  hint.phase_anchor=maxf(0.,event.get("core_phase",0)*.001)
+  hint.ttl_anchor=float(event.remaining)
+  hint.age=clampf(hint.age,hint.phase_anchor,hint.phase_anchor+.10)
+  hint.left=clampf(hint.get("left",hint.ttl_anchor),maxf(0.,hint.ttl_anchor-.10),hint.ttl_anchor)
+  hint.root.visible=point(event.to).distance_to(observer)<=sight+float(event.radius)
+  for plant in hint.plants: Affinities.seek(plant,hint.age,hint.left)
+  return
  var mesh: ImmediateMesh=hint.mesh.mesh;mesh.clear_surfaces();mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
  var from:=point(event.from)+Vector3.UP*.055;var to:=point(event.to)+Vector3.UP*.055
  var role:=str(event.role);var radius:=float(event.radius)
@@ -438,6 +666,7 @@ func draw_hint(hint: Dictionary) -> void:
   var forward: Vector3=(aim-from).normalized()
   if forward.is_zero_approx():forward=Vector3.FORWARD
   var span_value:=float(event.span)
+  Delivery.danger_marks(self,mesh,from,forward,span_value,radius,5)
   ribbon(mesh,from,from+forward.rotated(Vector3.UP,span_value*.5)*radius,.06)
   ribbon(mesh,from,from+forward.rotated(Vector3.UP,-span_value*.5)*radius,.06)
   for i in 24:
@@ -483,6 +712,7 @@ func draw_hint(hint: Dictionary) -> void:
  else:
   var center: Vector3=from if role in ["swipe","stomp","chant","shepherd","brood","desperate"] else to
   circle(mesh,center,.36 if role=="brood" else radius,.045 if role=="brood" else .065)
+  if role in ["artillery","snare","stomp","swipe"]: Delivery.danger_marks(self,mesh,center,Vector3.FORWARD,TAU,radius,10)
   if role in ["artillery","snare","stomp","chant","shepherd","lure"]: circle(mesh,center,radius*.72,.04)
   if role in ["volley","artillery","snare","lure"]:
    var anchor:=point(event.anchor)+Vector3.UP*.055 if event.has("anchor") else from
@@ -545,11 +775,24 @@ func draw_hint(hint: Dictionary) -> void:
  color.a=.8+.12*sin(float(Time.get_ticks_msec())*.012);effect_material.albedo_color=color;effect_material.emission=color
  hint.root.visible=Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
 func step(delta: float) -> void:
+ for i in range(preview_effects.size()-1,-1,-1):
+  var effect: Dictionary=preview_effects[i]
+  effect.age+=delta
+  if effect.age>=float(effect.event.duration): effect.root.queue_free();preview_effects.remove_at(i)
+  else: pose(effect)
  feedback.step(delta)
  statuses.step(delta)
+ for hint in hints.values():
+  if hint.has("astral") and hint.root.visible:
+   hint.age=minf(hint.phase_anchor+.10,float(hint.age)+delta)
+   Astral.seek(hint.astral,hint.age,hint.phase_anchor+hint.ttl_anchor)
+  if hint.has("plants") and hint.root.visible:
+   hint.age=minf(hint.phase_anchor+.10,float(hint.age)+delta)
+   hint.left=maxf(maxf(0.,hint.ttl_anchor-.10),float(hint.left)-delta)
+   for plant in hint.plants: Affinities.seek(plant,hint.age,hint.left)
  for id in active.keys():
   var effect: Dictionary=active[id];effect.age+=delta
-  if effect.age>=float(effect.event.duration): effect.root.queue_free();active.erase(id)
+  if effect.age>=float(effect.get("life",effect.event.duration)): effect.root.queue_free();active.erase(id)
   else: pose(effect)
 func _process(delta: float) -> void:
  step(delta)

@@ -15,8 +15,22 @@ static func form(player: Dictionary) -> String:
  return Classes.DEFINITIONS[c].weapons[clampi(int(player.get("weapon_kind",0)),0,Classes.DEFINITIONS[c].weapons.size()-1)].visual
 static func profile(name: String) -> Dictionary:
  return PROFILES.get(name,PROFILES.blade)
+## Basic-only sequence: native/Core poses do not advance this alternation.
+static func basic_variant(name: String, step: int) -> Dictionary:
+ var variants: Array=profile(name).get("basic_variants",[])
+ return {} if variants.is_empty() else variants[posmod(maxi(1,step)-1,variants.size())].duplicate()
+static func variant_by_clip(name: String, clip: String) -> Dictionary:
+ for variant: Dictionary in profile(name).get("basic_variants",[]):
+  if variant.clip==clip:return variant
+ return {}
 static func is_projectile(name: String) -> bool:
  return bool(profile(name).get("projectile",false))
+
+## Only the flexible portion grows with reach. The character and hilt keep their dimensions.
+static func lash_reach_scale(reach: float) -> float:
+ var base_reach:=float(Classes.DEFINITIONS[3].weapons[2].reach)
+ var vine_length:=float(PROFILES.whip.vine_length)
+ return maxf(.02,vine_length+reach-base_reach)/vine_length
 # Skeletal poses are authored in Blender. Runtime adds no second arm/body animation.
 static func pose(name: String,phase: float,active: bool,combo: int=0) -> Dictionary:
  var t:=clampf(phase,0,1);var p:=profile(name);var pulse:=sin(t*PI) if active else 0.0

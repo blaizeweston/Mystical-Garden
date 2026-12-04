@@ -239,7 +239,7 @@ func garden_f5_faults(menu: Node) -> void:
  store.fail_restore=false
 
 func run() -> void:
- check(not Gate.PRODUCTION_CUTOVER_APPROVED and not Gate.default_route(self),"normal startup remains inactive")
+ check(not Gate.MIGRATED_SAVES_APPROVED and not Gate.default_route(self),"prototype fixture uses its original route")
  set_meta(Gate.VALIDATION_ROUTE,true)
  check(Gate.default_route(self),"validation routes through normal title selection")
  var legacy := Garden.new()
@@ -369,17 +369,16 @@ func run() -> void:
   and Slots._save_digest(world.progress.path)!=dev_before and Slots._save_digest(world.local_character.path)==dev_profile,
   "Developer grant commits Garden only")
  world.players[1].pos=world.Stage.HEART
- world.garden_action(1,"research")
- check(world.progress.heart.active=="flowering","Developer Garden has actual active research")
  var research_before := Slots._save_digest(world.progress.path)
  var research: Dictionary = world.progress.heart.serialize()
  world.set_meta(&"guarded_gameplay_test_fault",func(phase,_path): return ERR_CANT_CREATE if phase=="stage" else OK)
- var finish_abort := Developer.finish_research(world)
+ world.garden_action(1,"heart_start_seed_conservation")
+ var finish_abort: String = world.status
  world.remove_meta(&"guarded_gameplay_test_fault")
  check(finish_abort.begins_with("Save cancelled") and world.progress.heart.serialize()==research
   and Slots._save_digest(world.progress.path)==research_before,"Developer finish research abort restores its state")
- Developer.finish_research(world)
- check(world.progress.flowering_unlocked and Slots._save_digest(world.progress.path)!=research_before,
+ world.garden_action(1,"heart_start_seed_conservation")
+ check(world.progress.heart.has("seed_conservation") and Slots._save_digest(world.progress.path)!=research_before,
   "Developer finish research commits the unlock")
  record("developer_grant_and_research",{"grant":grant,"grant_abort":refusal,"research_abort":finish_abort,
   "garden_before":dev_before,"profile":dev_profile})
@@ -498,9 +497,8 @@ func selected_technology_effects() -> void:
   scene.set_process(false)
   scene.force_playback=true
   scene._process(0)
-  check(not scene.event.is_empty() and pending.size()==1 and scene.event.sequence==pending[0].sequence,
-   "verified cleanup allows the single original growth reveal")
-  scene.finish(true)
+  check(scene.event.is_empty() and pending.size()==1 and growth_service.projection(game,1).seen==pending[0].sequence,
+   "verified cleanup acknowledges the single research notification without a frontier cinematic")
   scene._process(0)
   var seen: Dictionary=growth_service.projection(game,1)
   check(scene.event.is_empty() and seen.pending.is_empty() and pending.size()==1 and seen.seen==pending[0].sequence

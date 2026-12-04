@@ -228,14 +228,14 @@ static func cast_skill(game: Node, id: int, player: Dictionary, skill: Dictionar
 		heal_hp = Balance.Preview.roll_heal(healing)
 	for ally in nearby:
 		if heal_hp > 0:
-			game.Life.Sustain.restore(game,ally,heal_hp,skill.id)
+			game.Life.Sustain.restore(game,ally,heal_hp,skill.id,-1,id)
 		if skill.get("cleanse",false) or (not ranger and not oracle and skill.second == 2):
 			ally[Conditions.STATE] = ally[Conditions.STATE].cleanse_slow()
 		if skill.get("ward",false):
 			var extra := Catalog.Weaver.GIFT_EXTENSION_MS if extend_ward and is_same(ally,nearby[0]) else 0
 			events.grant_ward(game,ally,now+Balance.WARD_MS+extra,1,event,adapter,now)
 	if not reaper and not oracle and not nearby.is_empty() and ((not ranger and skill.first == 2 and not extend_ward) or (skill.get("hit_ward",false) and not affected.is_empty())):
-		nearby[0][Protection.STATE] = nearby[0][Protection.STATE].grant(now+Balance.WARD_MS,1,now,game.participation.epoch())
+		nearby[0][Protection.STATE] = nearby[0][Protection.STATE].grant(now+Balance.WARD_MS,1,preload("res://combat_clock.gd").now(),game.participation.epoch())
 	if not skill.has("heal") and Balance.healing_bonus(stats) > 0.0:
 		game.Life.Sustain.heal(game,player,Balance.healing_bonus(stats),"class_healing_bonus")
 	var follow := -1
@@ -281,7 +281,7 @@ static func pull(game: Node, target: int, center: Vector3, amount: float, now: i
 	else:
 		game.encounter.scout(target).pos = moved
 	if point.distance_squared_to(moved) > .01:
-		game.emit_combat_event("enemy_release","pulled",point,moved,.4,Color("#e7dbad"),0.0,target)
+		game.emit_combat_event("enemy_release","pulled",point,moved,.4,Color("#e7dbad"),0.0,target,{"width":0.0})
 
 
 static func echo(game: Node, player: Dictionary, center: Vector3, exclude: Array[int], color: Color, now: int, isolated := false) -> void:
@@ -314,7 +314,7 @@ static func follow_through(game: Node, player: Dictionary, skill: Dictionary, ce
 	player.erase("subclass_follow")
 	if lane == 2 and skill.has("weaver_nodes"):
 		for ally in allies(game,center,3.0):
-			ally[Protection.STATE] = ally[Protection.STATE].grant(now+Balance.WARD_MS,1,now,game.participation.epoch())
+			ally[Protection.STATE] = ally[Protection.STATE].grant(now+Balance.WARD_MS,1,preload("res://combat_clock.gd").now(),game.participation.epoch())
 		game.emit_combat_event("subclass_release","silk",center,center,.55,Color(skill.color),3.0,0,{"pattern":"ground"})
 
 

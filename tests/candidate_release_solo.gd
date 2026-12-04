@@ -26,7 +26,7 @@ func until(condition: Callable) -> bool:
  return condition.call()
 
 func run() -> void:
- check(not Gate.PRODUCTION_CUTOVER_APPROVED and Gate.VERIFIED_WRITERS.is_empty() and not Gate.default_route(self),"normal release route stays off")
+ check(not Gate.MIGRATED_SAVES_APPROVED and Gate.VERIFIED_WRITERS.is_empty() and not Gate.default_route(self),"prototype fixture and older save migration stay isolated")
  set_meta(Gate.VALIDATION_ROUTE,true)
  # Negative startup only. All positive startup uses the main scene below.
  var unowned: Node = load("res://world.tscn").instantiate()
@@ -98,9 +98,9 @@ func run() -> void:
  world.encounter.set_hp(-1, 0)
  world.record_enemy_death(-1,world.tactics.position,Vector3.ZERO)
  world.encounter.clear_scouts()
- var expected_seed_reward: bool = world.battlefield.clear_seed_count(world.participation.depth()) > 0
+ var seeds_before_clear: Array = actor.carried_seeds.duplicate()
  world.finish_combat(1,world.tactics.position)
- check(world.encounter_rewarded and actor.loot_pending==expected_seed_reward and world.progress.wilds_memory.encounters==1,"guarded combat settlement")
+ check(world.encounter_rewarded and actor.carried_seeds==seeds_before_clear and world.progress.wilds_memory.encounters==1,"guarded combat settlement gives no ordinary clear seed")
  clear_floor(world,actor,3)
  world.expedition_transitions.checkpoint(1,true)
  var offer: Dictionary=world.checkpoint_card_data(actor)[0]
@@ -110,7 +110,7 @@ func run() -> void:
  clear_floor(world,actor,6)
  actor.carried_seeds=[0]
  world.expedition_transitions.checkpoint(1,false)
- check(not ExpeditionCase.is_wild(actor) and world.progress.campaign.best_extraction==6 and world.progress.unknown.size()>0,"guarded extraction banks loot")
+ check(not ExpeditionCase.is_wild(actor) and world.progress.campaign.best_extraction==6 and world.seed_reserve(actor).unknown.size()>0,"guarded extraction banks personal loot")
  record("expedition_and_inventory_commit",{"floor":world.participation.floor(),"best_extraction":world.progress.campaign.best_extraction})
  world.return_to_main_menu()
  check(root.get_multiplayer().multiplayer_peer is OfflineMultiplayerPeer and not has_lease(G) and not has_lease(P),"return goes offline and releases leases")

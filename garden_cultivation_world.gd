@@ -30,7 +30,7 @@ func eligible(id: int,slot: int) -> bool:
 	if world==null:return false
 	if not world.multiplayer.is_server() or not world.players.has(id) or slot<0 or slot>=world.progress.plots.size():return false
 	var p: Dictionary=world.players[id]
-	return Session.ready_for(p,false) and not Participation.is_wild(p) and not PlayerLifecycle.fallen(p) and world.participation.travel_kind().is_empty() and p.pos.distance_to(world.stage.bed_position(slot))<=1.65 and world.progress.offshoot_in_bed(slot)<0
+	return Session.ready_for(p,false) and not Participation.is_wild(p) and not PlayerLifecycle.fallen(p) and world.participation.travel_kind().is_empty() and p.pos.distance_to(world.stage.bed_position(slot))<=1.65
 func focus(id: int,slot: int) -> bool:
 	var world:=_current_world()
 	if world==null:return false
@@ -45,7 +45,7 @@ func fill_water(id: int) -> bool:
 	var player: Dictionary=world.players[id]
 	var source:=Water.nearby(world.stage,player.pos)
 	if not world.participation.travel_kind().is_empty() or not spring_ready() or source.is_empty():
-		world.tell(id,"After Root Irrigation is researched, approach a clear Garden water bank to fill your watering vessel.")
+		world.tell(id,"Approach a clear Garden water bank to fill your watering vessel.")
 		return false
 	if player.get("spring_water",false):return true
 	player.spring_water=true
@@ -56,7 +56,7 @@ func fill_water(id: int) -> bool:
 func spring_ready() -> bool:
 	var world:=_current_world()
 	if world==null:return false
-	return Growth.spring_ready(world.progress) and Water.available(world.stage)
+	return Water.available(world.stage)
 ## A scalar inspection must not build every crop's growth/yield projection.
 func water_carried(id: int) -> bool:
 	var world:=_current_world()
@@ -71,17 +71,21 @@ func projection(id: int) -> Dictionary:
 	var beds: Array=[];var player: Dictionary=world.players.get(id,{})
 	if player.is_empty() or Participation.is_wild(player):return {"version":2,"catalog":Catalog.signature,"beds":[],"focus":{}}
 	var watering_available:=spring_ready()
+	world.progress.irrigation.resolve(world.progress.structures,world.progress.heart.unlocked)
 	for index in world.progress.plots.size():
 		var bed: Dictionary=world.progress.plots[index];var species: int=int(bed.species)
 		if species<0:continue
 		var familiarity: int=int(player.get("character",{}).get("plants",[])[species])
-		var rates: Dictionary={"current":Growth.rate(world.progress,bed,world.participation.active()),"garden":Growth.rate(world.progress,bed),"wild":Growth.rate(world.progress,bed,true)}
-		beds.append(Rules.bed_projection(index,bed.duplicate(true),familiarity,rates,watering_available,world.progress.flowering_unlocked))
+		var automatic: bool = world.progress.irrigation.watered_slots.has(index) and State.compatible(bed) and Growth.supported(bed) and bed.stage<3
+		var local: Dictionary = world.progress.irrigation.effects.get(index,{})
+		var vital := float(local.get("growth",1.0))
+		var rates: Dictionary={"current":Growth.rate(world.progress,bed,world.participation.active(),automatic,vital),"garden":Growth.rate(world.progress,bed,false,automatic,vital),"wild":Growth.rate(world.progress,bed,true,automatic,vital),"sprinkler":automatic,"effects":local,"water_rate":world.progress.irrigation.strength("sprinkler")}
+		beds.append(Rules.bed_projection(index,bed.duplicate(true),familiarity,rates,watering_available,world.progress.heart.has("bud_sanctuary_effectiveness")))
 	return {"version":2,"catalog":Catalog.signature,"beds":beds,"spring_water":player.get("spring_water",false),"focus":player.get("garden_crop_focus",{}).duplicate(true)}
 func harvest_seeds(id: int,slot: int) -> Dictionary:
 	var world:=_current_world()
 	if world==null:return {}
-	if not eligible(id,slot) or not world.progress.flowering_unlocked:return reject(id,"Research Flowering before harvesting seeds at a Garden bed.")
+	if not eligible(id,slot):return reject(id,"Approach this bed to harvest seeds.")
 	var before: Dictionary=world.progress.plots[slot].duplicate(true)
 	if int(before.species)<0 or int(before.stage)<3:return reject(id,"Let this plant mature, then choose seeds or parts at harvest.")
 	if world.persistence_session.is_guarded():
@@ -90,7 +94,9 @@ func harvest_seeds(id: int,slot: int) -> Dictionary:
 		world.progress.plots[slot].flowering=true
 		_harvest(id,slot)
 		return int(world.progress.plots[slot].species)<0)
-	if result!=true:return reject(id,"Could not save the seed harvest. Nothing was consumed; please retry.")
+	if result!=true:
+		var pending: String = world.persistence_session.pending_notice()
+		return reject(id,pending if not pending.is_empty() else "Could not save the seed harvest. Nothing was consumed; please retry.")
 	preload("res://diagnostic_journal.gd").event("garden","crop_harvested",{"actor":id,"bed":slot,"cycle":before.get("care",{}).get("cycle",""),"species":Seeds.DEFINITIONS[int(before.species)].id,"flowering":true,"preserved":false,"forfeited_bud":State.preserved(before),"rare":false})
 	return {"changed":true}
 func reject(id: int,reason: String) -> Dictionary:
@@ -106,7 +112,7 @@ func command(id: int, request: Dictionary) -> Dictionary:
 	var slot:=Rules.bed_slot(str(request.get("point","")))
 	var can_tend:=eligible(id,slot)
 	var bed: Dictionary=world.progress.plots[slot] if can_tend else {}
-	var decision:=Rules.care_request(request,can_tend,bed.duplicate(true),spring_ready(),bool(world.players.get(id,{}).get("spring_water",false)))
+	var decision:=Rules.care_request(request,can_tend,bed.duplicate(true),spring_ready(),bool(world.players.get(id,{}).get("spring_water",false)),world.progress.heart.has("bud_sanctuary_effectiveness"))
 	match decision.operation:
 		"reject":return reject(id,decision.error)
 		"noop":return {"changed":false,"revision":decision.revision}
@@ -121,13 +127,12 @@ func command(id: int, request: Dictionary) -> Dictionary:
 				if command_result.persistence.is_empty():return reject(id,notice)
 				world.tell(id,notice);return {"changed":false,"error":notice}
 			preload("res://event_audio.gd").emit(world,"crop_watered",world.stage.bed_position(slot))
-			world.tell(id,"Garden water nourishes this crop. Growth is 25% faster until harvest.")
-			preload("res://diagnostic_journal.gd").event("garden","crop_watered",{"actor":id,"bed":slot,"cycle":bed.care.cycle,"revision":bed.care.revision,"multiplier":Growth.WATER_RATE})
+			world.tell(id,"Garden water nourishes this crop. Watering lasts until harvest.")
+			preload("res://diagnostic_journal.gd").event("garden","crop_watered",{"actor":id,"bed":slot,"cycle":bed.care.cycle,"revision":bed.care.revision,"multiplier":world.progress.irrigation.strength("sprinkler")})
 			return {"changed":true,"revision":bed.care.revision}
-	# Freeze the same one care roll without spending gameplay RNG.
-	var preview_rng:=RandomNumberGenerator.new();preview_rng.seed=world.rng.seed;preview_rng.state=world.rng.state
-	var roll:=preview_rng.randf();var chosen:=str(decision.choice)
-	var result:=Tx.run_gameplay(world,Tx.Scope.PAIR,func():State.choose(bed,chosen,roll);return true)
+	var chosen := str(decision.choice)
+	var policy := "deep_bud" if request.action=="enhance_bud" else "patient_bud"
+	var result:=Tx.run_gameplay(world,Tx.Scope.PAIR,func():State.choose(bed,chosen,State.crop_draw(bed),policy);return true)
 	if not result.completed or result.value!=true:
 		var notice:=Tx.feedback(result,"Could not save the care choice. Nothing changed; please retry.")
 		if result.persistence.is_empty():return reject(id,notice)
@@ -140,14 +145,14 @@ func harvest(id: int, slot: int) -> bool:
 	var world:=_current_world()
 	if world==null or not world.multiplayer.is_server():return false
 	if not world.players.has(id) or slot<0 or slot>=world.progress.plots.size():return false
+	if not world.stage.bed_position(slot).is_finite():return false
 	if world.persistence_session.is_guarded():
 		return _harvest_guarded(id, slot, false)
 	var bed: Dictionary=world.progress.plots[slot].duplicate(true)
-	var before_rng: int=world.rng.state
 	var rare: int=Parts.rare_part(int(bed.species)) if int(bed.species)>=0 else 0
 	var rare_before: int=world.progress.part_count(rare) if rare>0 else 0
 	var result=Tx.run(world,func(): _harvest(id,slot))
-	if result==false:world.rng.state=before_rng;return false
+	if result==false:return false
 	if int(bed.species)>=0 and int(bed.stage)==3 and int(world.progress.plots[slot].species)<0:
 		_report_harvest(id, slot, bed, bool(bed.flowering), rare>0 and world.progress.part_count(rare)>rare_before)
 		return true
@@ -157,7 +162,7 @@ func _harvest_guarded(id: int, slot: int, flower: bool) -> bool:
 	var world:=_current_world()
 	if not eligible(id, slot): return false
 	var bed: Dictionary = world.progress.plots[slot].duplicate(true)
-	if int(bed.species)<0 or int(bed.stage)<3 or (flower and not world.progress.flowering_unlocked): return false
+	if int(bed.species)<0 or int(bed.stage)<3: return false
 	var result: Dictionary = world.run_guarded_action(id, world.actor_profile_scope(id), func(effects):
 		if flower: world.progress.plots[slot].flowering = true
 		var rare := Parts.rare_part(int(bed.species))
@@ -184,15 +189,20 @@ func _harvest(id: int, slot: int, effects = null) -> bool:
 	world.progress.sync_plot_flags()
 	var profile: Dictionary = world.players[id].character
 	var familiarity: int = profile.plants[kind]
-	profile.plants[kind] = Rules.familiarity_after(familiarity,world.progress.heart.has("nursery"))
-	world.save_action_profile(id, effects)
-	var harvest_roll: float=world.rng.randf() if not seeds else 0.0
-	var result:=Rules.harvest_yield(bed.duplicate(true),familiarity,harvest_roll)
-	if seeds:world.seed_reserve(world.players[id]).stock[kind]+=int(result.seeds)
+	world.progress.irrigation.resolve(world.progress.structures,world.progress.heart.unlocked)
+	var local: Dictionary = world.progress.irrigation.effects.get(slot,{})
+	profile.plants[kind] = Rules.familiarity_after(familiarity,int(local.get("familiarity",1)))
+	var harvest_roll := 0.0
+	if not seeds:
+		harvest_roll = State.crop_draw(bed) if State.compatible(bed) else world.rng.randf()
+	var result:=Rules.harvest_yield(bed.duplicate(true),familiarity,harvest_roll,local)
+	if seeds:world.InventoryModel.reserve(world,world.players[id],"shared").stock[kind]+=int(result.seeds)
 	else:
 		world.progress.parts[kind]+=int(result.parts)
 		if int(result.rare_part)>0:world.progress.add_parts(int(result.rare_part),1)
-	var message:=str(result.message)
+	world.Progress.Archive.harvest(world.progress.archive,world._kill_reward_identity(id,world.players[id]),result)
+	world.save_action_profile(id, effects)
+	var message:=str(result.message)+" Added to shared Garden storage."
 	var play_audio := func(): preload("res://event_audio.gd").emit(world, "crop_harvested", world.stage.bed_position(slot))
 	if effects == null:
 		world.save_progress(id, message)
@@ -203,21 +213,26 @@ func _harvest(id: int, slot: int, effects = null) -> bool:
 	return true
 
 
-func plant_seed(id: int, slot: int) -> bool:
+func plant_seed(id: int, slot: int, requested_species: int=-1, source: String="stash") -> bool:
 	var world:=_current_world()
 	if world==null or not world.multiplayer.is_server() or not world.players.has(id) or slot<0 or slot>=world.progress.plots.size():return false
+	if not world.stage.bed_position(slot).is_finite():return false
 	var player: Dictionary = world.players[id]
-	var kind: int = world.selected_seed(player)
-	var stock: Array = world.seed_reserve(player).stock
+	if source not in ["stash","shared"]:return false
+	var kind: int = world.selected_seed(player) if requested_species<0 else requested_species
+	var stock: Array = world.InventoryModel.reserve(world,player,source).stock
 	if world.progress.plots[slot].species >= 0:
 		return false
-	if stock[kind] <= 0:
-		world.tell(id, "Identify seeds at the Altar first.")
+	if kind<0 or kind>=stock.size() or stock[kind] <= 0:
+		world.tell(id, "You have no seeds of this species. Gather one in the Wilds or identify a mystery seed at the altar.")
 		return false
 	var before: Dictionary=world.progress.plots[slot].duplicate(true)
 	var planted := Tx.run_gameplay(world, Tx.Scope.GARDEN, func():
 		stock[kind] -= 1
-		world.progress.plots[slot] = Rules.planted_bed(kind,preload("res://garden_conduit.gd").cycle(world.progress,slot,kind))
+		# Portable identified seeds retain their identity; the Garden records a
+		# new species only when it is actually cultivated here.
+		if world.portable_inventory:world.progress.discover(kind)
+		world.progress.plots[slot] = Rules.planted_bed(kind,State.new_cycle(kind))
 		world.progress.sync_plot_flags()
 		if world.persistence_session.is_guarded() or world.progress.save_garden()==OK: return true
 		stock[kind]+=1;world.progress.plots[slot]=before;world.progress.sync_plot_flags()

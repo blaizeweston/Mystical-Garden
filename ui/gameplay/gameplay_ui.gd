@@ -5,7 +5,16 @@ signal requested(command: String, data: Dictionary)
 signal overlay_opened
 
 const Style = preload("res://root_ui.gd")
-const LOOK_NAMES = preload("res://character_appearance.gd").OPTIONS
+const CARD_BORDERS: Dictionary[String, Texture2D] = {
+	"Common": preload("res://assets/ui/card_borders/common_paper_birch.png"),
+	"Uncommon": preload("res://assets/ui/card_borders/uncommon_moss_green.png"),
+	"Rare": preload("res://assets/ui/card_borders/rare_slate_blue.png"),
+	"Epic": preload("res://assets/ui/card_borders/epic_amethyst.png"),
+	"Unique": preload("res://assets/ui/card_borders/unique_dusty_rose.png"),
+	"Mythic": preload("res://assets/ui/card_borders/mythic_garnet.png"),
+}
+const Appearance = preload("res://character_appearance.gd")
+const LOOK_NAMES = Appearance.OPTIONS
 var _panels: Dictionary = {}
 var _features: Dictionary = {}
 var _cinematic: Node
@@ -14,10 +23,10 @@ var _cinematic: Node
 @onready var _travel_panel: PanelContainer = %TravelPanel
 @onready var _travel_label: Label = %TravelLabel
 @onready var _ready_button: Button = %ReadyButton
+var _individual_ticket := ""
 @onready var _unready_button: Button = %UnreadyButton
 @onready var _connection_panel: PanelContainer = %ConnectionPanel
 @onready var _connection_label: Label = %ConnectionLabel
-@onready var _recollection_menu: PanelContainer = %RecollectionMenu
 @onready var _deposit_menu: PanelContainer = %DepositMenu
 @onready var _deposit_pick: OptionButton = %DepositPick
 @onready var _deposit_button: Button = %DepositButton
@@ -42,7 +51,7 @@ var _checkpoint_offer_revision := 0
 @onready var _bestiary_menu: PanelContainer = %BestiaryMenu
 @onready var _appearance_menu: PanelContainer = %AppearanceMenu
 @onready var _appearance_button: Button = %AppearanceButton
-@onready var _appearance_options: Array[Button] = [%CloakOption,%TunicOption,%HairColorOption,%HairStyleOption,%SkinOption]
+@onready var _appearance_options: Array[Button] = [%HoodColorOption,%ClothingColorOption,%HairColorOption,%HairStyleOption,%SkinOption,%HoodOption,%ShoulderArmorOption,%BracersOption,%BeltsOption]
 @onready var _player_hud: Control = %PlayerHud
 @onready var _prompt_panel: PanelContainer = %PromptPanel
 @onready var _toast_panel: PanelContainer = %ToastPanel
@@ -51,6 +60,7 @@ var _checkpoint_offer_revision := 0
 @onready var _leave_button: Button = %LeaveButton
 @onready var _save_button: Button = %SaveButton
 @onready var _title_confirmation: ConfirmationDialog = %TitleConfirmation
+@onready var _title_exit_warning: String = _title_confirmation.dialog_text
 @onready var _arena_button: Button = %ArenaButton
 @onready var _arena_setup_button: Button = %ArenaSetupButton
 
@@ -73,9 +83,13 @@ func _ready() -> void:
 	_join_button.pressed.connect(func(): requested.emit("join",{}))
 	_leave_button.pressed.connect(func(): requested.emit("leave",{}))
 	_abandon_button.pressed.connect(func(): requested.emit("abandon",{}))
+	%SaveQuitButton.visible = false
+	%SaveQuitButton.pressed.connect(func(): requested.emit("save_quit",{}))
 	%TitleButton.pressed.connect(func(): requested.emit("title",{}))
 	_arena_button.pressed.connect(func(): requested.emit("arena_open",{}))
 	_arena_setup_button.pressed.connect(func(): requested.emit("arena_setup",{}))
+	%ExtractAlone.pressed.connect(func():
+		if not _individual_ticket.is_empty(): requested.emit("garden_action",{"action":_individual_ticket}))
 	_ready_button.pressed.connect(func(): requested.emit("ready",{"unready":false}))
 	_unready_button.pressed.connect(func(): requested.emit("ready",{"unready":true}))
 	%CancelConnection.pressed.connect(func(): requested.emit("cancel_connection",{}))
@@ -89,24 +103,20 @@ func _ready() -> void:
 		_appearance_options[index].pressed.connect(func(): requested.emit("appearance",{"index":index}))
 	_deposit_button.pressed.connect(_request_deposit)
 	%KeepExploring.pressed.connect(close_panels)
-	%PrepareInGarden.pressed.connect(close_panels)
-	%FaceHeart.pressed.connect(func():
-		close_panels()
-		requested.emit("face_heart",{}))
 	_checkpoint_skip.pressed.connect(func():
 		if _checkpoint_offer_revision > 0: choose_checkpoint("skip"))
 	_checkpoint_reroll.pressed.connect(func(): choose_checkpoint("reroll"))
 	_overlay.inventory_drop_requested.connect(func(data: Dictionary): requested.emit("inventory_drop",data))
 	_overlay.bind_inventory_panel(_pack_menu)
 	_panels.merge({"session":_session_menu,"pack":_pack_menu,"guide":_field_guide,
-		"bestiary":_bestiary_menu,"appearance":_appearance_menu,"recollection":_recollection_menu,
+		"bestiary":_bestiary_menu,"appearance":_appearance_menu,
 		"deposit":_deposit_menu,"checkpoint":_checkpoint_menu})
 	configure_arena_menu(false)
 	close_panels()
 
 func _request_deposit() -> void:
 	if _deposit_pick.selected < 0: return
-	requested.emit("bank",{"value":_deposit_pick.get_item_id(_deposit_pick.selected)})
+	requested.emit("bank",{"command":_deposit_pick.get_item_metadata(_deposit_pick.selected)})
 	close_panels()
 
 func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, waiting: bool) -> void:
@@ -136,16 +146,20 @@ func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, wa
 	var width: float = 225
 	for data in cards:
 		var frame := Style.panel(_checkpoint_cards,Color("#14262b"),Vector2(12,12))
+		var grade: String = "Unique" if data.unique else data.rarity
+		var frame_style: StyleBoxTexture = frame.get_theme_stylebox("panel")
+		frame_style.texture = CARD_BORDERS.get(grade, frame_style.texture)
 		frame.custom_minimum_size = Vector2(width,340)
 		var card := VBoxContainer.new()
 		card.add_theme_constant_override("separation",10)
 		frame.add_child(card)
 		var title := Style.label(card,18,Color("#e4d7a5"))
 		title.text = str(data.title)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.add_theme_color_override("font_color",Color({"Common":"#d0d1b3","Uncommon":"#a3c57b","Rare":"#83b7d7","Epic":"#b99adb"}.get(str(data.get("rarity","Common")),"#e4d7a5")))
 		title.custom_minimum_size = Vector2(width-28,0)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		Style.label(card,14,Color("#a3c57b")).text = "%s · %s" % [data.scope,"Unique" if data.unique else data.rarity]
+		Style.label(card,14,Color("#a3c57b")).text = "%s · %s" % [data.scope,grade]
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size = Vector2(width-28,166)
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -180,15 +194,52 @@ func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, wa
 	if not _checkpoint_menu.visible:
 		toggle_panel("checkpoint")
 
-func present_travel(state: Dictionary, heart_route: bool) -> void:
+var _results_panel: PanelContainer
+var _results_content: VBoxContainer
+var _results_binding := ""
+var _results_run := 0
+var _visible_report := {}
+var _results_opened := false
+
+func expedition_result(connection: String, run: int, report: Dictionary) -> void:
+	if run <= 0 or (not report.is_empty() and report.get("run",0) != run): return
+	if connection != _results_binding:
+		_results_opened = false
+		_visible_report.clear()
+		_results_binding = connection
+		_results_run = 0
+	if run < _results_run: return
+	if run > _results_run:
+		_results_opened = false
+		_visible_report.clear()
+		if panel_is_open("expedition_results"): close_panels()
+	_results_run = run
+	if report.is_empty() or _results_opened: return
+	_visible_report = report.duplicate(true)
+	_results_opened = true
+	if _results_panel == null:
+		_results_panel = create_overlay_panel(Color("#16232a"),Vector2(20,16))
+		_panels["expedition_results"] = _results_panel
+		_results_content = preload("res://ui/gameplay/expedition_summary.gd").new()
+		_results_panel.add_child(_results_content)
+		_results_content.connect("dismissed",close_panels)
+	_results_content.call("present",report)
+	ensure_panel("expedition_results")
+	_results_content.call("focus_navigation")
+
+func visible_expedition_result() -> Dictionary:
+	return _visible_report.duplicate(true) if panel_is_open("expedition_results") else {}
+
+func present_travel(state: Dictionary) -> void:
+	_individual_ticket = state.get("individual","")
+	%ExtractAlone.visible = not _individual_ticket.is_empty()
 	_travel_panel.visible=not state.is_empty() and not _overlay.visible
 	if state.is_empty(): return
-	var count:=0;var rows: Array=[]
+	var count := 0
 	for member in state.members:
-		count+=int(member.ready);rows.append(str(member.name)+(" - Ready" if member.ready else " - Not ready"))
+		count += int(member.ready)
 	var title: String={"depart":"Enter "+str(state.get("goal","the Wilds")),"advance":"Next stage","extract":"Extract to Garden"}.get(str(state.kind),"Party travel")
-	_travel_label.text="%s - %d/%d ready\n%s"%[title,count,state.members.size(),"\n".join(rows)]
-	_ready_button.text="Ready at Heart" if state.kind=="depart" and heart_route else "Ready at Gate"
+	_travel_label.text="%s - %d/%d ready"%[title,count,state.members.size()]
 	_ready_button.disabled=bool(state.ready);_unready_button.disabled=not bool(state.ready)
 
 func present_feedback(message: String, pending: bool) -> void:
@@ -239,7 +290,22 @@ func toggle_external(panel: PanelContainer) -> void:
 	_overlay_shade.visible = open
 	for child in _overlay.get_children():
 		if child is Control: child.visible = open and child == panel
-	if open: overlay_opened.emit()
+	if open:
+		overlay_opened.emit()
+		_focus_panel.call_deferred(panel)
+
+func _focus_panel(panel: PanelContainer) -> void:
+	if not is_instance_valid(panel) or not panel.is_visible_in_tree():return
+	var focused:=get_viewport().gui_get_focus_owner()
+	if focused!=null and panel.is_ancestor_of(focused):return
+	# Opening inventory must not initially focus its policy-mutation control.
+	if panel==_pack_menu and _features.has("inventory"):
+		_features.inventory.storage_pick.grab_focus()
+		return
+	for candidate in panel.find_children("*","Control",true,false):
+		if candidate.is_visible_in_tree() and candidate.focus_mode==Control.FOCUS_ALL and not (candidate is BaseButton and candidate.disabled):
+			candidate.grab_focus()
+			return
 
 func create_overlay_panel(color: Color, margin: Vector2) -> PanelContainer:
 	var panel := Style.panel(_overlay,color,margin)
@@ -262,6 +328,7 @@ func mount_feature(kind: String, view: Control) -> void:
 	view.name = kind.to_pascal_case()+"View"
 	if kind == "inventory":
 		_inventory_mount.add_child(view)
+		_inventory_mount.move_child(view,0)
 	elif kind == "summary":
 		_overlay.add_child(view)
 		_panels[kind] = view
@@ -302,8 +369,8 @@ func show_altar(data: Dictionary) -> void:
 func update_altar(data: Dictionary) -> void:
 	_features.altar.set_data(data)
 
-func show_planting(slot: int, stock: Array, selection_enabled := true) -> void:
-	_features.planting.begin(slot,stock)
+func show_planting(slot: int, stock: Array, selection_enabled := true,shared: Array=[]) -> void:
+	_features.planting.begin(slot,stock,shared)
 	_features.planting.set_selection_enabled(selection_enabled)
 	ensure_panel("planting")
 
@@ -336,21 +403,35 @@ func checkpoint_revision() -> int:
 func show_abandon_confirmation() -> void:
 	_abandon_confirmation.popup_centered()
 
-func show_title_confirmation() -> void:
+func show_title_confirmation(only_absent_explorers := false) -> void:
+	if only_absent_explorers:
+		_title_confirmation.dialog_text = "End the expedition for the disconnected explorers? Their protected cargo will return to the Garden. They can no longer rejoin this run."
+	else:
+		_title_confirmation.dialog_text = _title_exit_warning
 	_title_confirmation.popup_centered(Vector2i(540,220))
 
 func present_connection(waiting: bool, message: String) -> void:
 	_connection_panel.visible = waiting
 	if waiting: _connection_label.text = message
 
-func show_deposit(items: Array) -> void:
+func show_deposit(items: Array, remaining: int) -> void:
 	_deposit_pick.clear()
-	for item in items: _deposit_pick.add_item(item.label,int(item.id))
+	for item in items:
+		_deposit_pick.add_item(item.label)
+		_deposit_pick.set_item_metadata(_deposit_pick.item_count-1,item.command)
+	var allowance := "%d deposit%s remaining." % [remaining,"s" if remaining!=1 else ""]
+	%RootAllowance.text = allowance + (" Choose one carried unit to secure." if not items.is_empty() else " No eligible carried resources.")
+	_deposit_button.disabled = items.is_empty()
+	_deposit_pick.disabled = items.is_empty()
 	toggle_panel("deposit")
+	if items.is_empty(): %KeepExploring.grab_focus()
+	else: _deposit_pick.grab_focus()
 
 func present_hud(state: Dictionary, chart_expanded: bool) -> void:
 	if panel_is_open("summary") and not bool(state.get("wild",false)): close_panels()
 	_player_hud.set_chart_expanded(chart_expanded)
+	# At the Garden gate the workbench and the party vote can both be open.
+	_player_hud.party_panel.loadout_left = _panels.loadout.get_global_rect().position.x if panel_is_open("loadout") else INF
 	_player_hud.update_state(state.duplicate(true))
 
 func redraw_hud() -> void:
@@ -371,18 +452,24 @@ func _refresh_prompt() -> void:
 
 func present_menu(state: Dictionary) -> void:
 	_session_label.text = state.session_text
+	%SaveQuitButton.visible = state.get("can_resume_exit",false)
+	%SaveQuitButton.text = "Disconnect & Rejoin Later" if state.role=="Guest" else "Save & Quit"
+	%TitleButton.visible = not %SaveQuitButton.visible or state.get("only_absent_explorers",false)
+	%TitleButton.text = "End Expedition & Return to Title" if state.get("only_absent_explorers",false) else "Return to Main Menu"
 	_host_button.text = "Share Join Address" if state.role == "Host" else "Host Co-op"
 	_host_button.disabled = not state.can_host
 	_join_button.disabled = not state.can_join
 	_leave_button.disabled = not state.can_leave
 	_save_button.disabled = not state.can_save
-	_deposit_button.disabled = not state.can_bank
+	_deposit_button.disabled = not state.can_bank or _deposit_pick.item_count == 0
 	_abandon_button.disabled = not state.wild
 	_appearance_button.disabled = state.wild
+	var look := Appearance.normalize(state.look)
 	for i in _appearance_options.size():
 		var values: Array = LOOK_NAMES[i]
-		var choice := clampi(int(state.look[i]) if i < state.look.size() else 0,0,values.size()-1)
-		_appearance_options[i].text = "%s: %s" % [["Cloak","Tunic","Hair color","Hair style","Skin"][i],values[choice]]
+		var choice: int = look[Appearance.option_field(i)]
+		_appearance_options[i].text = "%s: %s" % [Appearance.LABELS[i],values[choice]]
+		_appearance_options[i].tooltip_text = Appearance.TOOLTIPS[i]
 		_appearance_options[i].disabled = state.wild
 
 func fill_bestiary(entries: Array) -> void:
