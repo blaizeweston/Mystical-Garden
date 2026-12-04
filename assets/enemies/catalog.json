@@ -153,7 +153,7 @@
     "id": "thornmaw",
     "preview_hp": 30,
     "preview_hit_hp": 12,
-    "name": "Thornmaw Hound",
+    "name": "Wickerthorn",
     "form": "hound",
     "biomes": [
       0,
@@ -173,7 +173,7 @@
     "core": "#a27b69",
     "glow": "#8c5547",
     "affinity": 8,
-    "description": "A vine-infested hound crouches, then pounces at its marked prey.",
+    "description": "Wicker canes peel from a tree, spring onto a marked landing, then brace for narrow grounded stabs.",
     "loot_tags": [
       "thornmaw",
       "eldritch",

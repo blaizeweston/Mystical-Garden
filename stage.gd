@@ -650,6 +650,7 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		if world_position.distance_to(WILD_OFFSET+Vector3(last_cue.target))<.15 and previous.distance_to(world_position)>.2:
 			if last_cue.mode in ["pounce","vault"]:actor.jump_until=preload("res://combat_clock.gd").now()+350
 			if last_cue.mode=="husk_drop" and actor.get("botanical",false):root.position=world_position
+			if last_cue.mode=="perch_spring" and actor.get("botanical",false):root.position=world_position
 			if last_cue.mode=="burrow":
 				if actor.get("botanical",false):
 					# The marked emergence has already landed. Never leave
@@ -696,6 +697,27 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			if dormancy==2:
 				var duration:float=preload("res://mob_sim/definitions/definition_loader.gd").shared().species[2].dormant_wake_ms/1000.0
 				retract=1.0-clampf(float(cue.get("remaining",duration))/duration,0.0,1.0)
+		if int(actor.kind)==4:
+			const Models=preload("res://enemy_redesign_prototype_models.gd")
+			var tree_id:String=str(cue.get("perch_tree",""))
+			var weight:Vector3=visual_field.generated.get("climate",{}).get("weights",Vector3.RIGHT) if visual_field!=null else Vector3.RIGHT
+			var skin_key:String="" if tree_id.is_empty() else str([tree_id,cue.perch_trunk,cue.perch_family,cue.perch_variant,cue.perch_tone,weight])
+			if actor.get("wicker_skin_key","")!=skin_key:
+				actor.wicker_skin_key=skin_key
+				if skin_key.is_empty():Models.wicker_reset_bark(model)
+				else:
+					var trunk:Vector3=cue.perch_trunk
+					var prop:Dictionary=preload("res://enemy_perches.gd").tree(visual_field,tree_id) if visual_field!=null else {}
+					if prop.is_empty():prop={"id":tree_id,"center":Vector2(trunk.x,trunk.z),"family":cue.perch_family,"variant":cue.perch_variant,"tint":cue.perch_tone}
+					Models.wicker_bark(model,prop,weight)
+			if cue.get("perch_active",false):
+				action_key="perch_spring" if winding else "perched"
+				var toward:Vector3=(WILD_OFFSET+Vector3(cue.perch_trunk)-world_position).normalized()
+				model.position=Vector3.UP*float(cue.perch_height)+toward*.20*(1.0-brace)
+				if not winding:model.rotation.y=atan2(-toward.x,-toward.z)
+			else:
+				model.position.x=0.0;model.position.z=0.0
+				action_key="needle_stab" if winding else "wicker_ground"
 		if int(actor.kind)==7:
 			if winding:
 				actor.rootwrought_pose="slam" if cue.get("role","")=="slam" else cue.get("mode","")

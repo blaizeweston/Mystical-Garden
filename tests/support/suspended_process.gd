@@ -10,6 +10,7 @@ var nightbloom := false
 var brambleknot := false
 var pollenveil := false
 var mouldmass := false
+var wickerthorn := false
 
 func check(ok: bool, detail: String) -> bool:
 	if not ok:
@@ -22,13 +23,14 @@ func _initialize() -> void:
 
 func run() -> void:
 	var fixture := OS.get_environment("MYSTICAL_VALIDATION_FIXTURE")
-	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
+	if not check(fixture in ["expedition_suspend","enemy_framework_suspend","hookthief_suspend","nightbloom_suspend","brambleknot_suspend","pollenveil_suspend","mouldmass_suspend","wickerthorn_suspend"] and DirAccess.dir_exists_absolute("user://release-fixtures") and OS.get_user_data_dir().replace("\\","/").contains("/.godot/vd/"),"isolated save root"): return
 	botanical=fixture=="enemy_framework_suspend"
 	carrier=fixture=="hookthief_suspend"
 	nightbloom=fixture=="nightbloom_suspend"
 	brambleknot=fixture=="brambleknot_suspend"
 	pollenveil=fixture=="pollenveil_suspend"
 	mouldmass=fixture=="mouldmass_suspend"
+	wickerthorn=fixture=="wickerthorn_suspend"
 	phase = OS.get_cmdline_user_args()[0]
 	set_meta(Gate.VALIDATION_ROUTE,true)
 	var title: Node = load("res://main_menu.tscn").instantiate()
@@ -69,6 +71,7 @@ func run() -> void:
 		if nightbloom and not prepare_nightbloom(game,actor):return
 		if (brambleknot or mouldmass) and not prepare_brambleknot(game,actor):return
 		if pollenveil and not prepare_pollenveil(game,actor):return
+		if wickerthorn and not prepare_wickerthorn(game,actor):return
 		if brambleknot or mouldmass:actor=game.players[1]
 		game.encounter.set_hp(-1,2)
 		game.tactics.position = game.battlefield.leader
@@ -86,6 +89,7 @@ func run() -> void:
 		if nightbloom and not check_nightbloom_phase(game,1):return
 		if (brambleknot or mouldmass) and not check_brambleknot_phase(game):return
 		if pollenveil and not check_pollenveil(game,true):return
+		if wickerthorn and not check_wickerthorn(game,true):return
 		game.remove_meta(&"guarded_gameplay_test_fault")
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
@@ -106,6 +110,7 @@ func run() -> void:
 		if nightbloom and not release_nightbloom(game,actor):return
 		if (brambleknot or mouldmass) and not release_brambleknot(game,actor):return
 		if pollenveil and not uproot_pollenveil(game):return
+		if wickerthorn and not release_wickerthorn(game,actor):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -116,6 +121,7 @@ func run() -> void:
 		if nightbloom and not settle_reopened_nightbloom(game,actor):return
 		if (brambleknot or mouldmass) and not settle_reopened_brambleknot(game,actor):return
 		if pollenveil and not check_pollenveil(game,false):return
+		if wickerthorn and not settle_wickerthorn(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
@@ -442,3 +448,52 @@ func uproot_pollenveil(game:Node)->bool:
 	game.encounter.despawn(-1)
 	game.tactics.winding_up=false
 	return check_pollenveil(game,false)
+
+
+const Wicker=preload("res://tests/support/wickerthorn_world_case.gd")
+
+func prepare_wickerthorn(game:Node,actor:Dictionary)->bool:
+	var slot:=Wicker.generate(game,actor,0)
+	if not check(slot>=0,"ordinary generated valid Wickerthorn tree perch"):return false
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(Wicker.lock(game,slot,Wicker.OPENING),"actual one-shot spring commitment before suspension"):return false
+	game.tactics.memory.wicker_expected={"slot":slot,"token":game.encounter.token(slot),"perch":scout.framework_perch.duplicate(true),"plan":scout.attack.duplicate(true),"due":scout.windup}
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return true
+
+func check_wickerthorn(game:Node,attached:bool)->bool:
+	var expected:Dictionary=game.tactics.memory.wicker_expected
+	var slot:int=expected.slot
+	var scout:Dictionary=game.encounter.scout(slot)
+	if not check(game.encounter.token(slot)==expected.token and scout.framework_perch==expected.perch and scout.framework_perched==attached and game.enemy_framework.prepare(),"same stable tree, source token and one-shot state survived rollback/restart"):return false
+	return check((scout.attack==expected.plan and int(scout.windup)==int(expected.due) and scout.pos==expected.perch.anchor) if attached else (int(scout.windup)==0 and scout.pos==expected.plan.to),"exact retained opening warning or consumed landing snapshot")
+
+func release_wickerthorn(game:Node,actor:Dictionary)->bool:
+	const Vitals=preload("res://player_vitals.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	if not check_wickerthorn(game,true):return false
+	var expected:Dictionary=game.tactics.memory.wicker_expected
+	var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.tactics.winding_up=false;game.tactics.ready_at=int(expected.due)+60000
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=expected.plan.to
+	actor[Conditions.STATE]=actor[Conditions.STATE].clear_grace()
+	var hp:=Vitals.current_hp(actor)
+	Roll.advance(game,int(expected.due))
+	if not check(not scout.framework_perched and scout.pos==expected.plan.to and Vitals.current_hp(actor)<hp,"one actual resumed landing/contact consumes the opening once"):return false
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check_wickerthorn(game,false)
+
+func settle_wickerthorn(game:Node,actor:Dictionary)->bool:
+	if not check_wickerthorn(game,false):return false
+	var expected:Dictionary=game.tactics.memory.wicker_expected
+	var scout:Dictionary=game.encounter.scout(expected.slot)
+	game.CombatClock.begin_stepped(game.CombatClock.now())
+	actor.pos=Wicker.near(game,scout.pos,1.05)
+	var passed:bool=Vector3(actor.pos).is_finite() and Wicker.lock(game,int(expected.slot),Wicker.STAB) and not scout.framework_perched
+	var now:int=game.CombatClock.now()
+	game.CombatClock.end_stepped();game.CombatClock.resume_at(now)
+	return check(passed,"second restart cannot reopen the single perch attack; independent ground stab locks")

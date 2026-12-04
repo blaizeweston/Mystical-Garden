@@ -23,6 +23,7 @@ const NIGHTBLOOM_EMITTER := Vector3(0,.05,.08)
 # their own transforms; no per-frame material or mesh creation is necessary.
 static var _materials: Dictionary = {}
 static var _meshes: Dictionary = {}
+static var _wicker_bark_patches:Dictionary={}
 
 
 static func supports(identity: String) -> bool:
@@ -311,6 +312,64 @@ static func _wickerthorn(model: Node3D) -> void:
 		_segment(needle, "NeedleTip", Vector3(sign_value * 0.13, 0.18, 0.65),
 			Vector3(sign_value * 0.06, 0.06, 0.81), 0.037, THORN, 0.0)
 	_pivot(needle, "StabOrigin", Vector3(0, 0.06, 0.76))
+	var wrap:=_pivot(model,"PerchWrap")
+	for i in 4:
+		var cane:=_pivot(wrap,"Wrap%d"%i,Vector3((i-1.5)*.14,.1*i,0))
+		_cane(cane,"BarkCane",[Vector3(-.18,-.35,-.09),Vector3(-.09,-.06,-.24),Vector3(.13,.21,-.2),Vector3(.21,.46,.02)],.055,BARK)
+	wrap.hide()
+
+
+## Reuses the exact host tree asset's pigment and the same climate/instance
+## darkening. No imported texture or shared scenery material is modified.
+static func wicker_bark(model:Node3D,prop:Dictionary,weights:Vector3)->void:
+	const Scenery=preload("res://assets/terrain_m02/revised/scenery_art.gd")
+	var scenery:=Scenery.new();scenery.env_key="wilds";scenery.weights=weights
+	var asset_id:=scenery.choose(prop,"tree")
+	if not _wicker_bark_patches.has(asset_id):
+		var asset:=scenery.asset(asset_id)
+		var surface:Mesh=asset.mesh
+		var arrays:Array=surface.surface_get_arrays(0)
+		var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var uv:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+		var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
+		if uv.size()!=vertices.size():return
+		var bounds:AABB=asset.bounds
+		var patch_uv:=PackedVector2Array()
+		var best:=0.0
+		var count:=indices.size() if not indices.is_empty() else vertices.size()
+		for i in range(0,count-2,3):
+			var a:int=indices[i] if not indices.is_empty() else i
+			var b:int=indices[i+1] if not indices.is_empty() else i+1
+			var c:int=indices[i+2] if not indices.is_empty() else i+2
+			var height:float=((vertices[a].y+vertices[b].y+vertices[c].y)/3.0-bounds.position.y)/bounds.size.y
+			if height<.10 or height>.28:continue
+			var area:=absf((uv[b]-uv[a]).cross(uv[c]-uv[a]))
+			if area>best:
+				best=area;patch_uv=PackedVector2Array([uv[a],uv[b],uv[c]])
+		if patch_uv.size()!=3:return
+		_wicker_bark_patches[asset_id]={"texture":asset.material.albedo_texture,"uv":patch_uv}
+	var patch:Dictionary=_wicker_bark_patches[asset_id]
+	var selected:PackedVector2Array=patch.uv
+	var center:Vector2=(selected[0]+selected[1]+selected[2])/3.0
+	# Only the four immutable atlas patches are cached. Each actor owns
+	# its current skin, including the floor climate and tree instance tone.
+	var material:=ShaderMaterial.new()
+	material.shader=preload("res://assets/shaders/wicker_perch_bark.gdshader")
+	material.set_shader_parameter("pigment",patch.texture)
+	material.set_shader_parameter("bark_color",scenery.skin(asset_id,"tree",false).get_shader_parameter("bark_color"))
+	material.set_shader_parameter("local_tone",lerpf(.86,1.06,clampf(float(prop.tint),0,1)))
+	for i in 3:material.set_shader_parameter(["uv_a","uv_b","uv_c"][i],center.lerp(selected[i],.90))
+	for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if mesh.name in ["EnemyCore","NeedleTip"]:continue
+		if not mesh.has_meta("wicker_base_material"):mesh.set_meta("wicker_base_material",mesh.material_override)
+		mesh.material_override=material
+	model.set_meta("wicker_bark_asset",asset_id)
+
+
+static func wicker_reset_bark(model:Node3D)->void:
+	for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if mesh.has_meta("wicker_base_material"):mesh.material_override=mesh.get_meta("wicker_base_material")
+	model.remove_meta("wicker_bark_asset")
 
 
 static func _mantlefern(model: Node3D) -> void:
@@ -620,6 +679,14 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			mat.get_node("GatherCore").scale = Vector3.ONE * (1.0 + 0.22 * w)
 		"thornmaw":
 			var canes := model.get_node("Canes") as Node3D
+			var wrap:Node3D=model.get_node("PerchWrap")
+			var perched:=action_key in ["perched","perch_spring"]
+			wrap.visible=perched and w<.95
+			canes.visible=not perched or w>.20
+			for i in 4:
+				var bend:=smoothstep(float(i)*.12,.50+float(i)*.12,w)
+				wrap.get_child(i).rotation.x=bend*.74
+				wrap.get_child(i).rotation.z=bend*(.34 if i%2==0 else -.34)
 			canes.scale = Vector3(1.0 - 0.28 * w, 1.0 - 0.14 * w, 1.0 - 0.30 * w)
 			var needles := canes.get_node("NeedleArms") as Node3D
 			# Brace and draw back the canes before the accepted narrow attack;

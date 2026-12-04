@@ -175,6 +175,10 @@ static func _check_references(reader: Reader, result: DefinitionSet) -> void:
 			reader.fail("sustained support needs a catalog escort radius, support role and ally rite, without an attack sequence")
 		if species.dormant_wake_ms>0 and (species.sustained_support or bool(entry.get("support",false)) or species.traits.layer!=Enums.Layer.GROUND or basic==null):
 			reader.fail("dormancy requires a grounded, non-support creature with a real base ability")
+		if species.opening_slot>=0:
+			var opening:=result.ability(species.kit[species.opening_slot])
+			if species.sustained_support or species.dormant_wake_ms>0 or not species.sequence.is_empty() or species.traits.layer!=Enums.Layer.GROUND or bool(entry.get("support",false)) or opening==null or opening.delivery!=Enums.Delivery.LEAP or opening.shape.kind!=Enums.Shape.CIRCLE or opening.shape.anchor!=Enums.Anchor.LANDING or opening.effects.size()!=1 or opening.effects[0].kind!=Enums.Effect.DAMAGE:
+				reader.fail("stationary opening needs a grounded one-shot landing leap with one damage effect and no competing sequence or support")
 		if not species.sequence.is_empty():
 			# A support's fallback owns slot 3 in the existing four-slot contract.
 			if bool(entry.get("support", false)) or str(entry.role) == "chant":

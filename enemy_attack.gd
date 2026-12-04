@@ -297,12 +297,19 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
 static func poses(warnings: Array) -> Dictionary:
  var result := {}
  for hint in warnings:
-  if not hint.has("actor"): continue
+  if not hint.has("actor") or hint.role=="perch_pose": continue
   var at: Array=hint.get("face",hint.to)
   var entry: Dictionary={"mode":hint.pose,"target":Vector3(at[0],0.0,at[2]),"remaining":hint.remaining}
   if hint.has("via"):entry.via=Vector3(hint.via[0],0.0,hint.via[2])
   if hint.has("pulse"):entry.pulse=hint.pulse
   result[hint.actor]=entry
+ for hint in warnings:
+  if hint.role!="perch_pose" or not hint.has("actor"):continue
+  var trunk:=Vector3(hint.to[0],0,hint.to[2])
+  if not result.has(hint.actor):result[hint.actor]={"mode":hint.pose,"target":trunk,"remaining":0.0}
+  var entry:Dictionary=result[hint.actor]
+  entry.perch_trunk=trunk;entry.perch_height=hint.perch_height;entry.perch_active=hint.perch_active
+  for key in ["perch_tree","perch_family","perch_variant","perch_tone"]:entry[key]=hint[key]
  for hint in warnings:
   if not hint.has("growth"):continue
   if not result.has(-1):result[-1]={}

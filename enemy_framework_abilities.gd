@@ -103,6 +103,19 @@ func _wake_changed(slot:int,phase:int,duration_ms:int)->void:
 		scout.erase("framework_wake_until")
 	game.Journal.event("combat","enemy_awakening",{"actor":bridge.actor_token(slot),"phase":"waking" if phase==2 else "awake","floor":game.participation.floor()})
 
+
+func _opening_anchor(slot:int)->Vector2:
+	var actor:Dictionary=bridge.actor(slot)
+	var record:Dictionary=actor.get("framework_perch",{})
+	return SupportFields.planar(record.anchor) if record.has("anchor") else super(slot)
+
+
+func _opening_changed(slot:int,reason:String)->void:
+	if not bridge.persist_locked_releases() or not bridge.can_mutate() or not bridge.actor_alive(slot):return
+	var actor:Dictionary=bridge.actor(slot)
+	actor.framework_perched=false
+	game.Journal.event("combat","enemy_perch_departure",{"actor":bridge.actor_token(slot),"tree":actor.get("framework_perch",{}).get("tree",""),"reason":reason,"floor":game.participation.floor()})
+
 func constrain_support()->void:
 	if bridge.can_mutate():
 		var current:=func(slot:int)->Vector2:return SupportFields.planar(bridge.actor(slot).pos) if bridge.actor_alive(slot) else Vector2.INF
@@ -201,7 +214,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 		elif tables.row_shape[row]==Enums.Shape.SECTOR:
 			var area: Release.Area=release.areas[0]
 			plan.framework_release.sector={"from":area.from,"facing":area.facing,"radius":area.radius,"span":area.span}
-		elif release.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam"]:
+		elif release.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch"]:
 			var area:Release.Area=release.areas[0]
 			plan.framework_release.circle={"center":area.center,"radius":area.radius}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
@@ -252,7 +265,7 @@ func restore_locked_release(slot: int, scout: Dictionary) -> void:
 		return
 	var is_pull:bool=species.tables.row_delivery[row]==Enums.Delivery.PULL
 	var moving:=is_motion(row)
-	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
+	var is_circle:bool=saved.ability in ["seamroot_burrow","wasp_skirmish","colossus_boulder_slam","thornmaw_perch_launch"] and species.tables.row_shape[row]==Enums.Shape.CIRCLE
 	if not moving and not is_pull and not is_circle and species.tables.row_shape[row] not in [Enums.Shape.SPOTS, Enums.Shape.SECTOR]:
 		return
 	var spec = Loader.shared().abilities[species.tables.row_ability[row]]
@@ -318,7 +331,9 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 		return null
 	release.landing = release.origin
 	if is_motion(row) and not _lock_motion_path(release,tick):return null
-	if tables.row_delivery[row] == Enums.Delivery.LEAP:
+	if is_opening(slot,attack):
+		if not _lock_opening_path(release,tick):return null
+	elif tables.row_delivery[row] == Enums.Delivery.LEAP:
 		if bridge.persist_locked_releases() and release.ability=="wasp_skirmish":
 			if not bridge.huskwhorl_landing_clear(slot,scout.pos,_v3(release.aim)):return null
 			release.landing=release.aim
@@ -332,6 +347,7 @@ func _preview(slot: int, attack: int, player: int, row: int, scout: Dictionary, 
 
 func _mode(slot: int, definition: Dictionary, row: int) -> String:
 	if is_motion(row):return "mould_rush" if species.tables.row_motion_front_depth[row]>0 else "bramble_roll"
+	if bridge.persist_locked_releases() and definition.id=="thornmaw":return "perch_spring" if row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL) else "needle_stab"
 	if row == species.tables.fallback_row[pool.species[slot]]:
 		return "desperate"
 	if definition.id=="lantern_lure" and row==species.tables.row(pool.species[slot],Enums.Slot.SPECIAL):
@@ -383,6 +399,8 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 				if bridge.persist_locked_releases() and release.ability=="seamroot_burrow":
 					plan.role="burrow"
 				elif bridge.persist_locked_releases() and release.ability=="wasp_skirmish":
+					plan.role="pounce"
+				elif bridge.persist_locked_releases() and release.ability=="thornmaw_perch_launch":
 					plan.role="pounce"
 		Enums.Shape.LINE:
 			plan.role = "burrow" if ability.legacy == "burrow" else "charge"
@@ -571,7 +589,11 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		Feedback.stopped(game,scout.pos)
 		game.Journal.event("combat","huskwhorl_action_blocked" if release.ability=="huskwhorl_shell_ring" else "thornweft_runner_blocked",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 		return
-	if bridge.persist_locked_releases() and release.ability in ["seamroot_burrow","wasp_skirmish"]:
+	if is_opening(release.slot,release.attack):
+		if not _execute_opening(release,bridge.sim.clock.tick):
+			Feedback.stopped(game,scout.pos)
+			return
+	elif bridge.persist_locked_releases() and release.ability in ["seamroot_burrow","wasp_skirmish"]:
 		# A captured exit is consumed once. Losing the committed approach
 		# (displacement, root, movement disabled or changed clearance) cannot
 		# produce damage at the distant exit or retarget the original warning.

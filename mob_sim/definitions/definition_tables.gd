@@ -30,6 +30,7 @@ var species_escort_min := PackedByteArray()
 var species_escort_radius := PackedFloat32Array()
 var species_sustained_support:=PackedByteArray()
 var species_dormant_wake_ms:=PackedInt32Array()
+var species_opening_slot:=PackedInt32Array()
 var species_boss := PackedByteArray()
 var species_movement := PackedByteArray()
 var species_sight := PackedFloat32Array()
@@ -165,6 +166,7 @@ func _build(definitions: DefinitionSet, aggro_radius: float) -> void:
 		species_escort_radius.append(float(entry.get("escort_radius", 0.0)))
 		species_sustained_support.append(int(species.sustained_support))
 		species_dormant_wake_ms.append(species.dormant_wake_ms)
+		species_opening_slot.append(species.opening_slot)
 		species_boss.append(int(bool(entry.get("boss", false))))
 		var movement := 0
 		for kind_value in species.movement:

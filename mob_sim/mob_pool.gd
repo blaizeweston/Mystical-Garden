@@ -38,6 +38,7 @@ class Spawn:
 	var support_strain:=-2
 	## -1: deterministic ordinary starting variety, 0: active, 1: dormant.
 	var dormant:=-1
+	var opening:=false
 
 
 var capacity := 0
@@ -103,6 +104,9 @@ var support_goal_xz:=PackedFloat32Array()
 ## Dormancy is a mechanical admission phase, not another policy action.
 var dormancy:=PackedByteArray()
 var wake_until:=PackedInt32Array()
+## A supplied stationary opening is generation-scoped and consumed once
+## on an accepted launch or an actual external displacement off its anchor.
+var opening_pending:=PackedByteArray()
 var aim_player := PackedByteArray()
 var aim_x := PackedFloat32Array()
 var aim_z := PackedFloat32Array()
@@ -146,7 +150,7 @@ func _init(slots: int, attack_slots: int) -> void:
 	capacity = slots
 	attacks = attack_slots
 	for table: PackedByteArray in [alive, flags, behaviour, enemy_target, ally_target, manoeuvre, message_a, message_b,
-			windup_attack, sequence_step, motion_active, support_rooted, support_mode, dormancy, aim_player, engaged, dot_source, armour, command_player, command_via]:
+			windup_attack, sequence_step, motion_active, support_rooted, support_mode, dormancy, opening_pending, aim_player, engaged, dot_source, armour, command_player, command_via]:
 		table.resize(slots)
 		table.fill(0)
 	for table: PackedInt32Array in [generation, species, mutations, leader, leader_generation, next_decision, decision_interval, decided_at,
@@ -186,6 +190,7 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	if request.support_strain < -2 or request.support_strain >= 3 or (request.support_strain>=0 and not has_support):return -1
 	var can_sleep:bool=table.tables!=null and table.tables.species_dormant_wake_ms[request.species]>0
 	if request.dormant< -1 or request.dormant>1 or (request.dormant==1 and not can_sleep):return -1
+	if request.opening and (table.tables==null or table.tables.species_opening_slot[request.species]<0):return -1
 	alive[slot] = 1
 	generation[slot] += 1
 	species[slot] = request.species
@@ -228,6 +233,7 @@ func spawn_at(slot: int, request: Spawn, table: Species, tick: int, interval: in
 	support_mode[slot]=0
 	dormancy[slot]=int(can_sleep and (request.dormant==1 or (request.dormant==-1 and posmod(slot+generation[slot],3)==0)))
 	wake_until[slot]=0
+	opening_pending[slot]=int(request.opening)
 	support_goal_xz[slot*2]=0.0;support_goal_xz[slot*2+1]=0.0
 	support_strain[slot]=(posmod(slot+generation[slot]-1,3) if has_support else -1) if request.support_strain==-2 else request.support_strain
 	support_move[slot]=1.0;support_recovery[slot]=1.0
@@ -302,7 +308,7 @@ func distance_to(slot: int, x: float, z: float) -> float:
 
 
 func state_hash() -> int:
-	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until])
+	return hash([xz, hp, alive, behaviour, enemy_target, windup_until, ready_at, mana, sequence_step,motion_active,support_strain,support_rooted,support_move,support_recovery,dormancy,wake_until,opening_pending])
 
 
 func _rebuild_active() -> void:

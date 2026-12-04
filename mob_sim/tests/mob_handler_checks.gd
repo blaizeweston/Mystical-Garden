@@ -49,6 +49,7 @@ func _initialize() -> void:
 	test_sequence_legality()
 	test_bramble_roll()
 	test_mouldmass()
+	test_wicker_opening()
 	test_sustained_pollen()
 	test_rootwrought_center()
 	test_cinderbole_sweep()
@@ -230,6 +231,45 @@ func test_mouldmass()->void:
 	check(sim.abilities._motions[mould].state.trail_cancelled and Motion.trail_geometry(sim.abilities._motions[mould].state).is_empty(),"displaced body cancels the trailing geometry during recovery")
 	advance(sim,int(motion.brake_ticks))
 	check(not sim.abilities._motions.has(mould) and sim.pool.motion_active[mould]==0,"regrouping retires exactly once")
+
+
+func test_wicker_opening()->void:
+	var sim:=make_sim()
+	sim.abilities.resolve_hits=true
+	var request:=Pool.Spawn.new()
+	request.species=sim.species.ids.find("thornmaw");request.hp=60;request.damage=2;request.opening=true
+	var wicker:=sim.spawn(request)
+	var neighbour:=add_mob(sim,"rootbound",Vector2(.3,0))
+	for _i in 12:sim.tick()
+	check(sim.pool.opening_pending[wicker]==1 and sim.abilities._motion_position(wicker).is_zero_approx() and not sim.rules.attack_ready(wicker,BASIC,sim.clock.tick),"stationary opener holds its actual anchor despite another actor and forbids ground attacks")
+	sim.damage_mob(neighbour,sim.pool.hp[neighbour])
+	place_player(sim,Vector2(2.5,0),[wicker])
+	var special:=SPECIAL
+	if not sim.abilities.begin(wicker,special,0,sim.clock.tick):check(false,"Wickerthorn real opening launch can start");return
+	var captured=sim.abilities._pending[wicker]
+	check(captured.landing.is_equal_approx(Vector2(2.5,0)) and sim.abilities._motion_position(wicker).is_zero_approx(),"opening locks the ground landing without early displacement")
+	var cursor:=sim.events.head
+	place_player(sim,Vector2(2.5,1.5),[wicker])
+	sim.party.set_player(1,Vector2(2.5,.35),Vector2.ZERO,100,100)
+	sim.party.set_player(2,Vector2(2.1,0),Vector2.ZERO,100,100)
+	sim.party.set_player(3,Vector2(1,0),Vector2.ZERO,100,100)
+	release(sim,wicker)
+	var hits:=sim.events.read_since(cursor).filter(func(e):return e.kind==Events.Kind.HIT)
+	check(sim.abilities._motion_position(wicker).is_equal_approx(Vector2(2.5,0)) and sim.pool.opening_pending[wicker]==0 and hits.size()==2 and hits.all(func(e):return e.a in [1,2]),"accepted opening lands once, hits only actual landing occupants and consumes its one-shot state")
+	advance(sim,120)
+	check(not sim.rules.attack_ready(wicker,special,sim.clock.tick) and sim.rules.attack_ready(wicker,BASIC,sim.clock.tick),"the detached body can never repeat the perch spring and now admits ground stabs")
+	place_player(sim,Vector2(3.5,0),[wicker])
+	check(sim.abilities.begin(wicker,BASIC,0,sim.clock.tick),"ground stab locks as an independent action")
+	# An actual displacement before a committed launch cannot manufacture a
+	# different origin or deal damage at its now-invalid distant mark.
+	var second_request:=Pool.Spawn.new();second_request.species=request.species;second_request.at=Vector2(0,5);second_request.hp=60;second_request.damage=2;second_request.opening=true
+	var other:=sim.spawn(second_request)
+	place_player(sim,Vector2(2,5),[other])
+	if not sim.abilities.begin(other,special,0,sim.clock.tick):check(false,"second opener starts");return
+	sim.locomotion.snap(other,Vector2(0,6))
+	cursor=sim.events.head
+	release(sim,other)
+	check(sim.pool.opening_pending[other]==0 and sim.abilities._motion_position(other).is_equal_approx(Vector2(0,6)) and sim.events.read_since(cursor).all(func(e):return e.kind!=Events.Kind.HIT or e.slot!=other),"displaced opener cancels without a new hit or snapping back to a tree")
 
 
 func test_nightbloom_lob() -> void:

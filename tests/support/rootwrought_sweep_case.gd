@@ -210,9 +210,9 @@ static func verify_slam_interrupt(arena:Node) -> String:
 static func verify_wickerthorn(arena: Node) -> String:
 	var normal:={"kind":4,"variant":""}
 	Framework.mark_new(normal)
-	if Framework.marked(normal):return "incomplete Wickerthorn admitted by ordinary spawn"
-	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==4 and row.name=="Wickerthorn · ground stab preview"):
-		return "ground-only preview label"
+	if not Framework.marked(normal) or normal.framework_perched:return "ordinary Wickerthorn must admit grounded state before terrain-specific perch assignment"
+	if not arena.PracticeEncounter.entries().any(func(row):return row.type=="Enemy" and row.kind==4 and row.name=="Wickerthorn · perches on real terrain seeds"):
+		return "real terrain perch practice label"
 	arena.restore_health()
 	if not arena.spawn_selection("Enemy",4,1,"Single",false).is_empty():return "real practice selector for Wickerthorn"
 	arena.set_control("movement",false)
@@ -224,7 +224,7 @@ static func verify_wickerthorn(arena: Node) -> String:
 
 static func exercise_stab(arena: Node) -> String:
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=Framework.PREVIEW_KIT:return "Wickerthorn practice-only marker"
+	if scout.get(Framework.MARKER,"")!=Framework.KIT or scout.framework_perched:return "flat practice uses the actual detached ordinary Wickerthorn kit"
 	var player:Dictionary=arena.players[1]
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	scout.engaged=true

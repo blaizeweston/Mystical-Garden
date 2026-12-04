@@ -94,6 +94,11 @@ func refresh_dormancy(tick:int=-1)->void:
 	if tick<0:tick=locomotion.last_step_tick()+1
 	_dormant_points.clear()
 	for slot in pool.active:
+		if pool.opening_pending[slot]!=0:
+			var point:=_motion_position(slot)
+			if point.distance_to(_opening_anchor(slot))>Motion.EPSILON and pool.windup_until[slot]<=0:
+				_consume_opening(slot,tick,"displaced")
+			else:_dormant_points[slot]=point
 		var ms:int=species.tables.species_dormant_wake_ms[pool.species[slot]]
 		if ms<=0:continue
 		if pool.dormancy[slot]==1 and pool.engaged[slot]!=0:
@@ -116,13 +121,59 @@ func refresh_dormancy(tick:int=-1)->void:
 var _dormant_points:Dictionary={}
 func constrain_dormancy(authoritative:Callable=Callable())->void:
 	for slot:int in _dormant_points:
-		if pool.alive[slot]==0 or pool.dormancy[slot]==0:continue
+		if pool.alive[slot]==0 or (pool.dormancy[slot]==0 and pool.opening_pending[slot]==0):continue
 		var at:Vector2=authoritative.call(slot) if authoritative.is_valid() else _dormant_points[slot]
 		if at.is_finite() and not _motion_position(slot).is_equal_approx(at):locomotion.snap(slot,at)
 
 
 func _wake_changed(_slot:int,_phase:int,_duration_ms:int)->void:
 	pass
+
+
+func is_opening(slot:int,attack:int)->bool:
+	return species.tables!=null and species.tables.species_opening_slot[pool.species[slot]]==attack
+
+
+func _opening_anchor(slot:int)->Vector2:
+	return Vector2(pool.spawn_x[slot],pool.spawn_z[slot])
+
+
+func _consume_opening(slot:int,tick:int,reason:String)->void:
+	if pool.opening_pending[slot]==0:return
+	pool.opening_pending[slot]=0
+	pool.prompt_decision(slot,tick)
+	_opening_changed(slot,reason)
+
+
+func _opening_changed(_slot:int,_reason:String)->void:
+	pass
+
+
+## The opener cannot be manufactured by a normal attack, re-aimed at release
+## or admitted if a different path/landing would be needed. A valid source
+## may remain attached after a blocked or interrupted attempt.
+func _lock_opening_path(release:Release,tick:int)->bool:
+	var slot:=release.slot
+	if pool.opening_pending[slot]==0 or not _motion_allowed(slot,tick) or release.origin.distance_to(_opening_anchor(slot))>Motion.EPSILON:return false
+	var reach:float=species.attack_range[pool.species[slot]*Species.ATTACKS+release.attack]+pool.reach_bonus[slot]
+	if not Motion.valid_path(release.origin,release.aim,release.aim,reach):return false
+	if _motion_travel(slot,release.origin,release.aim).distance_to(release.aim)>Motion.EPSILON:return false
+	release.landing=release.aim
+	return true
+
+
+func _execute_opening(release:Release,tick:int)->bool:
+	var slot:=release.slot
+	if pool.opening_pending[slot]==0:return false
+	var at:=_motion_position(slot)
+	if at.distance_to(release.origin)>Motion.EPSILON or at.distance_to(_opening_anchor(slot))>Motion.EPSILON:
+		_consume_opening(slot,tick,"displaced")
+		return false
+	if not _motion_allowed(slot,tick) or _motion_travel(slot,at,release.landing).distance_to(release.landing)>Motion.EPSILON:return false
+	var landed:=_move_motion(slot,release.landing)
+	var accepted:=landed.distance_to(release.landing)<=Motion.EPSILON
+	if accepted or landed.distance_to(at)>Motion.EPSILON:_consume_opening(slot,tick,"launched" if accepted else "displaced")
+	return accepted
 
 func _committed_trail_scale(at:Vector2)->float:
 	var result:=1.0
@@ -158,6 +209,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	if not gate(release, tick):
 		return false
 	if is_motion(release.row) and not _lock_motion_path(release,tick):return false
+	if is_opening(slot,attack) and not _lock_opening_path(release,tick):return false
 	_pending[slot] = release
 	if rules.actions != null:
 		rules.actions.spend(slot, attack)
@@ -246,7 +298,8 @@ func _release(slot: int, tick: int) -> void:
 	var paired: bool = species.has_sequences and not species.tables.species_sequence[pool.species[slot]].is_empty()
 	var committed: Release = _pending.get(slot)
 	var moving := is_motion(species.attack_row[at])
-	if (paired or moving) and (committed == null or committed.generation != pool.generation[slot]
+	var opening:=is_opening(slot,attack)
+	if (paired or moving or opening) and (committed == null or committed.generation != pool.generation[slot]
 			or committed.attack != attack or not species.sequence_allows(pool.species[slot], attack, pool.sequence_step[slot])):
 		# Never synthesize a missed sequence beat from a new live target.
 		interrupt(slot, REFUSE_TICKS, tick)
@@ -256,7 +309,11 @@ func _release(slot: int, tick: int) -> void:
 	var recovery_ticks:=roundi(species.attack_recovery[at]*pool.recovery_scale[slot]*pool.support_recovery[slot])
 	pool.ready_at[slot] = tick + recovery_ticks
 	pool.cooldown_until[slot * pool.attacks + attack] = maxi(pool.ready_at[slot], tick + species.attack_cooldown[at])
-	if shape == Species.Shape.DASH or shape == Species.Shape.LEAP:
+	if opening:
+		if not _execute_opening(committed,tick):
+			_pending.erase(slot)
+			return
+	elif shape == Species.Shape.DASH or shape == Species.Shape.LEAP:
 		locomotion.displace(slot, pool.aim_x[slot], pool.aim_z[slot])
 	var release: Release = _pending.get(slot)
 	_pending.erase(slot)

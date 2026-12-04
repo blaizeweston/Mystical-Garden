@@ -4,11 +4,11 @@ extends "res://enemy_framework_bridge.gd"
 ## actors and unsupported species keep their existing resolver.
 
 const KIT := "botanical_base_v1"
-const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn"]
+const SUPPORTED := ["orchid", "graft_thief", "nightbloom", "rootbound", "bellcap", "gallhorn", "thornmaw"]
 ## An incomplete kit can exercise an approved real submove in isolated
 ## practice, but must never replace a full ordinary encounter.
 const PREVIEW_KIT := "botanical_preview_v1"
-const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep and slam center (wave pending)", "thornmaw":"Wickerthorn · ground stab preview", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
+const PREVIEW_LABELS := {"colossus":"Rootwrought Colossus · sweep and slam center (wave pending)", "ashen_hart":"Cinderbole · bough sweep preview", "glasscap":"Wiltshade · ground spell preview", "lantern_lure":"Lanternmaw · exposed pull and bite preview", "seamroot":"Seamroot · emergence and root arc preview", "hollowback":"Coilpod · two lash preview (armor pending)", "spore_widow":"Thornweft · staggered runner sections preview", "root_choir":"Chorusreed · pulse + Hookthief escort preview", "wasp":"Huskwhorl · flight, drop + ring preview"}
 const BASE_ABILITY := {"orchid":"orchid_artillery","graft_thief":"graft_thief_slash","colossus":"colossus_stomp","thornmaw":"thornmaw_pounce","nightbloom":"nightbloom_volley","ashen_hart":"ashen_hart_charge","glasscap":"glasscap_volley","lantern_lure":"lantern_lure_pull","seamroot":"seamroot_burrow","hollowback":"hollowback_stomp","spore_widow":"spore_widow_web","root_choir":"root_choir_pulse","wasp":"wasp_skirmish","rootbound":"rootbound_sweep","gallhorn":"gallhorn_charge"}
 const Attacks = preload("res://enemy_attack.gd")
 const Definitions = preload("res://mob_sim/definitions/definition_loader.gd")
@@ -18,6 +18,7 @@ const MobClock = preload("res://mob_sim/mob_clock.gd")
 const Motion=preload("res://mob_sim/abilities/committed_motion.gd")
 const Pollen=preload("res://mob_sim/abilities/sustained_support.gd")
 const MobRelease=preload("res://mob_sim/mob_release.gd")
+const Perches=preload("res://enemy_perches.gd")
 const MARKER := "framework_kit"
 
 var _field: RefCounted
@@ -33,10 +34,11 @@ static func mark_new(scout: Dictionary, allow_preview := false) -> void:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	if identity in SUPPORTED and available() and (identity not in ["bellcap","gallhorn"] or NavWorld.support_available()):
 		scout[MARKER] = KIT
-		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn"]:
+		if identity in ["graft_thief","nightbloom","rootbound","bellcap","gallhorn","thornmaw"]:
 			scout.variant=""
 		if identity=="bellcap":scout.framework_support_strain=Pollen.strain_for(int(scout.get("spawn_token",1)))
 		if identity=="gallhorn":scout.framework_dormancy=int(posmod(int(scout.get("spawn_token",1)),3)==0)
+		if identity=="thornmaw":scout.framework_perched=false
 	elif allow_preview and identity in PREVIEW_LABELS and available():
 		scout[MARKER]=PREVIEW_KIT
 		scout.variant=""
@@ -80,7 +82,7 @@ func prepare() -> bool:
 		return true
 	var contract := MobContract.new()
 	for slot in game.encounter.scout_count():
-		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot)):
+		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
 	_field = game.battlefield
@@ -108,6 +110,16 @@ func _valid_dormancy(slot:int)->bool:
 	return due is int and due>0 and int(scout.ready)>=due
 
 
+func _valid_perch(slot:int)->bool:
+	var scout:Dictionary=game.encounter.scout(slot)
+	if int(scout.kind)!=Perches.KIND:return not scout.has("framework_perch") and not scout.has("framework_perched")
+	if not scout.get("framework_perched") is bool:return false
+	if scout.has("framework_perch") and not Perches.valid(game.battlefield,scout.framework_perch):return false
+	if scout.framework_perched and not scout.has("framework_perch"):return false
+	if int(scout.windup)<=0:return true
+	return (scout.get("attack",{}).get("framework_release",{}).get("ability","")=="thornmaw_perch_launch")==scout.framework_perched
+
+
 static func ability_at(identity:String,slot:int) -> String:
 	if slot==0:return BASE_ABILITY.get(identity,"")
 	if slot==Enums.Slot.SPECIAL and identity=="nightbloom":return "nightbloom_second_lob"
@@ -116,6 +128,7 @@ static func ability_at(identity:String,slot:int) -> String:
 	if slot==Enums.Slot.SPECIAL and identity=="hollowback":return "hollowback_right_lash"
 	if slot==Enums.Slot.SPECIAL and identity=="wasp":return "huskwhorl_shell_ring"
 	if slot==Enums.Slot.SPECIAL and identity=="colossus":return "colossus_boulder_slam"
+	if slot==Enums.Slot.SPECIAL and identity=="thornmaw":return "thornmaw_perch_launch"
 	return ""
 
 
@@ -335,6 +348,16 @@ func _valid_capture(slot: int) -> bool:
 			and is_equal_approx(float(pull.radius),float(plan.radius))
 			and plan.get("to")==Vector3(pull.center.x,0,pull.center.y)
 			and plan.get("anchor")==Vector3(pull.anchor.x,0,pull.anchor.y))
+	if allowed=="thornmaw_perch_launch":
+		var spec=Definitions.shared().ability(allowed)
+		var circle:Dictionary=capture.get("circle",{})
+		var perch:Dictionary=scout.get("framework_perch",{})
+		var reach:float=spec.reach+(Pool.REACH_BONUS if int(scout.get("mutations",0))&Catalog.REACH else 0.0)
+		return (scout.get("framework_perched",false) and perch.get("anchor")==Perches.v3(capture.origin)
+			and capture.aim==capture.landing and Motion.valid_path(capture.origin,capture.aim,capture.landing,reach)
+			and points.size()==1 and points[0]==capture.landing and circle.get("center")==capture.landing and is_equal_approx(float(circle.get("radius",0)),spec.shape.radius)
+			and plan.get("role")=="pounce" and plan.get("mode")=="perch_spring" and plan.get("cue")==spec.cue and is_equal_approx(float(plan.get("radius",0)),spec.shape.radius)
+			and plan.get("from")==Perches.v3(capture.origin) and plan.get("to")==Perches.v3(capture.landing))
 	if allowed=="seamroot_burrow":
 		var circle: Dictionary=capture.get("circle",{})
 		return (points.size()==1 and points[0]==capture.landing and circle.get("center")==capture.landing

@@ -39,6 +39,12 @@ func run() -> void:
 		if ok:print("PASS: rendered authorized ordinary carrying Hookthief combat")
 		quit(0 if ok else 1)
 		return
+	if OS.get_environment("MYSTICAL_BOTANICAL_WICKERTHORN")=="1":
+		var ok:=await render_hookthief_ordinary(4)
+		Clock.end_stepped()
+		if ok:print("PASS: actual ordinary Wickerthorn on generated terrain, source-matched bark, opening and stab")
+		quit(0 if ok else 1)
+		return
 	for kind in [6,16]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var prefix:="user://release-fixtures/botanical-render-%d"%kind
@@ -64,7 +70,7 @@ func run() -> void:
 ## A real rendered legacy damage transaction cannot use the headless-only
 ## release-fixtures layout. Open an ordinary title Garden under a completely
 ## fresh, verified disposable OS data root; never bypass save authorization.
-func render_hookthief_ordinary() -> bool:
+func render_hookthief_ordinary(kind:=16) -> bool:
 	var fixture_root:=ProjectSettings.globalize_path("res://.godot/vd/").replace("\\","/").simplify_path().trim_suffix("/")+"/"
 	if not OS.get_user_data_dir().replace("\\","/").simplify_path().begins_with(fixture_root) or DirAccess.dir_exists_absolute("user://saves") or FileAccess.file_exists("user://garden.cfg"):
 		printerr("FAIL: fresh disposable ordinary render root required")
@@ -95,7 +101,7 @@ func render_hookthief_ordinary() -> bool:
 	game.expedition_transitions.enter(1)
 	if not game.participation.contains(1):return false
 	game.set_process(false);game.set_physics_process(false)
-	var ok:=await render_kit(game,player,16)
+	var ok:=await render_wickerthorn(game,player) if kind==4 else await render_kit(game,player,16)
 	Clock.end_stepped()
 	game.expedition_transitions.abandon(1)
 	game.return_to_main_menu()
@@ -186,7 +192,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.set_control("attacks",true)
 	arena.set_control("invincible",false)
 	var scout:Dictionary=arena.encounter.scout(0)
-	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3] else Framework.PREVIEW_KIT):return false
+	if scout.get(Framework.MARKER,"")!=(Framework.KIT if kind in [0,1,2,3,4] else Framework.PREVIEW_KIT):return false
 	if kind==0:return await render_brambleknot(arena,scout,player)
 	if kind==2:return await render_mouldmass(arena,scout,player)
 	if kind==3:return await render_pollenveil(arena,player)
@@ -206,7 +212,7 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 	scout.engaged=true
 	Clock.begin_stepped(20000)
 	var name:="wickerthorn" if kind==4 else "rootwrought"
-	arena.status="Practice-only %s submove; incomplete base kit."%name.capitalize()
+	arena.status="Actual detached Wickerthorn needle stab on flat practice ground." if kind==4 else "Practice-only %s submove; incomplete base kit."%name.capitalize()
 	if not await capture(arena,name+"-rest"):return false
 	for _i in 240:
 		step(arena)
@@ -240,6 +246,51 @@ func render_practice_kit(arena:Node,kind:int) -> bool:
 		if not await capture(arena,"rootwrought-slam-pry"):return false
 	Clock.end_stepped()
 	return true
+
+func render_wickerthorn(game:Node,player:Dictionary)->bool:
+	const Wicker=preload("res://tests/support/wickerthorn_world_case.gd")
+	const Roll=preload("res://tests/support/brambleknot_world_case.gd")
+	const Perches=preload("res://enemy_perches.gd")
+	const Scenery=preload("res://assets/terrain_m02/revised/scenery_art.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	Clock.begin_stepped(25000)
+	var slot:=Wicker.generate(game,player,0)
+	if slot<0:return false
+	var scout:Dictionary=game.encounter.scout(slot)
+	game.status="Wickerthorn · actual generated host tree, spring and narrow ground stab."
+	if not await capture(game,"wickerthorn-perched"):return false
+	var visual:Dictionary=game.stage.scout_models[slot]
+	var trunk:=Perches.tree(game.battlefield,scout.framework_perch.tree)
+	var scenery:=Scenery.new();scenery.env_key="wilds"
+	if not scout.framework_perched or not visual.model.get_node("PerchWrap").visible or visual.model.get_meta("wicker_bark_asset","")!=scenery.choose(trunk,"tree"):return false
+	if not Wicker.lock(game,slot,Wicker.OPENING):return false
+	var due:int=scout.windup
+	var mark:Vector3=scout.attack.to
+	if not await capture(game,"wickerthorn-first-peel",2):return false
+	Roll.advance(game,Clock.now()+int((due-Clock.now())*.66))
+	if not await capture(game,"wickerthorn-spring-warning",4):return false
+	player.pos=mark
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	var hp:=Vitals.current_hp(player)
+	Roll.advance(game,due)
+	if scout.framework_perched or scout.pos.distance_to(mark)>.01 or Vitals.current_hp(player)>=hp or not await capture(game,"wickerthorn-landing",3):return false
+	if visual.model.get_node("PerchWrap").visible:return false
+	player.pos=Wicker.near(game,scout.pos,1.05)
+	if not Vector3(player.pos).is_finite():return false
+	Roll.advance(game,int(scout.ready)-20)
+	if not Wicker.lock(game,slot,Wicker.STAB):return false
+	var sector:Dictionary=scout.attack.framework_release.sector
+	player.pos=Perches.v3(sector.from)+Perches.v3(sector.facing)*.8
+	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+	due=int(scout.windup)
+	Roll.advance(game,Clock.now()+int((due-Clock.now())*.56))
+	if not await capture(game,"wickerthorn-needle-warning"):return false
+	hp=Vitals.current_hp(player)
+	Roll.advance(game,due)
+	if Vitals.current_hp(player)>=hp or not await capture(game,"wickerthorn-needle-contact",3):return false
+	Clock.end_stepped()
+	return true
+
 
 func render_mouldmass(arena:Node,scout:Dictionary,player:Dictionary)->bool:
 	const Mould=preload("res://tests/support/mouldmass_world_case.gd")

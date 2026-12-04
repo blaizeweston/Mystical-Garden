@@ -174,6 +174,7 @@ func capture_round(mode: String) -> Dictionary:
 			saved.roster.append({"hp":encounter.hp(slot),"pos":enemy_position(slot),"kind":data.get("kind",enemy_kind),"route":data.get("route",0),
 				"pollen_strain":data.get("framework_support_strain",-1),
 				"mould_dormancy":data.get("framework_dormancy",-1),"mould_wake_remaining":maxi(0,int(data.get("framework_wake_until",0))-CombatClock.now()),
+				"wicker_perched":data.get("framework_perched",false),"wicker_perch":data.get("framework_perch",{}).duplicate(true),
 				"mutations":data.get("mutations",0),"growth":data.get("growth",0),"summoned":data.get("summoned",false),"max_hp":data.get("max_hp",0)})
 		saved.cooldowns=players[HOST][Cooldowns.STATE]
 		saved.position=players[HOST].pos
@@ -213,6 +214,9 @@ func restore_round(saved: Dictionary) -> void:
 				if body.framework_dormancy==2:
 					body.framework_wake_until=CombatClock.now()+maxi(1,int(row.mould_wake_remaining))
 					body.ready=body.framework_wake_until
+			if body.has("framework_perched") and not row.get("wicker_perch",{}).is_empty():
+				body.framework_perch=row.wicker_perch.duplicate(true)
+				body.framework_perched=bool(row.get("wicker_perched",false))
 			body.hp=row.hp
 			body.max_hp=row.max_hp
 			body.summoned=row.summoned

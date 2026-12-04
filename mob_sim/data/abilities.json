@@ -50,6 +50,8 @@
 		{"id": "thornmaw_leading_pounce", "cue": "Long pounce", "slot": "signature", "delivery": "leap", "lead": 0.35, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog", "recovery_bonus_ms": 280,
 			"shape": {"kind": "circle", "radius": "catalog", "anchor": "landing"},
 			"effects": [{"kind": "damage"}], "elite": {"radius_bonus": 0.18}, "unlock": {"floor": 5, "evidence": "kite"}, "legacy": "leading_pounce"},
+		{"id": "thornmaw_perch_launch", "cue": "Perch spring", "slot": "special", "delivery": "leap", "lead": 0.0, "range": 3.6, "range_min": 0.45, "windup_ms": 880, "recovery_ms": 1100, "interruptible": true,
+			"shape": {"kind": "circle", "radius": 0.95, "anchor": "landing"}, "effects": [{"kind": "damage"}], "legacy": "pounce"},
 
 		{"id": "willow_snare", "slot": "basic", "mana_cost": 25, "delivery": "aimed", "lead": 0.28, "range": "catalog", "windup_ms": "catalog", "recovery_ms": "catalog",
 			"shape": {"kind": "circle", "radius": "catalog"},

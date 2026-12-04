@@ -35,6 +35,7 @@ static func entries() -> Array[Dictionary]:
 		else:
 			var practice_title:String=preload("res://enemy_framework_encounter.gd").PREVIEW_LABELS.get(row.id,title)
 			if kind==POLLENVEIL_KIND:practice_title="Pollenveil · includes a Brambleknot escort"
+			if kind==4:practice_title="Wickerthorn · perches on real terrain seeds"
 			result.append({"type":"Enemy","kind":kind,"name":practice_title})
 			if not Catalog.is_support(kind) and row.role!="lure":
 				result.append({"type":"Elite","kind":kind,"name":title})
@@ -149,4 +150,5 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 			var slot: int=world.encounter.register_scout(body)
 			if type=="Target": world.encounter.anchors[world.encounter.token(slot)]=points[index]
 	world.practice_targets=type=="Target"
+	if type=="Enemy" and kind==4:preload("res://enemy_perches.gd").assign(world)
 	return ""

@@ -2072,6 +2072,7 @@ func reset_encounter(seed_value: int = -1) -> void:
 		if tactics.boss_kind<0: EnemyFramework.mark_new(body)
 		encounter.register_scout(body)
 	EnemyFormation.arrange(self)
+	preload("res://enemy_perches.gd").assign(self)
 	Director.Balance.trace_encounter(self,count)
 	if stage.experimental_garden != null and participation.seed() != 0:
 		preload("res://game_metrics.gd").record("experimental_floor", {
@@ -2249,7 +2250,7 @@ func _process(_delta: float) -> void:
 	var wild: bool = Participation.is_wild(p)
 	var warnings: Array=attack_hints_snapshot() if multiplayer.is_server() and wild else p.get("attack_hints",[]) if wild else []
 	if not multiplayer.is_server() and guest_replication.details_key()!=str([participation.route(),participation.floor(),participation.seed()]):
-		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint"])
+		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint","perch_pose"])
 	world_view.prepare(warnings)
 	var rendered_pack := scout_snapshot(cooldown_now) if multiplayer.is_server() else guest_replication.scouts()
 	stage.draw_state(rendered_players, local_id, tactics.position, enemy_health(), tactics.winding_up, LeaderBehavior.strike_radius(self), data[3], participation.depth(), graft_altar_open(), briar_bound, tactics.longlimb, campaign_state,
@@ -3408,6 +3409,7 @@ func attack_hints_snapshot() -> Array:
 	result.append_array(preload("res://expedition_pressure.gd").hints(self))
 	result.append_array(preload("res://enemy_support_fields.gd").hints(self))
 	result.append_array(preload("res://enemy_motion_fields.gd").hints(self))
+	result.append_array(preload("res://enemy_perches.gd").hints(self))
 	result.append_array(preload("res://core_combat.gd").hints(self))
 	result.append_array(preload("res://thorn_affinity.gd").hints(self))
 	result.append_array(preload("res://warden_combat.gd").hints(self,CombatClock.now()))

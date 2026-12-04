@@ -6,7 +6,7 @@ const Enums = preload("res://mob_sim/definitions/definition_enums.gd")
 const Reader = preload("res://mob_sim/definitions/definition_reader.gd")
 const Traits = preload("res://mob_sim/definitions/trait_set.gd")
 
-const FIELDS := ["id", "kit", "movement", "traits", "sequence", "sustained_support", "dormant_wake_ms"]
+const FIELDS := ["id", "kit", "movement", "traits", "sequence", "sustained_support", "dormant_wake_ms", "opening_slot"]
 
 ## Catalog species id, such as "rootbound".
 var id := ""
@@ -20,6 +20,9 @@ var sequence := PackedInt32Array()
 ## old resolver; spawned support strains replace the legacy timed attack.
 var sustained_support:=false
 var dormant_wake_ms:=0
+## Optional one-shot ground-certified opening leap. It is only enabled when
+## a spawn owner supplies an actual stationary starting condition.
+var opening_slot:=-1
 var traits: Traits
 
 
@@ -30,6 +33,9 @@ static func parse(data: Dictionary, reader: Reader) -> RefCounted:
 	species.sustained_support=reader.flag(data,"sustained_support")
 	if data.has("dormant_wake_ms"):
 		species.dormant_wake_ms=int(reader.number(data,"dormant_wake_ms",0,100,2500,true))
+	if data.has("opening_slot"):
+		species.opening_slot=Enums.value_of(Enums.SLOT_NAMES,reader.text(data,"opening_slot","",true))
+		if species.opening_slot!=Enums.Slot.SPECIAL:reader.fail("opening_slot must use the unconditional special slot")
 	var kit := reader.dictionary(data, "kit", true)
 	reader.push("kit")
 	reader.only(kit, Enums.SLOT_NAMES)

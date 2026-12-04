@@ -39,7 +39,7 @@ func fingerprint() -> String:
 		var data := [Plan.Classes.DEFINITIONS,Plan.Parts.DEFINITIONS,Plan.Catalog.DEFINITIONS,Plan.Grafts.ADAPTATIONS,
 			Plan.Grafts.REINFORCEMENTS,Encounters.Catalog.all(),Encounters.FORMATIONS,Encounters.Roster.Config.MAX_SCOUTS]
 		for index in Plan.Classes.DEFINITIONS.size(): data.append(Plan.Classes.connected_tree(index).nodes)
-		for path in ["res://developer_arena/build_plan.gd","res://developer_arena/practice_encounter.gd","res://card_eligibility.gd","res://plant_affinities.gd","res://battlefield.gd"]:
+		for path in ["res://developer_arena/build_plan.gd","res://developer_arena/practice_encounter.gd","res://enemy_perches.gd","res://card_eligibility.gd","res://plant_affinities.gd","res://battlefield.gd"]:
 			if FileAccess.file_exists(path): data.append(FileAccess.get_sha256(path))
 		catalog_digest=JSON.stringify(data).sha256_text()
 	return catalog_digest

@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "game_regions": {
+    "attack_hints_snapshot": {"botanical_wicker_hints":{"match":"\tresult.append_array(preload(\"res://enemy_perches.gd\").hints(self))\n","baseline":""}},
     "campaign_snapshot": {
       "botanical_pollen": {
         "match": "\tresult.append_array(encounter.scout_codes(CombatClock.now(),preload(\"res://enemy_support_fields.gd\").active_strains(self)))\n",
@@ -92,6 +93,7 @@
       }
     },
     "_process": {
+      "botanical_wicker_stale": {"match":"\"glasscap_feint\",\"perch_pose\"]","baseline":"\"glasscap_feint\"]"},
 
 
       "ar08_lifecycle_3": {
@@ -389,6 +391,7 @@
     },
 
     "reset_encounter": {
+      "botanical_wicker_perch": {"match":"\tpreload(\"res://enemy_perches.gd\").assign(self)\n","baseline":""},
       "ar05_reward_lifecycle": {
         "match": "\tif not SaveBatch.guarded_active(): flush_kill_rewards()\n\tmonster_rewards.retire_completed()\n",
         "baseline": "\tif not SaveBatch.guarded_active(): MonsterRewards.flush(self)\n\tif pending_kill_rewards.is_empty(): kill_receipts.clear()\n"
@@ -569,6 +572,8 @@
       }
     },
     "stage.gd": {
+      "botanical_wicker_landing":{"match":"\t\t\tif last_cue.mode==\"perch_spring\" and actor.get(\"botanical\",false):root.position=world_position\n","baseline":""},
+      "botanical_wicker_pose":{"match":"\t\tif int(actor.kind)==4:\n\t\t\tconst Models=preload(\"res://enemy_redesign_prototype_models.gd\")\n\t\t\tvar tree_id:String=str(cue.get(\"perch_tree\",\"\"))\n\t\t\tvar weight:Vector3=visual_field.generated.get(\"climate\",{}).get(\"weights\",Vector3.RIGHT) if visual_field!=null else Vector3.RIGHT\n\t\t\tvar skin_key:String=\"\" if tree_id.is_empty() else str([tree_id,cue.perch_trunk,cue.perch_family,cue.perch_variant,cue.perch_tone,weight])\n\t\t\tif actor.get(\"wicker_skin_key\",\"\")!=skin_key:\n\t\t\t\tactor.wicker_skin_key=skin_key\n\t\t\t\tif skin_key.is_empty():Models.wicker_reset_bark(model)\n\t\t\t\telse:\n\t\t\t\t\tvar trunk:Vector3=cue.perch_trunk\n\t\t\t\t\tvar prop:Dictionary=preload(\"res://enemy_perches.gd\").tree(visual_field,tree_id) if visual_field!=null else {}\n\t\t\t\t\tif prop.is_empty():prop={\"id\":tree_id,\"center\":Vector2(trunk.x,trunk.z),\"family\":cue.perch_family,\"variant\":cue.perch_variant,\"tint\":cue.perch_tone}\n\t\t\t\t\tModels.wicker_bark(model,prop,weight)\n\t\t\tif cue.get(\"perch_active\",false):\n\t\t\t\taction_key=\"perch_spring\" if winding else \"perched\"\n\t\t\t\tvar toward:Vector3=(WILD_OFFSET+Vector3(cue.perch_trunk)-world_position).normalized()\n\t\t\t\tmodel.position=Vector3.UP*float(cue.perch_height)+toward*.20*(1.0-brace)\n\t\t\t\tif not winding:model.rotation.y=atan2(-toward.x,-toward.z)\n\t\t\telse:\n\t\t\t\tmodel.position.x=0.0;model.position.z=0.0\n\t\t\t\taction_key=\"needle_stab\" if winding else \"wicker_ground\"\n","baseline":""},
       "botanical_mould_pose": {
         "match": "\t\tif int(actor.kind)==2:\n\t\t\tvar dormancy:int=actor.get(\"mould_dormancy\",0)\n\t\t\taction_key=\"mould_dormant\" if dormancy==1 else \"mould_wake\" if dormancy==2 else \"mould_rush\" if winding else str(cue.get(\"mode\",\"mould_idle\"))\n\t\t\tif dormancy==2:\n\t\t\t\tvar duration:float=preload(\"res://mob_sim/definitions/definition_loader.gd\").shared().species[2].dormant_wake_ms/1000.0\n\t\t\t\tretract=1.0-clampf(float(cue.get(\"remaining\",duration))/duration,0.0,1.0)\n",
         "baseline": ""
@@ -599,6 +604,7 @@
       }
     },
     "combat_effects.gd": {
+      "botanical_wicker_pose_skip":{"match":"\"mould_wake\",\"perch_pose\"]","baseline":"\"mould_wake\"]"},
       "botanical_mould_wake": {
         "match": "[\"memory_growth\",\"glasscap_feint\",\"mould_wake\"]",
         "baseline": "[\"memory_growth\",\"glasscap_feint\"]"
