@@ -166,3 +166,19 @@ All seven focused actual-main smoke suites passed strict verdicts. Records are u
 | `world_snapshot_codec` | `460a9358de089cccb63da2dbc3db4915b82585c718d27eb5c0d0effbf93cc973` |
 
 This integration does not certify a release. The feature's earlier 27 strict suites and three tooling regressions remain separate evidence. Authored awakening scenes and all previously documented historical issues are unchanged. No export, push, migration or separate-PC claim.
+
+## Botanical elite local integration — December 5, 2026
+
+The owner explicitly authorized local integration. Main at `b5f06c67f7607d32f054f4cf0be7c1cdaa50dcc8` fast-forwarded without conflict to `b3d56b44a6d8745f4362484c56689fbec50204ee` (`feature/botanical-elites`, preserved). Local rollback tag `botanical-elites/pre-integration-main-20261205` and accepted tag `botanical-elites/accepted-checkpoint-20261205` retain the exact source checkpoints.
+
+The 61 prior unstaged `.import` status entries did not overlap the accepted source. The 60 paths in the normalized content diff were backed up before the merge and their raw SHA-256 hashes matched after it. The remaining `assets/audio/cues/matriarch_scream.wav.import` was a status-only entry excluded from that diff; its raw bytes were backed up after the nonoverlapping fast-forward. Both the status inventory and backup checks agreed after integration. Backup directory `C:/Users/sutte/Documents/Codex/BotanicalElitesIntegration-20261205` contains the files and `pending-manifest.json` (SHA-256 `3aff4cc8d463abb1aa4a2fa98a05df9b99ab97606e96d7ef9805a3c56d97d2c7`) and `status-only-backup.json` (SHA-256 `91b1fb019ff4f419ec618f557eb204abe6e82f6786d9c2f5f7f4e0542fa93997`). None of the pending files were staged or committed.
+
+The [feature verification](BOTANICAL_ELITES_STATUS.md#focused-verification) retains all targeted successes and the earlier corrected fixture/runtime findings. Actual-main smoke uses disposable save profiles and the established `validation_execution` runner, run ID `botanical-elites-main-smoke-20261205`; strict verdicts are retained under `.godot/validation/runs/botanical-elites-main-smoke-20261205/<fixture>/verdict.json`.
+
+| Fixture | Strict verdict SHA-256 |
+|---|---|
+| `botanical_elites` | `3fc64df76184f06482414e1f637a31413dd7c43015b0e3e7c9d4c1d2cd55f734` |
+| `botanical_elites_coop` | `acf611095c30e0bd58d3148ea54649f3af9ca83f8a79cae77c8c1e40e27f9d0d` |
+| `dev02_lifecycle` | `341db41255e2da490b809788467d0c64da8722ed2f5f67d6f5f1c78d92232ea1` |
+
+This integration is source-only. No export, release, migration, push or Neural Arena work. Species-specific deeper-run alternatives remain separate; Pollenveil is explicitly non-damaging.

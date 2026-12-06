@@ -2,6 +2,8 @@
 
 December 5, 2026 · candidate from `b5f06c67f7607d32f054f4cf0be7c1cdaa50dcc8` on `feature/botanical-elites`. The owner reported the old enemies appearing in Testing Arena elite selections and approved converting elites to the redesigned enemy types, retaining elite scaling and dropping elite-only variant skills. Every regular enemy should eventually have its own alternate attack/action introduced later in the run.
 
+Owner-approved local integration completed at `b3d56b44a6d8745f4362484c56689fbec50204ee`; see [actual-main smoke and preservation evidence](CONTINUITY_EVIDENCE.md#botanical-elite-local-integration--december-5-2026). The deeper attack pass remains open.
+
 ## Elite conversion
 
 - Fresh ordinary gate leaders and explicit Testing Arena Elite selections admit the same `botanical_base_v1` kit as regular enemies. The historical roster exclusions for support/lure species are retained (15 eligible gate species, 19 ordinary identities). Stable species IDs, elite count/selection, HP, hit, pursuit and visual scale formulas and reward ownership remain in their existing owners. No legacy signature is enabled merely by being elite.
