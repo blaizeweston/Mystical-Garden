@@ -103,6 +103,7 @@ Examples in `collaborator/`:
 - Shader `heavy_post.tres` (brings Cinematic): smoothed surfaces (`heavy_surface.gdshader`), a depth pass (`heavy_depth.gdshader`) and a cinematic post-process (`heavy_post.gdshader`). Details below.
 - Shader `soft_burn.tres` (brings Sunlit haze): `heavy_surface.gdshader` with much stronger smoothing, plus the `glow_burn.gdshader` post-process. Details below.
 - Shader `gloomy.tres` (brings Gloom): dark, drained surfaces (`gloom_surface.gdshader`), ground fog (`gloom_fog.gdshader`), glowing eyes (`gloom_eyes.gdshader`) and a grim grade with lightning (`gloom_grade.gdshader`). Details below.
+- Shader `tilt_shift.tres` (brings Miniature daylight): `heavy_surface.gdshader` with a satin gloss, a tilted-focus depth pass (`tilt_shift_focus.gdshader`) and a toy-colour grade (`tilt_shift_grade.gdshader`). Details below.
 
 ### Lighting tuned for each shader
 
@@ -119,6 +120,7 @@ Each of these shaders selects its own lighting, and every one is also listed on 
 | Cinematic (`cinematic.tres`) | Heavy post-processing | A strong, warm, low key light from the side with long shadows; a cool teal ambient for the shade; a teal rim light on the units only, from the opposite side, so they separate from the ground (the teal-and-orange film look); filmic tonemapping at raised exposure; high soft-shadow quality. |
 | Sunlit haze (`sunlit_haze.tres`) | Soft glow and burn | A bright, high-key, warm afternoon: a strong sun from behind the scene lights the tops and far edges of everything, giving the burn and bloom plenty of light colours; a warm apricot ambient keeps shade light; a warm fill on the units from the camera side; very soft, blurred shadows at 75% opacity; linear tonemapping so highlights can clip. |
 | Gloom (`gloom.tres`) | Gloomy | A dim, cold, low light through overcast, raking across the ground so shapes throw long, fully dark shadows; a weak grey-green ambient keeps shade murky; no fill, so units sink into the dark and their eyes do the work; a nearly black background; filmic tonemapping. |
+| Miniature daylight (`miniature_daylight.tres`) | Tilt-shift miniature | The clear midday sun of a model photographed outdoors: a bright, slightly warm sun from high on the left throws short, crisp shadows that pin every object to the ground; a blue sky ambient keeps shade colourful; no fill, so shapes stay solid; filmic tonemapping. |
 | 16-bit golden hour (`golden_16bit.tres`) | Retro 16-bit | Low warm sun with long, slightly soft shadows (the light dither turns their edges into patterns), a colourful sky ambient, and a cool violet rim on the units for two-tone sprite shading. |
 
 The units-only fill (Stage contrast, 16-bit golden hour, Moonlight and Production · Wilds) reaches every mesh under a unit: the cast puts each unit's meshes, not only its root node, on render layer 20.
@@ -231,6 +233,21 @@ Heavy fog, deep shadows and glowing eyes:
 | | Glow | toggle, `glow_threshold`, `glow_intensity`, `glow_radius`: bloom on bright parts only, so eyes and spells halo |
 | | Darkness | `vignette`, `vignette_size`, `grain` |
 | | Lightning | toggle, `lightning_interval` (seconds), `lightning_strength`, `lightning_colour`: an occasional double flicker over the whole frame |
+
+### Tilt-shift miniature
+
+The world as a tabletop model. A tilt-shift lens tilts its plane of focus; tilted against a scene seen from above, only a thin band stays sharp and everything nearer or farther blurs quickly, which the eye reads as something tiny photographed up close.
+
+| Part | Group | Settings |
+|---|---|---|
+| Surfaces | | Reuses `heavy_surface.gdshader` (settings listed above) with `texture_smoothing` 1.5 and a satin, painted-plastic gloss (`roughness` 0.62, `specular` 0.35). |
+| Scene pass | Focus | `tilt_shift` toggle; `autofocus` (focus on whatever is at `focus_height`) or `focus_distance`; `focus_height` (where the sharp band crosses the screen, 0 = bottom, 1 = top); `tilt` (degrees: positive narrows the band, the miniature look; 0 is an ordinary lens; negative widens it); `focus_depth` (metres either side of the plane that stay sharp) |
+| | Blur | `blur_falloff` (metres to full blur), `max_blur` (pixels), `bokeh` and `bokeh_threshold` (bright points swell into soft discs) |
+| | Preview | `show_focus_band` tints the sharp band so its position and width are easy to see |
+| Post-process | Toy colour | `saturation`, `vibrance` (raises weak colours more than strong ones), `contrast`, `exposure`, `warmth`, `highlight_lift` |
+| | Lens | `vignette`, `vignette_size` |
+
+Each pixel's position is rebuilt from the depth buffer and blurred by its distance from the tilted plane, so an upright unit in the band stays sharp along its height and sharp objects do not bleed into the blur. The pass runs before spell effects, so spells stay sharp everywhere.
 
 ### ASCII
 

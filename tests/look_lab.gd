@@ -8,8 +8,8 @@ const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const Eyes=preload("res://developer_arena/look_lab/look_lab_eyes.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
-const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres","res://developer_arena/look_styles/collaborator/cinematic.tres","res://developer_arena/look_styles/collaborator/sunlit_haze.tres","res://developer_arena/look_styles/collaborator/gloom.tres"]
-const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres","res://developer_arena/look_styles/collaborator/minimalist.tres","res://developer_arena/look_styles/collaborator/heavy_post.tres","res://developer_arena/look_styles/collaborator/soft_burn.tres","res://developer_arena/look_styles/collaborator/gloomy.tres"]
+const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres","res://developer_arena/look_styles/collaborator/cinematic.tres","res://developer_arena/look_styles/collaborator/sunlit_haze.tres","res://developer_arena/look_styles/collaborator/gloom.tres","res://developer_arena/look_styles/collaborator/miniature_daylight.tres"]
+const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres","res://developer_arena/look_styles/collaborator/minimalist.tres","res://developer_arena/look_styles/collaborator/heavy_post.tres","res://developer_arena/look_styles/collaborator/soft_burn.tres","res://developer_arena/look_styles/collaborator/gloomy.tres","res://developer_arena/look_styles/collaborator/tilt_shift.tres"]
 const ASCII:="collaborator:ascii"
 const CEL:="collaborator:cel_shaded"
 const RETRO_8:="collaborator:retro_8bit"
@@ -20,6 +20,7 @@ const MINIMAL:="collaborator:minimalist"
 const HEAVY:="collaborator:heavy_post"
 const SOFT_BURN:="collaborator:soft_burn"
 const GLOOMY:="collaborator:gloomy"
+const TILT_SHIFT:="collaborator:tilt_shift"
 const RIM:="collaborator:rim_glow"
 const PAINTED:="collaborator:painted_dusk"
 const PIXEL:="collaborator:pixel_art"
@@ -53,7 +54,7 @@ func check_catalog()->void:
 	check(lights[0]==Catalog.GARDEN and lights[1]==Catalog.WILDS and not lights.has(Catalog.FROM_SHADER),"Production lighting comes first")
 	check(catalog.lighting_choices(catalog.shaders[PAINTED].lighting).map(func(item):return item.id).has(Catalog.FROM_SHADER),"a shader's own lighting is offered only with that shader")
 	check(catalog.shader_choices()[0].id==Catalog.NO_SHADER,"no shader is the first shader choice")
-	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook",MINIMAL:"minimal_daylight",HEAVY:"cinematic",SOFT_BURN:"sunlit_haze",GLOOMY:"gloom"}
+	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook",MINIMAL:"minimal_daylight",HEAVY:"cinematic",SOFT_BURN:"sunlit_haze",GLOOMY:"gloom",TILT_SHIFT:"miniature_daylight"}
 	check(own_lighting.keys().all(func(id):return catalog.shaders.has(id) and catalog.shaders[id].lighting!=null and catalog.shaders[id].lighting.stable_id==own_lighting[id] and catalog.lighting.has("collaborator:"+own_lighting[id])),"each new shader brings a lighting tuned for it, also listed on its own")
 	check_ascii_glyphs(catalog.shaders.get(ASCII))
 	var garden:=Catalog.production(false);var wilds:=Catalog.production(true)
@@ -310,6 +311,19 @@ func check_scene()->void:
 	lab.set_comparing(false)
 	check(lab.eyes.added().size()==added_eyes.size(),"releasing Tab brings the eyes back")
 	lab.select_lighting(MOON)
+	# Tilt-shift miniature: glossier smoothed surfaces, a tilted-focus depth pass and a toy-colour grade under Miniature daylight.
+	var tilt_style:ShaderStyle=lab.catalog.shaders[TILT_SHIFT]
+	lab.select_shader(TILT_SHIFT)
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="miniature_daylight" and not lab.fill.visible,"tilt-shift brings Miniature daylight with no fill")
+	var toy_surfaces:=shader_overrides(lab,heavy_shader)
+	check(toy_surfaces.size()==copies.size() and originals_untouched(lab) and toy_surfaces.all(func(material):return is_equal_approx(material.get_shader_parameter("roughness"),.62) and is_equal_approx(material.get_shader_parameter("texture_smoothing"),1.5)),"it reuses the smoothed surfaces with a satin gloss")
+	check(lab.scene_pass.visible and lab.scene_pass.material_override!=tilt_style.scene_material and lab.scene_pass.material_override.shader==tilt_style.scene_material.shader and lab.post.visible and lab.post.material.shader==tilt_style.post_shader and lab.view_box.stretch_shrink==1,"a private tilted-focus pass and the toy-colour grade run at full resolution")
+	check(lab.settings.controls.has_all(["Scene pass/tilt_shift","Scene pass/autofocus","Scene pass/focus_height","Scene pass/tilt","Scene pass/focus_depth","Scene pass/max_blur","Scene pass/bokeh","Scene pass/show_focus_band","Post-process/saturation","Post-process/vibrance","Post-process/highlight_lift","Post-process/vignette"]),"focus band, tilt, blur, bokeh and grade settings are adjustable")
+	lab.settings.controls["Scene pass/tilt"].get_child(0).value=60.
+	var band_toggle:CheckBox=lab.settings.controls["Scene pass/show_focus_band"];band_toggle.button_pressed=false;band_toggle.button_pressed=true
+	check(is_equal_approx(lab.scene_pass.material_override.get_shader_parameter("tilt"),60.) and lab.scene_pass.material_override.get_shader_parameter("show_focus_band")==true and tilt_style.scene_material.get_shader_parameter("tilt")==null,"tilt and the band preview change the live copy, not the style file")
+	lab.select_lighting(MOON)
+	check(shader_overrides(lab,heavy_shader).size()==toy_surfaces.size() and lab.scene_pass.visible and lab.post.visible,"tilt-shift also works under other lighting")
 	# Retro 8-bit and 16-bit: one shader, two presets, aligned to the enlarged pixels.
 	lab.select_shader(RETRO_8)
 	var retro_shader:Shader=lab.catalog.shaders[RETRO_8].post_shader

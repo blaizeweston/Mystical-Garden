@@ -1,0 +1,32 @@
+[gd_resource type="Resource" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/heavy_surface.gdshader" id="2"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/tilt_shift_focus.gdshader" id="3"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/tilt_shift_grade.gdshader" id="4"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/miniature_daylight.tres" id="light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tilt_shift_surface"]
+shader = ExtResource("2")
+shader_parameter/texture_smoothing = 1.5
+shader_parameter/speckle_fill = 0.5
+shader_parameter/roughness = 0.62
+shader_parameter/specular = 0.35
+shader_parameter/sheen = 0.2
+shader_parameter/sheen_tint = 0.3
+shader_parameter/glow_boost = 1.6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tilt_shift_focus"]
+render_priority = -128
+shader = ExtResource("3")
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "tilt_shift"
+display_name = "Tilt-shift miniature"
+notes = "The world as a tabletop model: a tilted plane of focus keeps only a thin band sharp, and everything nearer or farther melts away quickly (bright points swell into bokeh discs), which reads as a tiny scene photographed up close. Surfaces are smoothed and given a satin, painted-plastic gloss; the grade pushes saturation, contrast and highlights like a bright model-railway photo. Move the band with focus_height and narrow it with tilt. Brings its own lighting (Miniature daylight); also try it under the others."
+lighting = ExtResource("light")
+surface_material = SubResource("ShaderMaterial_tilt_shift_surface")
+scene_material = SubResource("ShaderMaterial_tilt_shift_focus")
+post_shader = ExtResource("4")
