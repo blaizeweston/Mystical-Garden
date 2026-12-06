@@ -26,6 +26,11 @@ The retained normal-camera `starting.png`, `developed.png` and `weapon-lineup.pn
 
 The source also suggests three useful hypotheses, not approved defects: players might struggle to understand which seeds/parts form their preferred build without seeing hidden card eligibility; stronger Garden infrastructure may make some manual preparation feel redundant even with nonstacking rules; and deeply invested research/Heart growth needs tangible goals after the novelty of first discoveries. Observe what players actually understand and choose rather than adding tutorials, new currencies, unlock gates or new combat systems in anticipation.
 
+
+## December 6 AR14 review
+
+The owner authorized this behavior-preserving dispatcher milestone while enemy artwork is deferred. The isolated implementation at `a434dabb0990891d9a62d787a875c977f8c1c059` is ready for owner review. See the [architecture and ownership changes](ARCHITECTURE.md#ar14-game-dispatcher-refactoring-december-2026) and the [exact verification checkpoint](CONTINUITY.md#ar14-dispatcher-refactor-ready-for-owner-review). This is the stopping point for AR14.
+
 ## Priorities — enemy redesign first
 
 December 6: the owner approved local integration of [Wickerthorn's imported model and plant-specific motion](WICKERTHORN_PRESENTATION.md) and [Brambleknot's Open Weave model and airborne net study](BRAMBLEKNOT_PRESENTATION.md). The ordinary encounter remains authoritative. The proposed depth-gated net launch and longer miss recovery require a later gameplay decision; do not infer those mechanics from a private exhibition. Further enemy assets, additional gameplay behavior and neural training remain separate objectives.

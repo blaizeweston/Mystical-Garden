@@ -4,6 +4,35 @@ Updated 2026-12-06 on local `main` · Read this after [AGENTS.md](../AGENTS.md);
 
 ## Establish the actual baseline
 
+
+### AR14 dispatcher refactor ready for owner review
+
+Branch `refactor/ar14-game-dispatcher` starts from clean local main `37b0fb16168d370b107758f66dca3c406950580c`. The exact verified runtime checkpoint is `a434dabb0990891d9a62d787a875c977f8c1c059`. Main still points at the starting commit. Enemy artwork remains deferred as recorded below. The next action is owner review of the bounded architecture milestone.
+
+| Checkpoint | Full commit |
+|---|---|
+| World frame presentation and guest hint filtering | `267bed9e75c83f0ab24267ca45b9b3a75ac5fc16` |
+| Local input and UI command routing | `e2bfa8b4158d5e169050120a2f2859af2a738deb` |
+| Legacy Garden commands | `a434dabb0990891d9a62d787a875c977f8c1c059` |
+
+`game.gd` changes from **3,617 to 3,314 lines**, with **245 to 245 methods**. The [current architecture](ARCHITECTURE.md#ar14-game-dispatcher-refactoring-december-2026) describes the new owners, retained callbacks and remaining transaction boundaries. Existing scene callbacks, action strings and all 28 RPC declarations remain available. Loadout transactions, settlement, character projection recovery and packet ownership remain separate future review subjects.
+
+The dependency planner retains **408 suites** and matches every active scope. All 117 tooling self-tests passed. The focused runtime checks used disposable save roots and local loopback. Successful candidate check executions across the three commits total **22 suites and 28 strict process verdicts**. Raw plans, fixture identities, exit codes and hashed logs are in `.godot/validation/runs/ar14-*` in the isolated worktree.
+
+| Checkpoint | Suites passed | Passing process verdicts | Passing suites |
+|---|---:|---:|---|
+| Baseline | 13/15 | 16 | `world_presentation`, `world_guidance`, `boss_health_hud`, `network_presentation`, `ability_aim`, `menu_controls`, `player_build_ui`, `playable_solo`, `menu_coop`, `garden_crop_care`, `garden_crop_care_coop`, `garden_interactions_coop`, `guarded_garden_actions` |
+| Presentation | 5/5 | 5 | `world_presentation`, `world_guidance`, `boss_health_hud`, `network_presentation`, `playable_solo` |
+| Input | 7/7 | 9 | `ability_aim`, `gameplay_ui`, `player_build_ui`, `menu_coop`, `neural_arena_reconcile`, `neural_arena_reconcile_coop`, `dev02_lifecycle` |
+| Garden | 10/12 | 14 | `garden_crop_care`, `garden_crop_care_coop`, `garden_interactions_coop`, `guarded_garden_actions`, `playable_solo`, `enemy_redesign_models`, `network_contract`, `world_snapshot_codec`, `thornweft_live_coop`, `guarded_garden_actions_coop` |
+| Controls | 0/1 | 0 |  |
+
+On the starting revision, `developer_garden` failed its legacy Altar, unlock and window assertions. The legacy Developer Garden fixture reproduced the same assertions on the final source. The separate `dev02_lifecycle` suite passes the isolated Developer Garden, Testing Arena and Workbench lifecycle.
+
+The first worktree import had no local `mob_nav.dll`. Thornweft co-op could not generate the marked enemy, and two input-checkpoint fixtures requiring the native backend also failed. The copy from the primary checkout matched the prior joint integration SHA-256 `cbf16757a3a447652e290f7f16b57ab407e6ce987136b0a35c98402ae8c22edb`. The native Neural Arena, Developer lifecycle and Thornweft co-op checks passed with that exact binary. The binary is an ignored build output.
+
+`inventory_custody_coop` reproduced its failure on both the exact starting source and the candidate, with the same non-finite transform error and both peer assertions. The `inventory_custody` solo fixture reproduced the same six portable seed and recovery assertions on both sources. Guarded Garden co-op passed. Full release, package, manual desktop and separate-PC acceptance are outside this checkpoint.
+
 **Active deferral — December 6, 2026:** The owner has exhausted this month's Meshy allocation and is pausing enemy model production until the allocation renews (expected after December). Do not start additional enemy artwork, generate replacement assets, or automatically substitute another development objective while waiting. Local main was clean at `4377170930bbda5c285a6ccd0001441bdbb31a51` immediately before this documentation-only handoff. The accepted runtime checkpoint is `ed40a8a028d6748aa3c453c877ce508d72fb00bd`. All 19 regular base kits are playable; six regular enemies have integrated owner-supplied models and motion: Nightbloom, Wickerthorn, Brambleknot, Huskwhorl, Cinderbole and Thornweft. Thirteen remain for the later art pass: Blightbell, Hookthief, Pollenveil, Mouldmass, Mantlefern, Rootwrought Colossus, Coilpod, Seamroot, Chorusreed, Lanternmaw, Wiltshade, Sporemidden and Gravegraft. Resume only when the owner supplies the next approved asset/handoff and authorizes work. Preserve the existing gameplay mechanisms, catalog and reward identities, collaborator framework and approved source assets. Final boss artwork, later-run alternative actions, human balance review and learned-model work remain separate approval-gated objectives; historical milestones are not substitute tasks.
 
 Huskwhorl, Cinderbole and Thornweft (December 6): the owner authorized joint local integration of [Huskwhorl's split seed, grounded drop and shell ring](HUSKWHORL_PRESENTATION.md) at `cd374a0ba521a976b473ad41daf7377ed0f87e99`, [Cinderbole's trunk, bough and coal/ember layers](CINDERBOLE_PRESENTATION.md) at `21d73bef3f886b9f26d9cf023acfabfdb22e75e2`, and [Thornweft's mantle and three live runner paths](THORNWEFT_PRESENTATION.md) at `8c3279cd9234c8b3f99c06c71400774bf455aa3e`. All three were independently verified from clean main `6e26a47e9d2549efa77494badad11ad8745c90ab`. Their actual model and hint consumers, independent style layers, stale floor handling and validation ownership were reconciled on `integration/husk-cinder-thorn-20261206`. Main fast-forwarded to the accepted source merge `ed40a8a028d6748aa3c453c877ce508d72fb00bd` after 17 passing joint checks, and all five actual-main smoke checks passed. The active registry has 408 suites. See [joint integration evidence](CONTINUITY_EVIDENCE.md#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026) for exact rollback/checkpoint refs and retained limitations. No new mechanics, Neural Arena changes, push or release.
