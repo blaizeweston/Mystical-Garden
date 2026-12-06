@@ -279,3 +279,19 @@ Joint isolated rehearsal: all twelve strict verdicts passed, including ordinary 
 | wickerthorn_presentation | wicker-bramble-rehearsal-wickerthorn_presentation | 1ca9e4fb4fb66e6ae56f74079764135a57678daa4a8c843dbc14157fe25ecdf2 |
 | wickerthorn_suspend | wicker-bramble-rehearsal-wickerthorn_suspend | 5e4ab59c432faa99664bb910b7c5c25cf33925f11c7f49250e7c425ed8916a69 |
 | enemy_redesign_models | wicker-bramble-rehearsal-enemy_redesign_models | 728d6ee8badd8df9f3017c22247fed7a832e2a2c9e1d0956a9e5d825ad40550c |
+
+The targeted exact-scope normalization audit passed for the combined Stage, attack projection, combat-effects and dispatcher scopes. Final official Focused preview: unblocked, 231 selected of 405 registered suites, no reusable evidence in the clean rehearsal. The archived `plan-preview.json` SHA-256 is `67eb544ff1f64722266da81357c7d6138552b4e783823be2d2f69bb408716277`. This broad shared-input selection is not a passing full campaign; the twelve joint tests above and five actual-main smoke checks below constitute acceptance for this local integration.
+
+Clean main fast-forwarded to the exact integrated source checkpoint `a907c1622cd16ac109877f881bba8924aa9d8bf4`. Local recovery tags `enemy-art/pre-integration-main-20261206` and `enemy-art/accepted-checkpoint-20261206` point to the original main and verified merge respectively. Both feature refs preserved. All 18 new model/texture import cache artifacts were absent in main and copied from the verified rehearsal; every SHA-256 matched, no existing cache overwritten. Main native DLL and prior assets remain unchanged. No real save files used.
+
+All five actual-main disposable smoke verdicts passed without engine issues, archived alongside the rehearsal.
+
+| Fixture | Run ID | Strict verdict SHA-256 |
+|---|---|---|
+| brambleknot_live | wicker-bramble-main-brambleknot_live | 4fb19d716e0b8dfa4f46cb92d74e8d6c2754c5edd3d8a84028cc40a16527f7e0 |
+| brambleknot_presentation | wicker-bramble-main-brambleknot_presentation | 92c093f0dfaa17ea3794b98e7fd8cd1ecc489131808226acb2ddb591680fa853 |
+| network_contract | wicker-bramble-main-network_contract | 5690493f619e87c03abcee886a1dbca7dd4f3a885d107cb52f49c0551d4a7272 |
+| wickerthorn_live | wicker-bramble-main-wickerthorn_live | f7e47a988305968f0f3b9fd4478cf0545029d199bb9f12d9d3188749888a7e9a |
+| wickerthorn_presentation | wicker-bramble-main-wickerthorn_presentation | b0c7e4beb66df13d5a8971881f66fd4ea07c34fcd0ae55660be1716e1b040bfb |
+
+Actual main was clean after verification. This documentation-only successor records acceptance without changing tested runtime inputs. No push, release, migration or training. Previous performance and compatibility limitations remain open.
