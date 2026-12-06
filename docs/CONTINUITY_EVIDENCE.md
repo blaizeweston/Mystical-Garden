@@ -219,3 +219,17 @@ Main's checkout was clean after testing. This evidence-only follow-up leaves all
 ## Nightbloom model and private presentation lab — December 5, 2026
 
 Owner-approved isolated `feature/nightbloom-presentation` from exact clean `c31d4a7f6a16bb0d70889a0d339a70be561e75c6`. [Implementation, authoring and focused verification](NIGHTBLOOM_PRESENTATION.md) contains the GLB/source identity, importer settings, the existing cast/hazard authority boundary, both style namespaces, all nine strict final verdict hashes and reference captures. The actual 1100×720 GL Compatibility render produced 17 frames, including both accepted lobs, real hit/evade and independently driven root travel. The lab comparison runs in two separate private worlds with the same chosen time, camera and rig; it does not write combat statistics or save state. Previous failing fixture iterations and existing-cache importer errors remain retained. No main merge, no package, no training, no separate-PC or human acceptance claimed.
+
+## Nightbloom local integration — December 6, 2026
+
+The owner explicitly approved local integration and pushing main to origin. Fetched `origin/main` remained `263addd220d880196b3b1124c76809408ccdf6a3`; it is an ancestor of the accepted feature. Verified clean main `c31d4a7f6a16bb0d70889a0d339a70be561e75c6` fast-forwarded to exact feature source `d31a76d6ca071147fc37c18f8472be70b32d6dd9`. Local recovery references `nightbloom-presentation/pre-integration-main-20261206` and `nightbloom-presentation/accepted-checkpoint-20261206` preserve both states. No unrelated pending work existed. Binary source assets matched exactly; text imports and shaders matched after Windows line-ending normalization. Copied only the eight absent generated Nightbloom cache artifacts from the verified fresh feature import and checked each SHA-256. No pre-existing caches or tracked import settings were changed; native DLL remained `cbf16757a3a447652e290f7f16b57ab407e6ce987136b0a35c98402ae8c22edb`.
+
+Final actual-main disposable source smoke run ID `nightbloom-main-smoke-20261206`, raw evidence archived in `Evidence/Validation/nightbloom-presentation-20261205/nightbloom-main-smoke-20261206/` relative to the primary checkout's parent. All three strict verdicts passed with no engine errors.
+
+| Fixture | Verdict SHA-256 |
+|---|---|
+| `dev02_lifecycle` | `5f5e3eacdc785a88eb867804d1c25ab8d917b6848226b5fbbf27ef4190f8bda2` |
+| `nightbloom_live_coop` | `dbc78b8204306c368497e09802e59462f410d75b503dcf7218b49994bc831e2c` |
+| `nightbloom_presentation` | `fb891cee7f6b058e1eb08171894fa08a191c6ce5074ca48ca096b49432140493` |
+
+The actual main checkout was clean at the source checkpoint. The accompanying documentation-only integration commit leaves tested runtime content unchanged. Main publication is authorized; inspect live Git refs for exact sync. No release export, save migration, or training was performed and previous acceptance limitations remain open.
