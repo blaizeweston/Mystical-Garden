@@ -770,6 +770,11 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 	if actor.get("drowned_presentation",false):
 		preload("res://drowned_model.gd").pose(model,cue,phase,pace,int(actor.get("drowned_phase",3)))
 		return
+	if actor.get("botanical",false) and int(actor.kind)==0:
+		model.position=Vector3.ZERO;model.rotation=Vector3.ZERO
+		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)
+		model.get_node("BrambleknotPresentation").live_pose(winding,cue,root.position-WILD_OFFSET,motion,root.scale.x*model.scale.x,actor.botanical_recovery,brace,int(actor.get("hit_until",0))>preload("res://combat_clock.gd").now())
+		return
 	if actor.get("botanical",false) and int(actor.kind)==1:
 		# A movement sample uses actual planar displacement relative to aim.
 		# Committed cast facing is exact, so the visible tip matches the
@@ -821,13 +826,6 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			action_key=("bite" if winding else "bite_recovery") if biting else "lantern_pull"
 		var recovery_pose:float=actor.recovery_pose
 		var retract:=0.0
-		if int(actor.kind)==0:
-			# The bramble knot rolls with visible travel, not an idle time
-			# loop. Its canes hold it still during the real braking opening.
-			var roll:float=actor.get("bramble_roll_phase",0.0)
-			if not winding and not actor.botanical_recovery:roll+=motion.length()/.42
-			actor.bramble_roll_phase=roll
-			phase=roll
 		if int(actor.kind)==2:
 			var dormancy:int=actor.get("mould_dormancy",0)
 			action_key="mould_dormant" if dormancy==1 else "mould_wake" if dormancy==2 else "mould_rush" if winding else str(cue.get("mode","mould_idle"))

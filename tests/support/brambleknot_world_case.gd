@@ -57,6 +57,23 @@ static func lock(game:Node,slot:int)->bool:
 
 static func motion(scout:Dictionary)->Dictionary:return scout.get("framework_motion",{})
 
+static func drawn_pose(game:Node,slot:int,state:Dictionary)->bool:
+	# Inspect only the actual Stage consumer, not a full world redraw.
+	# The guarded-process fixture checks remaining live milliseconds;
+	# first-use terrain rendering must not consume its deliberately short
+	# synthetic leader warning before Save & Quit.
+	var visual:Dictionary=game.stage.scout_models[slot] if slot>=0 else game.stage.foe_model
+	var parent:Node3D=game.stage.support_models[slot] if slot>=0 else game.stage.foe
+	var code:int=game.campaign_snapshot()[19+slot if slot>=0 else 18]
+	game.stage.ensure_enemy(parent,visual,code)
+	var art:Node3D=visual.model.get_node("BrambleknotPresentation")
+	var pose:Dictionary=preload("res://enemy_attack.gd").poses(game.attack_hints_snapshot()).get(slot,{})
+	for _i in 5:game.stage.animate_enemy(parent,visual,game.stage.WILD_OFFSET+game.enemy_position(slot),false,.1,pose)
+	var distance:=Vector2(state.origin).distance_to(state.point)
+	var scale_factor:float=parent.scale.x*visual.model.scale.x
+	var radians:float=distance/(art.RADIUS*scale_factor)
+	return art.loaded and art.mode==("brake" if int(state.brake_left)>=0 else "roll") and absf(art.roll_phase-radians)<.025
+
 static func brake(game:Node,scout:Dictionary)->bool:
 	for _i in 90:
 		if motion(scout).is_empty():return false

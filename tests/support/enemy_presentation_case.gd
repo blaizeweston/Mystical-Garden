@@ -38,6 +38,11 @@ static func verify(arena:Node)->String:
 	if not is_equal_approx(lab.clock,.7):return "single backward frame"
 	lab.refresh_styles()
 	if not lab.styles.entries.has_all(["owner:lilac_charge","collaborator:sparse_spores"]) or lab.particle_choice.get_item_metadata(lab.particle_choice.selected)!="off":return "refresh preserves companion selection"
+	if not select(lab.enemy,"brambleknot") or not select(lab.action,"mat"):return "Brambleknot mat selectable in the shared lab"
+	lab.seek(.72);var weight:Vector4=lab.panels[0].fixture.rig.weights
+	lab.seek(1.58);lab.seek(.72)
+	if lab.panels[0].fixture.rig.weights!=weight or lab.panels[1].fixture.rig.weights!=weight or lab.panels[0].fixture.rig.surface==lab.panels[1].fixture.rig.surface:return "Brambleknot frame-matched morph comparison is private and rewindable"
+	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame
 	if lab.loaded or lab.panels[0].has("fixture") or lab.panels[1].has("fixture"):return "closing cleans both private scenes"

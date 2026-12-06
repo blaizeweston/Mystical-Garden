@@ -199,6 +199,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var mode := _mode(slot, definition, row)
 	var plan := _presentation(release, mode, row)
 	if definition.id=="nightbloom":plan.presentation_windup_ms=windup_ms
+	if release.ability=="rootbound_sweep":plan.presentation_windup_ms=windup_ms
 	if bridge.persist_locked_releases():
 		# The encounter roster owns this value-only commitment across
 		# rollback and suspension. Never serialize the live Release object.

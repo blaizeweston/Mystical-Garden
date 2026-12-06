@@ -314,6 +314,8 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  if bent_charge:hint.face=[to.x,0,to.z]
  if attack.pulse>0:hint.pulse=attack.pulse
  hint.pose=attack.role if attack.role in ["burrow","slam"] else attack.mode
+ if attack.mode=="bramble_roll":
+  hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",750))*.001)
  var face: Vector3=attack.face
  if attack.span>0 or attack.mode in ["stomp","shepherd"]:
   hint.face=[face.x,0,face.z]
@@ -367,6 +369,9 @@ static func poses(warnings: Array) -> Dictionary:
   if hint.has("pulse"):entry.pulse=hint.pulse
   if hint.has("elapsed"):entry.elapsed=hint.elapsed
   if hint.has("total"):entry.total=hint.total
+  if hint.role=="bramble_pose":
+   entry.origin=Vector3(hint.from[0],0,hint.from[2])
+   entry.point=Vector3(hint.to[0],0,hint.to[2])
   if hint.get("cue","") in ["Spore lob","Spore lob II","Echo bud","Delayed pulse"]:entry.cue=hint.cue
   if hint.role=="orchard_pose":entry.origin=Vector3(hint.from[0],0.0,hint.from[2])
   result[hint.actor]=entry

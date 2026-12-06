@@ -57,6 +57,7 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	if not require(not Roll.motion(scout).is_empty() and scout.pos.is_equal_approx(from) and Vitals.current_hp(actor)==hp,"launch neither snaps to endpoint nor damages the sidestepping actor"):return
 	for _i in 5:Roll.step(game)
 	if not require(scout.pos.distance_to(from+direction*.5)<.01 and Vitals.current_hp(actor)==hp,"actual movement follows locked heading and misses outside lane"):return
+	if not require(Roll.drawn_pose(game,slot,Roll.motion(scout)),"imported whole body samples actual rolled metres at effective radius"):return
 	actor.pos=from+direction*1.25
 	Roll.step(game)
 	if not require(Vitals.current_hp(actor)<hp and Roll.motion(scout).contacts.size()==1,"one accepted actual swept contact"):return
@@ -77,6 +78,7 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	var braking:Dictionary=Roll.motion(scout).duplicate(true)
 	for _i in 12:Roll.step(game)
 	if not require(scout.pos.is_equal_approx(end) and Roll.motion(scout).brake_left==braking.brake_left-12 and Vitals.current_hp(actor)==hp,"brake is a genuine stationary punish window"):return
+	if not require(Roll.drawn_pose(game,slot,Roll.motion(scout)) and game.stage.scout_models[slot].model.get_node("BrambleknotPresentation").weights.y>.8,"actual stationary brake splays the same authored hooks"):return
 	# Verify a malformed receipt is not admitted through the rebuild path.
 	var valid:Dictionary=Roll.motion(scout).duplicate(true)
 	scout.framework_motion.contacts.append(valid.contacts[0]);game.enemy_framework.invalidate()

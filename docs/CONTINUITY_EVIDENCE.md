@@ -1,5 +1,7 @@
 # Continuity evidence index — 2026-12-01
 
+**2026-12-06 Brambleknot candidate:** [prepared asset, ordinary-motion boundaries, comparison and exact verification](BRAMBLEKNOT_PRESENTATION.md). Mat study in the private authorized lab is distinct from live combat. Matched six-enemy RTX 5080 measurements are source-render samples, not release or lower-end/co-op performance certification.
+
 **2026-12-04 isolated enemy redesign:** [final nineteen-base roster, collaborator ancestry, run IDs and source hashes](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#confirmed-life-reanimation-and-gravegraft-ordinary-admission). This is a focused source, native/reference, rendered solo and local ordinary multiplayer checkpoint on the isolated branch, not the main/release baseline below. Raw strict logs remain in the enemy worktree's `.godot/validation/runs/`; rendered captures use its recorded sibling capture directory names. The previous limitations remain explicit in the implementation checkpoint.
 
 **Subsequent focused checkpoints:** [Garden/flora acceptance](GARDEN_FLORA_ACCEPTANCE.md) classifies the retained failures, records every attempt and verifies corrected fixtures against unchanged gameplay. [Texture import review and approved exact-input acceptance](TEXTURE_IMPORT_REVIEW.md) records the matched source-render comparison and integrated 101/3 policy, including eight passing source fixtures. The older 11/12 result below remains an accurate historical verdict for its original inputs.

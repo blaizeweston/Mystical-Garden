@@ -103,5 +103,11 @@ func guest_run()->void:
 		var state:Dictionary=read(phase_key)
 		var peer:=game.multiplayer.get_unique_id()
 		if not require(await until(func():return game.players.has(peer) and is_equal_approx(Vitals.current_hp(game.players[peer]),float(state.hp)) and Vector3(game.stage.scout_models[slot].get("last",Vector3.INF)).distance_to(game.Stage.WILD_OFFSET+state.point)<.03 and game.stage.scout_models[slot].get("botanical_recovery",false)==(phase_key=="brake")),"exact replicated position, HP and phase "+phase_key):return
+		if not require(await until(func():
+			var visual:Dictionary=game.stage.scout_models[slot]
+			var art:Node3D=visual.model.get_node("BrambleknotPresentation")
+			var radius:float=art.RADIUS*float(visual.model.scale.x)*float(game.stage.support_models[slot].scale.x)
+			return art.loaded and art.mode==("brake" if phase_key=="brake" else "roll") and absf(art.roll_phase-expected.from.distance_to(state.point)/radius)<.08
+		),"guest samples the imported body from the same accepted path and brake"):return
 		mark(phase_key+"-seen")
 	require(await until(func():return marked("done")),"host completes pass")

@@ -456,7 +456,7 @@ func check_brambleknot_phase(game:Node)->bool:
 	var expected:Dictionary=game.tactics.memory.bramble_expected
 	var slot:int=expected.slot
 	var scout:Dictionary=game.encounter.scout(slot)
-	return check(game.encounter.token(slot)==expected.token and Roll.motion(scout)==expected.state and scout.pos==expected.position and (not mouldmass or Motion.trail_geometry(Roll.motion(scout))==expected.trail) and game.enemy_framework.prepare(),"original token, committed path, position, receipts, derived body and remaining brake preserved")
+	return check(game.encounter.token(slot)==expected.token and Roll.motion(scout)==expected.state and scout.pos==expected.position and (not mouldmass or Motion.trail_geometry(Roll.motion(scout))==expected.trail) and game.enemy_framework.prepare(),"original token, committed path, position, receipts, derived body and remaining brake preserved") and (not brambleknot or check(Roll.drawn_pose(game,slot,Roll.motion(scout)),"restart restores imported body rotation from the actual footprint"))
 
 func release_brambleknot(game:Node,actor:Dictionary)->bool:
 	if not check_brambleknot_phase(game):return false

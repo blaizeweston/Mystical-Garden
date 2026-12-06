@@ -38,6 +38,13 @@ static func hints(game:Node)->Array:
 	for slot in range(-1,game.encounter.scout_count()):
 		if not game.encounter.alive(slot):continue
 		var actor:Dictionary=game.encounter.scout(slot) if slot>=0 else game.encounter.leader_tactics()
+		var roll:Dictionary=actor.get("framework_motion",{})
+		if roll.get("ability","")=="rootbound_sweep" and game.enemy_position(slot).distance_to(v3(roll.point))<.01:
+			var remaining:=maxf(0.,float(roll.brake_left)/60.)
+			var hint:=Attacks.warning(-4900-slot,"bramble_pose",v3(roll.origin),v3(roll.point),0.,0.,remaining)
+			hint.actor=slot;hint.pose="bramble_brake" if int(roll.brake_left)>=0 else "bramble_travel"
+			hint.face=[roll.aim.x,0,roll.aim.y];hint.total=float(roll.brake_ticks)/60.
+			result.append(hint)
 		if int(actor.get("framework_dormancy",0))==2:
 			var at:Vector3=actor.pos
 			var wake:=Attacks.warning(-4600-slot,"mould_wake",at,at,0.0,0.0,maxf(0,(int(actor.framework_wake_until)-Clock.now())/1000.0))

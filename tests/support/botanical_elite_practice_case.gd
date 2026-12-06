@@ -17,6 +17,7 @@ static func verify(arena:Node)->String:
 		if not arena.prepare_resumed_enemy_framework() or not arena.enemy_framework.drives_elite():return "Unplayable elite kit: "+entry.name
 		arena._process(.05)
 		if not arena.stage.foe_model.get("botanical",false) or arena.stage.foe_model.model.get_meta("prototype_enemy_id","")!=Catalog.get_kind(entry.kind).id:return "Old elite model: "+entry.name
+		if entry.kind==0 and not arena.stage.foe_model.model.get_node("BrambleknotPresentation").loaded:return "Elite Brambleknot must use the same reduced mesh as its early form"
 		arena.clear_enemies()
 	if count!=15:return "Wrong number of gate-eligible botanical elites: "+str(count)
 	return ""

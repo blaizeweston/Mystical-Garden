@@ -2298,6 +2298,7 @@ func _process(_delta: float) -> void:
 	var wild: bool = Participation.is_wild(p)
 	var warnings: Array=attack_hints_snapshot() if multiplayer.is_server() and wild else p.get("attack_hints",[]) if wild else []
 	if not multiplayer.is_server() and guest_replication.details_key()!=str([participation.route(),participation.floor(),participation.seed()]):
+		warnings=warnings.filter(func(hint):return hint.role!="bramble_pose")
 		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint","perch_pose","mantle_screen_pose"])
 	world_view.prepare(warnings)
 	var rendered_pack := scout_snapshot(cooldown_now) if multiplayer.is_server() else guest_replication.scouts()

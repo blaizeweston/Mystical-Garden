@@ -79,7 +79,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "BrambleBody" if id=="rootbound" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -89,8 +89,8 @@ func run() -> void:
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 0)
 		check(snapshot(actor) != rest, "%s has visible anticipation articulation" % id)
 		match id:
-			"rootbound": check(is_equal_approx(actor.get_node("RollingKnot").rotation.x, 1.5)
-				and actor.get_node("RollingKnot").scale.y < 1.0, "Brambleknot tightens and rolls")
+			"rootbound": check(is_equal_approx(actor.get_node("BrambleknotPresentation").roll_phase, 1.5)
+				and actor.get_node("BrambleknotPresentation").weights.x==1., "Brambleknot tightens and rolls")
 			"nightbloom":
 				var rig:Node3D=actor.get_node("NightbloomPresentation")
 				check(rig.selected_side==0 and rig.orbs[0].position.is_equal_approx(rig.tips[0].position) and rig.orbs[2].visible,"first charged orb reaches the left vine tip and the third stays visible")
@@ -104,7 +104,7 @@ func run() -> void:
 			check(rig.selected_side==1 and rig.orbs[1].position.is_equal_approx(rig.tips[1].position) and rig.orbs[2].visible,"second charged orb reaches the right vine tip independently")
 		Models.pose(actor, 0.0, 1.0, 2.0, true)
 		match id:
-			"rootbound": check(is_equal_approx(actor.get_node("BraceRoots").scale.x, 1.0),
+			"rootbound": check(is_equal_approx(actor.get_node("BrambleknotPresentation").weights.y, 1.0),
 				"Brambleknot brakes with bracing roots")
 			"orchid": check(not actor.get_node("BellCrown/SpitCharge").visible
 				and actor.get_node("BellCrown/Rim0/Valve").rotation.x < -0.5, "Blightbell releases then opens")
@@ -120,10 +120,11 @@ func run() -> void:
 		var second := Models.make_model(id)
 		check(second != null and second != actor, "%s actors own separate transforms" % id)
 		if second != null:
+			if id=="rootbound":root.add_child(second)
 			Models.pose(second, 1.0, 1.0, 3.0, true)
 			check(snapshot(actor) == rest, "%s posing another actor does not mutate this actor" % id)
 			if id == "rootbound":
-				check(is_zero_approx(actor.get_node("RollingKnot").rotation.x),
+				check(is_zero_approx(actor.get_node("BrambleknotPresentation").roll_phase),
 					"posing a second Brambleknot leaves the first at rest")
 			second.free()
 		actor.free()

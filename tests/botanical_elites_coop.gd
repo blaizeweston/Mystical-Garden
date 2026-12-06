@@ -50,6 +50,7 @@ func guest_run()->void:
 	if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()),"guest registered"):return
 	if not require(await until(func():return marked("elite") and game.enemy_kind==0 and game.stage.foe_model.get("botanical",false) and hints().any(func(h):return h.get("actor",h.id)==-1)),"botanical leader and committed warning arrive"):return
 	if not require(game.stage.foe_model.model.get_meta("prototype_enemy_id","")==Catalog.get_kind(0).id,"correct new model"):return
+	if not require(game.stage.foe_model.model.get_node("BrambleknotPresentation").loaded and game.stage.foe.scale.x>1.0,"actual scaled imported elite model"):return
 	if not require(game.enemy_name()=="Elite "+Catalog.get_kind(0).name,"no legacy signature in guest label"):return
 	mark("elite-"+role)
 	if not require(await until(func():return marked("damage") and game.enemy_health()==int(read("damage"))),"authoritative leader HP arrives"):return

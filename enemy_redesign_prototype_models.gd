@@ -155,29 +155,9 @@ static func _cane(parent: Node3D, label: String, points: Array[Vector3],
 
 
 static func _brambleknot(model: Node3D) -> void:
-	# The rolling mass is separate from the ground-bracing canes.
-	var knot := _pivot(model, "RollingKnot", Vector3(0.0, 0.46, 0.0))
-	_oval(knot, "EnemyCore", Vector3.ZERO, Vector3(0.62, 0.60, 0.60), ROOT_TIP)
-	for loop in 4:
-		var loop_node := _pivot(knot, "CaneLoop%d" % loop)
-		loop_node.rotation = Vector3(0.55 * loop, 0.81 * loop, 0.40 + 0.38 * loop)
-		var points: Array[Vector3] = []
-		for step in 9:
-			var angle := TAU * step / 8.0 + 0.25 * loop
-			var radius := 0.37 + 0.025 * sin(angle * 3.0 + loop)
-			points.append(Vector3(cos(angle) * radius, sin(angle) * radius, 0.07 * sin(angle * 2.0)))
-		_cane(loop_node, "Cane", points, 0.061, BARK if loop % 2 == 0 else ROOT_TIP)
-		for index in [1, 4, 6]:
-			var at: Vector3 = points[index]
-			_segment(loop_node, "Thorn%d" % index, at,
-				at + at.normalized() * 0.12 + Vector3(0.02, 0.0, 0.04), 0.04, THORN, 0.0)
-	var brace := _pivot(model, "BraceRoots", Vector3(0.0, 0.17, 0.0))
-	for n in 3:
-		var angle := TAU * float(n) / 3.0
-		var dir := Vector3(cos(angle), 0.0, sin(angle))
-		_cane(brace, "Brake%d_" % n, [Vector3.ZERO, dir * 0.25 - Vector3.UP * 0.08,
-			dir * 0.50 - Vector3.UP * 0.16], 0.074, ROOT_TIP)
-	brace.scale = Vector3(0.45, 1.0, 0.45)
+	var art:=preload("res://brambleknot_presentation.gd").new()
+	art.name="BrambleknotPresentation"
+	model.add_child(art)
 
 
 static func _nightbloom(model: Node3D) -> bool:
@@ -632,12 +612,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 	var r := clampf(recovery, 0.0, 1.0)
 	match str(model.get_meta("prototype_enemy_id", "")):
 		"rootbound":
-			var knot := model.get_node("RollingKnot") as Node3D
-			knot.scale = Vector3(1.0 - 0.14 * w, 1.0 - 0.20 * w, 1.0 - 0.14 * w)
-			knot.rotation.x = roll_radians
-			var brace := model.get_node("BraceRoots") as Node3D
-			var spread := lerpf(0.45, 1.0, r)
-			brace.scale = Vector3(spread, 1.0, spread)
+			model.get_node("BrambleknotPresentation").static_pose(w,r,roll_radians)
 		"nightbloom":
 			model.get_node("NightbloomPresentation").pose_at(roll_radians,Vector3.ZERO,0.,0.,w if w>0. and action_key!="spore_recovery" else -1.,clampi(spore_index,0,1))
 		"orchid":
