@@ -27,10 +27,10 @@ static func tick(game: Node, scout: Dictionary, delta: float, now: int) -> bool:
   if distance<=ordinary_reach or extended:
    scout.drop_target=drop.id
    if botanical:
-    var slot:int=game.encounter.scout_slot(scout)
-    if slot<0:return false
+    var slot:int=-1 if scout.get("gate_elite",false) else game.encounter.scout_slot(scout)
+    if slot<-1 or game.encounter.spawn_identity(slot)<=0:return false
     var plan:=Attacks.plan(game,scout,"trophy_grab",at)
-    Attacks.lock(game,scout,"trophy_grab",at,now+680,plan,{"slot":slot,"token":game.encounter.token(slot),"epoch":game.participation.epoch(),"target":0,"target_life":0})
+    Attacks.lock(game,scout,"trophy_grab",at,now+680,plan,{"slot":slot,"token":game.encounter.spawn_identity(slot),"epoch":game.participation.epoch(),"target":0,"target_life":0})
    else:
     Attacks.lock(game,scout,"trophy_grab",at,now+(930 if edge else 680))
   else:
@@ -158,5 +158,5 @@ static func interrupt(game: Node, actor: Dictionary, at: Vector3, now: int) -> b
 
 static func death(game: Node,scout: Dictionary,point: Vector3) -> void:
  if int(scout.kind)==18 and scout.get("framework_kit","")=="botanical_base_v1" and not scout.has("framework_copy"):
-  preload("res://enemy_wiltshade.gd").clear(game,game.encounter.scout_slot(scout))
+  preload("res://enemy_wiltshade.gd").clear(game,game.encounter.framework_sim_slot(-1) if scout.get("gate_elite",false) else game.encounter.scout_slot(scout))
  Thief.recover(game,scout,point)

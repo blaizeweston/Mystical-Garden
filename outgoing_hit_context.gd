@@ -114,7 +114,7 @@ func target_facts(target: int, stats: Dictionary, origin: Vector3, now: int) -> 
 		"guardian":leader and _world.participation.depth() == _world.ROUTE_ROOMS,
 		"bark_guard":bark_guard, "guards":guards,
 		"bark":bool(mutations & _world.Enemies.BARK), "exposed":leader and _world.Bosses.exposed(_world, now), "channel_damage_scale":channel_scale,
-		"closed_shell":not leader and preload("res://mob_sim/abilities/phase_shell.gd").host_closed(body,now)}
+		"closed_shell":preload("res://mob_sim/abilities/phase_shell.gd").host_closed(body,now)}
 	facts.make_read_only()
 	return facts
 
@@ -183,6 +183,13 @@ func install_hit(target: int, token: int, point: Vector3, applied: int, recovery
 		_world.tactics.position = point
 		_world.tactics.engaged = true
 		_roster.apply_damage(-1, applied, token)
+		var leader_body:Dictionary=_roster.leader_tactics()
+		if leader_body.has("framework_kit"):
+			leader_body.pos=point
+			if winding and int(leader_body.windup)<=0:
+				_world.tactics.stop_attack()
+				_world.tactics.ready_at=leader_body.ready
+				winding=false
 		_world.tactics.recovery_bonus = maxi(_world.tactics.recovery_bonus, recovery)
 		if winding and enemy_hp(-1) > 0 and _world.tactics.boss_kind == 22 and float(stats.get("stagger", 0)) >= interrupt_threshold:
 			load("res://boss_phase_fights.gd").interrupt(_world, point, now)

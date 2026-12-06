@@ -229,7 +229,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 			var area:Release.Area=release.areas[0]
 			plan.framework_release.circle={"center":area.center,"radius":area.radius}
 	# The gate elite locks without a scout observation, as the game's own elite code does.
-	var observation := {} if slot == bridge.leader_slot else ScoutBehavior.attack_observation(slot, bridge.actor_token(slot),
+	var observation := {} if slot == bridge.leader_slot and not bridge.persist_locked_releases() else ScoutBehavior.attack_observation(bridge.game_slot(slot), bridge.actor_token(slot),
 		game.participation.epoch(), peer, scout.pos, victim, mode, species.attack_range[at] + pool.reach_bonus[slot], int(scout.ready), now,
 		PlayerLifecycle.generation(game.players[peer]))
 	scout.cast_target = peer
@@ -441,6 +441,11 @@ func _presentation(release: Release, mode: String, row: int) -> Dictionary:
 			plan.role = "enemy_sweep"
 			plan.span = tables.row_span[row]
 			plan.to = _v3(release.origin)
+			# The committed sector includes its existing elite radius/span
+			# modifiers. The warning and the durable capture must agree.
+			if bridge.persist_locked_releases() and not release.areas.is_empty():
+				plan.radius=release.areas[0].radius
+				plan.span=release.areas[0].span
 			if is_relay(row) and release.areas.size()==2:
 				var leg:Release.Area=release.areas[1]
 				plan.relay_path={"point":_v3(leg.from),"face":_v3(leg.from+leg.facing*leg.radius),"radius":leg.radius,"span":leg.span}
@@ -571,7 +576,7 @@ func tick_windups(tick: int) -> void:
 			if not Vector2(scout.pos.x, scout.pos.z).is_equal_approx(Vector2(pool.xz[slot * 2], pool.xz[slot * 2 + 1])):
 				bridge.place(slot, scout.pos)
 			continue
-		var attack: Dictionary = _claim_elite(scout) if slot == bridge.leader_slot else Attacks.claim_scout_attack(game.encounter, scout,
+		var attack: Dictionary = _claim_elite(scout) if slot == bridge.leader_slot and not bridge.persist_locked_releases() else Attacks.claim_scout_attack(game.encounter, scout,
 			game.participation.epoch(), now, scout.get("attack", {}), int(scout.windup))
 		_pending.erase(slot)
 		_settle(slot, release, tick, now, scout, attack)
@@ -890,6 +895,7 @@ func _motion_current(slot:int,generation:int)->bool:
 func _move_motion(slot:int,at:Vector2)->Vector2:
 	if not bridge.can_mutate() or not bridge.actor_alive(slot):return _motion_position(slot)
 	bridge.actor(slot).pos=_v3(at)
+	if slot==bridge.leader_slot and bridge.persist_locked_releases():game.tactics.position=_v3(at)
 	bridge.place(slot,_v3(at))
 	return at
 
@@ -941,8 +947,8 @@ func _motion_deliver(slot:int,state:Dictionary,candidate:Dictionary,tick:int)->b
 		# from blocked/uncertain durability. On verified rollback return the
 		# candidate to the exact restored roster, never the discarded sim.
 		if bridge.persist_locked_releases() and not game.persistence_session.is_blocked() and game.participation.active() \
-			and not source.is_empty() and Hits.commitment_is_current(game,source) and game.encounter.alive(slot):
-			var restored:Dictionary=game.encounter.scout(slot).get("framework_motion",{})
+			and not source.is_empty() and Hits.commitment_is_current(game,source) and game.encounter.alive(bridge.game_slot(slot)):
+			var restored:Dictionary=game.encounter.combat_body(bridge.game_slot(slot)).get("framework_motion",{})
 			if restored==state:
 				restored.contacts.erase(candidate.key)
 				restored.pending.push_front(candidate.duplicate(true))

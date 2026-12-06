@@ -9,7 +9,7 @@ const Enemies = preload("res://enemy_catalog.gd")
 static func tick(game: Node, delta: float, now: int) -> void:
 	if game.tactics.boss_kind >= 0:
 		Bosses.tick(game, delta, now)
-	elif game.encounter.alive(-1):
+	elif game.encounter.alive(-1) and not game.encounter.leader_tactics().has("framework_kit"):
 		Elite.tick(game, delta, now)
 
 

@@ -357,7 +357,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	else:
 		$WorldEnvironment.environment.ambient_light_color=Color("#9fb4c4")
 	ensure_enemy(foe, foe_model, campaign[18] if campaign.size() > 18 else 0)
-	preload("res://elite_enemy.gd").decorate(self,foe_model,boss<0)
+	preload("res://elite_enemy.gd").decorate(self,foe_model,boss<0 and not foe_model.get("botanical",false))
 	foe_surface = foe_model.tint
 	if hp > 0 and hp < last_foe_hp:
 		foe_hit_until = now + 115
@@ -365,12 +365,12 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 		foe_hit_until = 0
 	last_foe_hp = hp
 	foe_model.hit_until = foe_hit_until
-	foe_surface.albedo_color = Color.WHITE if now < foe_hit_until else Color(Enemies.get_kind(foe_model.kind).core)
+	foe_surface.albedo_color = Color.WHITE if now < foe_hit_until else foe_model.get("botanical_core_tint",Color(Enemies.get_kind(foe_model.kind).core))
 	var guardian := depth == EncounterConfig.BIOME_LENGTH
 	var expedition_boss: bool=boss>=0
 	crown.visible = guardian and hp>0
 	foe.scale = Vector3.ONE * (float(Enemies.get_kind(foe_model.kind).get("model_scale",1.0)) if expedition_boss else 1.9 if guardian else (1.0 if depth == 1 else 1.22))
-	longlimb_legs.visible = longlimb
+	longlimb_legs.visible = longlimb and not foe_model.get("botanical",false)
 	foe.visible = hp > 0
 	var attack_poses: Dictionary=get_meta("enemy_attack_poses",{})
 	var closing_radius:=preload("res://orchard_moves.gd").projected_radius(boss,phase,orchard_environment,winding_up,campaign[6]/100.0)

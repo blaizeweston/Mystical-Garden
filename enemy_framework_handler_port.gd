@@ -73,7 +73,7 @@ func manifest_create(slot:int,points:PackedVector2Array,fraction:float)->bool:
 
 func manifest_swap(slot:int,node:Dictionary)->bool:
 	if not bridge.persist_locked_releases() or not bridge.can_mutate() or not Wilt.swap(game,slot,node):return false
-	bridge.place(slot,game.encounter.position(slot))
+	bridge.place(slot,game.encounter.position(bridge.game_slot(slot)))
 	bridge.place(int(node.slot),game.encounter.position(int(node.slot)))
 	return true
 
@@ -196,15 +196,15 @@ func hatch(_slot: int, point: Vector2) -> bool:
 
 
 func stalkling_room(slot:int)->bool:
-	return Brood.room(game,slot) if bridge.persist_locked_releases() else int(memory(slot).get("summons",0))<Brood.Hatch.LIMIT
+	return Brood.room(game,bridge.game_slot(slot)) if bridge.persist_locked_releases() else int(memory(slot).get("summons",0))<Brood.Hatch.LIMIT
 
 
 func stalkling_site(slot:int,point:Vector2)->bool:
-	return Brood.safe(game,slot,_v3(point)) if bridge.persist_locked_releases() else hatch_safe(point)
+	return Brood.safe(game,bridge.game_slot(slot),_v3(point)) if bridge.persist_locked_releases() else hatch_safe(point)
 
 
 func hatch_stalkling(slot:int,point:Vector2)->bool:
-	return Brood.hatch(game,slot,_v3(point)) if bridge.persist_locked_releases() else hatch(slot,point)
+	return Brood.hatch(game,bridge.game_slot(slot),_v3(point)) if bridge.persist_locked_releases() else hatch(slot,point)
 
 
 func memory(slot: int) -> Dictionary:

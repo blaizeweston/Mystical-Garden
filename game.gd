@@ -804,6 +804,7 @@ func cycle_destination() -> void:
 
 func enemy_name() -> String:
 	if tactics.boss_kind>=0: return Enemies.get_kind(tactics.boss_kind).name
+	if EnemyFramework.marked(encounter.leader_tactics()) or (not multiplayer.is_server() and (guest_replication.campaign_word(18)&Enemies.BOTANICAL_PRESENTATION)!=0):return "Elite "+Enemies.get_kind(enemy_kind).name
 	return ("Longlimb " if tactics.longlimb else "Elite ")+Enemies.get_kind(enemy_kind).name+" · "+preload("res://elite_enemy.gd").empowered(enemy_kind)
 
 
@@ -819,7 +820,7 @@ func campaign_snapshot() -> PackedInt32Array:
 		participation.cycle(), maxi(0, ceili((pressure_at - CombatClock.now()) / 1000.0)),
 		progress.campaign.best_clear, progress.campaign.best_extraction,
 		progress.campaign.memories[0], progress.campaign.memories[1], progress.campaign.memories[2],
-		int(preload("res://boss_discovery.gd").revealed(self)), Enemies.encode(enemy_kind, enemy_mutations, enemy_growth) | (Enemies.ORCHARD_PRESENTATION if preload("res://orchard_moves.gd").modern(self) else 0) | (Enemies.BLOOM_PRESENTATION if preload("res://bloom_moves.gd").modern(self) else 0) | (Enemies.MATRIARCH_PRESENTATION if preload("res://matriarch_moves.gd").modern(self) else 0) | (Enemies.DROWNED_PRESENTATION if preload("res://drowned_moves.gd").modern(self) else 0)])
+		int(preload("res://boss_discovery.gd").revealed(self)), Enemies.encode(enemy_kind, enemy_mutations, enemy_growth) | EnemyFramework.leader_flags(self) | (Enemies.ORCHARD_PRESENTATION if preload("res://orchard_moves.gd").modern(self) else 0) | (Enemies.BLOOM_PRESENTATION if preload("res://bloom_moves.gd").modern(self) else 0) | (Enemies.MATRIARCH_PRESENTATION if preload("res://matriarch_moves.gd").modern(self) else 0) | (Enemies.DROWNED_PRESENTATION if preload("res://drowned_moves.gd").modern(self) else 0)])
 	result.append_array(encounter.scout_codes(CombatClock.now(),preload("res://enemy_support_fields.gd").active_strains(self)))
 	result.append(roundi(tactics.landing.x * 100.0))
 	result.append(roundi(tactics.landing.z * 100.0))
@@ -2090,6 +2091,7 @@ func reset_encounter(seed_value: int = -1) -> void:
 	tactics.reset_approach()
 	enemy_growth = Enemies.tier(participation.floor(), participation.cycle())
 	enemy_mutations = current_mutations(enemy_kind, enemy_growth, participation.seed())
+	if tactics.boss_kind<0: EnemyFramework.admit_leader(self)
 	if preload("res://bloom_moves.gd").modern(self):enemy_mutations=0
 	if preload("res://matriarch_moves.gd").modern(self):enemy_mutations=0
 	if preload("res://drowned_moves.gd").modern(self):enemy_mutations=0
@@ -3361,6 +3363,7 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	if (target==-1 and preload("res://bloom_moves.gd").modern(self)) or (target>=0 and encounter.scout(target).has("bloom_guardian")):visual_code|=Enemies.BLOOM_PRESENTATION
 	if (target==-1 and preload("res://matriarch_moves.gd").modern(self)) or (target>=0 and encounter.scout(target).has("matriarch_sapling")):visual_code|=Enemies.MATRIARCH_PRESENTATION
 	if (target==-1 and preload("res://drowned_moves.gd").modern(self)) or (target>=0 and encounter.scout(target).has("drowned_minion")):visual_code|=Enemies.DROWNED_PRESENTATION
+	if target==-1:visual_code|=EnemyFramework.leader_flags(self)
 	if target>=0 and EnemyFramework.marked(encounter.scout(target)):
 		visual_code |= Enemies.BOTANICAL_PRESENTATION
 		var strain:int=preload("res://enemy_support_fields.gd").strain(encounter.scout(target))
@@ -3468,7 +3471,7 @@ func attack_hints_snapshot() -> Array:
 	var attacks=preload("res://enemy_attack.gd")
 	result.append_array(attacks.scout_hints(encounter,participation.epoch(),CombatClock.now(),
 		func(scout: Dictionary) -> Dictionary: return attacks.current(self,scout)))
-	if enemy_kind==11 and enemy_health()>0 and tactics.engaged and encounter.leader_tactics().get("attack",{}).get("variant","")!="planted_canopy":
+	if enemy_kind==11 and enemy_health()>0 and tactics.engaged and not EnemyFramework.marked(encounter.leader_tactics()) and encounter.leader_tactics().get("attack",{}).get("variant","")!="planted_canopy":
 		result.append(attacks.warning(-2000,"canopy",tactics.position,tactics.position,float(Enemies.get_kind(11).shelter_radius),0,0))
 	for index in encounter.scout_count():
 		var actor: Dictionary=encounter.scout(index)

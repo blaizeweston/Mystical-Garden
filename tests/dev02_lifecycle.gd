@@ -94,6 +94,8 @@ func run() -> void:
 		if not check(arena.session_world.host()==ERR_UNAVAILABLE and arena.session_world.join("127.0.0.1")==ERR_UNAVAILABLE,"practice offline"): return
 		var tuning_error: String=TuningCase.arena(arena)
 		if not check(tuning_error.is_empty(),tuning_error): return
+		var elite_error:String=preload("res://tests/support/botanical_elite_practice_case.gd").verify(arena)
+		if not check(elite_error.is_empty(),elite_error):return
 		session.rebuild()
 		await process_frame
 		await process_frame

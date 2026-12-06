@@ -77,6 +77,21 @@ func register_leader_tactics(authored: Dictionary) -> Dictionary:
 func leader_tactics() -> Dictionary:
 	return _leader.tactics
 
+## Fresh botanical gate-leader admission happens before any combat receipt.
+## Historical leaders retain their existing token and resolver.
+func identify_framework_leader() -> void:
+	if _leader.token==0 and _leader.tactics.get("framework_kit","")=="botanical_base_v1":
+		_leader.token=_next_token()
+
+func combat_body(slot:int) -> Dictionary:
+	return leader_tactics() if slot==-1 else scout(slot)
+
+static func framework_game_slot(slot:int)->int:
+	return -1 if slot==Config.MAX_SCOUTS else slot
+
+static func framework_sim_slot(slot:int)->int:
+	return Config.MAX_SCOUTS if slot==-1 else slot
+
 func _register(authored: Dictionary) -> Member:
 	var spawn_token := int(authored.get("spawn_token", 0))
 	if not _reserved_tokens.erase(spawn_token):
@@ -163,14 +178,14 @@ func alive(slot: int, expected_token: int = -1) -> bool:
 ## when vulnerability starts or ends; an invalidated executor cannot change
 ## the restored fact. Legacy and dead participants never qualify.
 func framework_channeling(slot:int) -> bool:
-	if slot<0 or not alive(slot):return false
-	var actor:=scout(slot)
+	if not alive(slot):return false
+	var actor:=combat_body(slot)
 	var mana:Variant=actor.get("framework_mana",{})
 	return actor.get("framework_kit","") in ["botanical_base_v1","botanical_preview_v1"] \
 		and int(actor.get("windup",0))<=0 and mana is Dictionary and mana.get("channel") is bool and mana.channel
 
 func position(slot: int) -> Vector3:
-	return scout(slot).get("pos", Vector3.INF)
+	return combat_body(slot).get("pos", Vector3.INF)
 
 ## Explicit override for spawn setup and specialized recovery.
 func set_hp(slot: int, value: int) -> void:
@@ -284,31 +299,34 @@ func scout_codes(now: int=0,pollen:Dictionary={}) -> PackedInt32Array:
 	var result := PackedInt32Array()
 	for slot in Config.MAX_SCOUTS:
 		var behavior := scout(slot)
-		var code := Catalog.encode(int(behavior.get("kind", 0)), int(behavior.get("mutations", 0)), int(behavior.get("growth", 0)))
-		if behavior.has("orchard_wall"):code|=Catalog.ORCHARD_PRESENTATION
-		if behavior.has("bloom_guardian"):code|=Catalog.BLOOM_PRESENTATION
-		if behavior.has("matriarch_sapling"):code|=Catalog.MATRIARCH_PRESENTATION
-		if behavior.has("drowned_minion"):code|=Catalog.DROWNED_PRESENTATION
-		if behavior.get("framework_kit","") in ["botanical_base_v1","botanical_preview_v1"]:
-			code |= Catalog.BOTANICAL_PRESENTATION
-			if int(behavior.get("windup",0))<=0 and now<int(behavior.get("framework_recovery",0)):
-				code |= Catalog.BOTANICAL_RECOVERY
-			if not behavior.get("stolen",[]).is_empty():
-				code |= Catalog.BOTANICAL_CARRY
-			var strain:Variant=behavior.get("framework_support_strain",-1)
-			if int(behavior.get("kind",-1))==3 and strain is int and strain>=0 and strain<3:
-				code|=(int(behavior.framework_support_strain)+1)<<Catalog.BOTANICAL_POLLEN_SHIFT
-				if pollen.has(slot):code|=Catalog.BOTANICAL_POLLEN_ACTIVE
-			if int(behavior.get("kind",-1))==2:
-				if int(behavior.get("framework_dormancy",0))==1:code|=Catalog.BOTANICAL_MOULD_DORMANT
-				if int(behavior.get("framework_dormancy",0))==2:code|=Catalog.BOTANICAL_MOULD_WAKING
-			if int(behavior.get("kind",-1))==8 and (int(behavior.get("framework_sequence",0))==1 or (behavior.get("mode","")=="husk_ring" and now<int(behavior.get("framework_recovery",0)))):
-				code|=Catalog.BOTANICAL_HUSK_GROUNDED
-			if int(behavior.get("kind",-1))==17 and behavior.has("framework_pressure"):
-				code|=int(behavior.framework_pressure.reached)<<Catalog.BOTANICAL_CINDER_CRACK_SHIFT
-			if int(behavior.get("kind",-1))==18 and behavior.has("framework_copy"):code|=Catalog.BOTANICAL_WILT_COPY
-		result.append(code)
+		result.append(presentation_code(behavior,now,pollen.has(slot)))
 	return result
+
+static func presentation_code(behavior:Dictionary,now:int=0,pollen_active:bool=false)->int:
+	var code := Catalog.encode(int(behavior.get("kind", 0)), int(behavior.get("mutations", 0)), int(behavior.get("growth", 0)))
+	if behavior.has("orchard_wall"):code|=Catalog.ORCHARD_PRESENTATION
+	if behavior.has("bloom_guardian"):code|=Catalog.BLOOM_PRESENTATION
+	if behavior.has("matriarch_sapling"):code|=Catalog.MATRIARCH_PRESENTATION
+	if behavior.has("drowned_minion"):code|=Catalog.DROWNED_PRESENTATION
+	if behavior.get("framework_kit","") in ["botanical_base_v1","botanical_preview_v1"]:
+		code |= Catalog.BOTANICAL_PRESENTATION
+		if int(behavior.get("windup",0))<=0 and now<int(behavior.get("framework_recovery",0)):
+			code |= Catalog.BOTANICAL_RECOVERY
+		if not behavior.get("stolen",[]).is_empty():
+			code |= Catalog.BOTANICAL_CARRY
+		var strain:Variant=behavior.get("framework_support_strain",-1)
+		if int(behavior.get("kind",-1))==3 and strain is int and strain>=0 and strain<3:
+			code|=(int(behavior.framework_support_strain)+1)<<Catalog.BOTANICAL_POLLEN_SHIFT
+			if pollen_active:code|=Catalog.BOTANICAL_POLLEN_ACTIVE
+		if int(behavior.get("kind",-1))==2:
+			if int(behavior.get("framework_dormancy",0))==1:code|=Catalog.BOTANICAL_MOULD_DORMANT
+			if int(behavior.get("framework_dormancy",0))==2:code|=Catalog.BOTANICAL_MOULD_WAKING
+		if int(behavior.get("kind",-1))==8 and (int(behavior.get("framework_sequence",0))==1 or (behavior.get("mode","")=="husk_ring" and now<int(behavior.get("framework_recovery",0)))):
+			code|=Catalog.BOTANICAL_HUSK_GROUNDED
+		if int(behavior.get("kind",-1))==17 and behavior.has("framework_pressure"):
+			code|=int(behavior.framework_pressure.reached)<<Catalog.BOTANICAL_CINDER_CRACK_SHIFT
+		if int(behavior.get("kind",-1))==18 and behavior.has("framework_copy"):code|=Catalog.BOTANICAL_WILT_COPY
+	return code
 
 func scout_pack(now: int) -> PackedFloat32Array:
 	var result := PackedFloat32Array()

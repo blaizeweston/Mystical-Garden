@@ -18,8 +18,8 @@ static func slots(game:Node)->Array[int]:
 	return result
 
 static func room(game:Node,source:int)->bool:
-	if source<0 or not game.encounter.alive(source):return false
-	var parent:Dictionary=game.encounter.scout(source)
+	if source< -1 or not game.encounter.alive(source):return false
+	var parent:Dictionary=game.encounter.combat_body(source)
 	return int(parent.kind)==KIND and int(parent.get("summons",0))<Hatch.LIMIT and not slots(game).is_empty()
 
 static func safe(game:Node,source:int,point:Vector3)->bool:
@@ -27,21 +27,21 @@ static func safe(game:Node,source:int,point:Vector3)->bool:
 
 static func hatch(game:Node,source:int,point:Vector3)->bool:
 	if not safe(game,source,point):return false
-	var parent:Dictionary=game.encounter.scout(source)
+	var parent:Dictionary=game.encounter.combat_body(source)
 	if not game.battlefield.clear_line(parent.pos,point,.45):return false
 	var slot:int=slots(game)[0]
 	var child:Dictionary=game.make_scout(CHILD,point,slot+1,0,0,true)
 	child.hp=maxi(1,roundi(float(parent.max_hp)*Hatch.CHILD_HP_FRACTION));child.max_hp=child.hp
 	child.summoned=true
 	child.framework_kit=parent.framework_kit
-	child[KEY]={"source":game.encounter.token(source),"max_hp":int(parent.max_hp)}
+	child[KEY]={"source":game.encounter.spawn_identity(source),"max_hp":int(parent.max_hp)}
 	if game.encounter.register_scout(child,slot)<0:return false
 	Feedback.release(game,"burst",point,point,.48,Color("#d6ab86"))
-	game.Journal.event("combat","stalkling_hatch",{"source":game.encounter.token(source),"child":game.encounter.token(slot),"floor":game.participation.floor()})
+	game.Journal.event("combat","stalkling_hatch",{"source":game.encounter.spawn_identity(source),"child":game.encounter.token(slot),"floor":game.participation.floor()})
 	return true
 
 static func valid(game:Node,slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if int(scout.kind)==KIND:
 		var used:Variant=scout.get("summons",0)
 		return not scout.has(KEY) and used is int and used>=0 and used<=Hatch.LIMIT

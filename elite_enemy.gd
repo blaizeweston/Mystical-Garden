@@ -126,7 +126,13 @@ static func resolve(game: Node,now: int) -> void:
 static func hints(game: Node) -> Array:
  if game.encounter.hp(-1)<=0 or not game.tactics.winding_up:return []
  var body:=state(game)
- return Attacks.hints(Attacks.current(game,body),-1,maxf(0,(game.tactics.strike_at-preload("res://combat_clock.gd").now())/1000.0))
+ var attack:Dictionary=Attacks.current(game,body) if not body.has("framework_kit") else body.get("attack",{})
+ if attack.is_empty():return []
+ if body.has("framework_kit") and not Attacks.scout_source_current(game.encounter,attack,game.participation.epoch(),true):return []
+ if attack.has("manifest_links"):
+  attack=attack.duplicate()
+  attack.manifest_links=attack.manifest_links.filter(func(edge):return Attacks.manifest_end_current(game.encounter,edge.a) and Attacks.manifest_end_current(game.encounter,edge.b))
+ return Attacks.hints(attack,-1,maxf(0,(game.tactics.strike_at-preload("res://combat_clock.gd").now())/1000.0))
 static func decorate(_stage: Node3D,actor: Dictionary,enabled: bool) -> void:
  var model: Node3D=actor.model
  var growth: Node3D=model.get_node_or_null("EliteGrowth")

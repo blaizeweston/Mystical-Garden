@@ -184,8 +184,9 @@ func capture_round(mode: String) -> Dictionary:
 		saved.elapsed=round_elapsed_ms
 		saved.roster=[]
 		for slot in range(-1,encounter.scout_count()):
-			var data: Dictionary=encounter.scout(slot) if slot>=0 else {}
+			var data: Dictionary=encounter.combat_body(slot)
 			saved.roster.append({"hp":encounter.hp(slot),"pos":enemy_position(slot),"kind":data.get("kind",enemy_kind),"route":data.get("route",0),
+				"temporary_manifest":data.has("framework_copy"),"brood":data.get("framework_brood",{}).duplicate(true),"summons":data.get("summons",0),
 				"pollen_strain":data.get("framework_support_strain",-1),
 				"mould_dormancy":data.get("framework_dormancy",-1),"mould_wake_remaining":maxi(0,int(data.get("framework_wake_until",0))-CombatClock.now()),
 				"wicker_perched":data.get("framework_perched",false),"wicker_perch":data.get("framework_perch",{}).duplicate(true),
@@ -240,7 +241,13 @@ func restore_round(saved: Dictionary) -> void:
 			if slot==-1:
 				encounter.set_hp(slot,row.hp)
 				if row.pos.is_finite(): tactics.position=row.pos
+				if encounter.leader_tactics().has("framework_kit"):
+					encounter.leader_tactics().pos=tactics.position
+					encounter.leader_tactics().summons=row.summons
 				continue
+			# Clear Effects removes spell manifestations; they must never be
+			# reconstructed as ordinary rewarding originals.
+			if row.temporary_manifest:continue
 			var body:=make_scout(row.kind,row.pos,row.route,row.mutations,row.growth)
 			if not row.get("orchard_wall",{}).is_empty():
 				body.orchard_wall=row.orchard_wall.duplicate(true);body.variant="";body.engaged=true;body.ranged=false
@@ -265,6 +272,8 @@ func restore_round(saved: Dictionary) -> void:
 			body.hp=row.hp
 			body.max_hp=row.max_hp
 			body.summoned=row.summoned
+			body.summons=row.summons
+			if not row.brood.is_empty():body.framework_brood=row.brood
 			encounter.register_scout(body)
 			if practice_targets: encounter.anchors[encounter.token(slot)]=row.pos
 
@@ -289,6 +298,7 @@ func tick_enemies(delta: float, now: int) -> void:
 	if not allow_attacks: cancel_enemy_attacks()
 	if not allow_motion:
 		if not preload("res://orchard_moves.gd").anchored(self,-1) and not preload("res://drowned_moves.gd").anchored(self,-1):tactics.position=old_leader
+		if encounter.leader_tactics().has("framework_kit"):encounter.leader_tactics().pos=tactics.position
 		for body in encounter.scout_tactics():
 			var token := encounter.token_for(body)
 			if stationary.has(token) and (not preload("res://drowned_moves.gd").modern(self) or not battlefield.occupied(stationary[token],.64)):body.pos=stationary[token]
@@ -309,7 +319,9 @@ func cancel_enemy_attacks() -> void:
 		const Drowned=preload("res://drowned_moves.gd")
 		for key in ["phase_plan","lair_open"]:tactics.memory.erase(key)
 		if tactics.boss_phase==Drowned.WHIRLPOOL:preload("res://drowned_fight.gd").change_basin(self,Drowned.FINAL,true)
-	for body in encounter.scout_tactics():
+	var bodies:Array=encounter.scout_tactics()
+	if encounter.leader_tactics().has("framework_kit"):bodies.append(encounter.leader_tactics())
+	for body in bodies:
 		if int(body.windup)>0 and body.has("framework_sequence"):body.framework_sequence=0
 		if int(body.windup)>0 and body.has("framework_chorus_remaining"):body.framework_chorus_remaining=0
 		body.windup=0

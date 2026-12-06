@@ -67,7 +67,7 @@ static func anchor_available(game:Node,slot:int,at:Vector3)->bool:
 ## must not relocate the only qualifying fighter(s) out of that formation.
 static func required_escorts(game:Node,slot:int)->Array:
 	var result:Array=[]
-	var fighter:Vector3=game.encounter.scout(slot).pos
+	var fighter:Vector3=game.encounter.combat_body(slot).pos
 	for index in game.encounter.scout_count():
 		if not game.encounter.alive(index) or index==slot:continue
 		var scout:Dictionary=game.encounter.scout(index)
@@ -95,7 +95,9 @@ static func choose(game:Node,slot:int,origin:Vector3)->Dictionary:
 		if prop.get("kind","")!="tree":continue
 		if v2(origin).distance_to(prop.center)<=SEARCH_RADIUS+9.0:crowns.append(prop)
 		if prop.has("on_mass") or v2(origin).distance_to(prop.center)>SEARCH_RADIUS:continue
-		if game.encounter.scout_tactics().any(func(body):return body.get("framework_perched",false) and body.get("framework_perch",{}).get("tree","")==prop.id):continue
+		var others:Array=game.encounter.scout_tactics()
+		others.append(game.encounter.leader_tactics())
+		if others.any(func(body):return body.get("framework_perched",false) and body.get("framework_perch",{}).get("tree","")==prop.id):continue
 		trees.append(prop)
 	trees.sort_custom(func(a,b):
 		var aa:=v2(origin).distance_squared_to(a.center);var bb:=v2(origin).distance_squared_to(b.center)
@@ -128,20 +130,21 @@ static func choose(game:Node,slot:int,origin:Vector3)->Dictionary:
 ## reinforcement already has a separately warned entry point; it remains
 ## detached rather than silently moving that established spawn elsewhere.
 static func assign(game:Node)->void:
-	for slot in game.encounter.scout_count():
+	for slot in range(-1,game.encounter.scout_count()):
 		if not game.encounter.alive(slot):continue
-		var scout:Dictionary=game.encounter.scout(slot)
-		if int(scout.kind)!=KIND or not scout.has("framework_perched") or scout.has("framework_perch"):continue
+		var scout:Dictionary=game.encounter.combat_body(slot)
+		if int(scout.get("kind",-1))!=KIND or not scout.has("framework_perched") or scout.has("framework_perch"):continue
 		var record:=choose(game,slot,scout.pos)
 		if record.is_empty():continue
 		scout.framework_perch=record;scout.framework_perched=true;scout.pos=record.anchor
+		if slot==-1:game.tactics.position=scout.pos
 
 static func hints(game:Node)->Array:
 	var result:Array=[]
 	if not game.participation.active():return result
-	for slot in game.encounter.scout_count():
+	for slot in range(-1,game.encounter.scout_count()):
 		if not game.encounter.alive(slot):continue
-		var scout:Dictionary=game.encounter.scout(slot)
+		var scout:Dictionary=game.encounter.combat_body(slot)
 		if not scout.has("framework_perch"):continue
 		var record:Dictionary=scout.get("framework_perch",{})
 		var trunk:=tree(game.battlefield,str(record.get("tree","")))

@@ -147,7 +147,7 @@ static func scout_source_current(roster: RefCounted, attack: Dictionary, epoch: 
   return true
  var slot := int(commit.slot)
  var token := int(commit.token)
- return int(commit.epoch) == epoch and slot >= 0 and token > 0 and roster.token(slot) == token \
+ return int(commit.epoch) == epoch and slot >= -1 and token > 0 and roster.spawn_identity(slot) == token \
   and (not require_living or roster.alive(slot, token))
 
 ## Claim the original locked geometry before calling any effects. Keep the route
@@ -165,7 +165,7 @@ static func claim_scout_attack(roster: RefCounted, actor: Dictionary, epoch: int
  actor.erase("attack")
  if commit.is_empty() or attack.get("mode") != actor.mode:
   return {}
- if not scout_source_current(roster, attack, epoch, true) or not is_same(roster.scout(int(commit.slot)), actor):
+ if not scout_source_current(roster, attack, epoch, true) or not is_same(roster.combat_body(int(commit.slot)), actor):
   return {}
  return attack
 
@@ -175,7 +175,7 @@ static func rearm_scout_attack(roster: RefCounted, actor: Dictionary, attack: Di
   epoch: int, due: int) -> bool:
  var commit: Dictionary = attack.get(SCOUT_COMMIT, {})
  if not commit.is_empty():
-  if not scout_source_current(roster, attack, epoch, true) or not is_same(roster.scout(int(commit.slot)), actor):
+  if not scout_source_current(roster, attack, epoch, true) or not is_same(roster.combat_body(int(commit.slot)), actor):
    return false
   if int(actor.get("windup", 0)) > 0 or actor.has("attack"):
    return false
@@ -222,8 +222,9 @@ static func scout_hints(roster: RefCounted, epoch: int, now: int, fallback: Call
  return result
 
 static func manifest_end_current(roster:RefCounted,node:Dictionary)->bool:
- if not roster.alive(int(node.slot),int(node.token)):return false
- var point:Vector3=roster.position(int(node.slot))
+ var slot:int=roster.framework_game_slot(int(node.slot))
+ if not roster.alive(slot,int(node.token)):return false
+ var point:Vector3=roster.position(slot)
  return Vector2(point.x,point.z).distance_to(node.point)<=preload("res://mob_sim/abilities/manifestations.gd").EPS
 
 static func hints(attack: Dictionary, id: int, remaining: float) -> Array:

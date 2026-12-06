@@ -41,7 +41,7 @@ static func entries() -> Array[Dictionary]:
 			if kind==GRAVEGRAFT_KIND:practice_title="Gravegraft · includes a Brambleknot ally"
 			if kind==4:practice_title="Wickerthorn · perches on real terrain seeds"
 			result.append({"type":"Enemy","kind":kind,"name":practice_title})
-			if not Catalog.is_support(kind) and row.role!="lure":
+			if Catalog.ordinary_spawnable(row) and not Catalog.is_support(kind) and row.role!="lure":
 				result.append({"type":"Elite","kind":kind,"name":title})
 	return result
 
@@ -114,6 +114,8 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 	var pollen:=type=="Enemy" and kind==POLLENVEIL_KIND
 	if (pollen or (type=="Enemy" and kind==MOULDMASS_KIND)) and not previews.NavWorld.support_available():
 		return "This botanical kit needs the current shared support executor."
+	if type=="Elite" and (not identity in previews.SUPPORTED or not previews.available()):
+		return "The redesigned elite requires the shared enemy framework."
 	if type=="Enemy" and identity in previews.PREVIEW_LABELS and not previews.available():
 		return "%s requires the shared enemy framework."%previews.PREVIEW_LABELS[identity]
 	var points: Array[Vector3]=[]
@@ -140,10 +142,13 @@ static func place(world: Node, type: String, kind: int, count: int, formation: S
 	world.encounter.inexhaustible=type=="Target" and endless
 	if type in ["Elite","Boss"]:
 		world.enemy_kind=kind
+		if type=="Elite":world.enemy_mutations=world.current_mutations(kind,world.enemy_growth,world.participation.seed())
 		world.encounter.begin_floor(world.encounter_health())
 		if type=="Boss" and preload("res://bloom_moves.gd").modern(world):preload("res://bloom_fight.gd").seed_guardians(world)
 		actor.pos=world.battlefield.entry
-		if type=="Elite": Elite.state(world)
+		if type=="Elite":
+			if not previews.admit_leader(world):return "Could not admit the redesigned elite."
+			if kind==4:preload("res://enemy_perches.gd").assign(world)
 	else:
 		actor.pos=origin
 		world.encounter.despawn(-1)

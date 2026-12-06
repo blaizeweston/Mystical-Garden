@@ -63,11 +63,29 @@ static func marked(scout: Dictionary) -> bool:
 	var identity:String=Catalog.get_kind(int(scout.get("kind",-1))).id
 	return (scout.get(MARKER,"")==KIT and identity in SUPPORTED) or (scout.get(MARKER,"")==PREVIEW_KIT and identity in PREVIEW_LABELS)
 
+## Only fresh floors and explicit practice selections opt in. An unmarked
+## suspended leader keeps its original captured legacy actions.
+static func admit_leader(game:Node)->bool:
+	if game.tactics.boss_kind>=0 or not game.encounter.alive(-1):return false
+	var body:Dictionary=Elite.state(game)
+	mark_new(body)
+	if not marked(body):return false
+	body.variant=""
+	game.encounter.identify_framework_leader()
+	return true
+
+static func leader_flags(game:Node)->int:
+	var body:Dictionary=game.encounter.leader_tactics()
+	if game.tactics.boss_kind>=0 or not marked(body):return 0
+	# Low fields remain the leader's existing catalog identity, mutations
+	# and growth. Reuse the scout presentation bits, including pose state.
+	return game.encounter.presentation_code(body,CombatClock.now()) & ~((1<<21)-1) & ~(3<<24)
+
 
 func owns(slot: int) -> bool:
 	# Even an incompatible saved mark is never handed back to the legacy
 	# executor. The preparation boundary refuses that version explicitly.
-	return slot >= 0 and slot < game.encounter.scout_count() and game.encounter.scout(slot).has(MARKER)
+	return (slot==-1 and game.tactics.boss_kind<0 and game.encounter.leader_tactics().has(MARKER)) or (slot>=0 and slot<game.encounter.scout_count() and game.encounter.scout(slot).has(MARKER))
 
 
 ## Rebuild only on floor/rollback changes; no independent persistent actor
@@ -77,12 +95,15 @@ func prepare() -> bool:
 		error="The saved defeated/reanimated identities are inconsistent; keep the original suspended expedition."
 		return false
 	var any := false
-	for slot in game.encounter.scout_count():
+	for slot in range(-1,game.encounter.scout_count()):
 		if not game.encounter.alive(slot):
 			continue
-		var scout: Dictionary = game.encounter.scout(slot)
+		var scout: Dictionary = game.encounter.combat_body(slot)
 		if scout.has(MARKER) and (not marked(scout) or (scout[MARKER]==PREVIEW_KIT and not game.is_practice_world())):
 			error = "This fight uses an unsupported botanical kit version; keep its saved expedition."
+			return false
+		if slot==-1 and scout.has(MARKER) and (game.tactics.boss_kind>=0 or not scout.get("gate_elite",false) or int(scout.kind)!=game.enemy_kind or game.encounter.spawn_identity(-1)<=0):
+			error="The saved botanical elite has an incompatible encounter identity."
 			return false
 		if owns(slot):
 			any = true
@@ -97,7 +118,7 @@ func prepare() -> bool:
 	if sim != null and not _invalidated and _field == game.battlefield and _epoch == game.participation.epoch():
 		return true
 	var contract := MobContract.new()
-	for slot in game.encounter.scout_count():
+	for slot in range(-1,game.encounter.scout_count()):
 		if game.encounter.alive(slot) and owns(slot) and (not _valid_capture(slot) or not _valid_cooldowns(slot) or not _valid_mana(slot,contract) or not _valid_sequence(slot) or not _valid_motion(slot) or not _valid_support(slot) or not _valid_dormancy(slot) or not _valid_perch(slot) or not _valid_screen(slot) or not _valid_pressure(slot) or not _valid_runner(slot) or not _valid_chorus(slot) or not _valid_lantern(slot) or not _valid_wilt(slot) or not Brood.valid(game,slot)):
 			error = "The saved botanical attack is incompatible; keep the saved expedition and use its matching game version."
 			return false
@@ -109,13 +130,13 @@ func prepare() -> bool:
 
 
 func _valid_support(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if Catalog.get_kind(int(scout.kind)).id!="bellcap":return not scout.has("framework_support_strain")
 	return NavWorld.support_available() and Pollen.valid_strain(scout.get("framework_support_strain")) and int(scout.windup)<=0 and not scout.has("attack") and not scout.has("framework_mana") and scout.get("framework_cooldowns",{}).is_empty()
 
 
 func _valid_dormancy(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if Catalog.get_kind(int(scout.kind)).id!="gallhorn":return not scout.has("framework_dormancy") and not scout.has("framework_wake_until")
 	var phase:Variant=scout.get("framework_dormancy")
 	if not NavWorld.support_available() or not phase is int or phase<0 or phase>2:return false
@@ -127,7 +148,7 @@ func _valid_dormancy(slot:int)->bool:
 
 
 func _valid_perch(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if int(scout.kind)!=Perches.KIND:return not scout.has("framework_perch") and not scout.has("framework_perched")
 	if not scout.get("framework_perched") is bool:return false
 	if scout.has("framework_perch") and not Perches.valid(game.battlefield,scout.framework_perch):return false
@@ -137,14 +158,14 @@ func _valid_perch(slot:int)->bool:
 
 
 func _valid_screen(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if Catalog.get_kind(int(scout.kind)).id!="willow":return not scout.has("framework_screen")
 	var state:Variant=scout.get("framework_screen",{})
 	if not state is Dictionary or not Screen.valid(state,float(scout.get("max_hp",0))):return false
 	return int(scout.windup)<=0 or (scout.get("attack",{}).get("framework_release",{}).get("ability","")=="mantlefern_grasp")== (not state.is_empty())
 
 func _valid_pressure(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	var config:Dictionary=Definitions.shared().species[int(scout.kind)].health_pressure
 	if config.is_empty():return not scout.has("framework_pressure")
 	var state:Variant=scout.get("framework_pressure")
@@ -154,14 +175,14 @@ func _valid_pressure(slot:int)->bool:
 	return true
 
 func _valid_runner(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if Catalog.get_kind(int(scout.kind)).id!="spore_widow":return not scout.has("framework_runner_phase")
 	var phase:Variant=scout.get("framework_runner_phase")
 	return phase is int and phase>=0 and phase<3 and (int(scout.windup)<=0 or scout.attack.get("framework_release",{}).get("runner_pattern",-1)==phase)
 
 
 func _valid_chorus(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if Catalog.get_kind(int(scout.kind)).id!="root_choir":return not scout.has("framework_chorus_remaining")
 	var remaining:Variant=scout.get("framework_chorus_remaining")
 	if not remaining is int or remaining<0 or remaining>2:return false
@@ -173,16 +194,16 @@ func _valid_chorus(slot:int)->bool:
 	return capture.get("chain_before",-1)==remaining and (remaining==0 or capture.get("ability","")=="root_choir_split_chorus")
 
 func _valid_lantern(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if int(scout.kind)!=Lantern.KIND:return not scout.has(Lantern.KEY)
 	return Lantern.valid(scout.get(Lantern.KEY)) and (not Lantern.concealed(scout) or (int(scout.windup)<=0 and Lantern.point(game,scout).is_finite()))
 
 func _valid_wilt(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if int(scout.kind)!=Wilt.KIND:return not scout.has(Wilt.KEY)
-	if not Wilt.copy(scout):return Wilt.nodes(game,slot).size()<=3
+	if not Wilt.copy(scout):return Wilt.nodes(game,game.encounter.framework_sim_slot(slot)).size()<=3
 	if not Wilt.valid_copy(game,slot):return false
-	var parent:Dictionary=game.encounter.scout(int(scout[Wilt.KEY].slot))
+	var parent:Dictionary=game.encounter.combat_body(game.encounter.framework_game_slot(int(scout[Wilt.KEY].slot)))
 	var fraction:float=Definitions.shared().ability("glasscap_volley").manifest.copy_hp_fraction
 	return int(scout.max_hp)==maxi(1,roundi(float(parent.max_hp)*fraction)) and game.encounter.hp(slot)<=int(scout.max_hp)
 
@@ -205,7 +226,7 @@ static func ability_at(identity:String,slot:int) -> String:
 
 
 func _valid_cooldowns(slot:int) -> bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	var cooldowns:Variant=scout.get("framework_cooldowns",{})
 	if not cooldowns is Dictionary or cooldowns.size()>Species.ATTACKS:return false
 	var identity:String=Catalog.get_kind(int(scout.kind)).id
@@ -222,7 +243,7 @@ func _valid_cooldowns(slot:int) -> bool:
 ## transient native instance. A marked sequence may not be reconstructed
 ## from an incompatible/absent record or a mismatching committed slot.
 func _valid_sequence(slot:int) -> bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	var spec=Definitions.shared().species[int(scout.kind)]
 	var sequence:PackedInt32Array=spec.sequence
 	if sequence.is_empty():return not scout.has("framework_sequence")
@@ -248,7 +269,7 @@ func capture_sequence(slot:int) -> void:
 ## its raw mana and relative channel timing, not a second accrual formula or
 ## wall-clock deadline. A suspended or rolled-back interval earns no mana.
 func _valid_mana(slot:int,contract:MobContract) -> bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	var cap:float=Definitions.shared().species[int(scout.kind)].traits.mana_pool
 	if not scout.has("framework_mana"):
 		if cap<=0.0:return true
@@ -335,7 +356,7 @@ func _adopt(slot:int,token:int) -> bool:
 ## The live roster retains only a bounded value snapshot of the committed
 ## path, receipts and unprocessed segment candidates, scoped to its token.
 func _valid_motion(slot:int)->bool:
-	var scout:Dictionary=game.encounter.scout(slot)
+	var scout:Dictionary=game.encounter.combat_body(slot)
 	if not scout.has("framework_motion"):return not scout.has("framework_motion_committed")
 	var state:Variant=scout.framework_motion
 	if not state is Dictionary or not scout.get("framework_motion_committed",false) or int(scout.windup)>0:return false
@@ -361,7 +382,7 @@ func _valid_motion(slot:int)->bool:
 	if not state.brake_ticks is int or state.brake_ticks<=0 or state.brake_ticks>MobClock.from_ms(12000) or not state.brake_left is int or state.brake_left< -1 or state.brake_left>state.brake_ticks:return false
 	if not state.stop_after is bool or not state.contacts is Array or not state.pending is Array or not state.source is Dictionary:return false
 	var source:Dictionary=state.source
-	if source.get("slot",-1)!=slot or source.get("token",-1)!=game.encounter.token(slot) or source.get("epoch",-1)!=game.participation.epoch():return false
+	if source.get("slot",-2)!=slot or source.get("token",-1)!=game.encounter.spawn_identity(slot) or source.get("epoch",-1)!=game.participation.epoch():return false
 	if not source.get("target") is int or not source.get("target_life") is int or not source.get("target_identity") is String:return false
 	if state.contacts.size()>4*(ticks+1) or state.pending.size()>4:return false
 	var keys:=[]
@@ -380,14 +401,14 @@ func _valid_motion(slot:int)->bool:
 
 
 func _valid_capture(slot: int) -> bool:
-	var scout: Dictionary = game.encounter.scout(slot)
+	var scout: Dictionary = game.encounter.combat_body(slot)
 	if int(scout.windup)<=0:
 		return true
 	var plan: Dictionary = scout.get("attack",{})
 	var capture: Dictionary = plan.get("framework_release",{})
 	var source: Dictionary = plan.get(Attacks.SCOUT_COMMIT,{})
-	if (int(source.get("slot",-1))!=slot
-		or int(source.get("token",-1))!=game.encounter.token(slot) or int(source.get("epoch",-1))!=game.participation.epoch()):
+	if (int(source.get("slot",-2))!=slot
+		or int(source.get("token",-1))!=game.encounter.spawn_identity(slot) or int(source.get("epoch",-1))!=game.participation.epoch()):
 		return false
 	var identity: String=Catalog.get_kind(int(scout.kind)).id
 	if identity=="graft_thief" and plan.get("mode","")=="trophy_grab":
@@ -427,12 +448,14 @@ func _valid_capture(slot: int) -> bool:
 		var record:Variant=capture.get("manifest")
 		if not Manifest.valid(record,mode,capture.origin):return false
 		var nodes:Array=record.swaps.duplicate()
-		if record.swaps.any(func(node):return int(node.slot)==slot):return false
+		var sim_slot:int=game.encounter.framework_sim_slot(slot)
+		if record.swaps.any(func(node):return int(node.slot)==sim_slot):return false
 		for edge in record.links:
 			nodes.append(edge.a);nodes.append(edge.b)
 		for node in nodes:
-			if node.slot>=game.encounter.scout_count() or (node.slot==slot and node.token!=game.encounter.token(slot)):return false
-			if node.slot!=slot and game.encounter.alive(node.slot,node.token) and not Wilt.belongs(game.encounter.scout(node.slot),slot,game.encounter.token(slot)):return false
+			var world_slot:int=game.encounter.framework_game_slot(int(node.slot))
+			if world_slot>=game.encounter.scout_count() or (node.slot==sim_slot and node.token!=game.encounter.spawn_identity(slot)):return false
+			if node.slot!=sim_slot and game.encounter.alive(world_slot,node.token) and not Wilt.belongs(game.encounter.combat_body(world_slot),sim_slot,game.encounter.spawn_identity(slot)):return false
 		if mode=="link":
 			return capture.landing==capture.origin and points.is_empty() and plan.get("manifest_links")==record.links and plan.get("mode")=="wilt_link" and plan.get("role")=="wilt_link" and plan.get("cue")==spec.cue and is_equal_approx(float(plan.get("width",0)),spec.shape.width)
 		var sites:Array=plan.get("manifest_sites",[])
@@ -443,7 +466,7 @@ func _valid_capture(slot: int) -> bool:
 		var spec:=Definitions.shared().ability(allowed)
 		var pattern:Variant=capture.get("runner_pattern")
 		var path:Array=plan.get("runner_points",[])
-		if not pattern is int or capture.landing!=capture.origin or not Runner.valid_path(points,capture.origin,capture.aim,pattern,float(spec.runner.length),slot%2==1) or path.size()!=points.size() or plan.get("role")!="runner_path" or plan.get("mode")!="runner" or plan.get("runner_pattern")!=pattern or not is_equal_approx(float(plan.get("width",0)),spec.shape.width):return false
+		if not pattern is int or capture.landing!=capture.origin or not Runner.valid_path(points,capture.origin,capture.aim,pattern,float(spec.runner.length),game.encounter.framework_sim_slot(slot)%2==1) or path.size()!=points.size() or plan.get("role")!="runner_path" or plan.get("mode")!="runner" or plan.get("runner_pattern")!=pattern or not is_equal_approx(float(plan.get("width",0)),spec.shape.width):return false
 		for i in points.size():
 			if path[i]!=Vector3(points[i].x,0,points[i].y):return false
 		return plan.get("from")==path[0] and plan.get("to")==path[-1]
@@ -563,7 +586,7 @@ func _valid_capture(slot: int) -> bool:
 			return false
 		if mode=="husk_ring" and (not Vector2(capture.aim).is_equal_approx(Vector2(capture.origin)+Vector2.RIGHT) or plan.get("role","")!="shell_ring" or plan.get("from")!=Vector3(capture.origin.x,0,capture.origin.y) or plan.get("to")!=plan.from):return false
 		var midpoint:Vector2=capture.origin.lerp(capture.aim,shape.along)
-		var side:=Vector2(-forward.y,forward.x)*(-1.0 if slot%2==1 else 1.0)
+		var side:=Vector2(-forward.y,forward.x)*(-1.0 if game.encounter.framework_sim_slot(slot)%2==1 else 1.0)
 		for index in points.size():
 			var offset:Vector2=shape.offsets[index]
 			if not points[index].is_equal_approx(midpoint+side*offset.x+forward*offset.y):return false
@@ -586,6 +609,9 @@ func _valid_capture(slot: int) -> bool:
 func _mirror_slot(slot:int,next:int,now:int) -> void:
 	super(slot,next,now)
 	if not actor_alive(slot) or sim.pool.alive[slot]==0:return
+	# The common bridge supplies the historical floor-three elite signature.
+	# A redesigned elite has the same legal kit as a regular redesign.
+	if slot==leader_slot:sim.pool.mutations[slot]&=~UNLOCKS
 	var scout:Dictionary=actor(slot)
 	if scout.has("framework_pressure"):sim.pool.pressure[slot]=scout.framework_pressure.duplicate()
 	if scout.has("framework_runner_phase"):sim.pool.runner_phase[slot]=int(scout.framework_runner_phase)
@@ -620,20 +646,33 @@ func persist_locked_releases() -> bool:
 
 func allows_host_release(slot: int, scout: Dictionary) -> bool:
 	return (marked(scout) and Catalog.get_kind(int(scout.kind)).id=="graft_thief"
-		and scout.get("attack",{}).get("mode","")=="trophy_grab" and _valid_capture(slot))
+		and scout.get("attack",{}).get("mode","")=="trophy_grab" and _valid_capture(game_slot(slot)))
 
 
 func drives_elite() -> bool:
-	return false
+	return super() and owns(-1) and marked(game.encounter.leader_tactics())
 
 
 func actor_alive(slot: int) -> bool:
-	return slot != leader_slot and owns(slot) and marked(game.encounter.scout(slot)) and super(slot)
+	var world_slot:=game_slot(slot)
+	return owns(world_slot) and marked(game.encounter.combat_body(world_slot)) and super(slot)
 
 
 func _unlocks(_kind: int, _floor_number: int, _evidence: int) -> int:
 	# This checkpoint admits base attacks only, not the legacy learned moves.
 	return 0
+
+func _speed(scout:Dictionary,now:int)->float:
+	var speed:=super(scout,now)
+	return speed*Frost.motion_scale(game.tactics.memory,now) if scout.get("gate_elite",false) else speed
+
+func _write_back() -> void:
+	super()
+	if not drives_elite():return
+	var body:Dictionary=game.encounter.leader_tactics()
+	game.tactics.position=body.pos
+	game.tactics.ready_at=int(body.ready)
+	game.tactics.engaged=bool(body.engaged)
 
 
 func _host_turn(slot: int, delta: float, now: int) -> bool:
@@ -687,7 +726,7 @@ func _after_movement(slot:int,from:Vector3,to:Vector3)->void:
 	var config:Dictionary=Definitions.shared().species[int(scout.kind)].health_pressure
 	var step:=Pressure.advance(Vector2(from.x,from.z),Vector2(to.x,to.z),float(scout.framework_pressure.distance),float(config.spacing))
 	scout.framework_pressure.distance=step.distance
-	var source:={"slot":slot,"token":actor_token(slot),"epoch":game.participation.epoch(),"target":0,"target_life":0}
+	var source:={"slot":game_slot(slot),"token":actor_token(slot),"epoch":game.participation.epoch(),"target":0,"target_life":0}
 	for point in step.points:
 		var world:=Vector3(point.x,0,point.y)
 		if not game.battlefield.occupied(world,float(config.radius)):

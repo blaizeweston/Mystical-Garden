@@ -51,9 +51,9 @@ static func xz(point:Vector3)->Vector2:
 ## order; static world cover is clipped by that projectile's existing owner.
 static func world_contacts(game:Node,from:Vector3,to:Vector3,radius:float)->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
-	for slot in game.encounter.scout_count():
+	for slot in range(-1,game.encounter.scout_count()):
 		if not game.encounter.alive(slot):continue
-		var actor:Dictionary=game.encounter.scout(slot)
+		var actor:Dictionary=game.encounter.combat_body(slot)
 		var state:Dictionary=actor.get("framework_screen",{})
 		if state.is_empty():continue
 		var fraction:=entry(state,xz(actor.pos),xz(from),xz(to),radius)
@@ -64,7 +64,7 @@ static func world_contacts(game:Node,from:Vector3,to:Vector3,radius:float)->Arra
 	return result
 
 static func current(game:Node,target:int)->bool:
-	return target>=0 and game.encounter.alive(target) and not game.encounter.scout(target).get("framework_screen",{}).is_empty()
+	return target>=-1 and game.encounter.alive(target) and not game.encounter.combat_body(target).get("framework_screen",{}).is_empty()
 
 ## Targeted sight (not floor exploration or static terrain) is obstructed
 ## through the curtain, but the fern itself remains a legitimate target.
@@ -78,9 +78,9 @@ static func obscures(game:Node,from:Vector3,to:Vector3,target:int)->bool:
 ## and actual active fact. The local model unfolds its own fronds.
 static func hints(game:Node)->Array:
 	var result:Array=[]
-	for slot in game.encounter.scout_count():
+	for slot in range(-1,game.encounter.scout_count()):
 		if not current(game,slot):continue
-		var actor:Dictionary=game.encounter.scout(slot)
+		var actor:Dictionary=game.encounter.combat_body(slot)
 		var direction:Vector2=actor.framework_screen.direction
 		var at:Vector3=actor.pos
 		result.append({"id":-4800-slot,"role":"mantle_screen_pose","actor":slot,"pose":"mantle_screen","from":[at.x,0,at.z],"to":[at.x+direction.x,0,at.z+direction.y],"radius":0.0,"width":0.0,"remaining":0.0})
