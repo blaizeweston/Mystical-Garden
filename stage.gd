@@ -806,6 +806,15 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 	if actor.get("botanical",false) and int(actor.kind)==4:
 		preload("res://enemy_redesign_prototype_models.gd").animate_wicker(self,root,actor,world_position,previous,motion,winding,cue,delta)
 		return
+	if actor.get("botanical",false) and int(actor.kind)==14:
+		model.position=Vector3.ZERO;model.rotation.x=0.;model.rotation.z=0.
+		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)
+		if cue.has("runner_heading"):
+			var heading:Vector3=preload("res://thornweft_presentation.gd").path_heading(cue,root.scale.x*model.scale.x)
+			model.rotation.y=atan2(heading.x,heading.z)
+		var now:int=preload("res://combat_clock.gd").now()
+		model.get_node("ThornweftPresentation").pose_event(cue,motion,delta,int(actor.get("hit_until",0))>now,float(now)*.001)
+		return
 	if actor.get("botanical",false):
 		model.position.y = sin(phase * 0.4) * 0.025
 		model.rotation.z = sin(phase * 0.35) * 0.035

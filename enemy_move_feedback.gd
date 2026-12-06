@@ -48,11 +48,9 @@ static func paint_runner_path(fx:Node,mesh:ImmediateMesh,event:Dictionary,observ
 			drawn=_runner_line(fx,mesh,a-side,b-side,observer,sight,.055) or drawn
 			drawn=_runner_line(fx,mesh,a+side,b+side,observer,sight,.055) or drawn
 			previous_left=b-side;previous_right=b+side
-		drawn=_runner_line(fx,mesh,a,b,observer,sight,.035 if phase==0 or phase==3 else .17) or drawn
-		if phase!=0:
-			var middle:=a.lerp(b,.5)
-			drawn=_runner_line(fx,mesh,middle-side*.65,middle+direction*.14,observer,sight,.07) or drawn
-			drawn=_runner_line(fx,mesh,middle+side*.65,middle+direction*.14,observer,sight,.07) or drawn
+		# Warning/settled borders are exact danger geometry. The moving
+		# material strand now belongs to the dedicated presentation.
+		drawn=_runner_line(fx,mesh,a,b,observer,sight,.035 if phase==0 or phase==3 else .055) or drawn
 	# Caps at the actual path source/end (warning and settled) or the
 	# current moving front. Never cap a view-clipped end.
 	if not shown.is_empty() and phase<3:

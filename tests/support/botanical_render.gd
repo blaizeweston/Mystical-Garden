@@ -45,6 +45,12 @@ func run() -> void:
 		if ok:print("PASS: actual ordinary Wickerthorn on generated terrain, source-matched bark, opening and stab")
 		quit(0 if ok else 1)
 		return
+	if OS.get_environment("MYSTICAL_BOTANICAL_THORNWEFT")=="1":
+		var ok:=await render_hookthief_ordinary(14)
+		Clock.end_stepped()
+		if ok:print("PASS: rendered actual ordinary Thornweft on generated Wilds terrain")
+		quit(0 if ok else 1)
+		return
 	for kind in [6,16]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var prefix:="user://release-fixtures/botanical-render-%d"%kind
@@ -101,7 +107,10 @@ func render_hookthief_ordinary(kind:=16) -> bool:
 	game.expedition_transitions.enter(1)
 	if not game.participation.contains(1):return false
 	game.set_process(false);game.set_physics_process(false)
-	var ok:=await render_wickerthorn(game,player) if kind==4 else await render_kit(game,player,16)
+	var ok:bool
+	if kind==14:ok=await render_thornweft_ordinary(game,player)
+	elif kind==4:ok=await render_wickerthorn(game,player)
+	else:ok=await render_kit(game,player,16)
 	Clock.end_stepped()
 	game.expedition_transitions.abandon(1)
 	game.return_to_main_menu()
@@ -1038,6 +1047,8 @@ func render_thornweft(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 		if hazard.is_empty() or Vitals.current_hp(player)!=hp:return false
 		Lob.advance_to(arena,int(hazard.activate)+230)
 		if Vitals.current_hp(player)>=hp or not await capture(arena,name+"-front",3):return false
+		Lob.advance_to(arena,int(hazard.activate)+600)
+		if not await capture(arena,name+"-advance"):return false
 		player.pos=Paths.v3(path[6])
 		Lob.advance_to(arena,int(hazard.activate)+1100)
 		if not await capture(arena,name+"-settled"):return false
@@ -1048,6 +1059,51 @@ func render_thornweft(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 		if not arena.enemy_hazards.is_empty():return false
 	if not await capture(arena,"thornweft-clear"):return false
 	Clock.end_stepped()
+	return true
+
+func render_thornweft_ordinary(game:Node,player:Dictionary)->bool:
+	const Thorn=preload("res://tests/support/thornweft_world_case.gd")
+	const Practice=preload("res://tests/support/thornweft_case.gd")
+	const Path=preload("res://mob_sim/abilities/runner_path.gd")
+	const Paths=preload("res://enemy_runner_paths.gd")
+	const Roll=preload("res://tests/support/brambleknot_world_case.gd")
+	const Wicker=preload("res://tests/support/wickerthorn_world_case.gd")
+	const Cond=preload("res://player_hit_conditions.gd")
+	Clock.begin_stepped(26000)
+	player[Vitals.STATE]=player[Vitals.STATE].with_hp(100)
+	var slot:=Thorn.generate(game,player,OS.get_environment("MYSTICAL_THORNWEFT_FOLIAGE")!="1")
+	if slot<0 or not game.prepare_resumed_enemy_framework():return false
+	var scout:Dictionary=game.encounter.scout(slot)
+	game.status="Thornweft · generated Wilds · actual runner"
+	if not await capture(game,"thornweft-wilds-rest"):return false
+	for pattern in 3:
+		if pattern>0:player.pos=Practice.at_range(game,scout.pos,Vector3.INF,pattern,slot%2==1)
+		if not Vector3(player.pos).is_finite() or not Wicker.lock(game,slot,Thorn.MOVE):return false
+		var plan:Dictionary=scout.attack.framework_release
+		if plan.runner_pattern!=pattern:return false
+		var points:PackedVector2Array=plan.points
+		var due:int=scout.windup
+		var name:String="thornweft-wilds-"+Path.PATTERNS[pattern]
+		player.pos=Paths.v3(points[3])
+		Roll.advance(game,due-150)
+		if not await capture(game,name+"-warning"):return false
+		player[Cond.STATE]=player[Cond.STATE].clear_grace()
+		var hp:=Vitals.current_hp(player)
+		Roll.advance(game,due)
+		var hazard:=Practice.entry(game)
+		if hazard.is_empty():return false
+		Roll.advance(game,int(hazard.activate)+230)
+		if Vitals.current_hp(player)>=hp or not await capture(game,name+"-front"):return false
+		Roll.advance(game,int(hazard.activate)+600)
+		if not await capture(game,name+"-advance"):return false
+		player.pos=Paths.v3(points[6])
+		Roll.advance(game,int(hazard.activate)+1100)
+		if not await capture(game,name+"-settled"):return false
+		Roll.advance(game,int(hazard.activate)+3100)
+		if not await capture(game,name+"-retract"):return false
+		player.pos=game.battlefield.entry
+		Roll.advance(game,int(hazard.until))
+		if not Practice.entry(game).is_empty():return false
 	return true
 
 
@@ -1259,7 +1315,7 @@ func capture(game: Node, name: String, frames:=10) -> bool:
 	if frame==null or frame.is_empty():
 		printerr("FAIL: rendered frame unavailable ",name)
 		return false
-	if name.begins_with("wickerthorn"):
+	if name.begins_with("wickerthorn") or name.begins_with("thornweft"):
 		timing.sort()
 		print("CAPTURE ",name," time=",Clock.now()," frames=",frames," p95_ms=",snappedf(timing[ceili((timing.size()-1)*.95)],.01)," primitives=",int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
 	return frame.save_png(output.path_join(name+".png"))==OK

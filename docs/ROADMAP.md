@@ -4,6 +4,8 @@
 
 ## Where the game stands now
 
+**December 6 presentation review:** [Thornweft Raised Crown](THORNWEFT_PRESENTATION.md) is an isolated feature candidate following the approved enemy model workflow. Keep the existing mechanics, training boundary and pending sibling presentation candidates separate. Review the three normal-camera live runner patterns and private replay, then integrate only on explicit approval.
+
 The core identity is a cooperative expedition game with a living home: bring discoveries back, cultivate and share resources, assemble a distinctive build, and explore deeper. The old prototype milestones assumed a much smaller game and are no longer a useful dependency order.
 
 | Current system | Source/record reviewed | Assessment |

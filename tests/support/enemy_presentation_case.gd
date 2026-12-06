@@ -43,6 +43,13 @@ static func verify(arena:Node)->String:
 	if weight.w<.5 or lab.panels[0].fixture.rig.position.y<=lab.panels[0].fixture.rig.grounded_height:return "Brambleknot opens in flight"
 	lab.seek(2.12);lab.seek(1.71)
 	if lab.panels[0].fixture.rig.weights!=weight or lab.panels[1].fixture.rig.weights!=weight or lab.panels[0].fixture.rig.surface==lab.panels[1].fixture.rig.surface:return "Brambleknot frame-matched morph comparison is private and rewindable"
+	if not select(lab.enemy,"thornweft") or not select(lab.action,"wave"):return "Thornweft wave selectable in the shared lab"
+	lab.seek(1.46);var thorn_weights:PackedFloat32Array=lab.panels[0].fixture.rig.weights.duplicate()
+	var thorn_mesh:ImmediateMesh=lab.panels[0].fixture.ground.geometry
+	var thorn_front:Vector2=lab.panels[0].fixture.ground.last_front
+	if thorn_weights[2]<.9 or not thorn_front.is_finite() or thorn_mesh.get_surface_count()!=1:return "Thornweft opening and actual growing strand in private playback"
+	lab.seek(4.3);lab.seek(1.46)
+	if lab.panels[0].fixture.rig.weights!=thorn_weights or lab.panels[1].fixture.rig.weights!=thorn_weights or lab.panels[0].fixture.ground.geometry!=thorn_mesh or lab.panels[1].fixture.ground.geometry==thorn_mesh or lab.panels[0].fixture.ground.last_front!=thorn_front:return "Thornweft same-frame seek is isolated, bounded and rewindable"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

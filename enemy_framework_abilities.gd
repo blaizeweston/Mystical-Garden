@@ -199,6 +199,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var mode := _mode(slot, definition, row)
 	var plan := _presentation(release, mode, row)
 	if definition.id=="nightbloom":plan.presentation_windup_ms=windup_ms
+	if release.ability=="spore_widow_web":plan.presentation_windup_ms=windup_ms
 	if release.ability=="rootbound_sweep":plan.presentation_windup_ms=windup_ms
 	if definition.id=="thornmaw" and bridge.persist_locked_releases():
 		# Value-only art metadata on the already captured attack. This

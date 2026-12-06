@@ -90,4 +90,6 @@ static func hint(entry:Dictionary,now:int)->Dictionary:
 	var path:PackedVector2Array=entry.runner_path.path
 	var phase:=Runner.phase(elapsed,spec)
 	var shown:=minf(float(entry.runner_path.front),Runner.visible_length(path,elapsed,spec))
-	return {"id":-1000-int(entry.id),"role":"runner_path","from":[at.x,0,at.z],"to":[path[-1].x,0,path[-1].y],"radius":entry.radius,"width":entry.radius,"runner_points":transport(path),"runner_phase":phase,"runner_length":shown,"runner_pattern":entry.runner_pattern,"remaining":maxf(0,(entry.until-now)/1000.0),"active":phase<3}
+	var starts:=[0.,0.,float(spec.advance_ms),float(spec.advance_ms+spec.settled_ms),float(Runner.total_ms(spec))]
+	var spans:=[1.,float(spec.advance_ms),float(spec.settled_ms),float(spec.retract_ms),1.]
+	return {"id":-1000-int(entry.id),"role":"runner_path","from":[at.x,0,at.z],"to":[path[-1].x,0,path[-1].y],"radius":entry.radius,"width":entry.radius,"runner_points":transport(path),"runner_phase":phase,"runner_length":shown,"runner_pattern":entry.runner_pattern,"runner_progress":clampf((elapsed-starts[phase])/spans[phase],0.,1.),"remaining":maxf(0,(entry.until-now)/1000.0),"active":phase<3}
