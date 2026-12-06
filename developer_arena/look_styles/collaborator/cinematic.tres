@@ -1,0 +1,35 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_cinematic"]
+background_mode = 1
+background_color = Color(0.08, 0.11, 0.13, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.52, 0.6, 1)
+ambient_light_energy = 1.0
+tonemap_mode = 2
+tonemap_exposure = 1.3
+tonemap_white = 6.0
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "cinematic"
+display_name = "Cinematic"
+notes = "Lighting for heavy post-processing: a strong, warm, low key light from the side with long, soft-edged shadows; a cool teal ambient for the shade; a teal rim light on the units from the opposite side, so they separate from the ground (the teal-and-orange film look); filmic tonemapping for rich highlights that the bloom can catch; highest soft-shadow quality."
+environment = SubResource("Environment_cinematic")
+sun_color = Color(1, 0.8, 0.58, 1)
+sun_energy = 2.4
+sun_rotation_degrees = Vector3(-36, -70, 0)
+shadow_bias = 0.03
+shadow_blur = 1.5
+sun_angular_distance = 1.5
+shadow_max_distance = 60.0
+shadow_atlas_size = 4096
+fill_enabled = true
+fill_color = Color(0.45, 0.75, 0.95, 1)
+fill_energy = 1.2
+fill_rotation_degrees = Vector3(-22, 115, 0)
+soft_shadow_quality = 3
+msaa = 2
