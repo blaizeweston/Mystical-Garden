@@ -324,6 +324,10 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
   var via: Vector3=attack.via
   hint.via=[via.x,0,via.z]
  if attack.variant!="bark_guard":hint.cue=attack.cue
+ if attack.mode in ["perch_spring","needle_stab"]:
+  hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",880 if attack.mode=="perch_spring" else 620))*.001)
+  hint.wicker_side=clampi(int(attack.get("wicker_side",0)),0,1)
+  hint.wicker_leap=attack.role=="pounce" and attack.mode!="perch_spring"
  var result: Array=[hint]
  var base:=2000+(id+1)*16
  if attack.has("relay_path"):
@@ -372,6 +376,8 @@ static func poses(warnings: Array) -> Dictionary:
   if hint.role=="bramble_pose":
    entry.origin=Vector3(hint.from[0],0,hint.from[2])
    entry.point=Vector3(hint.to[0],0,hint.to[2])
+  for key in ["wicker_side","wicker_leap"]:
+   if hint.has(key):entry[key]=hint[key]
   if hint.get("cue","") in ["Spore lob","Spore lob II","Echo bud","Delayed pulse"]:entry.cue=hint.cue
   if hint.role=="orchard_pose":entry.origin=Vector3(hint.from[0],0.0,hint.from[2])
   result[hint.actor]=entry
@@ -390,6 +396,7 @@ static func poses(warnings: Array) -> Dictionary:
   if not result.has(hint.actor):result[hint.actor]={"mode":hint.pose,"target":trunk,"remaining":0.0}
   var entry:Dictionary=result[hint.actor]
   entry.perch_trunk=trunk;entry.perch_height=hint.perch_height;entry.perch_active=hint.perch_active
+  entry.perch_radius=hint.get("perch_radius",.4)
   for key in ["perch_tree","perch_family","perch_variant","perch_tone"]:entry[key]=hint[key]
  for hint in warnings:
   if hint.role!="mantle_screen_pose" or not hint.has("actor"):continue

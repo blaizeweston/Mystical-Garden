@@ -1,6 +1,6 @@
 # Brambleknot — Open Weave model and motion study
 
-2026-12-06 · isolated candidate `feature/brambleknot-presentation` from verified clean local main `c8dd87ac03f669f3ccaa4c52ba41ee7ce505cf06`. The owner approved the supplied Open Weave forms and requested mesh/animation preparation. Integration into main remains subject to model-motion review. The independently pending Wickerthorn candidate is not incorporated.
+2026-12-06 · original isolated candidate `feature/brambleknot-presentation` from verified clean local main `c8dd87ac03f669f3ccaa4c52ba41ee7ce505cf06`. The owner approved the supplied Open Weave forms and requested mesh/animation preparation. The owner subsequently approved the corrected midair net motion and both enemy integrations; see the [joint local integration evidence](CONTINUITY_EVIDENCE.md#wickerthorn-and-brambleknot-local-integration--december-6-2026). The original feature evidence below is historical and does not include Wickerthorn.
 
 ## Asset preparation and editable source
 

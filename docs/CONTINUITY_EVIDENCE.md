@@ -1,6 +1,6 @@
 # Continuity evidence index — 2026-12-01
 
-**2026-12-06 Brambleknot candidate:** [prepared asset, ordinary-motion boundaries, comparison and exact verification](BRAMBLEKNOT_PRESENTATION.md). Mat study in the private authorized lab is distinct from live combat. Matched six-enemy RTX 5080 measurements are source-render samples, not release or lower-end/co-op performance certification.
+**2026-12-06 Wickerthorn and Brambleknot:** [Wickerthorn authored source and isolated evidence](WICKERTHORN_PRESENTATION.md), [Brambleknot prepared asset, roll and net follow-up](BRAMBLEKNOT_PRESENTATION.md), and [the owner-approved joint local integration](#wickerthorn-and-brambleknot-local-integration--december-6-2026). Actual rendered solo and private Developer Arena samples, including the six-enemy RTX 5080 sample, remain separate from release, lower-end and cooperative graphical performance certification.
 
 **2026-12-04 isolated enemy redesign:** [final nineteen-base roster, collaborator ancestry, run IDs and source hashes](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#confirmed-life-reanimation-and-gravegraft-ordinary-admission). This is a focused source, native/reference, rendered solo and local ordinary multiplayer checkpoint on the isolated branch, not the main/release baseline below. Raw strict logs remain in the enemy worktree's `.godot/validation/runs/`; rendered captures use its recorded sibling capture directory names. The previous limitations remain explicit in the implementation checkpoint.
 
@@ -254,3 +254,28 @@ Actual-main disposable smoke run `orchard-motion-main-smoke-20261206` passed all
 | `orchard_coop` | `7fec210d15c5c113cc1256875b248670444c378aebfad717e217d501b60ec0b3` |
 
 The main checkout was clean after the smoke run. The documentation-only integration successor records this acceptance and does not change tested runtime content. Origin main remains at the pre-integration commit. No push or export; all previously recorded performance and compatibility limitations remain open.
+
+## Wickerthorn and Brambleknot local integration — December 6, 2026
+
+The owner explicitly approved integrating both enemies locally. Original clean main `c8dd87ac03f669f3ccaa4c52ba41ee7ce505cf06`, preserved accepted features `feature/wickerthorn-presentation` at `38ac36f8dd923c88bff5f5a7b1e772b925572e15` and `feature/brambleknot-presentation` at `7cd25cc98f7c637a56a80b215463408cf9299a8d` (including the approved compact leap and midair opening). Both descend from the same main. In isolated `integration/wicker-bramble-20261206`, start from Brambleknot's accepted tip and merge Wickerthorn with both parents retained. Fifteen overlap paths, ten textual conflicts: retain independent bramble and wicker pose-only skips, exact captured wind-up/binding, both imported body identities and per-instance tests; combine both validation owners and normalize their separate fragments before the existing Orchard projection; regenerate the mechanics map from the combined registry. No authored source assets, mechanics, save or native brain contracts were replaced; both runtime asset directories match the approved tips exactly. Fresh isolated Godot import passed.
+
+The live `rootbound` captured roll and `thornmaw` perch/ground attack remain authoritative. The net launch and longer brake remain a visual-only exhibition — no new attack or balance decision was made. All original source/model/motion evidence is retained in the linked feature reports. This is local integration only, not release, publication, independent four-player rendered or separate-PC certification.
+
+An initial mechanics-map generation overlapped the fresh editor import and saw a temporary `assets/structures/archive/buried-relief.png.import12664180.tmp` disappear during fingerprinting. The plan generation was restarted only after the clean import completed; no source or expected test results were altered to suppress that tooling failure.
+
+Joint isolated rehearsal: all twelve strict verdicts passed, including ordinary independent host/guest pairs for each species and the scaled elite, actual guarded restart, combined model identity, developer lifecycle and both network capabilities. The changed-path union matches the two accepted tips (66 paths). Regenerated map and all 83 planner self-tests passed. The native DLL is byte-identical to main (`cbf16757a3a447652e290f7f16b57ab407e6ce987136b0a35c98402ae8c22edb`). The fresh import touched 740 sidecar stat entries; all canonical contents matched the staged trees and were index-refreshed only. Archive: `Evidence/Validation/wicker-bramble-integration-20261206/`.
+
+| Fixture | Run ID | Strict verdict SHA-256 |
+|---|---|---|
+| botanical_elites_coop | wicker-bramble-rehearsal-botanical_elites_coop | 891a13f6cb5f94a2d7bc443f8d7219ae4ceae500d998b175dbab6b0cc82c6170 |
+| brambleknot_live_coop | wicker-bramble-rehearsal-brambleknot_live_coop | 16c8f94fec8b7b548f00d83b3d587b1e1d68fc5003839f6ce68383574b5334b9 |
+| brambleknot_live | wicker-bramble-rehearsal-brambleknot_live | 6660dae23c8377161f484b5cf953417229c3c7a7ef3b94a845d8ef2547720556 |
+| brambleknot_presentation | wicker-bramble-rehearsal-brambleknot_presentation | 4531c20c22b97cdd38326da743b9ce56eedaf8ae5744ac54a2c82397fc079b9d |
+| brambleknot_suspend | wicker-bramble-rehearsal-brambleknot_suspend | 160fbc57c78ddbf5ac28fb8b4d6b6072e2b28c888ad0ded9415e6d70718efa58 |
+| dev02_lifecycle | wicker-bramble-rehearsal-dev02_lifecycle | 7b14c4f61a3ed41ac3b3cdec5e119e0f04f1cc30dc53632d3479ff413cc47d6e |
+| network_contract | wicker-bramble-rehearsal-network_contract | 4bfab0ef3d384ca4190bfd9d31bad556ea40af80b0f8ada48fd5a6cd55b50b44 |
+| wickerthorn_live_coop | wicker-bramble-rehearsal-wickerthorn_live_coop | 632c6985ca65ddd4e678aafbb70e59fe1c0bdad6b7a7cc8b74d8d0a5b961254b |
+| wickerthorn_live | wicker-bramble-rehearsal-wickerthorn_live | da8dbea1c1169da4db3c0c437e2d7169a03ada3b5cfb28a897d70edae6a4fec9 |
+| wickerthorn_presentation | wicker-bramble-rehearsal-wickerthorn_presentation | 1ca9e4fb4fb66e6ae56f74079764135a57678daa4a8c843dbc14157fe25ecdf2 |
+| wickerthorn_suspend | wicker-bramble-rehearsal-wickerthorn_suspend | 5e4ab59c432faa99664bb910b7c5c25cf33925f11c7f49250e7c425ed8916a69 |
+| enemy_redesign_models | wicker-bramble-rehearsal-enemy_redesign_models | 728d6ee8badd8df9f3017c22247fed7a832e2a2c9e1d0956a9e5d825ad40550c |

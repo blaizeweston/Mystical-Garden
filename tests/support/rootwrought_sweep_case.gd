@@ -261,9 +261,12 @@ static func exercise_stab(arena: Node) -> String:
 	var visual:Dictionary=arena.stage.scout_models[0]
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,code)
 	if visual.model.get_meta("prototype_enemy_id","")!="thornmaw":return "actual Stage selects Wickerthorn prototype"
-	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,scout.attack)
-	var needles:Node3D=visual.model.get_node("Canes/NeedleArms")
-	if needles.scale.z>=1.0:return "pre-contact needle retraction tell"
+	advance_to(arena,due-roundi(float(scout.attack.presentation_windup_ms)*.40))
+	var pose:Dictionary=Attacks.poses(arena.attack_hints_snapshot())[0]
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,pose)
+	var presentation:Node3D=visual.model.get_node("WickerthornPresentation")
+	var retracted:Vector3=presentation.thorn_tip(int(pose.wicker_side))
+	if presentation.presentation_mode!="stab" or retracted.z>.80:return "pre-contact authored needle retraction tell"
 	# A real captured attack remains exact after the ephemeral adapter rebuild.
 	arena.enemy_framework.invalidate()
 	if not arena.enemy_framework.prepare() or scout.attack.framework_release.sector!=sector:return "stab commitment survives adapter rebuild"
@@ -272,11 +275,13 @@ static func exercise_stab(arena: Node) -> String:
 	advance_to(arena,due)
 	if Vitals.current_hp(player)>=hp or scout.pos!=from or scout.get("framework_recovery",0)<=Clock.now():return "one grounded hit and an actual recovery opening, not a leap"
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
-	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
-	if needles.scale.z<1.4:return "extended, exposed recovery pose"
+	var recovered:Dictionary=Attacks.poses(arena.attack_hints_snapshot())[0]
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2,recovered)
+	if presentation.presentation_mode!="recover" or presentation.thorn_tip(int(recovered.wicker_side)).z<retracted.z+.6:return "extended, exposed recovery pose"
 	hp=Vitals.current_hp(player)
 	advance_to(arena,int(scout.ready))
 	if not lock_sweep(arena,scout,player):return "independent next needle stab"
+	if int(scout.attack.wicker_side)==int(recovered.wicker_side):return "successive accepted stabs use the alternate thorn arm"
 	sector=scout.attack.framework_release.sector
 	from=Vector3(sector.from.x,0,sector.from.y)
 	direction=Vector3(sector.facing.x,0,sector.facing.y)

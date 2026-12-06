@@ -88,12 +88,12 @@ func guest_run()->void:
 	var expected:Dictionary=read("warning")
 	var slot:int=expected.slot
 	if not require(await until(func():return hints().any(func(h):return h.role=="pounce" and h.get("cue","")=="Perch spring" and pos(h.from).is_equal_approx(expected.from) and pos(h.to).is_equal_approx(expected.to) and is_equal_approx(float(h.radius),.95)) and hints().any(func(h):return h.role=="perch_pose" and h.actor==slot and h.perch_tree==expected.tree and h.perch_active)),"exact landing, tree identity and actual perch state"):return
-	if not require(await until(func():return game.stage.scout_models[slot].get("botanical",false) and game.stage.scout_models[slot].model.has_meta("wicker_bark_asset")),"guest renders the real corresponding tree bark asset"):return
+	if not require(await until(func():return game.stage.scout_models[slot].get("botanical",false) and game.stage.scout_models[slot].model.has_meta("wicker_bark_asset") and game.stage.scout_models[slot].model.get_node("WickerthornPresentation").presentation_mode=="peel"),"guest renders the actual tree bark and imported peel"):return
 	mark("seen")
 	if not require(await until(func():return marked("landed")),"host publishes release"):return
 	var state:Dictionary=read("landed")
 	var peer:=game.multiplayer.get_unique_id()
-	if not require(await until(func():return game.players.has(peer) and is_equal_approx(Vitals.current_hp(game.players[peer]),float(state.hp)) and Vector3(game.stage.scout_models[slot].get("last",Vector3.INF)).distance_to(game.Stage.WILD_OFFSET+state.point)<.03 and hints().any(func(h):return h.role=="perch_pose" and h.actor==slot and not h.perch_active) and not game.stage.scout_models[slot].model.get_node("PerchWrap").visible),"actual host landing, guest HP and detached model"):return
+	if not require(await until(func():return game.players.has(peer) and is_equal_approx(Vitals.current_hp(game.players[peer]),float(state.hp)) and Vector3(game.stage.scout_models[slot].get("last",Vector3.INF)).distance_to(game.Stage.WILD_OFFSET+state.point)<.03 and hints().any(func(h):return h.role=="perch_pose" and h.actor==slot and not h.perch_active) and game.stage.scout_models[slot].model.get_node("WickerthornPresentation").presentation_mode=="land" and game.stage.scout_models[slot].model.get_node("WickerthornPresentation").reveal==1.),"actual host landing, guest HP and detached imported landing pose"):return
 	mark("landed-seen")
 	if not require(await until(func():return marked("stab") and hints().any(func(h):return h.role=="enemy_sweep" and h.get("cue","")=="Needle stab" and is_equal_approx(float(h.radius),1.65) and is_equal_approx(float(h.span),.72))),"distinct exact ground sector"):return
 	mark("stab-seen")

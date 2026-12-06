@@ -200,6 +200,12 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var plan := _presentation(release, mode, row)
 	if definition.id=="nightbloom":plan.presentation_windup_ms=windup_ms
 	if release.ability=="rootbound_sweep":plan.presentation_windup_ms=windup_ms
+	if definition.id=="thornmaw" and bridge.persist_locked_releases():
+		# Value-only art metadata on the already captured attack. This
+		# neither consumes RNG nor changes a brain decision or hit.
+		plan.presentation_windup_ms=windup_ms
+		var previous:Dictionary=scout.get("wicker_visual_release",{})
+		plan.wicker_side=1-int(previous.get("side",1)) if previous.get("kind","")=="stab" else 0
 	if bridge.persist_locked_releases():
 		# The encounter roster owns this value-only commitment across
 		# rollback and suspension. Never serialize the live Release object.
@@ -734,6 +740,16 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 			game.Journal.event("combat","chorusreed_pulse_denied",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 		return
 	preload("res://event_audio.gd").enemy(game, attack, true)
+	if bridge.persist_locked_releases() and release.ability in ["thornmaw_perch_launch","thornmaw_pounce","thornmaw_leading_pounce"]:
+		# A recovery pose is published only after the accepted release.
+		# Canceled/blocked openings never manufacture an airborne body.
+		var landed:bool=release.ability!="thornmaw_pounce" and Vector2(scout.pos.x,scout.pos.z).distance_to(release.landing)<.015
+		var facing:Vector3=attack.face
+		if landed:facing=scout.pos+(_v3(release.landing)-_v3(release.origin)).normalized()
+		scout.wicker_visual_release={"at":now,"kind":"land" if landed else "stab" if release.ability=="thornmaw_pounce" else "settle",
+			"side":clampi(int(attack.get("wicker_side",0)),0,1),"face":facing}
+		if landed:
+			Feedback.release(game,"wicker_spring",_v3(release.origin),scout.pos,float(attack.radius),Color("#9eac80"))
 	var damage_scale := -1.0
 	var root_ms := 0
 	var pull := 0.0
