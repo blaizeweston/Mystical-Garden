@@ -320,6 +320,7 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  if attack.mode=="bramble_roll":
   hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",750))*.001)
  if attack.mode=="husk_drop":hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",1050))*.001)
+ if attack.cue in ["Burning bough","Bark rupture"]:hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",1500))*.001)
  var face: Vector3=attack.face
  if attack.span>0 or attack.mode in ["stomp","shepherd"]:
   hint.face=[face.x,0,face.z]

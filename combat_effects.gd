@@ -224,6 +224,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 		if warning.role=="bramble_pose":continue
 		if warning.role=="wicker_pose":continue
 		if warning.role=="husk_pose":continue
+		if warning.role=="cinder_pose":continue
 		if warning.role in ["memory_growth","glasscap_feint","mould_wake","perch_pose","mantle_screen_pose","nightbloom_aim"]:continue
 		keep.append(warning.id)
 		if not hints.has(warning.id): hints[warning.id]=visual(Color("#ffa766"))
@@ -394,6 +395,10 @@ func pose(effect: Dictionary) -> void:
 		preload("res://subclass_visuals.gd").release(self,mesh,event,from,to,t)
 	elif event.kind=="enemy_release":
 		EnemyFeedback.paint_release(self,mesh,event,from,to,t)
+		if event.shape=="cinder_rupture":
+			if not effect.has("cinder_embers"):
+				var burst:=preload("res://cinderbole_embers.gd").new();effect.root.add_child(burst);effect.cinder_embers=burst
+			effect.cinder_embers.rupture(to,float(event.reach),t,observer,sight)
 		if event.shape=="spore_impact":
 			if not effect.has("nightbloom_fx"):
 				var burst:=preload("res://nightbloom_fx.gd").new();effect.root.add_child(burst);effect.nightbloom_fx=burst
@@ -868,6 +873,11 @@ func draw_hint(hint: Dictionary) -> void:
 		preload("res://boss_phase_visuals.gd").draw_warning(self,mesh,event,to)
 	elif not hazard.is_empty():
 		EnemyFeedback.paint_hazard(self,mesh,event.hazard_kind,to,radius,event.active,event)
+		if event.has("cinder_left"):
+			if not hint.has("cinder_embers"):
+				var patch:=preload("res://cinderbole_embers.gd").new();hint.root.add_child(patch);hint.cinder_embers=patch
+			var left:=float(event.cinder_left);var total:=float(event.cinder_duration)
+			hint.cinder_embers.patch(to,radius,bool(event.active),left,total,maxf(0.,total-left),observer,sight)
 	elif role=="shell_ring":
 		var centers:=EnemyFeedback.shell_hint_centers(event)
 		for i in centers.size():centers[i]+=Vector3.UP*.055

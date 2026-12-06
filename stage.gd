@@ -803,6 +803,14 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		if winding:lob_age=-1.;actor.erase("nightbloom_recovery")
 		model.get_node("NightbloomPresentation").pose_at(float(preload("res://combat_clock.gd").now())*.001,travel,float(actor.nightbloom_distance)/.70,clampf(float(actor.get("speed",0.))/.6,0.,1.) if not winding else 0.,progress,clampi(side,0,1),lob_age)
 		return
+	if actor.get("botanical",false) and int(actor.kind)==17:
+		model.position=Vector3.ZERO;model.rotation.x=0.;model.rotation.z=0.
+		model.scale=Vector3.ONE*(1.+int(actor.growth)*.035)*(1.08 if root==foe else 1.)/maxf(.01,root.scale.x)
+		if cue.get("mode","") in ["charge","cinder_sweep_recovery"] and cue.has("target"):
+			var direction:Vector3=WILD_OFFSET+Vector3(cue.target)-world_position
+			if direction.length_squared()>.0001:model.rotation.y=atan2(direction.x,direction.z)
+		model.get_node("CinderbolePresentation").live_pose(float(preload("res://combat_clock.gd").now())*.001,motion,delta,winding,actor.botanical_recovery,cue,int(actor.get("cinder_cracks",0)),int(actor.get("hit_until",0))>preload("res://combat_clock.gd").now())
+		return
 	if actor.get("botanical",false) and int(actor.kind)==4:
 		preload("res://enemy_redesign_prototype_models.gd").animate_wicker(self,root,actor,world_position,previous,motion,winding,cue,delta)
 		return
@@ -862,10 +870,6 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 					if not actor.has("rootwrought_pry_start"):actor.rootwrought_pry_start=now
 					retract=1.0-smoothstep(250.0,1200.0,float(now-int(actor.rootwrought_pry_start)))
 					recovery_pose=retract
-		if int(actor.kind)==17:
-			if winding:actor.cinder_pose=cue.get("mode","charge")
-			elif not actor.botanical_recovery:actor.erase("cinder_pose")
-			action_key=actor.get("cinder_pose","cinder_idle")
 		if int(actor.kind)==11:
 			if winding:
 				actor.coil_pose=cue.get("mode","coil_idle")

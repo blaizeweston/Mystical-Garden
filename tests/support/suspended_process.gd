@@ -858,6 +858,10 @@ func check_cinderbole(game:Node,spent:int)->bool:
 	var expected:Dictionary=game.tactics.memory.cinder_expected
 	var slot:int=expected.slot;var scout:Dictionary=game.encounter.scout(slot)
 	if not check(game.encounter.token(slot)==expected.token and game.enemy_framework.prepare() and scout.framework_pressure==expected.pressure and scout.framework_pressure.reached==2 and scout.framework_pressure.spent==spent and scout.attack==expected.attack and scout.windup==expected.due and scout.pos==expected.origin,"exact pending geometry and pressure receipts through rollback/restart"):return false
+	var code:int=game.encounter.scout_codes(game.CombatClock.now())[slot]
+	var catalog=preload("res://enemy_catalog.gd")
+	var pose:Dictionary=preload("res://enemy_attack.gd").poses(game.attack_hints_snapshot()).get(slot,{})
+	if not check((code&catalog.BOTANICAL_CINDER_CRACK_MASK)>>catalog.BOTANICAL_CINDER_CRACK_SHIFT==2 and pose.get("mode","")==("charge" if spent==0 else "threshold_blast") and float(pose.get("total",0.))>0.,"resumed presentation retains fissure stage and captured action time"):return false
 	if spent==0:
 		var actual:=Cinder.ember(game,slot)
 		return check(not actual.is_empty() and actual.id==expected.ember.id and actual.point==expected.ember.point and actual.activate==expected.ember.activate and actual.until==expected.ember.until,"exact existing step patch retained, not regenerated")

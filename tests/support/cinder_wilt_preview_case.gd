@@ -78,9 +78,9 @@ static func cinderbole(arena:Node) -> String:
 	var visual:Dictionary=arena.stage.scout_models[0]
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
 	if visual.model.get_meta("prototype_enemy_id","")!="ashen_hart":return "Cinderbole actual Stage prototype"
-	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,scout.attack)
-	var bough:Node3D=visual.model.get_node("CharredBole/BurningBough")
-	if bough.rotation.y>-.9 or bough.rotation.x>-.3:return "bough visibly winds back and roots brace"
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,preload("res://enemy_attack.gd").poses(hints)[0])
+	var art:Node3D=visual.model.get_node("CinderbolePresentation")
+	if art.mode!="sweep_tell":return "bough enters actual captured windup"
 	arena.enemy_framework.invalidate()
 	if not arena.enemy_framework.prepare() or scout.attack.framework_release.sector!=region:return "Cinderbole captured sector rebuilt without re-aim"
 	Lob.advance_to(arena,due-20)
@@ -90,8 +90,8 @@ static func cinderbole(arena:Node) -> String:
 	var events:=release_events(arena,before)
 	if events.size()!=1 or events[0].shape!="sector" or not is_equal_approx(float(events[0].span),2.32) or not is_equal_approx(float(events[0].reach),2.60):return "one accepted sweep release depicts exact authoritative sector"
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
-	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
-	if bough.rotation.y<.9:return "bough swept through and exposed recovery"
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2,preload("res://enemy_attack.gd").poses(arena.attack_hints_snapshot()).get(0,{}))
+	if art.mode!="sweep_recovery" or art.bough_position.x>0.:return "actual accepted bough swept through and exposed recovery"
 	hp=Vitals.current_hp(player)
 	Lob.advance_to(arena,int(scout.ready))
 	if not Sweep.lock_sweep(arena,scout,player):return "Cinderbole independent next sweep"

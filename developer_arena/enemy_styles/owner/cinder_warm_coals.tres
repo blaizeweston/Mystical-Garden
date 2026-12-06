@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/enemy_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+author_namespace = "owner"
+stable_id = "cinder_warm_coals"
+display_name = "Restrained amber coals"
+layer = "shader"
+enemy_ids = PackedStringArray("cinderbole")
+tint = Color(1, 0.83, 0.62, 1)
+energy = 0.7

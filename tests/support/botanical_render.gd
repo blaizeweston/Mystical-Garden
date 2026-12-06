@@ -51,6 +51,12 @@ func run() -> void:
 		if ok:print("PASS: ordinary generated Huskwhorl, marked landing and safe ring")
 		quit(0 if ok else 1)
 		return
+	if OS.get_environment("MYSTICAL_BOTANICAL_CINDERBOLE")=="1":
+		var ok:=await render_hookthief_ordinary(17)
+		Clock.end_stepped()
+		if ok:print("PASS: ordinary generated Cinderbole movement deposits, bough and both ruptures")
+		quit(0 if ok else 1)
+		return
 	for kind in [6,16]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var prefix:="user://release-fixtures/botanical-render-%d"%kind
@@ -113,6 +119,10 @@ func render_hookthief_ordinary(kind:=16) -> bool:
 		var site:=clampi(int(OS.get_environment("MYSTICAL_HUSK_SURFACE_SITE")),0,2)
 		var slot:int=preload("res://tests/support/huskwhorl_world_case.gd").generate(game,player,site)
 		if slot>=0:ok=await render_huskwhorl(game,game.encounter.scout(slot),player,slot)
+	elif kind==17:
+		Clock.begin_stepped(36000)
+		var slot:int=preload("res://tests/support/cinderbole_world_case.gd").generate(game,player,true,OS.get_environment("MYSTICAL_CINDER_CLEARING") == "1")
+		if slot>=0:ok=await render_cinderbole(game,game.encounter.scout(slot),player,slot)
 	else:ok=await render_wickerthorn(game,player) if kind==4 else await render_kit(game,player,16)
 	Clock.end_stepped()
 	game.expedition_transitions.abandon(1)
@@ -261,6 +271,16 @@ func render_enemy_lab(arena:Node)->bool:
 	for _i in 4:await process_frame
 	if not lab.loaded:return false
 	var helper=preload("res://tests/support/enemy_presentation_case.gd")
+	if OS.get_environment("MYSTICAL_BOTANICAL_CINDERBOLE")=="1":
+		if not helper.select(lab.enemy,"cinderbole") or not helper.select(lab.shader_choice,"owner:cinder_warm_coals") or not helper.select(lab.particle_choice,"owner:cinder_sparse_embers"):return false
+		lab.camera_choice.select(1);lab.camera_choice.item_selected.emit(1)
+		for action in ["idle","crack1","crack2","sweep","rupture2"]:
+			if not helper.select(lab.action,action):return false
+			lab.seek(1.18 if action=="sweep" else .85)
+			if not await capture(arena,"cinderbole-lab-"+action,4):return false
+		lab.seek(1.30)
+		if not await capture(arena,"cinderbole-lab-rupture-burst",4):return false
+		wb.toggle();return true
 	if not helper.select(lab.action,"pair") or not helper.select(lab.shader_choice,"owner:lilac_charge") or not helper.select(lab.particle_choice,"collaborator:sparse_spores"):return false
 	lab.seek(.9)
 	if not await capture(arena,"nightbloom-lab-normal-camera",4):return false
@@ -799,41 +819,81 @@ func render_wiltshade(arena:Node,scout:Dictionary,player:Dictionary)->bool:
 	Clock.end_stepped()
 	return true
 
-func render_cinderbole(arena:Node,scout:Dictionary,player:Dictionary)->bool:
+func render_cinderbole(arena:Node,scout:Dictionary,player:Dictionary,slot:=0)->bool:
 	const Cinder=preload("res://tests/support/cinderbole_world_case.gd")
 	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 	const Sweep=preload("res://tests/support/rootwrought_sweep_case.gd")
 	const Cast=preload("res://tests/support/lanternmaw_case.gd")
 	const Cond=preload("res://player_hit_conditions.gd")
-	player.pos=Cinder.approach(arena,scout.pos,7.0)
-	if not Vector3(player.pos).is_finite():return false
-	arena.set_control("movement",true)
+	var practice:bool=arena.is_practice_world()
+	var approach:=Cinder.approach(arena,scout.pos,7.0) if practice else Vector3(player.pos)
+	if not approach.is_finite():return false
+	if practice:arena.set_control("movement",true)
+	if practice:Clock.begin_stepped(36000)
+	else:
+		if not arena.prepare_resumed_enemy_framework():return false
 	scout.engaged=true
 	player[Cond.STATE]=player[Cond.STATE].clear_grace()
-	Clock.begin_stepped(36000)
 	arena.status="Cinderbole · moving ember footsteps, heavy swing, queued bark ruptures."
+	player.pos=near(arena,scout.pos,3.4)
+	if not Vector3(player.pos).is_finite():return false
+	if not await capture(arena,"cinderbole-intact-idle"):return false
+	player.pos=approach
 	var ember:Dictionary={}
 	for i in 360:
 		Lob.step(arena)
-		ember=Cinder.ember(arena,0)
+		ember=Cinder.ember(arena,slot)
+		if i%12==0 and i<96:
+			if not await capture(arena,"cinderbole-walk-%03d"%i,2):return false
 		if not ember.is_empty():break
 	if ember.is_empty() or not await capture(arena,"cinderbole-step-warning"):return false
+	if practice:
+		# Only real admitted movement generates these two patches. Move the
+		# observer ahead along the clear floor rather than injecting hazards.
+		var ahead:Vector3=scout.pos+(approach-scout.pos).normalized()*5.6
+		if arena.battlefield.can_spawn(ahead):player.pos=ahead
+		for i in 120:
+			Lob.step(arena)
+			var patches:Array=arena.enemy_hazards.filter(func(e):return e.kind=="ember")
+			if patches.size()>=2:
+				Lob.advance_to(arena,Clock.now()+300)
+				player.pos=Vector3(patches[0].point).lerp(patches[1].point,.5)
+				if not await capture(arena,"cinderbole-trail-gap"):return false
+				ember=patches[1];break
 	player.pos=ember.point
 	var hp:=Vitals.current_hp(player)
-	Lob.advance_to(arena,int(ember.activate))
+	player[Cond.STATE]=player[Cond.STATE].clear_grace()
+	Lob.advance_to(arena,maxi(int(ember.activate),int(ember.next)))
 	if Vitals.current_hp(player)>=hp or not await capture(arena,"cinderbole-ember-contact",3):return false
 	player.pos=Sweep.near(arena,scout.pos)
-	if not Vector3(player.pos).is_finite() or not Sweep.lock_sweep(arena,scout,player):return false
+	if not Vector3(player.pos).is_finite():return false
+	if not (Sweep.lock_sweep(arena,scout,player) if practice else preload("res://tests/support/wickerthorn_world_case.gd").lock(arena,slot,Cinder.BASIC)):return false
 	var due:int=scout.windup;var origin:Vector3=scout.pos
-	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.5))
+	var start:=Clock.now()
+	for fraction in [.15,.35,.5]:
+		Lob.advance_to(arena,start+int((due-start)*fraction))
+		if not await capture(arena,"cinderbole-windup-%02d"%roundi(fraction*100),3):return false
 	if not await capture(arena,"cinderbole-bough-warning"):return false
-	if not Cinder.cross_both(arena,1,0) or not await capture(arena,"cinderbole-cracked-during-sweep"):return false
+	if practice:
+		var target_hp:=maxi(1,floori(float(scout.max_hp)*.50))
+		for i in 4:
+			if int(scout.framework_pressure.reached)>=1:break
+			preload("res://outgoing_hits.gd").affinity_world(arena,1,slot,arena.encounter.hp(slot)-target_hp,Clock.now(),Color.ORANGE)
+		if int(scout.framework_pressure.reached)!=1 or not await capture(arena,"cinderbole-crack-stage-1"):return false
+	if not Cinder.cross_both(arena,1,slot) or not await capture(arena,"cinderbole-cracked-during-sweep"):return false
 	player.pos=near(arena,origin,3.5)
 	if not Vector3(player.pos).is_finite():return false
+	for fraction in [.65,.80,.95]:
+		Lob.advance_to(arena,start+int((due-start)*fraction))
+		if not await capture(arena,"cinderbole-windup-%02d"%roundi(fraction*100),3):return false
 	Lob.advance_to(arena,due)
+	if not await capture(arena,"cinderbole-sweep-release",3):return false
+	for age in [100,250,500,900]:
+		Lob.advance_to(arena,due+age)
+		if not await capture(arena,"cinderbole-sweep-recovery-%03d"%age,3):return false
 	Lob.advance_to(arena,int(scout.ready)-20)
 	if not await capture(arena,"cinderbole-held-recovery"):return false
-	if not Cast.lock_attack(arena,scout,Cinder.BLAST):return false
+	if not (Cast.lock_attack(arena,scout,Cinder.BLAST) if practice else preload("res://tests/support/wickerthorn_world_case.gd").lock(arena,slot,Cinder.BLAST)):return false
 	due=scout.windup
 	player.pos=near(arena,origin,1.8)
 	if not Vector3(player.pos).is_finite():return false
@@ -842,8 +902,11 @@ func render_cinderbole(arena:Node,scout:Dictionary,player:Dictionary)->bool:
 	player[Cond.STATE]=player[Cond.STATE].clear_grace();hp=Vitals.current_hp(player)
 	Lob.advance_to(arena,due)
 	if Vitals.current_hp(player)>=hp or not await capture(arena,"cinderbole-threshold-hit",3):return false
+	for age in [60,120,180,260,340]:
+		Lob.advance_to(arena,due+age)
+		if not await capture(arena,"cinderbole-rupture-%03d"%age,3):return false
 	player.pos=near(arena,origin,3.5)
-	if not Cast.lock_attack(arena,scout,Cinder.BLAST):return false
+	if not (Cast.lock_attack(arena,scout,Cinder.BLAST) if practice else preload("res://tests/support/wickerthorn_world_case.gd").lock(arena,slot,Cinder.BLAST)):return false
 	Lob.advance_to(arena,int(scout.windup))
 	if not await capture(arena,"cinderbole-second-rupture",3):return false
 	if not await capture(arena,"cinderbole-persistent-cracks"):return false

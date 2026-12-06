@@ -1,6 +1,7 @@
 # Continuity evidence index — 2026-12-01
 
 **2026-12-06 Huskwhorl isolated candidate:** [three-piece mesh, captured motion, true safe ring and validation](HUSKWHORL_PRESENTATION.md). The candidate remains on `feature/huskwhorl-presentation` from `6e26a47e9d2549efa77494badad11ad8745c90ab`; raw logs and render evidence are indexed in `Evidence/Validation/huskwhorl-motion-20261206/` relative to the primary checkout's parent. This is not an integration or release verdict.
+**2026-12-06 Cinderbole isolated candidate:** [asset source, live motion, heat mask, independent particles and fixture evidence](CINDERBOLE_PRESENTATION.md). Raw logs, including the initial material review, live under `Evidence/Validation/cinderbole-motion-20261206/`. The feature remains separate from clean main and is not a release verdict.
 
 **2026-12-06 Wickerthorn and Brambleknot:** [Wickerthorn authored source and isolated evidence](WICKERTHORN_PRESENTATION.md), [Brambleknot prepared asset, roll and net follow-up](BRAMBLEKNOT_PRESENTATION.md), and [the owner-approved joint local integration](#wickerthorn-and-brambleknot-local-integration--december-6-2026). Actual rendered solo and private Developer Arena samples, including the six-enemy RTX 5080 sample, remain separate from release, lower-end and cooperative graphical performance certification.
 

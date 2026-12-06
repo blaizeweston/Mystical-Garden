@@ -2301,6 +2301,7 @@ func _process(_delta: float) -> void:
 		warnings=warnings.filter(func(hint):return hint.role!="bramble_pose")
 		warnings=warnings.filter(func(hint):return hint.role!="husk_pose")
 		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint","perch_pose","mantle_screen_pose"])
+		warnings=warnings.filter(func(hint):return hint.role!="cinder_pose" and not hint.has("cinder_left"))
 	world_view.prepare(warnings)
 	var rendered_pack := scout_snapshot(cooldown_now) if multiplayer.is_server() else guest_replication.scouts()
 	stage.draw_state(rendered_players, local_id, tactics.position, enemy_health(), tactics.winding_up, LeaderBehavior.strike_radius(self), data[3], participation.depth(), graft_altar_open(), briar_bound, tactics.longlimb, campaign_state,
@@ -3484,6 +3485,7 @@ func attack_hints_snapshot() -> Array:
 	result.append_array(preload("res://enemy_support_fields.gd").hints(self))
 	result.append_array(preload("res://enemy_motion_fields.gd").hints(self))
 	result.append_array(preload("res://enemy_perches.gd").hints(self))
+	result.append_array(preload("res://cinderbole_view_hints.gd").hints(self))
 	result.append_array(preload("res://mob_sim/abilities/directional_screen.gd").hints(self))
 	result.append_array(preload("res://core_combat.gd").hints(self))
 	result.append_array(preload("res://thorn_affinity.gd").hints(self))
