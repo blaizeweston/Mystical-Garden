@@ -200,6 +200,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var plan := _presentation(release, mode, row)
 	if definition.id=="nightbloom":plan.presentation_windup_ms=windup_ms
 	if release.ability=="rootbound_sweep":plan.presentation_windup_ms=windup_ms
+	if bridge.persist_locked_releases() and release.ability in ["ashen_hart_charge","cinderbole_threshold_blast"]:plan.presentation_windup_ms=windup_ms
 	if definition.id=="thornmaw" and bridge.persist_locked_releases():
 		# Value-only art metadata on the already captured attack. This
 		# neither consumes RNG nor changes a brain decision or hit.
@@ -826,6 +827,7 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 				game.Journal.event("combat","chorusreed_pulse_released",{"actor":bridge.actor_token(release.slot),"move":release.ability,"relay":release.data.relay.get("mode","none"),"remaining":int(pool.chorus_remaining[release.slot]),"target_peer":int(commitment.get("target",0)),"target_life":int(commitment.get("target_life",0)),"floor":game.participation.floor()})
 			elif release.ability in ["ashen_hart_charge","lantern_lure_bite","graft_thief_slash","seamroot_root_arc","hollowback_stomp","hollowback_right_lash"]:
 				var sector: Release.Area=release.areas[0]
+				if release.ability=="ashen_hart_charge":scout.cinder_visual_release={"at":now,"until":int(scout.framework_recovery),"kind":"sweep","point":_v3(sector.from),"face":_v3(sector.from+sector.facing*sector.radius)}
 				var color:=Color({"ashen_hart_charge":"#e7a15f","lantern_lure_bite":"#e0c180","graft_thief_slash":"#c8bc7c","seamroot_root_arc":"#d1aa75","hollowback_stomp":"#d3a469","hollowback_right_lash":"#d3a469"}[release.ability])
 				Feedback.release(game,"sector",_v3(sector.from),_v3(sector.from+sector.facing*sector.radius),sector.radius,color,0.0,sector.span)
 				if release.ability in ["hollowback_stomp","hollowback_right_lash"]:
@@ -836,7 +838,8 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 				game.Journal.event("combat","seamroot_emergence",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			elif release.ability=="cinderbole_threshold_blast":
 				var circle:Release.Area=release.areas[0]
-				Feedback.release(game,"burst",_v3(circle.center),_v3(circle.center),circle.radius,Color("#f39a51"))
+				scout.cinder_visual_release={"at":now,"until":int(scout.framework_recovery),"kind":"rupture","point":_v3(circle.center),"face":_v3(circle.center)}
+				Feedback.release(game,"cinder_rupture",_v3(circle.center),_v3(circle.center),circle.radius,Color("#f39a51"))
 				game.Journal.event("combat","cinderbole_threshold_released",{"actor":bridge.actor_token(release.slot),"threshold":attack.framework_release.threshold,"floor":game.participation.floor()})
 			elif release.ability=="wasp_skirmish":
 				var circle:Release.Area=release.areas[0]

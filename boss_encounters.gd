@@ -246,6 +246,7 @@ static func hints(game: Node) -> Array:
     hint.lob_actor=slot;hint.lob_side=int(entry.lob_flight.side)
     hint.lob_age=float(hint.flight_phase)*float(entry.lob_flight.ms)*.001
   preload("res://enemy_move_feedback.gd").runner_hint(entry,hint,now)
+  preload("res://cinderbole_view_hints.gd").ember_hint(game,entry,hint,now)
   result.append(hint)
  return result
 static func owns_warnings(kind: int) -> bool:

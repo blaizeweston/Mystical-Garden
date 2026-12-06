@@ -84,16 +84,24 @@ func hints()->Array:return game.guest_replication.details().get("attack_hints",[
 func pos(value:Array)->Vector3:return Vector3(value[0],value[1],value[2])
 func warned(expected:Dictionary)->bool:
 	return hints().any(func(h):return h.get("cue","")=="Bark rupture" and h.role=="stomp" and pos(h.from).is_equal_approx(expected.origin) and is_equal_approx(float(h.radius),3.2))
+func art_mode(slot:int,expected:String)->bool:
+	var model:Node3D=game.stage.scout_models[slot].get("model")
+	if not is_instance_valid(model):return false
+	var art:Node3D=model.get_node_or_null("CinderbolePresentation")
+	return is_instance_valid(art) and art.mode==expected and art.crack_stage==2 and art.material.get_shader_parameter("crack_stage")==2.
 func guest_run()->void:
 	if not require(game.session_world.join("127.0.0.1")==OK,"ordinary join"):return
 	if not require(await until(func():return marked("cracks") and game.guest_replication.has_details()),"host publishes actual Cinderbole"):return
 	var expected:Dictionary=read("cracks")
 	if not require(await until(func():return int(game.stage.scout_models[expected.slot].get("cinder_cracks",0))==2 and hints().any(func(h):return h.get("cue","")=="Burning bough")),"guest receives persistent cracks during existing sweep"):return
+	if not require(await until(func():return art_mode(expected.slot,"sweep_tell")),"guest's imported body applies both fissures during live sweep"):return
 	mark("cracks-seen")
 	if not require(await until(func():return marked("blast1") and warned(expected)),"exact first radial warning"):return
+	if not require(await until(func():return art_mode(expected.slot,"rupture_tell")),"guest's rig selects the separate radial brace"):return
 	mark("blast1-seen")
 	var peer:=game.multiplayer.get_unique_id()
 	if not require(await until(func():return marked("hp1") and Vitals.current_hp(game.players[peer])==float(read("hp1"))),"first health sync"):return
+	if not require(await until(func():return art_mode(expected.slot,"rupture_recovery")),"guest's accepted blast recovery retains both fissures"):return
 	mark("hp1-seen")
 	if not require(await until(func():return marked("blast2") and warned(expected)),"exact second radial warning"):return
 	mark("blast2-seen")

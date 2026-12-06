@@ -14,7 +14,7 @@ static func approach(game:Node,origin:Vector3,distance:float)->Vector3:
 		if game.battlefield.can_spawn(at) and game.battlefield.clear_line(origin,at,.7):return at
 	return Vector3.INF
 
-static func generate(game:Node,actor:Dictionary,far:=false)->int:
+static func generate(game:Node,actor:Dictionary,far:=false,readable:=false)->int:
 	Case.set_world(game,{"destination":0,"encounter_number":7,"depth":1})
 	for seed in range(1,300):
 		Case.set_world(game,{"map_seed":seed});game.enemy_kind=Elite.choose(0,7,seed)
@@ -25,6 +25,13 @@ static func generate(game:Node,actor:Dictionary,far:=false)->int:
 			if int(scout.kind)!=KIND or not Framework.marked(scout) or not game.encounter.alive(slot):continue
 			var at:=approach(game,scout.pos,7.5) if far else Wicker.near(game,scout.pos,1.8)
 			if not at.is_finite() or not Wicker.near(game,scout.pos,1.6).is_finite():continue
+			if readable:
+				# Render-review preference only: never edit ordinary terrain or
+				# roster admission to obtain a clearer camera capture.
+				var trees:Array=game.battlefield.ground.layout.plants.filter(func(p):return p.kind=="tree")
+				var perches=preload("res://enemy_perches.gd")
+				var midpoint:Vector3=scout.pos.lerp(at,.36)
+				if perches.readable_clearance(trees,Vector2(midpoint.x,midpoint.z),.85)<1.25 or perches.readable_clearance(trees,Vector2(scout.pos.x,scout.pos.z),.85)<.40:continue
 			actor.pos=at
 			for other in game.encounter.scout_count():
 				if other!=slot:game.encounter.despawn(other)

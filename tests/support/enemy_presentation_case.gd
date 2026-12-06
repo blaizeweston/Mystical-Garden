@@ -43,6 +43,18 @@ static func verify(arena:Node)->String:
 	if weight.w<.5 or lab.panels[0].fixture.rig.position.y<=lab.panels[0].fixture.rig.grounded_height:return "Brambleknot opens in flight"
 	lab.seek(2.12);lab.seek(1.71)
 	if lab.panels[0].fixture.rig.weights!=weight or lab.panels[1].fixture.rig.weights!=weight or lab.panels[0].fixture.rig.surface==lab.panels[1].fixture.rig.surface:return "Brambleknot frame-matched morph comparison is private and rewindable"
+	if not select(lab.enemy,"cinderbole") or not select(lab.action,"rupture2"):return "Cinderbole heat and ember study selectable"
+	lab.seek(.8)
+	var cinder_a:Node3D=lab.panels[0].fixture.rig;var cinder_b:Node3D=lab.panels[1].fixture.rig
+	if not select(lab.shader_choice,"owner:cinder_warm_coals") or not select(lab.particle_choice,"owner:cinder_sparse_embers"):return "Cinderbole independently discovered shader and particle presets"
+	var bough:Vector3=cinder_a.bough_position
+	if cinder_a.material==cinder_b.material or cinder_b.embers.count>=cinder_a.embers.count or cinder_b.material.get_shader_parameter("intensity")>=cinder_a.material.get_shader_parameter("intensity"):return "Cinderbole comparison uses private materials and emitter values"
+	lab.seek(1.35);lab.seek(.8)
+	if not cinder_b.bough_position.is_equal_approx(bough) or cinder_b.crack_stage!=2:return "Cinderbole backward seek retains fissures and pose"
+	select(lab.shader_choice,"off")
+	if cinder_b.material.get_shader_parameter("intensity")!=0. or cinder_b.embers.count<=0:return "Cinderbole shader off retains independent particles"
+	select(lab.shader_choice,"production");select(lab.particle_choice,"off")
+	if cinder_b.material.get_shader_parameter("intensity")!=1. or cinder_b.embers.count!=0:return "Cinderbole particle off retains persistent glow"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

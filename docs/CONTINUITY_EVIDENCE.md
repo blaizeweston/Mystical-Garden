@@ -1,5 +1,7 @@
 # Continuity evidence index — 2026-12-01
 
+**2026-12-06 Cinderbole isolated candidate:** [asset source, live motion, heat mask, independent particles and fixture evidence](CINDERBOLE_PRESENTATION.md). Raw logs, including the initial material review, live under `Evidence/Validation/cinderbole-motion-20261206/`. The feature remains separate from clean main and is not a release verdict.
+
 **2026-12-06 Wickerthorn and Brambleknot:** [Wickerthorn authored source and isolated evidence](WICKERTHORN_PRESENTATION.md), [Brambleknot prepared asset, roll and net follow-up](BRAMBLEKNOT_PRESENTATION.md), and [the owner-approved joint local integration](#wickerthorn-and-brambleknot-local-integration--december-6-2026). Actual rendered solo and private Developer Arena samples, including the six-enemy RTX 5080 sample, remain separate from release, lower-end and cooperative graphical performance certification.
 
 **2026-12-04 isolated enemy redesign:** [final nineteen-base roster, collaborator ancestry, run IDs and source hashes](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#confirmed-life-reanimation-and-gravegraft-ordinary-admission). This is a focused source, native/reference, rendered solo and local ordinary multiplayer checkpoint on the isolated branch, not the main/release baseline below. Raw strict logs remain in the enemy worktree's `.godot/validation/runs/`; rendered captures use its recorded sibling capture directory names. The previous limitations remain explicit in the implementation checkpoint.

@@ -33,6 +33,7 @@ const CAPABILITIES := {
 	"boss_health_discovery": 1,
 	"botanical_elite": 1,
 	"wickerthorn_motion": 1,
+	"cinderbole_motion": 1,
 	"weapon_charge": preload("res://weapon_motion.gd").ACTION_VERSION,
 	"returning_root": 1,
 	"botanical_acquisition": 2,

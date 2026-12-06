@@ -565,28 +565,8 @@ static func _hookthief(model: Node3D) -> void:
 
 
 static func _cinderbole(model: Node3D) -> void:
-	_root_base(model, 5, 0.72, BARK)
-	var bole := _pivot(model, "CharredBole", Vector3(0, 0.18, 0))
-	var charred := Color("#392c2b")
-	_oval(bole, "EnemyCore", Vector3(0, 0.78, 0), Vector3(0.77, 1.55, 0.76), charred)
-	for i in 5:
-		var dir := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0))
-		_cane(bole, "BarkFissure", [dir * 0.25 + Vector3.UP * 0.20,
-			dir * 0.38 + Vector3.UP * 0.79, dir * 0.20 + Vector3.UP * 1.30],
-			0.038, Color("#ae5536"))
-	var bough := _pivot(bole, "BurningBough", Vector3(0.28, 0.93, 0))
-	_cane(bough, "HeavyBough", [Vector3.ZERO, Vector3(0.18, -0.32, 0.52),
-		Vector3(0.20, -0.58, 2.10)], 0.19, charred)
-	for i in 3:
-		_oval(bough, "Ember%d"%i,Vector3(.20,-.37-i*.085,.70+i*.60),Vector3(.20,.13,.29),Color("#ea8638"),.45)
-	var center := _oval(bole, "ThresholdCore", Vector3(0, 0.84, 0.33), Vector3(0.31, 0.57, 0.12),
-		Color("#f1a040"), 0.60)
-	center.visible = false
-	var crack_a:=_oval(bole,"ThresholdCrack1",Vector3(-.32,.73,.22),Vector3(.12,.80,.12),Color("#ef803d"),.72)
-	crack_a.rotation.z=-.27;crack_a.visible=false
-	var crack_b:=_oval(bole,"ThresholdCrack2",Vector3(.31,.92,.23),Vector3(.13,.85,.12),Color("#ffbc62"),.9)
-	crack_b.rotation.z=.23;crack_b.visible=false
-	_pivot(model, "EmberOrigin", Vector3(0, 0.04, -0.40))
+	var art=preload("res://cinderbole_presentation.gd").new()
+	art.name="CinderbolePresentation";model.add_child(art)
 
 
 static func _wiltshade(model: Node3D) -> void:
@@ -769,18 +749,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			claw.position.z = 0.30 + (0.12 * w if action_key == "grab" else 0.0)
 			(model.get_node("LowBody/CarrySocket") as Node3D).visible=active_field
 		"ashen_hart":
-			var bole := model.get_node("CharredBole") as Node3D
-			var bough:=bole.get_node("BurningBough") as Node3D
-			var blast:=action_key=="threshold_blast"
-			bough.rotation.y = -.50 - .66 * w + 1.66 * r if not blast else -.36
-			bough.rotation.x = -.40 * w + .12 * r if not blast else -.85*w
-			bole.rotation.z = .11 * w - .08 * r
-			model.get_node("PlantingRoots").scale = Vector3(1.0+.17*w,1.0,1.0+.17*w)
-			var hot:Node3D=bole.get_node("ThresholdCore")
-			hot.visible=spore_index>0 or blast
-			hot.scale=Vector3(.31,.57,.12)*(1.0+.10*spore_index+.24*w*float(blast))
-			bole.get_node("ThresholdCrack1").visible=spore_index>=1
-			bole.get_node("ThresholdCrack2").visible=spore_index>=2
+			model.get_node("CinderbolePresentation").static_pose(w,r,roll_radians,spore_index,action_key)
 		"glasscap":
 			var crown := model.get_node("TwistedTree/WiltCrown") as Node3D
 			crown.scale = Vector3.ONE * (1.0 + 0.19 * w - 0.07 * r)

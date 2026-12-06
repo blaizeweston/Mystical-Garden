@@ -261,6 +261,10 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 				var corner:=direction*reach*.38+direction.cross(Vector3.UP)*reach*.10
 				fx.ribbon(mesh,center+direction*reach*.12,center+corner,.075*(1.0-phase)+.02)
 				fx.ribbon(mesh,center+corner,center+direction*reach*.82,.065*(1.0-phase)+.02)
+		"cinder_rupture":
+			# Confirmed whole disk contact; the outward sparks are a fading receipt.
+			fx.circle(mesh,to+height,reach,lerpf(.14,.035,phase))
+			fx.circle(mesh,to+height,reach*.45,.045*(1.-phase)+.015)
 		"orchard_spin":
 			# The entire disk is resolved at the committed low sweep.
 			# A fading full-radius rim is a receipt, not a traveling wave.
@@ -345,6 +349,7 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 
 static func paint_hazard(fx: Node, mesh: ImmediateMesh, kind: String, at: Vector3, radius: float, active: bool, hint:Dictionary={}) -> void:
 	fx.circle(mesh, at, radius, .105 if active else .055)
+	if hint.has("cinder_left"):return # exact rim plus separate bounded coal/ember particles
 	if not active:
 		return
 	match kind:

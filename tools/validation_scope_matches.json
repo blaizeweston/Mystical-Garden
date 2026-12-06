@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "game_regions": {
-    "attack_hints_snapshot": {"nightbloom_aim_hints":{"match":"\tresult.append_array(preload(\"res://nightbloom_view_hints.gd\").aims(self))\n","baseline":""},"botanical_mantle_hints":{"match":"\tresult.append_array(preload(\"res://mob_sim/abilities/directional_screen.gd\").hints(self))\n","baseline":""},"botanical_wicker_hints":{"match":"\tresult.append_array(preload(\"res://enemy_perches.gd\").hints(self))\n","baseline":""}},
+    "attack_hints_snapshot": {"cinder_pose_hints":{"match":"\tresult.append_array(preload(\"res://cinderbole_view_hints.gd\").hints(self))\n","baseline":""},"nightbloom_aim_hints":{"match":"\tresult.append_array(preload(\"res://nightbloom_view_hints.gd\").aims(self))\n","baseline":""},"botanical_mantle_hints":{"match":"\tresult.append_array(preload(\"res://mob_sim/abilities/directional_screen.gd\").hints(self))\n","baseline":""},"botanical_wicker_hints":{"match":"\tresult.append_array(preload(\"res://enemy_perches.gd\").hints(self))\n","baseline":""}},
     "campaign_snapshot": {
       "boss_reveal_comment":{"match":"\t# Protocol 41 reserves campaign words 2–5. Word 17 is the boss discovery flag.\n","baseline":"\t# Protocol 41 reserves campaign words 2–5 and 17. Active biomes use none of them.\n"},
       "boss_reveal_flag":{"match":"\t\tint(preload(\"res://boss_discovery.gd\").revealed(self)), Enemies.encode","baseline":"\t\t0, Enemies.encode"},
@@ -99,6 +99,7 @@
     },
     "_process": {
       "bramble_pose_stale":{"match":"\t\twarnings=warnings.filter(func(hint):return hint.role!=\"bramble_pose\")\n","baseline":""},
+      "cinder_pose_stale":{"match":"\t\twarnings=warnings.filter(func(hint):return hint.role!=\"cinder_pose\" and not hint.has(\"cinder_left\"))\n","baseline":""},
       "boss_reveal_view":{"match":"\t\t\"boss\":preload(\"res://boss_discovery.gd\").view(self,campaign_state,wild),\n","baseline":""},
       "boss_reveal_binding":{"match":"\tif not multiplayer.is_server() and not guest_replication.has_details():\n\t\tui.clear_boss_health()\n\t\treturn\n","baseline":"\tif not multiplayer.is_server() and not guest_replication.has_details(): return\n"},
       "botanical_mantle_stale":{"match":"\"perch_pose\",\"mantle_screen_pose\"]","baseline":"\"perch_pose\"]"},
@@ -607,7 +608,7 @@
       "botanical_wilt_copy":{"match":"\tif botanical and int(data.kind)==18:\n\t\tactor.wilt_copy=(code&Enemies.BOTANICAL_WILT_COPY)!=0\n\t\tactor.botanical_core_tint=Color(\"#8d819c\") if actor.wilt_copy else Color(\"#615d71\")\n\t\tactor.model.get_node(\"TwistedTree/WiltCrown/OriginalBloom\").visible=not actor.wilt_copy\n","baseline":""},
       "botanical_lantern_cache":{"match":"var _lantern_visuals:Dictionary={}\n","baseline":""},
       "botanical_chorus_mode":{"match":"\t\tif int(actor.kind)==19:\n\t\t\tif winding:actor.chorus_pose=str(cue.get(\"mode\",\"choir\"))\n\t\t\telif not actor.botanical_recovery:actor.erase(\"chorus_pose\")\n\t\t\taction_key=str(actor.get(\"chorus_pose\",\"choir\"))\n","baseline":""},
-      "botanical_cinder_pose":{"match":"\t\tif int(actor.kind)==17:\n\t\t\tif winding:actor.cinder_pose=cue.get(\"mode\",\"charge\")\n\t\t\telif not actor.botanical_recovery:actor.erase(\"cinder_pose\")\n\t\t\taction_key=actor.get(\"cinder_pose\",\"cinder_idle\")\n","baseline":""},
+      "botanical_cinder_pose":{"match":"\tif actor.get(\"botanical\",false) and int(actor.kind)==17:\n\t\tmodel.position=Vector3.ZERO;model.rotation.x=0.;model.rotation.z=0.\n\t\tmodel.scale=Vector3.ONE*(1.+int(actor.growth)*.035)*(1.08 if root==foe else 1.)/maxf(.01,root.scale.x)\n\t\tif cue.get(\"mode\",\"\") in [\"charge\",\"cinder_sweep_recovery\"] and cue.has(\"target\"):\n\t\t\tvar direction:Vector3=WILD_OFFSET+Vector3(cue.target)-world_position\n\t\t\tif direction.length_squared()>.0001:model.rotation.y=atan2(direction.x,direction.z)\n\t\tmodel.get_node(\"CinderbolePresentation\").live_pose(float(preload(\"res://combat_clock.gd\").now())*.001,motion,delta,winding,actor.botanical_recovery,cue,int(actor.get(\"cinder_cracks\",0)),int(actor.get(\"hit_until\",0))>preload(\"res://combat_clock.gd\").now())\n\t\treturn\n","baseline":""},
       "botanical_cinder_cracks":{"match":"\tif botanical and int(data.kind)==17:actor.cinder_cracks=(code&Enemies.BOTANICAL_CINDER_CRACK_MASK)>>Enemies.BOTANICAL_CINDER_CRACK_SHIFT\n","baseline":""},
       "botanical_cinder_call":{"match":"int(actor.get(\"cinder_cracks\",0)) if int(actor.kind)==17 else 0,action_key,retract)","baseline":"0,action_key,retract)"},
       "botanical_husk_pose":{"match":"actor.get(\"husk_grounded\",false) if int(actor.kind)==8 else actor.botanical_carry","baseline":"actor.botanical_carry"},
@@ -2852,6 +2853,7 @@
       "botanical_runner_path_owner":{"match":"const RunnerPaths=preload(\"res://enemy_runner_paths.gd\")\n","baseline":""},
       "botanical_runner_path_timeline":{"match":"  if entry.get(\"kind\",\"\")==RunnerPaths.KIND:\n   if not ExpandingWaves.present(game,entry):continue\n   if not RunnerPaths.tick(game,entry,now):ExpandingWaves.retire(game,entry)\n   if game.persistence_session.is_blocked():return\n   continue\n","baseline":""},
       "botanical_runner_path_hint":{"match":"  if entry.get(\"kind\",\"\")==RunnerPaths.KIND:\n   if RunnerPaths.valid(entry):result.append(RunnerPaths.hint(entry,now))\n   continue\n","baseline":""},
+      "cinder_ember_hint":{"match":"  preload(\"res://cinderbole_view_hints.gd\").ember_hint(game,entry,hint,now)\n","baseline":""},
       "botanical_rootwrought_wave_owner":{"match":"const ExpandingWaves=preload(\"res://enemy_expanding_waves.gd\")\n","baseline":""},
       "botanical_rootwrought_wave_timeline":{"match":"  if entry.get(\"kind\",\"\")==ExpandingWaves.KIND:\n   if not ExpandingWaves.present(game,entry):continue\n   if not ExpandingWaves.tick(game,entry,now):ExpandingWaves.retire(game,entry)\n   if game.persistence_session.is_blocked():return\n   continue\n","baseline":""},
       "botanical_rootwrought_wave_hint":{"match":"  if entry.get(\"kind\",\"\")==ExpandingWaves.KIND:\n   if ExpandingWaves.valid(entry):result.append(ExpandingWaves.hint(entry,now))\n   continue\n","baseline":""},
@@ -3029,6 +3031,7 @@
     },
     "enemy_attack.gd": {
       "bramble_warning_clock":{"match":" if attack.mode==\"bramble_roll\":\n  hint.total=maxf(remaining,float(attack.get(\"presentation_windup_ms\",750))*.001)\n","baseline":""},
+      "cinder_warning_clock":{"match":" if attack.cue in [\"Burning bough\",\"Bark rupture\"]:hint.total=maxf(remaining,float(attack.get(\"presentation_windup_ms\",1500))*.001)\n","baseline":""},
       "bramble_pose_projection":{"match":"  if hint.role==\"bramble_pose\":\n   entry.origin=Vector3(hint.from[0],0,hint.from[2])\n   entry.point=Vector3(hint.to[0],0,hint.to[2])\n","baseline":""},
       "wicker_motion_projection":{"match":"  for key in [\"wicker_side\",\"wicker_leap\"]:\n   if hint.has(key):entry[key]=hint[key]\n","baseline":""},
       "orchard_wall_hint_owner":{"match":"  if actor.has(\"orchard_wall\"):continue\n","baseline":""},
