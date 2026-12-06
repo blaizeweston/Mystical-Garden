@@ -89,15 +89,30 @@ func phase(expected:int)->Dictionary:
 	for h in hints():
 		if int(h.runner_phase)==expected:return h
 	return {}
+func drawn(hint:Dictionary)->Dictionary:
+	if hint.is_empty():return {}
+	return game.stage.get_node("CombatEffects").hints.get(hint.id,{})
+func actual_body(slot:int)->bool:
+	var model:Node3D=game.stage.scout_models[slot].get("model")
+	if not is_instance_valid(model):return false
+	var art:Node3D=model.get_node_or_null("ThornweftPresentation")
+	return is_instance_valid(art) and art.loaded and art.phase=="warn"
+func actual_front(hint:Dictionary)->bool:
+	var record:=drawn(hint)
+	if not record.has("thorn_runner"):return false
+	var runner:Node3D=record.thorn_runner
+	var path:=PackedVector2Array()
+	for p in hint.runner_points:path.append(Vector2(p[0],p[2]))
+	return runner.geometry.get_surface_count()==1 and runner.last_front.is_equal_approx(Runner.slice(path,0.,float(hint.runner_length))[-1])
 func guest_run()->void:
 	if not require(game.session_world.join("127.0.0.1")==OK,"ordinary join"):return
 	if not require(await until(func():return marked("warn") and game.guest_replication.has_details()),"host publishes actual Thornweft"):return
 	var expected:Dictionary=read("warn");var peer:=game.multiplayer.get_unique_id()
-	if not require(await until(func():return not phase(0).is_empty() and phase(0).runner_points==expected.points and game.stage.scout_models[expected.slot].get("botanical",false)),"guest exact warning points and actual botanical body"):return
+	if not require(await until(func():return not phase(0).is_empty() and phase(0).runner_points==expected.points and game.stage.scout_models[expected.slot].get("botanical",false) and actual_body(expected.slot)),"guest exact warning points and actual imported animated body"):return
 	mark("warn-seen")
-	if not require(await until(func():return marked("front") and not phase(1).is_empty() and is_equal_approx(float(phase(1).runner_length),float(read("front"))) and Vitals.current_hp(game.players[peer])==100),"guest short advancing front and no premature damage"):return
+	if not require(await until(func():return marked("front") and not phase(1).is_empty() and is_equal_approx(float(phase(1).runner_length),float(read("front"))) and Vitals.current_hp(game.players[peer])==100 and actual_front(phase(1))),"guest actual shorter rendered path/front and no premature damage"):return
 	mark("front-seen")
-	if not require(await until(func():return marked("settled") and not phase(2).is_empty() and phase(2).runner_points==expected.points and Vitals.current_hp(game.players[peer])==float(read("settled"))),"guest actual settled path and accepted HP"):return
+	if not require(await until(func():return marked("settled") and not phase(2).is_empty() and phase(2).runner_points==expected.points and Vitals.current_hp(game.players[peer])==float(read("settled")) and actual_front(phase(2))),"guest actual settled mesh and accepted HP"):return
 	mark("settled-seen")
 	if not require(await until(func():return marked("retract") and not phase(3).is_empty() and not phase(3).active and is_equal_approx(float(phase(3).runner_length),float(read("retract")))),"guest explicitly non-damaging retract"):return
 	mark("retract-seen")

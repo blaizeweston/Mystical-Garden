@@ -221,7 +221,13 @@ static func hints(game: Node) -> Array:
    if ExpandingWaves.valid(entry):result.append(ExpandingWaves.hint(entry,now))
    continue
   if entry.get("kind","")==RunnerPaths.KIND:
-   if RunnerPaths.valid(entry):result.append(RunnerPaths.hint(entry,now))
+   if RunnerPaths.valid(entry):
+    var runner_hint:=RunnerPaths.hint(entry,now)
+    var owner:Dictionary=entry.source_commitment
+    # A released ground path never follows a moving or replacement body.
+    if game.encounter.alive(int(owner.slot),int(owner.token)) and game.encounter.position(int(owner.slot)).distance_to(entry.point)<.18 and int(runner_hint.runner_phase)<4:
+     runner_hint.runner_actor=int(owner.slot)
+    result.append(runner_hint)
    continue
   var at: Vector3=entry.point
   var hint: Dictionary={"id":-1000-int(entry.id),"role":"hazard","from":[at.x,0,at.z],"to":[at.x,0,at.z],"radius":entry.radius,"active":now>=int(entry.activate)}

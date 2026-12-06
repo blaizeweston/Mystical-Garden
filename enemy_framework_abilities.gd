@@ -199,6 +199,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var mode := _mode(slot, definition, row)
 	var plan := _presentation(release, mode, row)
 	if definition.id=="nightbloom":plan.presentation_windup_ms=windup_ms
+	if release.ability=="spore_widow_web":plan.presentation_windup_ms=windup_ms
 	if release.ability=="rootbound_sweep":plan.presentation_windup_ms=windup_ms
 	if release.ability in ["wasp_skirmish","huskwhorl_shell_ring"]:plan.presentation_windup_ms=windup_ms
 	if bridge.persist_locked_releases() and release.ability in ["ashen_hart_charge","cinderbole_threshold_blast"]:plan.presentation_windup_ms=windup_ms

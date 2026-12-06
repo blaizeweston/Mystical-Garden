@@ -1,7 +1,33 @@
 # Continuity evidence index — 2026-12-01
 
-**2026-12-06 Huskwhorl isolated candidate:** [three-piece mesh, captured motion, true safe ring and validation](HUSKWHORL_PRESENTATION.md). The candidate remains on `feature/huskwhorl-presentation` from `6e26a47e9d2549efa77494badad11ad8745c90ab`; raw logs and render evidence are indexed in `Evidence/Validation/huskwhorl-motion-20261206/` relative to the primary checkout's parent. This is not an integration or release verdict.
-**2026-12-06 Cinderbole isolated candidate:** [asset source, live motion, heat mask, independent particles and fixture evidence](CINDERBOLE_PRESENTATION.md). Raw logs, including the initial material review, live under `Evidence/Validation/cinderbole-motion-20261206/`. The feature remains separate from clean main and is not a release verdict.
+**2026-12-06 Huskwhorl, Cinderbole and Thornweft:** [joint local integration](#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026), with [Huskwhorl's original feature evidence](HUSKWHORL_PRESENTATION.md), [Cinderbole's original feature evidence](CINDERBOLE_PRESENTATION.md) and [Thornweft's original feature evidence](THORNWEFT_PRESENTATION.md). Original raw logs and normal-camera captures remain under the respective `Evidence/Validation/*-motion-20261206/` directories. Joint checks and prior isolated visual review are not packaged or release certification.
+
+## Huskwhorl, Cinderbole and Thornweft local integration — December 6, 2026
+
+The owner authorized local integration of the three pending enemy presentation branches. Verified clean main was `6e26a47e9d2549efa77494badad11ad8745c90ab`, the common ancestor of all three exact candidates. No pending main edits, unrelated changes or real saves were incorporated. The previous Wickerthorn/Brambleknot and Nightbloom checkpoints remain in the ancestry.
+
+| Reviewed feature | Exact preserved HEAD |
+|---|---|
+| Huskwhorl | `cd374a0ba521a976b473ad41daf7377ed0f87e99` |
+| Cinderbole | `21d73bef3f886b9f26d9cf023acfabfdb22e75e2` |
+| Thornweft | `8c3279cd9234c8b3f99c06c71400774bf455aa3e` |
+
+Rehearsed on `integration/husk-cinder-thorn-20261206` in the separate `EnemyArtIntegration2` worktree. The first merge reconciled Huskwhorl and Cinderbole at `c9813d49996731c501cadf1871e0e8a710073b2b`, then incorporated Thornweft. Shared fixture selection, Stage render branches and hint clocks/pose filtering, network compatibility keys, Enemy Presentation selectors/style reset and model tests retain each accepted feature. Redundant procedural fallback branches removed by either feature stay removed. Test map systems, suite coverage and scope matching were unioned, not overwritten; independent original-to-combined checks found zero missing suite, system or asset-rule coverage and all 59 newly added non-document paths match their respective feature commits. The generated mechanics map was regenerated. No gameplay definition, native decision framework, training output, save format, or reward was changed in reconciliation. Only line endings changed on existing reimport sidecars (zero canonical changes).
+
+The rehearsed 87 changed non-document files have source-content fingerprint `d6b1c2e3a62012722299c7c958e9d81fc519df279ff56d56d9341c01feaeb67d` (sorted relative paths and SHA-256 of raw tested bytes, tab separator, LF between records; file list in `joint-source-manifest.json`). Native DLL SHA-256 `cbf16757a3a447652e290f7f16b57ab407e6ce987136b0a35c98402ae8c22edb`. Godot 4.7.2; all executable fixtures use self-verifying disposable storage. Raw records: `Evidence/Validation/enemy-art-husk-cinder-thorn-20261206/` alongside the primary checkout.
+
+| Joint rehearsal run ID(s) | Result |
+|---|---|
+| `joint-huskwhorl_presentation`, `joint-cinderbole_presentation`, `joint-thornweft_presentation` | 3/3 PASS, imported geometry/motion/visual layer and cleanup. |
+| `joint-huskwhorl_live`, `joint-cinderbole_live`, `joint-thornweft_live` | 3/3 PASS, ordinary accepted attacks and original rewards. |
+| `joint-huskwhorl_live_coop`, `joint-cinderbole_live_coop`, `joint-thornweft_live_coop` | 3/3 PASS, independent localhost processes, real guest presentation and HP. |
+| `joint-huskwhorl_suspend`, `joint-cinderbole_suspend`, `joint-thornweft_suspend` | 3/3 PASS, guarded suspension and exactly-once continuation. |
+| `joint-enemy_redesign_models`, `joint-network_contract`, `joint-world_snapshot_codec`, `joint-botanical_elites` | 4/4 PASS, shared selection, render identities, contract and encoding. |
+| `joint-dev02-lifecycle` | Strict PASS, 128.156 s, including all five private comparison enemies, current styles, replay and actual practice cases, isolation, round rebuild, restart and cleanup. |
+
+All 17 joint focused fixtures passed. The manual renderer script compiles on the combined source. All retained exact scopes matched; the official Focused preview lists 214 selections, 408 registered suites and no escalation, and 83 planner self-tests passed. These plan selections are not a full suite acceptance result. The strict combined Developer lifecycle ran alone, and no validation timeout or assertion change was needed. Rechecked all 87 source hashes after the run with no differences from the fingerprint above.
+
+The existing first-use and frame-time stalls, terrain validation mismatches, compatibility limitations and deferred cooperative Developer Arena remain outstanding. The original per-feature normal-camera renders are not new combined or four-player rendering measurements. No release build, publication, or push is authorized.
 
 **2026-12-06 Wickerthorn and Brambleknot:** [Wickerthorn authored source and isolated evidence](WICKERTHORN_PRESENTATION.md), [Brambleknot prepared asset, roll and net follow-up](BRAMBLEKNOT_PRESENTATION.md), and [the owner-approved joint local integration](#wickerthorn-and-brambleknot-local-integration--december-6-2026). Actual rendered solo and private Developer Arena samples, including the six-enemy RTX 5080 sample, remain separate from release, lower-end and cooperative graphical performance certification.
 

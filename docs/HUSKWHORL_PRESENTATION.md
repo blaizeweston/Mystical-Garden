@@ -1,5 +1,7 @@
 # Huskwhorl — articulated split-seed motion
 
+**Subsequent owner-approved integration:** see [joint local integration](CONTINUITY_EVIDENCE.md#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026). The original isolated review record below describes its own inputs.
+
 2026-12-06 · Isolated `feature/huskwhorl-presentation`, from local main `6e26a47e9d2549efa77494badad11ad8745c90ab`. The owner approved the downloaded teal concept and supplied the animation handoff. This is a presentation candidate for review, not a merge, release, or change to the enemy's mechanics.
 
 ## Incoming asset and editable source

@@ -1,5 +1,7 @@
 # Cinderbole — connected burned trunk and ember motion
 
+**Subsequent owner-approved integration:** see [joint local integration](CONTINUITY_EVIDENCE.md#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026). The original isolated review record below describes its own inputs.
+
 2026-12-06 · Isolated `feature/cinderbole-presentation` from verified clean local main `6e26a47e9d2549efa77494badad11ad8745c90ab`. The owner approved the split-trunk concept and asked for the Godot motion/ember pass. This is a visual-review candidate, not an authorization to integrate, change balance or release.
 
 ## Asset and rig preparation

@@ -2300,6 +2300,7 @@ func _process(_delta: float) -> void:
 	if not multiplayer.is_server() and guest_replication.details_key()!=str([participation.route(),participation.floor(),participation.seed()]):
 		warnings=warnings.filter(func(hint):return hint.role!="bramble_pose")
 		warnings=warnings.filter(func(hint):return hint.role!="husk_pose")
+		warnings=warnings.filter(func(hint):return hint.role!="runner_path")
 		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint","perch_pose","mantle_screen_pose"])
 		warnings=warnings.filter(func(hint):return hint.role!="cinder_pose" and not hint.has("cinder_left"))
 	world_view.prepare(warnings)

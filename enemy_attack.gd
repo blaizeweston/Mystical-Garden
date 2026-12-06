@@ -251,8 +251,10 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
   for point in attack.runner_points:path.append(Paths.xz(point))
   var pattern:int=attack.runner_pattern
   var trace:=warning(id,"runner_path",from,to,float(attack.width),float(attack.width),remaining)
-  trace.actor=id;trace.pose="runner";trace.face=[attack.face.x,0,attack.face.z]
+  trace.actor=id;trace.pose="runner";trace.face=[path[1].x,0,path[1].y]
   trace.runner_points=Paths.transport(path);trace.runner_pattern=pattern;trace.runner_phase=0;trace.runner_length=Runner.length(path)
+  trace.total=maxf(remaining,float(attack.get("presentation_windup_ms",Catalog.get_kind(14).windup))*.001)
+  trace.runner_progress=1.0-clampf(remaining/maxf(.001,float(trace.total)),0.,1.)
   trace.cue="Thorn runners · "+Runner.PATTERNS[pattern].capitalize()
   return [trace]
  if attack.has("manifest_links"):
@@ -381,6 +383,10 @@ static func poses(warnings: Array) -> Dictionary:
   if hint.role=="bramble_pose":
    entry.origin=Vector3(hint.from[0],0,hint.from[2])
    entry.point=Vector3(hint.to[0],0,hint.to[2])
+  if hint.role=="runner_path":
+   entry.runner_phase=hint.runner_phase;entry.runner_progress=hint.get("runner_progress",1.-clampf(float(hint.remaining)/maxf(.001,float(hint.get("total",1.35))),0.,1.))
+   entry.runner_points=hint.runner_points
+   entry.runner_heading=Vector3(hint.runner_points[1][0]-hint.runner_points[0][0],0,hint.runner_points[1][2]-hint.runner_points[0][2]).normalized()
   for key in ["wicker_side","wicker_leap"]:
    if hint.has(key):entry[key]=hint[key]
   if hint.has("husk_heading"):entry.husk_heading=float(hint.husk_heading)
@@ -399,6 +405,8 @@ static func poses(warnings: Array) -> Dictionary:
    result[hint.lob_actor].lob_side=hint.lob_side
    result[hint.lob_actor].lob_age=float(hint.lob_age)
    result[hint.lob_actor].lob_target=Vector3(hint.to[0],0,hint.to[2])
+  if hint.role=="runner_path" and hint.has("runner_actor") and not result.has(hint.runner_actor):
+   result[hint.runner_actor]={"runner_phase":hint.runner_phase,"runner_progress":hint.runner_progress,"runner_points":hint.runner_points,"runner_heading":Vector3(hint.runner_points[1][0]-hint.runner_points[0][0],0,hint.runner_points[1][2]-hint.runner_points[0][2]).normalized()}
  for hint in warnings:
   if hint.role!="perch_pose" or not hint.has("actor"):continue
   var trunk:=Vector3(hint.to[0],0,hint.to[2])

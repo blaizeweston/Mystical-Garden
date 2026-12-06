@@ -501,20 +501,9 @@ static func _seamroot(model: Node3D) -> void:
 
 
 static func _thornweft(model: Node3D) -> void:
-	var weft := _pivot(model, "WeftMass", Vector3(0, 0.44, 0))
-	_oval(weft, "EnemyCore", Vector3.ZERO, Vector3(1.16, 0.75, 1.12), BARK)
-	var runners := _pivot(weft, "RunnerCoils")
-	for i in 6:
-		var angle := TAU * i / 6.0
-		var dir := Vector3(cos(angle), 0, sin(angle))
-		var side := dir.rotated(Vector3.UP, PI / 2.0)
-		var coil := _pivot(runners, "Runner%d" % i)
-		_cane(coil, "Coil", [dir * 0.30, dir * 0.53 + side * 0.26,
-			dir * 0.73 + side * 0.18 - Vector3.UP * 0.18, dir * 0.82 - Vector3.UP * 0.34],
-			0.075, ROOT_TIP)
-		_segment(coil, "Thorn", dir * 0.53 + side * 0.26,
-			dir * 0.60 + side * 0.32 + Vector3.UP * 0.20, 0.05, THORN, 0.0)
-		_pivot(coil, "RunnerOrigin", dir * 0.70 - Vector3.UP * 0.25)
+	var art:=preload("res://thornweft_presentation.gd").new()
+	art.name="ThornweftPresentation"
+	model.add_child(art)
 
 
 static func _gravegraft(model: Node3D) -> void:
@@ -713,9 +702,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			braid.rotation.z=.38*w-.25*r if lashing else 0.0
 			braid.scale=Vector3(1.0,1.0+1.4*r,1.0) if lashing else Vector3.ONE
 		"spore_widow":
-			var runners := model.get_node("WeftMass/RunnerCoils") as Node3D
-			runners.rotation.y = -0.22 * w + 0.25 * r
-			runners.scale = Vector3.ONE * (1.0 - 0.19 * w + 0.08 * r)
+			model.get_node("ThornweftPresentation").static_pose(w,r)
 		"pallbearer":
 			var body:=model.get_node("FungalBody") as Node3D
 			var bloom := body.get_node("TetherBloom") as Node3D

@@ -816,6 +816,11 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="runner_path":
 		runner_visible=EnemyFeedback.paint_runner_path(self,mesh,event,observer,sight)
 		if not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)
+		if not hint.has("thorn_runner"):
+			hint.thorn_runner=preload("res://thornweft_runner_visual.gd").new()
+			hint.root.add_child(hint.thorn_runner)
+		hint.thorn_runner.visible=hint.thorn_runner.sample(event,observer,sight)
+		runner_visible=runner_visible or hint.thorn_runner.visible
 	elif role=="wilt_link":
 		var remaining:=maxf(0.0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
@@ -999,6 +1004,9 @@ func draw_hint(hint: Dictionary) -> void:
 			ribbon(mesh,center+Vector3(cos(a),.012,sin(a))*radius*.92,center+Vector3(cos(b),.012,sin(b))*radius*.92,.13)
 	mesh.surface_end()
 	var effect_material:=hint.mesh.material_override as StandardMaterial3D
+	# Current-sight clipped danger marks must remain legible through the
+	# dense canopy. The decorative bark itself is still depth-tested.
+	effect_material.no_depth_test=role=="runner_path" and int(event.get("runner_phase",4))<3
 	var color:=Color("#96d278") if role in ["chant","shepherd"] else Color("#ff9462")
 	if role=="reinforcement":color=Color("#9ce1ff")
 	if role=="burrow":color=Color("#e6be83")

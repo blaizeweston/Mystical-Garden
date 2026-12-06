@@ -79,8 +79,12 @@ static func exercise(arena:Node) -> String:
 	var root:Node3D=arena.stage.support_models[0]
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	if visual.model.get_meta("prototype_enemy_id","")!="spore_widow":return "actual Stage selects Thornweft"
-	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
-	if visual.model.get_node("WeftMass/RunnerCoils").scale.x>.9:return "central coils gather at warning"
+	var pose:Dictionary=Attacks.poses(warnings)[0]
+	if pose.runner_phase!=0 or pose.runner_heading.dot((points[1]-points[0]).normalized())<.999:return "committed opening uses exact captured heading"
+	pose.runner_progress=.8
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,pose)
+	var art:Node3D=visual.model.get_node("ThornweftPresentation")
+	if not art.loaded or art.phase!="warn" or art.weights[0]<.8 or art.weights[1]<.8:return "actual imported mantle and central coils gather at warning"
 	var hp:=Vitals.current_hp(player)
 	var slow:int=player[Conditions.STATE].slow_until_ms()
 	var due:int=scout.windup
