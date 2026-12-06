@@ -1,5 +1,7 @@
 # The Orchard That Walks — playable prototype
 
+Historical checkpoint: the later [reviewed combat motion pass](ORCHARD_COMBAT_MOTION.md) supersedes the original four-tree model, scheduled drag rotation and mobile sector/small-slam animation. This record remains the reference for the original phase, reward and compatibility contract.
+
 2026-12-04 · `feature/orchard-that-walks`, based on the complete nineteen-regular-enemy checkpoint `e9eda06676abf09da765875f8904f4ae95b4d2e3`. The commit containing this record is the Orchard source checkpoint. Primary main was `351242317d5759735674260222bb043f50cc93fb` with 239 pre-existing tracked changes and was not advanced. No merge, release, training or packaged acceptance was performed.
 
 The later, separately authorized [Orchard arena environment pass](ORCHARD_ARENA_STATUS.md) descends from the Drowned checkpoint and retains these mechanics. Its art, multi-angle traversal, cage, rejoin and restart evidence supersede the clearing-style visual baseline of this original prototype; the original fight and historical test records remain intact.

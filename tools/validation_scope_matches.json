@@ -2821,6 +2821,7 @@
       }
     },
     "boss_encounters.gd": {
+      "orchard_spin_balance":{"match":"var damage: float=game.Director.Balance.boss_hit(game,game.Enemies.get_kind(game.tactics.boss_kind),\"root_sweep\" if game.tactics.attack_mode==\"orchard_spin\" else game.tactics.attack_mode)\n","baseline":"var damage: float=game.Director.Balance.boss_hit(game,game.Enemies.get_kind(game.tactics.boss_kind),game.tactics.attack_mode)\n"},
       "drowned_owner":{"match":"const Drowned=preload(\"res://drowned_moves.gd\")\n","baseline":""},
       "drowned_admission":{"match":" if game.tactics.boss_kind==Drowned.KIND:preload(\"res://drowned_fight.gd\").prepare(game)\n","baseline":""},
       "drowned_tick":{"match":" if Drowned.modern(game):\n  preload(\"res://drowned_fight.gd\").tick(game,delta,now)\n  return\n","baseline":""},
@@ -2987,6 +2988,7 @@
       }
     },
     "boss_lair_visuals.gd": {
+      "orchard_spin_warning":{"match":"  if span>=TAU-.0001 and inner<=0.0:\n   effects.circle(mesh,from,radius,.106)\n   for index in 16:\n    var ray:=Vector3(cos(index*TAU/16.0),0,sin(index*TAU/16.0))\n    effects.ribbon(mesh,from+ray*radius*.90,from+ray*radius*.96,.065)\n   return\n","baseline":""},
       "drowned_basin_setup":{"match":"  if preload(\"res://drowned_moves.gd\").modern_phase(kind,field.boss_phase):preload(\"res://drowned_basin_visuals.gd\").build(stage,parent,field)\n  else:drowned(stage,parent,field)\n","baseline":"  drowned(stage,parent,field)\n"},
       "matriarch_nursery_setup":{"match":"  if preload(\"res://matriarch_moves.gd\").modern_phase(kind,field.boss_phase):preload(\"res://matriarch_arena_visuals.gd\").build(stage,parent,field)\n  else:preload(\"res://boss_phase_visuals.gd\").build_nest(stage,parent,field)\n","baseline":"  preload(\"res://boss_phase_visuals.gd\").build_nest(stage,parent,field)\n"},
       "bloom_garden_setup":{"match":" elif preload(\"res://bloom_moves.gd\").modern_phase(kind,field.boss_phase):\n  preload(\"res://bloom_arena_visuals.gd\").build(stage,parent,field)\n","baseline":""},
@@ -3994,6 +3996,7 @@
       }
     },
     "boss_lair_fights.gd": {
+      "orchard_spin_disk":{"match":" if float(plan.span)>=TAU-.0001 and float(plan.inner)<=0.0:return distance<=float(plan.radius)+buffer\n","baseline":""},
       "ar11_execution_1": {
         "match": "  preload(\"res://enemy_attack_hits.gd\").for_world(game,-1).charge(plan.from,plan.to,plan.width,plan.radius,now,damage)\n",
         "baseline": "  game.hit_players_charge(plan.from,plan.to,plan.width,plan.radius,now,damage)\n"
@@ -4074,6 +4077,7 @@
       }
     },
     "enemy_move_feedback.gd": {
+      "orchard_spin_receipt":{"match":"\t\t\"orchard_spin\":\n\t\t\t# The entire disk is resolved at the committed low sweep.\n\t\t\t# A fading full-radius rim is a receipt, not a traveling wave.\n\t\t\tfx.circle(mesh,from+height,reach,lerpf(.17,.035,phase))\n","baseline":""},
       "botanical_boulder_center": {
         "match": "\t\t\"boulder_center\":\n\t\t\t# One confirmed heavy center, no fictional outward damage band.\n\t\t\tvar center:=to+height\n\t\t\tfx.circle(mesh,center,reach,lerpf(.13,.035,phase))\n\t\t\tfor index in 7:\n\t\t\t\tvar direction:=Vector3(cos(index*TAU/7.0),0,sin(index*TAU/7.0))\n\t\t\t\tvar corner:=direction*reach*.38+direction.cross(Vector3.UP)*reach*.10\n\t\t\t\tfx.ribbon(mesh,center+direction*reach*.12,center+corner,.075*(1.0-phase)+.02)\n\t\t\t\tfx.ribbon(mesh,center+corner,center+direction*reach*.82,.065*(1.0-phase)+.02)\n",
         "baseline": ""
@@ -4092,6 +4096,7 @@
       }
     },
     "combat_audio.gd": {
+      "orchard_spin_audio":{"match":"\"orchard_spin\":\"heavy\", ","baseline":""},
       "orchard_cage_cast_audio": {
         "match": " \"root_cage\":\"heavy\",",
         "baseline": ""

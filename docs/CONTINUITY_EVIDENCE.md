@@ -233,3 +233,7 @@ Final actual-main disposable source smoke run ID `nightbloom-main-smoke-20261206
 | `nightbloom_presentation` | `fb891cee7f6b058e1eb08171894fa08a191c6ce5074ca48ca096b49432140493` |
 
 The actual main checkout was clean at the source checkpoint. The accompanying documentation-only integration commit leaves tested runtime content unchanged. Main publication is authorized; inspect live Git refs for exact sync. No release export, save migration, or training was performed and previous acceptance limitations remain open.
+
+## Orchard combat motion — December 6, 2026
+
+Isolated `feature/orchard-combat-motion` from verified clean main/origin `21baa7f678259c19ebb823793e160f90a928ce8e`. The [motion record](ORCHARD_COMBAT_MOTION.md) identifies the source GLB, imports and runtime SHA-256 values, exact scoped planner evidence, six final verdict hashes plus the previous eleven-suite compatibility pass. Source results and raw logs: `Evidence/Validation/orchard-combat-motion-20261206/`. The final actual ordinary-camera pass `OrchardMotionReview03` has 179 frames and sampled review animations; no packaged, separate-PC or cooperative rendered acceptance. Main remains untouched; visual review and approval precede integration.

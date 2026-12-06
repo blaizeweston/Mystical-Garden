@@ -28,8 +28,8 @@ static func verify(session:Node)->String:
 
 static func exercise(arena:Node)->String:
 	var initial:Vector3=arena.tactics.position
-	arena.players[1].pos=Case.at_range(arena,initial,6.0)
-	if not Case.lock(arena,"root_sweep") or arena.tactics.position!=initial:return "Orchard stationary practice permits an ordinary tree swing without moving"
+	arena.players[1].pos=Case.at_range(arena,initial,3.6)
+	if not Case.lock(arena,"orchard_spin") or arena.tactics.position!=initial:return "Orchard stationary practice permits an ordinary circular spin without moving"
 	arena.set_control("attacks",false)
 	Case.advance(arena,Clock.now()+100)
 	if arena.tactics.winding_up or not arena.enemy_hazards.is_empty():return "Orchard practice attack disable cancels pending effects"

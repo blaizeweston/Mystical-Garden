@@ -110,6 +110,12 @@ static func draw_warning(effects: Node,mesh: ImmediateMesh,event: Dictionary,fro
   if forward.is_zero_approx():forward=Vector3.FORWARD
   var span: float=event.span
   var inner: float=event.inner
+  if span>=TAU-.0001 and inner<=0.0:
+   effects.circle(mesh,from,radius,.106)
+   for index in 16:
+    var ray:=Vector3(cos(index*TAU/16.0),0,sin(index*TAU/16.0))
+    effects.ribbon(mesh,from+ray*radius*.90,from+ray*radius*.96,.065)
+   return
   for edge in [-.5,.5]:
    var end:=forward.rotated(Vector3.UP,edge*span)
    effects.ribbon(mesh,from+end*inner,from+end*radius,.092)

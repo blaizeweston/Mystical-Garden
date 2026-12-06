@@ -43,6 +43,26 @@ func run()->void:
 		Clock.begin_stepped(Clock.now())
 		if not check(Case.start(game),"normal generated Orchard"):return
 		actor=game.players[1];actor.pos=Case.at_range(game,game.tactics.position,6.0)
+		if not check(Case.lock(game,"orchard_spin"),"ordinary walk reaches a spin commitment"):return
+		var plan:Dictionary=game.tactics.memory.lair_plan
+		Case.advance(game,int(plan.began)+1000)
+		game.tactics.memory.orchard_spin_suspend_expected={"plan":plan.duplicate(true),"due":game.tactics.strike_at,"position":game.tactics.position,"hp":Case.hp(actor)}
+		var saved_now:int=Clock.now();Clock.end_stepped();Clock.resume_at(saved_now)
+		game.save_and_quit(false)
+		if not check(current_scene!=game,"ordinary Save & Quit during spin coil"):return
+	elif phase=="spin":
+		var expected:Dictionary=game.tactics.memory.get("orchard_spin_suspend_expected",{})
+		if not check(not expected.is_empty() and game.tactics.winding_up and game.tactics.attack_mode=="orchard_spin" and game.tactics.memory.lair_plan==expected.plan and game.tactics.strike_at==expected.due and game.tactics.position==expected.position and Case.hp(actor)==expected.hp and Fight.valid_saved(game),"real restart retains exact spin position, circle, and contact due"):return
+		game._process(.016)
+		var hint:Array=game.attack_hints_snapshot().filter(func(h):return h.get("pose","")=="orchard_spin")
+		if not check(hint.size()==1 and float(hint[0].elapsed)>0.8 and float(hint[0].elapsed)<1.3,"resumed cue reconstructs the in-progress coil, not a new animation"):return
+		Clock.begin_stepped(Clock.now())
+		actor.pos=Case.at_range(game,game.tactics.position,3.6)
+		Case.advance(game,game.tactics.strike_at)
+		if not check(Case.hp(actor)<int(expected.hp) and game.tactics.position==expected.position and not Case.on_recovery(game),"restored contact resolves at the committed circle before recovery"):return
+		Case.advance(game,Clock.now()+Rules.SPIN_BRAKE_MS+30)
+		if not check(Case.on_recovery(game),"restored spin reaches brake opening"):return
+		Case.reset_hp(actor)
 		if not check(Case.hit_to(game,1,floori(float(game.encounter_health())*.29)),"accepted final phase threshold damage"):return
 		actor.pos=Vector3(0,0,-24.3);Case.reset_hp(actor)
 		if not check(Case.lock(game,"orchard_cage_rise",12000),"middle sequence and anchor precede cage"):return

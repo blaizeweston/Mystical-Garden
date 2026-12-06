@@ -24,7 +24,7 @@ func run()->void:
 	Clock.begin_stepped(26000)
 	exercise(game)
 	Clock.end_stepped();game.free()
-	if not failed:print("PASS: ordinary Orchard floor, committed drag, real sweeping and timed dodge, sequential wave and rock contacts, permanent cage, damageable tendrils, actual weapon victory and existing rewards")
+	if not failed:print("PASS: ordinary Orchard floor, uncommitted walking, circular spin and timed dodge, sequential waves and rocks, permanent cage, tendrils, actual weapon victory and rewards")
 	quit(1 if failed else 0)
 
 func exercise(game:Node)->void:
@@ -32,15 +32,26 @@ func exercise(game:Node)->void:
 	var actor:Dictionary=game.players[1]
 	var origin:Vector3=game.tactics.position
 	actor.pos=Case.at_range(game,origin,11.2,Vector3.FORWARD)
-	if not check(actor.pos.is_finite() and Case.lock(game,"orchard_drag",30),"distant approach commits the reach/plant/heave motion"):return
+	var moves:int=game.tactics.boss_moves
+	Case.advance(game,Clock.now()+1000)
+	if not check(actor.pos.is_finite() and game.tactics.position.distance_to(origin)>.65 and game.tactics.boss_moves==moves and not game.tactics.winding_up and game.enemy_hazards.is_empty() and Case.hp(actor)==100,"continuous approach without a tell, damage, or attack count"):return
+	var walked:Vector3=game.tactics.position
+	game.tactics.rooted_until=Clock.now()+400
+	if not check(not Fight.walk_toward(game,actor.pos,.1,Clock.now()) and game.tactics.position==walked,"rooted locomotion cannot advance"):return
+	game.tactics.rooted_until=0;game.tactics.stagger_until=Clock.now()+400
+	Case.advance(game,Clock.now()+200)
+	if not check(game.tactics.position==walked,"stagger pauses ordinary locomotion"):return
+	if not check(Case.lock(game,"orchard_spin"),"walking settles into a committed circular spin"):return
 	var plan:Dictionary=game.tactics.memory.lair_plan
-	var target:Vector3=plan.to
+	var target:Vector3=plan.origin
+	actor.pos=Case.at_range(game,target,3.6,Vector3.BACK)
 	Case.advance(game,int(plan.began)+800)
-	if not check(game.tactics.position.is_equal_approx(origin),"plant precedes actual movement"):return
-	Case.advance(game,int(plan.began)+1700)
-	if not check(game.tactics.position.distance_to(origin)>.5 and game.tactics.position.distance_to(target)>.1,"body actually heaves between captured endpoints"):return
+	if not check(game.tactics.position.is_equal_approx(target) and plan.span==TAU and plan.radius==Rules.SPIN_RADIUS and plan.inner==0.0 and Lair.covered(plan,actor.pos),"body stops and circular warning covers actual reach"):return
 	Case.advance(game,game.tactics.strike_at)
-	if not check(game.tactics.position.is_equal_approx(target) and Case.on_recovery(game),"completed drag exposes recoverable boss"):return
+	if not check(game.tactics.position.is_equal_approx(target) and not Case.on_recovery(game) and Case.hp(actor)<100,"committed low spin hits before the brake opening"):return
+	if not check(game.combat_events.any(func(e):return e.kind=="enemy_release" and e.shape=="orchard_spin" and is_equal_approx(float(e.reach),Rules.SPIN_RADIUS)),"one full-radius spin contact receipt, not an expanding damage wave"):return
+	Case.advance(game,Clock.now()+Rules.SPIN_BRAKE_MS+20)
+	if not check(Case.on_recovery(game),"brake and replant expose melee recovery"):return
 	# Normal queued spear contact during the real punish window.
 	actor.pos=Case.at_range(game,game.tactics.position,4.1,Vector3.FORWARD)
 	if not check(Case.strike(game,1,-1),"legal Warden spear reaches the body edge and punishes recovery"):return
@@ -48,6 +59,7 @@ func exercise(game:Node)->void:
 	if not check(Case.lock(game,"orchard_slam"),"opening single root slam selected by normal boss rotation"):return
 	var cast:int=game.tactics.strike_at
 	origin=game.tactics.memory.lair_plan.origin
+	actor.pos=Case.at_range(game,origin,6.0,Vector3.FORWARD)
 	var before:=Case.hp(actor)
 	Case.advance(game,cast)
 	var wave:=Case.wave(game,"heavy")
@@ -60,13 +72,14 @@ func exercise(game:Node)->void:
 	Case.advance(game,cast+Rules.HEAVY_WAVE.duration+60)
 	if not check(Case.hp(actor)==after and Case.on_recovery(game),"passed crest cannot hit the same life twice; real melee window follows"):return
 	actor.pos=Case.at_range(game,game.tactics.position,4.8,Vector3.FORWARD);Case.reset_hp(actor)
-	if not check(Case.lock(game,"root_sweep"),"opening sweep is selected near the grove"):return
+	if not check(Case.lock(game,"orchard_spin"),"opening spin is selected near the grove"):return
 	plan=game.tactics.memory.lair_plan
-	if not check(is_equal_approx(float(plan.span),Rules.OPENING_SWEEP_SPAN) and Lair.covered(plan,actor.pos),"wide sector matches actual threatened player"):return
+	if not check(is_equal_approx(float(plan.span),TAU) and Lair.covered(plan,actor.pos),"full circle matches actual threatened player"):return
 	var route:=Lair.escape(game,plan,actor.pos,Clock.now())
 	if not check(route.is_finite() and Case.walk(game,1,route,game.tactics.strike_at),"ordinary walking reaches an unmarked route during the tell"):return
 	Case.advance(game,game.tactics.strike_at)
-	if not check(Case.hp(actor)==100 and Case.on_recovery(game),"safe sector route avoids the actual strike"):return
+	Case.advance(game,Clock.now()+Rules.SPIN_BRAKE_MS+20)
+	if not check(Case.hp(actor)==100 and Case.on_recovery(game),"leaving the circular warning avoids the actual strike"):return
 	# A deliberately timed dodge crosses behind the second real traveling crest.
 	actor.pos=Case.at_range(game,game.tactics.position,6.0,Vector3.FORWARD)
 	if not check(Case.lock(game,"orchard_slam"),"second opening slam"):return
@@ -82,14 +95,16 @@ func exercise(game:Node)->void:
 	var max_hp:int=game.encounter_health()
 	if not check(Case.hit_to(game,1,floori(float(max_hp)*.63)),"applied HP crosses existing 65% threshold"):return
 	actor.pos=Case.at_range(game,game.tactics.position,4.9,Vector3.FORWARD)
-	if not check(Case.lock(game,"root_sweep") and game.tactics.boss_phase==1,"middle phase preserves mobile broad sweep"):return
+	if not check(Case.lock(game,"orchard_spin") and game.tactics.boss_phase==1,"middle phase preserves the mobile spin"):return
 	plan=game.tactics.memory.lair_plan
-	if not check(float(plan.span)>Rules.OPENING_SWEEP_SPAN,"middle tree sweep is broader"):return
+	if not check(float(plan.span)==TAU and float(plan.radius)==Rules.SPIN_RADIUS,"middle spin retains the measured circular footprint"):return
 	actor.pos=Lair.escape(game,plan,actor.pos,Clock.now());Case.advance(game,game.tactics.strike_at);Case.reset_hp(actor)
 	actor.pos=Case.at_range(game,game.tactics.position,10.0,Vector3.FORWARD)
 	if not check(Case.lock(game,"orchard_slam"),"middle slam enters sequence naturally"):return
 	cast=game.tactics.strike_at;origin=game.tactics.memory.lair_plan.origin
+	if not check(game.attack_hints_snapshot().any(func(h):return h.get("pose","")=="orchard_slam_small" and h.pulse==1),"first root pulse selects its presentation pair in the tell"):return
 	Case.advance(game,cast)
+	if not check(game.attack_hints_snapshot().any(func(h):return h.get("pose","")=="orchard_wave_small" and h.pulse==1),"first small contact retains the warned root pair"):return
 	var waves:Array=game.enemy_hazards.filter(func(entry):return entry.get("kind")==Hazards.WAVE_KIND)
 	if not check(waves.size()==4 and waves[0].profile=="small" and waves[1].activate-waves[0].activate==Rules.SMALL_DELAYS_MS[1] and waves[2].activate-waves[0].activate==Rules.SMALL_DELAYS_MS[2] and waves[3].profile=="finisher" and waves[3].activate-waves[0].activate==Rules.FINISHER_DELAY_MS and float(waves[3].radius)>float(waves[0].radius),"three independently timed smaller waves followed by a distinct heavy finisher"):return
 	cast=int(waves[0].activate)
@@ -126,10 +141,11 @@ func exercise(game:Node)->void:
 	var slots:=Case.wall_slots(game)
 	if not check(slots.size()==3 and game.battlefield.connected() and Fight.valid_saved(game),"three destructible tendril bodies and connected final play surface"):return
 	var wall:Dictionary=game.encounter.scout(slots[0]);var wall_pos:Vector3=wall.pos
-	actor.pos=wall_pos.move_toward(Vector3.ZERO,4.5)
+	actor.pos=wall_pos.normalized()*3.7
 	if not check(Case.lock(game,"root_sweep"),"anchored phase still chooses tree sweep"):return
 	plan=game.tactics.memory.lair_plan
-	if not check(float(plan.span)==Rules.FINAL_SWEEP_SPAN and plan.windup<2050,"shorter anchored tree sweep and shorter tell"):return
+	if not check(float(plan.span)==Rules.FINAL_SWEEP_SPAN and plan.radius==Rules.FINAL_SWEEP_RADIUS and plan.windup<2050,"shorter anchored directional sweep matches the new root reach"):return
+	actor.pos=wall_pos.move_toward(Vector3.ZERO,4.5)
 	Case.advance(game,game.tactics.strike_at)
 	if not check(Case.wall_slots(game).any(func(slot):return int(game.encounter.scout(slot).windup)>0),"inward wall lash commits during the boss recovery"):return
 	var active_slot:int=Case.wall_slots(game).filter(func(slot):return int(game.encounter.scout(slot).windup)>0)[0]

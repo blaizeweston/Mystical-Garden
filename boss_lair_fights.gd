@@ -130,6 +130,7 @@ static func draft(game: Node, mode: String, target: int, adapted: bool) -> Dicti
 static func inside_sweep(plan: Dictionary, at: Vector3, buffer: float=0.0) -> bool:
  var offset: Vector3=at-plan.from
  var distance:=offset.length()
+ if float(plan.span)>=TAU-.0001 and float(plan.inner)<=0.0:return distance<=float(plan.radius)+buffer
  if distance<.001 or distance<maxf(0.0,float(plan.inner)-buffer) or distance>float(plan.radius)+buffer:return false
  return direction(plan.from,plan.face).dot(offset/distance)>=cos(float(plan.span)*.5+buffer/maxf(distance,.5))
 

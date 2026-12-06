@@ -55,14 +55,20 @@ static func draft(game:Node,mode:String,target:Vector3,now:int)->Dictionary:
 			plan.to=end;plan.face=end;plan.anchor=end;plan.form="drag";plan.cue="Roots plant • heave"
 			plan.windup=Rules.DRAG_MS;plan.recovery=1900
 		"root_sweep":
-			plan.form="sweep";plan.cue="Tree sweep";plan.radius=Rules.SWEEP_RADIUS
+			plan.form="sweep";plan.cue="Root sweep";plan.radius=Rules.FINAL_SWEEP_RADIUS if phase==Rules.CAGED_PHASE else Rules.SWEEP_RADIUS
 			plan.inner=Rules.SWEEP_INNER;plan.span=Rules.sweep_span(phase)
 			plan.to=origin+forward*3.0;plan.windup=1500 if phase==Rules.CAGED_PHASE else 2050
 			plan.recovery=2100 if phase==Rules.CAGED_PHASE else 2300
 			if not Safety.safe_for_party(game,plan,now):return {}
+		"orchard_spin":
+			if phase==Rules.CAGED_PHASE:return {}
+			plan.form="sweep";plan.cue="Root spin";plan.radius=Rules.SPIN_RADIUS
+			plan.span=TAU;plan.to=origin+forward*3.0;plan.face=plan.to
+			plan.windup=Rules.SPIN_WINDUP_MS;plan.recovery=Rules.SPIN_RECOVERY_MS
+			if not Safety.safe_for_party(game,plan,now):return {}
 		"orchard_slam":
 			plan.form="slam";plan.cue="Root slam" if phase==0 else "Root slam • sequence"
-			plan.windup=1950;plan.to=origin+forward*3.5;plan.radius=Rules.HEAVY_WAVE.inner
+			plan.windup=Rules.SLAM_WINDUP_MS if phase==0 else 1300;plan.to=origin+forward*3.5;plan.face=plan.to;plan.radius=Rules.HEAVY_WAVE.inner
 			plan.sequence=phase>0
 			plan.recovery=(Rules.FINISHER_DELAY_MS if plan.sequence else 0)+int(Rules.HEAVY_WAVE.duration)+1850
 			if game.Bosses.free_hazard_slots(game)<(8 if plan.sequence else 1):return {}
@@ -87,10 +93,22 @@ static func commit(game:Node,mode:String,target:Vector3,now:int)->bool:
 	game.tactics.attack_mode=mode;game.tactics.landing=plan.to;game.tactics.active_radius=plan.radius
 	game.tactics.strike_at=now+int(plan.windup);game.tactics.winding_up=true
 	if mode=="orchard_cage_rise":advance_cage(game,plan,now)
-	if mode in ["root_sweep","orchard_slam"]:Omens.begin_attack(game,game.tactics.memory,plan,now)
+	if mode in ["root_sweep","orchard_spin","orchard_slam"]:Omens.begin_attack(game,game.tactics.memory,plan,now)
 	Audio.enemy(game,plan,false)
 	game.tactics.boss_moves+=1
 	game.Journal.event("combat","orchard_move",{"move":mode,"phase":game.tactics.boss_phase,"floor":game.participation.floor(),"origin":plan.origin,"windup_ms":plan.windup})
+	return true
+
+## Ground movement itself never commits a damaging action. Test movement
+## suppression passes zero delta; Frost and roots retain their ordinary authority.
+static func walk_toward(game:Node,target:Vector3,delta:float,now:int)->bool:
+	if delta<=0.0 or now<game.tactics.rooted_until:return false
+	var origin:Vector3=game.tactics.position
+	var step:=Rules.WALK_SPEED*delta*preload("res://frost_combat.gd").motion_scale(game.tactics.memory,now,true)
+	var end:=origin.move_toward(target,step)
+	var reached:Vector3=game.Battlefield.world(game.battlefield.ground.travel(game.Battlefield.planar(origin),game.Battlefield.planar(end),Rules.BODY_RADIUS))
+	if reached.distance_squared_to(origin)<.00000001:return false
+	game.tactics.position=reached
 	return true
 
 static func tick(game:Node,delta:float,now:int)->void:
@@ -112,6 +130,7 @@ static func tick(game:Node,delta:float,now:int)->void:
 		if now>=game.tactics.strike_at:game.tactics.resolve_attack_from(-1,game.Bosses.resolve.bind(game,now))
 		return
 	game.battlefield.orchard_cage_radius=0.0
+	if memory.has("orchard_spin_recovery") and now>=int(memory.orchard_spin_recovery.until):memory.erase("orchard_spin_recovery")
 	if memory.has("orchard_recovery_start") and now>=int(memory.orchard_recovery_start):
 		if now<game.tactics.ready_at:memory.lair_open={"kind":"uprooting","until":game.tactics.ready_at}
 		memory.erase("orchard_recovery_start")
@@ -136,20 +155,19 @@ static func tick(game:Node,delta:float,now:int)->void:
 		return
 	if wanted>=2 and game.tactics.boss_phase==1 and memory.get("orchard_middle_slam",false):
 		if game.tactics.position.length()>.75:
-			if now>=game.tactics.rooted_until and delta>0.0:commit(game,"orchard_drag",Vector3.ZERO,now)
-			elif delta<=0.0:commit(game,"orchard_slam",victim,now)
+			if not walk_toward(game,Vector3.ZERO,delta,now):commit(game,"orchard_slam",victim,now)
 		else:commit(game,"orchard_cage_rise",Vector3.ZERO,now)
 		return
 	var phase:int=game.tactics.boss_phase
-	var step:int=posmod(int(game.tactics.boss_moves)-int(memory.get("orchard_phase_start",0)),3)
-	var move:String=["root_sweep","orchard_slam","orchard_drag"][step]
+	var step:int=posmod(int(game.tactics.boss_moves)-int(memory.get("orchard_phase_start",0)),2)
+	var move:String="orchard_spin" if step==0 else "orchard_slam"
 	if phase==Rules.CAGED_PHASE:move="root_sweep" if step==0 else "orchard_slam"
 	if phase==1 and wanted>=2 and not memory.get("orchard_middle_slam",false):move="orchard_slam"
-	if phase!=Rules.CAGED_PHASE and distance>Rules.SWEEP_RADIUS+1.0 and now>=game.tactics.rooted_until and delta>0.0 and move!="orchard_slam":move="orchard_drag"
-	if move=="orchard_drag" and (distance<5.0 or now<game.tactics.rooted_until or delta<=0.0):move="root_sweep" if distance<=Rules.SWEEP_RADIUS else "orchard_slam"
-	if move=="root_sweep" and distance>Rules.SWEEP_RADIUS:move="orchard_slam"
-	var drag_target:=victim if move!="orchard_drag" else victim.move_toward(game.tactics.position,4.2)
-	if not commit(game,move,drag_target,now):
+	if phase!=Rules.CAGED_PHASE and distance>Rules.SPIN_RADIUS-.35:
+		if walk_toward(game,victim.move_toward(game.tactics.position,Rules.SPIN_RADIUS-.55),delta,now):return
+		if move=="orchard_spin" and distance>Rules.SPIN_RADIUS:move="orchard_slam"
+	if move=="root_sweep" and distance>Rules.FINAL_SWEEP_RADIUS:move="orchard_slam"
+	if not commit(game,move,victim,now):
 		if not commit(game,"orchard_slam",victim,now):game.tactics.ready_at=now+350
 
 static func rock_escape(game:Node,at:Vector3,areas:Array,now:int)->Vector3:
@@ -196,11 +214,11 @@ static func resolve(game:Node,plan:Dictionary,now:int,damage:float)->void:
 		"orchard_drag":
 			game.tactics.position=plan.to
 			Audio.enemy(game,plan,true)
-		"root_sweep":
+		"root_sweep","orchard_spin":
 			# Point and span exactly match the committed warning, including the
 			# inner gap. Each living participant in the sector can be hit.
 			Audio.enemy(game,plan,true)
-			var profile:String="final" if game.tactics.boss_phase==Rules.CAGED_PHASE else "middle" if game.tactics.boss_phase==1 else "opening"
+			var profile:String="spin" if plan.mode=="orchard_spin" else ("final_motion" if is_equal_approx(float(plan.radius),Rules.FINAL_SWEEP_RADIUS) else "final") if game.tactics.boss_phase==Rules.CAGED_PHASE else "middle" if game.tactics.boss_phase==1 else "opening"
 			var entry:=Hazards.sector(game,profile,plan,now,damage)
 			if Hazards.append(game,[entry]) and not Hazards.tick(game,entry,now):preload("res://enemy_expanding_waves.gd").retire(game,entry)
 		"orchard_slam":
@@ -221,8 +239,14 @@ static func resolve(game:Node,plan:Dictionary,now:int,damage:float)->void:
 					if not game.persistence_session.can_simulate():return
 		"orchard_cage_rise":
 			close_cage(game,plan,now)
-	if str(plan.open)!="" and plan.mode!="orchard_slam" and game.participation.active() and game.persistence_session.can_simulate():
+	if plan.mode=="orchard_spin" and game.participation.active() and game.persistence_session.can_simulate():
+		game.tactics.memory.orchard_spin_recovery={"until":now+Rules.SPIN_RECOVERY_MS,"face":plan.face}
+		game.tactics.memory.orchard_recovery_start=now+Rules.SPIN_BRAKE_MS
+	elif str(plan.open)!="" and plan.mode!="orchard_slam" and game.participation.active() and game.persistence_session.can_simulate():
 		game.tactics.memory.lair_open={"kind":plan.open,"until":game.tactics.ready_at}
+		if plan.mode=="root_sweep":
+			game.tactics.memory.lair_open.kind=plan.mode
+			game.tactics.memory.lair_open.face=plan.face
 
 static func cage_position(field:RefCounted,at:Vector3,sites:Array)->Vector3:
 	var inner:=Rules.inside_final(at,1.0)
@@ -335,6 +359,7 @@ static func defeated(game:Node)->void:
 		game.battlefield=field
 	game.tactics.memory.erase("lair_plan")
 	game.tactics.memory.erase("lair_open")
+	game.tactics.memory.erase("orchard_spin_recovery")
 
 static func valid_saved(game:Node)->bool:
 	if not Rules.modern(game):
@@ -342,11 +367,14 @@ static func valid_saved(game:Node)->bool:
 	if game.tactics.boss_phase not in [0,1,Rules.CAGED_PHASE,Rules.RELEASED_PHASE]:return false
 	var plan:Dictionary=game.tactics.memory.get("lair_plan",{})
 	if game.tactics.winding_up:
-		if plan.get("mode","") not in ["orchard_drag","root_sweep","orchard_slam","orchard_cage_rise"] or not plan.get("origin") is Vector3 or not plan.origin.is_finite() or not plan.get("to") is Vector3 or not plan.to.is_finite() or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int:return false
+		if plan.get("mode","") not in ["orchard_drag","root_sweep","orchard_spin","orchard_slam","orchard_cage_rise"] or not plan.get("origin") is Vector3 or not plan.origin.is_finite() or not plan.get("to") is Vector3 or not plan.to.is_finite() or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int:return false
+		if plan.mode=="orchard_spin" and (game.tactics.boss_phase==Rules.CAGED_PHASE or plan.get("form")!="sweep" or not is_equal_approx(float(plan.get("radius",-1.0)),Rules.SPIN_RADIUS) or plan.get("inner")!=0.0 or not is_equal_approx(float(plan.get("span",-1.0)),TAU)):return false
 		if plan.mode=="orchard_cage_rise" and plan.get("sites",[])!=wall_points(game):return false
 	if game.tactics.boss_phase==Rules.CAGED_PHASE and not game.tactics.position.is_equal_approx(Vector3.ZERO):return false
 	var launch:Dictionary=game.tactics.memory.get("orchard_rock_launch",{})
 	if not launch.is_empty() and (not launch.get("at") is int or not launch.get("origin") is Vector3 or not launch.origin.is_finite() or not (launch.get("damage") is float or launch.get("damage") is int) or not is_finite(float(launch.damage)) or launch.damage<=0.0):return false
+	var spin:Dictionary=game.tactics.memory.get("orchard_spin_recovery",{})
+	if not spin.is_empty() and (not spin.get("until") is int or not spin.get("face") is Vector3 or not spin.face.is_finite()):return false
 	var seen:Dictionary={}
 	var sites:=wall_points(game)
 	for slot in game.encounter.scout_count():
@@ -367,7 +395,8 @@ static func point(at:Vector3)->Array:
 
 static func pose_hint(id:int,plan:Dictionary,remaining:float)->Dictionary:
 	var hint:=Attacks.warning(id,"orchard_pose",plan.origin,plan.face,0.0,0.0,remaining)
-	hint.actor=-1;hint.pose=plan.mode;hint.face=point(plan.face);hint.elapsed=maxf(0.0,float(plan.windup)*.001-remaining);hint.total=float(plan.windup)*.001
+	hint.actor=-1;hint.pose="orchard_slam_small" if plan.mode=="orchard_slam" and plan.get("sequence",false) else plan.mode;hint.face=point(plan.face);hint.elapsed=maxf(0.0,float(plan.windup)*.001-remaining);hint.total=float(plan.windup)*.001
+	if hint.pose=="orchard_slam_small":hint.pulse=1
 	return hint
 
 static func hints(game:Node,now:int)->Array:
@@ -381,7 +410,7 @@ static func hints(game:Node,now:int)->Array:
 		var role:String={"sweep":"orchard_sweep","drag":"orchard_drag","slam":"orchard_wave_pending","cage_rise":"orchard_cage_rise"}.get(plan.form,"")
 		var main:=Attacks.warning(HINT_BASE-1,role,plan.from,plan.to,float(plan.radius),0.0,remaining)
 		main.face=point(plan.face);main.inner=plan.inner;main.span=plan.span;main.lair="root";main.cue=plan.cue
-		main.interior_escape=plan.form=="sweep"
+		main.interior_escape=plan.form=="sweep" and plan.inner>0.0
 		if plan.form=="drag":main.radius=Rules.BODY_RADIUS;main.lair="open"
 		if plan.form=="slam":
 			var spec:=Rules.SMALL_WAVE if plan.sequence else Rules.HEAVY_WAVE
@@ -394,17 +423,32 @@ static func hints(game:Node,now:int)->Array:
 		if not waves.is_empty():
 			var next:Dictionary=waves[0]
 			for entry in waves:
-				if not entry.started or now-int(entry.activate)<450:next=entry;break
+				if entry.started:next=entry
+				elif now-int(next.activate)>450:next=entry;break
+				else:break
 			var face:Vector3=memory.get("orchard_slam_face",game.tactics.position+Vector3.FORWARD)
 			var cue:=Attacks.warning(HINT_BASE,"orchard_pose",game.tactics.position,face,0,0,maxf(0.0,float(next.activate-now)*.001))
-			cue.actor=-1;cue.pose="orchard_wave_"+str(next.profile);cue.elapsed=float(now-int(next.activate))*.001;cue.total=1.0;cue.face=point(face);cue.pulse=int(next.id)
+			cue.actor=-1;cue.pose="orchard_wave_"+str(next.profile);cue.elapsed=float(now-int(next.activate))*.001;cue.total=1.0;cue.face=point(face)
+			# A root pair is fixed before the first impact and stays the same
+			# at release; later pulses use their committed sequence ordinal.
+			cue.pulse=Rules.SMALL_DELAYS_MS.find(int(next.activate)-int(next.launch))+1 if next.profile=="small" else int(next.id)
 			result.append(cue)
 	elif int(memory.get("lair_open",{}).get("until",0))>now:
 		var opened:=Attacks.warning(HINT_BASE-2,"lair_open",game.tactics.position,game.tactics.position,Rules.BODY_RADIUS,0,maxf(0.0,float(memory.lair_open.until-now)*.001))
 		opened.actor=-1;opened.pose="uprooting";opened.lair="open";opened.cue="Roots exposed";result.append(opened)
+		if memory.lair_open.kind=="root_sweep":
+			var recovery:float=2.1 if game.tactics.boss_phase==Rules.CAGED_PHASE else 2.3
+			var face:Vector3=memory.lair_open.get("face",game.tactics.position+Vector3.BACK)
+			var cue:=Attacks.warning(HINT_BASE,"orchard_pose",game.tactics.position,face,0,0,opened.remaining)
+			cue.actor=-1;cue.pose=memory.lair_open.kind+"_recover";cue.elapsed=maxf(0.0,recovery-opened.remaining);cue.total=recovery;cue.face=point(face);result.append(cue)
 	elif int(memory.get("lair_phase_until",0))>now:
 		var middle:=Attacks.warning(HINT_BASE-3,"lair_phase",game.tactics.position,game.tactics.position,Rules.BODY_RADIUS,0,float(memory.lair_phase_until-now)*.001)
 		middle.cue="Roots deepen";middle.lair="root";result.append(middle)
+	var spin:Dictionary=memory.get("orchard_spin_recovery",{})
+	if not game.tactics.winding_up and int(spin.get("until",0))>now:
+		var remaining:float=float(int(spin.until)-now)*.001
+		var cue:=Attacks.warning(HINT_BASE,"orchard_pose",game.tactics.position,spin.face,0,0,remaining)
+		cue.actor=-1;cue.pose="orchard_spin_recover";cue.total=Rules.SPIN_RECOVERY_MS*.001;cue.elapsed=cue.total-remaining;cue.face=point(spin.face);result.append(cue)
 	for slot in game.encounter.scout_count():
 		if not game.encounter.alive(slot):continue
 		var scout:Dictionary=game.encounter.scout(slot)

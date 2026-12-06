@@ -64,23 +64,33 @@ func exercise(game:Node)->bool:
 	if not await capture(game,"01-grove-rest"):return false
 	player.pos=Case.at_range(game,origin,3.5,Vector3.LEFT)
 	if not await capture(game,"01-grove-close"):return false
-	player.pos=Case.at_range(game,origin,11.2,Vector3.BACK)
-	if not Case.lock(game,"orchard_drag",30):return false
-	var plan:Dictionary=game.tactics.memory.lair_plan;var direction:=Lair.direction(plan.from,plan.to)
-	# Fixed observer position during a series of genuine host motions.
-	player.pos=Case.at_range(game,origin,6.2,direction.rotated(Vector3.UP,.52))
-	for index in 12:
-		var time:=int(plan.began)+roundi(float(plan.windup)*float(index+1)/13.0)
-		Case.advance(game,time)
-		if not await capture(game,"drag-%02d"%index,2 if index>0 else 8):return false
+	player.pos=Case.at_range(game,origin,7.5,Vector3.LEFT)
+	# Fixed observer position during the ordinary approach: no attack plan.
+	var walk_start:=Clock.now()
+	for index in 30:
+		Case.advance(game,walk_start+roundi(float(index+1)*1000.0/12.0))
+		if not await capture(game,"walk-%02d"%index,2 if index>0 else 8):return false
+	if not Case.lock(game,"orchard_spin"):return false
+	var plan:Dictionary=game.tactics.memory.lair_plan
+	for index in 32:
+		Case.advance(game,int(plan.began)+roundi(float(plan.windup)*float(index)/32.0))
+		if not await capture(game,"spin-%02d"%index,2 if index>0 else 8):return false
 	Case.advance(game,game.tactics.strike_at)
-	if not await capture(game,"02-drag-recovery"):return false
-	player.pos=Case.at_range(game,game.tactics.position,6.0,Vector3.BACK);Case.reset_hp(player)
+	if not await capture(game,"02-spin-hit"):return false
+	var spin_released:=Clock.now()
+	for index in 26:
+		Case.advance(game,spin_released+roundi(float(index+1)*1000.0/12.0))
+		if not await capture(game,"spin-recovery-%02d"%index,2):return false
+	player.pos=Case.at_range(game,game.tactics.position,6.0,Vector3.LEFT);Case.reset_hp(player)
 	if not Case.lock(game,"orchard_slam"):return false
 	plan=game.tactics.memory.lair_plan;var due:int=game.tactics.strike_at;origin=plan.origin
-	player.pos=Case.at_range(game,origin,6.0,Vector3.BACK)
-	Case.advance(game,int(plan.began)+1000)
-	if not await capture(game,"03-root-slam-lift"):return false
+	player.pos=Case.at_range(game,origin,6.0,Vector3.LEFT)
+	for index in 30:
+		Case.advance(game,int(plan.began)+roundi(float(plan.windup)*float(index)/31.0))
+		if not await capture(game,"slam-%02d"%index,2 if index>0 else 8):return false
+		if index==24 and not await capture(game,"03-slam-hang"):return false
+	Case.advance(game,due)
+	if not await capture(game,"03-slam-body-contact"):return false
 	Case.advance(game,due+350)
 	if not await capture(game,"04-root-slam-crest"):return false
 	if not Case.dodge(game,1,origin):return false
@@ -89,14 +99,14 @@ func exercise(game:Node)->bool:
 	Case.advance(game,due+Rules.HEAVY_WAVE.duration+60)
 	if not await capture(game,"06-slam-recovery"):return false
 	player.pos=Case.at_range(game,game.tactics.position,4.8,Vector3.BACK);Case.reset_hp(player)
-	if not Case.lock(game,"root_sweep"):return false
+	if not Case.lock(game,"orchard_spin"):return false
 	plan=game.tactics.memory.lair_plan
 	Case.advance(game,int(plan.began)+850)
-	if not await capture(game,"07-tree-sweep-windup"):return false
+	if not await capture(game,"07-spin-windup"):return false
 	Case.advance(game,int(game.tactics.strike_at)-60)
-	if not await capture(game,"08-tree-sweep-commit"):return false
+	if not await capture(game,"08-spin-commit"):return false
 	Case.advance(game,game.tactics.strike_at)
-	if not await capture(game,"09-tree-sweep-recovery"):return false
+	if not await capture(game,"09-spin-recovery"):return false
 	Case.reset_hp(player)
 	if not Case.hit_to(game,1,floori(float(game.encounter_health())*.63)):return false
 	player.pos=Case.at_range(game,game.tactics.position,6.5,Vector3.BACK)
@@ -115,8 +125,10 @@ func exercise(game:Node)->bool:
 	Case.advance(game,released+Rules.SMALL_DELAYS_MS[1]+Rules.ROCK_DELAY_MS+40)
 	if not await capture(game,"12-rockfall-contact"):return false
 	Case.reset_hp(player);player.pos=Case.at_range(game,origin,6.0,Vector3.BACK)
-	Case.advance(game,released+Rules.FINISHER_DELAY_MS-280)
-	if not await capture(game,"13-finisher-anticipation"):return false
+	for index in 26:
+		Case.advance(game,released+Rules.FINISHER_DELAY_MS-2150+roundi(float(index)*2150.0/26.0))
+		if not await capture(game,"finisher-%02d"%index,2 if index>0 else 8):return false
+		if index==22 and not await capture(game,"13-finisher-anticipation"):return false
 	Case.advance(game,released+Rules.FINISHER_DELAY_MS+400)
 	if not await capture(game,"14-finisher-front"):return false
 	Case.advance(game,released+Rules.FINISHER_DELAY_MS+Rules.HEAVY_WAVE.duration+80)
@@ -147,11 +159,12 @@ func exercise(game:Node)->bool:
 	var wall:Vector3=game.encounter.position(wall_slots[0])
 	player.pos=wall.move_toward(Vector3.ZERO,2.8)
 	if not await capture(game,"16-cage-wall-and-tendril"):return false
-	player.pos=wall.move_toward(Vector3.ZERO,4.7)
+	player.pos=wall.normalized()*3.7
 	if not Case.lock(game,"root_sweep",4000):return false
 	plan=game.tactics.memory.lair_plan
 	Case.advance(game,int(plan.began)+950)
 	if not await capture(game,"17-anchored-short-sweep"):return false
+	player.pos=wall.move_toward(Vector3.ZERO,4.7)
 	Case.advance(game,game.tactics.strike_at)
 	var active:Array[int]=Case.wall_slots(game).filter(func(slot):return int(game.encounter.scout(slot).windup)>0)
 	if active.is_empty():return false

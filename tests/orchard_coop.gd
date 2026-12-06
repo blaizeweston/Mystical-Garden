@@ -82,22 +82,22 @@ func host_run()->void:
 	# combat. Its accepted ranged attack uses the usual weapon queue.
 	guest.frame=2;guest.weapon_kind=0;guest.weapon=0
 	var max_hp:int=game.encounter_health()
-	for peer in game.players:game.players[peer].pos=Case.at_range(game,game.tactics.position,4.7,Vector3.FORWARD)
-	if not require(Case.lock(game,"root_sweep",100),"normal opening tree sweep"):return
+	for peer in game.players:game.players[peer].pos=Case.at_range(game,game.tactics.position,3.7,Vector3.FORWARD)
+	if not require(Case.lock(game,"orchard_spin",100),"normal opening circular spin"):return
 	var plan:Dictionary=game.tactics.memory.lair_plan
 	var axis:=Lair.direction(plan.from,plan.face)
 	var hp:Dictionary={}
 	for peer in game.players:
 		var actor:Dictionary=game.players[peer];Case.reset_hp(actor)
 		var angle:float=.16*float(Session.slot_for(actor))
-		actor.pos=plan.from+axis.rotated(Vector3.UP,angle)*5.0
-		if peer==1:actor.pos=plan.from-axis*4.5
+		actor.pos=plan.from+axis.rotated(Vector3.UP,angle)*3.6
+		if peer==1:actor.pos=plan.from-axis*5.0
 	mark("sweep",{"origin":plan.from,"radius":plan.radius,"span":plan.span})
 	if not require(await until(func():return all_marked("sweep")),"every guest sees matching sweep geometry and grove rig"):return
 	Case.advance(game,game.tactics.strike_at)
 	for name in guests:
 		hp[name]=Case.hp(game.players[peer_of(name)])
-		if not require(hp[name]<100,"ordinary sweep hits every guest inside its sector"):return
+		if not require(hp[name]<100,"ordinary spin hits every guest inside its circle"):return
 	if not require(Case.hp(own)==100,"opposite outside player avoids the sweep"):return
 	mark("sweep-hit",hp)
 	if not require(await until(func():return all_marked("hit")),"each client receives authoritative HP"):return

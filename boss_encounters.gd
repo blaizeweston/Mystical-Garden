@@ -118,7 +118,7 @@ static func hazard(game: Node,point: Vector3,radius: float,now: int,duration: in
  if not commitment.is_empty(): entry.source_commitment=commitment.duplicate()
  game.enemy_hazards.append(entry)
 static func resolve(game: Node,now: int) -> void:
- var damage: float=game.Director.Balance.boss_hit(game,game.Enemies.get_kind(game.tactics.boss_kind),game.tactics.attack_mode)
+ var damage: float=game.Director.Balance.boss_hit(game,game.Enemies.get_kind(game.tactics.boss_kind),"root_sweep" if game.tactics.attack_mode=="orchard_spin" else game.tactics.attack_mode)
  game.tactics.winding_up=false
  var recovery:=maxi(900,int(game.Enemies.get_kind(game.tactics.boss_kind).recovery)-game.tactics.boss_phase*250)
  if game.tactics.boss_kind==Lair.Routes.ORCHARD:

@@ -1,57 +1,60 @@
 extends SceneTree
-## The authored source is a rigged motion prototype with independent tree pivots.
+## Sample the imported rig through the same owner used in live gameplay.
 const Model=preload("res://orchard_model.gd")
+const Motion=preload("res://orchard_motion.gd")
 const Rules=preload("res://orchard_moves.gd")
 var failed:=false
 
 func check(ok:bool,message:String)->void:
 	if not ok:failed=true;printerr("FAIL Orchard model: ",message)
+	else:print("PASS ",message)
 
 func _initialize()->void:call_deferred("run")
 
 func run()->void:
 	var carrier:=Node3D.new();root.add_child(carrier)
 	var model:Node3D=Model.make();carrier.add_child(model)
-	var skeleton:=model.find_children("*","Skeleton3D",true,false)
-	check(skeleton.size()==1,"one root skeleton")
-	if skeleton.size()==1:
-		var rig:Skeleton3D=skeleton[0]
-		check(rig.get_bone_count()==18,"six three-joint root chains")
-	var bounds:=AABB()
-	var has_bounds:=false
-	for node in model.find_children("*","Node3D",true,false):
-		if node is MeshInstance3D:
-			var box: AABB=node.global_transform*node.get_aabb()
-			bounds=box if not has_bounds else bounds.merge(box);has_bounds=true
-	print("RUNTIME AABB ",bounds)
-	check(bounds.size.distance_to(Vector3(9.45445,6.84520,6.88387))<.02,"prototype dimensions retained without collision scaling")
 	var actor:Dictionary={"model":model,"orchard_phase":0,"phase":0.0}
-	var origin:=Vector3.ZERO;var target:=Vector3.BACK*Rules.DRAG_STEP
-	var drag:Dictionary={"mode":"orchard_drag","origin":origin,"target":target,"total":2.65,"elapsed":2.65*.4}
-	Model.pose(actor,drag,origin,Vector3.ZERO,.016)
-	var state:Dictionary=actor.orchard_rig
-	check(state.trees.size()==4 and state.roots.size()==6 and state.planted.size()==6,"four separate trunk pivots, six planted roots")
-	var anchors:Dictionary=state.planted.duplicate()
-	var rig:Skeleton3D=state.skeleton
-	for progress in [.48,.60,.76]:
-		carrier.position=origin.lerp(target,smoothstep(.40,.79,progress))
-		drag.elapsed=2.65*progress
-		Model.pose(actor,drag,carrier.position,Vector3.ZERO,.016)
-		for chain in state.roots:
-			var endpoint:=rig.to_global(rig.get_bone_global_pose(chain.ids[2]).origin)
-			check(endpoint.distance_to(anchors[chain.name])<.015,"world-space contact stays planted through heave: "+chain.name)
-	carrier.position=Vector3.ZERO
-	var sweep:Dictionary={"mode":"root_sweep","target":Vector3.BACK*3.0,"total":2.05,"elapsed":1.90}
-	Model.pose(actor,sweep,Vector3.ZERO,Vector3.ZERO,.016)
-	var normal:=float(actor.orchard_sweep_lean)
-	for tree in state.trees:check(not tree.node.transform.is_equal_approx(tree.rest),"entire trunk/canopy swings at native pivot")
+	Model.pose(actor,{},Vector3.ZERO,Vector3.ZERO,.016)
+	var state:Dictionary=actor.orchard_motion
+	var player:AnimationPlayer=state.player
+	check(state.rigs.size()==11,"one island rig and ten independent tree rigs")
+	check(state.rigs.filter(func(entry):return entry.island).size()==1,"one island rig")
+	var island:Skeleton3D=state.rigs.filter(func(entry):return entry.island)[0].rig
+	check(island.get_bone_count()==25,"six four-joint roots and island body")
+	check(player.has_animation(Motion.SPIN) and player.has_animation(Motion.SLAM) and player.has_animation(Motion.WALK),"three separately sampled authored takes")
+	var body:=island.find_bone("Island body")
+	var rest_height:=island.to_global(island.get_bone_global_pose(body).origin).y
+	var cue:Dictionary={"mode":"orchard_slam","target":Vector3.BACK*3.0,"total":Rules.SLAM_WINDUP_MS*.001,"elapsed":Rules.SLAM_WINDUP_MS*.001*48.0/61.0}
+	Model.pose(actor,cue,Vector3.ZERO,Vector3.ZERO,.016)
+	var airborne:=island.to_global(island.get_bone_global_pose(body).origin).y
+	cue.elapsed=cue.total;Model.pose(actor,cue,Vector3.ZERO,Vector3.ZERO,.016)
+	var contact:=island.to_global(island.get_bone_global_pose(body).origin).y
+	print("BODY Y rest=",rest_height," hang=",airborne," contact=",contact)
+	check(airborne>rest_height+1.0 and contact<airborne-1.0,"airborne island and body-contact frame")
+	check(is_equal_approx(player.current_animation_position,Motion.SLAM_HIT),"heavy wave uses authored frame 62")
+	var spin:Dictionary={"mode":"orchard_spin","target":Vector3.BACK*3.0,"total":Rules.SPIN_WINDUP_MS*.001,"elapsed":Rules.SPIN_WINDUP_MS*.001}
+	Model.pose(actor,spin,Vector3.ZERO,Vector3.ZERO,.016)
+	check(is_equal_approx(player.current_animation_position,Motion.SPIN_HIT),"circle strike uses flare frame 65")
+	Model.pose(actor,{"mode":"orchard_spin_recover","target":Vector3.BACK,"total":2.3,"elapsed":2.3},Vector3.ZERO,Vector3.ZERO,.016)
+	check(player.current_animation_position>4.8,"complete brake and replant sampled")
+	Model.pose(actor,{},Vector3.ZERO,Vector3.ZERO,.016)
+	carrier.position=Vector3.BACK*.35
+	Model.pose(actor,{},carrier.position,Vector3.ZERO,.016)
+	check(state.clip==Motion.WALK and is_equal_approx(float(state.gait),.35/Rules.WALK_STRIDE),"gait advances by actual movement distance")
+	var gait:float=state.gait
+	Model.pose(actor,{},carrier.position,Vector3.ZERO,.016)
+	check(is_equal_approx(float(state.gait),gait),"stopping does not advance the walking cycle")
 	actor.orchard_phase=Rules.CAGED_PHASE
-	Model.pose(actor,sweep,Vector3.ZERO,Vector3.ZERO,.016)
-	check(float(actor.orchard_sweep_lean)<normal,"anchored tree sweep is shorter")
-	var slam:Dictionary={"mode":"orchard_slam","target":Vector3.BACK*3.0,"total":1.95,"elapsed":.9}
-	Model.pose(actor,slam,Vector3.ZERO,Vector3.ZERO,.016)
-	var root_entry:Dictionary=state.roots[2]
-	check(rig.to_global(rig.get_bone_global_pose(root_entry.ids[2]).origin).y>1.0,"slam visibly lifts actual root joint")
+	var anchored:=carrier.position
+	Model.pose(actor,{"mode":"root_sweep","target":Vector3.RIGHT*3.0,"total":1.5,"elapsed":1.5},anchored,Vector3.ZERO,.016)
+	var yaw:=model.rotation.y
+	var tip:=island.find_bone("Front Left root 04")
+	var fixed_tip:Vector3=(model.global_transform*state.rigs.filter(func(entry):return entry.island)[0].bones[tip].rest_model).origin
+	Model.pose(actor,{"mode":"orchard_wave_finisher","target":Vector3.FORWARD*3.0,"total":1.0,"elapsed":-.46},anchored,Vector3.ZERO,.016)
+	check(island.to_global(island.get_bone_global_pose(tip).origin).distance_to(fixed_tip)<.02,"anchored finisher keeps root tip grounded during the lift")
+	Model.pose(actor,{"mode":"orchard_wave_finisher","target":Vector3.FORWARD*3.0,"total":1.0,"elapsed":0.0},anchored,Vector3.ZERO,.016)
+	check(carrier.position==anchored and is_equal_approx(model.rotation.y,yaw),"anchored final pose preserves actor position and orientation")
 	carrier.queue_free();await process_frame
-	if not failed:print("PASS: Orchard prototype dimensions, six independent root chains and fixed world-space contacts, four trunk pivots and shorter anchored sweep")
+	if not failed:print("PASS: Orchard imported motion, frame markers and anchored pose")
 	quit(1 if failed else 0)

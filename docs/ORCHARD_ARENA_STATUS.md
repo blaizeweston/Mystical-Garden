@@ -1,5 +1,7 @@
 # The Orchard That Walks — torn orchard environment pass
 
+The [reviewed combat motion pass](ORCHARD_COMBAT_MOTION.md) uses this same arena and contracting wall; its newer camera evidence supersedes the old model and mobile attack motion shown below.
+
 2026-12-04 · Authorized arena pass on `feature/orchard-arena`, descending from the exact verified Drowned Congregation checkpoint `a2e3ca0d9e8bef1331cda47d012d4d0595cb87e8`. Original environment checkpoint: `715159da6d0d7b2dfd3b1cecd95d3fa63adcbcfe`; its evidence below is historical to that revision. The owner's [contracting-wall follow-up](#contracting-root-wall-follow-up) supersedes its stationary wall emergence. Primary main remains `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390`. The original [Orchard combat record](ORCHARD_IMPLEMENTATION_STATUS.md) and the Drowned/Bloom/Matriarch records are preserved. This is a source and controlled visual-review candidate, not a release or integration authorization.
 
 ## Arena and ownership
