@@ -15,9 +15,10 @@ var sections:Array[Dictionary]=[]
 ## "Section title/uniform" -> the Control editing it.
 var controls:Dictionary={}
 
-## `entries`: {title, material, post}. `extras`: whole-number lab settings
-## that are not uniforms, {title, name, value, min, max, apply}; they copy as
-## `name = value` lines for the shader style's .tres.
+## `entries`: {title, key, material, post}. `extras`: whole-number lab
+## settings that are not uniforms, {title, key, name, value, min, max, apply};
+## they copy as `name = value` lines for the shader style's .tres. `key` names
+## the section in presets (look_lab_presets.gd) and defaults to the title.
 func show_materials(entries:Array,extras:Array=[])->void:
 	for child in get_children():remove_child(child);child.queue_free()
 	sections.clear();controls.clear()
@@ -31,7 +32,7 @@ func show_materials(entries:Array,extras:Array=[])->void:
 		box.min_value=float(extra.min);box.max_value=float(extra.max);box.allow_greater=false;box.allow_lesser=false;box.value=float(extra.value)
 		var label:=Label.new();label.text=str(extra.name).capitalize();grid.add_child(label);grid.add_child(box)
 		controls[extra.title+"/"+extra.name]=box
-		sections.append({"title":extra.title,"values":values,"names":PackedStringArray([extra.name])})
+		sections.append({"title":extra.title,"key":extra.get("key",extra.title),"values":values,"names":PackedStringArray([extra.name]),"apply":apply})
 	if entries.is_empty() and extras.is_empty():
 		var empty:=Label.new();empty.text="The selected shader has no adjustable shader materials.";empty.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;add_child(empty)
 		return
@@ -50,7 +51,7 @@ func show_materials(entries:Array,extras:Array=[])->void:
 			if control==null:continue
 			var label:=Label.new();label.text=name.capitalize();grid.add_child(label);grid.add_child(control)
 			controls[entry.title+"/"+name]=control;names.append(name)
-		sections.append({"title":entry.title,"material":material,"names":names,"post":entry.get("post",false)})
+		sections.append({"title":entry.title,"key":entry.get("key",entry.title),"material":material,"names":names,"post":entry.get("post",false)})
 
 static func value_of(material:ShaderMaterial,name:String)->Variant:
 	var value:Variant=material.get_shader_parameter(name)

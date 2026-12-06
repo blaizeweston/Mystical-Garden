@@ -1,0 +1,25 @@
+{
+	"format": "mystical-garden-look-preset",
+	"version": 1,
+	"name": "Gloomy thunderstorm",
+	"shader": "collaborator:gloomy",
+	"lighting": "shader:bundled",
+	"settings": {
+		"scene": {
+			"fog_height": 1.8,
+			"fog_density": 0.75,
+			"wisp_strength": 0.8,
+			"wind": [1.4, 0.5]
+		},
+		"eyes": {
+			"eye_colour": [1.0, 0.32, 0.22, 1.0],
+			"eye_glow": 1.3,
+			"pulse": 0.5
+		},
+		"post": {
+			"lightning_interval": 3.5,
+			"lightning_strength": 1.1,
+			"vignette": 0.75
+		}
+	}
+}

@@ -18,6 +18,7 @@ The scene contains the authored Nightbloom (wanders, faces the traveller and cas
 | Shader dropdown, **Q / E** | Switch shader |
 | Shader settings panel (right) | Live sliders, checkboxes, colour pickers and number boxes for the selected shader |
 | Reset / Copy shader settings | Restore the style file's values / copy the current values as `.tres` lines |
+| Preset dropdown, Load / Copy / Paste preset, Save preset | Load a saved preset; copy the current settings as preset text / load preset text from the clipboard; save the current settings under the typed name. See [Presets](#presets). |
 | hold **Tab** | Show the game look (Production · Garden, no shader, full resolution) while held |
 | **Space** / **.** | Pause / step one frame |
 | **1–3**, Camera dropdown | Gameplay camera (16.5 m, game angle), close on Nightbloom, low angle |
@@ -73,6 +74,39 @@ Invalid or duplicate styles are listed in the panel and skipped; the rest remain
 | `eye_material` | A spatial material drawn as glowing eyes. A unit with its own eye mesh (named `Eyes`, like the traveller's) gets it drawn over that mesh; any other unit gets a small pair of spheres on the front of its head (the highest part on its centre line, so a raised arm or hand orb is not taken for it; a skinned head uses the skeleton's highest bone in the rest pose, through a `BoneAttachment3D`). The eyes follow the animation, are added only while the style is shown and removed again on Tab or when the style changes. |
 | `post_shader`, `post_parameters` | A `canvas_item` shader over the whole frame (`hint_screen_texture`) and its starting values |
 | `spell_shader_style`, `spell_particle_style` | Optional `enemy_style.gd` resources from `developer_arena/enemy_styles/` |
+
+## Presets
+
+A preset is a small JSON file holding a shader, a lighting and shader settings, so you can try combinations, keep the good ones and pass them between people:
+
+- **Save preset** writes the current shader, lighting and every setting in the panel to `developer_arena/look_presets/<name>.json` (lower case, `_` for spaces and symbols); saving under the same name replaces it. Commit the file to share it.
+- **Load preset** applies the preset chosen in the Preset dropdown: it selects the preset's shader and lighting, then sets its values over the style file's. **Refresh styles** re-reads the folder.
+- **Copy preset** puts the same JSON on the clipboard, to paste into a message; **Paste preset** loads JSON from the clipboard.
+- The status line says what was loaded and lists anything skipped: settings the shader does not have, values of the wrong type (a word where a number belongs) and a lighting that does not exist. A preset whose shader is missing, or text that is not a preset, changes nothing.
+- Presets are plain data: loading one never creates objects or runs code. Settings edited by a preset still change only the lab's private copies, never the style files.
+- Example: `gloomy_thunderstorm.json` (denser, faster fog, red eyes, frequent lightning).
+
+```json
+{
+	"format": "mystical-garden-look-preset",
+	"version": 1,
+	"name": "Gloomy thunderstorm",
+	"shader": "collaborator:gloomy",
+	"lighting": "shader:bundled",
+	"settings": {
+		"scene": { "fog_density": 0.75, "wind": [1.4, 0.5] },
+		"eyes": { "eye_colour": [1.0, 0.32, 0.22, 1.0] },
+		"post": { "lightning_interval": 3.5 }
+	}
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `shader`, `lighting` | Style IDs as `<author>:<stable_id>`. `production:none` is no shader; `production:garden`, `production:wilds` and `shader:bundled` (the shader's own lighting) are the built-in lighting choices. An empty or missing lighting keeps the shader's default. |
+| `settings` | One object per panel section: `surface`, `outline`, `overlay`, `ground`, `scene`, `eyes`, `post`, and `pixel_art` (`pixel_size`). Each lists uniform names and values: numbers, `true`/`false`, and arrays for colours (`[r, g, b]` or `[r, g, b, a]`, 0–1) and vectors. Settings left out keep the style file's values, so a hand-written preset can list only what it changes. |
+
+Presets record the settings the panel shows; textures and matrices stay in the style file. To make a preset's values a style's defaults, use **Copy shader settings** and paste the lines into the style file.
 
 ## Making shaders tweakable
 
@@ -270,6 +304,6 @@ The 3D scene always renders through a `SubViewport` (in the scene's shared world
 
 ## Validation
 
-- System `look_lab`, asset rule `developer_arena/look_styles/**` and unit suite `look_lab` are registered in `tools/test_map.json`. New style files in the author folders need no map edit; a new script outside them does.
-- `tests/look_lab.gd` checks discovery and author isolation in disposable storage, the seeded cast and random casts, independent lighting and shader selection, bundled lighting, live settings (private copies, survive lighting changes, copy, reset), pixel art (pixel size, scene-pass copy, cel shading on private copies only, camera snapping, live pixel size), the ASCII glyph table and toggles, cel surfaces (per-material copies, outlines, live settings reaching every copy, precedence over a lighting's cel option), the retro presets and their pixel-size alignment, Tab comparison, the Production restore, and that no saves are created.
+- System `look_lab`, asset rules `developer_arena/look_styles/**` and `developer_arena/look_presets/**`, and unit suite `look_lab` are registered in `tools/test_map.json`. New style files in the author folders and new presets need no map edit; a new script outside them does.
+- `tests/look_lab.gd` checks discovery and author isolation in disposable storage, the seeded cast and random casts, independent lighting and shader selection, bundled lighting, live settings (private copies, survive lighting changes, copy, reset), presets (save, list, load, paste; partial presets, skipped names and types, unusable text, broken files, the committed examples, safe file names; in a disposable folder), pixel art (pixel size, scene-pass copy, cel shading on private copies only, camera snapping, live pixel size), the ASCII glyph table and toggles, cel surfaces (per-material copies, outlines, live settings reaching every copy, precedence over a lighting's cel option), the retro presets and their pixel-size alignment, Tab comparison, the Production restore, and that no saves are created.
 - `tests/support/look_lab_render.gd` is manual visual evidence (windowed; `MYSTICAL_LOOK_LAB_CAPTURE_ROOT` and an APPDATA under `.godot/vd/`): each lighting with no shader, each shader with its default and another lighting, live tweaks, pixel art under production lighting and ASCII at character scale 1.

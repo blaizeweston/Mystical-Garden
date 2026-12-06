@@ -7,7 +7,9 @@ const Lighting=preload("res://developer_arena/look_lab/lighting_style.gd")
 const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const Eyes=preload("res://developer_arena/look_lab/look_lab_eyes.gd")
+const Presets=preload("res://developer_arena/look_lab/look_lab_presets.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
+const EXAMPLE_PRESET:="res://developer_arena/look_presets/gloomy_thunderstorm.json"
 const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres","res://developer_arena/look_styles/collaborator/cinematic.tres","res://developer_arena/look_styles/collaborator/sunlit_haze.tres","res://developer_arena/look_styles/collaborator/gloom.tres","res://developer_arena/look_styles/collaborator/miniature_daylight.tres"]
 const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres","res://developer_arena/look_styles/collaborator/minimalist.tres","res://developer_arena/look_styles/collaborator/heavy_post.tres","res://developer_arena/look_styles/collaborator/soft_burn.tres","res://developer_arena/look_styles/collaborator/gloomy.tres","res://developer_arena/look_styles/collaborator/tilt_shift.tres"]
 const ASCII:="collaborator:ascii"
@@ -63,6 +65,52 @@ func check_catalog()->void:
 
 ## The ASCII shader's glyph table covers all 128 codes: the 95 printable
 ## characters each have a distinct 3x5 shape, space and control codes are blank.
+## Presets: save, list, load and paste shader settings in an isolated folder;
+## partial, wrong and foreign presets are handled without guessing.
+func check_presets(lab:Node3D)->void:
+	var folder:="user://release-fixtures/look-presets/"
+	if DirAccess.dir_exists_absolute(folder):
+		for file in DirAccess.get_files_at(folder):DirAccess.remove_absolute(folder+file)
+	lab.preset_folder=folder;lab.refresh_presets()
+	check(lab.preset_choice.item_count==1 and lab.preset_choice.is_item_disabled(0),"an empty preset folder lists no presets")
+	var tilt_style:ShaderStyle=lab.catalog.shaders[TILT_SHIFT]
+	lab.select_shader(TILT_SHIFT)
+	lab.settings.controls["Scene pass/tilt"].get_child(0).value=55.
+	var band:CheckBox=lab.settings.controls["Scene pass/show_focus_band"];band.button_pressed=true
+	lab.settings.controls["Surfaces/roughness"].get_child(0).value=.3
+	lab.select_lighting(MOON)
+	var preset:Dictionary=lab.export_preset("Wide band test!")
+	check(preset.format==Presets.FORMAT and preset.shader==TILT_SHIFT and preset.lighting==MOON and preset.name=="Wide band test!" and is_equal_approx(preset.settings.scene.tilt,55.) and preset.settings.scene.show_focus_band==true and preset.settings.has_all(["surface","scene","post"]),"a preset records the shader, lighting and every shown setting")
+	check(not preset.settings.surface.has("material_albedo") and not preset.settings.scene.has("lab_pixel_size") and preset.settings.surface.texture_smoothing is float,"lab-filled uniforms stay out of presets")
+	var path:String=lab.save_preset("Wide band test!")
+	check(path==folder+"wide_band_test.json" and FileAccess.file_exists(path) and lab.preset_choice.get_item_metadata(lab.preset_choice.selected)==path,"Save preset writes a named JSON file and selects it in the list")
+	var text:String=lab.preset_text("Wide band test!")
+	check(Presets.parse(text).has("preset") and JSON.parse_string(FileAccess.get_file_as_string(path)).hash()==JSON.parse_string(text).hash(),"the file and Copy preset hold the same JSON text")
+	lab.select_shader(GLOOMY);lab.select_lighting(Catalog.GARDEN)
+	check(lab.load_selected_preset(),"Load preset reads the selected file")
+	var scene_copy:ShaderMaterial=lab.scene_pass.material_override
+	check(lab.shader_id==TILT_SHIFT and lab.lighting_id==MOON and is_equal_approx(scene_copy.get_shader_parameter("tilt"),55.) and scene_copy.get_shader_parameter("show_focus_band")==true,"loading restores the shader, lighting and settings")
+	check(is_equal_approx(lab.settings.controls["Scene pass/tilt"].get_child(0).value,55.) and lab.settings.controls["Scene pass/show_focus_band"].button_pressed,"the settings panel shows the loaded values")
+	check(shader_overrides(lab,tilt_style.surface_material.shader).all(func(material):return is_equal_approx(material.get_shader_parameter("roughness"),.3)) and tilt_style.scene_material.get_shader_parameter("tilt")==null and tilt_style.surface_material.get_shader_parameter("roughness")==.62,"loaded surface values reach every copy, never the style file")
+	var partial:={"format":Presets.FORMAT,"version":1,"name":"Red eyes","shader":GLOOMY,"settings":{"eyes":{"eye_colour":[1.,.3,.2],"eye_glow":3},"post":{"lightning_interval":4,"bogus":1,"vignette":"dark"},"outline":{"width":2}}}
+	check(lab.import_preset_text(JSON.stringify(partial)),"a partial preset pastes in")
+	var eye_copy:ShaderMaterial=lab.active.eyes
+	check(lab.shader_id==GLOOMY and lab.lighting_id==Catalog.FROM_SHADER and eye_copy.get_shader_parameter("eye_colour").is_equal_approx(Color(1.,.3,.2,1.)) and is_equal_approx(eye_copy.get_shader_parameter("eye_glow"),3.) and is_equal_approx(lab.post.material.get_shader_parameter("lightning_interval"),4.),"listed values apply as the uniforms' own types, without a lighting it keeps the shader's")
+	check(lab.post.material.get_shader_parameter("vignette")==null and lab.status.text.contains("post/bogus (unknown setting)") and lab.status.text.contains("post/vignette (expected float)") and lab.status.text.contains("outline (not part of this shader)"),"unknown names, wrong types and absent sections are skipped and reported")
+	lab.select_shader(PIXEL)
+	check(lab.import_preset_text(JSON.stringify({"format":Presets.FORMAT,"version":1,"shader":PIXEL,"settings":{"pixel_art":{"pixel_size":2}}})) and lab.pixel_size==2 and lab.view_box.stretch_shrink==2 and lab.settings.controls["Pixel art/pixel_size"].value==2,"presets also set the pixel size")
+	check(lab.export_preset().settings.pixel_art.pixel_size==2,"and record it")
+	for bad in ["not json",JSON.stringify({"format":"other"}),JSON.stringify({"format":Presets.FORMAT,"version":9,"shader":GLOOMY}),JSON.stringify({"format":Presets.FORMAT,"version":1,"shader":"someone:missing"})]:
+		check(not lab.import_preset_text(bad) and lab.shader_id==PIXEL and lab.pixel_size==2 and lab.status.text.contains("Preset not loaded"),"an unusable preset changes nothing: "+bad.left(40))
+	var junk:=FileAccess.open(folder+"broken.json",FileAccess.WRITE);junk.store_string("{");junk.close()
+	lab.refresh_presets()
+	check(lab.preset_choice.item_count==1 and lab.preset_issues.size()==1 and lab.preset_issues[0].begins_with("broken.json") and lab.status.text.contains("Preset skipped: broken.json"),"a broken preset file is listed as an issue, not offered")
+	var shared:PackedStringArray=[]
+	var examples:=Presets.list(Presets.FOLDER,shared)
+	check(shared.is_empty() and examples.any(func(item):return item.path==EXAMPLE_PRESET and item.shader==GLOOMY and item.name=="Gloomy thunderstorm"),"the example presets in look_presets are valid")
+	check(lab.load_preset_file(EXAMPLE_PRESET) and lab.shader_id==GLOOMY and not lab.status.text.contains("Skipped"),"the example preset loads with nothing skipped")
+	check(Presets.file_name("  Fog: Heavy / v2 ")=="fog_heavy_v2.json" and Presets.file_name("!!!")=="preset.json","preset names become safe file names")
+
 func check_ascii_glyphs(style:ShaderStyle)->void:
 	if not check(style!=null and style.post_shader!=null,"the ASCII shader style is discovered"):return
 	var found:=RegEx.create_from_string("GLYPHS\\[128\\]\\s*=\\s*\\{([^}]*)\\}").search(style.post_shader.code)
@@ -354,6 +402,7 @@ func check_scene()->void:
 	check(lab.view_box.stretch_shrink==2 and lab.scene_pass.visible and toon_count(lab)==toons,"releasing Tab restores the tweaked pixel art")
 	lab.select_lighting(MOON)
 	check(toon_count(lab)==0 and lab.view_box.stretch_shrink==2,"pixel art also works under lighting without cel shading")
+	check_presets(lab)
 	lab.select_shader(Catalog.NO_SHADER);lab.select_lighting(Catalog.GARDEN)
 	check(not lab.post.visible and not lab.settings_panel.visible and is_equal_approx(lab.sun.light_energy,1.05) and not lab.fill.visible and cast.bloom.rig.fx.particle_style.is_empty() and surfaces.all(func(node):return node.material_overlay==null),"no shader and Production · Garden restore the game look")
 	check(lab.view_box.stretch_shrink==1 and not lab.scene_pass.visible and toon_count(lab)==0 and shader_overrides(lab,cel_shader).is_empty(),"full resolution, no scene pass and the game materials return")

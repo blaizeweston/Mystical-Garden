@@ -10,6 +10,7 @@ const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Settings=preload("res://developer_arena/look_lab/shader_settings.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const Eyes=preload("res://developer_arena/look_lab/look_lab_eyes.gd")
+const Presets=preload("res://developer_arena/look_lab/look_lab_presets.gd")
 const Journal=preload("res://diagnostic_journal.gd")
 const GROUND_TEXTURE=preload("res://assets/terrain_m02/revised/ground/B.png")
 const GAME_OFFSET:=Vector3(3.3,14,14) # stage.gd camera direction.
@@ -38,6 +39,11 @@ var settings_scroll:=ScrollContainer.new()
 var lighting_choice:=OptionButton.new()
 var shader_choice:=OptionButton.new()
 var camera_choice:=OptionButton.new()
+## Saved presets (look_lab_presets.gd) and the name to save the next one under.
+var preset_choice:=OptionButton.new()
+var preset_name:=LineEdit.new()
+var preset_folder:=Presets.FOLDER
+var preset_issues:PackedStringArray=[]
 var notes:=Label.new()
 var status:=Label.new()
 var paused:=false
@@ -104,6 +110,7 @@ func _build_ui()->void:
 		var buttons:=HBoxContainer.new();body.add_child(buttons)
 		for pair in commands:
 			var button:=Button.new();button.text=pair[0];button.pressed.connect(pair[1]);button.focus_mode=Control.FOCUS_NONE;buttons.add_child(button)
+	_build_preset_ui(body)
 	for label in [notes,status]:label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.custom_minimum_size.x=370.;body.add_child(label)
 	var help:=Label.new();help.text=HELP;help.add_theme_font_size_override("font_size",11);help.modulate=Color(1,1,1,.7);body.add_child(help)
 	# Settings sit top right, sized to their content and scrolling when a
@@ -113,6 +120,30 @@ func _build_ui()->void:
 	settings_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_panel.add_child(settings_scroll)
 	settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings_scroll.add_child(settings)
 	get_viewport().size_changed.connect(_fit_settings)
+
+func _build_preset_ui(body:VBoxContainer)->void:
+	var grid:=GridContainer.new();grid.columns=2;body.add_child(grid)
+	var label:=Label.new();label.text="Preset";grid.add_child(label)
+	preset_choice.custom_minimum_size.x=300.;preset_choice.focus_mode=Control.FOCUS_NONE;preset_choice.clip_text=true;grid.add_child(preset_choice)
+	var row:=HBoxContainer.new();body.add_child(row)
+	for pair in [["Load preset",load_selected_preset],["Copy preset",copy_preset],["Paste preset",paste_preset]]:
+		var button:=Button.new();button.text=pair[0];button.pressed.connect(pair[1]);button.focus_mode=Control.FOCUS_NONE;row.add_child(button)
+	var save_row:=HBoxContainer.new();body.add_child(save_row)
+	preset_name.placeholder_text="Preset name";preset_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	preset_name.text_submitted.connect(func(_text):save_preset(preset_name.text))
+	var save:=Button.new();save.text="Save preset";save.focus_mode=Control.FOCUS_NONE;save.pressed.connect(func():save_preset(preset_name.text))
+	save_row.add_child(preset_name);save_row.add_child(save)
+
+func refresh_presets(selected_path:="")->void:
+	preset_issues.clear()
+	var found:=Presets.list(preset_folder,preset_issues)
+	preset_choice.clear()
+	if found.is_empty():preset_choice.add_item("No saved presets");preset_choice.set_item_disabled(0,true)
+	for item in found:
+		var shader_label:String=catalog.shaders[item.shader].display_name if catalog.shaders.has(item.shader) else ("no shader" if item.shader==Catalog.NO_SHADER else "missing "+str(item.shader))
+		preset_choice.add_item("%s · %s"%[item.name,shader_label]);preset_choice.set_item_metadata(preset_choice.item_count-1,item.path)
+		if item.path==selected_path:preset_choice.select(preset_choice.item_count-1)
+	_show_status()
 
 func _fit_settings()->void:
 	var limit:=get_viewport().get_visible_rect().size.y-48.
@@ -130,6 +161,7 @@ func refresh_styles()->void:
 			if lighting_id==id:lighting_id=Catalog.GARDEN
 			if manual_lighting==id:manual_lighting=Catalog.GARDEN
 	select_shader(shader_id,false)
+	refresh_presets()
 
 ## A shader with its own lighting selects that lighting too (when `adopt`);
 ## any other lighting can still be chosen afterwards.
@@ -177,15 +209,20 @@ func _build_shader()->void:
 		var material:=ShaderMaterial.new();material.shader=shader.post_shader
 		for name in shader.post_parameters:material.set_shader_parameter(name,shader.post_parameters[name])
 		active.post=material
+	_show_settings()
+	_show_shader()
+
+## Builds the settings panel from the current private copies (their current
+## values), e.g. after a preset changed them.
+func _show_settings()->void:
 	var entries:Array=[]
 	for pair in [["Surfaces","surface"],["Outline","outline"],["Unit overlay","overlay"],["Ground","ground"],["Scene pass","scene"],["Eyes","eyes"],["Post-process","post"]]:
-		if active.get(pair[1]) is ShaderMaterial:entries.append({"title":pair[0],"material":active[pair[1]],"post":pair[1]=="post"})
+		if active.get(pair[1]) is ShaderMaterial:entries.append({"title":pair[0],"key":pair[1],"material":active[pair[1]],"post":pair[1]=="post"})
 	var extras:Array=[]
-	if shader.pixel_size>1:extras.append({"title":"Pixel art","name":"pixel_size","value":shader.pixel_size,"min":1,"max":8,"apply":func(value):pixel_size=value;_show_shader()})
+	if shader.pixel_size>1:extras.append({"title":"Pixel art","key":"pixel_art","name":"pixel_size","value":pixel_size,"min":1,"max":8,"apply":func(value):pixel_size=value;_show_shader()})
 	settings.show_materials(entries,extras)
 	settings_panel.visible=panels_visible and not settings.sections.is_empty()
 	_fit_settings()
-	_show_shader()
 
 func _show_shader()->void:
 	var on:=not comparing
@@ -314,6 +351,79 @@ func copy_shader_settings()->String:
 	_show_status()
 	return text
 
+## The current shader, lighting and every shown shader setting as a preset.
+func export_preset(name:="")->Dictionary:
+	var label:=name.strip_edges() if not name.strip_edges().is_empty() else (shader.display_name if not shader.display_name.is_empty() else "Game look")
+	return Presets.capture(label,shader_id,lighting_id,settings.sections)
+
+func preset_text(name:="")->String:
+	return Presets.to_text(export_preset(name))
+
+## Saves the current settings as a preset file in `preset_folder` (replacing
+## one of the same name) and returns its path, or "" if it was not written.
+func save_preset(name:="")->String:
+	var preset:=export_preset(name)
+	var error:Array=[]
+	var path:=Presets.save(preset_folder,preset,error)
+	_message="Saved preset \"%s\" to %s."%[preset.name,path] if not path.is_empty() else "Preset not saved: "+str(error[0])
+	Journal.event("look_lab","preset_saved",{"preset":preset.name,"shader":shader_id,"lighting":lighting_id,"saved":not path.is_empty()})
+	refresh_presets(path)
+	preset_name.release_focus()
+	_show_status()
+	return path
+
+func copy_preset()->String:
+	var text:=preset_text(preset_name.text)
+	DisplayServer.clipboard_set(text)
+	_message="Copied the current settings as a preset; paste the text to share it, and use Paste preset to load one."
+	_show_status()
+	return text
+
+func paste_preset()->bool:
+	return import_preset_text(DisplayServer.clipboard_get())
+
+func load_selected_preset()->bool:
+	var path:Variant=preset_choice.get_item_metadata(preset_choice.selected) if preset_choice.selected>=0 else null
+	return load_preset_file(path) if path is String else _preset_failed("no saved preset is selected.")
+
+func load_preset_file(path:String)->bool:
+	var parsed:=Presets.read(path)
+	if parsed.has("error"):return _preset_failed(parsed.error)
+	return _load_preset(parsed.preset)
+
+## Loads preset text: selects its shader and lighting, then sets its values
+## over the style file's. Returns false, changing nothing, if it cannot be used.
+func import_preset_text(text:String)->bool:
+	var parsed:=Presets.parse(text)
+	if parsed.has("error"):return _preset_failed(parsed.error)
+	return _load_preset(parsed.preset)
+
+func _load_preset(preset:Dictionary)->bool:
+	var id:String=preset.shader
+	if id!=Catalog.NO_SHADER and not catalog.shaders.has(id):
+		return _preset_failed("it needs shader %s, which is not in developer_arena/look_styles/ (try Refresh styles)."%id)
+	select_shader(id)
+	var skipped:PackedStringArray=[]
+	var wanted:String=preset.get("lighting","")
+	if not wanted.is_empty():
+		if catalog.lighting_choices(shader.lighting).any(func(item):return item.id==wanted):select_lighting(wanted)
+		else:skipped.append("lighting %s (not found)"%wanted)
+	skipped.append_array(Presets.apply(preset,settings.sections))
+	_sync_surface_copies()
+	_show_settings()
+	_show_shader()
+	var name:=str(preset.get("name",""))
+	_message="Loaded preset \"%s\"."%name+(" Skipped: "+", ".join(skipped) if not skipped.is_empty() else "")
+	Journal.event("look_lab","preset_loaded",{"preset":name,"shader":id,"lighting":lighting_id,"skipped":skipped.size()})
+	_show_status()
+	return true
+
+func _preset_failed(reason:String)->bool:
+	_message="Preset not loaded: "+reason
+	Journal.event("look_lab","preset_rejected",{"reason":reason.left(160)})
+	_show_status()
+	return false
+
 func _show_status()->void:
 	if lit==null:return
 	var lines:PackedStringArray=["Lighting: "+lit.display_name,"Shader: "+(shader.display_name if not shader.display_name.is_empty() else "None (game materials)")]
@@ -324,6 +434,7 @@ func _show_status()->void:
 	if comparing:info.append("Showing the game look (release Tab)")
 	if not _message.is_empty():info.append(_message)
 	info.append_array(catalog.issues)
+	for issue in preset_issues:info.append("Preset skipped: "+issue)
 	status.text="\n".join(info)
 
 func _frame_camera()->void:
