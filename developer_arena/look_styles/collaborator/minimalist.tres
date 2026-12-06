@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/minimal_surface.gdshader" id="2"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/minimal_daylight.tres" id="light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_minimal_surface"]
+shader = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "minimalist"
+display_name = "Minimalist"
+notes = "Flat design: one flat colour per surface (textures reduced to their average), softened toward pastel and pulled toward a shared key colour; each polygon shaded flat in two hard-edged tones; flat shadow shapes; no outlines or texture noise. The shade colour comes from the lighting's ambient light. Brings its own lighting (Minimal daylight); also try it under the others."
+lighting = ExtResource("light")
+surface_material = SubResource("ShaderMaterial_minimal_surface")

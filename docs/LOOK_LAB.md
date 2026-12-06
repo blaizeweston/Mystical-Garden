@@ -98,6 +98,7 @@ Examples in `collaborator/`:
 - Shader `cel_shaded.tres` (brings Cel key light): toon shading through `cel_surface.gdshader` and ink outlines through `cel_outline.gdshader`. Details below.
 - Shader `ascii.tres` (brings Stage contrast): `ascii.gdshader`, a post-process, so spells and everything on screen become characters. Details below.
 - Shader `drawn_artwork.tres` (brings Sketchbook light): an ink-and-wash illustration from `drawn_surface.gdshader`, `drawn_outline.gdshader` and `drawn_paper.gdshader`. Details below.
+- Shader `minimalist.tres` (brings Minimal daylight): flat design through `minimal_surface.gdshader`. Details below.
 
 ### Lighting tuned for each shader
 
@@ -110,6 +111,7 @@ Each of these shaders selects its own lighting, and every one is also listed on 
 | Cel key light (`cel_key.tres`) | Cel shaded | One warm key light from the side, so every unit has a clear lit side and shade side; cool flat ambient for the shade; no fill, which would add a second band edge; hard, detailed shadows; 4× MSAA for smooth ink outlines. |
 | 8-bit flat light (`flat_8bit.tres`) | Retro 8-bit | Bright flat light from almost straight above, so surfaces settle on one or two palette colours instead of dithered gradients. Hard cel shading and small dark drop shadows, like sprite shadows. |
 | Sketchbook light (`sketchbook.tres`) | Drawn artwork | One bright neutral sun from the upper left of the picture (the illustrator's convention), so shadows fall down and to the right as clean hatched shapes; paper-coloured background and ambient; no fill, which would wash out the hatching; crisp shadows; 4× MSAA for smooth ink lines. |
+| Minimal daylight (`minimal_daylight.tres`) | Minimalist | Two colours of light: a soft lavender ambient sets every shade and shadow tone, and a warm sun from the front left of the picture lights one face of each shape, so forms split into clean warm and cool planes. Flat hard shadows, a plain pale background, no fill, 4× MSAA for crisp edges. |
 | 16-bit golden hour (`golden_16bit.tres`) | Retro 16-bit | Low warm sun with long, slightly soft shadows (the light dither turns their edges into patterns), a colourful sky ambient, and a cool violet rim on the units for two-tone sprite shading. |
 
 The units-only fill (Stage contrast, 16-bit golden hour, Moonlight and Production · Wilds) reaches every mesh under a unit: the cast puts each unit's meshes, not only its root node, on render layer 20.
@@ -163,6 +165,17 @@ An ink-and-wash illustration: tone is drawn with pen strokes rather than shaded 
 | | Colour | `saturation`, `contrast` |
 
 The strokes are laid out on the screen, like pen lines on a page, so they stay still while a unit walks through them. Each light adds its own wash, so it looks best under Sketchbook light. A lighting with a fill light brightens the shade and fades the hatching.
+
+### Minimalist
+
+Flat design: every surface is one flat colour, shapes read as clean geometric planes, and the whole scene shares one soft palette. It uses only a surface shader: no outline, post-process or scene pass.
+
+| Group | Settings |
+|---|---|
+| Colour | `texture_detail` (0 paints each surface in its texture's average colour); `key_colour` and `harmony` (lean every hue toward one key colour, keeping its brightness); `pastel` (lift toward white); `saturation`; `value_steps` (round brightness to a few steps so near-identical colours merge; 0 = off) |
+| Shape | `faceted` (shade each polygon flat); `tones` (1–3 hard-edged lit tones); `light_offset`; `light_strength`; `scene_ambient` (how much of the lighting's ambient, the shade colour, reaches surfaces); `shadow_strength` (0 removes cast shadows); `glow` (emissive parts keep their light) |
+
+The shade colour is the lighting style's ambient light, so changing lighting recolours every shadow. Under Production · Garden it gives a pale sand palette; under Minimal daylight, warm and lavender planes.
 
 ### ASCII
 

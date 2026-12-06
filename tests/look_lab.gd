@@ -7,14 +7,15 @@ const Lighting=preload("res://developer_arena/look_lab/lighting_style.gd")
 const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
-const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres"]
-const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres"]
+const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres"]
+const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres","res://developer_arena/look_styles/collaborator/minimalist.tres"]
 const ASCII:="collaborator:ascii"
 const CEL:="collaborator:cel_shaded"
 const RETRO_8:="collaborator:retro_8bit"
 const RETRO_16:="collaborator:retro_16bit"
 const MOON:="collaborator:moonlight"
 const DRAWN:="collaborator:drawn_artwork"
+const MINIMAL:="collaborator:minimalist"
 const RIM:="collaborator:rim_glow"
 const PAINTED:="collaborator:painted_dusk"
 const PIXEL:="collaborator:pixel_art"
@@ -48,7 +49,7 @@ func check_catalog()->void:
 	check(lights[0]==Catalog.GARDEN and lights[1]==Catalog.WILDS and not lights.has(Catalog.FROM_SHADER),"Production lighting comes first")
 	check(catalog.lighting_choices(catalog.shaders[PAINTED].lighting).map(func(item):return item.id).has(Catalog.FROM_SHADER),"a shader's own lighting is offered only with that shader")
 	check(catalog.shader_choices()[0].id==Catalog.NO_SHADER,"no shader is the first shader choice")
-	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook"}
+	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook",MINIMAL:"minimal_daylight"}
 	check(own_lighting.keys().all(func(id):return catalog.shaders.has(id) and catalog.shaders[id].lighting!=null and catalog.shaders[id].lighting.stable_id==own_lighting[id] and catalog.lighting.has("collaborator:"+own_lighting[id])),"each new shader brings a lighting tuned for it, also listed on its own")
 	check_ascii_glyphs(catalog.shaders.get(ASCII))
 	var garden:=Catalog.production(false);var wilds:=Catalog.production(true)
@@ -246,6 +247,17 @@ func check_scene()->void:
 	check(washes.all(func(material):return material.get_shader_parameter("hatching")==false) and drawn_style.surface_material.get_shader_parameter("hatching")==null,"turning hatching off reaches every copy, not the style file")
 	lab.select_lighting(MOON)
 	check(shader_overrides(lab,drawn_shader).size()==washes.size() and lab.post.visible,"drawn artwork also works under other lighting")
+	# Minimalist: flat faceted surfaces in a shared palette, under Minimal daylight.
+	var minimal_style:ShaderStyle=lab.catalog.shaders[MINIMAL]
+	var minimal_shader:Shader=minimal_style.surface_material.shader
+	lab.select_shader(MINIMAL)
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="minimal_daylight" and not lab.fill.visible and lab.view.msaa_3d==Viewport.MSAA_4X,"minimalism brings Minimal daylight: lavender ambient, one warm sun, no fill")
+	var flats:=shader_overrides(lab,minimal_shader)
+	check(flats.size()==copies.size() and originals_untouched(lab) and flats.all(func(material):return material.next_pass==null) and not lab.post.visible and not lab.scene_pass.visible and shader_overrides(lab,drawn_shader).is_empty(),"flat surfaces replace the previous style's copies, with no outline, post-process or scene pass")
+	check(lab.settings.controls.has_all(["Surfaces/texture_detail","Surfaces/key_colour","Surfaces/harmony","Surfaces/pastel","Surfaces/value_steps","Surfaces/faceted","Surfaces/tones","Surfaces/shadow_strength"]),"palette, facet and tone settings are adjustable")
+	var facet_toggle:CheckBox=lab.settings.controls["Surfaces/faceted"];facet_toggle.button_pressed=true;facet_toggle.button_pressed=false
+	check(flats.all(func(material):return material.get_shader_parameter("faceted")==false) and minimal_style.surface_material.get_shader_parameter("faceted")==null,"turning faceting off reaches every copy, not the style file")
+	lab.select_lighting(MOON)
 	# Retro 8-bit and 16-bit: one shader, two presets, aligned to the enlarged pixels.
 	lab.select_shader(RETRO_8)
 	var retro_shader:Shader=lab.catalog.shaders[RETRO_8].post_shader
