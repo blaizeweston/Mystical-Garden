@@ -7,11 +7,16 @@ const Lighting=preload("res://developer_arena/look_lab/lighting_style.gd")
 const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
-const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres"]
-const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres"]
+const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres"]
+const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres"]
+const ASCII:="collaborator:ascii"
+const CEL:="collaborator:cel_shaded"
+const RETRO_8:="collaborator:retro_8bit"
+const RETRO_16:="collaborator:retro_16bit"
 const MOON:="collaborator:moonlight"
 const RIM:="collaborator:rim_glow"
 const PAINTED:="collaborator:painted_dusk"
+const PIXEL:="collaborator:pixel_art"
 var failures:=0
 
 func _initialize()->void:call_deferred("run")
@@ -37,14 +42,29 @@ func check_catalog()->void:
 	for path in LIGHTING_EXAMPLES:check(load(path) is Lighting and load(path).issue("collaborator").is_empty(),"example lighting is valid: "+path.get_file())
 	for path in SHADER_EXAMPLES:check(load(path) is ShaderStyle and load(path).issue("collaborator").is_empty(),"example shader is valid: "+path.get_file())
 	var catalog:=Catalog.new();catalog.refresh()
-	check(catalog.lighting.has(MOON) and catalog.lighting.has("collaborator:dusk") and catalog.shaders.has(RIM) and catalog.shaders.has(PAINTED) and catalog.issues.is_empty(),"lighting and shader styles are discovered into separate lists")
+	check(catalog.lighting.has(MOON) and catalog.lighting.has("collaborator:dusk") and catalog.lighting.has("collaborator:pixel_sun") and catalog.shaders.has(RIM) and catalog.shaders.has(PAINTED) and catalog.shaders.has(PIXEL) and catalog.issues.is_empty(),"lighting and shader styles are discovered into separate lists")
 	var lights:=catalog.lighting_choices().map(func(item):return item.id)
 	check(lights[0]==Catalog.GARDEN and lights[1]==Catalog.WILDS and not lights.has(Catalog.FROM_SHADER),"Production lighting comes first")
 	check(catalog.lighting_choices(catalog.shaders[PAINTED].lighting).map(func(item):return item.id).has(Catalog.FROM_SHADER),"a shader's own lighting is offered only with that shader")
 	check(catalog.shader_choices()[0].id==Catalog.NO_SHADER,"no shader is the first shader choice")
+	check_ascii_glyphs(catalog.shaders.get(ASCII))
 	var garden:=Catalog.production(false);var wilds:=Catalog.production(true)
 	check(garden.issue("production").is_empty() and wilds.issue("production").is_empty() and garden.environment!=Catalog.production(false).environment,"production lighting is valid and owns a fresh environment")
 	check(is_equal_approx(garden.sun_energy,1.05) and is_equal_approx(wilds.sun_energy,1.35) and wilds.fill_enabled and not garden.fill_enabled,"Garden and Wilds sun and fill follow stage.gd")
+
+## The ASCII shader's glyph table covers all 128 codes: the 95 printable
+## characters each have a distinct 3x5 shape, space and control codes are blank.
+func check_ascii_glyphs(style:ShaderStyle)->void:
+	if not check(style!=null and style.post_shader!=null,"the ASCII shader style is discovered"):return
+	var found:=RegEx.create_from_string("GLYPHS\\[128\\]\\s*=\\s*\\{([^}]*)\\}").search(style.post_shader.code)
+	if not check(found!=null,"the ASCII shader has a 128-entry glyph table"):return
+	var codes:=Array(found.get_string(1).split(",")).map(func(text):return int(str(text).strip_edges()))
+	var printable:=codes.slice(33,127)
+	var distinct:Dictionary={}
+	for bits in printable:distinct[bits]=true
+	check(codes.size()==128 and codes.slice(0,33).all(func(bits):return bits==0) and codes[127]==0,"control codes and space are blank")
+	check(printable.all(func(bits):return bits>0 and bits<(1<<15)) and distinct.size()==94,"every printable character has its own 3x5 shape")
+	check(codes[45]==448 and codes[124]==9362 and codes[47]==4772 and codes[92]==18569,"edge characters - | / \\ are the expected strokes")
 
 func save_style(style:Resource,folder:String,author:String,file:String)->Error:
 	return ResourceSaver.save(style,folder+author+"/"+file)
@@ -69,12 +89,51 @@ func check_discovery()->void:
 	check(not bad.issue("owner").is_empty(),"a spatial shader is refused as a post-process")
 	var wrong:ShaderStyle=make(ShaderStyle,"owner","wrong","Wrong");wrong.lighting=make(ShaderStyle,"owner","x","X")
 	check(not wrong.issue("owner").is_empty(),"a shader's own lighting must be a lighting style")
+	var flat:ShaderStyle=make(ShaderStyle,"owner","flat","Flat");var canvas:=ShaderMaterial.new();canvas.shader=load("res://developer_arena/look_styles/collaborator/painted_post.gdshader");flat.scene_material=canvas
+	var huge:ShaderStyle=make(ShaderStyle,"owner","huge","Huge");huge.pixel_size=9
+	check(not flat.issue("owner").is_empty() and not huge.issue("owner").is_empty(),"a scene pass must be spatial and pixel size stays 1-8")
+	var lone:ShaderStyle=make(ShaderStyle,"owner","lone","Lone");var hull:=ShaderMaterial.new();hull.shader=load("res://developer_arena/look_styles/collaborator/cel_outline.gdshader");lone.outline_material=hull
+	check(not lone.issue("owner").is_empty(),"an outline pass needs a surface material")
 
 func check_determinism()->void:
 	var a:=Cast.new();var b:=Cast.new();root.add_child(a);root.add_child(b)
 	for i in 600:a.step(1./60.);b.step(1./60.)
 	check(a.bloom.model.position==b.bloom.model.position and a.traveller.model.position==b.traveller.model.position and a.casts_started==b.casts_started,"the cast replays identically from its seed")
 	a.free();b.free()
+
+func _shaded(lab:Node3D)->Array:
+	return lab.cast.surfaces()+[lab.ground]
+
+## Toon material copies currently applied to units, props and ground.
+func toon_count(lab:Node3D)->int:
+	var count:=0
+	for node in _shaded(lab):
+		var used:Array=[node.material_override]
+		if node is MeshInstance3D:
+			for i in node.get_surface_override_material_count():used.append(node.get_surface_override_material(i))
+		for material in used:
+			if material is BaseMaterial3D and material.diffuse_mode==BaseMaterial3D.DIFFUSE_TOON:count+=1
+	return count
+
+## Distinct surface materials using `shader` on units, props and ground.
+func shader_overrides(lab:Node3D,shader:Shader)->Array:
+	var found:Array=[]
+	for node in _shaded(lab):
+		var used:Array=[node.material_override]
+		if node is MeshInstance3D:
+			for i in node.get_surface_override_material_count():used.append(node.get_surface_override_material(i))
+		for material in used:
+			if material is ShaderMaterial and material.shader==shader and not material in found:found.append(material)
+	return found
+
+## The meshes' own (shared) materials are never switched to toon.
+func originals_untouched(lab:Node3D)->bool:
+	for node in _shaded(lab):
+		if node is MeshInstance3D and node.mesh!=null:
+			for i in node.mesh.get_surface_count():
+				var material:Material=node.mesh.surface_get_material(i)
+				if material is BaseMaterial3D and material.diffuse_mode==BaseMaterial3D.DIFFUSE_TOON:return false
+	return true
 
 func selected(choice:OptionButton)->String:
 	return str(choice.get_item_metadata(choice.selected))
@@ -131,7 +190,68 @@ func check_scene()->void:
 	check(lab.post.visible and is_equal_approx(lab.sun.light_energy,.55),"a shader with its own lighting can be viewed under other lighting")
 	lab.select_shader(RIM);lab.select_shader(PAINTED);lab.select_shader(RIM)
 	check(lab.lighting_id==MOON and selected(lab.lighting_choice)==MOON,"leaving a shader's own lighting returns to the last hand-picked lighting")
+	# ASCII: a post-process with its toggles, working under the current lighting.
+	lab.select_shader(ASCII)
+	check(lab.lighting_id==MOON and lab.post.visible and lab.post.material.shader==lab.catalog.shaders[ASCII].post_shader and lab.view_box.stretch_shrink==1,"ASCII is a full-screen post-process that keeps the chosen lighting")
+	check(lab.settings.controls.has_all(["Post-process/character_scale","Post-process/layer_count","Post-process/layer_opacity","Post-process/edge_detection","Post-process/edge_threshold","Post-process/cell_background","Post-process/background_opacity"]),"ASCII exposes character scale, layers, the edge toggle and the background toggle with opacity")
+	var scale_box:SpinBox=lab.settings.controls["Post-process/character_scale"]
+	check(is_equal_approx(scale_box.min_value,1.) and is_equal_approx(scale_box.max_value,6.),"character scale runs from the finest 4x6 cell upward")
+	# Headless has no shader defaults, so move each control away and back.
+	scale_box.value=3;scale_box.value=1
+	for name in ["edge_detection","cell_background"]:
+		var toggle:CheckBox=lab.settings.controls["Post-process/"+name];toggle.button_pressed=true;toggle.button_pressed=false
+	check(lab.post.material.get_shader_parameter("character_scale")==1 and lab.post.material.get_shader_parameter("edge_detection")==false and lab.post.material.get_shader_parameter("cell_background")==false,"ASCII toggles and scale change the live copy")
+	# Cel shaded: private surface copies carrying each original's look, outlines, live settings.
+	var cel_style:ShaderStyle=lab.catalog.shaders[CEL]
+	var cel_shader:Shader=cel_style.surface_material.shader
+	lab.select_shader(CEL)
+	var copies:=shader_overrides(lab,cel_shader)
+	check(copies.size()>4 and originals_untouched(lab) and copies.all(func(material):return material!=cel_style.surface_material),"cel shading swaps private surface copies onto units, props and ground")
+	var ground_copy:ShaderMaterial=lab.ground.get_surface_override_material(0)
+	check(ground_copy!=null and ground_copy.shader==cel_shader and ground_copy.get_shader_parameter("material_texture")==lab.GROUND_TEXTURE and ground_copy.get_shader_parameter("material_uv_scale").is_equal_approx(Vector3(11.7,11.7,1)) and ground_copy.next_pass==null,"each copy carries its original's texture and colour; the ground has no outline")
+	var outlined:=copies.filter(func(material):return material.next_pass is ShaderMaterial and material.next_pass.shader==cel_style.outline_material.shader)
+	check(outlined.size()==copies.size()-1,"units and props get the ink outline pass")
+	check(lab.settings.controls.has_all(["Surfaces/bands","Surfaces/band_softness","Surfaces/shade_colour","Surfaces/specular","Surfaces/rim_width","Outline/outline_width","Outline/show_outline"]) and not lab.settings.controls.keys().any(func(key):return str(key).contains("/material_")),"cel settings are adjustable; per-material uniforms stay hidden")
+	var bands_box:SpinBox=lab.settings.controls["Surfaces/bands"];bands_box.value=4;bands_box.value=3
+	lab.settings.controls["Outline/outline_width"].get_child(0).value=3.5
+	check(copies.all(func(material):return material.get_shader_parameter("bands")==3 and is_equal_approx(material.next_pass.get_shader_parameter("outline_width") if material.next_pass!=null else 3.5,3.5)) and cel_style.surface_material.get_shader_parameter("bands")==null,"a live setting reaches every copy, not the style file")
+	lab.set_comparing(true)
+	check(shader_overrides(lab,cel_shader).is_empty(),"holding Tab shows the game materials")
+	lab.set_comparing(false)
+	check(shader_overrides(lab,cel_shader).size()==copies.size() and copies[0].get_shader_parameter("bands")==3,"releasing Tab restores the tweaked cel shading")
+	lab.select_lighting("collaborator:pixel_sun")
+	check(shader_overrides(lab,cel_shader).size()==copies.size() and toon_count(lab)==0,"the shader's surfaces win over a lighting's cel option")
+	lab.select_lighting(MOON)
+	# Retro 8-bit and 16-bit: one shader, two presets, aligned to the enlarged pixels.
+	lab.select_shader(RETRO_8)
+	var retro_shader:Shader=lab.catalog.shaders[RETRO_8].post_shader
+	check(lab.view_box.stretch_shrink==4 and lab.post.visible and lab.post.material.get_shader_parameter("colours_per_channel")==4 and lab.post.material.get_shader_parameter("lab_pixel_size")==4 and lab.scene_pass.visible,"8-bit renders 4x pixels, 64 colours and outlines; the post-process knows the pixel size")
+	check(lab.settings.controls.has_all(["Post-process/colours_per_channel","Post-process/dithering","Post-process/dither_strength","Post-process/shade_ramp","Post-process/ramp_shades","Post-process/scanlines","Pixel art/pixel_size","Scene pass/outline_darkness"]) and not lab.settings.controls.has("Post-process/lab_pixel_size"),"retro settings are adjustable; the lab's pixel size stays hidden")
+	lab.settings.controls["Pixel art/pixel_size"].value=2
+	check(lab.view_box.stretch_shrink==2 and lab.post.material.get_shader_parameter("lab_pixel_size")==2,"changing pixel size keeps dithering aligned")
+	lab.select_shader(RETRO_16)
+	check(lab.view_box.stretch_shrink==3 and lab.post.material.shader==retro_shader and lab.post.material.get_shader_parameter("colours_per_channel")==8 and lab.post.material.get_shader_parameter("lab_pixel_size")==3,"16-bit shares the shader with 3x pixels and 512 colours")
+	# Pixel art: low resolution, a scene pass with depth edges, and Pixel sun's cel shading.
+	check(toon_count(lab)==0,"no cel shading before a cel lighting is chosen")
+	var pixel_style:ShaderStyle=lab.catalog.shaders[PIXEL]
+	lab.select_shader(PIXEL)
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.cel_shading and lab.view_box.stretch_shrink==3 and lab.view.msaa_3d==Viewport.MSAA_DISABLED,"pixel art renders at a third of the size under its own Pixel sun lighting")
+	check(lab.scene_pass.visible and lab.scene_pass.material_override!=pixel_style.scene_material and lab.scene_pass.material_override.shader==pixel_style.scene_material.shader,"the scene pass draws a private copy of the edge shader")
+	check(lab.settings.controls.has_all(["Pixel art/pixel_size","Scene pass/outline_darkness","Scene pass/show_highlights","Scene pass/outline_tint","Scene pass/highlight_side"]),"pixel size and the edge shader's settings are adjustable")
+	var toons:=toon_count(lab)
+	check(toons>4 and originals_untouched(lab),"cel shading swaps private toon copies onto units, props and ground")
+	var texel:float=lab.camera.size/float(lab.view.size.y);var local:Vector3=lab.camera.basis.inverse()*lab.camera.position
+	check(lab.view.size.y>0 and absf(fposmod(local.x/texel+.5,1.)-.5)<.01 and absf(fposmod(local.y/texel+.5,1.)-.5)<.01,"the camera snaps to the pixel grid")
+	lab.settings.controls["Pixel art/pixel_size"].value=2
+	check(lab.view_box.stretch_shrink==2 and pixel_style.pixel_size==3 and lab.copy_shader_settings().contains("pixel_size = 2"),"pixel size changes live and copies as a .tres line")
+	lab.set_comparing(true)
+	check(lab.view_box.stretch_shrink==1 and not lab.scene_pass.visible and toon_count(lab)==0,"holding Tab shows full resolution without edges or cel shading")
+	lab.set_comparing(false)
+	check(lab.view_box.stretch_shrink==2 and lab.scene_pass.visible and toon_count(lab)==toons,"releasing Tab restores the tweaked pixel art")
+	lab.select_lighting(MOON)
+	check(toon_count(lab)==0 and lab.view_box.stretch_shrink==2,"pixel art also works under lighting without cel shading")
 	lab.select_shader(Catalog.NO_SHADER);lab.select_lighting(Catalog.GARDEN)
 	check(not lab.post.visible and not lab.settings_panel.visible and is_equal_approx(lab.sun.light_energy,1.05) and not lab.fill.visible and cast.bloom.rig.fx.particle_style.is_empty() and surfaces.all(func(node):return node.material_overlay==null),"no shader and Production · Garden restore the game look")
+	check(lab.view_box.stretch_shrink==1 and not lab.scene_pass.visible and toon_count(lab)==0 and shader_overrides(lab,cel_shader).is_empty(),"full resolution, no scene pass and the game materials return")
 	lab.queue_free()
 	for i in 3:await process_frame

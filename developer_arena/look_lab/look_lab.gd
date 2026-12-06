@@ -23,6 +23,12 @@ var sun:=DirectionalLight3D.new()
 var fill:=DirectionalLight3D.new()
 var atmosphere:=WorldEnvironment.new()
 var ground:=MeshInstance3D.new()
+## The 3D scene renders here; pixel art shrinks it and enlarges it unfiltered.
+var view:=SubViewport.new()
+var view_box:=SubViewportContainer.new()
+## Full-screen quad on the camera for the shader style's scene pass.
+var scene_pass:=MeshInstance3D.new()
+var pixel_size:=1
 var post:=ColorRect.new()
 var panel:=PanelContainer.new()
 var settings_panel:=PanelContainer.new()
@@ -46,16 +52,28 @@ var lit:Lighting
 ## Private copies of the shader's materials; the settings panel edits these.
 var active:Dictionary={}
 var _environments:Dictionary={}
+## Surface replacements: toon copies (a lighting's cel shading) and shader
+## surface copies, one per original material, and what to put back.
+var _cel_copies:Dictionary={}
+var _surface_copies:Dictionary={}
+var _cel_restore:Array=[]
 var _message:=""
 
 func _ready()->void:
-	camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.near=.05;camera.far=200.;camera.current=true;add_child(camera)
+	# The SubViewport shares this scene's 3D world; only the camera lives in it.
+	var stage:=CanvasLayer.new();stage.layer=0;add_child(stage)
+	view_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);view_box.stretch=true;view_box.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;view_box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	view.handle_input_locally=false;view.audio_listener_enable_3d=true;view_box.add_child(view);stage.add_child(view_box)
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.near=.05;camera.far=200.;camera.current=true;view.add_child(camera)
+	var quad:=QuadMesh.new();quad.size=Vector2(2,2);scene_pass.mesh=quad;scene_pass.name="ScenePass";scene_pass.position.z=-1.
+	scene_pass.extra_cull_margin=16384.;scene_pass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;scene_pass.hide();camera.add_child(scene_pass)
 	add_child(atmosphere);add_child(sun);fill.name="UnitFill";add_child(fill)
 	var plane:=PlaneMesh.new();plane.size=Vector2(40,40)
 	var soil:=StandardMaterial3D.new();soil.albedo_texture=GROUND_TEXTURE;soil.albedo_color=Color("#71857c");soil.uv1_scale=Vector3(11.7,11.7,1);soil.roughness=.98
 	plane.material=soil;ground.mesh=plane;ground.name="Ground";ground.position.y=-.011;add_child(ground)
 	cast=Cast.new();cast.name="Cast";add_child(cast)
 	_build_ui()
+	settings.changed.connect(_sync_surface_copies)
 	refresh_styles()
 	_frame_camera()
 	Journal.event("look_lab","opened",{"lighting":catalog.lighting.size(),"shaders":catalog.shaders.size(),"issues":catalog.issues.size()})
@@ -88,7 +106,7 @@ func _build_ui()->void:
 	# Settings sit top right, sized to their content and scrolling when a
 	# shader has more uniforms than fit on screen.
 	settings_panel.anchor_left=1.;settings_panel.anchor_right=1.
-	settings_panel.offset_left=-352.;settings_panel.offset_right=-12.;settings_panel.offset_top=12.
+	settings_panel.offset_left=-372.;settings_panel.offset_right=-12.;settings_panel.offset_top=12.
 	settings_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_panel.add_child(settings_scroll)
 	settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings_scroll.add_child(settings)
 	get_viewport().size_changed.connect(_fit_settings)
@@ -146,15 +164,22 @@ func _build_shader()->void:
 	active.clear()
 	if shader.unit_overlay!=null:active.overlay=shader.unit_overlay.duplicate()
 	if shader.ground_material!=null:active.ground=shader.ground_material.duplicate()
+	if shader.scene_material!=null:active.scene=shader.scene_material.duplicate()
+	if shader.surface_material!=null:active.surface=shader.surface_material.duplicate()
+	if shader.outline_material!=null:active.outline=shader.outline_material.duplicate()
+	_surface_copies.clear()
+	pixel_size=shader.pixel_size
 	if shader.post_shader!=null:
 		var material:=ShaderMaterial.new();material.shader=shader.post_shader
 		for name in shader.post_parameters:material.set_shader_parameter(name,shader.post_parameters[name])
 		active.post=material
 	var entries:Array=[]
-	for pair in [["Unit overlay","overlay"],["Ground","ground"],["Post-process","post"]]:
+	for pair in [["Surfaces","surface"],["Outline","outline"],["Unit overlay","overlay"],["Ground","ground"],["Scene pass","scene"],["Post-process","post"]]:
 		if active.get(pair[1]) is ShaderMaterial:entries.append({"title":pair[0],"material":active[pair[1]],"post":pair[1]=="post"})
-	settings.show_materials(entries)
-	settings_panel.visible=panels_visible and not entries.is_empty()
+	var extras:Array=[]
+	if shader.pixel_size>1:extras.append({"title":"Pixel art","name":"pixel_size","value":shader.pixel_size,"min":1,"max":8,"apply":func(value):pixel_size=value;_show_shader()})
+	settings.show_materials(entries,extras)
+	settings_panel.visible=panels_visible and not settings.sections.is_empty()
 	_fit_settings()
 	_show_shader()
 
@@ -162,7 +187,14 @@ func _show_shader()->void:
 	var on:=not comparing
 	cast.set_overlay(active.get("overlay") if on else null)
 	ground.material_override=active.get("ground") if on else null
+	scene_pass.material_override=active.get("scene") if on else null;scene_pass.visible=scene_pass.material_override!=null
+	view_box.stretch_shrink=pixel_size if on else 1
+	_frame_camera()
+	_apply_surfaces()
 	post.material=active.get("post") if on else null;post.visible=post.material!=null
+	# Post-process and scene-pass shaders may line up with the enlarged pixels.
+	for key in ["post","scene"]:
+		if active.get(key) is ShaderMaterial:active[key].set_shader_parameter("lab_pixel_size",view_box.stretch_shrink)
 	var spells:Array=shader.spell_values() if on else [{},{}]
 	cast.configure_spells(spells[0],spells[1])
 	_show_status()
@@ -180,8 +212,80 @@ func _apply_lighting()->void:
 	RenderingServer.directional_shadow_atlas_set_size(atlas,bool(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/16_bits",true)))
 	var quality:int=look.soft_shadow_quality if look.soft_shadow_quality>=0 else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality",2))
 	RenderingServer.directional_soft_shadow_filter_set_quality(quality as RenderingServer.ShadowQuality)
-	get_viewport().msaa_3d=(look.msaa if look.msaa>=0 else int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d",0))) as Viewport.MSAA
+	view.msaa_3d=(look.msaa if look.msaa>=0 else int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d",0))) as Viewport.MSAA
+	_apply_surfaces()
 	_show_status()
+
+## Replaces the standard materials on units, props and the ground with private
+## copies: the shader style's surface material (with its outline pass) if it
+## has one, otherwise toon copies when the lighting asks for cel shading.
+## Holding Tab, or neither, restores the originals; shared game materials are
+## never edited.
+func _apply_surfaces()->void:
+	for entry in _cel_restore:
+		if not is_instance_valid(entry[0]):continue
+		if entry[1]<0:entry[0].material_override=entry[2]
+		else:entry[0].set_surface_override_material(entry[1],entry[2])
+	_cel_restore.clear()
+	if comparing or lit==null:return
+	var custom:ShaderMaterial=active.get("surface")
+	if custom==null and not lit.cel_shading:return
+	for node in cast.surfaces()+[ground]:
+		var outlined:bool=node!=ground
+		if node!=ground and node.material_override is BaseMaterial3D:
+			var swap:=_replacement(node.material_override,custom,outlined)
+			if swap!=null:_cel_restore.append([node,-1,node.material_override]);node.material_override=swap
+			continue
+		if not node is MeshInstance3D or node.mesh==null:continue
+		for i in node.get_surface_override_material_count():
+			var current:Material=node.get_surface_override_material(i)
+			var base:Material=current if current!=null else node.mesh.surface_get_material(i)
+			if not base is BaseMaterial3D:continue
+			var swap:=_replacement(base,custom,outlined)
+			if swap!=null:_cel_restore.append([node,i,current]);node.set_surface_override_material(i,swap)
+
+func _replacement(base:BaseMaterial3D,custom:ShaderMaterial,outlined:bool)->Material:
+	if base.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED:return null
+	if custom==null:return _toon(base,lit.cel_softness)
+	if base.transparency not in [BaseMaterial3D.TRANSPARENCY_DISABLED,BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR]:return null
+	var key:="%d:%s"%[base.get_instance_id(),outlined]
+	if not _surface_copies.has(key):
+		var copy:ShaderMaterial=custom.duplicate();_fill_material(copy,base)
+		if outlined and active.get("outline") is ShaderMaterial:
+			var edge:ShaderMaterial=active.outline.duplicate();_fill_material(edge,base);copy.next_pass=edge
+		_surface_copies[key]=copy
+	return _surface_copies[key]
+
+## The material_* uniforms carry each original material's own look.
+func _fill_material(target:ShaderMaterial,base:BaseMaterial3D)->void:
+	var glow:Color=base.emission*base.emission_energy_multiplier if base.emission_enabled else Color.BLACK
+	target.set_shader_parameter("material_albedo",base.albedo_color)
+	target.set_shader_parameter("material_texture",base.albedo_texture)
+	target.set_shader_parameter("material_uv_scale",base.uv1_scale)
+	target.set_shader_parameter("material_uv_offset",base.uv1_offset)
+	target.set_shader_parameter("material_alpha_scissor",base.alpha_scissor_threshold if base.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.)
+	target.set_shader_parameter("material_vertex_colour",base.vertex_color_use_as_albedo)
+	target.set_shader_parameter("material_emission",Vector3(glow.r,glow.g,glow.b))
+
+## Live settings edit the panel's template materials; pass them on to every copy.
+func _sync_surface_copies()->void:
+	for copy in _surface_copies.values():
+		_copy_settings(active.get("surface"),copy)
+		if copy.next_pass!=null:_copy_settings(active.get("outline"),copy.next_pass)
+
+static func _copy_settings(from:ShaderMaterial,to:ShaderMaterial)->void:
+	if from==null:return
+	for uniform in from.shader.get_shader_uniform_list():
+		var name:String=uniform.name
+		if not name.begins_with(Settings.MATERIAL_PREFIX) and not name.begins_with(Settings.LAB_PREFIX):to.set_shader_parameter(name,from.get_shader_parameter(name))
+
+func _toon(material:BaseMaterial3D,softness:float)->BaseMaterial3D:
+	if not _cel_copies.has(material):_cel_copies[material]=material.duplicate()
+	var copy:BaseMaterial3D=_cel_copies[material]
+	# Godot's toon diffuse uses roughness as the width of the light edge.
+	copy.diffuse_mode=BaseMaterial3D.DIFFUSE_TOON;copy.specular_mode=BaseMaterial3D.SPECULAR_DISABLED
+	copy.roughness=softness;copy.roughness_texture=null;copy.metallic_specular=0.;copy.metallic=0.
+	return copy
 
 ## One private Environment copy per lighting, kept until Refresh. Rebuilding
 ## skies on every switch leaks their radiance textures in GL Compatibility.
@@ -221,6 +325,13 @@ func _frame_camera()->void:
 	var shot:Dictionary=CAMERAS[clampi(camera_choice.selected,0,CAMERAS.size()-1)]
 	var target:Vector3=cast.bloom.model.position+Vector3(0,.7,0) if shot.follow else Vector3.ZERO
 	camera.size=shot.size;camera.position=target+shot.offset;camera.look_at(target)
+	# Snap to whole pixels so still scenery holds steady as the camera follows.
+	var shrink:=view_box.stretch_shrink
+	if shrink>1 and view.size.y>0:
+		var texel:=camera.size/float(view.size.y)
+		var local:=camera.basis.inverse()*camera.position
+		local.x=roundf(local.x/texel)*texel;local.y=roundf(local.y/texel)*texel
+		camera.position=camera.basis*local
 
 func _process(delta:float)->void:
 	if not paused:cast.step(delta)

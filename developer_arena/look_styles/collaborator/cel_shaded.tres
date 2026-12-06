@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/cel_surface.gdshader" id="2"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/cel_outline.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cel_surface"]
+shader = ExtResource("2")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cel_outline"]
+shader = ExtResource("3")
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "cel_shaded"
+display_name = "Cel shaded"
+notes = "Toon shading on units, props and ground: light in flat bands with hard edges, hard received shadows, a tinted shade on the dark side, a hard highlight spot and a rim light, plus ink outlines (inverted hull, constant screen width). Responds to whichever lighting is selected."
+surface_material = SubResource("ShaderMaterial_cel_surface")
+outline_material = SubResource("ShaderMaterial_cel_outline")

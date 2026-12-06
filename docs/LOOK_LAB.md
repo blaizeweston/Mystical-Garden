@@ -18,7 +18,7 @@ The scene contains the authored Nightbloom (wanders, faces the traveller and cas
 | Shader dropdown, **Q / E** | Switch shader |
 | Shader settings panel (right) | Live sliders, checkboxes, colour pickers and number boxes for the selected shader |
 | Reset / Copy shader settings | Restore the style file's values / copy the current values as `.tres` lines |
-| hold **Tab** | Show the game look (Production · Garden, no shader) while held |
+| hold **Tab** | Show the game look (Production · Garden, no shader, full resolution) while held |
 | **Space** / **.** | Pause / step one frame |
 | **1–3**, Camera dropdown | Gameplay camera (16.5 m, game angle), close on Nightbloom, low angle |
 | **R**, Refresh styles | Re-scan style files after saving (resets live shader settings) |
@@ -56,6 +56,7 @@ Invalid or duplicate styles are listed in the panel and skipped; the rest remain
 | Environment | A complete `Environment` (sky/background, ambient, tonemap, glow, fog, adjustments). Empty = Garden production. |
 | Sun | Colour, energy, angle, shadows on/off, opacity, bias, blur, angular size, orthogonal or PSSM mode, max distance |
 | Fill light | Optional second light; by default it lights only the units (like the game's Wilds actor fill) |
+| Surfaces | `cel_shading`: units, props and ground get a hard light/shadow edge and no shine (private toon copies of standard materials); `cel_softness` widens the edge |
 | Renderer | Directional shadow atlas size, soft-shadow filter quality, MSAA (global renderer settings while selected) |
 
 **Shader style** (`shader_style.gd`)
@@ -65,12 +66,16 @@ Invalid or duplicate styles are listed in the panel and skipped; the rest remain
 | `lighting` | Optional lighting style that belongs with this shader |
 | `unit_overlay` | Material drawn over every unit and prop (`material_overlay`: rim light, outline, tint) |
 | `ground_material` | Replaces the soil material |
+| `surface_material` | A spatial `ShaderMaterial` that replaces the standard materials on units, props and ground (private copies, one per original material). The lab fills `material_albedo`, `material_texture`, `material_uv_scale`, `material_uv_offset`, `material_alpha_scissor`, `material_vertex_colour` and `material_emission` from each original and hides them from the panel; every other uniform is shared, and a live change reaches every copy. Unshaded and blended (semi-transparent) materials keep the game material. Wins over a lighting's `cel_shading`. |
+| `outline_material` | Drawn after each unit and prop surface (`next_pass`, not the ground) with the same `material_*` uniforms, e.g. an inverted-hull outline. Needs `surface_material`. |
+| `pixel_size` | 1–8. Renders the 3D scene at 1/N size and enlarges it with square, unfiltered pixels; the camera snaps to the pixel grid. Adjustable live. |
+| `scene_material` | A spatial `ShaderMaterial` drawn over the 3D scene after solid objects and before transparent effects, at the `pixel_size` resolution. It can read `hint_depth_texture` and `hint_screen_texture` (outlines, edge highlights). Set its `render_priority` to -128 so spells draw over it. |
 | `post_shader`, `post_parameters` | A `canvas_item` shader over the whole frame (`hint_screen_texture`) and its starting values |
 | `spell_shader_style`, `spell_particle_style` | Optional `enemy_style.gd` resources from `developer_arena/enemy_styles/` |
 
 ## Making shaders tweakable
 
-The settings panel reads the uniforms of the shader materials in use (overlay, ground, post-process) and builds controls automatically:
+The settings panel reads the uniforms of the shader materials in use (surfaces, outline, overlay, ground, scene pass, post-process; uniforms named `material_*` are filled per original material and hidden) and builds controls automatically; a style with `pixel_size` above 1 also gets a Pixel size control:
 
 | Uniform | Control |
 |---|---|
@@ -78,12 +83,64 @@ The settings panel reads the uniforms of the shader materials in use (overlay, g
 | `float` / `int` without a range | Number box |
 | `bool` | Checkbox |
 | `vec3`/`vec4` with `source_color` | Colour picker |
-| other `vec2`/`vec3`/`vec4` | One number box per component |
+| other `vec2`/`vec3`/`vec4` | One number box per component, stacked |
 | `group_uniforms name;` | A heading |
 
-Textures and matrices are not shown; set them in the `.tres`. **Copy shader settings** produces `shader_parameter/<name> = <value>` lines for overlay and ground materials and a `post_parameters = {…}` line for the post-process, ready to paste into the style file.
+Textures and matrices are not shown; set them in the `.tres`. **Copy shader settings** produces `shader_parameter/<name> = <value>` lines for overlay, ground and scene-pass materials, a `post_parameters = {…}` line for the post-process and `pixel_size = N`, ready to paste into the style file.
 
-Examples in `collaborator/`: lighting `moonlight.tres` and `dusk.tres`; shaders `rim_glow.tres` (no lighting of its own) and `painted_dusk.tres` (brings Dusk lighting, banded post-process with grouped uniforms, Sparse drifting spores spell style).
+Examples in `collaborator/`:
+
+- Lighting `moonlight.tres`, `dusk.tres` and `pixel_sun.tres` (warm low sun, hard shadows, cool flat ambient, cel shading, MSAA off).
+- Shader `rim_glow.tres` (no lighting of its own).
+- Shader `painted_dusk.tres` (brings Dusk lighting, banded post-process with grouped uniforms, Sparse drifting spores spell style).
+- Shader `pixel_art.tres` (brings Pixel sun): low-resolution 3D pixel art at `pixel_size` 3 with `pixel_edges.gdshader` as its scene pass — one-pixel darker outlines where an object stands in front of something farther away, and one-pixel highlights on convex creases. Both come from the depth buffer only (normals are rebuilt from depth), so they work in GL Compatibility. Tune outline darkness, gap and tint, highlight brightness, crease sharpness and which side creases catch the light.
+- Shaders `retro_8bit.tres` and `retro_16bit.tres` (no lighting of their own): two presets of `retro.gdshader` with `pixel_edges.gdshader` outlines. Details below.
+- Shader `cel_shaded.tres` (no lighting of its own): toon shading through `cel_surface.gdshader` and ink outlines through `cel_outline.gdshader`. Details below.
+- Shader `ascii.tres` (no lighting of its own): `ascii.gdshader`, a post-process, so spells and everything on screen become characters. Details below.
+
+### Retro 8-bit and 16-bit
+
+Both render at low resolution (`pixel_size`), add one-pixel outlines through the pixel-art scene pass, and reduce colours in `retro.gdshader`:
+
+| Preset | Pixels | Colours | Dither | Outlines |
+|---|---|---|---|---|
+| 8-bit | 4× | 4 levels per channel (64 colours) | strong | hard black, no highlights |
+| 16-bit | 3× | 8 levels per channel (512 colours) | light | tinted, soft highlights |
+
+| Group | Settings |
+|---|---|
+| Colour | `colours_per_channel` (2–32), `saturation`, `contrast`, `brightness` |
+| Dithering | toggle and `dither_strength`: a fixed 4×4 ordered (Bayer) pattern on the enlarged pixels turns gradients into checkered steps |
+| Shade ramp | toggle, `ramp_shades`, `ramp_dark`, `ramp_light`: every colour becomes one of a few shades between two colours (a monochrome handheld look) |
+| Screen | `scanlines` toggle, `scanline_strength`, `scanline_width`: darkens the bottom of each enlarged pixel row |
+
+The lab sets the hidden `lab_pixel_size` uniform on post-process and scene-pass materials to the current pixel size, so the dither pattern and scanlines stay aligned when Pixel size changes. Uniforms named `lab_*` are not shown in the panel.
+
+### Cel shaded
+
+Cel (toon) shading replaces smooth light falloff with a few flat bands, the look of hand-painted animation cels. It uses a custom `light()` function, so every light in the selected lighting (sun, fill) is banded.
+
+| Group | Settings |
+|---|---|
+| Light bands | `bands` (1 = one light/shadow edge, up to 5 steps), `band_softness` (0 = hard line), `light_offset` (moves the light/shadow edge), `hard_shadows` (received shadows get the same hard edge), `light_strength` |
+| Shade | `scene_ambient` (how much of the lighting's ambient light remains), `shade_colour` and `shade_strength` (a flat tinted shade, visible on the dark side) |
+| Highlight | `specular` toggle, `specular_size`, `specular_strength`: a hard-edged highlight spot |
+| Rim | `rim` toggle, `rim_width`, `rim_strength`: a bright edge along silhouettes on the lit side |
+| Colour | `saturation` |
+| Outline | `show_outline`, `outline_width` (screen pixels, constant at any zoom), `outline_colour`, `surface_tint` (0 = outline colour, 1 = darkened surface colour) |
+
+The outline draws each mesh again inside out and pushed outward along its normals ("inverted hull"); meshes with hard split edges can show small gaps at their corners. Cut-out leaves keep their shape. The ground gets cel lighting but no outline.
+
+### ASCII
+
+- **Character set and cell.** The glyph table covers all 128 ASCII codes. Codes 0–31 and 127 are non-printing control codes and stay blank; the 95 printable characters (space to `~`) each have a distinct 3×5-pixel glyph in a 4×6-pixel cell, the smallest standard cell that holds the whole printable set. The glyphs are drawn as text in `ascii_font.py` next to the shader; run it to print the packed table for the shader. `tests/look_lab.gd` checks the table.
+- **Choosing characters.** Each cell samples the 15 glyph pixels under it and picks the character whose ink best matches the bright and dark parts (shape and density at once), after `exposure` and `contrast`.
+- **Character scale** (1–6): screen pixels per glyph pixel. 1 is the finest (4×6 screen pixels per character); zoom into a capture to read the characters.
+- **Layers** (1–3): extra character grids shifted by a fraction of a cell (`layer_spread`), drawn over the first at `layer_opacity`, so overlapping characters recover detail a single coarse grid loses.
+- **Edge detection** toggle: cells on a strong brightness edge (`edge_threshold`) use `-`, `|`, `/` or `\` along the edge instead, optionally tinted (`edge_colour_mix`, `edge_colour`). It works from brightness only (a post-process cannot read depth).
+- **Cell background** toggle with `background_opacity`: shades each cell's background with the cell's average colour over `paper_colour`.
+- **Colour.** `scene_colours` uses each cell's colour (× `ink_brightness`); turned off, characters use `ink_colour`.
+- Each pixel compares all 94 visible characters per layer. Three layers at scale 1 are the heaviest setting.
 
 ## Renderer limits
 
@@ -91,8 +148,10 @@ The project uses **GL Compatibility** (`project.godot`). SSAO, SSIL, SSR, SDFGI,
 
 The lab keeps one environment copy per lighting until Refresh: replacing a sky on every switch leaks its radiance textures in GL Compatibility.
 
+The 3D scene always renders through a `SubViewport` (in the scene's shared world) shown by a `SubViewportContainer`; pixel art sets its `stretch_shrink`. MSAA from a lighting style applies to that viewport. Pixel art in the game itself would need the same arrangement in the game's camera setup — a separate decision.
+
 ## Validation
 
 - System `look_lab`, asset rule `developer_arena/look_styles/**` and unit suite `look_lab` are registered in `tools/test_map.json`. New style files in the author folders need no map edit; a new script outside them does.
-- `tests/look_lab.gd` checks discovery and author isolation in disposable storage, the seeded cast and random casts, independent lighting and shader selection, bundled lighting, live settings (private copies, survive lighting changes, copy, reset), Tab comparison, the Production restore, and that no saves are created.
-- `tests/support/look_lab_render.gd` is manual visual evidence (windowed; `MYSTICAL_LOOK_LAB_CAPTURE_ROOT` and an APPDATA under `.godot/vd/`): each lighting with no shader, each shader with its default and another lighting, and one live tweak.
+- `tests/look_lab.gd` checks discovery and author isolation in disposable storage, the seeded cast and random casts, independent lighting and shader selection, bundled lighting, live settings (private copies, survive lighting changes, copy, reset), pixel art (pixel size, scene-pass copy, cel shading on private copies only, camera snapping, live pixel size), the ASCII glyph table and toggles, cel surfaces (per-material copies, outlines, live settings reaching every copy, precedence over a lighting's cel option), the retro presets and their pixel-size alignment, Tab comparison, the Production restore, and that no saves are created.
+- `tests/support/look_lab_render.gd` is manual visual evidence (windowed; `MYSTICAL_LOOK_LAB_CAPTURE_ROOT` and an APPDATA under `.godot/vd/`): each lighting with no shader, each shader with its default and another lighting, live tweaks, pixel art under production lighting and ASCII at character scale 1.

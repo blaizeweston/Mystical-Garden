@@ -35,6 +35,14 @@ const ID_PATTERN:="^[a-z0-9][a-z0-9_-]{0,47}$"
 @export_range(0.,4.) var fill_energy:float=.42
 @export var fill_rotation_degrees:Vector3=Vector3(-54.4,22.3,0)
 
+@export_group("Surfaces")
+## Units, props and the ground answer light with a hard light/shadow edge
+## (toon diffuse, no shine) instead of a smooth falloff. Only standard
+## materials change, and only in private copies.
+@export var cel_shading:bool=false
+## Width of the cel edge: 0 is a hard line, higher values soften it.
+@export_range(0.,1.) var cel_softness:float=.04
+
 @export_group("Renderer")
 @export_enum("Game default:-1","1024:1024","2048:2048","4096:4096","8192:8192") var shadow_atlas_size:int=-1
 @export_enum("Game default:-1","Hard:0","Very low:1","Low:2","Medium:3","High:4","Ultra:5") var soft_shadow_quality:int=-1
@@ -49,6 +57,7 @@ func issue(folder_name:String)->String:
 	if author_namespace!=folder_name:return "author_namespace must equal its folder name"
 	if allowed.search(author_namespace)==null or allowed.search(stable_id)==null:return "namespace and stable_id use lowercase a-z, digits, _ and -"
 	if display_name.strip_edges().is_empty() or display_name.length()>80:return "display_name needs 1-80 characters"
+	if not is_finite(cel_softness) or cel_softness<0. or cel_softness>1.:return "cel_softness must be 0-1"
 	for value in [sun_energy,sun_shadow_opacity,shadow_bias,shadow_blur,sun_angular_distance,shadow_max_distance,fill_energy]:
 		if not is_finite(float(value)) or float(value)<0.:return "light values must be finite and non-negative"
 	if sun_energy>4. or fill_energy>4. or sun_shadow_opacity>1. or shadow_max_distance<1.:return "light value out of range"

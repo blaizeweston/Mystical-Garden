@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/pixel_edges.gdshader" id="2"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/pixel_sun.tres" id="3"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pixel_edges"]
+render_priority = -128
+shader = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "pixel_art"
+display_name = "Pixel art"
+notes = "Low-resolution 3D pixel art: the scene renders at 1/3 size and is enlarged with square pixels, the camera snaps to the pixel grid, objects get one-pixel darker outlines and convex creases one-pixel highlights. Brings Pixel sun lighting; also try it under the others."
+lighting = ExtResource("3")
+pixel_size = 3
+scene_material = SubResource("ShaderMaterial_pixel_edges")

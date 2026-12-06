@@ -30,6 +30,30 @@ const ID_PATTERN:="^[a-z0-9][a-z0-9_-]{0,47}$"
 @export var post_shader:Shader
 @export var post_parameters:Dictionary={}
 
+@export_group("Surface shading")
+## A spatial ShaderMaterial that replaces the standard materials on units,
+## props and ground (private copies; the game's materials are never edited).
+## The lab fills these uniforms from each original material, and hides them
+## from the settings panel: material_albedo (vec4), material_texture
+## (sampler2D), material_uv_scale, material_uv_offset (vec3),
+## material_alpha_scissor (float, 0 = off), material_vertex_colour (bool),
+## material_emission (vec3). Every other uniform is shared and adjustable.
+@export var surface_material:Material
+## Drawn after each unit and prop surface (next_pass), e.g. an inverted-hull
+## outline. Receives the same material_* uniforms. Needs surface_material.
+@export var outline_material:Material
+
+@export_group("Pixel art")
+## Renders the 3D scene at 1/pixel_size resolution and enlarges it with
+## square, unfiltered pixels. The camera snaps to the pixel grid so still
+## scenery does not shimmer. 1 = full resolution.
+@export_range(1,8) var pixel_size:int=1
+## A spatial shader drawn over the 3D scene after solid objects and before
+## transparent effects (spells stay on top). It can read the depth buffer
+## (`hint_depth_texture`) and the solid colour (`hint_screen_texture`), so it
+## suits outlines and edge highlights. It runs at the pixel_size resolution.
+@export var scene_material:Material
+
 @export_group("Nightbloom spells")
 ## Optional enemy_style.gd resources (shader and particle layers).
 @export var spell_shader_style:Resource
@@ -50,6 +74,11 @@ func issue(folder_name:String)->String:
 	for material in [unit_overlay,ground_material]:
 		if material!=null and not (material is BaseMaterial3D or (material is ShaderMaterial and material.shader!=null and material.shader.get_mode()==Shader.MODE_SPATIAL)):return "materials must be spatial"
 	if post_shader!=null and post_shader.get_mode()!=Shader.MODE_CANVAS_ITEM:return "post_shader must be a canvas_item shader"
+	if pixel_size<1 or pixel_size>8:return "pixel_size must be 1-8"
+	for pair in [[scene_material,"scene_material"],[surface_material,"surface_material"],[outline_material,"outline_material"]]:
+		var material:Material=pair[0]
+		if material!=null and not (material is ShaderMaterial and material.shader!=null and material.shader.get_mode()==Shader.MODE_SPATIAL):return pair[1]+" must be a spatial ShaderMaterial"
+	if outline_material!=null and surface_material==null:return "outline_material needs surface_material"
 	for name in post_parameters:
 		if not name is String and not name is StringName:return "post_parameters keys must be uniform names"
 	for pair in [[spell_shader_style,"shader"],[spell_particle_style,"particle"]]:

@@ -2,7 +2,8 @@ extends SceneTree
 ## Manual visual evidence for the Look Lab. Run outside headless mode with
 ## APPDATA inside this worktree's .godot/vd/ and an existing capture folder in
 ## MYSTICAL_LOOK_LAB_CAPTURE_ROOT. Captures each lighting with no shader,
-## each shader under its default and another lighting, and one live tweak.
+## each shader under its default and another lighting, live tweaks, pixel art
+## under production lighting and the finest ASCII characters.
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
 var output:=""
 
@@ -23,12 +24,16 @@ func run()->void:
 	for item in lab.catalog.lighting_choices():shots.append(["production:none",item.id,0,""])
 	for item in lab.catalog.shaders:
 		shots.append([item,"",0,""]);shots.append([item,"",1,""]);shots.append([item,"collaborator:moonlight",0,""])
-	shots.append(["collaborator:rim_glow","collaborator:moonlight",1,"rim_strength"])
+	shots.append(["collaborator:rim_glow","collaborator:moonlight",1,"Unit overlay/rim_strength",1.6])
+	shots.append(["collaborator:pixel_art","production:garden",0,""])
+	shots.append(["collaborator:ascii","",1,"Post-process/character_scale",1])
 	for shot in shots:
 		lab.select_shader(shot[0])
 		if not str(shot[1]).is_empty():lab.select_lighting(shot[1])
 		elif lab.shader.lighting==null:lab.select_lighting("production:garden")
-		if not str(shot[3]).is_empty():lab.settings.controls["Unit overlay/"+shot[3]].get_child(0).value=1.6
+		if not str(shot[3]).is_empty():
+			var control:Control=lab.settings.controls[shot[3]]
+			(control if control is Range else control.get_child(0)).value=shot[4]
 		lab.camera_choice.select(shot[2]);lab._frame_camera();cast._step_bloom(0.)
 		for i in 4:
 			await process_frame
