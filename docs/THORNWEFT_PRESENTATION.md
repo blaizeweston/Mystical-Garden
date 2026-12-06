@@ -56,7 +56,8 @@ Final non-document changed-file SHA-256 manifest: `b22eb364e37e4da0b222f95100e6b
 | `thorn-snapshot-final` | PASS: world snapshot encoding/decoding and validation. |
 | `thorn-elites-final` | PASS: existing botanical elite selection and scaling. |
 | `thorn-framework-final` | PASS: current shared enemy definitions, legal actions, handlers and 7,200 ticks of native/reference parity; no framework implementation changed. |
-| `thorn-dev02-final` | PASS: authorized arena, actual Thornweft combat fixture, two private same-frame scenes and replay, disjoint storage, build/reset/restart/extraction. |
+| `thorn-dev02-isolated` | **Strict PASS**, 128.563 s, on committed implementation `ff0be8b605345e49b6620cb138ed6ff54cbf4cfe`: authorized arena, actual Thornweft combat fixture, two private same-frame scenes and replay, disjoint storage, build/reset/restart/extraction. No timeout or unexpected engine errors. |
+| `thorn-dev02-final` | Assertions printed PASS, but **runner FAIL:** process timed out (156.375 s) while concurrent fixtures/planner were running. Not counted as a strict pass. The earlier intermediate `thorn-dev02-01` passed in 134.344 s. The exact-source independent repeat above passed without a timeout adjustment or assertion change. |
 | `thorn-planner-selftest.txt` | 83 passed; exact ownership scopes reconciled without removing existing coverage. |
 
 The official Focused preview on the three changed presentation inputs selected 222 of 406 registered suites on this fresh worktree (no reusable cache). All retained scoped matches resolved; `plan-preview.json` is the plan, not an executed suite result. Only the named relevant focused fixtures and representative co-op/suspend checks were run; no broad historical or release campaign is claimed.
