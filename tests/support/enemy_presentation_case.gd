@@ -1,0 +1,49 @@
+extends RefCounted
+## Runs inside the existing independently verified authorized DEV02 lifecycle.
+static func transforms(rig:Node3D)->Array:
+	var result:Array=[]
+	for i in rig.skeleton.get_bone_count():result.append(rig.skeleton.get_bone_pose(i))
+	for node in rig.tips+rig.orbs:result.append(node.transform)
+	return result
+
+static func select(choice:OptionButton,key:String)->bool:
+	for index in choice.item_count:
+		if choice.get_item_metadata(index)==key:choice.select(index);choice.item_selected.emit(index);return true
+	return false
+
+static func verify(arena:Node)->String:
+	var wb:Control=arena.workbench;var previous:int=wb.tabs.current_tab
+	var encounter:Dictionary=arena.encounter.savepoint();var stats:Dictionary=arena.round_stats()
+	wb.tabs.current_tab=wb.tabs.get_tab_idx_from_control(wb.pages["Enemy Presentation"].get_parent())
+	await arena.get_tree().process_frame
+	var lab:Control=wb.enemy_presentation
+	if not lab.loaded or lab.panels.size()!=2 or not lab.styles.entries.has_all(["owner:lilac_charge","collaborator:sparse_spores"]):return "Enemy Presentation opens two private worlds with both author styles"
+	if not select(lab.action,"lob_left"):return "Left vine action is selectable"
+	lab.seek(.7);var pose:=transforms(lab.panels[0].fixture.rig)
+	if not select(lab.shader_choice,"owner:lilac_charge") or not select(lab.particle_choice,"collaborator:sparse_spores"):return "independent example presets selectable"
+	if not is_equal_approx(lab.clock,.7) or lab.panels[0].fixture.clock!=lab.panels[1].fixture.clock or lab.panels[0].camera.transform!=lab.panels[1].camera.transform:return "style comparison must keep same frame and camera"
+	var a:Node3D=lab.panels[0].fixture.rig;var b:Node3D=lab.panels[1].fixture.rig
+	if transforms(a)!=pose or transforms(b)!=pose:return "style selection must not modify animation or baseline pose"
+	if a.fx.ribbon_material==b.fx.ribbon_material or a.fx.motes==b.fx.motes or a.fx.motes.mesh.surface_get_material(0)==b.fx.motes.mesh.surface_get_material(0):return "each candidate owns private material and emitter"
+	if b.fx.motes.visible_instance_count>=a.fx.motes.visible_instance_count or not b.fx.shader_style.has("width"):return "both example styles consume their independent properties"
+	select(lab.shader_choice,"off")
+	if b.fx.ribbon.get_surface_count()!=0 or b.fx.motes.visible_instance_count<=0 or lab.particle_choice.get_item_metadata(lab.particle_choice.selected)!="collaborator:sparse_spores":return "shader Off preserves selected particles"
+	select(lab.shader_choice,"production");select(lab.particle_choice,"off")
+	if b.fx.ribbon.get_surface_count()==0 or b.fx.motes.visible_instance_count!=0:return "particle Off preserves production shader"
+	lab.seek(1.35);lab.seek(.7)
+	if transforms(b)!=pose:return "same-frame rewind after visual-only launch"
+	lab.running=true;lab._process(lab.FRAME);lab.running=false
+	if not is_equal_approx(lab.clock,.7+lab.FRAME):return "play, pause, single frame advance"
+	lab.seek(lab.clock-lab.FRAME)
+	if not is_equal_approx(lab.clock,.7):return "single backward frame"
+	lab.refresh_styles()
+	if not lab.styles.entries.has_all(["owner:lilac_charge","collaborator:sparse_spores"]) or lab.particle_choice.get_item_metadata(lab.particle_choice.selected)!="off":return "refresh preserves companion selection"
+	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
+	wb.toggle();await arena.get_tree().process_frame
+	if lab.loaded or lab.panels[0].has("fixture") or lab.panels[1].has("fixture"):return "closing cleans both private scenes"
+	wb.toggle();await arena.get_tree().process_frame
+	if not lab.loaded:return "re-enter creates fresh scenes"
+	wb.tabs.current_tab=previous
+	if lab.loaded:return "tab change clears both private scenes"
+	print("ENEMY_PRESENTATION_WORKBENCH: verified two independent styles, same-frame rewind, layer reset, refresh, close and re-enter")
+	return ""

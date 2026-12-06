@@ -180,6 +180,8 @@ func render_practice_previews() -> bool:
 		if not await render_practice_kit(arena,int(kind)):
 			ok=false
 			break
+	if ok and OS.get_environment("MYSTICAL_BOTANICAL_ENEMY_LAB")=="1":
+		ok=await render_enemy_lab(arena)
 	Clock.end_stepped()
 	session.close()
 	for _i in 8:await process_frame
@@ -187,6 +189,31 @@ func render_practice_previews() -> bool:
 	garden.return_to_main_menu()
 	for _i in 8:await process_frame
 	return ok and not is_instance_valid(garden)
+
+func render_enemy_lab(arena:Node)->bool:
+	var wb:Control=arena.workbench
+	if not wb.opened:wb.toggle()
+	wb.tabs.current_tab=wb.tabs.get_tab_idx_from_control(wb.pages["Enemy Presentation"].get_parent())
+	var lab:Control=wb.enemy_presentation
+	for _i in 4:await process_frame
+	if not lab.loaded:return false
+	var helper=preload("res://tests/support/enemy_presentation_case.gd")
+	if not helper.select(lab.action,"pair") or not helper.select(lab.shader_choice,"owner:lilac_charge") or not helper.select(lab.particle_choice,"collaborator:sparse_spores"):return false
+	lab.seek(.9)
+	if not await capture(arena,"nightbloom-lab-normal-camera",4):return false
+	lab.camera_choice.select(1);lab.camera_choice.item_selected.emit(1);lab.seek(.9)
+	if not await capture(arena,"nightbloom-lab-close-comparison",4):return false
+	lab.camera_choice.select(2);lab.camera_choice.item_selected.emit(2);lab.seek(.9)
+	if not await capture(arena,"nightbloom-lab-body-detail",4):return false
+	lab.camera_choice.select(1);lab.camera_choice.item_selected.emit(1)
+	lab.seek(lab.panels[0].fixture.SECOND+.91)
+	if not await capture(arena,"nightbloom-lab-right-vine",4):return false
+	if not helper.select(lab.action,"right"):return false
+	lab.seek(.72)
+	if not await capture(arena,"nightbloom-lab-strafe",4):return false
+	if not helper.select(lab.action,"retreat"):return false
+	lab.seek(.72)
+	return await capture(arena,"nightbloom-lab-retreat",4)
 
 func render_practice_kit(arena:Node,kind:int) -> bool:
 	arena.restore_health()
@@ -438,10 +465,13 @@ func render_nightbloom(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	var due:int=scout.windup
 	Lob.advance_to(arena,Clock.now()+int((due-Clock.now())*.55))
 	if not await capture(arena,"nightbloom-warning"):return false
+	Lob.advance_to(arena,due-100)
+	if not await capture(arena,"nightbloom-full-charge",3):return false
 	Lob.advance_to(arena,due)
 	if arena.enemy_hazards.size()!=1:return false
 	var entry:Dictionary=arena.enemy_hazards[0]
 	var first_point:Vector3=entry.point
+	if not await capture(arena,"nightbloom-release",3):return false
 	Lob.advance_to(arena,int(entry.activate)-250)
 	if not await capture(arena,"nightbloom-flight"):return false
 	player.pos=entry.point
@@ -474,6 +504,23 @@ func render_nightbloom(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	var since:int=arena.combat_event_serial
 	Lob.advance_to(arena,int(entry.activate))
 	if Vitals.current_hp(player)!=before or Lob.impact_events(arena,since,second_point).size()!=1 or not await capture(arena,"nightbloom-second-evaded",3):return false
+	# Let the ordinary scripted controller move the living body after the
+	# pair; this is not a hand-animated translation or a preview-only pose.
+	arena.set_control("attacks",false);arena.set_control("movement",true)
+	var moved:=false
+	for distance in [6.5,1.8]:
+		var at:=Lob.at_range(arena,scout.pos,Vector3.INF,float(distance))
+		if not at.is_finite():continue
+		player.pos=at
+		var initial:Vector3=scout.pos
+		for tick in 240:
+			Lob.step(arena)
+			if tick%3==0:arena._process(.05)
+			if scout.pos.distance_to(initial)>.30 and scout.pos.distance_to(player.pos)<6.8:
+				print("NIGHTBLOOM_ACTUAL_TRAVEL_METRES ",scout.pos.distance_to(initial))
+				moved=await capture(arena,"nightbloom-live-root-travel",1);break
+		if moved:break
+	if not moved:printerr("FAIL: actual Nightbloom movement capture unavailable");return false
 	Clock.end_stepped()
 	return true
 

@@ -770,13 +770,40 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 	if actor.get("drowned_presentation",false):
 		preload("res://drowned_model.gd").pose(model,cue,phase,pace,int(actor.get("drowned_phase",3)))
 		return
+	if actor.get("botanical",false) and int(actor.kind)==1:
+		# A movement sample uses actual planar displacement relative to aim.
+		# Committed cast facing is exact, so the visible tip matches the
+		# captured socket regardless of observer or replication interpolation.
+		var aim:Vector3=cue.get("target",cue.get("lob_target",cue.get("aim",Vector3.INF)))
+		if aim.is_finite():
+			var heading:=WILD_OFFSET+aim-world_position;heading.y=0.
+			if heading.length_squared()>.00001:
+				actor.nightbloom_aim=atan2(heading.x,heading.z)
+		if actor.has("nightbloom_aim"):model.rotation.y=actor.nightbloom_aim
+		model.position=Vector3.ZERO;model.rotation.x=0.;model.rotation.z=0.
+		# The imported model is already authored at its ordinary world scale;
+		# cancel the legacy .73 placeholder scout multiplier. Gate leaders
+		# retain their actual visual scaling, also used by the socket capture.
+		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)/(root.scale.x if root!=foe else 1.)
+		var travel:=motion.rotated(Vector3.UP,-model.rotation.y);travel.y=0.
+		actor.nightbloom_distance=fposmod(float(actor.get("nightbloom_distance",0.))+travel.length()/maxf(.01,model.global_basis.get_scale().x),.70)
+		var progress:float=1.-clampf(float(cue.get("remaining",1.1))/maxf(.001,float(cue.get("total",1.1))),0.,1.) if winding else -1.
+		var side:int=1 if cue.get("cue","")=="Spore lob II" else int(cue.get("lob_side",0))
+		var lob_age:float=cue.get("lob_age",-1.)
+		if lob_age>=0.:actor.nightbloom_recovery=lob_age;actor.nightbloom_side=side
+		elif actor.has("nightbloom_recovery"):
+			actor.nightbloom_recovery+=delta
+			if actor.nightbloom_recovery>=.85:actor.erase("nightbloom_recovery")
+			else:lob_age=actor.nightbloom_recovery;side=int(actor.nightbloom_side)
+		if winding:lob_age=-1.;actor.erase("nightbloom_recovery")
+		model.get_node("NightbloomPresentation").pose_at(float(preload("res://combat_clock.gd").now())*.001,travel,float(actor.nightbloom_distance)/.70,clampf(float(actor.get("speed",0.))/.6,0.,1.) if not winding else 0.,progress,clampi(side,0,1),lob_age)
+		return
 	if actor.get("botanical",false):
 		model.position.y = sin(phase * 0.4) * 0.025
 		model.rotation.z = sin(phase * 0.35) * 0.035
 		model.scale = Vector3.ONE * (1.0 + int(actor.growth) * 0.07)
 		actor.recovery_pose = lerpf(float(actor.get("recovery_pose",0.0)),float(actor.botanical_recovery),minf(1.0,12.0*delta))
 		var action_key: String="grab" if cue.get("mode","")=="trophy_grab" else "rake" if int(actor.kind)==16 else ""
-		if int(actor.kind)==1:action_key="spore_windup" if winding else "spore_recovery"
 		if int(actor.kind)==18:
 			action_key="copy" if actor.get("wilt_copy",false) else "wilt_manifest" if winding and (cue.get("mode","")=="wilt_manifest" or cue.has("manifest_sites")) else "wilt_link" if winding and cue.get("mode","")=="wilt_link" else "wilt_windup" if winding else "wilt_recovery"
 		if int(actor.kind)==19:

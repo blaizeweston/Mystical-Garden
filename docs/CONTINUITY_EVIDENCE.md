@@ -215,3 +215,7 @@ Connected preview passed without scope warnings and adds `neural_arena_reconcile
 | `outgoing_hits` | `8ebce2ed16247b6da229aeade133de897a0c9ce7d63e4d793e56d197279f9c62` |
 
 Main's checkout was clean after testing. This evidence-only follow-up leaves all tested runtime content unchanged and does not publish or package anything.
+
+## Nightbloom model and private presentation lab — December 5, 2026
+
+Owner-approved isolated `feature/nightbloom-presentation` from exact clean `c31d4a7f6a16bb0d70889a0d339a70be561e75c6`. [Implementation, authoring and focused verification](NIGHTBLOOM_PRESENTATION.md) contains the GLB/source identity, importer settings, the existing cast/hazard authority boundary, both style namespaces, all nine strict final verdict hashes and reference captures. The actual 1100×720 GL Compatibility render produced 17 frames, including both accepted lobs, real hit/evade and independently driven root travel. The lab comparison runs in two separate private worlds with the same chosen time, camera and rig; it does not write combat statistics or save state. Previous failing fixture iterations and existing-cache importer errors remain retained. No main merge, no package, no training, no separate-PC or human acceptance claimed.

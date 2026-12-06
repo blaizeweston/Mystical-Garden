@@ -31,6 +31,7 @@ func snapshot(model: Node3D) -> Dictionary:
 	var result := {}
 	for child in model.find_children("*", "Node3D", true, false):
 		var part := child as Node3D
+		if str(model.get_path_to(part)).contains("NightbloomMagic"):continue
 		result[str(model.get_path_to(part))] = [part.transform, part.visible]
 	return result
 
@@ -78,7 +79,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("EnemyCore", true, false) != null, "%s retains core model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -90,16 +91,17 @@ func run() -> void:
 		match id:
 			"rootbound": check(is_equal_approx(actor.get_node("RollingKnot").rotation.x, 1.5)
 				and actor.get_node("RollingKnot").scale.y < 1.0, "Brambleknot tightens and rolls")
-			"nightbloom": check(actor.get_node("SporeCrown/Spore0").visible
-				and not actor.get_node("SporeCrown/Spore1").visible, "first crown spore is distinct")
+			"nightbloom":
+				var rig:Node3D=actor.get_node("NightbloomPresentation")
+				check(rig.selected_side==0 and rig.orbs[0].position.is_equal_approx(rig.tips[0].position) and rig.orbs[2].visible,"first charged orb reaches the left vine tip and the third stays visible")
 			"orchid": check(actor.get_node("BellCrown/SpitCharge").visible
 				and actor.get_node("BellCrown/Rim0/Valve").rotation.x > 0.0, "Blightbell closes its rim")
 			"bellcap": check(actor.get_node("PollenCrown/PollenCharge").visible,
 				"Pollenveil's buildup is separate from active roots")
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 1)
 		if id == "nightbloom":
-			check(not actor.get_node("SporeCrown/Spore0").visible
-				and actor.get_node("SporeCrown/Spore1").visible, "second crown spore is distinct")
+			var rig:Node3D=actor.get_node("NightbloomPresentation")
+			check(rig.selected_side==1 and rig.orbs[1].position.is_equal_approx(rig.tips[1].position) and rig.orbs[2].visible,"second charged orb reaches the right vine tip independently")
 		Models.pose(actor, 0.0, 1.0, 2.0, true)
 		match id:
 			"rootbound": check(is_equal_approx(actor.get_node("BraceRoots").scale.x, 1.0),

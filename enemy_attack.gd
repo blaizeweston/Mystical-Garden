@@ -286,6 +286,8 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
    affinity_hint.actor=id;affinity_hint.pose=attack.mode;affinity_hint.face=[facing_direction.x,0,facing_direction.z]
    if not attack.patches.is_empty():affinity_hint.field=true
    if index==0:affinity_hint.cue=attack.cue
+   if attack.cue in ["Spore lob","Spore lob II","Echo bud"]:
+    affinity_hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",1100))*.001)
    if index==0 and attack.has("manifest_sites"):affinity_hint.pose="wilt_manifest"
    if attack.mode=="runner":
     affinity_hint.role="hazard";affinity_hint.hazard_kind="thornweft_runner";affinity_hint.active=false
@@ -358,15 +360,25 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
 static func poses(warnings: Array) -> Dictionary:
  var result := {}
  for hint in warnings:
-  if not hint.has("actor") or hint.role in ["perch_pose","mantle_screen_pose"]: continue
+  if not hint.has("actor") or hint.role in ["perch_pose","mantle_screen_pose","nightbloom_aim"]: continue
   var at: Array=hint.get("face",hint.to)
   var entry: Dictionary={"mode":hint.pose,"target":Vector3(at[0],0.0,at[2]),"remaining":hint.remaining}
   if hint.has("via"):entry.via=Vector3(hint.via[0],0.0,hint.via[2])
   if hint.has("pulse"):entry.pulse=hint.pulse
   if hint.has("elapsed"):entry.elapsed=hint.elapsed
   if hint.has("total"):entry.total=hint.total
+  if hint.get("cue","") in ["Spore lob","Spore lob II","Echo bud","Delayed pulse"]:entry.cue=hint.cue
   if hint.role=="orchard_pose":entry.origin=Vector3(hint.from[0],0.0,hint.from[2])
   result[hint.actor]=entry
+ for hint in warnings:
+  if hint.role=="nightbloom_aim":
+   if not result.has(hint.actor):result[hint.actor]={}
+   result[hint.actor].aim=Vector3(hint.to[0],0,hint.to[2])
+  if hint.has("lob_actor") and hint.has("lob_side"):
+   if not result.has(hint.lob_actor):result[hint.lob_actor]={}
+   result[hint.lob_actor].lob_side=hint.lob_side
+   result[hint.lob_actor].lob_age=float(hint.lob_age)
+   result[hint.lob_actor].lob_target=Vector3(hint.to[0],0,hint.to[2])
  for hint in warnings:
   if hint.role!="perch_pose" or not hint.has("actor"):continue
   var trunk:=Vector3(hint.to[0],0,hint.to[2])

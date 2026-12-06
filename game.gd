@@ -3471,6 +3471,7 @@ func attack_hints_snapshot() -> Array:
 	var attacks=preload("res://enemy_attack.gd")
 	result.append_array(attacks.scout_hints(encounter,participation.epoch(),CombatClock.now(),
 		func(scout: Dictionary) -> Dictionary: return attacks.current(self,scout)))
+	result.append_array(preload("res://nightbloom_view_hints.gd").aims(self))
 	if enemy_kind==11 and enemy_health()>0 and tactics.engaged and not EnemyFramework.marked(encounter.leader_tactics()) and encounter.leader_tactics().get("attack",{}).get("variant","")!="planted_canopy":
 		result.append(attacks.warning(-2000,"canopy",tactics.position,tactics.position,float(Enemies.get_kind(11).shelter_radius),0,0))
 	for index in encounter.scout_count():

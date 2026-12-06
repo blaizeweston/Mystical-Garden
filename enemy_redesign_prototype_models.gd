@@ -16,8 +16,7 @@ const PETAL := Color("#c88346")
 const PALE_PETAL := Color("#edc88f")
 const TOXIC := Color("#859940")
 const BELL := Color("#604d32")
-const NIGHTBLOOM_CROWN := Vector3(0,2.48,0)
-const NIGHTBLOOM_EMITTER := Vector3(0,.05,.08)
+const Nightbloom=preload("res://nightbloom_presentation.gd")
 
 # Mesh/material resources are cached by primitive parameters. Actors own only
 # their own transforms; no per-frame material or mesh creation is necessary.
@@ -182,31 +181,13 @@ static func _brambleknot(model: Node3D) -> void:
 
 
 static func _nightbloom(model: Node3D) -> bool:
-	# The existing editable asset is assets/source/enemies/nightbloom.blend.
-	# Preserve the original scene and add a replaceable tell/emitter assembly.
-	var authored := load("res://assets/enemies/nightbloom.glb") as PackedScene
-	if authored == null:
-		return false
-	var original := authored.instantiate() as Node3D
-	if original == null:
-		return false
-	original.name = "OriginalFlower"
-	model.add_child(original)
-	var crown := _pivot(model, "SporeCrown", NIGHTBLOOM_CROWN)
-	for i in 2:
-		var spore := _oval(crown, "Spore%d" % i, Vector3(-0.22 + i * 0.44, 0.0, 0.0),
-			Vector3(0.24, 0.24, 0.24), Color("#bd92ff"), 0.65)
-		spore.visible = false
-	_pivot(crown, "ProjectileOrigin", NIGHTBLOOM_EMITTER)
+	var authored:=Nightbloom.new();authored.name="NightbloomPresentation";model.add_child(authored)
 	return true
 
 ## Ground-space presentation origin of the model's named crown socket.
 ## The actual damaging footprint is the captured landing, not this arc.
-static func nightbloom_emitter(origin:Vector3, target:Vector3, growth:int) -> Vector3:
-	var facing:=Vector3(target.x-origin.x,0,target.z-origin.z).normalized()
-	if facing.is_zero_approx():facing=Vector3.BACK
-	var scale_factor:=1.0+maxi(0,growth)*.07
-	return origin+(Vector3.UP*(NIGHTBLOOM_CROWN.y+NIGHTBLOOM_EMITTER.y)+facing*NIGHTBLOOM_EMITTER.z)*scale_factor
+static func nightbloom_emitter(origin:Vector3, target:Vector3, growth:int,side:int=0) -> Vector3:
+	return Nightbloom.emitter(origin,target,growth,side)
 
 
 static func _root_base(parent: Node3D, count: int, radius: float, tint: Color) -> Node3D:
@@ -658,12 +639,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			var spread := lerpf(0.45, 1.0, r)
 			brace.scale = Vector3(spread, 1.0, spread)
 		"nightbloom":
-			var crown := model.get_node("SporeCrown") as Node3D
-			for i in 2:
-				var spore := crown.get_node("Spore%d" % i) as Node3D
-				spore.visible = action_key!="spore_recovery" and w > .04 and i == clampi(spore_index, 0, 1)
-				spore.position=NIGHTBLOOM_EMITTER if spore.visible else Vector3(-.22+i*.44,0,0)
-				spore.scale = Vector3.ONE * (0.18 + 0.18 * w)
+			model.get_node("NightbloomPresentation").pose_at(roll_radians,Vector3.ZERO,0.,0.,w if w>0. and action_key!="spore_recovery" else -1.,clampi(spore_index,0,1))
 		"orchid":
 			var bell := model.get_node("BellCrown") as Node3D
 			for i in 6:

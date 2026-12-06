@@ -13,6 +13,7 @@ var metrics: Label
 var editor: RefCounted
 var scenario_editor: RefCounted
 var tuning_editor: RefCounted
+var enemy_presentation:Control
 var displayed_sun := NAN
 
 func _ready() -> void:
@@ -32,7 +33,7 @@ func _ready() -> void:
 	body.add_child(title)
 	tabs.custom_minimum_size.y=clampf(get_viewport_rect().size.y-220,260,495)
 	body.add_child(tabs)
-	var sections := ["Testing","Enemies","Build","Upgrades","Statistics","Tuning","Scenarios"] if practice else ["Testing","Tuning"]
+	var sections := ["Testing","Enemies","Build","Upgrades","Statistics","Tuning","Scenarios","Enemy Presentation"] if practice else ["Testing","Tuning"]
 	for key in sections:
 		var scroll:=ScrollContainer.new()
 		scroll.name=key
@@ -109,6 +110,9 @@ func _ready() -> void:
 	if practice:
 		scenario_editor=preload("res://developer_arena/scenario_editor.gd").new()
 		scenario_editor.setup(self)
+		enemy_presentation=preload("res://developer_arena/enemy_presentation_lab.gd").new()
+		pages["Enemy Presentation"].add_child(enemy_presentation)
+		enemy_presentation.setup(self)
 	tabs.tab_changed.connect(func(_index):tuning_editor.refresh())
 	fight.grab_focus()
 	show_stats()

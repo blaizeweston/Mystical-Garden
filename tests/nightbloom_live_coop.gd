@@ -80,7 +80,7 @@ func host_run()->void:
 	Flower.advance(game,int(scout.windup))
 	var hazard:=Flower.impact(game,slot)
 	if not require(not hazard.is_empty() and scout.framework_sequence==1,"first accepted release advances phase once"):return
-	mark("flight1")
+	mark("flight1",hazard.lob_flight.from)
 	if not require(await until(func():return marked("flight-seen1")),"guest sees actual first flight"):return
 	Flower.advance(game,int(hazard.activate)-20)
 	if not require(Vitals.current_hp(host)==100 and Vitals.current_hp(guest)==100,"neither player damaged during flight"):return
@@ -100,7 +100,7 @@ func host_run()->void:
 	Flower.advance(game,int(scout.windup))
 	hazard=Flower.impact(game,slot)
 	if not require(not hazard.is_empty() and scout.framework_sequence==0,"second launch closes the pair"):return
-	mark("flight2")
+	mark("flight2",hazard.lob_flight.from)
 	if not require(await until(func():return marked("flight-seen2")),"guest sees actual second flight"):return
 	var guest_hp:float=Vitals.current_hp(guest)
 	Flower.advance(game,int(hazard.activate))
@@ -119,8 +119,14 @@ func guest_run()->void:
 		var cue:="Spore lob" if beat==1 else "Spore lob II"
 		if not require(await until(func():return matching("artillery",expected.point,cue)),"exact warning cue and geometry %d"%beat):return
 		if not require(await until(func():return (game.guest_replication.campaign_word(19+slot)&game.Enemies.BOTANICAL_PRESENTATION)!=0 and game.stage.scout_models[slot].get("botanical",false)),"actual botanical model on guest"):return
+		if not require(await until(func():
+			var rig:Node=game.stage.scout_models[slot].model.get_node_or_null("NightbloomPresentation")
+			return is_instance_valid(rig) and rig.selected_side==beat-1 and rig.orbs[2].visible),"guest renders the same selected vine and remaining orbit %d"%beat):return
 		mark("seen%d"%beat)
 		if not require(await until(func():return marked("flight%d"%beat) and matching("hazard",expected.point,"")),"exact actual delayed landing %d"%beat):return
+		var released:Vector3=read("flight%d"%beat)
+		if not require(await until(func():return game.guest_replication.details().get("attack_hints",[]).any(func(h):
+			return h.get("hazard_kind","")=="nightbloom_lob" and int(h.get("lob_side",-1))==beat-1 and Vector3(h.from[0],h.from[1],h.from[2]).distance_to(released)<.002)),"guest receives exact accepted vine-tip origin %d"%beat):return
 		mark("flight-seen%d"%beat)
 		var health_key:="health%d"%beat
 		var peer:=game.multiplayer.get_unique_id()

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/enemy_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+author_namespace = "owner"
+stable_id = "lilac_charge"
+display_name = "Pearlescent charge"
+layer = "shader"
+enemy_ids = PackedStringArray("nightbloom")
+tint = Color(0.82, 0.92, 1, 1)
+energy = 1.18
+width = 1.15

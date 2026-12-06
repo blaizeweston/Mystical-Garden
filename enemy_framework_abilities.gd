@@ -198,6 +198,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var windup_ms := maxi(int(tables.row_min_windup_ms[row]), int(game.Director.windup(game, int(tables.row_windup_ms[row]))))
 	var mode := _mode(slot, definition, row)
 	var plan := _presentation(release, mode, row)
+	if definition.id=="nightbloom":plan.presentation_windup_ms=windup_ms
 	if bridge.persist_locked_releases():
 		# The encounter roster owns this value-only commitment across
 		# rollback and suspension. Never serialize the live Release object.
@@ -780,11 +781,14 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# authoritative sample, even if the frame arrives after that tick.
 		if game.enemy_hazard_serial!=serial and hazard.until-hazard.activate==1:
 			game.enemy_hazards.back().impact_once=true
-		# Both lobs use their actual admitted point and captured crown origin.
+		# Both lobs use the admitted point and their own authored vine socket.
 		# No independent projectile-damage or cosmetic impact timer.
 		if release.ability in ["nightbloom_volley","nightbloom_second_lob"] and game.enemy_hazard_serial!=serial:
 			var accepted:Dictionary=game.enemy_hazards.back()
-			accepted.lob_flight={"from":preload("res://enemy_redesign_prototype_models.gd").nightbloom_emitter(_v3(release.origin),_v3(hazard.point),int(scout.get("growth",0))),"ms":hazard.delay_ms}
+			var side:=1 if release.ability=="nightbloom_second_lob" else 0
+			const Flower=preload("res://nightbloom_presentation.gd")
+			var body_scale:float=Flower.elite_scale(game.participation.depth()) if bridge.game_slot(release.slot)==-1 else 1.0
+			accepted.lob_flight={"from":Flower.emitter(_v3(release.origin),_v3(hazard.point),int(scout.get("growth",0)),side,body_scale),"ms":hazard.delay_ms,"side":side}
 	_finish_sequence(release.slot,release.attack,not release.areas.is_empty() and admitted_hazards==release.hazards.size())
 	finish_relay_chain(release.slot,release.attack,not release.areas.is_empty())
 	if wave_effect>=0 and not release.areas.is_empty():

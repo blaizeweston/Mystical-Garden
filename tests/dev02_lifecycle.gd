@@ -90,7 +90,10 @@ func run() -> void:
 		arena._input(start)
 		if not check(not arena.workbench.opened,"controller closes workbench"): return
 		arena._input(start)
-		if not check(arena.workbench.opened and arena.workbench.tabs.get_tab_count()==7,"controller opens combat and tuning panels"): return
+		if not check(arena.workbench.opened and arena.workbench.pages.has_all(["Testing","Enemies","Build","Upgrades","Statistics","Tuning","Scenarios","Enemy Presentation"]),"controller opens combat, tuning and presentation panels"): return
+		var lab_error:String=await preload("res://tests/support/enemy_presentation_case.gd").verify(arena)
+		if not check(lab_error.is_empty(),lab_error):return
+		var prior_lab:Node=arena.workbench.enemy_presentation
 		if not check(arena.session_world.host()==ERR_UNAVAILABLE and arena.session_world.join("127.0.0.1")==ERR_UNAVAILABLE,"practice offline"): return
 		var tuning_error: String=TuningCase.arena(arena)
 		if not check(tuning_error.is_empty(),tuning_error): return
@@ -99,6 +102,7 @@ func run() -> void:
 		session.rebuild()
 		await process_frame
 		await process_frame
+		if not check(not is_instance_valid(prior_lab),"practice rebuild frees old presentation controls"):return
 		arena=session.combat
 		var combat_error: String = preload("res://tests/support/dev02_combat_case.gd").verify(arena)
 		if not check(combat_error.is_empty(),combat_error): return

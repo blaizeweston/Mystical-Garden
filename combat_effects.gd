@@ -221,7 +221,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 	var layout:Dictionary={}
 	var keep: Array=[]
 	for warning in telegraphs:
-		if warning.role in ["memory_growth","glasscap_feint","mould_wake","perch_pose","mantle_screen_pose"]:continue
+		if warning.role in ["memory_growth","glasscap_feint","mould_wake","perch_pose","mantle_screen_pose","nightbloom_aim"]:continue
 		keep.append(warning.id)
 		if not hints.has(warning.id): hints[warning.id]=visual(Color("#ffa766"))
 		var hint: Dictionary=hints[warning.id];hint.event=warning;draw_hint(hint)
@@ -391,6 +391,10 @@ func pose(effect: Dictionary) -> void:
 		preload("res://subclass_visuals.gd").release(self,mesh,event,from,to,t)
 	elif event.kind=="enemy_release":
 		EnemyFeedback.paint_release(self,mesh,event,from,to,t)
+		if event.shape=="spore_impact":
+			if not effect.has("nightbloom_fx"):
+				var burst:=preload("res://nightbloom_fx.gd").new();effect.root.add_child(burst);effect.nightbloom_fx=burst
+			effect.nightbloom_fx.burst(to,float(event.reach),t,observer,sight)
 	elif event.kind=="proc":
 		var center:=to+Vector3.UP*float(event.get("height",.85))
 		if event.shape in ["link","echo","chorus"]:
@@ -1043,11 +1047,14 @@ func draw_spore_lob_hint(hint:Dictionary,event:Dictionary) -> void:
 	var mesh:ImmediateMesh=hint.mesh.mesh
 	mesh.clear_surfaces()
 	hint.root.visible=landing_visible or flight_visible
-	if hint.root.visible:
+	if landing_visible:
 		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		if landing_visible:EnemyFeedback.paint_hazard(self,mesh,"nightbloom_lob",to,radius,active_impact)
-		if flight_visible:EnemyFeedback.paint_spore_flight(self,mesh,from,to,phase,observer,sight)
+		EnemyFeedback.paint_hazard(self,mesh,"nightbloom_lob",to,radius,active_impact)
 		mesh.surface_end()
+	if not hint.has("nightbloom_fx"):
+		var flight:=preload("res://nightbloom_fx.gd").new();hint.root.add_child(flight);hint.nightbloom_fx=flight
+	hint.nightbloom_fx.visible=flight_visible
+	if flight_visible:hint.nightbloom_fx.flight(from,to,phase,observer,sight)
 	var color:=Color(EnemyFeedback.HAZARDS.nightbloom_lob.active if active_impact else EnemyFeedback.HAZARDS.nightbloom_lob.warning)
 	var surface:StandardMaterial3D=hint.mesh.material_override
 	surface.albedo_color=color;surface.emission=color

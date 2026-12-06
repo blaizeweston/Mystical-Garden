@@ -94,9 +94,10 @@ static func exercise(arena:Node) -> String:
 	var visual:Dictionary=arena.stage.scout_models[0]
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
 	if visual.model.get_meta("prototype_enemy_id","")!="nightbloom":return "actual Stage selects Nightbloom"
-	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,scout.attack)
-	var crown_spore:Node3D=visual.model.get_node("SporeCrown/Spore0")
-	if not crown_spore.visible:return "crown gathers spore during real wind-up"
+	var cues:Dictionary=preload("res://enemy_attack.gd").poses(arena.attack_hints_snapshot())
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,cues[0])
+	var rig:Node3D=visual.model.get_node("NightbloomPresentation")
+	if rig.selected_side!=0 or rig.charge_progress<0.0:return "left vine gathers spore during real wind-up"
 	# Move the player after the lock and rebuild the ephemeral executor. The
 	# actual landing must not shift to this new position.
 	player.pos=at_range(arena,scout.pos,point)
@@ -125,10 +126,11 @@ static func exercise(arena:Node) -> String:
 	if hint.is_empty() or hint.active or not is_equal_approx(float(hint.flight_phase),0.0) or not world_point(hint.to).is_equal_approx(point):
 		return "actual hazard projection starts flight at release"
 	var origin:=world_point(hint.from)
-	if origin.y<2.4 or not origin.is_equal_approx(first.lob_flight.from):return "flight begins at captured crown socket"
+	rig.pose_at(0.,Vector3.ZERO,0.,0.,1.,0)
+	if not origin.is_equal_approx(first.lob_flight.from) or int(first.lob_flight.side)!=0 or origin.distance_to(rig.tips[0].global_position-arena.stage.WILD_OFFSET)>.002:return "flight begins at actual authored left vine socket"
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
-	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
-	if crown_spore.visible:return "released spore does not duplicate on crown"
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2,preload("res://enemy_attack.gd").poses(arena.attack_hints_snapshot()).get(0,{}))
+	if rig.orbs[0].visible or not rig.orbs[2].visible:return "the accepted left orb departs while the third keeps orbiting"
 	# Real presentation hint disappears outside sight, and a visible airborne
 	# spore alone must not leak a label at a hidden destination.
 	var effects:Node=arena.stage.get_node("CombatEffects")
@@ -195,6 +197,7 @@ static func exercise(arena:Node) -> String:
 	if scout.framework_sequence!=0:return "second accepted launch closes the pair"
 	var second:Dictionary=arena.enemy_hazards[0]
 	if second.point!=next_point or not second.get("impact_once",false):return "real second flight uses its independent mark"
+	if int(second.lob_flight.side)!=1 or not second.lob_flight.from.is_equal_approx(preload("res://nightbloom_presentation.gd").emitter(scout.pos,next_point,int(scout.get("growth",0)),1)):return "second flight uses the right vine socket and actual committed aim"
 	var pending_bytes:=Codec.new().encode({"enemy_hazards":arena.enemy_hazards})
 	var pending:=Codec.new().decode(pending_bytes)
 	if pending.is_empty() or pending.enemy_hazards!=arena.enemy_hazards:return "pending one-shot impact survives the current value-only codec"

@@ -239,6 +239,12 @@ static func hints(game: Node) -> Array:
     hint.cue=regular.label
     hint.remaining=maxf(0.0,(int(entry.activate)-now)*.001)
   preload("res://enemy_move_feedback.gd").spore_flight_hint(entry,hint,now)
+  if hint.get("hazard_kind","")=="nightbloom_lob" and entry.lob_flight.has("side"):
+   var source:Dictionary=entry.get("source_commitment",{})
+   var slot:int=int(source.get("slot",-2))
+   if slot>=-1 and game.encounter.alive(slot,int(source.get("token",-1))):
+    hint.lob_actor=slot;hint.lob_side=int(entry.lob_flight.side)
+    hint.lob_age=float(hint.flight_phase)*float(entry.lob_flight.ms)*.001
   preload("res://enemy_move_feedback.gd").runner_hint(entry,hint,now)
   result.append(hint)
  return result
