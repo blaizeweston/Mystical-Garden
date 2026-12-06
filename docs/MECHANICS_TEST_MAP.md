@@ -478,7 +478,7 @@ flowchart LR
 | combat_effects | `combat_effect_timeline.gd`, `combat_effect_timeline.gd.uid`, `native_effects_world.gd`, `native_effects_world.gd.uid` | `ce04_void`, `ce04_void_coop`, `ce04_void_party`, `ce04_spirit`, `ce04_spirit_coop`, `ce04_spirit_party`, `ce04_storm`, `ce04_storm_coop`, `ce04_storm_party`, `ce03_vital`, `ce03_vital_coop`, `ce03_vital_party`, `ce03_wood`, `ce03_wood_coop`, `ce03_wood_party`, `ce03_water`, `ce03_water_coop`, `ce03_water_party`, `combat_effects` |
 | actor_presentation | `actor_presentation_world.gd`, `actor_presentation_world.gd.uid`, `spectator_view.gd`, `spectator_view.gd.uid`, `inventory_drop_visuals.gd`, `inventory_drop_visuals.gd.uid`, `stage.gd` | `actor_presentation` |
 | garden_view_ports | `garden_presentation_world.gd`, `assets/terrain_m02/experimental/experiment_garden.gd` | `garden_view_ports_coop`, `garden_view_ports` |
-| world_presentation | `world_presentation.gd`, `tools/render_network_case.gd`, `assets/terrain_m02/experimental/experiment_garden.gd`, `stage.gd`, `combat_effects.gd` | `dev02_lifecycle`, `drowned_basin`, `boss_health_hud`, `drowned_coop`, `drowned_party`, `matriarch_model`, `bloom_model`, `orchard_model`, `orchard_arena`, `world_presentation`, `mantlefern_live`, `mantlefern_live_coop`, `rootwrought_live`, `rootwrought_live_coop`, `coilpod_live`, `coilpod_live_coop`, `seamroot_live`, `seamroot_live_coop`, `huskwhorl_live`, `huskwhorl_live_coop`, `cinderbole_live`, `cinderbole_live_coop`, `thornweft_live`, `thornweft_live_coop`, `chorusreed_live`, `chorusreed_live_coop`, `gravegraft_live`, `gravegraft_live_coop`, `sporemidden_live`, `sporemidden_live_coop`, `wiltshade_live`, `wiltshade_live_coop`, `lanternmaw_live`, `lanternmaw_live_coop` |
+| world_presentation | `world_presentation.gd`, `world_frame_presentation.gd`, `world_frame_presentation.gd.uid`, `tools/render_network_case.gd`, `assets/terrain_m02/experimental/experiment_garden.gd`, `stage.gd`, `combat_effects.gd` | `dev02_lifecycle`, `drowned_basin`, `boss_health_hud`, `drowned_coop`, `drowned_party`, `matriarch_model`, `bloom_model`, `orchard_model`, `orchard_arena`, `world_presentation`, `mantlefern_live`, `mantlefern_live_coop`, `rootwrought_live`, `rootwrought_live_coop`, `coilpod_live`, `coilpod_live_coop`, `seamroot_live`, `seamroot_live_coop`, `huskwhorl_live`, `huskwhorl_live_coop`, `cinderbole_live`, `cinderbole_live_coop`, `thornweft_live`, `thornweft_live_coop`, `chorusreed_live`, `chorusreed_live_coop`, `gravegraft_live`, `gravegraft_live_coop`, `sporemidden_live`, `sporemidden_live_coop`, `wiltshade_live`, `wiltshade_live_coop`, `lanternmaw_live`, `lanternmaw_live_coop` |
 | world_guidance | `ui/gameplay/world_guidance.gd` | `world_guidance` |
 | guest_replication | `guest_replication.gd`, `guest_replication_world.gd`, `stage.gd` | `drowned_coop`, `drowned_party`, `matriarch_coop`, `matriarch_party`, `bloom_coop`, `bloom_party`, `orchard_coop`, `orchard_party`, `wild_flora_coop`, `wild_flora_party`, `staff_attacks`, `staff_attacks_coop`, `maul_attacks_coop`, `threadbloom_coop`, `guest_replication`, `enemy_framework_live_coop`, `nightbloom_live_coop`, `brambleknot_live_coop`, `pollenveil_live_coop`, `mouldmass_live_coop`, `wickerthorn_live_coop`, `mantlefern_live_coop`, `rootwrought_live_coop`, `coilpod_live_coop`, `seamroot_live_coop`, `huskwhorl_live_coop`, `cinderbole_live_coop`, `thornweft_live_coop`, `chorusreed_live_coop`, `gravegraft_live_coop`, `sporemidden_live_coop`, `wiltshade_live_coop`, `lanternmaw_live_coop`, `enemy_framework_mixed_party`, `network_presentation` |
 | combat_builds | `resolved_combat_build.gd` | `ce02_thorn`, `card_eligibility`, `affinity_scaling`, `resolved_combat_build` |
@@ -886,30 +886,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_garden_action` | growth_balance | cultivation_growth |
 | `game.gd::_garden_action` | crop_care_adapter | garden_care |
 | `game.gd::_garden_action` | gate_range | gate_access |
-| `game.gd::_process` | thornweft_pose_stale | thornweft_motion, guest_replication, world_presentation |
-| `game.gd::_process` | cinder_pose_stale | cinderbole_presentation, guest_replication, world_presentation |
-| `game.gd::_process` | husk_pose_stale | huskwhorl_presentation, guest_replication, world_presentation |
-| `game.gd::_process` | bramble_pose_stale | brambleknot_motion, guest_replication, world_presentation |
-| `game.gd::_process` | boss_reveal_view | boss_health_hud |
 | `game.gd::_process` | boss_reveal_binding | boss_health_hud, guest_replication |
-| `game.gd::_process` | botanical_mantle_stale | directional_cover, guest_replication, world_presentation |
-| `game.gd::_process` | botanical_wicker_stale | stationary_opening, guest_replication, world_presentation |
-| `game.gd::_process` | ar08_lifecycle_3 | player_lifecycle |
-| `game.gd::_process` | ar07_vitals_1 | player_vitals |
-| `game.gd::_process` | ar07_vitals_3 | player_vitals |
-| `game.gd::_process` | ar06_cooldown_1 | player_cooldowns |
-| `game.gd::_process` | ar06_cooldown_3 | player_cooldowns |
-| `game.gd::_process` | ar06_cooldown_4 | player_cooldowns |
-| `game.gd::_process` | ct01_1 | warden_progression, classes, combat_affinity_contracts |
-| `game.gd::_process` | cr04c_void_hud_0 | void_affinity, combat_affinity_contracts, world_snapshot, presentation |
 | `game.gd::_process` | guarded_session_heartbeat | persistence_operations, menus, connection_flow |
 | `game.gd::_process` | guarded_legacy_heartbeat | persistence_operations, menus, connection_flow |
-| `game.gd::_process` | stale_glasscap_formation | glasscap_feints |
-| `game.gd::_process` | stale_dream_lure_hints | core_combat |
-| `game.gd::_process` | expanded_core_stale_field | core_combat |
-| `game.gd::_process` | core_stale_terrain | core_combat |
-| `game.gd::_process` | party_panel | party_ui |
-| `game.gd::_process` | gate_range | gate_access |
 | `game.gd::at_weapon_gate` | ar08_lifecycle_1 | player_lifecycle |
 | `game.gd::at_weapon_gate` | experimental_terrain_1 | hex_terrain, terrain, garden, persistence_operations |
 | `game.gd::at_weapon_gate` | gate_range | gate_access |
@@ -2194,6 +2173,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/enemies/catalog.json` | botanical_wilt_identity (glasscap.name, description) | manifestations, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/enemies/catalog.json` | botanical_lantern_identity (lantern_lure.name, description) | lantern_bait, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/data/weapon_template.json` | cb03_template_roll_spread (roll_spread_hp) | weapon_balance |
+| `world_frame_presentation.gd` | present (method body) | world_presentation, actor_presentation, garden_view_ports, lantern_bait, wild_flora, guest_replication, event_audio, soundscape |
+| `world_frame_presentation.gd` | _context (method body) | world_guidance, garden_view_ports, gate_access, party_ui, life, wild_flora |
+| `world_frame_presentation.gd` | _present_hud (method body) | gameplay_ui, boss_health_hud, party_ui, player_lifecycle, player_vitals, player_cooldowns, class_balance, classes, combat_builds, combat_affinity_contracts, warden_progression, void_affinity, affinity_cards, world_snapshot, presentation |
+| `world_presentation.gd` | warnings_for_floor (method body) | world_presentation, guest_replication, brambleknot_motion, huskwhorl_presentation, thornweft_motion, cinderbole_presentation, stationary_opening, directional_cover, glasscap_feints, core_combat |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | configure (method body) | actor_collision, cultivation_growth, garden, garden_canopy, garden_cinematics, garden_development, garden_heart_view, garden_stations, garden_view_ports, hex_terrain, knowledge, persistence_operations, terrain, world_presentation, world_snapshot |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | _restore_development (method body) | garden_canopy, garden_cinematics, garden_development, hex_terrain, knowledge, persistence_operations, terrain, world_snapshot |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | _building_name (method body) | gameplay_ui, garden_cultivation_structures, garden_development, knowledge, persistence_operations, terrain, world_snapshot |

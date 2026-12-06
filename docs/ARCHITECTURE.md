@@ -1,5 +1,27 @@
 # Mystical Garden architecture
 
+## AR14 game dispatcher refactoring (December 2026)
+
+The dispatcher remains the composition root and lifecycle coordinator. The December milestone starts from local main at `37b0fb16168d370b107758f66dca3c406950580c` with 3,617 lines, 245 methods and 408 registered suites. The November restructuring and its historical AR14 participation checkpoint are recorded separately.
+
+| Responsibility | Current ownership and extraction boundary |
+|---|---|
+| World initialization and composition | Game instantiates the scene, services, actor registry and compatibility entry points. Specialized worlds inherit this composition. |
+| Local input and menus | Game connects Godot callbacks and UI signals. The local router maps input and UI intents to existing commands. GameplayUI controls overlay priority and visibility, and ability, Garden and session owners authorize the resulting actions. |
+| Garden interactions | GardenCommandsWorld routes observations, care, stations and supported legacy shortcuts. GardenCultivationWorld owns peer/bed operations. Progress, HeartProgress, Altar and profile/seed reserve owners retain durable data. Game coordinates entry guards and dispatch to other domains. |
+| Combat execution and presentation | WeaponAttackWorld, the outgoing/incoming hit owners, native actions and the effect timeline run combat. Game orders the physics tick. WorldFramePresentation assembles render and HUD inputs from the live host or accepted guest state. WorldPresentation, Stage, WorldGuidance and GameplayUI retain their display contracts. |
+| Player and encounter lifecycle | Game builds the actor registry and coordinates resets. PlayerVitals and PlayerLifecycle own health and life values. EncounterRoster, EnemyTactics and the enemy framework own roster, leader state and legal enemy execution. |
+| Expedition progression and settlement | ExpeditionParticipation owns run identity and progress. ExpeditionTransitions and PartyTravel coordinate entry, votes and return. Game still integrates reward receipts, checkpoint wallets and guarded settlement across those owners. |
+| Character persistence | CharacterProfile serializes character data. GuardedTitleSession, GameTransaction and SaveBatch enforce lease and commit boundaries. Game coordinates actor/profile refresh, publication and acknowledgements. |
+| Ordinary multiplayer | NetworkSession and SessionWorld own peer admission and request budgets. WorldReplication and GuestReplication own their respective state streams. Game retains RPC signatures, scene paths and role/lifecycle gates. |
+| Developer and collaborator environments | DeveloperMode, Developer Garden, Testing Arena and Workbench retain their own eligibility and input handling. Neural Arena keeps its subclass callbacks, isolated sessions and collaborator-owned framework. |
+
+### Frame presentation
+
+Game's `_process` retains world deletion, persistence publication and lease handling, party travel validation, session update, guest detail readiness and the legacy save-slot heartbeat. After those checks, `WorldFramePresentation.present` gathers live facts through a weak world reference. It owns the brief flora resonance notice and assembles the render, guidance, menu and HUD inputs in their existing order. Actor drawing and effect preparation precede map and sight updates. The pipeline then presents Garden plots, Heart and audio before the HUD. Host cooldown readouts still derive from immutable timer values, and guest readouts still use accepted projections.
+
+`WorldPresentation.warnings_for_floor` owns the guest visual filter for accepted details from a previous floor. It keeps ordinary warnings in their original order and leaves the received array intact. The filter covers Brambleknot, Huskwhorl, Thornweft, Cinderbole and the other existing floor-local hint types. Stage, WorldGuidance and GameplayUI receive their existing display inputs. The standalone presentation fixture, the boss HUD fixture and live ordinary host/guest rendering cover the moved responsibilities. Current method scopes replace the migrated historical dispatcher regions. The guest detail admission and persistence heartbeat regions stay on `_process`.
+
 ## Expedition suspension and guest rejoin
 
 A solo player or co-op host can use Save & Quit during an expedition. A normal window close takes the same path. One versioned suspension belongs to the selected Garden and host character. A successful Continue Expedition reconstructs the floor and consumes the suspension before play resumes. Both operations use the existing Garden transaction and recovery rules. They introduce no periodic combat writes. An unexpected loss of the host process can still lose the active fight.

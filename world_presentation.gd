@@ -4,6 +4,8 @@ extends RefCounted
 const Glass = preload("res://glasscap_visuals.gd")
 const Attacks = preload("res://enemy_attack.gd")
 const Exploration = preload("res://exploration.gd")
+const FLOOR_LOCAL_HINTS = ["bramble_pose", "husk_pose", "runner_path", "core_thorns", "core_anchor",
+	"core_field", "core_lured", "glasscap_feint", "perch_pose", "mantle_screen_pose", "cinder_pose"]
 var _stage: Node3D
 var _deaths: Node3D
 var _combat: Node3D
@@ -13,6 +15,13 @@ var _soundscape: Node
 
 func _init(stage: Node3D, deaths: Node3D, combat: Node3D, map: Node, audio: Node, soundscape: Node) -> void:
 	_stage=stage;_deaths=deaths;_combat=combat;_map=map;_audio=audio;_soundscape=soundscape
+
+## Cross-floor details can still contain floor-local render geometry.
+static func warnings_for_floor(warnings: Array, current_floor: bool) -> Array:
+	if current_floor:
+		return warnings
+	return warnings.filter(func(hint): return hint.role not in FLOOR_LOCAL_HINTS and not hint.has("cinder_left"))
+
 
 func prepare(warnings: Array) -> void:
 	Glass.prepare(_stage,warnings)

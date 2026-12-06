@@ -52,6 +52,15 @@ func run():
 	var stage:=StageView.new();var deaths:=DeathView.new();var combat:=CombatView.new();var map:=MapView.new();var audio:=AudioView.new();var sound:=SoundView.new()
 	for node in [stage,deaths,combat,map,audio,sound]:node.calls=calls;root.add_child(node)
 	var view:=View.new(stage,deaths,combat,map,audio,sound)
+	var warnings: Array = [{"role": "ordinary"}, {"role": "bramble_pose"}, {"role": "husk_pose"},
+		{"role": "runner_path"}, {"role": "core_thorns"}, {"role": "core_anchor"}, {"role": "core_field"},
+		{"role": "core_lured"}, {"role": "glasscap_feint"}, {"role": "perch_pose"}, {"role": "mantle_screen_pose"},
+		{"role": "cinder_pose"}, {"role": "strike", "cinder_left": false}, {"role": "charge"}]
+	var original_warnings := warnings.duplicate(true)
+	check(View.warnings_for_floor(warnings, true) == original_warnings, "current-floor hints reach Stage in order")
+	check(View.warnings_for_floor(warnings, false) == [warnings.front(), warnings.back()],
+		"stale guest details keep ordinary warnings and omit floor-local geometry, including Cinderbole strike hints")
+	check(warnings == original_warnings, "stale hint filtering leaves the accepted replication data intact")
 	view.prepare([])
 	check(stage.has_meta("enemy_attack_poses") and stage.has_meta("glasscap_positions"),"warning preparation targets scene metadata without Game")
 	var frame:Dictionary={"site":1,"floor":4,"seed":99,"wild":true,"local_id":2,"observer":Vector3(2,0,3),"advance":Vector3(9,0,8),

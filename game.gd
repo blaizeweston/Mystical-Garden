@@ -60,7 +60,7 @@ const ReplicationSource = preload("res://world_replication_source.gd")
 var replication := WorldReplication.new()
 var replication_source := ReplicationSource.new(self)
 var network_dialog: Window
-const WorldGuidance = preload("res://ui/gameplay/world_guidance.gd")
+var _frame_presentation := preload("res://world_frame_presentation.gd").new(self)
 const WorldPresentation = preload("res://world_presentation.gd")
 const AppSettings=preload("res://app_settings.gd")
 const MouseCombat=preload("res://mouse_combat.gd")
@@ -162,8 +162,6 @@ var ranged_clears := 0
 const WildFlora = preload("res://wild_flora.gd")
 const Lanternmaw=preload("res://enemy_lanternmaw.gd")
 var wild_flora := WildFlora.new()
-var _resonance_floor := ""
-var _resonance_until := 0
 var rng := RandomNumberGenerator.new()
 var deepest_milestone := 0
 var checkpoint_pending:=false
@@ -2257,7 +2255,7 @@ func apply_world_snapshot(frame: PackedByteArray, recovery: bool) -> void:
 	guest_replication.receive_frame(guest_replication_world,frame,recovery)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# Transport can already be offline while the outgoing guest scene awaits deletion.
 	if is_queued_for_deletion(): return
 	if not persistence_session.pending_notice().is_empty() or (network_session.role() == "Guest" and has_meta(&"guarded_host_cleanup_notice")):
@@ -2278,139 +2276,7 @@ func _process(_delta: float) -> void:
 		ui.clear_boss_health()
 		return
 	renew_legacy_slot()
-	var local_id := multiplayer.get_unique_id()
-	var view_id: int=spectator_view.focus_id(local_id)
-	var observer: Vector3=actor_presentation.position(view_id)
-	var local_player: Dictionary = players.get(local_id, {})
-	if ui.panel_is_open("graft"): ui.present_world_access("graft",at_graft_altar(local_player))
-	elif ui.panel_is_open("altar"): ui.present_world_access("altar",at_garden_altar(local_player))
-	var data: Array = inventory_snapshot(local_player) if multiplayer.is_server() and not local_player.is_empty() else guest_replication.inventory()
-	var flora := wild_flora_view(local_id)
-	var lures:=lantern_lures_view(local_id)
-	var briar_bound := CombatClock.now() < tactics.rooted_until if multiplayer.is_server() else guest_replication.briar_bound()
-	var campaign_state := campaign_snapshot() if multiplayer.is_server() else guest_replication.campaign()
-	var visual_field: RefCounted = battlefield if multiplayer.is_server() else stage.visual_field
-	if multiplayer.is_server(): stage.visual_field=battlefield
-	var rendered_players: Dictionary=actor_presentation.people(local_id,CombatClock.now())
-	var p: Dictionary = local_player
-	var local_timers: Cooldowns.Timers = p.get(Cooldowns.STATE)
-	var cooldown_now := CombatClock.now()
-	var wild: bool = Participation.is_wild(p)
-	var warnings: Array=attack_hints_snapshot() if multiplayer.is_server() and wild else p.get("attack_hints",[]) if wild else []
-	if not multiplayer.is_server() and guest_replication.details_key()!=str([participation.route(),participation.floor(),participation.seed()]):
-		warnings=warnings.filter(func(hint):return hint.role!="bramble_pose")
-		warnings=warnings.filter(func(hint):return hint.role!="husk_pose")
-		warnings=warnings.filter(func(hint):return hint.role!="runner_path")
-		warnings=warnings.filter(func(hint): return hint.role not in ["core_thorns","core_anchor","core_field","core_lured","glasscap_feint","perch_pose","mantle_screen_pose"])
-		warnings=warnings.filter(func(hint):return hint.role!="cinder_pose" and not hint.has("cinder_left"))
-	world_view.prepare(warnings)
-	var rendered_pack := scout_snapshot(cooldown_now) if multiplayer.is_server() else guest_replication.scouts()
-	stage.draw_state(rendered_players, local_id, tactics.position, enemy_health(), tactics.winding_up, LeaderBehavior.strike_radius(self), data[3], participation.depth(), graft_altar_open(), briar_bound, tactics.longlimb, campaign_state,
-		rendered_pack, _delta,view_id)
-	stage.show_wild_flora(flora, observer, wild)
-	stage.show_lantern_lures(lures,observer,wild)
-	var actionable_flora:=Lanternmaw.select(flora,lures,p.get("pos",Vector3.INF),visual_field.clear_line)
-	var returning := ReturningRoot.view(self,local_id,p)
-	var root_access := ReturningRoot.nearby(returning,p,visual_field)
-	stage.show_returning_root(returning,observer,wild)
-	if flora.get("resonance",false) and flora.identity != _resonance_floor and Life.alive(p) and not ui.is_overlay_open():
-		_resonance_floor = flora.identity
-		_resonance_until = Time.get_ticks_msec() + 5000
-	var travel := party_travel_state()
-	ui.present_travel(travel)
-	world_view.present_effects({"site":participation.route(),"floor":participation.floor(),"seed":participation.seed(),
-		"wild":wild,"local_id":local_id,"observer":observer,"advance":visual_field.advance,
-		"deaths":death_events_snapshot() if multiplayer.is_server() and wild else p.get("death_events",[]) if wild else [],
-		"events":combat_events_snapshot() if multiplayer.is_server() else guest_combat_events(p),"warnings":warnings,
-		"thief_routes":preload("res://thief_escape.gd").map_routes(self,p) if wild else [],
-		"cache_available":not p.get("cache_claimed",false),"overlay_open":ui.is_overlay_open(),
-		"graft_open":graft_altar_open(),"ground_items":inventory_floor_snapshot(p) if multiplayer.is_server() else p.get("ground_items",[])})
-	var carried: int = InventoryModel.carried_seed_count(p) if multiplayer.is_server() and wild else guest_replication.carried_count()
-	var health := PlayerVitals.current_hp(p)
-	var garden_facts := {}
-	if not wild:
-		var garden := garden_snapshot() if multiplayer.is_server() else guest_replication.garden_progress()
-		var slot := nearby_plot(p.get("pos",Vector3.ZERO))
-		var beds := Progress.decode_plots(garden[12])
-		garden_facts={"bed":beds[slot].duplicate(true) if slot>=0 and slot<beds.size() else {},
-			"flowering_unlocked":bool(garden[2]),"near_altar":stage.altar_position().distance_to(p.get("pos",Vector3.ZERO))<=1.65,
-			"near_gate":stage.gate_position().distance_to(p.get("pos",Vector3.ZERO))<=preload("res://gate_interaction.gd").RANGE,
-			"dormant_near":not heart_awakened() and p.pos.distance_to(Stage.HEART)<=1.7,
-			"near_heart":at_heart(p),"development":stage.experimental_garden!=null,
-			"deepest_clear":campaign_state[12],"best_extraction":campaign_state[13]}
-	var garden_prompt: String=get_node("GardenInteractions").context_prompt()
-	var rescue_id:=Life.nearest(self,p)
-	var rescue := {}
-	if rescue_id!=0:
-		var ally: Dictionary=players[rescue_id]
-		rescue={"name":ally.get("display_name",ally.get("character",{}).get("name","ally")),
-			"allowed":Life.Vitals.can_revive(PlayerVitals.maximum_hp(ally,Life.Preview.hp(MAX_HEALTH)),Life.Preview.scale()),"cost":Life.Preview.revive_cost()}
-	var ground_id:=nearest_inventory_drop(p) if multiplayer.is_server() else nearest_visible_inventory_drop(p)
-	var near_graft: bool=wild and graft_altar_open() and visual_field.graft.distance_to(p.pos)<=1.65 and preload("res://gate_interaction.gd").shrine_preferred(visual_field,p.pos)
-	var improvements: Dictionary=(preload("res://expedition_grafts.gd").owner_details(p,participation.floor()) if multiplayer.is_server() else p.get("graft_improvements",{})) if near_graft else {}
-	var context: Dictionary=WorldGuidance.project({"wild":wild,"position":p.get("pos",Vector3.ZERO),"fallen":PlayerLifecycle.fallen(p),
-		"floor":participation.floor(),"depth":participation.depth(),"route":participation.route(),
-		"role":network_session.role(),"party_size":players.size(),"host_port":network_session.port() if network_session.role()=="Host" else 0,
-		"cleared":encounter_cleared(),"harvest_benefits":actionable_flora.get("benefits",""),"flora_near":not actionable_flora.is_empty(),
-		"leader":{"boss_kind":tactics.boss_kind,"winding_up":tactics.winding_up,"landing":tactics.landing,"attack_mode":tactics.attack_mode,"position":tactics.position,"radius":LeaderBehavior.strike_radius(self)},
-		"scouts":rendered_pack,"campaign":campaign_state,"warnings":warnings,
-		"gate_distance":visual_field.advance.distance_to(p.get("pos",Vector3.ZERO)),"upgrade_open":wild and upgrade_checkpoint_open(),"extraction_open":wild and extraction_checkpoint_open(),
-		"offer_floor":(AffinityCards.completed_floor(p) if multiplayer.is_server() else int(p.get("last_offer",0))) if wild else 0,
-		"wallet":(run_wallet(p) if multiplayer.is_server() else int(p.get("wallet",0))) if wild else 0,
-		"cache_near":wild and visual_field.has_seed_cache() and not p.get("cache_claimed",false) and visual_field.cache.distance_to(p.pos)<=1.55,
-		"graft_near":near_graft,"improvements":{"used":improvements.get("used",false),"remaining":improvements.remaining} if improvements.has("remaining") else {"used":improvements.get("used",false)},
-		"garden":garden_facts,"root_access":root_access,"garden_prompt":garden_prompt,"rescue":rescue,"pickup":not ground_id.is_empty()})
-	var prompt: String=context.prompt
-	var details: String=context.details
-	if wild and flora.get("resonance",false) and flora.identity == _resonance_floor and Time.get_ticks_msec() < _resonance_until:
-		details += "\nThe Heart senses unfamiliar life nearby."
-	var session_text: String=context.session_text
-	refresh_feedback()
-
-	var shared := garden_snapshot() if multiplayer.is_server() else guest_replication.garden_progress()
-	var heart := heart_state()
-	world_view.present_garden(_delta,{"plots":Progress.decode_plots(shared[12]),"heart":heart,
-		"wild":wild,"site":participation.route(),"floor":participation.floor(),"boss":tactics.boss_kind>=0,"observer":observer,
-		"knowledge":int(shared[6]),"technologies":int(shared[2])+int(shared[7])})
-	var host_side := multiplayer.is_server()
-	var ready_skill := (local_timers == null or local_timers.ready(Cooldowns.Q, cooldown_now)) if host_side else bool(p.get("skill_ready", false))
-	var second_ready := (local_timers == null or local_timers.ready(Cooldowns.R, cooldown_now)) if host_side else bool(p.get("skill_two_ready", false))
-	var resolved := combat_build(p,not wild)
-	var skills: Array=resolved.class_skills()
-	var has_resolved_skills: bool=skills.size()==2 and not skills.any(func(skill): return skill.is_empty())
-	if not has_resolved_skills:
-		skills=[Skills.resolve_in_world(self,int(p.get("frame",0)),0,p.get("character",guest_character.data)),
-			Skills.resolve_in_world(self,int(p.get("frame",0)),1,p.get("character",guest_character.data))]
-	var cooldowns: Array = local_timers.skill_seconds(cooldown_now) if host_side and local_timers != null else p.get("skill_cooldowns", [0.0, 0.0])
-	var skill_tips: Array=resolved.tooltips() if wild and has_resolved_skills else [skills[0].name+"\n"+skills[0].description,skills[1].name+"\n"+skills[1].description]
-	var quake_prepared:=false
-	if skills[0].has("warden_focus"):
-		var warden=preload("res://warden_combat.gd")
-		quake_prepared=warden.prepared_until(self,p,CombatClock.now())>0 if host_side else bool(p.get("warden_quake_prepared",false))
-		if quake_prepared:skill_tips[1]+="\nQuake prepared."
-	var ready_dodge := (local_timers == null or local_timers.configure_dodge(combat_build(p).dodge_capacity(),cooldown_now).ready(Cooldowns.DODGE,cooldown_now)) if host_side else bool(p.get("dodge_ready", false))
-	ui.present_menu({"session_text":"Developer Garden · Single player" if has_meta("developer_garden") else session_text,
-		"role":network_session.role(),"can_host":not has_meta("developer_garden") and network_session.role() in ["Host","Solo"] and not (network_session.role()=="Solo" and wild),
-		"can_join":not has_meta("developer_garden") and network_session.role()=="Solo" and not wild,
-		"only_absent_explorers":not parked_explorers.is_empty() and not participation.active(),
-		"can_resume_exit":_continuable() or network_session.role()=="Guest" and wild,"can_leave":network_session.role()!="Solo","can_save":multiplayer.is_server(),"can_bank":root_access,"wild":wild,
-		"look":Array(p.get("character",{}).get("appearance",p.get("appearance",[0,0,0,0,0])))})
-	ui.present_context(prompt,details)
-	ui.present_hud({"party":preload("res://party_hud.gd").members(players,local_id,travel.get("members",[])),
-		"boss":preload("res://boss_discovery.gd").view(self,campaign_state,wild),
-		"location": Campaign.NAMES[participation.route()] if wild else "Mystical Garden",
-		"floor":participation.floor(),
-		"encounter": "%d foes" % [int(enemy_health() > 0) + living_scout_count()] if wild else "Your living sanctuary",
-		"damage_flash":maxf(0,(int(p[Conditions.STATE].grace_until_ms() if host_side else p.get("client_hurt_until",0))-CombatClock.now())/250.0),"hp": health, "max_hp": PlayerVitals.maximum_hp(p,MAX_HEALTH), "lost_health":p.get("lost_health",0),"fallen":PlayerLifecycle.fallen(p), "wild": wild, "frame": p.get("frame", 0),
-		"skill_ready": ready_skill,"skill_two_ready":second_ready,"skill_names":[skills[0].name,skills[1].name+(" •" if quake_prepared else "")],"skill_cooldowns":cooldowns, "spirit_prepared":{"echoes":p.get("spirit_card_echoes",[]).size(),"shadows":p.get("spirit_card_shadows",[]).size()} if host_side else p.get("spirit_prepared",{}),"dodge_ready": ready_dodge,"dodge_state":local_timers.configure_dodge(combat_build(p).dodge_capacity(),cooldown_now).dodge_projection(cooldown_now) if host_side else p.get("dodge_state",{}),
-		"core":preload("res://core_combat.gd").hud_state(self,p),
-		"card_actions":preload("res://card_active_actions.gd").hud_state(self,p),
-		"skill_tooltips":skill_tips,
-		"affinity_feedback":preload("res://combat_status.gd").affinity_feedback(self,p) if host_side and wild else str(p.get("affinity_feedback","")) if wild else "",
-		"carried": carried if wild else data[0],
-		"pouch": p.get("pouch", false) if host_side else guest_replication.pouch_filled(),
-		"wallet": run_wallet(p) if host_side and wild else int(p.get("wallet", 0)) if wild else 0,
-		"insight":heart.get("insight",0), "knowledge": shared[6]},world_view.map_expanded())
+	_frame_presentation.present(delta)
 
 
 func living_scout_count() -> int:

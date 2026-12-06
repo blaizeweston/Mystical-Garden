@@ -1,0 +1,178 @@
+extends RefCounted
+## Gather live host/guest facts in frame order for the existing presentation owners.
+## Lifecycle and session gates run in Game before this integration is called.
+const AffinityCards = preload("res://affinity_cards.gd")
+const Campaign = preload("res://campaign.gd")
+const CombatClock = preload("res://combat_clock.gd")
+const Conditions = preload("res://player_hit_conditions.gd")
+const Cooldowns = preload("res://player_cooldowns.gd")
+const InventoryModel = preload("res://inventory_model.gd")
+const Lanternmaw = preload("res://enemy_lanternmaw.gd")
+const LeaderBehavior = preload("res://leader_behavior.gd")
+const Life = preload("res://expedition_life.gd")
+const Participation = preload("res://expedition_participation.gd")
+const PlayerLifecycle = preload("res://player_lifecycle.gd")
+const PlayerVitals = preload("res://player_vitals.gd")
+const Progress = preload("res://progress.gd")
+const ReturningRoot = preload("res://returning_root.gd")
+const ResolvedBuild = preload("res://resolved_combat_build.gd")
+const Skills = preload("res://skill_catalog.gd")
+const Stage = preload("res://stage.gd")
+const WorldGuidance = preload("res://ui/gameplay/world_guidance.gd")
+const WorldPresentation = preload("res://world_presentation.gd")
+
+var _world: WeakRef
+var _resonance_floor := ""
+var _resonance_until := 0
+
+
+func _init(world: Node) -> void:
+	_world = weakref(world)
+
+
+func present(delta: float) -> void:
+	var world: Node = _world.get_ref()
+	var local_id := world.multiplayer.get_unique_id()
+	var view_id: int=world.spectator_view.focus_id(local_id)
+	var observer: Vector3=world.actor_presentation.position(view_id)
+	var actor: Dictionary = world.players.get(local_id, {})
+	if world.ui.panel_is_open("graft"): world.ui.present_world_access("graft",world.at_graft_altar(actor))
+	elif world.ui.panel_is_open("altar"): world.ui.present_world_access("altar",world.at_garden_altar(actor))
+	var data: Array = world.inventory_snapshot(actor) if world.multiplayer.is_server() and not actor.is_empty() else world.guest_replication.inventory()
+	var flora: Dictionary = world.wild_flora_view(local_id)
+	var lures: Array =world.lantern_lures_view(local_id)
+	var briar_bound: bool = CombatClock.now() < world.tactics.rooted_until if world.multiplayer.is_server() else world.guest_replication.briar_bound()
+	var campaign_state: PackedInt32Array = world.campaign_snapshot() if world.multiplayer.is_server() else world.guest_replication.campaign()
+	var visual_field: RefCounted = world.battlefield if world.multiplayer.is_server() else world.stage.visual_field
+	if world.multiplayer.is_server(): world.stage.visual_field=world.battlefield
+	var rendered_players: Dictionary=world.actor_presentation.people(local_id,CombatClock.now())
+	var local_timers: Cooldowns.Timers = actor.get(Cooldowns.STATE)
+	var cooldown_now := CombatClock.now()
+	var wild: bool = Participation.is_wild(actor)
+	var warnings: Array=world.attack_hints_snapshot() if world.multiplayer.is_server() and wild else actor.get("attack_hints",[]) if wild else []
+	if not world.multiplayer.is_server():
+		warnings = WorldPresentation.warnings_for_floor(warnings, world.guest_replication.details_key() ==
+			str([world.participation.route(), world.participation.floor(), world.participation.seed()]))
+	world.world_view.prepare(warnings)
+	var rendered_pack: PackedFloat32Array = world.scout_snapshot(cooldown_now) if world.multiplayer.is_server() else world.guest_replication.scouts()
+	world.stage.draw_state(rendered_players, local_id, world.tactics.position, world.enemy_health(), world.tactics.winding_up, LeaderBehavior.strike_radius(world), data[3], world.participation.depth(), world.graft_altar_open(), briar_bound, world.tactics.longlimb, campaign_state,
+		rendered_pack, delta,view_id)
+	world.stage.show_wild_flora(flora, observer, wild)
+	world.stage.show_lantern_lures(lures,observer,wild)
+	var actionable_flora:=Lanternmaw.select(flora,lures,actor.get("pos",Vector3.INF),visual_field.clear_line)
+	var returning := ReturningRoot.view(world,local_id,actor)
+	var root_access := ReturningRoot.nearby(returning,actor,visual_field)
+	world.stage.show_returning_root(returning,observer,wild)
+	if flora.get("resonance",false) and flora.identity != _resonance_floor and Life.alive(actor) and not world.ui.is_overlay_open():
+		_resonance_floor = flora.identity
+		_resonance_until = Time.get_ticks_msec() + 5000
+	var travel: Dictionary = world.party_travel_state()
+	world.ui.present_travel(travel)
+	world.world_view.present_effects({"site":world.participation.route(),"floor":world.participation.floor(),"seed":world.participation.seed(),
+		"wild":wild,"local_id":local_id,"observer":observer,"advance":visual_field.advance,
+		"deaths":world.death_events_snapshot() if world.multiplayer.is_server() and wild else actor.get("death_events",[]) if wild else [],
+		"events":world.combat_events_snapshot() if world.multiplayer.is_server() else world.guest_combat_events(actor),"warnings":warnings,
+		"thief_routes":preload("res://thief_escape.gd").map_routes(world,actor) if wild else [],
+		"cache_available":not actor.get("cache_claimed",false),"overlay_open":world.ui.is_overlay_open(),
+		"graft_open":world.graft_altar_open(),"ground_items":world.inventory_floor_snapshot(actor) if world.multiplayer.is_server() else actor.get("ground_items",[])})
+	var carried: int = InventoryModel.carried_seed_count(actor) if world.multiplayer.is_server() and wild else world.guest_replication.carried_count()
+	var health := PlayerVitals.current_hp(actor)
+	var context := _context(world, actor, wild, visual_field, rendered_pack, campaign_state,
+		warnings, actionable_flora, root_access)
+	if wild and flora.get("resonance",false) and flora.identity == _resonance_floor and Time.get_ticks_msec() < _resonance_until:
+		context.details += "\nThe Heart senses unfamiliar life nearby."
+	world.refresh_feedback()
+
+	var shared: Array = world.garden_snapshot() if world.multiplayer.is_server() else world.guest_replication.garden_progress()
+	var heart: Dictionary = world.heart_state()
+	world.world_view.present_garden(delta,{"plots":Progress.decode_plots(shared[12]),"heart":heart,
+		"wild":wild,"site":world.participation.route(),"floor":world.participation.floor(),"boss":world.tactics.boss_kind>=0,"observer":observer,
+		"knowledge":int(shared[6]),"technologies":int(shared[2])+int(shared[7])})
+	_present_hud(world, actor, {
+		"local_id": local_id, "wild": wild, "context": context, "travel": travel, "root_access": root_access,
+		"health": health, "seed_stock": data[0], "carried": carried, "heart": heart, "knowledge": shared[6],
+		"local_timers": local_timers, "cooldown_now": cooldown_now, "campaign_state": campaign_state,
+	})
+
+
+func _context(world: Node, actor: Dictionary, wild: bool, visual_field: RefCounted, rendered_pack: PackedFloat32Array,
+		campaign_state: PackedInt32Array, warnings: Array, actionable_flora: Dictionary, root_access: bool) -> Dictionary:
+	var garden_facts := {}
+	if not wild:
+		var garden: Array = world.garden_snapshot() if world.multiplayer.is_server() else world.guest_replication.garden_progress()
+		var slot: int = world.nearby_plot(actor.get("pos",Vector3.ZERO))
+		var beds := Progress.decode_plots(garden[12])
+		garden_facts={"bed":beds[slot].duplicate(true) if slot>=0 and slot<beds.size() else {},
+			"flowering_unlocked":bool(garden[2]),"near_altar":world.stage.altar_position().distance_to(actor.get("pos",Vector3.ZERO))<=1.65,
+			"near_gate":world.stage.gate_position().distance_to(actor.get("pos",Vector3.ZERO))<=preload("res://gate_interaction.gd").RANGE,
+			"dormant_near":not world.heart_awakened() and actor.pos.distance_to(Stage.HEART)<=1.7,
+			"near_heart":world.at_heart(actor),"development":world.stage.experimental_garden!=null,
+			"deepest_clear":campaign_state[12],"best_extraction":campaign_state[13]}
+	var garden_prompt: String=world.get_node("GardenInteractions").context_prompt()
+	var rescue_id:=Life.nearest(world,actor)
+	var rescue := {}
+	if rescue_id!=0:
+		var ally: Dictionary=world.players[rescue_id]
+		rescue={"name":ally.get("display_name",ally.get("character",{}).get("name","ally")),
+			"allowed":Life.Vitals.can_revive(PlayerVitals.maximum_hp(ally,Life.Preview.hp(world.MAX_HEALTH)),Life.Preview.scale()),"cost":Life.Preview.revive_cost()}
+	var ground_id: String =world.nearest_inventory_drop(actor) if world.multiplayer.is_server() else world.nearest_visible_inventory_drop(actor)
+	var near_graft: bool=wild and world.graft_altar_open() and visual_field.graft.distance_to(actor.pos)<=1.65 and preload("res://gate_interaction.gd").shrine_preferred(visual_field,actor.pos)
+	var improvements: Dictionary=(preload("res://expedition_grafts.gd").owner_details(actor,world.participation.floor()) if world.multiplayer.is_server() else actor.get("graft_improvements",{})) if near_graft else {}
+	return WorldGuidance.project({"wild":wild,"position":actor.get("pos",Vector3.ZERO),"fallen":PlayerLifecycle.fallen(actor),
+		"floor":world.participation.floor(),"depth":world.participation.depth(),"route":world.participation.route(),
+		"role":world.network_session.role(),"party_size":world.players.size(),"host_port":world.network_session.port() if world.network_session.role()=="Host" else 0,
+		"cleared":world.encounter_cleared(),"harvest_benefits":actionable_flora.get("benefits",""),"flora_near":not actionable_flora.is_empty(),
+		"leader":{"boss_kind":world.tactics.boss_kind,"winding_up":world.tactics.winding_up,"landing":world.tactics.landing,"attack_mode":world.tactics.attack_mode,"position":world.tactics.position,"radius":LeaderBehavior.strike_radius(world)},
+		"scouts":rendered_pack,"campaign":campaign_state,"warnings":warnings,
+		"gate_distance":visual_field.advance.distance_to(actor.get("pos",Vector3.ZERO)),"upgrade_open":wild and world.upgrade_checkpoint_open(),"extraction_open":wild and world.extraction_checkpoint_open(),
+		"offer_floor":(AffinityCards.completed_floor(actor) if world.multiplayer.is_server() else int(actor.get("last_offer",0))) if wild else 0,
+		"wallet":(world.run_wallet(actor) if world.multiplayer.is_server() else int(actor.get("wallet",0))) if wild else 0,
+		"cache_near":wild and visual_field.has_seed_cache() and not actor.get("cache_claimed",false) and visual_field.cache.distance_to(actor.pos)<=1.55,
+		"graft_near":near_graft,"improvements":{"used":improvements.get("used",false),"remaining":improvements.remaining} if improvements.has("remaining") else {"used":improvements.get("used",false)},
+		"garden":garden_facts,"root_access":root_access,"garden_prompt":garden_prompt,"rescue":rescue,"pickup":not ground_id.is_empty()})
+
+
+func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
+	var local_id: int = frame.local_id
+	var wild: bool = frame.wild
+	var local_timers: Cooldowns.Timers = frame.local_timers
+	var cooldown_now: int = frame.cooldown_now
+	var host_side := world.multiplayer.is_server()
+	var ready_skill := (local_timers == null or local_timers.ready(Cooldowns.Q, cooldown_now)) if host_side else bool(actor.get("skill_ready", false))
+	var second_ready := (local_timers == null or local_timers.ready(Cooldowns.R, cooldown_now)) if host_side else bool(actor.get("skill_two_ready", false))
+	var resolved: ResolvedBuild.Snapshot = world.combat_build(actor,not wild)
+	var skills: Array=resolved.class_skills()
+	var has_resolved_skills: bool=skills.size()==2 and not skills.any(func(skill): return skill.is_empty())
+	if not has_resolved_skills:
+		skills=[Skills.resolve_in_world(world,int(actor.get("frame",0)),0,actor.get("character",world.guest_character.data)),
+			Skills.resolve_in_world(world,int(actor.get("frame",0)),1,actor.get("character",world.guest_character.data))]
+	var cooldowns: Array = local_timers.skill_seconds(cooldown_now) if host_side and local_timers != null else actor.get("skill_cooldowns", [0.0, 0.0])
+	var skill_tips: Array=resolved.tooltips() if wild and has_resolved_skills else [skills[0].name+"\n"+skills[0].description,skills[1].name+"\n"+skills[1].description]
+	var quake_prepared:=false
+	if skills[0].has("warden_focus"):
+		var warden=preload("res://warden_combat.gd")
+		quake_prepared=warden.prepared_until(world,actor,CombatClock.now())>0 if host_side else bool(actor.get("warden_quake_prepared",false))
+		if quake_prepared:skill_tips[1]+="\nQuake prepared."
+	var ready_dodge := (local_timers == null or local_timers.configure_dodge(world.combat_build(actor).dodge_capacity(),cooldown_now).ready(Cooldowns.DODGE,cooldown_now)) if host_side else bool(actor.get("dodge_ready", false))
+	world.ui.present_menu({"session_text":"Developer Garden · Single player" if world.has_meta("developer_garden") else frame.context.session_text,
+		"role":world.network_session.role(),"can_host":not world.has_meta("developer_garden") and world.network_session.role() in ["Host","Solo"] and not (world.network_session.role()=="Solo" and wild),
+		"can_join":not world.has_meta("developer_garden") and world.network_session.role()=="Solo" and not wild,
+		"only_absent_explorers":not world.parked_explorers.is_empty() and not world.participation.active(),
+		"can_resume_exit":world._continuable() or world.network_session.role()=="Guest" and wild,"can_leave":world.network_session.role()!="Solo","can_save":world.multiplayer.is_server(),"can_bank":frame.root_access,"wild":wild,
+		"look":Array(actor.get("character",{}).get("appearance",actor.get("appearance",[0,0,0,0,0])))})
+	world.ui.present_context(frame.context.prompt,frame.context.details)
+	world.ui.present_hud({"party":preload("res://party_hud.gd").members(world.players,local_id,frame.travel.get("members",[])),
+		"boss":preload("res://boss_discovery.gd").view(world,frame.campaign_state,wild),
+		"location": Campaign.NAMES[world.participation.route()] if wild else "Mystical Garden",
+		"floor":world.participation.floor(),
+		"encounter": "%d foes" % [int(world.enemy_health() > 0) + world.living_scout_count()] if wild else "Your living sanctuary",
+		"damage_flash":maxf(0,(int(actor[Conditions.STATE].grace_until_ms() if host_side else actor.get("client_hurt_until",0))-CombatClock.now())/250.0),"hp": frame.health, "max_hp": PlayerVitals.maximum_hp(actor,world.MAX_HEALTH), "lost_health":actor.get("lost_health",0),"fallen":PlayerLifecycle.fallen(actor), "wild": wild, "frame": actor.get("frame", 0),
+		"skill_ready": ready_skill,"skill_two_ready":second_ready,"skill_names":[skills[0].name,skills[1].name+(" •" if quake_prepared else "")],"skill_cooldowns":cooldowns, "spirit_prepared":{"echoes":actor.get("spirit_card_echoes",[]).size(),"shadows":actor.get("spirit_card_shadows",[]).size()} if host_side else actor.get("spirit_prepared",{}),"dodge_ready": ready_dodge,"dodge_state":local_timers.configure_dodge(world.combat_build(actor).dodge_capacity(),cooldown_now).dodge_projection(cooldown_now) if host_side else actor.get("dodge_state",{}),
+		"core":preload("res://core_combat.gd").hud_state(world,actor),
+		"card_actions":preload("res://card_active_actions.gd").hud_state(world,actor),
+		"skill_tooltips":skill_tips,
+		"affinity_feedback":preload("res://combat_status.gd").affinity_feedback(world,actor) if host_side and wild else str(actor.get("affinity_feedback","")) if wild else "",
+		"carried": frame.carried if wild else frame.seed_stock,
+		"pouch": actor.get("pouch", false) if host_side else world.guest_replication.pouch_filled(),
+		"wallet": world.run_wallet(actor) if host_side and wild else int(actor.get("wallet", 0)) if wild else 0,
+		"insight":frame.heart.get("insight",0), "knowledge": frame.knowledge},world.world_view.map_expanded())

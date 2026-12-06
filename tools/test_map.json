@@ -108,6 +108,8 @@
       ]},
     "world_presentation": {"label":"Ordered effects, event audio, exploration and Garden scene presentation", "files":[
         "world_presentation.gd",
+        "world_frame_presentation.gd",
+        "world_frame_presentation.gd.uid",
         "tools/render_network_case.gd",
         "assets/terrain_m02/experimental/experiment_garden.gd",
         "stage.gd",
@@ -5472,55 +5474,31 @@
           "gate_access"
         ]
       }},
-    "_process": {"thornweft_pose_stale":{"systems":["thornweft_motion","guest_replication","world_presentation"],"additive":true},"cinder_pose_stale":{"systems":["cinderbole_presentation","guest_replication","world_presentation"],"additive":true},"husk_pose_stale":{"systems":["huskwhorl_presentation","guest_replication","world_presentation"],"additive":true},"bramble_pose_stale":{"systems":["brambleknot_motion","guest_replication","world_presentation"],"additive":true},"boss_reveal_view":{"systems":["boss_health_hud"],"additive":true},"boss_reveal_binding":{"systems":["boss_health_hud","guest_replication"],"additive":true},"botanical_mantle_stale":{"systems":["directional_cover","guest_replication","world_presentation"],"additive":true},"botanical_wicker_stale":{"systems":["stationary_opening","guest_replication","world_presentation"],"additive":true},  "ar08_lifecycle_3": {"systems": ["player_lifecycle"], "additive": true}, "ar07_vitals_1": {"systems": ["player_vitals"], "additive": true},  "ar07_vitals_3": {"systems": ["player_vitals"], "additive": true}, "ar06_cooldown_1": {"systems": ["player_cooldowns"], "additive": true},  "ar06_cooldown_3": {"systems": ["player_cooldowns"], "additive": true}, "ar06_cooldown_4": {"systems": ["player_cooldowns"], "additive": true},      "ct01_1": {
-        "systems": ["warden_progression", "classes", "combat_affinity_contracts"],
+    "_process": {
+      "boss_reveal_binding": {
+        "systems": [
+          "boss_health_hud",
+          "guest_replication"
+        ],
         "additive": true
-      }, "cr04c_void_hud_0": {
-        "systems": ["void_affinity", "combat_affinity_contracts", "world_snapshot", "presentation"],
-        "additive": true
-      },            "guarded_session_heartbeat": {
+      },
+      "guarded_session_heartbeat": {
         "additive": true,
         "systems": [
           "persistence_operations",
           "menus",
           "connection_flow"
         ]
-      }, "guarded_legacy_heartbeat": {
+      },
+      "guarded_legacy_heartbeat": {
         "additive": true,
         "systems": [
           "persistence_operations",
           "menus",
           "connection_flow"
         ]
-      },      "stale_glasscap_formation": {
-        "systems": [
-          "glasscap_feints"
-        ],
-        "additive": true
-      }, "stale_dream_lure_hints": {
-        "systems": [
-          "core_combat"
-        ],
-        "additive": true
-      },            "expanded_core_stale_field": {
-        "additive": true,
-        "systems": [
-          "core_combat"
-        ]
-      },   "core_stale_terrain": {
-        "additive": true,
-        "systems": [
-          "core_combat"
-        ]
-      },       "party_panel": {
-        "systems": [
-          "party_ui"
-        ]
-      }, "gate_range": {
-        "systems": [
-          "gate_access"
-        ]
-      }},
+      }
+    },
     "at_weapon_gate": {"ar08_lifecycle_1": {"systems": ["player_lifecycle"], "additive": true},
       "experimental_terrain_1": {
         "systems": [
@@ -5966,6 +5944,14 @@
       }
     }},
   "script_functions": {
+    "world_frame_presentation.gd": {
+      "present": ["world_presentation","actor_presentation","garden_view_ports","lantern_bait","wild_flora","guest_replication","event_audio","soundscape"],
+      "_context": ["world_guidance","garden_view_ports","gate_access","party_ui","life","wild_flora"],
+      "_present_hud": ["gameplay_ui","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
+    },
+    "world_presentation.gd": {
+      "warnings_for_floor": ["world_presentation","guest_replication","brambleknot_motion","huskwhorl_presentation","thornweft_motion","cinderbole_presentation","stationary_opening","directional_cover","glasscap_feints","core_combat"]
+    },
     "assets/terrain_m02/experimental/experiment_garden.gd": {
       "configure": [
         "actor_collision",

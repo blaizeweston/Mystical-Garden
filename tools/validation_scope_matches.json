@@ -98,54 +98,10 @@
       }
     },
     "_process": {
-      "bramble_pose_stale":{"match":"\t\twarnings=warnings.filter(func(hint):return hint.role!=\"bramble_pose\")\n","baseline":""},
-      "husk_pose_stale":{"match":"\t\twarnings=warnings.filter(func(hint):return hint.role!=\"husk_pose\")\n","baseline":""},
-      "cinder_pose_stale":{"match":"\t\twarnings=warnings.filter(func(hint):return hint.role!=\"cinder_pose\" and not hint.has(\"cinder_left\"))\n","baseline":""},
-      "thornweft_pose_stale":{"match":"\t\twarnings=warnings.filter(func(hint):return hint.role!=\"runner_path\")\n","baseline":""},
-      "boss_reveal_view":{"match":"\t\t\"boss\":preload(\"res://boss_discovery.gd\").view(self,campaign_state,wild),\n","baseline":""},
-      "boss_reveal_binding":{"match":"\tif not multiplayer.is_server() and not guest_replication.has_details():\n\t\tui.clear_boss_health()\n\t\treturn\n","baseline":"\tif not multiplayer.is_server() and not guest_replication.has_details(): return\n"},
-      "botanical_mantle_stale":{"match":"\"perch_pose\",\"mantle_screen_pose\"]","baseline":"\"perch_pose\"]"},
-      "botanical_wicker_stale": {"match":"\"glasscap_feint\",\"perch_pose\"]","baseline":"\"glasscap_feint\"]"},
-
-
-      "ar08_lifecycle_3": {
-        "match": "\t\t\"damage_flash\":maxf(0,(int(p[Conditions.STATE].grace_until_ms() if host_side else p.get(\"client_hurt_until\",0))-CombatClock.now())/250.0),\"hp\": health, \"max_hp\": PlayerVitals.maximum_hp(p,MAX_HEALTH), \"lost_health\":p.get(\"lost_health\",0),\"fallen\":PlayerLifecycle.fallen(p), \"wild\": wild, \"frame\": p.get(\"frame\", 0),\n",
-        "baseline": "\t\t\"damage_flash\":maxf(0,(int(p.get(\"hurt_until\",0) if host_side else p.get(\"client_hurt_until\",0))-Time.get_ticks_msec())/250.0),\"hp\": health, \"max_hp\": PlayerVitals.maximum_hp(p,MAX_HEALTH), \"lost_health\":p.get(\"lost_health\",0),\"fallen\":p.get(\"fallen\",false), \"wild\": wild, \"frame\": p.get(\"frame\", 0),\n"
+      "boss_reveal_binding": {
+        "match": "\tif not multiplayer.is_server() and not guest_replication.has_details():\n\t\tui.clear_boss_health()\n\t\treturn\n",
+        "baseline": "\tif not multiplayer.is_server() and not guest_replication.has_details(): return\n"
       },
-      "ar07_vitals_1": {
-        "match": "\tvar health := PlayerVitals.current_hp(p)\n",
-        "baseline": "\tvar health: float = p.get(\"hp\", 0)\n"
-      },
-
-      "ar07_vitals_3": {
-        "match": "\t\t\"damage_flash\":maxf(0,(int(p.get(\"hurt_until\",0) if host_side else p.get(\"client_hurt_until\",0))-Time.get_ticks_msec())/250.0),\"hp\": health, \"max_hp\": PlayerVitals.maximum_hp(p,MAX_HEALTH), \"lost_health\":p.get(\"lost_health\",0),\"fallen\":p.get(\"fallen\",false), \"wild\": wild, \"frame\": p.get(\"frame\", 0),\n",
-        "baseline": "\t\t\"damage_flash\":maxf(0,(int(p.get(\"hurt_until\",0) if host_side else p.get(\"client_hurt_until\",0))-Time.get_ticks_msec())/250.0),\"hp\": health, \"max_hp\": p.get(\"max_hp\", MAX_HEALTH), \"lost_health\":p.get(\"lost_health\",0),\"fallen\":p.get(\"fallen\",false), \"wild\": wild, \"frame\": p.get(\"frame\", 0),\n"
-      },
-      "ar06_cooldown_1": {
-        "match": "\tvar local_timers: Cooldowns.Timers = p.get(Cooldowns.STATE)\n\tvar cooldown_now := CombatClock.now()\n",
-        "baseline": ""
-      },
-      "ar06_cooldown_3": {
-        "match": "\tvar ready_skill := (local_timers == null or local_timers.ready(Cooldowns.Q, cooldown_now)) if host_side else bool(p.get(\"skill_ready\", false))\n\tvar second_ready := (local_timers == null or local_timers.ready(Cooldowns.R, cooldown_now)) if host_side else bool(p.get(\"skill_two_ready\", false))\n",
-        "baseline": "\tvar ready_skill := Time.get_ticks_msec() >= int(p.get(\"skill_at\", 0)) if host_side else bool(p.get(\"skill_ready\", false))\n\tvar second_ready: bool=Time.get_ticks_msec()>=int(p.get(\"skill_two_at\",0)) if host_side else bool(p.get(\"skill_two_ready\",false))\n"
-      },
-      "ar06_cooldown_4": {
-        "match": "\tvar cooldowns: Array = local_timers.skill_seconds(cooldown_now) if host_side and local_timers != null else p.get(\"skill_cooldowns\", [0.0, 0.0])\n",
-        "baseline": "\tvar cooldowns: Array=[maxf(0,(int(p.get(\"skill_at\",0))-Time.get_ticks_msec())/1000.0),maxf(0,(int(p.get(\"skill_two_at\",0))-Time.get_ticks_msec())/1000.0)] if host_side else p.get(\"skill_cooldowns\",[0.0,0.0])\n"
-      },
-
-
-      "ct01_1": {"match": "\tvar second_ready: bool=Time.get_ticks_msec()>=int(p.get(\"skill_two_at\",0)) if host_side else bool(p.get(\"skill_two_ready\",false))\n\tvar resolved := combat_build(p,not wild)\n\tvar skills: Array=resolved.class_skills()\n\tvar has_resolved_skills: bool=skills.size()==2 and not skills.any(func(skill): return skill.is_empty())\n\tif not has_resolved_skills:\n\t\tskills=[Skills.resolve_in_world(self,int(p.get(\"frame\",0)),0,p.get(\"character\",guest_character.data)),\n\t\t\tSkills.resolve_in_world(self,int(p.get(\"frame\",0)),1,p.get(\"character\",guest_character.data))]\n\tvar cooldowns: Array=[maxf(0,(int(p.get(\"skill_at\",0))-Time.get_ticks_msec())/1000.0),maxf(0,(int(p.get(\"skill_two_at\",0))-Time.get_ticks_msec())/1000.0)] if host_side else p.get(\"skill_cooldowns\",[0.0,0.0])\n", "baseline": "\tvar second_ready: bool=Time.get_ticks_msec()>=int(p.get(\"skill_two_at\",0)) if host_side else bool(p.get(\"skill_two_ready\",false))\n\tvar skills: Array=[Skills.resolve(int(p.get(\"frame\",0)),0,p.get(\"character\",guest_character.data)),Skills.resolve(int(p.get(\"frame\",0)),1,p.get(\"character\",guest_character.data))]\n\tvar cooldowns: Array=[maxf(0,(int(p.get(\"skill_at\",0))-Time.get_ticks_msec())/1000.0),maxf(0,(int(p.get(\"skill_two_at\",0))-Time.get_ticks_msec())/1000.0)] if host_side else p.get(\"skill_cooldowns\",[0.0,0.0])\n"},
-      "cr04c_void_hud_0": {
-        "match": "\t\t\"skill_tooltips\":skill_tips,\n\t\t\"affinity_feedback\":preload(\"res://combat_status.gd\").affinity_feedback(self,p) if host_side and wild else str(p.get(\"affinity_feedback\",\"\")) if wild else \"\",\n\t\t\"carried\": carried if wild else data[0],\n",
-        "baseline": "\t\t\"skill_tooltips\":skill_tips,\n\t\t\"carried\": carried if wild else data[0],\n"
-      },
-
-
-
-
-
-
       "guarded_session_heartbeat": {
         "match": "\tif persistence_session.is_guarded() and not returning_to_title:\n\t\tvar owner_context = persistence_session\n\t\tvar renewal: Dictionary = owner_context.tick()\n\t\tif renewal.error != OK:\n\t\t\t_stop_guarded_session(\"This session lost access to its save. Returning to the title.\")\n\t\t\treturn\n",
         "baseline": ""
@@ -153,40 +109,6 @@
       "guarded_legacy_heartbeat": {
         "match": "\trenew_legacy_slot()",
         "baseline": "\tif (slot_claimed or character_slot_claimed) and Time.get_unix_time_from_system() - slot_heartbeat_at >= 1.0:"
-      },
-
-
-
-
-      "stale_glasscap_formation": {
-        "match": "[\"core_thorns\",\"core_anchor\",\"core_field\",\"core_lured\",\"glasscap_feint\"]",
-        "baseline": "[\"core_thorns\",\"core_anchor\",\"core_field\",\"core_lured\"]"
-      },
-      "stale_dream_lure_hints": {
-        "match": ",\"core_lured\"",
-        "baseline": ""
-      },
-
-
-
-
-
-      "expanded_core_stale_field": {
-        "match": "\t\twarnings=warnings.filter(func(hint): return hint.role not in [\"core_thorns\",\"core_anchor\",\"core_field\"])",
-        "baseline": "\t\twarnings=warnings.filter(func(hint): return hint.role not in [\"core_thorns\",\"core_anchor\"])"
-      },
-
-
-      "core_stale_terrain": {"match": "\tif not multiplayer.is_server() and guest_replication.details_key()!=str([participation.route(),participation.floor(),participation.seed()]):\n\t\twarnings=warnings.filter(func(hint): return hint.role not in [\"core_thorns\",\"core_anchor\"])\n\tworld_view.prepare(warnings)\n", "baseline": "\tworld_view.prepare(warnings)\n"},
-
-
-      "party_panel": {
-        "match": "\"party\":preload(\"res://party_hud.gd\").members(players,local_id,travel.get(\"members\",[])),",
-        "baseline": ""
-      },
-      "gate_range": {
-        "match": "preload(\"res://gate_interaction.gd\").RANGE",
-        "baseline": "1.65"
       }
     },
     "at_weapon_gate": {
