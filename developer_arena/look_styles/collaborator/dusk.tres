@@ -1,0 +1,42 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_dusk_material"]
+sky_top_color = Color(0.2, 0.17, 0.3, 1)
+sky_horizon_color = Color(0.78, 0.5, 0.38, 1)
+ground_bottom_color = Color(0.1, 0.08, 0.09, 1)
+ground_horizon_color = Color(0.45, 0.3, 0.27, 1)
+
+[sub_resource type="Sky" id="Sky_dusk"]
+sky_material = SubResource("Sky_dusk_material")
+
+[sub_resource type="Environment" id="Environment_dusk"]
+background_mode = 2
+sky = SubResource("Sky_dusk")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.7
+ambient_light_energy = 0.8
+tonemap_mode = 2
+tonemap_exposure = 1.05
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.42, 0.29, 0.28, 1)
+fog_depth_begin = 26.0
+fog_depth_end = 80.0
+adjustment_enabled = true
+adjustment_saturation = 1.08
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "dusk"
+display_name = "Dusk"
+notes = "Example lighting: procedural dusk sky and a low warm sun with crisp orthogonal shadows."
+environment = SubResource("Environment_dusk")
+sun_color = Color(1, 0.72, 0.5, 1)
+sun_energy = 1.4
+sun_rotation_degrees = Vector3(-24, -62, 0)
+shadow_blur = 0.6
+shadow_mode = 0
+soft_shadow_quality = 1

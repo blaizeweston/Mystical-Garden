@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/rim_light.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rim"]
+render_priority = 0
+shader = ExtResource("2")
+shader_parameter/rim_color = Color(0.58, 0.68, 1, 1)
+shader_parameter/rim_power = 3.0
+shader_parameter/rim_strength = 0.45
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "rim_glow"
+display_name = "Rim glow"
+notes = "Example shader without its own lighting: an additive rim drawn over every unit and prop. Works with any lighting."
+unit_overlay = SubResource("ShaderMaterial_rim")

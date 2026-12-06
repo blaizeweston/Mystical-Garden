@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/painted_post.gdshader" id="2"]
+[ext_resource type="Resource" path="res://developer_arena/enemy_styles/collaborator/sparse_spores.tres" id="3"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/dusk.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "painted_dusk"
+display_name = "Painted dusk"
+notes = "Example shader with its own lighting (Dusk): a banded full-screen grade with vignette, plus the Sparse drifting spores spell style."
+lighting = ExtResource("4")
+post_shader = ExtResource("2")
+post_parameters = {
+"levels": 8.0,
+"vignette": 0.4
+}
+spell_particle_style = ExtResource("3")
