@@ -36,6 +36,18 @@ var panel:=PanelContainer.new()
 var settings_panel:=PanelContainer.new()
 var settings:=Settings.new()
 var settings_scroll:=ScrollContainer.new()
+## The panels live in `ui_root`, which is sized and scaled in screen pixels so
+## they keep their size when the window grows; `ui_scale` enlarges them.
+var ui_root:=Control.new()
+var ui_scale:=1.
+## Screen pixels per canvas unit (the project stretches its canvas with the window).
+var screen_factor:=1.
+var panel_body:=VBoxContainer.new()
+var panel_scroll:=ScrollContainer.new()
+var panel_toggle:=Button.new()
+var settings_toggle:=Button.new()
+var notes_toggle:=Button.new()
+var _previous_aspect:=-1
 var lighting_choice:=OptionButton.new()
 var shader_choice:=OptionButton.new()
 var camera_choice:=OptionButton.new()
@@ -71,7 +83,7 @@ var _message:=""
 func _ready()->void:
 	# The SubViewport shares this scene's 3D world; only the camera lives in it.
 	var stage:=CanvasLayer.new();stage.layer=0;add_child(stage)
-	view_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);view_box.stretch=true;view_box.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;view_box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	view_box.stretch=true;view_box.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;view_box.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	view.handle_input_locally=false;view.audio_listener_enable_3d=true;view_box.add_child(view);stage.add_child(view_box)
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.near=.05;camera.far=200.;camera.current=true;view.add_child(camera)
 	var quad:=QuadMesh.new();quad.size=Vector2(2,2);scene_pass.mesh=quad;scene_pass.name="ScenePass";scene_pass.position.z=-1.
@@ -81,22 +93,38 @@ func _ready()->void:
 	var soil:=StandardMaterial3D.new();soil.albedo_texture=GROUND_TEXTURE;soil.albedo_color=Color("#71857c");soil.uv1_scale=Vector3(11.7,11.7,1);soil.roughness=.98
 	plane.material=soil;ground.mesh=plane;ground.name="Ground";ground.position.y=-.011;add_child(ground)
 	cast=Cast.new();cast.name="Cast";add_child(cast)
+	# Fill the window at any shape, without the project's letterbox bars.
+	_previous_aspect=get_window().content_scale_aspect;get_window().content_scale_aspect=Window.CONTENT_SCALE_ASPECT_EXPAND
+	ui_scale=clampf(snappedf(DisplayServer.screen_get_dpi()/96.,.25),1.,2.)
 	_build_ui()
 	settings.changed.connect(_sync_surface_copies)
 	refresh_styles()
 	_frame_camera()
 	Journal.event("look_lab","opened",{"lighting":catalog.lighting.size(),"shaders":catalog.shaders.size(),"issues":catalog.issues.size()})
 
+func _exit_tree()->void:
+	if _previous_aspect>=0:get_window().content_scale_aspect=_previous_aspect as Window.ContentScaleAspect
+
 func _build_ui()->void:
 	var effects:=CanvasLayer.new();effects.layer=1;add_child(effects)
 	post.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);post.mouse_filter=Control.MOUSE_FILTER_IGNORE;post.hide();effects.add_child(post)
 	var overlay:=CanvasLayer.new();overlay.layer=10;add_child(overlay)
+	ui_root.name="UI";ui_root.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.add_child(ui_root)
 	for box in [panel,settings_panel]:
 		var background:=StyleBoxFlat.new();background.bg_color=Color(.07,.09,.08,.86);background.border_color=Color("#69784c");background.set_border_width_all(1);background.set_content_margin_all(10.)
-		box.add_theme_stylebox_override("panel",background);overlay.add_child(box)
+		box.add_theme_stylebox_override("panel",background);ui_root.add_child(box)
 	panel.position=Vector2(12,12)
-	var body:=VBoxContainer.new();panel.add_child(body)
-	var title:=Label.new();title.text="Look Lab";body.add_child(title)
+	# Header: collapse toggle and UI size; the rest scrolls when it does not fit.
+	var frame:=VBoxContainer.new();panel.add_child(frame)
+	var header:=HBoxContainer.new();frame.add_child(header)
+	_toggle_button(panel_toggle,"Look Lab",func(open):panel_scroll.visible=open;_fit_panels());header.add_child(panel_toggle)
+	var spacer:=Control.new();spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(spacer)
+	var size_label:=Label.new();size_label.text="UI size";size_label.modulate=Color(1,1,1,.7);header.add_child(size_label)
+	for pair in [["-",-.1],["+",.1]]:
+		var button:=Button.new();button.text=pair[0];button.custom_minimum_size.x=28.;button.focus_mode=Control.FOCUS_NONE
+		var step:float=pair[1];button.pressed.connect(func():set_ui_scale(ui_scale+step));header.add_child(button)
+	panel_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;frame.add_child(panel_scroll)
+	var body:=panel_body;body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel_scroll.add_child(body)
 	var grid:=GridContainer.new();grid.columns=2;body.add_child(grid)
 	for row in [["Lighting",lighting_choice],["Shader",shader_choice],["Camera",camera_choice]]:
 		var label:=Label.new();label.text=row[0];grid.add_child(label)
@@ -111,15 +139,41 @@ func _build_ui()->void:
 		for pair in commands:
 			var button:=Button.new();button.text=pair[0];button.pressed.connect(pair[1]);button.focus_mode=Control.FOCUS_NONE;buttons.add_child(button)
 	_build_preset_ui(body)
+	_toggle_button(notes_toggle,"About this look",func(open):notes.visible=open;_fit_panels());body.add_child(notes_toggle)
 	for label in [notes,status]:label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.custom_minimum_size.x=370.;body.add_child(label)
 	var help:=Label.new();help.text=HELP;help.add_theme_font_size_override("font_size",11);help.modulate=Color(1,1,1,.7);body.add_child(help)
 	# Settings sit top right, sized to their content and scrolling when a
 	# shader has more uniforms than fit on screen.
 	settings_panel.anchor_left=1.;settings_panel.anchor_right=1.
-	settings_panel.offset_left=-372.;settings_panel.offset_right=-12.;settings_panel.offset_top=12.
-	settings_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_panel.add_child(settings_scroll)
+	settings_panel.offset_left=-12.;settings_panel.offset_right=-12.;settings_panel.offset_top=12.
+	settings_panel.grow_horizontal=Control.GROW_DIRECTION_BEGIN # Collapsing keeps it against the right edge.
+	var settings_frame:=VBoxContainer.new();settings_panel.add_child(settings_frame)
+	_toggle_button(settings_toggle,"Shader settings",func(open):settings_scroll.visible=open;_fit_panels());settings_frame.add_child(settings_toggle)
+	settings_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_frame.add_child(settings_scroll)
 	settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings_scroll.add_child(settings)
-	get_viewport().size_changed.connect(_fit_settings)
+	get_viewport().size_changed.connect(_fit_screen)
+	_fit_screen()
+
+## A flat header button that shows or hides a part of a panel.
+func _toggle_button(button:Button,title:String,apply:Callable)->void:
+	button.toggle_mode=true;button.button_pressed=true;button.flat=true;button.focus_mode=Control.FOCUS_NONE
+	button.alignment=HORIZONTAL_ALIGNMENT_LEFT;button.add_theme_color_override("font_color",Color("#c9d79a"))
+	var arrows:=["[-] ","[+] "]
+	button.text=arrows[0]+title
+	button.toggled.connect(func(open):button.text=(arrows[0] if open else arrows[1])+title;apply.call(open);_fit_panels.call_deferred())
+
+func set_ui_scale(value:float)->void:
+	ui_scale=clampf(snappedf(value,.05),.6,2.5);_fit_screen()
+
+## Keeps the 3D view at the window's full resolution and the panels at a fixed
+## size in screen pixels (times `ui_scale`), whatever the window size.
+func _fit_screen()->void:
+	var canvas:=get_viewport().get_visible_rect().size
+	var window:=Vector2(get_window().size)
+	screen_factor=window.y/canvas.y if canvas.y>0. and window.y>0. else 1.
+	view_box.position=Vector2.ZERO;view_box.scale=Vector2.ONE/screen_factor;view_box.size=canvas*screen_factor
+	ui_root.position=Vector2.ZERO;ui_root.scale=Vector2.ONE*ui_scale/screen_factor;ui_root.size=canvas*screen_factor/ui_scale
+	_fit_panels()
 
 func _build_preset_ui(body:VBoxContainer)->void:
 	var grid:=GridContainer.new();grid.columns=2;body.add_child(grid)
@@ -145,10 +199,16 @@ func refresh_presets(selected_path:="")->void:
 		if item.path==selected_path:preset_choice.select(preset_choice.item_count-1)
 	_show_status()
 
-func _fit_settings()->void:
-	var limit:=get_viewport().get_visible_rect().size.y-48.
+## Each panel takes the height of its content, scrolling past the screen's.
+func _fit_panels()->void:
+	var limit:=ui_root.size.y-24.-20.-panel_toggle.get_combined_minimum_size().y
+	panel_scroll.custom_minimum_size.y=clampf(panel_body.get_combined_minimum_size().y,24.,maxf(24.,limit))
+	panel_scroll.custom_minimum_size.x=panel_body.get_combined_minimum_size().x
 	settings_scroll.custom_minimum_size.y=clampf(settings.get_combined_minimum_size().y,24.,maxf(24.,limit))
-	settings_panel.offset_bottom=settings_panel.offset_top;settings_panel.reset_size()
+	panel.reset_size()
+	# Right-aligned at its content's size, so a collapsed panel stays in the corner.
+	var needed:=settings_panel.get_combined_minimum_size()
+	settings_panel.offset_right=-12.;settings_panel.offset_left=-12.-needed.x;settings_panel.offset_bottom=settings_panel.offset_top+needed.y
 
 func refresh_styles()->void:
 	catalog.refresh()
@@ -222,7 +282,7 @@ func _show_settings()->void:
 	if shader.pixel_size>1:extras.append({"title":"Pixel art","key":"pixel_art","name":"pixel_size","value":pixel_size,"min":1,"max":8,"apply":func(value):pixel_size=value;_show_shader()})
 	settings.show_materials(entries,extras)
 	settings_panel.visible=panels_visible and not settings.sections.is_empty()
-	_fit_settings()
+	_fit_panels()
 
 func _show_shader()->void:
 	var on:=not comparing
@@ -436,6 +496,8 @@ func _show_status()->void:
 	info.append_array(catalog.issues)
 	for issue in preset_issues:info.append("Preset skipped: "+issue)
 	status.text="\n".join(info)
+	# Wrapped text has its height only after layout; size the panels then.
+	_fit_panels.call_deferred()
 
 func _frame_camera()->void:
 	var shot:Dictionary=CAMERAS[clampi(camera_choice.selected,0,CAMERAS.size()-1)]

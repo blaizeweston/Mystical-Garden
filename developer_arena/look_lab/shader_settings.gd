@@ -22,7 +22,6 @@ var controls:Dictionary={}
 func show_materials(entries:Array,extras:Array=[])->void:
 	for child in get_children():remove_child(child);child.queue_free()
 	sections.clear();controls.clear()
-	var title:=Label.new();title.text="Shader settings";add_child(title)
 	for extra in extras:
 		var header:=Label.new();header.text=extra.title;header.add_theme_color_override("font_color",Color("#c9d79a"));add_child(header)
 		var grid:=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",8);add_child(grid)

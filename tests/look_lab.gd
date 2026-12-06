@@ -8,6 +8,7 @@ const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const Eyes=preload("res://developer_arena/look_lab/look_lab_eyes.gd")
 const Presets=preload("res://developer_arena/look_lab/look_lab_presets.gd")
+const Scenery=preload("res://developer_arena/look_lab/look_lab_scenery.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
 const EXAMPLE_PRESET:="res://developer_arena/look_presets/gloomy_thunderstorm.json"
 const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres","res://developer_arena/look_styles/collaborator/cinematic.tres","res://developer_arena/look_styles/collaborator/sunlit_haze.tres","res://developer_arena/look_styles/collaborator/gloom.tres","res://developer_arena/look_styles/collaborator/miniature_daylight.tres"]
@@ -67,6 +68,27 @@ func check_catalog()->void:
 ## characters each have a distinct 3x5 shape, space and control codes are blank.
 ## Presets: save, list, load and paste shader settings in an isolated folder;
 ## partial, wrong and foreign presets are handled without guessing.
+## The panels keep their size in screen pixels, scale on request and collapse.
+func check_ui(lab:Node3D)->void:
+	check(lab.ui_root.get_child_count()==2 and lab.panel.get_parent()==lab.ui_root and lab.settings_panel.get_parent()==lab.ui_root,"both panels live in the screen-sized UI root")
+	check(is_equal_approx(lab.ui_root.scale.x,lab.ui_scale/lab.screen_factor) and lab.ui_root.size.is_equal_approx(lab.get_viewport().get_visible_rect().size*lab.screen_factor/lab.ui_scale) and lab.view_box.size.is_equal_approx(lab.get_viewport().get_visible_rect().size*lab.screen_factor),"the panels and the 3D view are sized in screen pixels")
+	var before:float=lab.ui_scale
+	lab.set_ui_scale(1.5)
+	check(is_equal_approx(lab.ui_scale,1.5) and is_equal_approx(lab.ui_root.scale.x,1.5/lab.screen_factor),"UI size enlarges the panels")
+	lab.set_ui_scale(9.)
+	check(is_equal_approx(lab.ui_scale,2.5),"UI size has a limit")
+	lab.set_ui_scale(before)
+	lab.panel_toggle.button_pressed=false
+	check(not lab.panel_scroll.visible and lab.panel_toggle.text.begins_with("[+]"),"the Look Lab panel collapses to its header")
+	lab.panel_toggle.button_pressed=true
+	lab.settings_toggle.button_pressed=false
+	check(not lab.settings_scroll.visible and lab.settings_toggle.text.begins_with("[+]"),"the settings panel collapses to its header")
+	lab.settings_toggle.button_pressed=true
+	lab.notes_toggle.button_pressed=false
+	check(not lab.notes.visible and lab.panel_scroll.visible,"the style notes collapse on their own")
+	lab.notes_toggle.button_pressed=true
+	check(lab.panel_scroll.visible and lab.settings_scroll.visible and lab.notes.visible,"everything opens again")
+
 func check_presets(lab:Node3D)->void:
 	var folder:="user://release-fixtures/look-presets/"
 	if DirAccess.dir_exists_absolute(folder):
@@ -201,7 +223,13 @@ func check_scene()->void:
 	var lab:Node3D=load(LAB_SCENE).instantiate();root.add_child(lab)
 	await process_frame
 	var cast:Node3D=lab.cast
-	check(cast.props.size()==4 and cast.walkers.size()==2 and cast.bloom.rig.skeleton.get_bone_count()==47,"Nightbloom, a traveller, two stand-ins and four props are present")
+	check(cast.props.size()==4+Scenery.BACKDROP.size()+Scenery.BANKS.size()+2 and cast.walkers.size()==2 and cast.bloom.rig.skeleton.get_bone_count()==47,"Nightbloom, a traveller, two stand-ins, four props and the backdrop scenery are present")
+	var river:MeshInstance3D=cast.river
+	var water:StandardMaterial3D=river.mesh.surface_get_material(0)
+	check(river!=null and cast.props.has(river) and cast.props.any(func(node):return node.name=="RiverBank") and water.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED and Scenery.BACKDROP.all(func(entry):return entry[1].z<-7. or entry[1].x<Scenery.river_x(entry[1].z)-2.),"a river and banks run down one side and the trees stand behind the arena or across the river")
+	check(Scenery.BANKS.all(func(entry):return absf(entry[1].x-Scenery.river_x(entry[1].z))>Scenery.RIVER_WIDTH*.5) and absf(Scenery.river_x(0.))>cast.ARENA+2.,"bank scenery stays out of the water and the river stays clear of the arena")
+	var ripple_start:float=water.uv1_offset.y;cast.step(.5)
+	check(not is_equal_approx(water.uv1_offset.y,ripple_start),"the river's ripples flow")
 	var bloom_start:Vector3=cast.bloom.model.position;var traveller_start:Vector3=cast.traveller.model.position
 	var flight_drawn:=false;var burst_drawn:=false;var inside:=true
 	for i in 1500:
@@ -272,6 +300,7 @@ func check_scene()->void:
 	lab.select_shader(CEL)
 	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="cel_key" and not lab.lit.cel_shading and lab.view.msaa_3d==Viewport.MSAA_4X,"cel shading brings its Cel key lighting with smooth outlines")
 	var copies:=shader_overrides(lab,cel_shader)
+	check(river.get_surface_override_material(0) is ShaderMaterial and river.get_surface_override_material(0).shader==cel_shader and river.mesh.surface_get_material(0)==water,"the river and scenery take each look, through private copies")
 	check(copies.size()>4 and originals_untouched(lab) and copies.all(func(material):return material!=cel_style.surface_material),"cel shading swaps private surface copies onto units, props and ground")
 	var ground_copy:ShaderMaterial=lab.ground.get_surface_override_material(0)
 	check(ground_copy!=null and ground_copy.shader==cel_shader and ground_copy.get_shader_parameter("material_texture")==lab.GROUND_TEXTURE and ground_copy.get_shader_parameter("material_uv_scale").is_equal_approx(Vector3(11.7,11.7,1)) and ground_copy.next_pass==null,"each copy carries its original's texture and colour; the ground has no outline")
@@ -403,6 +432,7 @@ func check_scene()->void:
 	lab.select_lighting(MOON)
 	check(toon_count(lab)==0 and lab.view_box.stretch_shrink==2,"pixel art also works under lighting without cel shading")
 	check_presets(lab)
+	check_ui(lab)
 	lab.select_shader(Catalog.NO_SHADER);lab.select_lighting(Catalog.GARDEN)
 	check(not lab.post.visible and not lab.settings_panel.visible and is_equal_approx(lab.sun.light_energy,1.05) and not lab.fill.visible and cast.bloom.rig.fx.particle_style.is_empty() and surfaces.all(func(node):return node.material_overlay==null),"no shader and Production · Garden restore the game look")
 	check(lab.view_box.stretch_shrink==1 and not lab.scene_pass.visible and toon_count(lab)==0 and shader_overrides(lab,cel_shader).is_empty(),"full resolution, no scene pass and the game materials return")

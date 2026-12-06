@@ -10,7 +10,7 @@ Open `res://developer_arena/look_lab/look_lab.tscn` in the Godot editor and pres
 & 'C:/Users/Josiah/Documents/Godot/Godot_v4.7.2-stable_win64_console.exe' --path . res://developer_arena/look_lab/look_lab.tscn
 ```
 
-The scene contains the authored Nightbloom (wanders, faces the traveller and casts at random: charge, release, flight, landing burst), a walking traveller, Blightbell and Hookthief stand-ins and four scenery props on the Garden soil tile. The cast uses a fixed seed, so a given moment always looks the same.
+The scene contains the authored Nightbloom (wanders, faces the traveller and casts at random: charge, release, flight, landing burst), a walking traveller, Blightbell and Hookthief stand-ins and four scenery props on the Garden soil tile. Behind the arena stands a row of the game's Wilds trees and shrubs, and a winding river with muddy banks, stones, ferns and a log runs down the left side (`look_lab_scenery.gd`), so each look can be judged on foliage, water and ground as well as units. The river is an opaque glossy material with flowing ripples, so every shader style draws over it like any other surface. The cast uses a fixed seed, so a given moment always looks the same.
 
 | Control | Action |
 |---|---|
@@ -24,6 +24,10 @@ The scene contains the authored Nightbloom (wanders, faces the traveller and cas
 | **1–3**, Camera dropdown | Gameplay camera (16.5 m, game angle), close on Nightbloom, low angle |
 | **R**, Refresh styles | Re-scan style files after saving (resets live shader settings) |
 | **H** | Hide the panels |
+| **[-] / [+]** headers | Collapse the Look Lab panel, the style notes (About this look) or the Shader settings panel to their headers |
+| **UI size - / +** | Make the panels smaller or larger (60–250%) |
+
+The panels keep their size in screen pixels when the window is resized or maximized; at high screen DPI they start larger. The 3D view renders at the window's full resolution, as the game does, and fills the window at any shape (no letterbox bars). Each panel scrolls when its content is taller than the window.
 
 **Production · Garden** and **Production · Wilds** lighting are built from `stage.gd` (`make_environment()` and the `focus()` sun, saturation and ambient values). Wilds omits the per-climate sun and sky tint. **None (game materials)** shows the game's own materials with no overlay or post-process.
 
@@ -305,5 +309,5 @@ The 3D scene always renders through a `SubViewport` (in the scene's shared world
 ## Validation
 
 - System `look_lab`, asset rules `developer_arena/look_styles/**` and `developer_arena/look_presets/**`, and unit suite `look_lab` are registered in `tools/test_map.json`. New style files in the author folders and new presets need no map edit; a new script outside them does.
-- `tests/look_lab.gd` checks discovery and author isolation in disposable storage, the seeded cast and random casts, independent lighting and shader selection, bundled lighting, live settings (private copies, survive lighting changes, copy, reset), presets (save, list, load, paste; partial presets, skipped names and types, unusable text, broken files, the committed examples, safe file names; in a disposable folder), pixel art (pixel size, scene-pass copy, cel shading on private copies only, camera snapping, live pixel size), the ASCII glyph table and toggles, cel surfaces (per-material copies, outlines, live settings reaching every copy, precedence over a lighting's cel option), the retro presets and their pixel-size alignment, Tab comparison, the Production restore, and that no saves are created.
+- `tests/look_lab.gd` checks discovery and author isolation in disposable storage, the seeded cast and random casts, the backdrop scenery (river, banks and trees placed clear of the arena and water, flowing ripples, looks reaching the river through private copies), the screen-sized UI (UI size, collapsing panels and notes), independent lighting and shader selection, bundled lighting, live settings (private copies, survive lighting changes, copy, reset), presets (save, list, load, paste; partial presets, skipped names and types, unusable text, broken files, the committed examples, safe file names; in a disposable folder), pixel art (pixel size, scene-pass copy, cel shading on private copies only, camera snapping, live pixel size), the ASCII glyph table and toggles, cel surfaces (per-material copies, outlines, live settings reaching every copy, precedence over a lighting's cel option), the retro presets and their pixel-size alignment, Tab comparison, the Production restore, and that no saves are created.
 - `tests/support/look_lab_render.gd` is manual visual evidence (windowed; `MYSTICAL_LOOK_LAB_CAPTURE_ROOT` and an APPDATA under `.godot/vd/`): each lighting with no shader, each shader with its default and another lighting, live tweaks, pixel art under production lighting and ASCII at character scale 1.

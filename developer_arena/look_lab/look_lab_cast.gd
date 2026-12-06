@@ -1,12 +1,14 @@
 extends Node3D
 ## Presentation-only units for the Look Lab: Nightbloom wanders and casts at
 ## random, a traveller walks between spots, two botanical stand-ins drift,
-## and a few scenery props stand still. Nothing here creates encounters,
+## and scenery props stand still: a few near the arena, plus trees behind it
+## and a river down one side (look_lab_scenery.gd). Nothing here creates encounters,
 ## applies damage, touches saves, networking or the shared simulation.
 const Models=preload("res://enemy_redesign_prototype_models.gd")
 const Nightbloom=preload("res://nightbloom_presentation.gd")
 const FX=preload("res://nightbloom_fx.gd")
 const Avatar=preload("res://traveller_avatar.gd")
+const Scenery=preload("res://developer_arena/look_lab/look_lab_scenery.gd")
 const SEED:=20261206
 const ARENA:=6.0
 const UNIT_LAYER:=20 # Same render layer as the game's Wilds actor fill.
@@ -25,11 +27,14 @@ var bloom:Dictionary={}
 var traveller:Dictionary={}
 var walkers:Array[Dictionary]=[]
 var props:Array[Node3D]=[]
+var river:MeshInstance3D
 
 func _ready()->void:
 	rng.seed=SEED
 	for entry in PROPS:
 		var prop:Node3D=load(entry[0]).instantiate();prop.position=entry[1];prop.rotation.y=entry[2];add_child(prop);props.append(prop)
+	props.append_array(Scenery.build(self))
+	river=props.filter(func(node):return node.name=="River")[0]
 	traveller=Avatar.build(self);traveller.model.position=Vector3(1.5,0,1.);traveller.goal=_spot();traveller.rest=0.
 	var model:=Models.make_model("nightbloom");model.position=Vector3(-1.5,0,-1.);add_child(model)
 	var receipt:=FX.new();receipt.name="NightbloomReceipt";add_child(receipt)
@@ -70,6 +75,7 @@ func configure_spells(shader_style:Dictionary,particle_style:Dictionary)->void:
 
 func step(delta:float)->void:
 	time+=delta
+	Scenery.flow(river,time)
 	_step_traveller(delta)
 	_step_bloom(delta)
 	for walker in walkers:_step_walker(walker,delta)
