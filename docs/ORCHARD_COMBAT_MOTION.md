@@ -1,6 +1,6 @@
 # The Orchard That Walks — reviewed combat motion
 
-December 6, 2026 · isolated `feature/orchard-combat-motion` from local and origin main `21baa7f678259c19ebb823793e160f90a928ce8e`. This candidate is for owner visual/playtest review, not yet integrated or packaged. The owner-approved **Orchard Combat Motion Handoff** supersedes the original prototype's walk, mobile sweep and slam art; the [original encounter](ORCHARD_IMPLEMENTATION_STATUS.md) and [arena pass](ORCHARD_ARENA_STATUS.md) still own progression, root-wall movement, reward identity and historical compatibility.
+December 6, 2026 · isolated `feature/orchard-combat-motion` from local and origin main `21baa7f678259c19ebb823793e160f90a928ce8e`. Owner approved the rendered review and local integration of source `f64deae733af75139c5926a3f77789a43e22b08b`; see [actual-main verification](CONTINUITY_EVIDENCE.md#orchard-combat-motion-local-integration--december-6-2026). No package or push was authorized. The owner-approved **Orchard Combat Motion Handoff** supersedes the original prototype's walk, mobile sweep and slam art; the [original encounter](ORCHARD_IMPLEMENTATION_STATUS.md) and [arena pass](ORCHARD_ARENA_STATUS.md) still own progression, root-wall movement, reward identity and historical compatibility.
 
 ## Source, calibration and ownership
 

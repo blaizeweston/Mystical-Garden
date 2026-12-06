@@ -237,3 +237,18 @@ The actual main checkout was clean at the source checkpoint. The accompanying do
 ## Orchard combat motion — December 6, 2026
 
 Isolated `feature/orchard-combat-motion` from verified clean main/origin `21baa7f678259c19ebb823793e160f90a928ce8e`. The [motion record](ORCHARD_COMBAT_MOTION.md) identifies the source GLB, imports and runtime SHA-256 values, exact scoped planner evidence, six final verdict hashes plus the previous eleven-suite compatibility pass. Source results and raw logs: `Evidence/Validation/orchard-combat-motion-20261206/`. The final actual ordinary-camera pass `OrchardMotionReview03` has 179 frames and sampled review animations; no packaged, separate-PC or cooperative rendered acceptance. Main remains untouched; visual review and approval precede integration.
+
+## Orchard combat motion local integration — December 6, 2026
+
+The owner approved the reviewed motion and requested local integration. Verified clean main `21baa7f678259c19ebb823793e160f90a928ce8e` fast-forwarded to exact accepted feature `f64deae733af75139c5926a3f77789a43e22b08b`. Preserved feature and local recovery tags `orchard-combat-motion/pre-integration-main-20261206` and `orchard-combat-motion/accepted-checkpoint-20261206`. No unrelated pending work existed. The 13 tracked import settings matched the reviewed source after Windows line-ending normalization. Copied only the 26 absent new generated model/texture cache artifacts and verified each SHA-256 against the feature checkout; existing caches and real saves were not modified.
+
+Actual-main disposable smoke run `orchard-motion-main-smoke-20261206` passed all four strict verdicts; raw evidence archived under `Evidence/Validation/orchard-combat-motion-20261206/orchard-motion-main-smoke-20261206/` relative to the primary project parent.
+
+| Fixture | Verdict SHA-256 |
+|---|---|
+| `orchard_model` | `9dfca3792e6b8cf9eefcc7ab50fb326252a15f27bba2cf9efaf65a213ad7eb89` |
+| `orchard_live` | `393e6016f337dfd9353917823f2318cfc2d99bd5e1fc2326d5b3d74c0d58aa29` |
+| `orchard_arena` | `b2671c6ed5599eea5ff964673fa42ad74569173fcf2c0f3f2dde40bcb322022d` |
+| `orchard_coop` | `7fec210d15c5c113cc1256875b248670444c378aebfad717e217d501b60ec0b3` |
+
+The main checkout was clean after the smoke run. The documentation-only integration successor records this acceptance and does not change tested runtime content. Origin main remains at the pre-integration commit. No push or export; all previously recorded performance and compatibility limitations remain open.
