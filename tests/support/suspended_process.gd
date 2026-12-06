@@ -540,7 +540,14 @@ func check_wickerthorn(game:Node,attached:bool)->bool:
 	var slot:int=expected.slot
 	var scout:Dictionary=game.encounter.scout(slot)
 	if not check(game.encounter.token(slot)==expected.token and scout.framework_perch==expected.perch and scout.framework_perched==attached and game.enemy_framework.prepare(),"same stable tree, source token and one-shot state survived rollback/restart"):return false
-	return check((scout.attack==expected.plan and int(scout.windup)==int(expected.due) and scout.pos==expected.perch.anchor) if attached else (int(scout.windup)==0 and scout.pos==expected.plan.to),"exact retained opening warning or consumed landing snapshot")
+	if not check((scout.attack==expected.plan and int(scout.windup)==int(expected.due) and scout.pos==expected.perch.anchor) if attached else (int(scout.windup)==0 and scout.pos==expected.plan.to),"exact retained opening warning or consumed landing snapshot"):return false
+	var pose:Dictionary=preload("res://enemy_attack.gd").poses(game.attack_hints_snapshot()).get(slot,{})
+	if not check(pose.get("perch_active",false)==attached and pose.get("perch_tree","")==expected.perch.tree,"restored authored projection retains the host tree and attached state"):return false
+	if attached:
+		return check(pose.get("mode","")=="perch_spring" and is_equal_approx(float(pose.get("total",0.)),float(expected.plan.presentation_windup_ms)*.001),"resumed peel receives its original committed duration")
+	if int(scout.get("framework_recovery",0))>game.CombatClock.now() and game.CombatClock.now()-int(scout.get("wicker_visual_release",{}).get("at",0))<1000:
+		return check(pose.get("mode","")=="wicker_land" and not pose.perch_active,"resumed accepted landing reconstructs the authored root-foot recovery")
+	return true
 
 func release_wickerthorn(game:Node,actor:Dictionary)->bool:
 	const Vitals=preload("res://player_vitals.gd")

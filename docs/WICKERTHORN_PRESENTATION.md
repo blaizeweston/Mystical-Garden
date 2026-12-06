@@ -1,0 +1,46 @@
+# Wickerthorn — authored rig and in-game motion
+
+2026-12-06 · Isolated visual candidate `feature/wickerthorn-presentation`, based on verified local main `c8dd87ac03f669f3ccaa4c52ba41ee7ce505cf06`. Owner-approved Wickerthorn Animation Handoff; artistic motion review precedes integration. No release.
+
+## Source and reproduction
+
+The original owner-provided `Wickerthorn.glb` is retained unchanged under the asset review intake folder `Incoming_Models/Enemies/Wickerthorn/` (SHA-256 `d89830cc56fce9ba1c61e6657b0232ea0f225462d7a6a41f2bfb19614d983e62`). The adjacent editable `Wickerthorn Motion Study.blend`, review GLB, face-mask PNG and author log are derived, separate files. [Authoring script](../tools/author_wickerthorn_motion.py) uses Blender 5.2.3, the original weighted humanoid rig, analytic root-foot placement and authored pose curves. The eleven supplied clips inform movement contacts, landing and compression; their human poses are not shipped. The imported GLB at `assets/enemies/wickerthorn_presentation/wickerthorn_review.glb` (SHA-256 `a97b98e9b2a9ac9dcd01cd69af85983085d4c1b078beb05c489d40a56e9cb37a`) contains one 7,130-vertex, 5,850-triangle skinned source body, 58 bones and ten authored clips. Existing albedo, normal and ORM maps are reused. The localized 2048² UV fissure mask (SHA-256 `a7eda04dddd6773d88b38510edd0959657f8f05bc5fcc20de0886fca08960f9a`) affects the face split, not the entire head.
+
+| Clip | Presentation |
+|---|---|
+| WickerWrap / WickerPeel | Tree-facing long canes; the large right thorn pulls away first, the left follows; reveal fades in along with loss of camouflage. |
+| WickerLand / WickerBound | Root-foot catch, torso compression, recovery and trailing twig follow-through. |
+| WickerDart / WickerIdle | Short planted gait driven by actual planar motion; brief foot settle on stopping; idle sway. |
+| WickerStabR / WickerStabL | Alternating branch load and narrow forward snap; distinct from the perch tell. |
+| WickerRecoverR / WickerRecoverL | Release endpoint agrees with recovery start, then retracts. |
+
+## Live ownership
+
+`wickerthorn_presentation.gd` manually samples the imported clips according to actual committed warning duration, release age and real actor displacement. No animation advances the authoritative actor. Grounded model scale is 1.10; the dart stride is 1.408 m at that scale. Sampled thorn mesh reaches approximately 1.64 m compared with the existing captured 1.65 m narrow stab sector; the geometry and accepted attack timing are unchanged. The imported rig's root and apparent perch height are presentation-only. The wrapped base sits low on the same real trunk, outside the canopy; visual placement and pull-away converge on the original host ground anchor before launch. The launch still lands at the original host-determined endpoint, with a very brief release-only cane impression and landing feedback. It does not create a new damaging path or extend the warning.
+
+The existing tree-position, bark atlas patch and instance/climate tone owners are retained. The concealed character uses that host's selected patch, independent per-actor shader state, and the same world lighting layer as the trunk. The UV face mask remains dark while hidden; smooth reveal returns the creature's matte woven bark and adds restrained sage emission inside the split. Stage presents the same material/pose on leaders, host and guests. The tree is never modified. The host's only additional capture is presentation side/duration and the last *accepted* release kind/clock/direction, projected via existing encounter warning and recovery metadata. Cancelled attacks cannot create release effects. The related capability is included in the existing content contract. Old saves without new pose metadata retain the existing safe defaults.
+
+No brain, native framework, move definition, damage, collision, hit geometry, target selection, reward, trophy, catalog ID (`thornmaw`), or persistence settlement changes. Practice uses real seeded terrain and ordinary perch assignment, not a Neural Arena dependency.
+
+## Review and verification
+
+Open the Developer Garden, enter Testing Arena and select **Enemies > Wickerthorn** (ordinary or Elite). The flat clearing demonstrates detached gait and stab; for the wrapped opening, set a nonzero terrain seed in Scenarios and spawn near an actual eligible tree. Enable movement and attacks. Let it peel, sidestep the warning circle and approach during recovery. To view the ground strike allow it to approach and brace. The gameplay-camera captures were produced at 1100×720 using the unmodified Compatibility renderer on RTX 5080, 120 FPS cap. Two independent actual generated trees (tree_b, Hollow Below; tree_a, route 0) plus a seeded Developer Arena were captured, including the accepted landing and actual damaging stab. The two GIFs are assembled from stepped real gameplay frames, not interpolated animation or simulated mechanics. Hidden appearance is deliberately subdued. Human approval of the revealed coloration, silhouette, gait weight and exact sage intensity remains pending.
+
+Earlier strict checks `wicker-motion-exact-*` passed model poses, ordinary three-biome admission, two-process co-op, suspended restart, network contract, enemy models, dev arena lifecycle and Nightbloom. The first draft lacked the required final pass marker in the new model fixture, and a subsequent draft detected a typed-vector compilation error in the release effect before its correction; those attempts are retained. The final artistic edit made the exposed bark darker/matte, reduced the displayed perch height without changing its underlying anchor, and extended the rendering fixture to a distinct tree and real-terrain practice.
+
+Final strict disposable source checks, all passed (8/8, both independent co-op peers exit 0; no issues in the verdicts):
+
+| Fixture | Run ID | Coverage |
+|---|---|---|
+| wickerthorn_presentation | wicker-motion-final-wickerthorn_presentation | Exact clips, skeleton, source textures, one-arm peel, mask, recovery continuity, distance gait, independent materials. |
+| wickerthorn_live | wicker-motion-final-wickerthorn_live | Ordinary three-biome opening, actual assignment, release and narrow stab, blocked launch. |
+| wickerthorn_live_coop | wicker-motion-final-wickerthorn_live_coop | Independent host/guest real model, shared perch and accepted landing. |
+| wickerthorn_suspend | wicker-motion-final-wickerthorn_suspend | Separate guarded process restart and resumed commitment. |
+| dev02_lifecycle | wicker-motion-final-dev02_lifecycle | Isolated temporary practice, actual detached body and alternating strikes, cleanup. |
+| network_contract | wicker-motion-final-network_contract | Content capability and incompatible admission. |
+| enemy_redesign_models | wicker-motion-final-enemy_redesign_models | Existing species silhouettes and motion checks including authored bones. |
+| nightbloom_live | wicker-motion-final-nightbloom_live | Prior imported model/cast regression. |
+
+All final fixtures ran on the candidate runtime and asset contents before committing; only documentation and the generated test map changed afterward. Candidate changed non-documentation path fingerprint on the clean parent: 34 paths, SHA-256 `70a96249ebfc7b825ee7c4aacf86fd647dbf85379c454f578d053769e6942b25` (sorted path/tab/lowercase SHA-256 records, joined by LF, no final LF). Raw verdicts, fixture snapshots and logs are archived under the primary project's sibling `Evidence/Validation/wickerthorn-motion-20261206/`. Original run directories remain in the isolated worktree `.godot/validation/executions/` and the two special model directories under `.godot/validation/runs/`. Tooling self-tests: 83 passed; map regenerated. Explicit planning scope repairs track the transferred Stage pose scope and the additional warning metadata projection. The final Focused explicit-file preview (shared combat/Stage/network inputs plus Wickerthorn owners, `plan-preview.json`, SHA-256 `e5e9699b3dae53aae54c60d88989037fd9d2403d63a89896d7b37ef0b1366cb7`) is unblocked, 269 selected of 404 registered suites, no reusable results in the isolated runner. This is a broad impact preview, not 269 passes: only the eight listed targeted checks were run for this approval candidate. Full release acceptance remains separate.
+
+Renderer evidence: ordinary sequence 55 frames, practice 6 screenshots in `WickerthornMotionReview03`; observe normal-camera reveals, both host bark types, ground dart, attack/load/recovery, and the real practice tree. The Hollow opening has the clearest continuous view; dense Outer Grove crowns partially hide the second tree and seeded practice player/pose, despite the existing canopy fade. This is a remaining art/readability review item, not evidence of a missing or incorrect host perch. Cold scene/first-use samples include 1,413.97 ms (Hollow) and 1,035.47 ms (practice). Warm short capture windows commonly report approximately 5–20 ms; these tiny stepped samples ran alongside verification, so they are not clean benchmark distributions or rendering-headroom evidence. Full-frame primitive counts vary widely with terrain (about 0.53–0.59 million ordinary Hollow, 3.19–3.21 million second tree, 3.51–3.88 million seeded practice). No lower-end, four-player rendering, packaged or separate-PC claim.

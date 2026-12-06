@@ -798,6 +798,9 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		if winding:lob_age=-1.;actor.erase("nightbloom_recovery")
 		model.get_node("NightbloomPresentation").pose_at(float(preload("res://combat_clock.gd").now())*.001,travel,float(actor.nightbloom_distance)/.70,clampf(float(actor.get("speed",0.))/.6,0.,1.) if not winding else 0.,progress,clampi(side,0,1),lob_age)
 		return
+	if actor.get("botanical",false) and int(actor.kind)==4:
+		preload("res://enemy_redesign_prototype_models.gd").animate_wicker(self,root,actor,world_position,previous,motion,winding,cue,delta)
+		return
 	if actor.get("botanical",false):
 		model.position.y = sin(phase * 0.4) * 0.025
 		model.rotation.z = sin(phase * 0.35) * 0.035
@@ -834,27 +837,6 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			if dormancy==2:
 				var duration:float=preload("res://mob_sim/definitions/definition_loader.gd").shared().species[2].dormant_wake_ms/1000.0
 				retract=1.0-clampf(float(cue.get("remaining",duration))/duration,0.0,1.0)
-		if int(actor.kind)==4:
-			const Models=preload("res://enemy_redesign_prototype_models.gd")
-			var tree_id:String=str(cue.get("perch_tree",""))
-			var weight:Vector3=visual_field.generated.get("climate",{}).get("weights",Vector3.RIGHT) if visual_field!=null else Vector3.RIGHT
-			var skin_key:String="" if tree_id.is_empty() else str([tree_id,cue.perch_trunk,cue.perch_family,cue.perch_variant,cue.perch_tone,weight])
-			if actor.get("wicker_skin_key","")!=skin_key:
-				actor.wicker_skin_key=skin_key
-				if skin_key.is_empty():Models.wicker_reset_bark(model)
-				else:
-					var trunk:Vector3=cue.perch_trunk
-					var prop:Dictionary=preload("res://enemy_perches.gd").tree(visual_field,tree_id) if visual_field!=null else {}
-					if prop.is_empty():prop={"id":tree_id,"center":Vector2(trunk.x,trunk.z),"family":cue.perch_family,"variant":cue.perch_variant,"tint":cue.perch_tone}
-					Models.wicker_bark(model,prop,weight)
-			if cue.get("perch_active",false):
-				action_key="perch_spring" if winding else "perched"
-				var toward:Vector3=(WILD_OFFSET+Vector3(cue.perch_trunk)-world_position).normalized()
-				model.position=Vector3.UP*float(cue.perch_height)+toward*.20*(1.0-brace)
-				if not winding:model.rotation.y=atan2(-toward.x,-toward.z)
-			else:
-				model.position.x=0.0;model.position.z=0.0
-				action_key="needle_stab" if winding else "wicker_ground"
 		if int(actor.kind)==5:
 			action_key=str(cue.get("mode","mantle_idle"))
 			if cue.has("screen_direction"):

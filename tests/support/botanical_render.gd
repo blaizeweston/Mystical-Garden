@@ -168,6 +168,7 @@ func render_practice_previews() -> bool:
 	elif OS.get_environment("MYSTICAL_BOTANICAL_THORNWEFT")=="1":kits=[14]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_CHORUSREED")=="1":kits=[19]
 	elif OS.get_environment("MYSTICAL_BOTANICAL_HUSKWHORL")=="1":kits=[8]
+	elif OS.get_environment("MYSTICAL_BOTANICAL_WICKERTHORN")=="1":kits=[4]
 	for kind in kits:
 		if kind!=kits[0]:
 			var old:Node=arena
@@ -182,6 +183,10 @@ func render_practice_previews() -> bool:
 			break
 	if ok and OS.get_environment("MYSTICAL_BOTANICAL_ENEMY_LAB")=="1":
 		ok=await render_enemy_lab(arena)
+	if ok and OS.get_environment("MYSTICAL_BOTANICAL_WICKERTHORN")=="1":
+		Clock.end_stepped()
+		ok=await render_wickerthorn_practice_tree(session)
+		arena=session.combat
 	Clock.end_stepped()
 	session.close()
 	for _i in 8:await process_frame
@@ -189,6 +194,52 @@ func render_practice_previews() -> bool:
 	garden.return_to_main_menu()
 	for _i in 8:await process_frame
 	return ok and not is_instance_valid(garden)
+
+func render_wickerthorn_practice_tree(session:Node)->bool:
+	const Perches=preload("res://enemy_perches.gd")
+	const Wicker=preload("res://tests/support/wickerthorn_world_case.gd")
+	const Roll=preload("res://tests/support/brambleknot_world_case.gd")
+	const Conditions=preload("res://player_hit_conditions.gd")
+	for seed in range(1,5):
+		session.terrain_seed=seed
+		session.rebuild()
+		for _i in 4:await process_frame
+		var arena:Node=session.combat
+		arena.set_process(false);arena.set_physics_process(false)
+		if arena.workbench.opened:arena.workbench.toggle()
+		arena.set_control("movement",true);arena.set_control("attacks",true)
+		var player:Dictionary=arena.players[1]
+		var trees:Array=arena.battlefield.ground.layout.get("plants",[]).duplicate()
+		for prop:Dictionary in trees:
+			if prop.get("kind","")!="tree" or prop.has("on_mass"):continue
+			for i in 8:
+				var direction:=Vector2.from_angle(i*TAU/8.)
+				var point:=Perches.v3(Vector2(prop.center)+direction*(Perches.face_radius(prop)+.8))
+				if not Perches.valid_anchor(arena.battlefield,prop,point):continue
+				var origin:=point+Perches.v3(direction)*3.
+				if not arena.battlefield.can_spawn(origin):continue
+				player.pos=origin;player.facing=-Perches.v3(direction)
+				if not arena.spawn_selection("Enemy",4,1,"Single",false).is_empty():continue
+				var scout:Dictionary=arena.encounter.scout(0)
+				if not scout.get("framework_perched",false):continue
+				var at:=Wicker.approach(arena,scout)
+				if not at.is_finite() or arena.battlefield.occupied(at,.34):continue
+				player.pos=at
+				Clock.begin_stepped(25000)
+				arena.status="Wickerthorn · real seeded Developer Arena, ordinary perch admission."
+				if not await capture(arena,"wickerthorn-practice-tree-wrapped",5):return false
+				if not Wicker.lock(arena,0,Wicker.OPENING):return false
+				var mark:Vector3=scout.attack.to
+				var due:int=scout.windup
+				Roll.advance(arena,Clock.now()+roundi((due-Clock.now())*.65))
+				if not await capture(arena,"wickerthorn-practice-tree-peel",4):return false
+				player.pos=Wicker.evade(arena,scout.pos,mark)
+				if not Vector3(player.pos).is_finite():return false
+				player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
+				var hp:=Vitals.current_hp(player)
+				Roll.advance(arena,due)
+				return not scout.framework_perched and scout.pos.distance_to(mark)<.01 and Vitals.current_hp(player)==hp and await capture(arena,"wickerthorn-practice-tree-land",4)
+	return false
 
 func render_enemy_lab(arena:Node)->bool:
 	var wb:Control=arena.workbench
@@ -319,7 +370,7 @@ func render_wickerthorn(game:Node,player:Dictionary)->bool:
 	const Scenery=preload("res://assets/terrain_m02/revised/scenery_art.gd")
 	const Conditions=preload("res://player_hit_conditions.gd")
 	Clock.begin_stepped(25000)
-	var slot:=Wicker.generate(game,player,0)
+	var slot:=Wicker.generate(game,player,2)
 	if slot<0:return false
 	var scout:Dictionary=game.encounter.scout(slot)
 	game.status="Wickerthorn · actual generated host tree, spring and narrow ground stab."
@@ -327,19 +378,38 @@ func render_wickerthorn(game:Node,player:Dictionary)->bool:
 	var visual:Dictionary=game.stage.scout_models[slot]
 	var trunk:=Perches.tree(game.battlefield,scout.framework_perch.tree)
 	var scenery:=Scenery.new();scenery.env_key="wilds"
-	if not scout.framework_perched or not visual.model.get_node("PerchWrap").visible or visual.model.get_meta("wicker_bark_asset","")!=scenery.choose(trunk,"tree"):return false
+	var art:Node3D=visual.model.get_node("WickerthornPresentation")
+	var first_asset:String=scenery.choose(trunk,"tree")
+	if not scout.framework_perched or art.presentation_mode!="wrapped" or art.reveal!=0. or visual.model.get_meta("wicker_bark_asset","")!=first_asset:return false
 	if not Wicker.lock(game,slot,Wicker.OPENING):return false
 	var due:int=scout.windup
 	var mark:Vector3=scout.attack.to
-	if not await capture(game,"wickerthorn-first-peel",2):return false
-	Roll.advance(game,Clock.now()+int((due-Clock.now())*.66))
-	if not await capture(game,"wickerthorn-spring-warning",4):return false
-	player.pos=mark
+	player.pos=Wicker.evade(game,scout.pos,mark)
+	if not Vector3(player.pos).is_finite():return false
+	var start:=Clock.now()
+	for frame in 12:
+		Roll.advance(game,roundi(lerpf(float(start),float(due-18),float(frame)/11.)))
+		if not await capture(game,"wickerthorn-peel-%02d"%frame,2):return false
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	var hp:=Vitals.current_hp(player)
 	Roll.advance(game,due)
-	if scout.framework_perched or scout.pos.distance_to(mark)>.01 or Vitals.current_hp(player)>=hp or not await capture(game,"wickerthorn-landing",3):return false
-	if visual.model.get_node("PerchWrap").visible:return false
+	if scout.framework_perched or scout.pos.distance_to(mark)>.01 or Vitals.current_hp(player)!=hp or not await capture(game,"wickerthorn-landing-00",3):return false
+	if art.presentation_mode!="land" or art.reveal!=1.:return false
+	for frame in range(1,11):
+		Roll.advance(game,due+roundi(frame*1000./12.))
+		if not await capture(game,"wickerthorn-landing-%02d"%frame,2):return false
+	# Actual ordinary AI travel to a legal farther player, not a moving
+	# preview rig. The camera stays on that player through the root gait.
+	var far:=Wicker.near(game,scout.pos,4.3)
+	if not far.is_finite():return false
+	player.pos=far
+	Roll.advance(game,int(scout.ready)-20)
+	var before_move:Vector3=scout.pos
+	for frame in 10:
+		Roll.advance(game,Clock.now()+83)
+		if not await capture(game,"wickerthorn-dart-%02d"%frame,2):return false
+		if int(scout.windup)>0:break
+	if scout.pos.distance_to(before_move)<.2:return false
 	player.pos=Wicker.near(game,scout.pos,1.05)
 	if not Vector3(player.pos).is_finite():return false
 	Roll.advance(game,int(scout.ready)-20)
@@ -348,11 +418,31 @@ func render_wickerthorn(game:Node,player:Dictionary)->bool:
 	player.pos=Perches.v3(sector.from)+Perches.v3(sector.facing)*.8
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	due=int(scout.windup)
-	Roll.advance(game,Clock.now()+int((due-Clock.now())*.56))
-	if not await capture(game,"wickerthorn-needle-warning"):return false
+	start=Clock.now()
+	for frame in 9:
+		Roll.advance(game,roundi(lerpf(float(start),float(due-18),float(frame)/8.)))
+		if not await capture(game,"wickerthorn-stab-%02d"%frame,2):return false
 	hp=Vitals.current_hp(player)
 	Roll.advance(game,due)
-	if Vitals.current_hp(player)>=hp or not await capture(game,"wickerthorn-needle-contact",3):return false
+	if Vitals.current_hp(player)>=hp or not await capture(game,"wickerthorn-recover-00",3):return false
+	for frame in range(1,11):
+		Roll.advance(game,due+roundi(frame*1000./12.))
+		if not await capture(game,"wickerthorn-recover-%02d"%frame,2):return false
+	# A second physical tree/bark choice from another generated biome.
+	for route in [0,1]:
+		slot=Wicker.generate(game,player,route,first_asset)
+		if slot<0:return false
+		scout=game.encounter.scout(slot)
+		trunk=Perches.tree(game.battlefield,scout.framework_perch.tree)
+		var second_asset:String=scenery.choose(trunk,"tree")
+		if not await capture(game,"wickerthorn-tree-%d-wrapped"%route,8):return false
+		visual=game.stage.scout_models[slot];art=visual.model.get_node("WickerthornPresentation")
+		if art.presentation_mode!="wrapped" or art.reveal!=0. or art.bark_asset!=second_asset:return false
+		print("WICKER HOST TREE ",route," ",trunk.id," asset=",second_asset," first=",first_asset)
+		if not Wicker.lock(game,slot,Wicker.OPENING):return false
+		Roll.advance(game,Clock.now()+roundi((int(scout.windup)-Clock.now())*.40))
+		if not await capture(game,"wickerthorn-tree-%d-peel"%route,4):return false
+		if second_asset!=first_asset:break
 	Clock.end_stepped()
 	return true
 
@@ -1159,14 +1249,19 @@ func generate(game: Node, player: Dictionary, kind: int) -> int:
 
 func capture(game: Node, name: String, frames:=10) -> bool:
 	# Settle only visual interpolation, not combat or simulation time.
+	var timing:Array[float]=[];var tick:=Time.get_ticks_usec()
 	for _i in frames:
 		game._process(.05)
 		await process_frame
 		await RenderingServer.frame_post_draw
+		var next:=Time.get_ticks_usec();timing.append(float(next-tick)*.001);tick=next
 	var frame:=root.get_texture().get_image()
 	if frame==null or frame.is_empty():
 		printerr("FAIL: rendered frame unavailable ",name)
 		return false
+	if name.begins_with("wickerthorn"):
+		timing.sort()
+		print("CAPTURE ",name," time=",Clock.now()," frames=",frames," p95_ms=",snappedf(timing[ceili((timing.size()-1)*.95)],.01)," primitives=",int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
 	return frame.save_png(output.path_join(name+".png"))==OK
 
 func render_kit(game: Node, player: Dictionary, kind: int) -> bool:

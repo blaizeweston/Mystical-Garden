@@ -142,9 +142,18 @@ static func assign(game:Node)->void:
 static func hints(game:Node)->Array:
 	var result:Array=[]
 	if not game.participation.active():return result
+	var now:=Clock.now()
 	for slot in range(-1,game.encounter.scout_count()):
 		if not game.encounter.alive(slot):continue
 		var scout:Dictionary=game.encounter.combat_body(slot)
+		if int(scout.get("kind",-1))==KIND and not scout.get("framework_perched",false) and int(scout.get("windup",0))<=0 and int(scout.get("framework_recovery",0))>now:
+			var release:Dictionary=scout.get("wicker_visual_release",{})
+			var age:float=float(now-int(release.get("at",-1000000)))*.001
+			if age>=0.0 and age<1.0 and release.get("kind","") in ["land","stab"] and release.get("face") is Vector3 and release.face.is_finite():
+				var recovery:=Attacks.warning(-4750-slot,"wicker_pose",scout.pos,release.face,0.0,0.0,1.-age)
+				recovery.actor=slot;recovery.pose="wicker_land" if release.kind=="land" else "wicker_recover"
+				recovery.elapsed=age;recovery.total=1.0;recovery.wicker_side=clampi(int(release.get("side",0)),0,1)
+				result.append(recovery)
 		if not scout.has("framework_perch"):continue
 		var record:Dictionary=scout.get("framework_perch",{})
 		var trunk:=tree(game.battlefield,str(record.get("tree","")))
@@ -154,5 +163,6 @@ static func hints(game:Node)->Array:
 		var hint:=Attacks.warning(-4700-slot,"perch_pose",at,v3(trunk.center),0.0,0.0,maxf(0.0,(int(scout.windup)-Clock.now())/1000.0))
 		hint.actor=slot;hint.pose="perched" if still_perched else "wicker_ground";hint.perch_active=still_perched;hint.perch_height=clampf(float(trunk.height)*.24,.55,1.2)
 		hint.perch_tree=record.tree;hint.perch_family=int(trunk.get("family",0));hint.perch_variant=int(trunk.get("variant",0));hint.perch_tone=float(trunk.get("tint",.5))
+		hint.perch_radius=face_radius(trunk)
 		result.append(hint)
 	return result

@@ -9,6 +9,10 @@ const OPENING:="thornmaw_perch_launch"
 const STAB:="thornmaw_pounce"
 const KIND:=4
 
+static func present(game:Node,slot:int)->Node3D:
+	game._process(.016)
+	return game.stage.scout_models[slot].model.get_node("WickerthornPresentation")
+
 static func approach(game:Node,scout:Dictionary)->Vector3:
 	var perch:Dictionary=scout.framework_perch
 	var trunk:=Perches.tree(game.battlefield,perch.tree)
@@ -16,7 +20,7 @@ static func approach(game:Node,scout:Dictionary)->Vector3:
 	var outward:Vector2=(Perches.v2(perch.anchor)-Vector2(trunk.center)).normalized()
 	return Perches.v3(Perches.v2(perch.anchor)+outward*2.0)
 
-static func generate(game:Node,actor:Dictionary,route:int=0)->int:
+static func generate(game:Node,actor:Dictionary,route:int=0,avoid_bark: String="")->int:
 	Case.set_world(game,{"destination":route,"encounter_number":7,"depth":1})
 	var previous:=int(game.get_meta("gate_elite",{}).get("kind",-1))
 	for seed in range(1,300):
@@ -28,6 +32,9 @@ static func generate(game:Node,actor:Dictionary,route:int=0)->int:
 			var scout:Dictionary=game.encounter.scout(slot)
 			if int(scout.kind)!=KIND or not Framework.marked(scout) or not game.encounter.alive(slot) or not scout.framework_perched:continue
 			if not Perches.valid(game.battlefield,scout.framework_perch):continue
+			if not avoid_bark.is_empty():
+				var scenery=preload("res://assets/terrain_m02/revised/scenery_art.gd").new();scenery.env_key="wilds"
+				if scenery.choose(Perches.tree(game.battlefield,scout.framework_perch.tree),"tree")==avoid_bark:continue
 			var at:=approach(game,scout)
 			if not at.is_finite() or game.battlefield.occupied(at,.34):continue
 			actor.pos=at

@@ -38,6 +38,8 @@ func run()->void:
 		for route in [1,2]:
 			slot=Wicker.generate(game,actor,route)
 			if not require(slot>=0,"actual procedural biome %d supplies another valid tree perch"%route):break
+			var attached:Node3D=Wicker.present(game,slot)
+			if not require(attached.presentation_mode=="wrapped" and attached.reveal==0. and not attached.bark_asset.is_empty(),"actual biome tree supplies its own dark wrapped skin"):break
 			if route==1 and not exercise_blocked(game,actor,slot):break
 	Clock.end_stepped();game.free()
 	if not failed:print("PASS: ordinary Wickerthorn true perch, independent opening and stab, source identity and trophy")
@@ -51,6 +53,8 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	var approach:=Wicker.approach(game,scout)
 	actor.pos=game.battlefield.entry
 	if not require(Perches.valid(game.battlefield,perch) and scout.pos==origin and origin.distance_to(game.battlefield.entry)>=Perches.INITIAL_ENTRY_CLEARANCE and game.prepare_resumed_enemy_framework(),"perch owns a valid generated tree identity and grounded adjacent anchor beyond the ordinary entry safety lane"):return
+	var art:=Wicker.present(game,slot)
+	if not require(art.presentation_mode=="wrapped" and art.reveal==0. and art.material.get_shader_parameter("camouflage")==1.,"actual live imported silhouette and fully camouflaged dark split"):return
 	for _i in 20:Roll.step(game)
 	if not require(scout.framework_perched and scout.pos==origin and int(scout.windup)==0,"no premature roaming or opening before approach"):return
 	actor.pos=approach
@@ -67,6 +71,9 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	var saved:=Codec.new().decode(Codec.new().encode(game.encounter.savepoint()))
 	game.encounter.restore_savepoint(saved);game.enemy_framework.invalidate();scout=game.encounter.scout(slot)
 	if not require(game.enemy_framework.prepare() and scout.framework_perch==perch and scout.attack==plan and game.encounter.token(slot)==token,"value-only perch and captured launch survive codec reconstruction"):return
+	Roll.advance(game,int(scout.windup)-roundi(float(plan.presentation_windup_ms)*.38))
+	art=Wicker.present(game,slot)
+	if not require(art.presentation_mode=="peel" and art.progress>.55 and art.reveal>0. and art.reveal<1.,"actual committed one-arm peel and controlled reveal sample"):return
 	actor.pos=Wicker.evade(game,origin,mark)
 	if not require(Vector3(actor.pos).is_finite(),"actual terrain allows a sidestep from the locked landing"):return
 	var hp:=Vitals.current_hp(actor)
@@ -74,6 +81,8 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	if not require(scout.pos==origin and Vitals.current_hp(actor)==hp and scout.framework_perched,"no movement or damage early in the warning"):return
 	Roll.advance(game,int(scout.windup))
 	if not require(scout.pos.distance_to(mark)<.01 and not scout.framework_perched and Vitals.current_hp(actor)==hp and int(scout.framework_recovery)>Clock.now(),"one committed launch reaches unchanged landing, misses evading player, and opens real recovery"):return
+	art=Wicker.present(game,slot)
+	if not require(art.presentation_mode=="land" and art.reveal==1. and game.stage.support_models[slot].position.distance_to(game.Stage.WILD_OFFSET+scout.pos)<.03,"accepted landing projects the real body at the endpoint"):return
 	actor.pos=Wicker.near(game,scout.pos,1.05)
 	var locked:bool=Vector3(actor.pos).is_finite() and Wicker.lock(game,slot,Wicker.STAB)
 	if not locked:
@@ -88,6 +97,8 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	if not require(scout.attack.mode=="needle_stab" and scout.attack.role=="enemy_sweep" and is_equal_approx(float(sector.radius),1.65) and is_equal_approx(float(sector.span),.72),"separate real narrow sector, not another spring"):return
 	Roll.advance(game,int(scout.windup))
 	if not require(scout.pos==from and Vitals.current_hp(actor)<hp and not scout.framework_perched,"real grounded stab hits without moving back to its tree"):return
+	art=Wicker.present(game,slot)
+	if not require(art.presentation_mode=="recover" and art.thorn_tip(art.side).z>1.25,"actual accepted grounded stab is shown at full narrow reach"):return
 	preload("res://outgoing_hits.gd").hit_world(game,1,slot,scout.pos,{"damage":1000.0,"knockback":0.0},Clock.now())
 	var kills:int=game.encounter_kill_records.filter(func(row):return row.kind==Wicker.KIND).size()
 	game.record_enemy_death(slot,scout.pos,scout.pos,token)
@@ -104,6 +115,8 @@ func exercise_blocked(game:Node,actor:Dictionary,slot:int)->bool:
 	var hp:=Vitals.current_hp(actor)
 	Roll.advance(game,due)
 	if not require(scout.pos==anchor and scout.framework_perched and Vitals.current_hp(actor)==hp,"a genuine rooted launch is denied at its due time, no distant damage or false detachment"):return false
+	var art:=Wicker.present(game,slot)
+	if not require(art.presentation_mode=="wrapped" and art.reveal==0.,"denied launch stays attached and dark instead of manufacturing a landing"):return false
 	actor.pos=Wicker.approach(game,scout)
 	Roll.advance(game,maxi(int(scout.ready),int(scout.rooted_until)))
 	return require(Wicker.lock(game,slot,Wicker.OPENING),"after interruption/root and recovery a still-attached source can lock a fresh valid opening")

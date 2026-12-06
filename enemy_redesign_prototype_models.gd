@@ -17,6 +17,7 @@ const PALE_PETAL := Color("#edc88f")
 const TOXIC := Color("#859940")
 const BELL := Color("#604d32")
 const Nightbloom=preload("res://nightbloom_presentation.gd")
+const Wicker=preload("res://wickerthorn_presentation.gd")
 
 # Mesh/material resources are cached by primitive parameters. Actors own only
 # their own transforms; no per-frame material or mesh creation is necessary.
@@ -279,26 +280,7 @@ static func _mouldmass(model: Node3D) -> void:
 
 
 static func _wickerthorn(model: Node3D) -> void:
-	var body := _pivot(model, "Canes", Vector3(0, 0.58, 0))
-	_oval(body, "EnemyCore", Vector3.ZERO, Vector3(0.27, 0.66, 0.33), BARK)
-	for i in 4:
-		var dir := Vector3(cos(i * TAU / 4.0 + 0.30), 0, sin(i * TAU / 4.0 + 0.30))
-		var leg := _pivot(body, "Root%d" % i)
-		_cane(leg, "AngularCane", [Vector3.ZERO, dir * 0.45 + Vector3.UP * 0.40,
-			dir * 0.58 - Vector3.UP * 0.17, dir * 0.46 - Vector3.UP * 0.56], 0.061, ROOT_TIP)
-	var needle := _pivot(body, "NeedleArms", Vector3(0, 0.04, 0.07))
-	for sign_value in [-1.0, 1.0]:
-		_cane(needle, "Stab", [Vector3(sign_value * 0.08, 0, 0),
-			Vector3(sign_value * 0.29, 0.28, 0.38), Vector3(sign_value * 0.13, 0.18, 0.65)],
-			0.055, BARK)
-		_segment(needle, "NeedleTip", Vector3(sign_value * 0.13, 0.18, 0.65),
-			Vector3(sign_value * 0.06, 0.06, 0.81), 0.037, THORN, 0.0)
-	_pivot(needle, "StabOrigin", Vector3(0, 0.06, 0.76))
-	var wrap:=_pivot(model,"PerchWrap")
-	for i in 4:
-		var cane:=_pivot(wrap,"Wrap%d"%i,Vector3((i-1.5)*.14,.1*i,0))
-		_cane(cane,"BarkCane",[Vector3(-.18,-.35,-.09),Vector3(-.09,-.06,-.24),Vector3(.13,.21,-.2),Vector3(.21,.46,.02)],.055,BARK)
-	wrap.hide()
+	var authored:=Wicker.new();authored.name="WickerthornPresentation";model.add_child(authored)
 
 
 ## Reuses the exact host tree asset's pigment and the same climate/instance
@@ -332,26 +314,66 @@ static func wicker_bark(model:Node3D,prop:Dictionary,weights:Vector3)->void:
 		_wicker_bark_patches[asset_id]={"texture":asset.material.albedo_texture,"uv":patch_uv}
 	var patch:Dictionary=_wicker_bark_patches[asset_id]
 	var selected:PackedVector2Array=patch.uv
-	var center:Vector2=(selected[0]+selected[1]+selected[2])/3.0
-	# Only the four immutable atlas patches are cached. Each actor owns
-	# its current skin, including the floor climate and tree instance tone.
-	var material:=ShaderMaterial.new()
-	material.shader=preload("res://assets/shaders/wicker_perch_bark.gdshader")
-	material.set_shader_parameter("pigment",patch.texture)
-	material.set_shader_parameter("bark_color",scenery.skin(asset_id,"tree",false).get_shader_parameter("bark_color"))
-	material.set_shader_parameter("local_tone",lerpf(.86,1.06,clampf(float(prop.tint),0,1)))
-	for i in 3:material.set_shader_parameter(["uv_a","uv_b","uv_c"][i],center.lerp(selected[i],.90))
-	for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-		if mesh.name in ["EnemyCore","NeedleTip"]:continue
-		if not mesh.has_meta("wicker_base_material"):mesh.set_meta("wicker_base_material",mesh.material_override)
-		mesh.material_override=material
+	# The imported skin owns its texture and face mask; only the host
+	# atlas patch and local tint change on tree assignment.
+	model.get_node("WickerthornPresentation").set_bark(asset_id,patch,selected,
+		scenery.skin(asset_id,"tree",false).get_shader_parameter("bark_color"),
+		lerpf(.86,1.06,clampf(float(prop.tint),0,1)))
 	model.set_meta("wicker_bark_asset",asset_id)
 
 
 static func wicker_reset_bark(model:Node3D)->void:
-	for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-		if mesh.has_meta("wicker_base_material"):mesh.material_override=mesh.get_meta("wicker_base_material")
+	model.get_node("WickerthornPresentation").reset_bark()
 	model.remove_meta("wicker_bark_asset")
+
+
+static func animate_wicker(stage:Node,root:Node3D,actor:Dictionary,world_position:Vector3,previous:Vector3,motion:Vector3,winding:bool,cue:Dictionary,delta:float)->void:
+	var model:Node3D=actor.model
+	var art:Node3D=model.get_node("WickerthornPresentation")
+	var tree_id:String=str(cue.get("perch_tree",""))
+	var weight:Vector3=stage.visual_field.generated.get("climate",{}).get("weights",Vector3.RIGHT) if stage.visual_field!=null else Vector3.RIGHT
+	var skin_key:String="" if tree_id.is_empty() else str([tree_id,cue.perch_trunk,cue.perch_family,cue.perch_variant,cue.perch_tone,weight])
+	if actor.get("wicker_skin_key","")!=skin_key:
+		actor.wicker_skin_key=skin_key
+		if skin_key.is_empty():wicker_reset_bark(model)
+		else:
+			var trunk:Vector3=cue.perch_trunk
+			var prop:Dictionary=preload("res://enemy_perches.gd").tree(stage.visual_field,tree_id) if stage.visual_field!=null else {}
+			if prop.is_empty():prop={"id":tree_id,"center":Vector2(trunk.x,trunk.z),"family":cue.perch_family,"variant":cue.perch_variant,"tint":cue.perch_tone}
+			wicker_bark(model,prop,weight)
+	model.rotation.x=0.;model.rotation.z=0.
+	model.position=Vector3.ZERO
+	var growth:=1.+int(actor.growth)*.07
+	model.scale=Vector3.ONE*growth
+	var mode:String=cue.get("mode","")
+	var target:Vector3=stage.WILD_OFFSET+Vector3(cue.get("target",world_position-stage.WILD_OFFSET))
+	var aim:=target-world_position;aim.y=0.
+	var progress:=1.-clampf(float(cue.get("remaining",0.))/maxf(.001,float(cue.get("total",.88 if mode=="perch_spring" else .62))),0.,1.) if winding else 0.
+	var arm:int=int(cue.get("wicker_side",0))
+	if cue.get("perch_active",false):
+		var toward:Vector3=stage.WILD_OFFSET+Vector3(cue.perch_trunk)-world_position;toward.y=0.
+		var gap:=clampf(toward.length()-float(cue.get("perch_radius",.40))-.22,.0,.95)
+		toward=toward.normalized()
+		var outward:=atan2(-toward.x,-toward.z)
+		var turn:=smoothstep(.32,.94,progress)
+		model.rotation.y=lerp_angle(outward,atan2(aim.x,aim.z),turn) if winding and not aim.is_zero_approx() else outward
+		# The visual body hugs the actual trunk until the peel. The combat
+		# anchor stays intact; the final wind-up aligns to it before release.
+		var height:float=float(cue.perch_height)*.30
+		model.position=toward*gap*(1.-smoothstep(.14,.92,progress))+Vector3.UP*height*(1.-smoothstep(.65,1.,progress))
+		art.sample_pose("peel" if winding else "wrapped",progress)
+	elif winding:
+		if not aim.is_zero_approx():model.rotation.y=atan2(aim.x,aim.z)
+		art.sample_pose("bound" if cue.get("wicker_leap",false) else "stab",progress,arm)
+	elif mode in ["wicker_land","wicker_recover"]:
+		if mode=="wicker_land" and previous.is_finite() and previous.distance_to(world_position)>.15:root.position=world_position
+		if not aim.is_zero_approx():model.rotation.y=atan2(aim.x,aim.z)
+		art.sample_pose("land" if mode=="wicker_land" else "recover",float(cue.get("elapsed",0.))/maxf(.001,float(cue.get("total",1.))),arm)
+	else:
+		art.step_motion(Vector2(motion.x,motion.z).length(),delta,growth)
+	# Match the host trunk's environmental illumination while concealed.
+	# Ordinary actor visibility lighting returns as the face reveals.
+	art.skin.set_layer_mask_value(stage.WILDS_ACTOR_FILL_LAYER,art.reveal>.50)
 
 
 static func _mantlefern(model: Node3D) -> void:
@@ -669,22 +691,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			mat.scale = Vector3((1.0 - w * 0.24)*lerpf(.48,stretch,spread), (1.0 + 0.55 * w)*lerpf(.3,1.0,awake), (1.0 - 0.18 * w + 0.38 * r)*lerpf(.48,1.0,spread))
 			mat.get_node("GatherCore").scale = Vector3.ONE * (1.0 + 0.22 * w)
 		"thornmaw":
-			var canes := model.get_node("Canes") as Node3D
-			var wrap:Node3D=model.get_node("PerchWrap")
-			var perched:=action_key in ["perched","perch_spring"]
-			wrap.visible=perched and w<.95
-			canes.visible=not perched or w>.20
-			for i in 4:
-				var bend:=smoothstep(float(i)*.12,.50+float(i)*.12,w)
-				wrap.get_child(i).rotation.x=bend*.74
-				wrap.get_child(i).rotation.z=bend*(.34 if i%2==0 else -.34)
-			canes.scale = Vector3(1.0 - 0.28 * w, 1.0 - 0.14 * w, 1.0 - 0.30 * w)
-			var needles := canes.get_node("NeedleArms") as Node3D
-			# Brace and draw back the canes before the accepted narrow attack;
-			# retain the exposed, extended posture during its recovery opening.
-			needles.rotation.x = w * 0.52 - r * 0.18
-			needles.position.z = 0.07 - w * 0.05 + r * 0.13
-			needles.scale = Vector3(1.0, 1.0, 1.0 - 0.18 * w + 0.75 * r)
+			if model.is_inside_tree():
+				model.get_node("WickerthornPresentation").sample_pose("wrapped" if action_key=="perched" else "peel" if action_key=="perch_spring" else "stab" if w>0.0 else "recover" if r>0.0 else "idle",w if w>0.0 else 1.-r if r>0.0 else 0.)
 		"willow":
 			var screen := model.get_node("FrondScreen") as Node3D
 			var grow:=maxf(.01,model.scale.x)
