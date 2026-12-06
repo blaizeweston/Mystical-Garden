@@ -144,9 +144,10 @@ func _ready() -> void:
 	notice.add_theme_font_size_override("font_size",12)
 	add_child(notice)
 	close_button=Button.new()
-	close_button.text="Close  ·  O / Esc"
+	close_button.text="Close"
 	close_button.pressed.connect(func(): requested.emit("close_progression",{"from_crafting":from_crafting}))
 	add_child(close_button)
+	_update_tab_layout()
 	refresh()
 	visibility_changed.connect(func():
 		if not is_visible_in_tree():
@@ -179,14 +180,7 @@ func refresh() -> void:
 	if tree == null: return
 	refresh_requested.emit({"tab":tabs.current_tab,"chosen":chosen})
 
-func present(facts: Dictionary) -> void:
-	if facts.is_empty() or tree == null: return
-	_facts = facts.duplicate(true)
-	if _inspect_active_class:
-		inspected_class=int(_facts.class_id)
-		class_pick.select(inspected_class)
-		_inspect_active_class=false
-	care.present(_facts.get("stories",{}))
+func _update_tab_layout() -> void:
 	var care_tab: bool=tabs.current_tab==3
 	var class_tab: bool=tabs.current_tab==2
 	var heart_tab: bool=tabs.current_tab==1
@@ -201,8 +195,20 @@ func present(facts: Dictionary) -> void:
 	class_pick.visible=class_tab
 	learn_button.get_parent().visible=class_tab
 	heart_buttons.visible=heart_tab
-	close_button.text="Back to weapon crafting" if from_crafting else "Close  ·  O / Esc"
-	if care_tab: return
+	close_button.text="Back to weapon crafting" if from_crafting else "Close"
+
+func present(facts: Dictionary) -> void:
+	if facts.is_empty() or tree == null: return
+	_facts = facts.duplicate(true)
+	if _inspect_active_class:
+		inspected_class=int(_facts.class_id)
+		class_pick.select(inspected_class)
+		_inspect_active_class=false
+	care.present(_facts.get("stories",{}))
+	_update_tab_layout()
+	if tabs.current_tab == 3: return
+	var class_tab := tabs.current_tab == 2
+	var heart_tab := tabs.current_tab == 1
 	var known := known_flags()
 	var counts := stocks()
 	nodes = seed_nodes(known,counts) if tabs.current_tab==0 else heart_nodes() if tabs.current_tab==1 else class_nodes()

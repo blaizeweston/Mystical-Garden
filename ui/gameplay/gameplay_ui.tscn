@@ -114,7 +114,7 @@ visible = false
 mouse_filter = 0
 color = Color(0.027450980392156862, 0.08235294117647059, 0.10980392156862745, 0.6274509803921569)
 
-[node name="Overlay" type="CenterContainer" parent="Surface"]
+[node name="Overlay" type="Container" parent="Surface"]
 unique_name_in_owner = true
 layout_mode = 0
 anchors_preset = 15
@@ -163,6 +163,7 @@ custom_minimum_size = Vector2(204, 0)
 unique_name_in_owner = true
 layout_mode = 2
 text = "Resume"
+theme_type_variation = &"PrimaryButton"
 
 [node name="InventoryButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Actions"]
 unique_name_in_owner = true
@@ -220,7 +221,7 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Leave Session"
 
-[node name="ExitActions" type="HBoxContainer" parent="Surface/Overlay/SessionMenu/Menu"]
+[node name="ExitActions" type="HFlowContainer" parent="Surface/Overlay/SessionMenu/Menu"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
@@ -273,7 +274,7 @@ layout_mode = 2
 [node name="CloseInventory" type="Button" parent="Surface/Overlay/PackMenu/InventoryMount"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Close · Esc"
+text = "Close"
 
 [node name="FieldGuide" type="PanelContainer" parent="Surface/Overlay"]
 unique_name_in_owner = true
@@ -290,14 +291,14 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.788235294117647, 0.9607843137254902, 0.8666666666666667, 1)
 theme_override_font_sizes/font_size = 22
-text = "Field Guide  ·  F1"
+text = "Field Guide"
 
-[node name="Controls" type="Label" parent="Surface/Overlay/FieldGuide/Notes"]
+[node name="GuideControls" type="Label" parent="Surface/Overlay/FieldGuide/Notes"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8980392156862745, 0.9294117647058824, 0.9176470588235294, 1)
 theme_override_font_sizes/font_size = 16
-text = "WASD / Arrows  Move   Space  Strike\nShift  Dodge   Q / R  Class skills\n\nGARDEN\nE at Heart: research and class upgrades\nE at Altar: identify and combine seeds or parts\nE at Wilds Gate: craft and depart\nE at plots: plant, inspect or harvest · F harvests seeds\nE at Garden water: fill your watering vessel\nI: inventory · O: inspect progression\n\nWILDS\nE: collect loot, use grafting altars or continue at the gate\nT: extract at every sixth cleared gate\nEsc: menu / abandon expedition"
-custom_minimum_size = Vector2(330, 0)
+custom_minimum_size = Vector2(560, 0)
 autowrap_mode = 3
 
 [node name="CloseGuide" type="Button" parent="Surface/Overlay/FieldGuide/Notes"]
@@ -398,7 +399,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8666666666666667, 0.8235294117647058, 0.6666666666666666, 1)
 theme_override_font_sizes/font_size = 22
-text = "Creatures of the corrupted network"
+text = "Wilds Bestiary"
 
 [node name="Legend" type="Label" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
 layout_mode = 2
@@ -410,8 +411,9 @@ autowrap_mode = 3
 
 [node name="Scroll" type="ScrollContainer" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
 layout_mode = 2
-custom_minimum_size = Vector2(550, 410)
+custom_minimum_size = Vector2(550, 390)
 horizontal_scroll_mode = 0
+follow_focus = true
 
 [node name="BestiaryEntries" type="VBoxContainer" parent="Surface/Overlay/BestiaryMenu/Bestiary/Scroll"]
 unique_name_in_owner = true

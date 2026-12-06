@@ -63,6 +63,9 @@ func run() -> void:
 		if ok:print("PASS: rendered actual ordinary Thornweft on generated Wilds terrain")
 		quit(0 if ok else 1)
 		return
+	var directory_error := DirAccess.make_dir_recursive_absolute("user://release-fixtures")
+	if directory_error != OK:
+		printerr("FAIL: could not initialize the disposable capture profile");quit(1);return
 	for kind in [6,16]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var prefix:="user://release-fixtures/botanical-render-%d"%kind
@@ -70,6 +73,9 @@ func run() -> void:
 		game.local_character.path=prefix+".character"
 		game.guest_character.path=prefix+".guest"
 		game.settings_path=prefix+".settings"
+		if preload("res://tests/support/gameplay_ui_case.gd").set_windowed(game.settings_path) != OK:
+			game.free()
+			printerr("FAIL: could not configure the disposable capture window");quit(1);return
 		root.add_child(game)
 		game.set_process(false)
 		game.set_physics_process(false)
@@ -97,6 +103,10 @@ func render_hookthief_ordinary(kind:=16) -> bool:
 	title.storage.root_path="user://saves"
 	title.settings_path="user://settings.cfg"
 	title.import_legacy=false;title.restore_last_selection=false
+	if preload("res://tests/support/gameplay_ui_case.gd").set_windowed(title.settings_path) != OK:
+		title.free()
+		printerr("FAIL: could not configure the disposable capture window")
+		return false
 	root.add_child(title);current_scene=title
 	title.new_button.pressed.emit()
 	title.creator.name_field.text="Botanical Visual Fixture"
@@ -153,6 +163,10 @@ func render_practice_previews() -> bool:
 	menu.storage.root_path="user://saves"
 	menu.settings_path="user://settings.cfg"
 	menu.import_legacy=false;menu.restore_last_selection=false
+	if preload("res://tests/support/gameplay_ui_case.gd").set_windowed(menu.settings_path) != OK:
+		menu.free()
+		printerr("FAIL: could not configure the disposable capture window")
+		return false
 	root.add_child(menu);current_scene=menu
 	menu.app_settings.values.developer_mode=true
 	var settings_result:Error=menu.app_settings.save_settings(menu.app_settings.values)

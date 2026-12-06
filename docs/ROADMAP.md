@@ -4,6 +4,8 @@
 
 ## Where the game stands now
 
+**December 6 player interface pass:** The owner requested an audit and update of the player-facing menus and fullscreen by default. The [player interface audit](PLAYER_UI_AUDIT.md) records the layout, navigation and verification on the isolated AR14 branch.
+
 **December 6 owner deferral:** further enemy model production is paused until the owner's monthly Meshy allocation renews. Six regular enemy art passes are integrated and thirteen remain; all nineteen base encounters are playable. See the [active cold-start deferral](CONTINUITY.md#establish-the-actual-baseline) for the exact remaining roster and resumption conditions. Do not automatically start a different implementation milestone during the pause.
 
 **December 6 presentation integration:** the owner approved joint local integration of [Huskwhorl](HUSKWHORL_PRESENTATION.md), [Cinderbole](CINDERBOLE_PRESENTATION.md) and [Thornweft Raised Crown](THORNWEFT_PRESENTATION.md). Preserve the current mechanics and neural training boundary. The individual visual review checkpoints and combined verification are indexed in [continuity evidence](CONTINUITY_EVIDENCE.md#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026).

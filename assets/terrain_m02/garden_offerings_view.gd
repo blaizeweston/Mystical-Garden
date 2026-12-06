@@ -18,15 +18,10 @@ func _ready() -> void:
 	title = "Heart Offerings"
 	ok_button_text = "Back to Garden"
 	exclusive = true
-	var skin := StyleBoxFlat.new()
-	skin.bg_color = Color("#131e18")
-	skin.border_color = Color("#60563b")
-	skin.set_border_width_all(1)
-	skin.set_content_margin_all(14)
 	theme = preload("res://root_ui.gd").make_theme()
-	theme.set_stylebox("panel", "AcceptDialog", skin)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	add_child(scroll)
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL

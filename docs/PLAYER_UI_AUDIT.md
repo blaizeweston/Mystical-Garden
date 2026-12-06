@@ -1,0 +1,33 @@
+# Player interface audit
+
+## Player-facing surfaces
+
+| Surface | Findings and changes |
+|---|---|
+| Title, Garden slots, character roster and recovery | Distinct task headings identify the three title pages. The Play page highlights the action appropriate to the selected Garden. Recovery actions can wrap and longer recovery notices can use multiple lines. Save, overwrite, deletion and recovery confirmations still provide their existing protections. |
+| Character creation and customization | Name and class stay beside the live preview while appearance choices and body proportions scroll. Cancel and Create/Save stay below the form. Keyboard focus scrolls to the active customization field. |
+| Settings and diagnostics | Gameplay, Display, Audio, Controls and Diagnostics use the same theme as the game menu. Settings applies a visible primary action and keeps the footer out of scrolling tab content. New profiles start fullscreen. Explicitly saved windowed choices are loaded on launch, and Display can switch mode. |
+| Co-op setup and connection | Join by IP, Hosting Port and Share Your Garden use viewport-bounded dialogs with a scrolling body, visible feedback and a fixed action row. Escape dismisses the player dialogs from a focused text field. Connection progress, retry and party travel retain their own status and actions. |
+| In-session menu and reference pages | The game menu distinguishes player tools from Garden/co-op and session actions. Resume has first focus. Inventory, Field Guide, Bestiary and Appearance return to the game menu and restore focus when opened from it. Direct shortcuts open their pages independently. The Field Guide explains charged attacks and uses current bindings. |
+| Inventory, weapon workbench, progression and collection views | The shared frame fits inventory, crafting and the Living Roots view. Plants, class paths, Heart research and Garden stories share the progression tabs. Only the selected page’s controls are visible while it loads. The storage prompt uses the player’s inventory binding. |
+| Garden interactions | The shared frame also covers bed, crop, station, seed selection and Altar views. Heart Offerings and Garden Knowledge now use the common dialog theme and focus-aware scrolling. Garden Development’s Inventory, Construct and Placed tabs and placement/refund prompts retain the existing preview, authority and confirmation flow. |
+| Wilds checkpoints, grafting, bank and reports | The shared frame fits upgrade choices, affinity grafts, Returning Root, the live expedition summary and the final expedition report. Checkpoint controls display the configured shortcut for taking each card. Travel, extraction and abandonment retain their separate confirmations or readiness states. |
+| HUD, world cues and cinematic controls | Reviewed the player status and skill bar, party portraits, boss meter, floor tracker, minimap, spectator view, interaction prompts, toasts and Garden cinematic controls. The canvas now expands on wide or tall displays. These surfaces keep their existing world placement rules and visual purpose. |
+
+## Developer and preview interfaces
+
+The inventory includes the Developer Garden and experimental terrain controls, Developer Testing Arena, scenario workbench and live tuning, Neural Arena and setup, combat balance preview, and terrain/art preview selectors. The common theme and viewport changes reach shared components. The audit kept the specialized authoring and training workflows as-is.
+
+The fixed-resolution Garden, boss, botanical and network capture fixtures and the rendering benchmark use windowed settings in their disposable profiles.
+
+## Scaling and navigation
+
+The UI uses the authored 1100×720 canvas as its logical minimum. Aspect expansion uses extra space on wide or tall windows. The game centers each active player panel with a margin and applies proportionate scaling when its authored minimum exceeds the available room. Dense list and graph controls retain their own scroll areas. Fullscreen comes from the normal settings path so the display toggle and the persisted preference agree.
+
+The fit checks cover desktop windows from 800×600 through 1920×810. Interface scale follows window size. A separate text-size preference and controller-only playthrough were outside this pass.
+
+## Verification
+
+Godot rendered the title pages and player dialogs and checked their bounds at 800×600, 960×540, 1280×800, 1366×768 and 1920×810. A fresh disposable Garden supplied the HUD, game menu, inventory, progression and weapon crafting previews at 960×540. A standalone window exercised both display modes, and the character and join dialogs accepted Escape while a text field had focus.
+
+Fifteen focused Godot suites passed, including loopback co-op, the first Heart awakening, and Garden gate interactions. Ten planner scope self-tests passed. The rendering benchmark launched at 1100×720 with its disposable windowed preference.

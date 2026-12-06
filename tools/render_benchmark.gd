@@ -65,6 +65,8 @@ func run() -> void:
 		var saved := preload("res://app_settings.gd").new()
 		if saved.load_settings()!=OK or saved.values.graphics!=requested_graphics(quality): quit(6); return
 		print("PREFERENCE_RELOADED ",quality);quit();return
+	if preload("res://tests/support/gameplay_ui_case.gd").set_windowed() != OK:
+		printerr("REJECT could not configure the disposable capture window"); quit(3); return
 	var menu: Node = preload("res://main_menu.tscn").instantiate()
 	menu.storage.root_path = "user://saves"
 	menu.import_legacy = false

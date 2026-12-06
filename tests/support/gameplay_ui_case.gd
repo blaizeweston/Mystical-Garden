@@ -1,4 +1,15 @@
 extends RefCounted
+
+## Call only after the capture fixture has verified its disposable profile.
+static func set_windowed(path := "user://settings.cfg") -> Error:
+	var settings = preload("res://app_settings.gd").new()
+	settings.path = path
+	var read_error: Error = settings.load_settings()
+	if read_error != OK and read_error != ERR_FILE_NOT_FOUND:
+		return read_error
+	settings.values.fullscreen = false
+	return settings.save_settings(settings.values)
+
 ## Presentation-only node lookup for fixture assertions and simulated clicks.
 static func control(world: Node, control_id: String) -> Variant:
 	var node_name := control_id.to_pascal_case()

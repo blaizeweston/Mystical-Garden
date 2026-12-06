@@ -5,6 +5,7 @@ signal requested(command: String, data: Dictionary)
 signal overlay_opened
 
 const Style = preload("res://root_ui.gd")
+const Settings = preload("res://app_settings.gd")
 const CARD_BORDERS: Dictionary[String, Texture2D] = {
 	"Common": preload("res://assets/ui/card_borders/common_paper_birch.png"),
 	"Uncommon": preload("res://assets/ui/card_borders/uncommon_moss_green.png"),
@@ -18,6 +19,7 @@ const LOOK_NAMES = Appearance.OPTIONS
 var _panels: Dictionary = {}
 var _features: Dictionary = {}
 var _cinematic: Node
+var _session_return: Button
 @onready var _inventory_mount: VBoxContainer = %InventoryMount
 @onready var _bestiary_entries: VBoxContainer = %BestiaryEntries
 @onready var _travel_panel: PanelContainer = %TravelPanel
@@ -42,7 +44,7 @@ var _checkpoint_offer_revision := 0
 @onready var _feedback: Label = %Feedback
 @onready var _session_label: Label = %SessionLabel
 @onready var _field_guide: PanelContainer = %FieldGuide
-@onready var _overlay: CenterContainer = %Overlay
+@onready var _overlay: Container = %Overlay
 @onready var _overlay_shade: ColorRect = %OverlayShade
 @onready var _session_menu: PanelContainer = %SessionMenu
 @onready var _pack_menu: PanelContainer = %PackMenu
@@ -69,14 +71,15 @@ func _enter_tree() -> void:
 	$Surface.theme = Style.make_theme()
 
 func _ready() -> void:
-	%MenuButton.pressed.connect(func(): toggle_panel("session"))
+	%MenuButton.pressed.connect(menu_input)
+	refresh_shortcuts()
 	%Resume.pressed.connect(close_panels)
 	_session_menu.visibility_changed.connect(func():
 		if _session_menu.visible and _overlay.visible: %Resume.grab_focus())
-	%InventoryButton.pressed.connect(func(): toggle_panel("pack"))
-	%GuideButton.pressed.connect(func(): toggle_panel("guide"))
-	%BestiaryButton.pressed.connect(func(): toggle_panel("bestiary"))
-	_appearance_button.pressed.connect(func(): toggle_panel("appearance"))
+	%InventoryButton.pressed.connect(func(): _open_session_page("pack", %InventoryButton))
+	%GuideButton.pressed.connect(func(): _open_session_page("guide", %GuideButton))
+	%BestiaryButton.pressed.connect(func(): _open_session_page("bestiary", %BestiaryButton))
+	_appearance_button.pressed.connect(func(): _open_session_page("appearance", _appearance_button))
 	%SettingsButton.pressed.connect(func(): requested.emit("settings",{}))
 	_save_button.pressed.connect(func(): requested.emit("save",{}))
 	_host_button.pressed.connect(func(): requested.emit("host",{}))
@@ -84,6 +87,8 @@ func _ready() -> void:
 	_leave_button.pressed.connect(func(): requested.emit("leave",{}))
 	_abandon_button.pressed.connect(func(): requested.emit("abandon",{}))
 	%SaveQuitButton.visible = false
+	_title_confirmation.theme = $Surface.theme
+	_abandon_confirmation.theme = $Surface.theme
 	%SaveQuitButton.pressed.connect(func(): requested.emit("save_quit",{}))
 	%TitleButton.pressed.connect(func(): requested.emit("title",{}))
 	_arena_button.pressed.connect(func(): requested.emit("arena_open",{}))
@@ -95,10 +100,8 @@ func _ready() -> void:
 	%CancelConnection.pressed.connect(func(): requested.emit("cancel_connection",{}))
 	_title_confirmation.confirmed.connect(func(): requested.emit("confirm_title",{}))
 	_abandon_confirmation.confirmed.connect(func(): requested.emit("confirm_abandon",{}))
-	%CloseInventory.pressed.connect(func(): toggle_panel("pack"))
-	%CloseGuide.pressed.connect(func(): toggle_panel("guide"))
-	%CloseAppearance.pressed.connect(func(): toggle_panel("appearance"))
-	%CloseBestiary.pressed.connect(func(): toggle_panel("bestiary"))
+	for button: Button in [%CloseInventory, %CloseGuide, %CloseAppearance, %CloseBestiary]:
+		button.pressed.connect(menu_input)
 	for index in _appearance_options.size():
 		_appearance_options[index].pressed.connect(func(): requested.emit("appearance",{"index":index}))
 	_deposit_button.pressed.connect(_request_deposit)
@@ -113,6 +116,32 @@ func _ready() -> void:
 		"deposit":_deposit_menu,"checkpoint":_checkpoint_menu})
 	configure_arena_menu(false)
 	close_panels()
+
+func refresh_shortcuts() -> void:
+	%MenuButton.text = _shortcut("Menu", "session_menu")
+	%InventoryButton.text = _shortcut("Inventory", "pack_menu")
+	%GuideButton.text = _shortcut("Field Guide", "field_guide")
+	var sections := [
+		"CONTROLS",
+		_shortcut("Move", "up") + " / " + Settings.hint("left") + " / " + Settings.hint("down") + " / " + Settings.hint("right"),
+		_shortcut("Attack", "attack") + "    " + _shortcut("Dodge", "dodge"),
+		_shortcut("Class skills", "class_skill") + " / " + Settings.hint("class_skill_two") + "    " + _shortcut("Core skill", "core_skill"),
+		"Hold the attack button to charge certain weapons. Release to attack.",
+		"",
+		"IN THE GARDEN",
+		_shortcut("Interact", "interact") + " at the Heart to research, the Altar to combine items, or the Wilds Gate to craft and depart.",
+		"Interact at beds to plant or harvest, and at water to fill your vessel.",
+		_shortcut("Harvest seeds", "flower") + "    " + _shortcut("Inventory", "pack_menu") + "    " + _shortcut("Progression", "progression"),
+		"",
+		"IN THE WILDS",
+		"Interact to collect loot, use grafting altars or continue at the gate.",
+		_shortcut("Extract", "extract") + " at every sixth cleared gate.",
+		_shortcut("Run summary", "run_summary") + "    " + _shortcut("Floor map", "floor_map"),
+	]
+	%GuideControls.text = "\n".join(sections)
+
+func _shortcut(caption: String, action: String) -> String:
+	return "%s  ·  %s" % [caption, Settings.hint(action)]
 
 func _request_deposit() -> void:
 	if _deposit_pick.selected < 0: return
@@ -186,7 +215,10 @@ func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, wa
 			scroll.scroll_vertical = 0)
 		var choice := int(data.choice)
 		var revision := int(offer.revision)
-		var button := _button(card,"%d · Take upgrade" % (choice+1),func(): requested.emit("checkpoint",{"revision":revision,"choice":str(choice)}))
+		var action: String = Settings.CHECKPOINT_INPUTS[choice] if choice >= 0 and choice < Settings.CHECKPOINT_INPUTS.size() else ""
+		var key := Settings.hint(action)
+		var caption := "Take upgrade" if key == "Unbound" else "%s · Take upgrade" % key
+		var button := _button(card,caption,func(): requested.emit("checkpoint",{"revision":revision,"choice":str(choice)}))
 		button.add_theme_font_size_override("font_size",13)
 		button.disabled = waiting or not bool(data.enabled)
 	_checkpoint_skip.text = "Waiting for party…" if waiting else "Continue at the Gate" if offer.exhausted or offer.closed or cards.is_empty() else "Skip upgrade"
@@ -276,6 +308,22 @@ func panel_is_open(kind: String) -> bool:
 func toggle_panel(kind: String) -> void:
 	if _panels.has(kind): toggle_external(_panels[kind])
 
+func _open_session_page(kind: String, origin: Button) -> void:
+	toggle_panel(kind)
+	_session_return = origin
+	for button: Button in [%CloseInventory, %CloseGuide, %CloseAppearance, %CloseBestiary]:
+		button.text = "Back to Game Menu"
+
+func menu_input() -> void:
+	if is_instance_valid(_session_return):
+		var origin := _session_return
+		toggle_panel("session")
+		origin.grab_focus()
+	elif is_overlay_open():
+		close_panels()
+	else:
+		toggle_panel("session")
+
 func close_panels() -> void:
 	toggle_external(null)
 
@@ -285,6 +333,10 @@ func ensure_panel(kind: String) -> void:
 func toggle_external(panel: PanelContainer) -> void:
 	# All overlay frames, including feature-owned Garden views, share one lifecycle.
 	assert(panel == null or panel.get_parent() == _overlay)
+	if is_instance_valid(_session_return):
+		_session_return = null
+		for button: Button in [%CloseInventory, %CloseGuide, %CloseAppearance, %CloseBestiary]:
+			button.text = "Close"
 	var open := panel != null and not (_overlay.visible and panel.visible)
 	_overlay.visible = open
 	_overlay_shade.visible = open

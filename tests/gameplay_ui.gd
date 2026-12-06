@@ -47,8 +47,37 @@ func run() -> void:
 	check(ui.panel_is_open("pack") and not control(ui,"SessionMenu").visible,"only the selected frame remains open")
 	ui.toggle_panel("pack")
 	check(not ui.is_overlay_open(),"repeating a panel request closes it")
+	ui.menu_input()
+	control(ui,"GuideButton").pressed.emit()
+	check(ui.panel_is_open("guide") and control(ui,"CloseGuide").text == "Back to Game Menu", "menu pages identify their return destination")
+	control(ui,"CloseGuide").pressed.emit()
+	check(ui.panel_is_open("session") and control(ui,"GuideButton").has_focus(), "return restores focus to the opening action")
+	ui.toggle_panel("guide")
+	check(control(ui,"CloseGuide").text == "Close", "shortcut opens the guide directly")
+	ui.menu_input()
+	check(not ui.is_overlay_open(), "closing a shortcut page resumes play")
+	var action: StringName = &"pack_menu"
+	var had_action := InputMap.has_action(action)
+	if not had_action: InputMap.add_action(action)
+	var original_bindings := InputMap.action_get_events(action)
+	InputMap.action_erase_events(action)
+	var remap := InputEventKey.new()
+	remap.physical_keycode = KEY_J
+	InputMap.action_add_event(action, remap)
+	ui.refresh_shortcuts()
+	check(control(ui,"GuideControls").text.contains("Inventory  ·  J") and control(ui,"InventoryButton").text.ends_with("J"), "guide and menu reflect a remapped key")
+	if had_action:
+		InputMap.action_erase_events(action)
+		for binding in original_bindings: InputMap.action_add_event(action, binding)
+	else:
+		InputMap.erase_action(action)
 	var external: PanelContainer = ui.create_overlay_panel(Color.WHITE,Vector2.ZERO)
+	external.custom_minimum_size = Vector2(1800,1200)
 	ui.toggle_external(external)
+	await process_frame
+	await process_frame
+	var bounds := ui.get_node("Surface/Overlay").get_global_rect() as Rect2
+	check(external.scale.x < 1.0 and bounds.grow(-20).encloses(external.get_global_rect()), "oversized overlays remain centered within the visible safe area")
 	ui.toggle_panel("guide")
 	check(not external.visible and ui.panel_is_open("guide"),"feature frames use the same exclusive overlay lifecycle")
 	ui.close_panels()

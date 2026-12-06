@@ -19,15 +19,10 @@ func _ready() -> void:
 	title = "Garden Knowledge"
 	ok_button_text = "Back to Garden"
 	exclusive = true
-	var skin := StyleBoxFlat.new()
-	skin.bg_color = Color("#131e18")
-	skin.border_color = Color("#60563b")
-	skin.set_border_width_all(1)
-	skin.set_content_margin_all(14)
-	theme = Theme.new()
-	theme.set_stylebox("panel", "AcceptDialog", skin)
+	theme = preload("res://root_ui.gd").make_theme()
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	add_child(scroll)
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL

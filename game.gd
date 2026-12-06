@@ -246,6 +246,7 @@ func _ready() -> void:
 	settings_dialog.developer_context=self
 	add_child(settings_dialog)
 	settings_dialog.applied.connect(ui.redraw_hud)
+	settings_dialog.applied.connect(ui.refresh_shortcuts)
 	var deaths=preload("res://enemy_death_effects.gd").new()
 	deaths.name="DeathEffects";deaths.stage=stage;stage.add_child(deaths)
 	var effects=preload("res://combat_effects.gd").new()
@@ -348,6 +349,7 @@ func configure_keys() -> void:
 
 
 func configure_gameplay_ui() -> void:
+	ui.refresh_shortcuts()
 	ui.requested.connect(_handle_ui_request)
 	ui.overlay_opened.connect(func():
 		var preview = preload("res://ability_aim.gd").active(self)

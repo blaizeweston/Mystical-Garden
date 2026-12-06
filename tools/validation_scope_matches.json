@@ -436,6 +436,12 @@
     }
   },
   "file_regions": {
+    "project.godot": {
+      "expanded_canvas": {"match": "window/stretch/aspect=\"expand\"\n", "baseline": ""}
+    },
+    "project.godot": {
+      "expanded_canvas": {"match": "window/stretch/aspect=\"expand\"\n", "baseline": ""}
+    },
     "world_snapshot.gd":{"boss_reveal_decode":{"match":"\tvar discovered := campaign[Encounter.BOSS_DISCOVERED]\n\tif discovered not in [0,1]: return {}\n\tif discovered == 1 and (not preload(\"res://boss_discovery.gd\").supported(campaign[Encounter.BOSS_KIND]) or bytes.decode_s32(32) <= 0 or bytes.decode_s32(36) <= 0): return {}\n","baseline":""}},
     "network_contract.gd":{"boss_reveal_capability":{"match":"\t\"boss_health_discovery\": 1,\n","baseline":""}},
     "encounter_config.gd":{"boss_reveal_word":{"match":"const BOSS_DISCOVERED:=17 # Encounter-local party reveal in the existing campaign header.\n","baseline":""}},
@@ -1289,6 +1295,7 @@
       }
     },
     "root_ui.gd": {
+      "garden_storage_binding": {"match": "\t\tvar storage_hint := preload(\"res://app_settings.gd\").hint(\"pack_menu\")\n\t\tvar garden_line := \"Seeds %d · Knowledge %d available\" % [int(state.carried), int(state.get(\"insight\", 0))]\n\t\tif storage_hint != \"Unbound\": garden_line += \" · %s Storage\" % storage_hint\n\t\ttext(self, Vector2(30, bottom + 50), garden_line, 12, GREEN)", "baseline": "\t\ttext(self, Vector2(30, bottom + 50), \"Seeds %d · Knowledge %d available · I Storage\" % [int(state.carried),int(state.get(\"insight\",0))], 12, GREEN)"},
       "boss_hud_field":{"match":"var boss_panel=preload(\"res://boss_health_hud.gd\").new()\n","baseline":""},
       "boss_hud_child":{"match":"\tadd_child(boss_panel)\n","baseline":""},
       "boss_hud_state":{"match":"\tboss_panel.update_view(state.get(\"boss\",{}))\n","baseline":""},
@@ -1645,6 +1652,8 @@
       }
     },
     "app_settings.gd": {
+      "default_fullscreen": {"match": "\"fullscreen\":true", "baseline": "\"fullscreen\":false"},
+      "default_fullscreen": {"match": "\"fullscreen\":true", "baseline": "\"fullscreen\":false"},
         "heart_awake_defaults_1": {"match": "  for code in KEYS[action]:bindings[action].append({\"kind\":\"key\",\"code\":int(code)})\n bindings.attack.append({\"kind\":\"mouse\",\"code\":MOUSE_BUTTON_LEFT})\n return {\"graphics\":Visuals.normalize({}),\"bindings\":bindings,\"fullscreen\":false,\"vsync\":true,\"fps\":120,\"master\":.5,\"effects\":.5,\"music\":.5,\"ambience\":.5,\"aim_indicator\":true,\"ambient_motion\":true,\"heart_opacity\":1.0,\"canopy_opacity\":1.0,\"garden_cinematics\":true,\"developer_mode\":false}\nstatic func binding(value) -> Dictionary:\n if not value is Dictionary:return {}\n", "baseline": "  for code in KEYS[action]:bindings[action].append({\"kind\":\"key\",\"code\":int(code)})\n bindings.attack.append({\"kind\":\"mouse\",\"code\":MOUSE_BUTTON_LEFT})\n return {\"graphics\":Visuals.normalize({}),\"bindings\":bindings,\"fullscreen\":false,\"vsync\":true,\"fps\":120,\"master\":.5,\"effects\":.5,\"music\":.5,\"ambience\":.5,\"aim_indicator\":true,\"ambient_motion\":true,\"garden_cinematics\":true,\"developer_mode\":false}\nstatic func binding(value) -> Dictionary:\n if not value is Dictionary:return {}\n"},
         "heart_awake_normalize_2": {"match": "  if value.get(key) is bool:result[key]=value[key]\n if value.get(\"fps\") is int and FPS.has(int(value.fps)):result.fps=int(value.fps)\n for key in [\"master\",\"effects\",\"music\",\"ambience\",\"heart_opacity\",\"canopy_opacity\"]:\n  if (value.get(key) is int or value.get(key) is float) and is_finite(float(value[key])):result[key]=clampf(float(value[key]),0,1)\n var source=value.get(\"bindings\",{})\n", "baseline": "  if value.get(key) is bool:result[key]=value[key]\n if value.get(\"fps\") is int and FPS.has(int(value.fps)):result.fps=int(value.fps)\n for key in [\"master\",\"effects\",\"music\",\"ambience\"]:\n  if (value.get(key) is int or value.get(key) is float) and is_finite(float(value[key])):result[key]=clampf(float(value[key]),0,1)\n var source=value.get(\"bindings\",{})\n"},
         "local_graphics_16": {"match":" return {\"graphics\":Visuals.normalize({}),\"bindings\":bindings,\"fullscreen\":false,\"vsync\":true,\"fps\":120,\"master\":.5,\"effects\":.5,\"music\":.5,\"ambience\":.5,\"aim_indicator\":true,\"ambient_motion\":true,\"garden_cinematics\":true,\"developer_mode\":false}\n","baseline":" return {\"bindings\":bindings,\"fullscreen\":false,\"vsync\":true,\"fps\":120,\"master\":.5,\"effects\":.5,\"music\":.5,\"ambience\":.5,\"aim_indicator\":true,\"ambient_motion\":true,\"garden_cinematics\":true,\"developer_mode\":false}\n"},
@@ -1707,6 +1716,16 @@
       }
     },
     "settings_panel.gd": {
+      "shared_dialog_theme": {"match": " theme = Style.make_theme()\n frame.add_theme_stylebox_override(\"panel\",Style.root_style())", "baseline": " var style=preload(\"res://root_ui.gd\")\n frame.theme=style.make_theme()\n frame.add_theme_stylebox_override(\"panel\",style.root_style())"},
+      "settings_heading": {"match": " var heading := label(box,\"Settings\")\n heading.add_theme_font_size_override(\"font_size\",24)\n Style.style_title(heading)", "baseline": " label(box,\"Settings\").add_theme_font_size_override(\"font_size\",24)"},
+      "settings_tab_theme": {"match": "pages.add_theme_stylebox_override(\"panel\",Style.flat_style", "baseline": "pages.add_theme_stylebox_override(\"panel\",style.flat_style"},
+      "settings_footer_actions": {"match": " button(actions,\"Cancel\",cancel)\n button(actions,\"Apply\",save).theme_type_variation = &\"PrimaryButton\"", "baseline": " button(actions,\"Back\",cancel)\n button(actions,\"Apply\",save)"},
+      "shared_dialog_bounds": {"match": " return Style.dialog_bounds(self, Vector2i(810,610))", "baseline": " var visible_size:=Vector2i(get_tree().root.get_visible_rect().size)\n return Vector2i(810,610).min((visible_size-Vector2i(40,40)).max(Vector2i.ONE))"},
+      "shared_dialog_theme": {"match": " theme = Style.make_theme()\n frame.add_theme_stylebox_override(\"panel\",Style.root_style())", "baseline": " var style=preload(\"res://root_ui.gd\")\n frame.theme=style.make_theme()\n frame.add_theme_stylebox_override(\"panel\",style.root_style())"},
+      "settings_heading": {"match": " var heading := label(box,\"Settings\")\n heading.add_theme_font_size_override(\"font_size\",24)\n Style.style_title(heading)", "baseline": " label(box,\"Settings\").add_theme_font_size_override(\"font_size\",24)"},
+      "settings_tab_theme": {"match": "pages.add_theme_stylebox_override(\"panel\",Style.flat_style", "baseline": "pages.add_theme_stylebox_override(\"panel\",style.flat_style"},
+      "settings_footer_actions": {"match": " button(actions,\"Cancel\",cancel)\n button(actions,\"Apply\",save).theme_type_variation = &\"PrimaryButton\"", "baseline": " button(actions,\"Back\",cancel)\n button(actions,\"Apply\",save)"},
+      "shared_dialog_bounds": {"match": " return Style.dialog_bounds(self, Vector2i(810,610))", "baseline": " var visible_size:=Vector2i(get_tree().root.get_visible_rect().size)\n return Vector2i(810,610).min((visible_size-Vector2i(40,40)).max(Vector2i.ONE))"},
         "heart_awake_fields_1": {"match": "var effects: HSlider\nvar music: HSlider\nvar heart_opacity: HSlider\nvar canopy_opacity: HSlider\nvar ambience: HSlider\nvar developer_context: Node\n", "baseline": "var effects: HSlider\nvar music: HSlider\nvar ambience: HSlider\nvar developer_context: Node\n"},
         "heart_awake_ready_2": {"match": " set_meta(\"garden_motion_toggle\",check(gameplay,\"Animate Garden wind, water and fauna\"))\n set_meta(\"garden_cinematic_toggle\",check(gameplay,\"Play Garden growth scenes\"))\n heart_opacity=slider(gameplay,\"Heart, trunk and roots opacity\")\n canopy_opacity=slider(gameplay,\"Worldheart canopy opacity\")\n developer_controls = preload(\"res://developer_settings.gd\").new()\n developer_controls.context = developer_context\n", "baseline": " set_meta(\"garden_motion_toggle\",check(gameplay,\"Animate Garden wind, water and fauna\"))\n set_meta(\"garden_cinematic_toggle\",check(gameplay,\"Play Garden growth scenes\"))\n developer_controls = preload(\"res://developer_settings.gd\").new()\n developer_controls.context = developer_context\n"},
         "heart_awake_refresh_3": {"match": " refresh_graphics()\n developer_controls.setup(draft.get(\"developer_mode\",false))\n heart_opacity.value=draft.heart_opacity*100.\n canopy_opacity.value=draft.canopy_opacity*100.\n get_meta(\"garden_motion_toggle\").button_pressed=draft.get(\"ambient_motion\",true)\n get_meta(\"garden_cinematic_toggle\").button_pressed=draft.get(\"garden_cinematics\",true)\n", "baseline": " refresh_graphics()\n developer_controls.setup(draft.get(\"developer_mode\",false))\n get_meta(\"garden_motion_toggle\").button_pressed=draft.get(\"ambient_motion\",true)\n get_meta(\"garden_cinematic_toggle\").button_pressed=draft.get(\"garden_cinematics\",true)\n"},
@@ -3606,6 +3625,14 @@
       }
     },
     "main_menu.gd": {
+      "coop_primary_action": {"match": "\tjoin_button=button(coop,\"Join by IP\",request_ip_join)\n\tjoin_button.theme_type_variation = &\"PrimaryButton\"", "baseline": "\tjoin_button=button(coop,\"Join by IP\",request_ip_join)"},
+      "title_recovery_notice_wrap": {"match": "\t\trecovery_notice = label(content,save_notice,14,Color(\"#e6c689\"))\n\t\trecovery_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART", "baseline": "\t\trecovery_notice = label(content,save_notice,14,Color(\"#e6c689\"))"},
+      "title_recovery_wrap": {"match": "\t\tvar recovery_row := HFlowContainer.new()", "baseline": "\t\tvar recovery_row := HBoxContainer.new()"},
+      "garden_primary_action": {"match": "\tcontinue_button.text = \"Continue Expedition\" if not suspended_owner.is_empty() else \"Continue Garden\"\n\tcontinue_button.theme_type_variation = &\"PrimaryButton\" if current.exists else &\"\"\n\tnew_button.theme_type_variation = &\"\" if current.exists else &\"PrimaryButton\"", "baseline": "\tcontinue_button.text = \"Continue Expedition\" if not suspended_owner.is_empty() else \"Continue\""},
+      "coop_primary_action": {"match": "\tjoin_button=button(coop,\"Join by IP\",request_ip_join)\n\tjoin_button.theme_type_variation = &\"PrimaryButton\"", "baseline": "\tjoin_button=button(coop,\"Join by IP\",request_ip_join)"},
+      "title_recovery_notice_wrap": {"match": "\t\trecovery_notice = label(content,save_notice,14,Color(\"#e6c689\"))\n\t\trecovery_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART", "baseline": "\t\trecovery_notice = label(content,save_notice,14,Color(\"#e6c689\"))"},
+      "title_recovery_wrap": {"match": "\t\tvar recovery_row := HFlowContainer.new()", "baseline": "\t\tvar recovery_row := HBoxContainer.new()"},
+      "garden_primary_action": {"match": "\tcontinue_button.text = \"Continue Expedition\" if not suspended_owner.is_empty() else \"Continue Garden\"\n\tcontinue_button.theme_type_variation = &\"PrimaryButton\" if current.exists else &\"\"\n\tnew_button.theme_type_variation = &\"\" if current.exists else &\"PrimaryButton\"", "baseline": "\tcontinue_button.text = \"Continue Expedition\" if not suspended_owner.is_empty() else \"Continue\""},
         "suspended_expedition_1": {"match": "\tvar suspended_owner := str(current.get(\"suspended_owner\",\"\"))\n\tcontinue_button.text = \"Continue Expedition\" if not suspended_owner.is_empty() else \"Continue\"\n\tif not suspended_owner.is_empty() and suspended_owner != character.get(\"identity\",\"\"):\n\t\tcontinue_button.disabled = true\n\t\tcontinue_button.tooltip_text = \"Select the character who saved this expedition.\"\n\telse: continue_button.tooltip_text = \"\"\n", "baseline": ""},
         "suspended_expedition_2": {"match": "\tif has_meta(&\"experimental_terrain\") and suspended_owner.is_empty():\n", "baseline": "\tif has_meta(&\"experimental_terrain\"):\n"},
         "suspended_expedition_3": {"match": "func continue_game() -> void:\n\tif not continue_button.disabled: launch(false)\n", "baseline": "func continue_game() -> void:\n\tif has_meta(&\"experimental_terrain\"): return\n\tif not continue_button.disabled: launch(false)\n"},

@@ -1,6 +1,7 @@
 extends Window
 signal applied
 const Settings=preload("res://app_settings.gd")
+const Style = preload("res://root_ui.gd")
 var model: RefCounted
 var draft: Dictionary={}
 var binding_buttons: Dictionary={}
@@ -28,18 +29,19 @@ func _ready() -> void:
  var frame:=PanelContainer.new()
  add_child(frame)
  frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- var style=preload("res://root_ui.gd")
- frame.theme=style.make_theme()
- frame.add_theme_stylebox_override("panel",style.root_style())
+ theme = Style.make_theme()
+ frame.add_theme_stylebox_override("panel",Style.root_style())
  var box:=VBoxContainer.new()
  box.add_theme_constant_override("separation",10)
  frame.add_child(box)
- label(box,"Settings").add_theme_font_size_override("font_size",24)
+ var heading := label(box,"Settings")
+ heading.add_theme_font_size_override("font_size",24)
+ Style.style_title(heading)
  var pages:=TabContainer.new()
  pages.name="SettingsCategories"
  box.add_child(pages)
  pages.size_flags_vertical=Control.SIZE_EXPAND_FILL
- pages.add_theme_stylebox_override("panel",style.flat_style(Color("#141d14"),Color("#454e35"),1,4,12))
+ pages.add_theme_stylebox_override("panel",Style.flat_style(Color("#141d14"),Color("#454e35"),1,4,12))
 
  var gameplay:=add_page(pages,"Gameplay")
  indicator=check(gameplay,"Show aim direction indicator")
@@ -104,8 +106,8 @@ func _ready() -> void:
  actions.add_theme_constant_override("separation",8)
  box.add_child(actions)
  button(actions,"Restore Defaults",func():draft=Settings.defaults();refresh())
- button(actions,"Back",cancel)
- button(actions,"Apply",save)
+ button(actions,"Cancel",cancel)
+ button(actions,"Apply",save).theme_type_variation = &"PrimaryButton"
  hide()
 var quality := OptionButton.new()
 var shadow_quality := OptionButton.new()
@@ -165,9 +167,10 @@ func add_page(pages: TabContainer, page_name: String) -> VBoxContainer:
 
 func label(parent: Node,text: String) -> Label:
  var value=Label.new();value.text=text;value.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;parent.add_child(value);value.custom_minimum_size.x=160;return value
-func button(parent: Node,text: String,action: Callable) -> void:
+func button(parent: Node,text: String,action: Callable) -> Button:
  var value=Button.new();parent.add_child(value);value.text=text;value.size_flags_horizontal=Control.SIZE_EXPAND_FILL;value.pressed.connect(action)
  preload("res://menu_button_roots.gd").attach(value,func():return draft.get("ambient_motion",true))
+ return value
 func check(parent: Node,text: String) -> CheckBox:
  var value=CheckBox.new();parent.add_child(value);value.text=text;return value
 func slider(parent: Node,text: String) -> HSlider:
@@ -180,8 +183,7 @@ func begin(settings: RefCounted) -> void:
  popup_centered(target)
 
 func viewport_limit() -> Vector2i:
- var visible_size:=Vector2i(get_tree().root.get_visible_rect().size)
- return Vector2i(810,610).min((visible_size-Vector2i(40,40)).max(Vector2i.ONE))
+ return Style.dialog_bounds(self, Vector2i(810,610))
 
 func fit_to_viewport() -> void:
  if not visible:

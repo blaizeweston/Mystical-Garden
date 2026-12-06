@@ -14,6 +14,8 @@ func run()->void:
 	var disposable:=ProjectSettings.globalize_path("res://.godot/vd/").replace("\\","/").simplify_path().trim_suffix("/")+"/"
 	if DisplayServer.get_name()=="headless" or not OS.get_user_data_dir().replace("\\","/").simplify_path().begins_with(disposable) or not DirAccess.dir_exists_absolute(output) or DirAccess.dir_exists_absolute("user://saves") or FileAccess.file_exists("user://garden.cfg"):
 		printerr("FAIL: fresh isolated normal render storage and actual graphics required");quit(1);return
+	if preload("res://tests/support/gameplay_ui_case.gd").set_windowed() != OK:
+		printerr("FAIL: could not configure the disposable capture window");quit(1);return
 	root.size=Vector2i(1100,720)
 	var title:Node=load("res://main_menu.tscn").instantiate();title.storage.root_path="user://saves";title.settings_path="user://settings.cfg";title.import_legacy=false;title.restore_last_selection=false
 	root.add_child(title);current_scene=title

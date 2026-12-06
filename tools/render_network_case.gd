@@ -30,6 +30,7 @@ func run() -> void:
 	var level: String = {"host":"High","guest":"Low","1":"Low","2":"Medium","3":"Ultra","overflow":"Low"}[role]
 	var settings := Settings.new()
 	settings.values.graphics = Settings.Visuals.normalize({"level":level})
+	settings.values.fullscreen = false
 	settings.values.vsync = false
 	settings.values.fps = 60
 	if settings.save_settings(settings.values)!=OK:

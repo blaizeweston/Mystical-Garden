@@ -1,6 +1,7 @@
 extends RefCounted
 ## Route local events and menu intentions through the world's existing entry points.
 ## Godot callbacks stay on Game so specialized worlds can override them.
+const Settings = preload("res://app_settings.gd")
 const Participation = preload("res://expedition_participation.gd")
 const Session = preload("res://network_session.gd")
 const DeveloperMode = preload("res://developer_mode.gd")
@@ -28,8 +29,7 @@ static func input(world: Node, event: InputEvent) -> void:
 		world.get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("session_menu"):
-		if world.ui.is_overlay_open(): world.ui.close_panels()
-		else: world.ui.toggle_panel("session")
+		world.ui.menu_input()
 	elif event.is_action_pressed("pack_menu"):
 		world.ui.toggle_panel("pack")
 	elif event.is_action_pressed("workbench"):
@@ -60,8 +60,8 @@ static func unhandled_key_input(world: Node, event: InputEvent) -> void:
 		if event.is_action_pressed("session_menu"): world.connection_rejected("Connection cancelled. Your character is preserved.")
 		return
 	if world.ui.panel_is_open("checkpoint"):
-		for index in 4:
-			if event.is_action_pressed(["upgrade_power","upgrade_technique","upgrade_synergy","upgrade_fourth"][index]):
+		for index in Settings.CHECKPOINT_INPUTS.size():
+			if event.is_action_pressed(Settings.CHECKPOINT_INPUTS[index]):
 				world.ui.choose_checkpoint(str(index))
 				world.get_viewport().set_input_as_handled()
 				return

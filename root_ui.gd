@@ -41,7 +41,10 @@ static func make_theme() -> Theme:
 	t.set_stylebox("hover", "Button", flat_style(BTN_BG_HOVER, BTN_BORDER_HOVER))
 	t.set_stylebox("pressed", "Button", flat_style(BTN_BG_PRESSED, ACCENT))
 	t.set_stylebox("hover_pressed", "Button", flat_style(BTN_BG_HOVER, ACCENT))
-	t.set_stylebox("focus", "Button", flat_style(BTN_BG_HOVER, ACCENT))
+	var focus := flat_style(Color.TRANSPARENT, Color("#efda97"), 2, 7, 0)
+	focus.draw_center = false
+	t.set_stylebox("focus", "Button", focus)
+	t.set_stylebox("focus", "CheckBox", focus)
 	t.set_stylebox("disabled", "Button", flat_style(BTN_BG_DISABLED, Color("#3a4432")))
 	t.set_color("font_color", "Button", INK)
 	t.set_color("font_hover_color", "Button", Color("#f3ecc9"))
@@ -49,6 +52,9 @@ static func make_theme() -> Theme:
 	t.set_color("font_focus_color", "Button", Color("#f3ecc9"))
 	t.set_color("font_disabled_color", "Button", Color("#6b7360"))
 	t.set_font_size("font_size", "Button", 15)
+	t.set_type_variation("PrimaryButton", "Button")
+	t.set_stylebox("normal", "PrimaryButton", flat_style(Color("#3b4d29"), Color("#a19456")))
+	t.set_stylebox("hover", "PrimaryButton", flat_style(Color("#4c6335"), Color("#e2cf88")))
 	t.set_color("font_color", "CheckBox", MUTED)
 	t.set_color("font_hover_color", "CheckBox", INK)
 	t.set_color("font_pressed_color", "CheckBox", ACCENT)
@@ -93,6 +99,10 @@ static func make_theme() -> Theme:
 	t.set_color("font_color", "TooltipLabel", INK)
 	t.set_font_size("font_size", "TooltipLabel", 14)
 	return t
+
+static func dialog_bounds(window: Window, preferred: Vector2i) -> Vector2i:
+	var visible_size := Vector2i(window.get_tree().root.get_visible_rect().size)
+	return preferred.min((visible_size - Vector2i(40, 40)).max(Vector2i.ONE))
 
 static func item_tooltip(tooltip_text_value: String, viewport_width: float) -> Control:
 	var box := PanelContainer.new()
@@ -309,7 +319,10 @@ func _draw() -> void:
 	var has_core: bool=active and not state.get("fallen",false) and not core.is_empty()
 	draw_style_box(frame_style, Rect2(12, bottom, (660 if has_core else 560) if active else 360, 138 if active else 88))
 	if not active:
-		text(self, Vector2(30, bottom + 50), "Seeds %d · Knowledge %d available · I Storage" % [int(state.carried),int(state.get("insight",0))], 12, GREEN)
+		var storage_hint := preload("res://app_settings.gd").hint("pack_menu")
+		var garden_line := "Seeds %d · Knowledge %d available" % [int(state.carried), int(state.get("insight", 0))]
+		if storage_hint != "Unbound": garden_line += " · %s Storage" % storage_hint
+		text(self, Vector2(30, bottom + 50), garden_line, 12, GREEN)
 		return
 	if state.get("fallen",false):
 		text(self,Vector2(30,bottom+75),"FALLEN · awaiting a teammate",15,MUTED)

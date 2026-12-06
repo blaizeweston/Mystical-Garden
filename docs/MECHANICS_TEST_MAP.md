@@ -562,7 +562,7 @@ flowchart LR
 | expedition_ui | `expedition_track.gd`, `expedition_track.gd.uid` | `expedition_track`, `expedition_track_coop` |
 | heart_growth_visual | `heart_growth_visuals.gd`, `heart_growth_visuals.gd.uid`, `stage.gd` | `garden_cinematic_view`, `garden_cleanup`, `garden_cleanup_coop`, `garden_growth`, `garden_growth_coop`, `garden_presentation`, `garden_returns`, `garden_returns_coop`, `heart_growth_visual`, `heart_progression` |
 | garden_stations | `garden_care_panel.gd`, `assets/terrain_m02/experimental/experiment_garden.gd` | `structure_heart_art`, `garden_view_ports_coop`, `garden_view_ports`, `guarded_garden_actions`, `cultivation_growth`, `direct_ip_coop`, `four_players_coop`, `garden_cleanup`, `garden_cleanup_coop`, `garden_crop_care_coop`, `garden_spring`, `garden_spring_coop`, `gate_garden_services`, `heart_progression`, `network_settings` |
-| menu_layout | `main_menu.gd`, `settings_panel.gd`, `menu_button_roots.gd`, `menu_button_roots.gd.uid` | `menu_root_render`, `guarded_title_session`, `character_rig`, `character_roster`, `delete_saves`, `direct_ip_coop`, `four_players_coop`, `gate_garden_services`, `menu_controls`, `menu_coop`, `network_settings`, `start_menu`, `developer_garden` |
+| menu_layout | `main_menu.gd`, `settings_panel.gd`, `character_creator.gd`, `network_panel.gd`, `root_ui.gd`, `inventory_drop_surface.gd`, `ui/gameplay/gameplay_ui.gd`, `ui/gameplay/gameplay_ui.tscn`, `menu_button_roots.gd`, `menu_button_roots.gd.uid` | `menu_root_render`, `guarded_title_session`, `character_rig`, `character_roster`, `delete_saves`, `direct_ip_coop`, `four_players_coop`, `gate_garden_services`, `menu_controls`, `menu_coop`, `network_settings`, `start_menu`, `developer_garden` |
 | ui_copy | `altar_service.gd` | `ec01_affinity_cards_party`, `ec01_affinity_cards`, `classes_weapons`, `cultivation_growth`, `direct_ip_coop`, `four_players_coop`, `garden_altar`, `garden_cultivation_structures`, `garden_cultivation_structures_coop`, `garden_crop_care`, `garden_crop_care_coop`, `gate_garden_services`, `heart_progression`, `inventory_grid`, `inventory_party`, `menu_controls`, `seed_progression`, `species_depth`, `start_menu`, `status_feedback`, `tree_portraits`, `ui_copy` |
 | enemy_attack_plan | `enemy_attack.gd`, `enemy_attack.gd.uid`, `enemy_variants.gd`, `enemy_variants.gd.uid`, `enemy_support.gd`, `enemy_support.gd.uid`, `scout_behavior.gd`, `scout_behavior.gd.uid`, `enemy_formation.gd`, `enemy_formation.gd.uid`, `stage.gd`, `combat_effects.gd` | `botanical_elites`, `botanical_elites_coop`, `botanical_elites_party`, `enemy_framework_live`, `enemy_framework_live_coop`, `nightbloom_live`, `nightbloom_live_coop`, `nightbloom_presentation`, `brambleknot_live`, `brambleknot_live_coop`, `pollenveil_live`, `pollenveil_live_coop`, `mouldmass_live`, `mouldmass_live_coop`, `wickerthorn_live`, `wickerthorn_live_coop`, `mantlefern_live`, `rootwrought_live`, `coilpod_live`, `seamroot_live`, `huskwhorl_live`, `cinderbole_live`, `thornweft_live`, `chorusreed_live`, `gravegraft_live`, `sporemidden_live`, `wiltshade_live`, `wiltshade_live_coop`, `lanternmaw_live`, `enemy_framework_mixed_party`, `enemy_framework_player_attacks`, `enemy_framework_definition_contract`, `hookthief_live`, `boss_coop`, `boss_roster`, `combat_animation`, `combat_balance`, `combat_readability`, `combat_readability_coop`, `enemy_depth`, `enemy_roster`, `enemy_support`, `enemy_variants`, `expedition_pressure`, `expedition_pressure_coop`, `gate_elites`, `gate_elites_coop`, `monster_behaviors`, `monster_rewards`, `projectile_terrain`, `network_presentation`, `status_feedback`, `status_feedback_coop`, `support_deaths`, `support_rite_responses`, `support_rite_responses_coop`, `wilds_skill_tactics`, `wilds_skill_tactics_coop`, `regular_enemy_responses`, `regular_enemy_responses_coop` |
 | encounter_composition | `wilds_composition.gd`, `wilds_composition.gd.uid`, `enemy_formation.gd`, `enemy_formation.gd.uid` | `botanical_elites`, `wickerthorn_live`, `boss_coop`, `boss_roster`, `combat_balance`, `enemy_roster`, `expedition_pressure`, `expedition_pressure_coop`, `four_players_coop`, `gate_elites`, `gate_elites_coop`, `supplied_network_smoke`, `support_deaths`, `terrain_generation`, `terrain_generation_coop` |
@@ -683,7 +683,7 @@ flowchart LR
 | `combat_build` | weapons, classes, expeditions, combat, combat_builds |
 | `combat_events_snapshot` | presentation |
 | `combat_pose` | presentation |
-| `configure_gameplay_ui` | gameplay_ui, menus, classes, garden_observations, garden_view_ports, actor_presentation |
+| `configure_gameplay_ui` | gameplay_ui, menu_layout, settings, menus, classes, garden_observations, garden_view_ports, actor_presentation |
 | `configure_keys` | settings |
 | `connection_accepted` | foundation |
 | `connection_rejected` | foundation |
@@ -958,6 +958,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_ready` | developer_game_settings | developer_garden |
 | `game.gd::restore_class_loadout` | ar07_vitals_1 | player_vitals |
 | `game.gd::_init` | preview_guest_storage | combat_balance_preview |
+| `project.godot` | expanded_canvas | menu_layout, gameplay_ui, presentation |
 | `world_snapshot.gd` | boss_reveal_decode | boss_health_hud, world_snapshot, guest_replication, network_session |
 | `network_contract.gd` | boss_reveal_capability | boss_health_hud, world_snapshot, connection_flow, network_session |
 | `encounter_config.gd` | boss_reveal_word | boss_health_hud, world_snapshot |
@@ -1195,6 +1196,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `network_movement.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
 | `diagnostics_boot.gd` | experimental_coop_1 | hex_terrain, terrain, connection_flow, garden |
 | `diagnostics_boot.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
+| `root_ui.gd` | garden_storage_binding | presentation, settings, gameplay_ui |
 | `root_ui.gd` | boss_hud_field | boss_health_hud |
 | `root_ui.gd` | boss_hud_child | boss_health_hud |
 | `root_ui.gd` | boss_hud_state | boss_health_hud |
@@ -1322,6 +1324,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `content_validator.gd` | validate_warden_parents | warden_progression |
 | `content_validator.gd` | validate_warden_node_effects | warden_progression |
 | `content_validator.gd` | garden_catalog | garden_observations |
+| `app_settings.gd` | default_fullscreen | settings, menu_layout |
 | `app_settings.gd` | heart_awake_defaults_1 | settings, garden_heart_view |
 | `app_settings.gd` | heart_awake_normalize_2 | settings, garden_heart_view |
 | `app_settings.gd` | local_graphics_16 | settings |
@@ -1338,6 +1341,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `app_settings.gd` | developer_preference_default | developer_garden |
 | `app_settings.gd` | defaults_growth | garden_cinematics |
 | `app_settings.gd` | garden_motion_default | garden_life |
+| `settings_panel.gd` | shared_dialog_theme | menu_layout |
+| `settings_panel.gd` | settings_heading | menu_layout |
+| `settings_panel.gd` | settings_tab_theme | menu_layout |
+| `settings_panel.gd` | settings_footer_actions | menu_layout |
+| `settings_panel.gd` | shared_dialog_bounds | menu_layout |
 | `settings_panel.gd` | heart_awake_fields_1 | settings, garden_heart_view |
 | `settings_panel.gd` | heart_awake_ready_2 | settings, garden_heart_view |
 | `settings_panel.gd` | heart_awake_refresh_3 | settings, garden_heart_view |
@@ -1884,6 +1892,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `ability_aim.gd` | core_curved_and_link_guides | core_combat |
 | `ability_aim.gd` | subclass_aim_preview | warden_progression |
 | `ability_aim.gd` | subclass_commit_aim | warden_progression |
+| `main_menu.gd` | coop_primary_action | menu_layout |
+| `main_menu.gd` | title_recovery_notice_wrap | menu_layout |
+| `main_menu.gd` | title_recovery_wrap | menu_layout |
+| `main_menu.gd` | garden_primary_action | menu_layout |
 | `main_menu.gd` | suspended_expedition_1 | expedition_continuation |
 | `main_menu.gd` | suspended_expedition_2 | expedition_continuation |
 | `main_menu.gd` | suspended_expedition_3 | expedition_continuation |
@@ -2166,7 +2178,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/enemies/catalog.json` | botanical_lantern_identity (lantern_lure.name, description) | lantern_bait, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/data/weapon_template.json` | cb03_template_roll_spread (roll_spread_hp) | weapon_balance |
 | `garden_commands_world.gd` | handle (method body) | garden_observations, garden_care, cultivation_growth, seeds, items, knowledge, garden, garden_feature_ui, gate_access, weapons, persistence_operations |
-| `local_gameplay_input.gd` | input (method body) | local_gameplay_input, gameplay_ui, menus, developer_garden, developer_testing_arena, garden_development, ability_aim, player_build_ui, expedition_summary |
+| `local_gameplay_input.gd` | input (method body) | local_gameplay_input, gameplay_ui, menu_layout, menus, developer_garden, developer_testing_arena, garden_development, ability_aim, player_build_ui, expedition_summary, core_combat |
 | `local_gameplay_input.gd` | unhandled_key_input (method body) | local_gameplay_input, ability_aim, affinity_cards, core_combat, gameplay_ui, developer_garden, developer_testing_arena, garden_development, garden_view_ports, garden_care, connection_flow, network_session |
 | `local_gameplay_input.gd` | ui_request (method body) | local_gameplay_input, gameplay_ui, garden_feature_ui, player_build_ui, progression_ui, menus, network_session, party_ui, life, neural_arena, persistence_operations, seeds, expedition_grafts, affinity_cards |
 | `world_frame_presentation.gd` | present (method body) | world_presentation, actor_presentation, garden_view_ports, lantern_bait, wild_flora, guest_replication, event_audio, soundscape |

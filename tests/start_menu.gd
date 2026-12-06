@@ -110,6 +110,16 @@ func run():
 	check(resume.get_node("ReachingRoots").highlighted,"keyboard focus highlights the in-game menu")
 	resume.pressed.emit()
 	check(not world.ui.is_overlay_open(),"Resume closes the menu")
+	world.ui.toggle_panel("session")
+	var guide: Button = UIFixture.control(world,"session_menu").find_child("GuideButton",true,false)
+	guide.pressed.emit()
+	var pause_key := InputEventKey.new()
+	pause_key.physical_keycode = KEY_ESCAPE
+	pause_key.pressed = true
+	world._input(pause_key)
+	check(world.ui.panel_is_open("session") and guide.has_focus(), "Escape from a pause-menu page returns to the action that opened it")
+	world._input(pause_key)
+	check(not world.ui.is_overlay_open(), "Escape from the game menu resumes the world")
 	world.ui.toggle_panel("pack")
 	var inventory_close: Button=UIFixture.control(world,"pack_menu").find_child("CloseInventory",true,false)
 	check(is_instance_valid(inventory_close) and inventory_close.is_visible_in_tree(),"current inventory exposes its close control")

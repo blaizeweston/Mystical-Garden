@@ -2,6 +2,7 @@ extends Window
 signal confirmed
 var create_button: Button
 var close_on_submit := true
+const Style = preload("res://root_ui.gd")
 const Appearance=preload("res://character_appearance.gd")
 const Classes=preload("res://class_catalog.gd")
 signal submitted(character_name: String,class_id: int,appearance: Array)
@@ -14,14 +15,16 @@ var model_choice: OptionButton
 var sliders: Array[HSlider]=[]
 
 func _ready() -> void:
- title="Create a character";transient=true;unresizable=true;min_size=Vector2i(760,540);wrap_controls=false
+ title="Create a character";transient=true;unresizable=true;wrap_controls=false
+ theme = Style.make_theme()
+ get_tree().root.size_changed.connect(fit_to_viewport)
  var panel:=PanelContainer.new();add_child(panel);panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- panel.add_theme_stylebox_override("panel",preload("res://root_ui.gd").root_style())
+ panel.add_theme_stylebox_override("panel",Style.root_style())
  var outer:=VBoxContainer.new();panel.add_child(outer);outer.add_theme_constant_override("separation",16)
  var row:=HBoxContainer.new();outer.add_child(row);row.size_flags_vertical=Control.SIZE_EXPAND_FILL
  row.add_theme_constant_override("separation",24)
  var view_container:=SubViewportContainer.new();row.add_child(view_container)
- view_container.custom_minimum_size=Vector2(280,340);view_container.stretch=true
+ view_container.custom_minimum_size=Vector2(260,250);view_container.stretch=true
  var viewport:=SubViewport.new();view_container.add_child(viewport)
  viewport.own_world_3d=true;viewport.transparent_bg=true
  actor=preload("res://traveller_avatar.gd").build(viewport)
@@ -30,15 +33,25 @@ func _ready() -> void:
  var light:=DirectionalLight3D.new();viewport.add_child(light);light.rotation_degrees=Vector3(-35,-30,0);light.light_energy=1.3
  var environment:=WorldEnvironment.new();viewport.add_child(environment);environment.environment=Environment.new()
  environment.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;environment.environment.ambient_light_color=Color("#bcc9b2");environment.environment.ambient_light_energy=.7
- var scroll:=ScrollContainer.new();row.add_child(scroll);scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- var form:=VBoxContainer.new();scroll.add_child(form);form.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- var name_label:=Label.new();form.add_child(name_label);name_label.text="Character name"
- name_field=LineEdit.new();form.add_child(name_field);name_field.max_length=24;name_field.placeholder_text="Name your traveller"
- var class_label:=Label.new();form.add_child(class_label);class_label.text="Class"
- class_choice=OptionButton.new();form.add_child(class_choice)
+ var fields := VBoxContainer.new()
+ fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ fields.add_theme_constant_override("separation", 8)
+ row.add_child(fields)
+ var name_label:=Label.new();fields.add_child(name_label);name_label.text="Character name"
+ name_field=LineEdit.new();fields.add_child(name_field);name_field.max_length=24;name_field.placeholder_text="Name your traveller"
+ var class_label:=Label.new();fields.add_child(class_label);class_label.text="Class"
+ class_choice=OptionButton.new();fields.add_child(class_choice)
  for definition in Classes.DEFINITIONS: class_choice.add_item(definition.name)
  class_choice.item_selected.connect(func(_index): update_preview())
- description=Label.new();form.add_child(description);description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;description.custom_minimum_size=Vector2(310,42)
+ description=Label.new();fields.add_child(description);description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;description.custom_minimum_size=Vector2(310,42)
+ var scroll := ScrollContainer.new()
+ scroll.follow_focus = true
+ scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ fields.add_child(scroll)
+ var form := VBoxContainer.new()
+ form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ form.add_theme_constant_override("separation", 8)
+ scroll.add_child(form)
  var grid:=GridContainer.new();form.add_child(grid);grid.columns=2;grid.add_theme_constant_override("h_separation",16)
  for i in Appearance.LABELS.size():
   var label:=Label.new();grid.add_child(label);label.text=Appearance.LABELS[i]
@@ -60,6 +73,7 @@ func _ready() -> void:
  var buttons:=HBoxContainer.new();outer.add_child(buttons);buttons.alignment=BoxContainer.ALIGNMENT_END
  var cancel:=Button.new();buttons.add_child(cancel);cancel.text="Cancel";cancel.custom_minimum_size=Vector2(130,42);cancel.pressed.connect(dismiss)
  create_button=Button.new();buttons.add_child(create_button);create_button.text="Create Character";create_button.custom_minimum_size=Vector2(190,42);create_button.pressed.connect(func():confirmed.emit())
+ create_button.theme_type_variation = &"PrimaryButton"
  confirmed.connect(func():
   if close_on_submit: dismiss()
   submitted.emit(name_field.text,class_choice.selected,appearance()))
@@ -93,4 +107,15 @@ func begin(profile: Dictionary={}) -> void:
  for i in sliders.size(): sliders[i].value=look[i+6]
  create_button.text="Save Character" if not profile.is_empty() else "Create Character"
  title="Customize character" if not profile.is_empty() else "Create a character"
- update_preview();get_ok_button().disabled=name_field.text.is_empty();exclusive=true;popup_centered(Vector2i(900,640));name_field.grab_focus()
+ update_preview();get_ok_button().disabled=name_field.text.is_empty();exclusive=true
+ popup_centered(Style.dialog_bounds(self, Vector2i(900,640)))
+ name_field.grab_focus()
+
+func fit_to_viewport() -> void:
+ if visible:
+  popup_centered(Style.dialog_bounds(self, Vector2i(900,640)))
+
+func _input(event: InputEvent) -> void:
+ if visible and event.is_action_pressed("ui_cancel"):
+  dismiss()
+  set_input_as_handled()

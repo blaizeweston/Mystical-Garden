@@ -200,7 +200,7 @@ void fragment() {
 	layout.add_theme_constant_override("separation",28)
 	center.add_child(layout)
 	var sidebar:=VBoxContainer.new()
-	sidebar.custom_minimum_size.x=220
+	sidebar.custom_minimum_size.x=210
 	sidebar.add_theme_constant_override("separation",12)
 	layout.add_child(sidebar)
 	var title:=label(sidebar,"MYSTICAL\nGARDEN",38,Color("#ece0ad"))
@@ -237,13 +237,13 @@ void fragment() {
 	content.custom_minimum_size=Vector2(700,480)
 	content.add_theme_constant_override("separation",12)
 	panel.add_child(content)
-	for name_text in ["Play","Characters","Co-op"]:
+	for name_text in ["Choose a Garden", "Choose a Character", "Play Co-op"]:
 		var page:=VBoxContainer.new()
 		page.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("separation",12)
 		content.add_child(page)
 		pages.append(page)
-		label(page,name_text,29,RootUI.INK)
+		RootUI.style_title(label(page,name_text,27,RootUI.INK))
 
 	var play:=pages[0]
 	play_character=character_row(play,0)
@@ -265,7 +265,7 @@ void fragment() {
 	new_button=button(actions,"New Garden",new_game)
 	continue_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	new_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var management:=HBoxContainer.new()
+	var management:=HFlowContainer.new()
 	play.add_child(management)
 	host_choice=CheckBox.new()
 	host_choice.text="Host this Garden in co-op"
@@ -273,7 +273,7 @@ void fragment() {
 	management.add_child(host_choice)
 	delete_button=button(management,"Delete Garden…",request_delete_save)
 	if production_route:
-		var recovery_row := HBoxContainer.new()
+		var recovery_row := HFlowContainer.new()
 		play.add_child(recovery_row)
 		garden_recovery_button = button(recovery_row,"Review Garden Recovery…",func(): review_recovery(storage.paths(selected).garden))
 		if import_legacy:
@@ -302,6 +302,7 @@ void fragment() {
 	roster.add_child(character_actions)
 	create_character_button=button(character_actions,"Create Character",request_create_character)
 	create_character_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	create_character_button.theme_type_variation = &"PrimaryButton"
 	delete_character_button=button(character_actions,"Delete Character…",request_delete_character)
 	if production_route:
 		character_recovery_button = button(roster,"Review Character Recovery…",func(): review_recovery(characters.paths(selected_character).get("character","")))
@@ -314,6 +315,7 @@ void fragment() {
 	var coop:=pages[2]
 	coop_character=character_row(coop,2)
 	join_button=button(coop,"Join by IP",request_ip_join)
+	join_button.theme_type_variation = &"PrimaryButton"
 	label(coop,"Paste the address your friend shared to join their Garden.",15,RootUI.MUTED)
 	var host_row:=HBoxContainer.new()
 	coop.add_child(host_row)
@@ -328,8 +330,9 @@ void fragment() {
 	var save_notice := str(_persistence_return.get("notice", ""))
 	if guarded_persistence and not save_notice.is_empty():
 		recovery_notice = label(content,save_notice,14,Color("#e6c689"))
+		recovery_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice=label(content,"" if not save_notice.is_empty() else return_message,14,Color("#c4c697"))
-	notice.custom_minimum_size.y=42
+	notice.custom_minimum_size.y=34
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	show_page(0)
 	character_deletion=ConfirmationDialog.new();add_child(character_deletion);character_deletion.title="Delete this character?";character_deletion.ok_button_text="Delete Character";character_deletion.cancel_button_text="Keep Character"
@@ -435,7 +438,7 @@ func button(parent: Node,text: String,callback: Callable) -> Button:
 	var node:=Button.new()
 	parent.add_child(node)
 	node.text=text
-	node.custom_minimum_size=Vector2(175,44)
+	node.custom_minimum_size.y = 44
 	node.pressed.connect(callback)
 	return node
 
@@ -462,7 +465,9 @@ func select_slot(slot: int) -> void:
 	var is_ready: bool=character.exists and character.error==OK and not character.active
 	continue_button.disabled=not content_valid or not is_ready or not current.exists or current.error!=OK or current.active
 	var suspended_owner := str(current.get("suspended_owner",""))
-	continue_button.text = "Continue Expedition" if not suspended_owner.is_empty() else "Continue"
+	continue_button.text = "Continue Expedition" if not suspended_owner.is_empty() else "Continue Garden"
+	continue_button.theme_type_variation = &"PrimaryButton" if current.exists else &""
+	new_button.theme_type_variation = &"" if current.exists else &"PrimaryButton"
 	if not suspended_owner.is_empty() and suspended_owner != character.get("identity",""):
 		continue_button.disabled = true
 		continue_button.tooltip_text = "Select the character who saved this expedition."

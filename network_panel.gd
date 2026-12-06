@@ -1,5 +1,6 @@
 extends Window
 
+const Style = preload("res://root_ui.gd")
 const Settings = preload("res://network_settings.gd")
 signal applied(address: String, port: int, join: bool)
 
@@ -17,18 +18,29 @@ var share: VBoxContainer
 var lan_choices: OptionButton
 var public_address: LineEdit
 var close_button: Button
+var preferred_size := Vector2i.ZERO
 
 
 func _ready() -> void:
 	transient = true
 	unresizable = true
-	min_size = Vector2i(560,0)
+	theme = Style.make_theme()
+	get_tree().root.size_changed.connect(fit_to_viewport)
 	var panel := PanelContainer.new()
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.add_theme_stylebox_override("panel",preload("res://root_ui.gd").root_style())
+	panel.add_theme_stylebox_override("panel",Style.root_style())
+	var frame := VBoxContainer.new()
+	frame.add_theme_constant_override("separation", 12)
+	panel.add_child(frame)
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(scroll)
 	var content := VBoxContainer.new()
-	panel.add_child(content)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(content)
 	content.add_theme_constant_override("separation",12)
 
 	instructions = wrap_label(content)
@@ -81,11 +93,11 @@ func _ready() -> void:
 	copy_public.pressed.connect(func(): copy_endpoint(public_address.text))
 	wrap_label(share).text = "Allow the game through the host firewall. If your router requires forwarding, send its UDP port to the host port above. Share the router’s public IP and port."
 
-	feedback = wrap_label(content)
-	feedback.custom_minimum_size.y = 34
+	feedback = wrap_label(frame)
+	feedback.custom_minimum_size.y = 28
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
-	content.add_child(buttons)
+	frame.add_child(buttons)
 	close_button = Button.new()
 	close_button.custom_minimum_size = Vector2(110,40)
 	buttons.add_child(close_button)
@@ -93,6 +105,7 @@ func _ready() -> void:
 	submit = Button.new()
 	submit.custom_minimum_size = Vector2(140,40)
 	buttons.add_child(submit)
+	submit.theme_type_variation = &"PrimaryButton"
 	submit.pressed.connect(confirm)
 	close_requested.connect(dismiss)
 	address_field.text_submitted.connect(func(_text): confirm())
@@ -121,7 +134,7 @@ func begin(host: String, port: int, join: bool, character_name: String = "", fai
 	submit.show()
 	submit.text = "Connect" if join else "Save port"
 	close_button.text = "Cancel"
-	open_dialog(Vector2i(580,240))
+	open_dialog(Vector2i(580,275))
 	if join:
 		address_field.grab_focus()
 		address_field.select_all()
@@ -149,13 +162,25 @@ func begin_host(port: int, addresses: Array[String], garden: String, open_to_gue
 		feedback.text = ""
 	lan_choices.select(0)
 	public_address.clear()
-	open_dialog(Vector2i(580,340))
+	open_dialog(Vector2i(580,390))
 	close_button.grab_focus()
 
 
 func open_dialog(dialog_size: Vector2i) -> void:
 	exclusive = true
-	popup_centered(dialog_size)
+	preferred_size = dialog_size
+	popup_centered(Style.dialog_bounds(self, preferred_size))
+
+
+func fit_to_viewport() -> void:
+	if visible:
+		popup_centered(Style.dialog_bounds(self, preferred_size))
+
+
+func _input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		dismiss()
+		set_input_as_handled()
 
 
 func dismiss() -> void:
