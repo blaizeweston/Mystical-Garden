@@ -2,6 +2,8 @@
 
 Blender --background --python this_file -- rolled.glb spread.glb output.blend output.glb
 Use -- survey with the two source files to inspect them without exporting.
+Use -- study-only rolled.glb spread.glb output.blend to author a review
+timeline without rewriting the existing runtime GLB or support samples.
 """
 import bpy
 import json
@@ -30,7 +32,8 @@ def import_mesh(path, name):
 
 args = sys.argv[sys.argv.index("--") + 1:]
 survey = args[0] == "survey"
-if survey:
+study_only = args[0] == "study-only"
+if survey or study_only:
     args = args[1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rolled, rb = import_mesh(args[0], "Brambleknot source roll")
@@ -40,7 +43,7 @@ for image in bpy.data.images:
 if survey:
     sys.exit(0)
 
-assert len(args) == 5, "rolled, spread, editable blend, GLB, ground-support JSON"
+assert len(args) == (3 if study_only else 5), "rolled, spread, editable blend, GLB, ground-support JSON"
 runtime = rolled.copy()
 runtime.data = rolled.data.copy()
 bpy.context.collection.objects.link(runtime)
@@ -139,11 +142,12 @@ def godot(v):
     return [round(v.x, 6), round(v.z, 6), round(-v.y, 6)]
 
 
-with open(args[4], "w", encoding="utf-8") as file:
-    json.dump({"radius": R, "triangles": triangles,
-               "morphs": list(poses),
-               "samples": [[godot(base[i]), *[godot(shape[i] - base[i]) for shape in poses.values()]]
-                           for i in sorted(samples)]}, file, separators=(",", ":"))
+if not study_only:
+    with open(args[4], "w", encoding="utf-8") as file:
+        json.dump({"radius": R, "triangles": triangles,
+                   "morphs": list(poses),
+                   "samples": [[godot(base[i]), *[godot(shape[i] - base[i]) for shape in poses.values()]]
+                               for i in sorted(samples)]}, file, separators=(",", ":"))
 print("RUNTIME", len(runtime.data.vertices), triangles, "support points", len(samples), flush=True)
 
 # An editable review timeline uses the very same compatible shape keys.
@@ -190,24 +194,50 @@ for frame, weights, travel, roll, rise in [
     (34, (0, 1, 0, 0), 3.0, 3.0 / R, 0),
     (55, (0, 1, 0, 0), 3.0, 3.0 / R, 0),
     (67, (0, 0, 0, 0), 3.0, 3.0 / R, 0),
-    (84, (0, 0, 0, 0), 0, 0, 0),
-    (100, (0, 0, 1, 0), 0, 0, 0),
-    (110, (0, 0, 0, 1), 0, 0, 0),
-    (117, (0, 0, 1, 0), .4, 0, .45),
-    (123, (0, 0, 1, 0), 1.4, 0, .85),
-    (132, (0, 0, 1, 0), 2.8, 0, 0),
-    (138, (0, 0, 1, 0), 2.8, 0, 0),
-    (156, (0, .25, 0, 0), 2.8, 0, 0),
-    (169, (0, 0, 0, 0), 2.8, 0, 0),
-    (193, (0, 0, 0, 0), 2.8, 0, 0),
 ]:
     animate(frame, weights, travel, roll, rise)
-for name, frame in [("Roll load", 16), ("Roll brake", 34), ("Spread study", 84),
-                    ("Mat tension", 110), ("Mat landing", 132), ("Knot restored", 169)]:
+
+
+def smoothstep(start, end, value):
+    x = max(0., min(1., (value - start) / (end - start)))
+    return x * x * (3. - 2. * x)
+
+
+# Match the Godot presentation-only compact takeoff and airborne spread.
+# Bake the editable timeline at its native 24 fps to retain the same
+# morph progression, pitch, trajectory, floor support and touchdown.
+for frame in range(84, 194):
+    t = min(3.6, (frame - 84) / 24)
+    tight = span = bow = travel = pitch = rise = 0.
+    if t < 1.28:
+        bow = .12 * smoothstep(.90, 1.28, t)
+        tight = smoothstep(.05, 1.10, t) * (1 - bow)
+    elif t < 2.06:
+        flight = (t - 1.28) / .78
+        travel = flight * 2.7
+        rise = math.sin(flight * math.pi) * .82
+        opening = smoothstep(.14, .66, flight)
+        flat = smoothstep(.45, .92, flight)
+        tight = .88 * (1 - opening)
+        bow = .12 * (1 - opening) + opening * (1 - flat)
+        span = opening * flat
+        pitch = -.30 * math.sin(flight * math.tau)
+    elif t < 2.34:
+        travel, span = 2.7, 1.
+    else:
+        travel, span = 2.7, 1. - smoothstep(2.34, 3.34, t)
+    animate(frame, (tight, 0, span, bow), travel, pitch, rise)
+
+for name, frame in [("Roll load", 16), ("Roll brake", 34), ("Net study", 84),
+                    ("Compact takeoff", 115), ("Airborne opening", 124),
+                    ("Spread descending", 131), ("Flat landing", 134), ("Knot restored", 165)]:
     scene.timeline_markers.new(name, frame=frame)
 scene.frame_set(1)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=args[2])
+if study_only:
+    print("PASS: updated compact takeoff and midair spread Blender study; runtime assets not written", flush=True)
+    sys.exit(0)
 
 # Export the mesh/morph data at a centered, neutral transform. The live
 # presentation samples the same keys; no authored root movement is used.

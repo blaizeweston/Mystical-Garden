@@ -22,6 +22,7 @@ func render_kit(game:Node,player:Dictionary,_kind:int)->bool:
 	return await roll_sequence(game,slot,player,"ordinary")
 
 func render_practice_kit(arena:Node,_kind:int)->bool:
+	if OS.get_environment("MYSTICAL_BRAMBLE_MAT_ONLY")=="1":return await render_mat_lab(arena)
 	var player:Dictionary=arena.players[1]
 	player.pos=Vector3.ZERO;player.facing=Vector3.BACK
 	if not arena.spawn_selection("Enemy",0,1,"Single",false).is_empty():return false
@@ -55,18 +56,23 @@ func render_practice_kit(arena:Node,_kind:int)->bool:
 		Clock.begin_stepped(60000)
 		if not await roll_sequence(arena,-1,player,"elite"):return false
 		Clock.end_stepped()
-		var wb:Control=arena.workbench
-		if not wb.opened:wb.toggle()
-		wb.tabs.current_tab=wb.tabs.get_tab_idx_from_control(wb.pages["Enemy Presentation"].get_parent())
-		var lab:Control=wb.enemy_presentation
-		for _i in 4:await process_frame
-		var helper=preload("res://tests/support/enemy_presentation_case.gd")
-		if not helper.select(lab.enemy,"brambleknot") or not helper.select(lab.action,"mat"):return false
-		for camera in [0,1]:
-			lab.camera_choice.select(camera);lab.camera_choice.item_selected.emit(camera)
-			for i in 37:
-				lab.seek(float(i)*lab.panels[0].fixture.duration("mat")/36.)
-				if not await capture(arena,"mat-%d-%02d"%[camera,i],1):return false
+		return await render_mat_lab(arena,true)
+	return true
+
+func render_mat_lab(arena:Node,include_brake:=false)->bool:
+	var wb:Control=arena.workbench
+	if not wb.opened:wb.toggle()
+	wb.tabs.current_tab=wb.tabs.get_tab_idx_from_control(wb.pages["Enemy Presentation"].get_parent())
+	var lab:Control=wb.enemy_presentation
+	for _i in 4:await process_frame
+	var helper=preload("res://tests/support/enemy_presentation_case.gd")
+	if not helper.select(lab.enemy,"brambleknot") or not helper.select(lab.action,"mat"):return false
+	for camera in [0,1]:
+		lab.camera_choice.select(camera);lab.camera_choice.item_selected.emit(camera)
+		for i in 73:
+			lab.seek(float(i)*lab.panels[0].fixture.duration("mat")/72.)
+			if not await capture(arena,"mat-%d-%02d"%[camera,i],1):return false
+	if include_brake:
 		if not helper.select(lab.action,"large_roll"):return false
 		lab.seek(2.0)
 		if not await capture(arena,"large-brake",3):return false

@@ -1,9 +1,12 @@
 extends Node3D
 ## Private motion study on the exact runtime mesh; no combat outcomes.
 const Art=preload("res://brambleknot_presentation.gd")
-const ACTIONS={"idle":"Early knot · idle","roll":"Early roll / hook brake","large_roll":"Large knot / longer brake study","mat":"Large mat · unwind, bow, launch, land and recoil (visual only)"}
+const ACTIONS={"idle":"Early knot · idle","roll":"Early roll / hook brake","large_roll":"Large knot / longer brake study","mat":"Large net · compact leap, airborne spread, land and recoil (visual only)"}
 const LARGE:=1.45
 const SMALL:=.73
+const MAT_LAUNCH:=1.28
+const MAT_FLIGHT:=.78
+const MAT_LAND:=MAT_LAUNCH+MAT_FLIGHT
 var rig:Node3D
 var clock:=0.
 
@@ -28,20 +31,30 @@ func seek(action:String,time:float)->void:
 		rig.sample("idle",Vector4.ZERO,Quaternion.IDENTITY);return
 	if action=="mat":
 		var t:=clock
-		var span:=0.;var bow:=0.;var rise:=0.;var travel:=0.
-		var phase:="mat_unwind"
-		if t<.90:span=smoothstep(0.,.90,t)
-		elif t<1.28:
-			bow=smoothstep(.90,1.28,t);span=1.-bow;phase="mat_bow"
-		elif t<1.88:
-			var flight:float=(t-1.28)/.60
-			travel=smoothstep(0.,1.,flight)*2.7
-			rise=sin(flight*PI)*.72
-			bow=1.-smoothstep(0.,.22,flight);span=1.-bow;phase="mat_launch"
-		elif t<2.17:travel=2.7;span=1.;phase="mat_land"
-		else:travel=2.7;span=1.-smoothstep(2.17,3.3,t);phase="mat_recoil"
+		var tight:=0.;var span:=0.;var bow:=0.;var rise:=0.;var travel:=0.;var pitch:=0.
+		var phase:="mat_gather"
+		if t<MAT_LAUNCH:
+			# A readable, rounded, spring-loaded knot on the ground.
+			# No fully spread net before takeoff.
+			bow=.12*smoothstep(.90,MAT_LAUNCH,t)
+			tight=smoothstep(.05,1.10,t)*(1.-bow)
+		elif t<MAT_LAND:
+			var flight:float=(t-MAT_LAUNCH)/MAT_FLIGHT
+			travel=flight*2.7
+			rise=sin(flight*PI)*.82
+			# First leave the floor as a knot; then open the bowed canes
+			# during ascent and spread completely as the body descends.
+			var open:=smoothstep(.14,.66,flight)
+			var flat:=smoothstep(.45,.92,flight)
+			tight=.88*(1.-open)
+			bow=.12*(1.-open)+open*(1.-flat)
+			span=open*flat
+			pitch=-.30*sin(flight*TAU)
+			phase="mat_launch"
+		elif t<2.34:travel=2.7;span=1.;phase="mat_land"
+		else:travel=2.7;span=1.-smoothstep(2.34,3.34,t);phase="mat_recoil"
 		position.z=travel-1.35
-		rig.sample(phase,Vector4(0,0,span,bow),Quaternion.IDENTITY,rise)
+		rig.sample(phase,Vector4(tight,0,span,bow),Quaternion(Vector3.RIGHT,pitch),rise)
 		return
 	var distance:=clampf((clock-.75)/.60,0.,1.)*3.6
 	position.z=distance-1.8
