@@ -72,3 +72,27 @@ Exact changed-sidecar official planner previews: 104 Focused / 163 Connected sel
 | four_players_coop | `963fd1e561d248a79b56ea99ab4d7d35` | 0,0,0,0,0 |
 
 All 8 passed, including fifth-client refusal. Raw evidence and original pending-sidecar backup: `Evidence/Validation/texture-policy-20261201/` (primary checkout's parent); `approved-inputs.json`, `source-checks.json`, `main-asset-commit.json`, `main-cache-verification.json`, fresh/reopen logs, `final-render/results.json`, capture images and per-peer fixture output. Scope is source and rendered verification, not a Full-suite or packaged-release verdict. Next current-build package acceptance remains separately authorized; no historic CB-08 reimplementation or release is implied.
+
+## Terrain scenery texture acceptance — 2026-12-05
+
+Owner approved testing and committing the 60 pending terrain texture sidecars on main `f7a90e7bcda5fd9bc749eef2e6953f93ea8d1bb5`; exact verified settings committed at `e6f9905e5452bd8703aedb7e050f4cda5261d83d`. These are the three generated 512 × 512 textures for each of the twenty integrated scenery GLBs (20 pigment, 20 packed material, 20 normal). Compression is desktop S3TC/RGTC with mipmaps, `detect_3d/compress_to=0`; normal maps retain detected normal/roughness processing. The original PNG pixels, GLBs, UIDs and source paths are unchanged. The unrelated byte-identical Matriarch audio entry was normalized/cleared and not committed.
+
+### Actual rendered comparison
+
+Godot 4.7.2, RTX 5080, GL Compatibility, 1100 × 720, normal 16.5 m camera. Matched runs used the isolated botanical-elites checkpoint `b3d56b44a6d8745f4362484c56689fbec50204ee` (main differed only in documentation); the exact main pending sidecars and actual cached resources were temporarily copied into that checkout, then restored. Each run loaded all 60 imported textures, checked the active pigment/packed/normal bindings for all 20 production scenery materials, and captured 16 frames: two Garden, entry/clearing/gate for each of three fixed Wilds seeds, and five controlled model lineups. Every draw count and all three layout digests matched. Both renders passed without engine errors. Inspection showed no obvious degradation of botanical silhouettes, bark, rock relief, foliage detail or crossings at gameplay distance; water/Heart ambient motion varies by frame. These are not identical pixels or a live combat/performance benchmark.
+
+| Metric | Lossless | Exact cached compressed candidate |
+|---|---:|---:|
+| 60 texture mip payloads | 96.00 MiB | 21.33 MiB (-77.8%) |
+| Cached texture files | 46.03 MiB | 21.34 MiB |
+| Godot render texture memory monitor | 515.70 MiB | 441.03 MiB (-74.67 MiB) |
+
+Per-texture native-size readback p95 RGB absolute differences are 6–11/255 for pigment, 1–3/255 for packed channels, and reconstructed normal angle p95 2.78–5.67°. A fresh clean-cache headless editor import also passed (60/60 settings retained, all 60 caches created, zero errors); its actual graphical load/render again passed all 60 textures, 20 active materials, 16 frames with matching layouts. Fresh compressor output is not byte-identical to the original cached compressed images: fresh p95 values are 9–14/255, 4–6/255 and 3.63–8.38° respectively. Normal-camera fresh-render comparison remains satisfactory. Do not infer FPS improvement or lower-end/package performance from these memory/readback results.
+
+### Control results and limits
+
+Existing-cache headless editor reconciliation remains unreliable: initial compressed reopen had file-access errors, 57/60 exact sidecars and unrelated metadata resets; the later **lossless** control also produced 37 `get_multiple_md5` file-access errors and unrelated sidecar drift; compressed repeat produced 45 errors and five terrain sidecars reset to fresh lossless defaults/new UIDs. The five exact diffs and all logs remain in evidence. These are not successful reopen verdicts; do not characterize this as a confirmed fix of the editor importer. The clean-cache import and fresh graphical load above establish that the committed settings work from a fresh cache. No editor reimport was performed on real main; both isolated settings and original cache were restored.
+
+Focused main source `structure_heart_art` and `terrain_generation` passed. Historical preview-only `terrain_botanical_art` returned 988 vegetation-name assertions and 126 rock-name assertions in both the candidate and unchanged lossless control (identical error output and layout digests). It still expects old M06 procedural mesh keys after the scenery replacement. This is not a compression regression; retain both failed verdicts and review the obsolete preview fixture separately. No expected results, gameplay or test assertions changed.
+
+Evidence under `Evidence/Validation/terrain-vram-import-20261205/` relative to the primary checkout's parent: `inventory.json` SHA-256 `cae67b2e0cd18c9a3ab98ccd6698aadfc650a6dd22668f62d43590642b301d37`, `comparison.json` SHA-256 `dd66f5de75d52f0c9c96f76d21bc9cacd0f8532957b05d3241f87d743822fe66`, `lossless/`, `compressed/`, `fresh-import/` (results SHA-256 `fadebedd8412e19cd4cf3faf8c2d84e2abe29a913f0e6403cac4ae78d0e7adcf`), comparison sheets, raw readbacks, editor controls and source fixture logs. Package, separate-PC and full release acceptance remain separate. No release or push.

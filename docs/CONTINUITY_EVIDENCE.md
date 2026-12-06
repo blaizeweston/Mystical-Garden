@@ -182,3 +182,17 @@ The [feature verification](BOTANICAL_ELITES_STATUS.md#focused-verification) reta
 | `dev02_lifecycle` | `341db41255e2da490b809788467d0c64da8722ed2f5f67d6f5f1c78d92232ea1` |
 
 This integration is source-only. No export, release, migration, push or Neural Arena work. Species-specific deeper-run alternatives remain separate; Pollenveil is explicitly non-damaging.
+
+## Terrain VRAM import cleanup — December 5, 2026
+
+The owner reviewed the pending inventory and authorized verifying/committing the 60 terrain imports and clearing the redundant audio status. Exact accepted asset commit `e6f9905e5452bd8703aedb7e050f4cda5261d83d` based on main `f7a90e7bcda5fd9bc749eef2e6953f93ea8d1bb5`. [Rendered and import results](TEXTURE_IMPORT_REVIEW.md#terrain-scenery-texture-acceptance--2026-12-05) retain all matched captures, texture metrics, clean-cache acceptance and failed existing-cache controls. All 20 active scenery models render correctly; affected mip payloads decrease 77.8%. Source pixels, meshes, IDs, gameplay and real saves are unchanged. The byte-identical audio status entry was cleared without a content commit. Main's previously pending inventory is fully resolved; no unrelated files were included.
+
+Strict main source verdicts under `.godot/validation/runs/terrain-vram-import-main-20261205/` and copied to `Evidence/Validation/terrain-vram-import-20261205/`:
+
+| Fixture | Result | Verdict SHA-256 |
+|---|---|---|
+| `structure_heart_art` | Pass | `3fe213a3a038b49c40d1b781b21776424e2378c980ac12e20b0aa4d88bd8dc88` |
+| `terrain_generation` | Pass | `62adf94f901bceB535af0e04b19a51cd2113831b2d86b4a86e1fe7e24edf919a` |
+| `terrain_botanical_art` | Existing preview fixture failure, same on unchanged lossless control | `e7e18d16719c700b1b98927d7ec171862b67ed004d733adDE97a65bd79ae1a42` |
+
+Lossless-control verdict SHA-256 `dc1c67a5f088a587dd7800e2a91f8afdb0ae82a68ddb955cd63cc7fa164b549a`; 1114 identical old mesh-key assertions and matching digests. No fixture changes or release claimed. Existing-cache importer file-access errors remain a separate problem despite the successful fresh import.
