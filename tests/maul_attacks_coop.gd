@@ -74,7 +74,12 @@ func guest_run() -> void:
 	game.guest_character.save_profile()
 	check(game.session_world.join()==OK,"guest joins")
 	var peer:=game.multiplayer.get_unique_id()
-	if not await until(func():return marked("ready") and game.network_session.role()=="Guest" and game.guest_replication.has_details() and Expedition.is_wild(game.players.get(peer,{}))):check(false,"authoritative action-ready guest");return
+	var action_ready := func() -> bool:
+		var actor: Dictionary = game.players.get(peer,{})
+		return marked("ready") and game.network_session.role()=="Guest" and Expedition.is_wild(actor) \
+			and not game.ActionIdentity.current_stamp(game,actor).is_empty()
+	if not await until(action_ready):
+		check(false,"authoritative action-ready guest");return
 	check(not game.players[peer].has(Actions.STATE),"guest receives projection, no second host timeline")
 	var clips: Array[String]=[]
 	var returns: Array[String]=[]

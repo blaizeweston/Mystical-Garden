@@ -30,7 +30,6 @@ func charge_facts(peer: int, now: int) -> Dictionary:
 	var actor: Dictionary=_world.players.get(peer,{})
 	if not _world.multiplayer.is_server() or not Life.alive(actor) or not _world.persistence_session.can_simulate():return {}
 	var form:=Motion.form(actor)
-	if not actor[Actions.STATE].ready(now) and Motion.maintained_profile(form).is_empty():return {}
 	var facts:Dictionary={"form":form}
 	if not preload("res://expedition_participation.gd").is_wild(actor) or now<maxi(int(actor.get("cast_until",0)),int(actor.get("core_cast_until",0))):return {}
 	var state: RefCounted=actor[Actions.STATE]

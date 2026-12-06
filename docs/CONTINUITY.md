@@ -5,6 +5,12 @@ Updated 2026-12-06 on local `main` · Read this after [AGENTS.md](../AGENTS.md);
 ## Establish the actual baseline
 
 
+### Held charge follow-up
+
+The owner approved holding the next charged attack through the previous shot’s recovery. The host associates that press with the current input serial, life, floor, connection and weapon action. For any weapon with a charge profile, the draw begins at the later of the press and the ordinary recovery deadline. Release before that deadline discards the hold. A matching release once ready commits one attack. This applies to Vine Bow and Root Maul in the current weapon catalog.
+
+The follow-up passed 9 focused suites and 12 strict process verdicts. See `.godot/validation/runs/ar14-charge-hold-final` and the Maul fixture rerun `ar14-charge-maul-pair` in the isolated worktree for the dependency preview and evidence. The verified suites cover solo bow and maul holds, guest bow recovery and release, and the existing maintained, ordinary and input-timeout paths. The original mouse fixture's live-aim assertions also failed at the AR14 starting revision because it used a bow, whose aim is captured on release. The live-aim check now exercises the crossbow.
+
 ### AR14 dispatcher refactor ready for owner review
 
 Branch `refactor/ar14-game-dispatcher` starts from clean local main `37b0fb16168d370b107758f66dca3c406950580c`. The exact verified runtime checkpoint is `a434dabb0990891d9a62d787a875c977f8c1c059`. Main still points at the starting commit. Enemy artwork remains deferred as recorded below. The next action is owner review of the bounded architecture milestone.

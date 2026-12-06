@@ -130,14 +130,14 @@ func begin_charge(port, peer: int, now: int, input_id: int) -> bool:
 	if facts.is_empty(): return false
 	var charge := Motion.charge_profile(str(facts.form))
 	if charge.is_empty(): return false
-	_charges[peer] = facts.merged({"input_id":input_id,"started":now})
+	_charges[peer] = facts.merged({"input_id": input_id, "started": maxi(now, int(facts.ready_at))})
 	return true
 
 func release_charge(port, peer: int, now: int, input_id: int) -> bool:
 	var row: Dictionary = _charges.get(peer,{})
 	if row.is_empty() or row.input_id!=input_id: return false
 	_charges.erase(peer)
-	if not port.charge_current(peer,row,now): return false
+	if now < int(row.started) or not port.charge_current(peer,row,now): return false
 	var profile:=Motion.charge_profile(row.form)
 	var elapsed:=now-int(row.started)
 	var fraction:=clampf(float(elapsed)/float(profile.max_ms),0.0,1.0)
@@ -147,12 +147,18 @@ func release_charge(port, peer: int, now: int, input_id: int) -> bool:
 func cancel_charge(peer: int, input_id := -1) -> void:
 	if _charges.has(peer) and (input_id<0 or _charges[peer].input_id==input_id):_charges.erase(peer)
 
+## A matching idle heartbeat can arrive before the reliable release.
+## Discard a hold released during recovery, even if the edge arrives late.
+func cancel_waiting_charge(peer: int, input_id: int, now: int) -> void:
+	if _charges.has(peer) and now < int(_charges[peer].started):
+		cancel_charge(peer, input_id)
+
 func has_charge(peer: int) -> bool:
 	return _charges.has(peer)
 
 func charge_projection(port, peer: int, now: int) -> Dictionary:
 	var row: Dictionary=_charges.get(peer,{})
-	if row.is_empty() or not port.charge_current(peer,row,now):return {}
+	if row.is_empty() or now < int(row.started) or not port.charge_current(peer,row,now):return {}
 	var profile:=Motion.charge_profile(row.form)
 	var fraction:=clampf(float(now-int(row.started))/float(profile.max_ms),0.0,1.0)
 	return port.charge_pose(peer,row.merged({"elapsed_ms":now-int(row.started)}),fraction)

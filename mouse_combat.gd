@@ -40,7 +40,9 @@ func receive(game: Node,id: int,aim: Vector2,held: bool,now: int,hold_serial:=0)
  var prior_release:int=previous.get("release_observed",-1)
  states[id].release_observed=-1 if held else prior_release if prior_release>=0 else now
  states[id].hold_serial=hold_serial
- if maintained>0 and not held:game.weapon_attacks.cancel_held(id,maintained)
+ if not held:
+  if maintained>0:game.weapon_attacks.cancel_held(id,maintained)
+  else:game.weapon_attacks.cancel_waiting_charge(id,hold_serial,now)
  p.mouse_aim=true;p.aim_direction=states[id].aim;p.facing=states[id].aim
 func clear(game: Node) -> void:
  states.clear();armed=false;local_aim=Vector3.ZERO

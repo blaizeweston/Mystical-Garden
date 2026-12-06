@@ -35,7 +35,9 @@ func run():
  shot=game.weapon_attacks.views()[0]
  WeaponCase.advance(game,int(shot.due));check(game.enemy_health()<hp,"projectile intersects target along flight path")
  game.weapon_attacks.clear()
- p.frame=2;p.weapon_kind=0;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0)
+ # Crossbow aim remains live through its wind-up. The charged bow captures
+ # its aim on the release edge, exercised in vine_bow_attacks.gd.
+ p.frame=2;p.weapon_kind=1;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0)
  p.pos=Vector3.ZERO;game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(1.2,0,3.0)
  now=Time.get_ticks_msec()
  game.mouse_controls.receive(game,1,Vector2(1,0),true,now)

@@ -43,6 +43,18 @@ func host_run():
  mark("ready");check(await until(func():return marked("verified")),"guest confirms attack")
  check(game.enemy_health()<80,"projectile hits on the host")
  check(not game.combat_events.any(func(e):return e.kind=="windup"),"host has no generic bow circle")
+ var bow_sequence: int = p[WeaponActions.STATE].sequence()
+ var recovery_end: int = game.CombatClock.now() + 1500
+ p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(recovery_end)
+ mark("bow-recovery")
+ if not await until(func():return game.weapon_attacks.has_charge(id) and int(game.mouse_controls.states.get(id,{}).get("hold_serial",0))==2):
+  check(false,"host receives the next bow hold");return
+ check(game.CombatClock.now()<recovery_end and not game.attack_animation_snapshot(p).get("charging",false),
+  "host records the guest's hold during recovery without starting the draw early")
+ if not await until(func():return marked("bow-released") and p[WeaponActions.STATE].sequence()>bow_sequence):
+  check(false,"held bow fires when the guest releases after recovery");return
+ check(p[WeaponActions.STATE].sequence()==bow_sequence+1 and not game.weapon_attacks.has_charge(id),
+  "one release after a buffered hold commits exactly one host shot")
  p.frame=1;p.weapon_kind=2;p[WeaponActions.STATE] = p[WeaponActions.STATE].clear_active()
  p[WeaponActions.STATE]=WeaponActions.State.new()
  game.encounter.set_hp(-1,1000)
@@ -157,6 +169,28 @@ func guest_run():
   check(str(event.form)=="bow" and float(event.projectile_radius)==float(profile.projectile_radius) and float(event.height)==float(profile.height),"same profile controls guest projectile and host collision")
  check(not saw_windup,"guest receives no firing ring")
  mark("verified")
+ if not await until(func():return marked("bow-recovery") and not game.players.get(id,{}).get("attack_anim",{}).get("charging",false)):
+  check(false,"host enters recovery and the first draw clears");return
+ var previous_combo: int = game.players[id].get("attack_anim",{}).get("combo",0)
+ game.submit_charge_edge.rpc_id(1,aim,"press",bow_stamp,2)
+ var queued_deadline:=Time.get_ticks_msec()+5500
+ next_input=0
+ var charging_seen:=false
+ while Time.get_ticks_msec()<queued_deadline:
+  var current:=Time.get_ticks_msec()
+  if current>=next_input:
+   next_input=current+50
+   game.submit_combat.rpc_id(1,aim,true,2)
+  var pose: Dictionary=game.players.get(id,{}).get("attack_anim",{})
+  if pose.get("charging",false) and int(pose.get("combo",0))>previous_combo and float(pose.get("phase",0.0))>.12:
+   charging_seen=true
+   break
+  await process_frame
+ check(charging_seen,"guest sees the bow draw after recovery without sending another press")
+ game.submit_charge_edge.rpc_id(1,aim,"release" if charging_seen else "cancel",bow_stamp,2)
+ game.submit_combat.rpc_id(1,aim,false,2)
+ mark("bow-released")
+ if not charging_seen:return
  var focus_lifted:=await until(func():
   var player: Dictionary=game.stage.avatar_models.get(id,{})
   if not marked("focus-ready") or Motion.form(game.players.get(id,{}))!="orb" or not player.has("visual_weapon"):return false
@@ -217,12 +251,12 @@ func guest_run():
  var stamp:String=game.ActionIdentity.current_stamp(game,game.players[id])
  var pulses:Array[int]=[]
  var front_seen:=false
- game.submit_charge_edge.rpc_id(1,Vector2(0,1),"press",stamp,2)
+ game.submit_charge_edge.rpc_id(1,Vector2(0,1),"press",stamp,3)
  ready_at=Time.get_ticks_msec()+1800;send_at=0
  while Time.get_ticks_msec()<ready_at and pulses.size()<3:
   var now:=Time.get_ticks_msec()
   if now>=send_at:
-   send_at=now+50;game.submit_combat.rpc_id(1,Vector2(0,1),true,2)
+   send_at=now+50;game.submit_combat.rpc_id(1,Vector2(0,1),true,3)
   var anim:Dictionary=game.players[id].get("attack_anim",{})
   if anim.get("maintaining",false):
    if not pulses.has(int(anim.combo)):pulses.append(int(anim.combo))
@@ -230,8 +264,8 @@ func guest_run():
    if not view.is_empty() and view.visual_weapon.has_node("MaintainedRootFront"):
     front_seen=front_seen or view.visual_weapon.get_node("MaintainedRootFront").visible
   await process_frame
- game.submit_charge_edge.rpc_id(1,Vector2(0,1),"release",stamp,2)
- game.submit_combat.rpc_id(1,Vector2(0,1),false,2)
+ game.submit_charge_edge.rpc_id(1,Vector2(0,1),"release",stamp,3)
+ game.submit_combat.rpc_id(1,Vector2(0,1),false,3)
  check(pulses.size()>=2 and front_seen,"guest sees multiple authoritative pulses and the maintained root front")
  check(await until(func():return not game.players[id].get("attack_anim",{}).get("maintaining",false) and not game.stage.avatar_models[id].visual_weapon.get_node("MaintainedRootFront").visible),"release clears the replicated front")
  var released_combo:int=game.players[id].get("attack_anim",{}).get("combo",0)
@@ -259,7 +293,7 @@ func inspect_alternates(id: int, form: String) -> void:
   var seen_event:=false
   var away_seen:=false
   var bow:=form=="bow"
-  var input_id:=2+int(step)
+  var input_id:=3+int(step)
   var input_stamp:=preload("res://network_action_identity.gd").current_stamp(game,game.players[id]) if bow else ""
   var began:=Time.get_ticks_msec()
   var released:=false

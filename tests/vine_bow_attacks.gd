@@ -54,6 +54,50 @@ func run()->void:
 	game.mouse_controls.receive_charge_edge(game,1,Vector2(0,1),"cancel",key,serial,now+150)
 	game.mouse_controls.receive_charge_edge(game,1,Vector2(0,1),"release",key,serial,now+160)
 	check(game.weapon_attacks.is_empty() and not game.weapon_attacks.has_charge(1),"canceled or duplicate release cannot fire")
+	check_recovery_hold(game, actor, key, now + 2500, serial)
 	game.free();await process_frame
-	if not failed:print("PASS: Vine Bow tap, timed and overheld release, charge cue, captured aim, single target and duplicate/cancel protection")
+	if not failed:print("PASS: Vine Bow tap, timed and overheld release, held charge after recovery, captured aim and single target")
 	quit(int(failed))
+
+
+func check_recovery_hold(game: Node, actor: Dictionary, key: String, now: int, last_serial: int) -> void:
+	var aim := Vector2(0, 1)
+	var controls = game.mouse_controls
+	var queue = game.weapon_attacks
+	var port = game.weapon_attack_world
+	actor[Actions.STATE] = actor[Actions.STATE].with_ready_at(0)
+	controls.receive_charge_edge(game, 1, aim, "press", key, last_serial + 1, now)
+	controls.receive_charge_edge(game, 1, aim, "release", key, last_serial + 1, now + 40)
+	var ready: int = actor[Actions.STATE].ready_at_ms()
+	var sequence: int = actor[Actions.STATE].sequence()
+
+	controls.receive_charge_edge(game, 1, aim, "press", key, last_serial + 2, now + 80)
+	controls.receive_charge_edge(game, 1, aim, "release", key, last_serial + 2, now + 120)
+	check(not queue.has_charge(1) and actor[Actions.STATE].sequence() == sequence,
+		"a tap entirely within recovery neither fires nor leaves a queued hold")
+
+	var held_serial := last_serial + 3
+	controls.receive_charge_edge(game, 1, aim, "press", key, held_serial, ready - 500)
+	controls.receive(game, 1, aim, false, ready - 450, last_serial + 2)
+	controls.receive(game, 1, aim, true, ready - 100, held_serial)
+	check(queue.has_charge(1) and queue.charge_projection(port, 1, ready - 1).is_empty(),
+		"holding through the old shot's recovery queues preparation without drawing yet")
+	Case.advance(game, ready)
+	var pose: Dictionary = queue.charge_projection(port, 1, ready)
+	check(pose.get("charging", false) and is_zero_approx(float(pose.get("phase", -1.0))),
+		"draw starts at zero on the recovery deadline without a second press")
+	controls.receive(game, 1, aim, true, ready + 590, held_serial)
+	Case.advance(game, ready + 590)
+	check(actor[Actions.STATE].sequence() == sequence, "holding past recovery never fires on its own")
+	controls.receive_charge_edge(game, 1, aim, "release", key, held_serial, ready + 600)
+	controls.receive_charge_edge(game, 1, aim, "release", key, held_serial, ready + 601)
+	var shots: Array = queue.views()
+	check(actor[Actions.STATE].sequence() == sequence + 1 and not shots.is_empty()
+		and shots.back().stats.timed_release, "one release fires with charge measured from the recovery deadline")
+
+	ready = actor[Actions.STATE].ready_at_ms()
+	controls.receive_charge_edge(game, 1, aim, "press", key, held_serial + 1, ready - 250)
+	controls.receive(game, 1, aim, false, ready - 1, held_serial + 1)
+	controls.receive_charge_edge(game, 1, aim, "release", key, held_serial + 1, ready + 20)
+	check(not queue.has_charge(1) and actor[Actions.STATE].sequence() == sequence + 1,
+		"a release observed during recovery cannot fire when the reliable edge arrives later")
