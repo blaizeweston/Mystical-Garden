@@ -387,6 +387,8 @@ func mount_feature(kind: String, view: Control) -> void:
 	else:
 		var frame := create_overlay_panel(Color("#14262b"),Vector2(20,14))
 		frame.name = kind.to_pascal_case()+"Menu"
+		if kind == "loadout":
+			frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		_panels[kind] = frame
 		frame.add_child(view)
 	if kind != "inventory": _panels[kind].hide()

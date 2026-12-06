@@ -70,6 +70,29 @@ func run() -> void:
 		check(not loadout.focus_options.visible and not loadout.depart_button.disabled,"an accepted focus enables native empty-slot departure")
 		loadout.depart_button.pressed.emit()
 		check(requests.back().command=="depart","departure is requested without changing a participant record")
+	var palette_names := ["Bark & brass", "Moonlit stone", "Fern green", "Bramble dusk", "Sunlit ivory"]
+	var silhouettes := {}
+	for class_id in Classes.DEFINITIONS.size():
+		var native := loadout_facts(class_id, Character.blank())
+		loadout.present(native)
+		check(loadout.palette_name.text == palette_names[class_id] and loadout.class_buttons[class_id].button_pressed,
+			"the selected class sets its approved gate palette")
+		for index in Classes.DEFINITIONS[class_id].weapons.size():
+			native.weapon_kind = index
+			loadout.present(native)
+			var image: AtlasTexture = loadout.weapon_art.texture
+			check(loadout.weapon_name.text == Classes.DEFINITIONS[class_id].weapons[index].name and image != null,
+				"the weapon selector displays the matching model silhouette")
+			if image != null: silhouettes[image.region] = true
+	check(silhouettes.size() == 15, "all catalog weapons have distinct atlas regions")
+	loadout.class_buttons[0].pressed.emit()
+	check(requests.back() == {"command":"garden_action", "data":{"action":"class_0"}}, "the class button requests the existing class command")
+	loadout.weapon_buttons[0].pressed.emit()
+	check(requests.back() == {"command":"garden_action", "data":{"action":"loadweapon_0"}}, "the weapon button requests the existing loadout command")
+	loadout.slot_cards[2].pressed.emit()
+	check(loadout.slot_editors[2].visible and not loadout.slot_editors[0].visible,
+		"the Catalyst card reveals its own part editor")
+	loadout.slot_cards[0].pressed.emit()
 	var data := loadout_facts(0,profile)
 	data.counts[1]=2
 	data.personal_parts=Parts.empty_counts();data.personal_parts[1]=1
