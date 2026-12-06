@@ -8,10 +8,10 @@ const KIND=8
 const DROP="wasp_skirmish"
 const RING="huskwhorl_shell_ring"
 
-static func generate(game:Node,actor:Dictionary)->int:
-	Case.set_world(game,{"destination":0,"encounter_number":7,"depth":1})
+static func generate(game:Node,actor:Dictionary,site:=0)->int:
+	Case.set_world(game,{"destination":site,"encounter_number":7,"depth":1})
 	for seed in range(1,300):
-		Case.set_world(game,{"map_seed":seed});game.enemy_kind=Elite.choose(0,7,seed)
+		Case.set_world(game,{"map_seed":seed});game.enemy_kind=Elite.choose(site,7,seed)
 		if not KIND in Composition.roster(game,game.Director.scout_count(game)):continue
 		game.reset_encounter(seed)
 		for slot in game.encounter.scout_count():

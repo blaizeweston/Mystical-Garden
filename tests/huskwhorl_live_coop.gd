@@ -80,16 +80,25 @@ func host_run()->void:
 
 func hints()->Array:return game.guest_replication.details().get("attack_hints",[])
 func pos(value:Array)->Vector3:return Vector3(value[0],value[1],value[2])
+func art_mode(slot:int,expected:String)->bool:
+	var model:Node3D=game.stage.scout_models[slot].get("model")
+	if not is_instance_valid(model):return false
+	var art:Node3D=model.get_node_or_null("HuskwhorlPresentation")
+	return is_instance_valid(art) and art.mode==expected
 func guest_run()->void:
 	if not require(game.session_world.join("127.0.0.1")==OK,"ordinary join"):return
 	if not require(await until(func():return marked("warning") and game.guest_replication.has_details()),"host publishes real Huskwhorl"):return
 	var expected:Dictionary=read("warning");var slot:int=expected.slot
 	if not require(await until(func():return hints().any(func(h):return h.get("cue","")=="Seed drop" and h.role=="pounce" and pos(h.to).is_equal_approx(expected.to) and is_equal_approx(float(h.radius),1.15)) and game.stage.scout_models[slot].get("botanical",false)),"actual captured drop and model"):return
+	if not require(await until(func():return art_mode(slot,"drop_tell")),"guest sees loaded model gather on captured tell"):return
 	mark("warning-seen")
 	var peer:=game.multiplayer.get_unique_id()
 	if not require(await until(func():return marked("landed") and Vitals.current_hp(game.players[peer])==float(read("landed")) and Vector3(game.stage.scout_models[slot].get("last",Vector3.INF)).distance_to(game.Stage.WILD_OFFSET+expected.to)<.05 and game.stage.scout_models[slot].get("husk_grounded",false)),"actual loss, landing and grounded visual on guest"):return
+	if not require(await until(func():return art_mode(slot,"drop_land") or art_mode(slot,"ground_pause")),"guest sees accepted landed seed pose"):return
 	mark("landed-seen")
 	if not require(await until(func():return marked("ring") and hints().any(func(h):return h.role=="shell_ring" and pos(h.from).is_equal_approx(read("ring").origin) and is_equal_approx(float(h.radius),2.35) and is_equal_approx(float(h.width),.75))),"exact ring on guest"):return
+	if not require(await until(func():return art_mode(slot,"ring_tell")),"guest sees separate low ring anticipation"):return
 	mark("ring-seen")
 	if not require(await until(func():return marked("done") and Vitals.current_hp(game.players[peer])==float(read("done"))),"no repeated guest loss from overlapping lobes"):return
+	if not require(await until(func():return art_mode(slot,"ring_recovery")),"guest receives accepted ring spin recovery pose"):return
 	mark("done-seen")

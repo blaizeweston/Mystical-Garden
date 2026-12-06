@@ -415,18 +415,8 @@ static func rootwrought_ground_contact(model:Node3D,mark:Vector3,strength:float)
 
 
 static func _huskwhorl(model: Node3D) -> void:
-	var float_body := _pivot(model, "FlightBody", Vector3(0, 1.0, 0))
-	_oval(float_body, "EnemyCore", Vector3.ZERO, Vector3(0.37, 0.63, 0.37), Color("#a99b5f"), 0.14)
-	var rings := _pivot(float_body, "ShellSweep")
-	for i in 2:
-		var shell := _pivot(rings, "Husk%d" % i)
-		shell.rotation.y = PI * i
-		var plate := _oval(shell, "HuskPlate", Vector3(0, 0, 0.39), Vector3(0.21, 0.30, 0.50), BARK)
-		plate.rotation.x = 0.44
-		_cane(shell, "Tendril", [Vector3.ZERO, Vector3(0.12, 0.06, 0.23),
-			Vector3(0, -0.08, 0.40)], 0.037, ROOT_TIP)
-		_segment(shell, "HuskSpike", Vector3(0, 0, 0.55), Vector3(0, -0.04, 0.73), 0.053, THORN, 0.0)
-	_pivot(model, "LandingOrigin")
+	var art=preload("res://huskwhorl_presentation.gd").new()
+	art.name="HuskwhorlPresentation";model.add_child(art)
 
 
 static func _sporemidden(model: Node3D) -> void:
@@ -692,17 +682,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			binding.scale=Vector3(.15,span.length(),.15)
 			binding.quaternion=Quaternion(Vector3.UP,span.normalized())
 		"wasp":
-			var float_body := model.get_node("FlightBody") as Node3D
-			var rings := float_body.get_node("ShellSweep") as Node3D
-			if action_key=="husk_ring":
-				float_body.position.y=.28 if active_field else lerpf(1.0,.28,maxf(w,r))
-				var spread:=1.0+.35*w+1.2*r
-				rings.scale=Vector3(spread,1.0,spread)
-				rings.rotation.y=roll_radians*(1.0+2.3*maxf(w,r))
-			else:
-				float_body.position.y = .24 if active_field else 1.0 + 0.30 * w - 0.78 * r
-				rings.rotation.y = roll_radians
-				rings.scale = Vector3.ONE * (1.0 + 0.14 * w)
+			model.get_node("HuskwhorlPresentation").static_pose(w,r,roll_radians,active_field,action_key)
 		"broodmother":
 			var hatch := model.get_node("Mound/HatchCap") as Node3D
 			hatch.position.y = 0.48 + 0.22 * w - 0.10 * r

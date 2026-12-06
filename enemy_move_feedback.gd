@@ -312,6 +312,12 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 					var tip:Vector3=center+side*spread*float(flip)+Vector3.UP*(.12+.26*sin(phase*PI))
 					fx.ribbon(mesh,center-heading*.12,tip+heading*.08,.12)
 					fx.ribbon(mesh,center+heading*.12,tip-heading*.08,.08)
+		"seed_drop":
+			var fade:=1.-smoothstep(.2,1.,phase)
+			fx.circle(mesh,to+height,reach,.02+.06*fade)
+			for i in 8:
+				var radial:=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/8.)*reach
+				fx.ribbon(mesh,to+height+radial*(.16+.4*phase),to+height+radial*(.38+.5*phase)+Vector3.UP*(.09+.18*sin(phase*PI)),.012+.025*fade)
 		"shell_ring":
 			var centers:=shell_centers(from+height,to+height)
 			# Both true boundaries remain visible, with a pair of brief

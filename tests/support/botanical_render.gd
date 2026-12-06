@@ -45,6 +45,12 @@ func run() -> void:
 		if ok:print("PASS: actual ordinary Wickerthorn on generated terrain, source-matched bark, opening and stab")
 		quit(0 if ok else 1)
 		return
+	if OS.get_environment("MYSTICAL_BOTANICAL_HUSKWHORL")=="1":
+		var ok:=await render_hookthief_ordinary(8)
+		Clock.end_stepped()
+		if ok:print("PASS: ordinary generated Huskwhorl, marked landing and safe ring")
+		quit(0 if ok else 1)
+		return
 	for kind in [6,16]:
 		var game:Node=load("res://world.tscn").instantiate()
 		var prefix:="user://release-fixtures/botanical-render-%d"%kind
@@ -101,7 +107,13 @@ func render_hookthief_ordinary(kind:=16) -> bool:
 	game.expedition_transitions.enter(1)
 	if not game.participation.contains(1):return false
 	game.set_process(false);game.set_physics_process(false)
-	var ok:=await render_wickerthorn(game,player) if kind==4 else await render_kit(game,player,16)
+	var ok:=false
+	if kind==8:
+		Clock.begin_stepped(180000)
+		var site:=clampi(int(OS.get_environment("MYSTICAL_HUSK_SURFACE_SITE")),0,2)
+		var slot:int=preload("res://tests/support/huskwhorl_world_case.gd").generate(game,player,site)
+		if slot>=0:ok=await render_huskwhorl(game,game.encounter.scout(slot),player,slot)
+	else:ok=await render_wickerthorn(game,player) if kind==4 else await render_kit(game,player,16)
 	Clock.end_stepped()
 	game.expedition_transitions.abandon(1)
 	game.return_to_main_menu()
@@ -1102,20 +1114,25 @@ func render_chorusreed(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	Clock.end_stepped()
 	return true
 
-func render_huskwhorl(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
+func render_huskwhorl(arena:Node,scout:Dictionary,player:Dictionary,slot:=-1) -> bool:
 	const Husk=preload("res://tests/support/huskwhorl_case.gd")
 	const Lob=preload("res://tests/support/nightbloom_lob_case.gd")
 	const Cast=preload("res://tests/support/lanternmaw_case.gd")
 	const Cond=preload("res://player_hit_conditions.gd")
-	arena.set_control("movement",true)
+	var practice:bool=arena.is_practice_world()
+	if practice:arena.set_control("movement",true)
+	else:
+		if not await capture_husk_air_surface(arena,scout,player,slot):print("HUSKWHORL_RENDER: no visible, air-certified wet/rubble sample on this floor")
+	var lock:=func(ability:String)->bool:
+		return preload("res://tests/support/lanternmaw_case.gd").lock_attack(arena,scout,ability) if practice else preload("res://tests/support/wickerthorn_world_case.gd").lock(arena,slot,ability)
 	player.pos=Husk.drop_point(arena,scout.pos)
 	if not Vector3(player.pos).is_finite():return false
 	player[Cond.STATE]=player[Cond.STATE].clear_grace()
-	Clock.begin_stepped(180000)
+	if practice:Clock.begin_stepped(180000)
 	scout.engaged=true
 	arena.status="Huskwhorl: ground-certified seed drop and grounded shell ring."
 	if not await capture(arena,"huskwhorl-hover"):return false
-	if not Cast.lock_attack(arena,scout,"wasp_skirmish"):return false
+	if not lock.call("wasp_skirmish"):return false
 	var origin:Vector3=scout.attack.from
 	var mark:Vector3=scout.attack.to
 	var dir:Vector3=(mark-origin).normalized()
@@ -1129,13 +1146,16 @@ func render_huskwhorl(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	if Vitals.current_hp(player)>=hp or scout.pos.distance_to(mark)>.05 or not await capture(arena,"huskwhorl-drop-hit",3):return false
 	# Hold the real landed body at its accepted position for this measured
 	# comparison, as the headless independent-move fixture does.
-	arena.set_control("movement",false)
+	if practice:arena.set_control("movement",false)
+	for offset in [80,160,240]:
+		Lob.advance_to(arena,due+offset)
+		if not await capture(arena,"huskwhorl-drop-%03d"%offset,2):return false
 	Lob.advance_to(arena,due+360)
 	if not await capture(arena,"huskwhorl-drop-recovery"):return false
 	var drop_deadline:int=scout.framework_cooldowns.wasp_skirmish
 	player.pos=mark+dir*1.60
 	Lob.advance_to(arena,int(scout.ready)-20)
-	if not Cast.lock_attack(arena,scout,"huskwhorl_shell_ring"):return false
+	if not lock.call("huskwhorl_shell_ring"):return false
 	var spots:Array=scout.attack.patches.duplicate()
 	due=int(scout.windup)
 	if not await capture(arena,"huskwhorl-ring-tell-start"):return false
@@ -1147,6 +1167,12 @@ func render_huskwhorl(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	var since:int=arena.combat_event_serial
 	Lob.advance_to(arena,due)
 	if Vitals.current_hp(player)>=hp or Husk.accepted_ring(arena,since).size()!=1 or not await capture(arena,"huskwhorl-ring-hit",3):return false
+	for offset in [50,100,150,200,250,300,350,400,600,900]:
+		Lob.advance_to(arena,due+offset)
+		if not await capture(arena,"huskwhorl-spin-%03d"%offset,2):return false
+	if not practice:
+		player.pos=mark+dir*.55
+		return await capture(arena,"huskwhorl-inner-melee-route")
 	var ring_deadline:int=scout.framework_cooldowns.huskwhorl_shell_ring
 	player.pos=Husk.drop_point(arena,scout.pos)
 	if not Vector3(player.pos).is_finite():return false
@@ -1179,6 +1205,36 @@ func render_huskwhorl(arena:Node,scout:Dictionary,player:Dictionary) -> bool:
 	if Vitals.current_hp(player)!=hp or Husk.accepted_ring(arena,since).size()!=1 or not await capture(arena,"huskwhorl-center-evade",3):return false
 	Clock.end_stepped()
 	return true
+
+## A presentation sample on the actual generated floor. The independent
+## live fixture separately verifies native motion through the whole wet/low
+## corridor. Never change the floor, water, collision or permission rules.
+func capture_husk_air_surface(game:Node,scout:Dictionary,player:Dictionary,slot:int)->bool:
+	var field:RefCounted=game.battlefield
+	var shape=preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
+	var surfaces:Array=field.ground.water.duplicate()
+	for block in field.ground.blockers:
+		if block.get("cover_role","")==shape.LOW_RUBBLE:surfaces.append(block)
+	if not game.prepare_resumed_enemy_framework():return false
+	for surface in surfaces:
+		var bounds:Rect2=surface.bounds
+		# Search shallow edge samples rather than deep water unseen by a player.
+		for x in range(ceili(bounds.size.x/.8)+1):
+			for z in range(ceili(bounds.size.y/.8)+1):
+				var p:=bounds.position+Vector2(x,z)*.8
+				if not shape.contains(surface,p):continue
+				var wet:=Vector3(p.x,0,p.y)
+				if not field.occupied(wet,.34) or not game.enemy_framework.huskwhorl_air_clear(slot,wet,wet):continue
+				for i in 12:
+					var shore:=wet+Vector3.RIGHT.rotated(Vector3.UP,i*TAU/12.)*3.2
+					if not field.can_spawn(shore) or not game.enemy_framework.huskwhorl_air_clear(slot,shore,wet) or not field.clear_line(shore,wet):continue
+					var original:Vector3=scout.pos;var observer:Vector3=player.pos
+					scout.pos=wet;player.pos=shore
+					var ok:=await capture(game,"huskwhorl-air-over-surface",10)
+					scout.pos=original;player.pos=observer;game.enemy_framework.invalidate()
+					print("HUSKWHORL_RENDER: air-certified visual sample ",surface.id," at ",wet," / dry observer ",shore)
+					return ok
+	return false
 
 func step(game: Node) -> void:
 	Clock.step()

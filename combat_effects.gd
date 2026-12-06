@@ -223,6 +223,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 	for warning in telegraphs:
 		if warning.role=="bramble_pose":continue
 		if warning.role=="wicker_pose":continue
+		if warning.role=="husk_pose":continue
 		if warning.role in ["memory_growth","glasscap_feint","mould_wake","perch_pose","mantle_screen_pose","nightbloom_aim"]:continue
 		keep.append(warning.id)
 		if not hints.has(warning.id): hints[warning.id]=visual(Color("#ffa766"))

@@ -806,6 +806,12 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 	if actor.get("botanical",false) and int(actor.kind)==4:
 		preload("res://enemy_redesign_prototype_models.gd").animate_wicker(self,root,actor,world_position,previous,motion,winding,cue,delta)
 		return
+	if actor.get("botanical",false) and int(actor.kind)==8:
+		model.position=Vector3.ZERO;model.rotation=Vector3.ZERO
+		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)
+		if actor.husk_grounded:root.position=world_position
+		model.get_node("HuskwhorlPresentation").live_pose(float(preload("res://combat_clock.gd").now())*.001,motion,root.scale.x*model.scale.x,winding,actor.husk_grounded,cue,delta,int(actor.get("hit_until",0))>preload("res://combat_clock.gd").now())
+		return
 	if actor.get("botanical",false):
 		model.position.y = sin(phase * 0.4) * 0.025
 		model.rotation.z = sin(phase * 0.35) * 0.035
@@ -856,12 +862,6 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 					if not actor.has("rootwrought_pry_start"):actor.rootwrought_pry_start=now
 					retract=1.0-smoothstep(250.0,1200.0,float(now-int(actor.rootwrought_pry_start)))
 					recovery_pose=retract
-		if int(actor.kind)==8:
-			if winding:
-				actor.husk_pose=cue.get("mode","husk_drop")
-				recovery_pose=0.0
-			elif not actor.botanical_recovery:actor.erase("husk_pose")
-			action_key=actor.get("husk_pose","husk_idle")
 		if int(actor.kind)==17:
 			if winding:actor.cinder_pose=cue.get("mode","charge")
 			elif not actor.botanical_recovery:actor.erase("cinder_pose")

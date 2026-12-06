@@ -39,6 +39,14 @@ static func hints(game:Node)->Array:
 		if not game.encounter.alive(slot):continue
 		var actor:Dictionary=game.encounter.scout(slot) if slot>=0 else game.encounter.leader_tactics()
 		var roll:Dictionary=actor.get("framework_motion",{})
+		if int(actor.get("kind",-1))==8 and int(actor.get("windup",0))<=0:
+			var release:Dictionary=actor.get("husk_visual_release",{})
+			var now:=Clock.now();var at:=int(release.get("at",-1));var deadline:=int(actor.get("framework_recovery",0))
+			if at>=0 and at<=now and deadline>now and release.get("kind","") in ["drop","ring"] and release.get("origin") is Vector3 and release.origin.is_finite() and release.get("point") is Vector3 and release.point.is_finite() and game.enemy_position(slot).distance_to(release.point)<.05:
+				var pose:=Attacks.warning(-5100-slot,"husk_pose",release.origin,release.point,0.,0.,(deadline-now)*.001)
+				pose.actor=slot;pose.pose="husk_drop_recover" if release.kind=="drop" else "husk_ring_recover"
+				pose.elapsed=(now-at)*.001;pose.total=(deadline-at)*.001;pose.husk_heading=float(release.get("heading",0.))
+				result.append(pose)
 		if roll.get("ability","")=="rootbound_sweep" and game.enemy_position(slot).distance_to(v3(roll.point))<.01:
 			var remaining:=maxf(0.,float(roll.brake_left)/60.)
 			var hint:=Attacks.warning(-4900-slot,"bramble_pose",v3(roll.origin),v3(roll.point),0.,0.,remaining)

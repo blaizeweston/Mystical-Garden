@@ -802,8 +802,9 @@ func check_huskwhorl(game:Node,locked:bool)->bool:
 	var expected:Dictionary=game.tactics.memory.husk_expected
 	var slot:int=expected.slot;var scout:Dictionary=game.encounter.scout(slot)
 	if not check(game.encounter.token(slot)==expected.token and game.enemy_framework.prepare(),"compatible source token and adapter reconstruction"):return false
-	if locked:return check(scout.framework_sequence==0 and scout.pos==expected.origin and scout.attack==expected.attack and scout.windup==expected.due,"exact drop mark, source and deadline survive rollback/restart")
-	return check(scout.framework_sequence==1 and scout.pos.distance_to(expected.exit)<.05 and int(scout.windup)==0 and scout.framework_recovery==expected.recovery and scout.framework_cooldowns==expected.cooldowns,"grounded follow-up retained at the actual landing")
+	var pose:Dictionary=preload("res://enemy_attack.gd").poses(game.attack_hints_snapshot()).get(slot,{})
+	if locked:return check(scout.framework_sequence==0 and scout.pos==expected.origin and scout.attack==expected.attack and scout.windup==expected.due and pose.get("mode","")=="husk_drop" and float(pose.get("total",0.))>0.,"exact drop mark, source, deadline and pose survive rollback/restart")
+	return check(scout.framework_sequence==1 and scout.pos.distance_to(expected.exit)<.05 and int(scout.windup)==0 and scout.framework_recovery==expected.recovery and scout.framework_cooldowns==expected.cooldowns and (game.CombatClock.now()>=int(expected.recovery) or pose.get("mode","")=="husk_drop_recover"),"grounded follow-up and active recovery pose retained at the actual landing")
 
 func release_huskwhorl(game:Node,actor:Dictionary)->bool:
 	if not check_huskwhorl(game,true):return false

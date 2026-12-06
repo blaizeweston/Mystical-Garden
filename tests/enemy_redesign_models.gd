@@ -83,7 +83,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -124,7 +124,7 @@ func run() -> void:
 		var second := Models.make_model(id)
 		check(second != null and second != actor, "%s actors own separate transforms" % id)
 		if second != null:
-			if id in ["rootbound","thornmaw"]:root.add_child(second)
+			if id in ["rootbound","thornmaw","wasp"]:root.add_child(second)
 			Models.pose(second, 1.0, 1.0, 3.0, true)
 			check(snapshot(actor) == rest, "%s posing another actor does not mutate this actor" % id)
 			if id == "rootbound":

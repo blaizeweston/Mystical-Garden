@@ -210,9 +210,8 @@ static func exercise(arena:Node) -> String:
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	if visual.model.get_meta("prototype_enemy_id","")!="wasp":return "Stage selects Huskwhorl"
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
-	var seed:Node3D=visual.model.get_node("FlightBody")
-	var shells:Node3D=seed.get_node("ShellSweep")
-	if seed.position.y<1.2:return "seed lifts before the actual drop"
+	var art:Node3D=visual.model.get_node("HuskwhorlPresentation")
+	if art.mode!="drop_tell" or art.seed.global_position.y-root.global_position.y<1.0:return "seed gathers before the actual drop"
 	var hp:float=Vitals.current_hp(player)
 	var slow:int=player[Conditions.STATE].slow_until_ms()
 	var due:int=scout.windup
@@ -236,8 +235,8 @@ static func exercise(arena:Node) -> String:
 	var drop_deadline:int=scout.framework_cooldowns.wasp_skirmish
 	if drop_deadline<=drop_recovery or drop_recovery<=Clock.now():return "real recovery before separate ring"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
-	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25)
-	if root.position.distance_to(arena.stage.WILD_OFFSET+mark)>.05 or seed.position.y>.52:return "accepted body is visibly low at the actual landing"
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25,Attacks.poses(arena.attack_hints_snapshot()).get(0,{}))
+	if root.position.distance_to(arena.stage.WILD_OFFSET+mark)>.05 or art.mode!="drop_land" or art.seed.global_position.y-root.global_position.y>.52:return "accepted body is visibly low at the actual landing"
 	hp=Vitals.current_hp(player)
 	player.pos=mark+direction*5.0
 	Lob.advance_to(arena,drop_recovery-20)
@@ -255,7 +254,7 @@ static func exercise(arena:Node) -> String:
 		if not centers[index].is_equal_approx(spots[index]):return "warning uses the actual ring points"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,true,.25,Attacks.poses(warnings)[0])
-	if seed.position.y>.45 or shells.scale.x<1.2:return "two shells prepare low rather than repeating the drop tell"
+	if art.mode!="ring_tell" or art.seed.global_position.y-root.global_position.y>.52:return "two shells prepare low rather than repeating the drop tell"
 	due=int(scout.windup);since=arena.combat_event_serial
 	# True overlapping lobe midpoint, not an artificial duplicated hit.
 	player.pos=Vector3(spots[0]).lerp(spots[1],.5)
@@ -283,8 +282,8 @@ static func exercise(arena:Node) -> String:
 	mesh.surface_end()
 	if mesh.get_surface_count()!=1:return "nonempty actual phase-zero ring geometry"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
-	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25)
-	if seed.position.y>.5 or shells.scale.x<2.0:return "low extended shells during actual recovery"
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25,Attacks.poses(arena.attack_hints_snapshot()).get(0,{}))
+	if art.mode!="ring_recovery" or art.seed.global_position.y-root.global_position.y>.52 or art.spread<.99:return "low extended shells during actual recovery"
 	var ring_deadline:int=scout.framework_cooldowns.huskwhorl_shell_ring
 	hp=Vitals.current_hp(player)
 	# Repeat the intended drop -> ring cycle at the real cooldowns. Once

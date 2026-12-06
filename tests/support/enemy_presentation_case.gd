@@ -43,6 +43,14 @@ static func verify(arena:Node)->String:
 	if weight.w<.5 or lab.panels[0].fixture.rig.position.y<=lab.panels[0].fixture.rig.grounded_height:return "Brambleknot opens in flight"
 	lab.seek(2.12);lab.seek(1.71)
 	if lab.panels[0].fixture.rig.weights!=weight or lab.panels[1].fixture.rig.weights!=weight or lab.panels[0].fixture.rig.surface==lab.panels[1].fixture.rig.surface:return "Brambleknot frame-matched morph comparison is private and rewindable"
+	if not select(lab.enemy,"huskwhorl") or not select(lab.action,"cycle"):return "Huskwhorl motion cycle is selectable"
+	lab.seek(1.95)
+	var husk_a:Node3D=lab.panels[0].fixture.rig;var husk_b:Node3D=lab.panels[1].fixture.rig
+	var seed_pose:Transform3D=husk_a.seed.transform
+	var shell_pose:Transform3D=husk_a.shells[0].transform
+	if not select(lab.shader_choice,"off") or husk_b.tendrils.visible or not husk_a.tendrils.visible:return "Huskwhorl shader layer is private"
+	lab.seek(4.30);lab.seek(1.95);select(lab.shader_choice,"production")
+	if husk_b.seed.transform!=seed_pose or husk_b.shells[0].transform!=shell_pose or husk_a.seed_material==husk_b.seed_material:return "Huskwhorl deterministic rewind and private material"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

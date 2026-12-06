@@ -273,6 +273,9 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
   var ring:=warning(id,"shell_ring",from,from,from.distance_to(zones[0])+ring_radius,ring_radius,remaining)
   ring.actor=id;ring.pose=attack.mode;ring.cue=attack.cue
   ring.face=[attack.face.x,0,attack.face.z]
+  ring.total=maxf(remaining,float(attack.get("presentation_windup_ms",850))*.001)
+  var direction:Vector3=(Vector3(zones[0])-from).normalized()
+  ring.husk_heading=atan2(direction.x,direction.z)
   ring.ring_points=[]
   for at in zones:ring.ring_points.append([at.x,0,at.z])
   return [ring]
@@ -316,6 +319,7 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  hint.pose=attack.role if attack.role in ["burrow","slam"] else attack.mode
  if attack.mode=="bramble_roll":
   hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",750))*.001)
+ if attack.mode=="husk_drop":hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",1050))*.001)
  var face: Vector3=attack.face
  if attack.span>0 or attack.mode in ["stomp","shepherd"]:
   hint.face=[face.x,0,face.z]
@@ -378,6 +382,10 @@ static func poses(warnings: Array) -> Dictionary:
    entry.point=Vector3(hint.to[0],0,hint.to[2])
   for key in ["wicker_side","wicker_leap"]:
    if hint.has(key):entry[key]=hint[key]
+  if hint.has("husk_heading"):entry.husk_heading=float(hint.husk_heading)
+  if hint.role=="husk_pose":
+   entry.husk_origin=Vector3(hint.from[0],0,hint.from[2])
+   entry.husk_point=Vector3(hint.to[0],0,hint.to[2])
   if hint.get("cue","") in ["Spore lob","Spore lob II","Echo bud","Delayed pulse"]:entry.cue=hint.cue
   if hint.role=="orchard_pose":entry.origin=Vector3(hint.from[0],0.0,hint.from[2])
   result[hint.actor]=entry

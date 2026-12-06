@@ -200,6 +200,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var plan := _presentation(release, mode, row)
 	if definition.id=="nightbloom":plan.presentation_windup_ms=windup_ms
 	if release.ability=="rootbound_sweep":plan.presentation_windup_ms=windup_ms
+	if release.ability in ["wasp_skirmish","huskwhorl_shell_ring"]:plan.presentation_windup_ms=windup_ms
 	if definition.id=="thornmaw" and bridge.persist_locked_releases():
 		# Value-only art metadata on the already captured attack. This
 		# neither consumes RNG nor changes a brain decision or hit.
@@ -840,12 +841,16 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 				game.Journal.event("combat","cinderbole_threshold_released",{"actor":bridge.actor_token(release.slot),"threshold":attack.framework_release.threshold,"floor":game.participation.floor()})
 			elif release.ability=="wasp_skirmish":
 				var circle:Release.Area=release.areas[0]
-				Feedback.release(game,"seed_drop",_v3(circle.center),_v3(circle.center),circle.radius,Color("#e4c68c"))
+				if bridge.persist_locked_releases():scout.husk_visual_release={"at":now,"kind":"drop","origin":_v3(release.origin),"point":scout.pos,"heading":0.}
+				Feedback.release(game,"seed_drop",_v3(circle.center),_v3(circle.center),circle.radius,Color("#79dfce"))
 				game.Journal.event("combat","huskwhorl_action_released",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			elif release.ability=="huskwhorl_shell_ring":
 				# The accepted first lobe fixes orientation; the authored
 				# regular eight-position pattern has already been validated.
-				Feedback.release(game,"shell_ring",_v3(release.origin),_v3(release.points[0]),release.origin.distance_to(release.points[0]),Color("#e4c68c"),release.areas[0].radius)
+				if bridge.persist_locked_releases():
+					var direction:Vector2=(release.points[0]-release.origin).normalized()
+					scout.husk_visual_release={"at":now,"kind":"ring","origin":_v3(release.origin),"point":scout.pos,"heading":atan2(direction.x,direction.y)}
+				Feedback.release(game,"shell_ring",_v3(release.origin),_v3(release.points[0]),release.origin.distance_to(release.points[0]),Color("#79dfce"),release.areas[0].radius)
 				game.Journal.event("combat","huskwhorl_action_released",{"actor":bridge.actor_token(release.slot),"move":release.ability,"floor":game.participation.floor()})
 			elif release.ability=="glasscap_volley":
 				var circle: Release.Area=release.areas[0]

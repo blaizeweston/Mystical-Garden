@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## Two private worlds, one deterministic clock, independent style layers.
 const Catalog=preload("res://developer_arena/enemy_style_catalog.gd")
-const Fixtures={"nightbloom":preload("res://developer_arena/nightbloom_exhibit.gd"),"brambleknot":preload("res://developer_arena/brambleknot_exhibit.gd")}
+const Fixtures={"nightbloom":preload("res://developer_arena/nightbloom_exhibit.gd"),"brambleknot":preload("res://developer_arena/brambleknot_exhibit.gd"),"huskwhorl":preload("res://developer_arena/huskwhorl_exhibit.gd")}
 const FRAME:=1./60.
 var world:Node
 var workbench:Control
@@ -77,6 +77,7 @@ func _populate_styles()->void:
 		choice.select(selection_index);_selection[layer]=choice.get_item_metadata(selection_index)
 	status.text="Styles discovered: %d. Defaults and Off are independent."%styles.entries.size()
 	if _fixture_id=="brambleknot":status.text="Brambleknot uses the baked bark material. No separate shader or particle layer; the mat and longer brake are visual-only studies."
+	if _fixture_id=="huskwhorl":status.text="Huskwhorl uses its imported seed and crescents. Shader styles control teal strands and seed fissures; there is no independent particle layer."
 	if not styles.issues.is_empty():status.text+="\n"+"\n".join(styles.issues)
 
 func refresh_styles()->void:
