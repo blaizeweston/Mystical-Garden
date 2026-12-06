@@ -180,6 +180,8 @@ func check_arena_movement(arena: Node, config: RefCounted) -> void:
 	check(is_equal_approx(pool.speed[0],species.speed[0]*1.18*1.15), "simulated spawn applies both permanent speed mutations once")
 	var bridge := ArenaBridge.new(arena,config)
 	var sample := {"kind":0,"mutations":request.mutations,"haste_until":1001}
-	var base: float = arena.Director.speed(arena,float(catalog.get_kind(0).speed))
-	check(is_equal_approx(bridge._speed(sample,1000),base*1.18*1.15), "arena mirrors permanent speed and leaves temporary haste to its simulation clock")
+	var species_base: float = float(catalog.get_kind(0).speed)
+	var base: float = arena.Director.speed(arena,species_base)
+	var arena_base: float = species_base*preload("res://ai/game_pace.gd").speed_scale(species_base,arena.participation.floor())
+	check(is_equal_approx(bridge._speed(sample,1000),arena_base*1.18*1.15), "arena uses training pace, mirrors permanent mutations and leaves temporary haste to its simulation clock")
 	check(is_equal_approx(catalog.movement_speed(base,request.mutations,true),base*1.18*1.22*1.15), "ordinary scout updates apply supported haste exactly once")

@@ -60,8 +60,8 @@ func make_env(overrides: Dictionary, seed_value: int) -> Env:
 	return env
 
 
-## Training mobs move, wind up and recover at the game's pace for their floor (combat_director.gd), and spawns
-## carry it.
+## Training mobs wind up and recover at the game's pace for their floor (combat_director.gd). Their speed follows the
+## same rule with the framework's own multiplier and cap. Spawns carry it all.
 func test_game_pace() -> void:
 	var participation := GDScript.new()
 	participation.source_code = "extends RefCounted\nvar number := 1\nfunc floor() -> int:\n\treturn number\n"
@@ -72,6 +72,10 @@ func test_game_pace() -> void:
 	var game: Node = game_script.new()
 	game.participation = participation.new()
 	var director = preload("res://combat_director.gd")
+	var combat: Dictionary = preload("res://game_balance.gd").values.combat
+	var game_values := [combat.speed_multiplier, combat.speed_cap]
+	combat.speed_multiplier = Pace.SPEED_MULTIPLIER
+	combat.speed_cap = Pace.SPEED_CAP
 	var worst := 0.0
 	for floor_number in range(1, 31):
 		game.participation.number = floor_number
@@ -82,6 +86,8 @@ func test_game_pace() -> void:
 			worst = maxf(worst, absf(roundi(windup * Pace.windup_scale(floor_number)) - director.windup(game, windup)) / 1000.0)
 			var recovery := int(definition.recovery)
 			worst = maxf(worst, absf(roundi(recovery * Pace.recovery_scale(floor_number)) - director.recovery(game, recovery)) / 1000.0)
+	combat.speed_multiplier = game_values[0]
+	combat.speed_cap = game_values[1]
 	game.free()
 	check(worst < 0.002, "training speed, wind-up and recovery match the game's director on floors 1-30 (worst %.4f)" % worst)
 	var env := make_env({"explore_share": 0.0, "floors": [12, 12], "elite_share": 0.0, "mutation_chance": 0.0}, 9)
@@ -94,7 +100,7 @@ func test_game_pace() -> void:
 	for slot in pool.active:
 		var base: float = env.sim.species.speed[pool.species[slot]]
 		paced = paced and is_equal_approx(pool.speed[slot], base * Pace.speed_scale(base, 12)) and is_equal_approx(pool.windup_scale[slot], Pace.windup_scale(12))
-	check(paced and pool.active.size() > 0, "floor 12 training mobs spawn at the game's floor 12 speed and wind-up")
+	check(paced and pool.active.size() > 0, "floor 12 training mobs spawn at their floor 12 speed and wind-up")
 	env.close()
 
 

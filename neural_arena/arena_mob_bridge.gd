@@ -6,9 +6,11 @@ const Config = preload("res://neural_arena/arena_config.gd")
 const ArenaLight = preload("res://neural_arena/arena_light.gd")
 const NeuralBrain = preload("res://ai/mob_neural_brain.gd")
 const Schema = preload("res://ai/mob_schema.gd")
+const Pace = preload("res://ai/game_pace.gd")
 
 var config: Config
 var light: ArenaLight
+var _pace_cache: Dictionary = {}
 
 
 func _init(world: Node, settings: Config) -> void:
@@ -38,6 +40,21 @@ func _publish_perception(next: int) -> void:
 
 func player_sees(peer: int, slot: int) -> bool:
 	return light == null or light.sees(_party_slot(peer), slot)
+
+
+## Keep the trained pace local to the Neural Arena. The ordinary bridge
+## still owns its game's speed and applies the same Frost, mutation and
+## elite factors. The ratio implements origin's training pace without
+## changing the Wilds or Developer Testing Arena's authoritative values.
+func _speed(scout: Dictionary, now: int) -> float:
+	var kind := int(scout.kind)
+	var floor_number: int = game.participation.floor()
+	var key := Vector2i(kind, floor_number)
+	if not _pace_cache.has(key):
+		var base := float(game.Enemies.get_kind(kind).speed)
+		var ordinary: float = game.Director.speed(game, base)
+		_pace_cache[key] = base * Pace.speed_scale(base, floor_number) / ordinary if base > 0.0 and ordinary > 0.0 else 1.0
+	return super(scout, now) * float(_pace_cache[key])
 
 
 ## Retain the arena's existing experiment-specific defences unchanged.

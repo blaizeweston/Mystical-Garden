@@ -119,6 +119,7 @@ New combat rule code should call the clock rather than `Time.get_ticks_msec()`. 
 | `flush_kill_rewards`, `save_local_character`, `_queue_monster_reward` | Turns off rewards and saving |
 | `tell`, `_act` | Hides bot messages and handles revives |
 | `register_character` | Admits guests mid-round. Its `@rpc` annotation must match the parent |
+| `_start_join`, `_capture_pending_departure` | Seeds only the temporary character's in-memory connection ticket; strips the ticket at admission and excludes practice departures from durable settlement. A departed guest releases its seat and may enter again without a blocked pending reward or parked expedition. Ordinary expedition admission and settlement are unchanged. |
 | `request_main_menu`, `return_to_main_menu` | Leaves the arena safely |
 
 ### 4. Game state the arena reads or calls
@@ -133,6 +134,8 @@ New combat rule code should call the clock rather than `Time.get_ticks_msec()`. 
 | `battlefield` | `spawn_points`, `leader`, plus the terrain data baked for the native pathfinder |
 | Enemy rules | `Enemies.get_kind`, `Enemies.all`, `Director.spawn`, `Director.speed`, `Director.windup`, `Director.Balance`, `EncounterConfig.MAX_SCOUTS` |
 | Save rules | `SaveBatch.active`, which makes game saves refuse to write while the arena runs. `game_transaction.gd` must keep running actions directly while it is set |
+
+The reconciled framework uses `ai/game_pace.gd` for Neural Arena and training speed (1.9 base multiplier, 4.2 m/s cap before existing modifiers). The Arena adapter retains the shared bridge's Frost and permanent mutation/elite modifiers. Ordinary Wilds and Developer Testing Arena continue to use the ordinary game's `balance.json` (1.12, 4.5 m/s cap). No training run, new model or ordinary balance update is implied by integrating this revision.
 
 ### 5. Files the arena loads directly
 
