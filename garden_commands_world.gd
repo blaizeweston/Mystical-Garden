@@ -248,4 +248,26 @@ func handle(id: int, action: String) -> bool:
    world.tell(id, refusal if not refusal.is_empty() else world.run_heart_save(world.progress.heart.purchase.bind(world.progress, tech)))
   else: world.tell(id,"The host restores Garden technologies at the Heart between expeditions.")
   return true
+ # Legacy Garden commands share the current crop and offering authorities.
+ match action:
+  "expand_plot":
+   world.tell(id,"Select a planting-bed node in Heart / Knowledge to begin its research.")
+   return true
+  "donate":
+   if not Participation.is_wild(player) and world.at_heart(player): world.donate_part(id,player)
+   return true
+  "select_donation":
+   if world.at_heart(player):
+    player.donation_choice=world.next_part(world.selected_donation(player),world.seed_reserve(player).parts,Parts.EMPTY,false)
+   return true
+  "flower":
+   var slot: int=world.nearby_plot(player.pos)
+   if slot>=0: world.cultivation.harvest_seeds(id,slot)
+   return true
+  "craft":
+   if not Participation.is_wild(player):
+    var slot: int=world.nearby_plot(player.pos)
+    if slot>=0:
+     if world.progress.plots[slot].species<0: world.show_planting_picker(id,slot)
+     return true
  return false

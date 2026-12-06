@@ -885,8 +885,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_garden_action` | individual_extraction | knowledge, departure_settlement, expedition_participation, party_ui |
 | `game.gd::_garden_action` | ar08_lifecycle_1 | player_lifecycle |
 | `game.gd::_garden_action` | experimental_terrain_5 | hex_terrain, terrain, garden, persistence_operations |
-| `game.gd::_garden_action` | growth_balance | cultivation_growth |
-| `game.gd::_garden_action` | crop_care_adapter | garden_care |
 | `game.gd::_garden_action` | gate_range | gate_access |
 | `game.gd::_process` | boss_reveal_binding | boss_health_hud, guest_replication |
 | `game.gd::_process` | guarded_session_heartbeat | persistence_operations, menus, connection_flow |
@@ -2167,6 +2165,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/enemies/catalog.json` | botanical_wilt_identity (glasscap.name, description) | manifestations, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/enemies/catalog.json` | botanical_lantern_identity (lantern_lure.name, description) | lantern_bait, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/data/weapon_template.json` | cb03_template_roll_spread (roll_spread_hp) | weapon_balance |
+| `garden_commands_world.gd` | handle (method body) | garden_observations, garden_care, cultivation_growth, seeds, items, knowledge, garden, garden_feature_ui, gate_access, weapons, persistence_operations |
 | `local_gameplay_input.gd` | input (method body) | local_gameplay_input, gameplay_ui, menus, developer_garden, developer_testing_arena, garden_development, ability_aim, player_build_ui, expedition_summary |
 | `local_gameplay_input.gd` | unhandled_key_input (method body) | local_gameplay_input, ability_aim, affinity_cards, core_combat, gameplay_ui, developer_garden, developer_testing_arena, garden_development, garden_view_ports, garden_care, connection_flow, network_session |
 | `local_gameplay_input.gd` | ui_request (method body) | local_gameplay_input, gameplay_ui, garden_feature_ui, player_build_ui, progression_ui, menus, network_session, party_ui, life, neural_arena, persistence_operations, seeds, expedition_grafts, affinity_cards |

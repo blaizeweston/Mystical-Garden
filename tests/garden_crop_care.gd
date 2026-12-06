@@ -21,7 +21,14 @@ func run() -> void:
  var game=load("res://world.tscn").instantiate();var base: String="res://.godot/care-"+Crypto.new().generate_random_bytes(8).hex_encode()
  game.progress.path=base+".cfg";game.local_character.path=base+".character";game.guest_character.path=base+".guest";root.add_child(game);game.set_process(false);game.set_physics_process(false)
  var g=game.progress;var p: Dictionary=game.players[1];var crop_view=game.get_node("GardenInteractions/Crops");crop_view.set_process(false)
+ p.pos=game.Stage.PLOTS[0]
+ game.send_garden_action("craft")
+ check(game.ui.panel_is_open("planting"),"legacy craft at an empty bed opens the existing planting picker")
+ game.ui.close_panels()
  plant(game,0);plant(game,1)
+ p.pos=game.Stage.PLOTS[0]
+ game.send_garden_action("craft")
+ check(not game.ui.panel_is_open("planting"),"legacy craft at an occupied bed leaves it unchanged")
  var cycle: String=g.plots[0].care.cycle
  check(cycle!=g.plots[1].care.cycle and not shown(game,0).available,"planting creates distinct cycles and seeds have no care opportunity")
  g.advance_growth(168.75);p.pos=game.Stage.PLOTS[0]

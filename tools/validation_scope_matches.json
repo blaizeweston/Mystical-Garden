@@ -77,20 +77,17 @@
     },
 
     "_garden_action": {
-      "individual_extraction": {"match": "\tif action.begins_with(\"extract_one:\"):\n\t\texpedition_transitions.extract_individually(id,action.trim_prefix(\"extract_one:\"))\n\t\treturn\n", "baseline": ""},
+      "individual_extraction": {
+        "match": "\tif action.begins_with(\"extract_one:\"):\n\t\texpedition_transitions.extract_individually(id,action.trim_prefix(\"extract_one:\"))\n\t\treturn\n",
+        "baseline": ""
+      },
       "ar08_lifecycle_1": {
         "match": "\tif PlayerLifecycle.fallen(player) and Participation.is_wild(player) and action!=\"abandon_run\" and not action.begins_with(\"abandon_run:\"): return\n",
         "baseline": "\tif player.get(\"fallen\",false) and Participation.is_wild(player) and action!=\"abandon_run\": return\n"
       },
-
       "experimental_terrain_5": {
         "match": "\t\t\tif id == HOST and not Participation.is_wild(player) and not participation.active() and stage.gate_position().distance_to(player.pos) <= preload(\"res://gate_interaction.gd\").RANGE:\n",
         "baseline": "\t\t\tif id == HOST and not Participation.is_wild(player) and not participation.active() and Stage.GATE.distance_to(player.pos) <= preload(\"res://gate_interaction.gd\").RANGE:\n"
-      },
-      "growth_balance": {"match": "\t\t\"flower\":\n\t\t\tvar slot := nearby_plot(player.pos)\n\t\t\tif slot>=0:cultivation.harvest_seeds(id,slot)\n", "baseline": "\t\t\"flower\":\n\t\t\tif not Participation.is_wild(player) and not participation.active() and progress.flowering_unlocked:\n\t\t\t\tvar slot := nearby_plot(player.pos)\n\t\t\t\tif slot >= 0 and progress.plots[slot].species >= 0 and not progress.plots[slot].flowering:\n\t\t\t\t\tpreload(\"res://garden_crop_state.gd\").flower(progress.plots[slot])\n\t\t\t\t\tprogress.plots[slot].flowering = true\n\t\t\t\t\tprogress.plots[slot].age = 0.0\n\t\t\t\t\tprogress.advance_growth(0.0)\n\t\t\t\t\tsave_progress(id, \"Flowering started. This crop will yield a seed instead of a part.\")\n"},
-      "crop_care_adapter": {
-        "match": "\t\t\t\t\tpreload(\"res://garden_crop_state.gd\").flower(progress.plots[slot])\n\t\t\t\t\tprogress.plots[slot].flowering = true\n",
-        "baseline": "\t\t\t\t\tprogress.plots[slot].flowering = true\n"
       },
       "gate_range": {
         "match": "preload(\"res://gate_interaction.gd\").RANGE",

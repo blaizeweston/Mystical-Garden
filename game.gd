@@ -585,20 +585,11 @@ func _garden_action(id: int, action: String) -> void:
 			if Transactions.committed(applied.persistence): record_character(id)
 		return
 	match action:
-		"expand_plot":
-			tell(id,"Select a planting-bed node in Heart / Knowledge to begin its research.")
 		"extract":
 			expedition_transitions.checkpoint(id,false)
 		"destination":
 			if id == HOST and not Participation.is_wild(player) and not participation.active() and stage.gate_position().distance_to(player.pos) <= preload("res://gate_interaction.gd").RANGE:
 				cycle_destination()
-		"donate":
-			if Participation.is_wild(player): return
-			if at_heart(player):
-				donate_part(id, player)
-		"select_donation":
-			if at_heart(player):
-				player.donation_choice = next_part(selected_donation(player), seed_reserve(player).parts, Parts.EMPTY, false)
 		"trait":
 			return # Retired class affinity; class tree choices are authoritative.
 		"graft":
@@ -625,14 +616,8 @@ func _garden_action(id: int, action: String) -> void:
 			if at_weapon_gate(player):
 				cycle_slot(id,player,"prepared_catalyst",0)
 		"craft":
-			if not Participation.is_wild(player) and nearby_plot(player.pos) >= 0:
-				var slot:=nearby_plot(player.pos)
-				if progress.plots[slot].species<0: show_planting_picker(id,slot)
-			elif at_weapon_gate(player):
+			if at_weapon_gate(player):
 				cycle_slot(id, player, "prepared", player.prepared_secondary)
-		"flower":
-			var slot := nearby_plot(player.pos)
-			if slot>=0:cultivation.harvest_seeds(id,slot)
 
 
 func cycle_destination() -> void:

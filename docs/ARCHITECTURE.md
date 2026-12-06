@@ -28,6 +28,12 @@ Game's `_process` retains world deletion, persistence publication and lease hand
 
 Game retains `_input`, `_unhandled_input`, `_unhandled_key_input` and `_handle_ui_request`. UI signal connections and mouse-button forwarding continue to resolve the inherited world callbacks, including the Testing Arena and Neural Arena overrides. The same entry points serve aimed-input fixtures and the legacy departure/rejoin fixture. The registry scopes the three routed operations and preserves explicit coverage for menu, developer, ability and arena consumers.
 
+### Legacy Garden commands
+
+`GardenCommandsWorld.handle` dispatches the existing bed shortcut, seed harvest, Heart donation and donation selection, and planting-bed research hint. The empty-bed picker and occupied-bed behavior are covered through the original command entry point. Game still applies write gates, diagnostics, request readiness and the legacy donation transaction policy. It keeps the Wilds Gate weapon-slot fallback when `craft` reaches no Garden bed. GardenCultivationWorld and the existing Heart/save operations still carry out the actual mutations.
+
+`_apply_loadout_action` was assessed with its callers. It combines weapon and material edits, cargo reservations, connected class learning and historical refunds with actor rebuild, feedback and guarded profile publication. These operations already rely on LoadoutMaterials, ClassCatalog, the connected trees and CharacterProfile. Moving the whole command switch would carry its world and persistence dependencies into another file. Further work should start with a specific domain boundary and preserve the full guarded rollback and compatibility contract. Cross-owner departure settlement, profile acknowledgement/recovery and host/guest packet ownership are also higher-risk follow-ups.
+
 ## Expedition suspension and guest rejoin
 
 A solo player or co-op host can use Save & Quit during an expedition. A normal window close takes the same path. One versioned suspension belongs to the selected Garden and host character. A successful Continue Expedition reconstructs the floor and consumes the suspension before play resumes. Both operations use the existing Garden transaction and recovery rules. They introduce no periodic combat writes. An unexpected loss of the host process can still lose the active fight.

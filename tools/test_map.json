@@ -5413,8 +5413,21 @@
     },
 
     "_garden_action": {
-      "individual_extraction": {"systems": ["knowledge", "departure_settlement", "expedition_participation", "party_ui"], "additive": true},
-      "ar08_lifecycle_1": {"systems": ["player_lifecycle"], "additive": true},
+      "individual_extraction": {
+        "systems": [
+          "knowledge",
+          "departure_settlement",
+          "expedition_participation",
+          "party_ui"
+        ],
+        "additive": true
+      },
+      "ar08_lifecycle_1": {
+        "systems": [
+          "player_lifecycle"
+        ],
+        "additive": true
+      },
       "experimental_terrain_5": {
         "systems": [
           "hex_terrain",
@@ -5424,23 +5437,12 @@
         ],
         "additive": true
       },
-      "growth_balance": {
-        "systems": [
-          "cultivation_growth"
-        ],
-        "additive": true
-      },
-      "crop_care_adapter": {
-        "systems": [
-          "garden_care"
-        ],
-        "additive": true
-      },
       "gate_range": {
         "systems": [
           "gate_access"
         ]
-      }},
+      }
+    },
     "_process": {
       "boss_reveal_binding": {
         "systems": [
@@ -5848,6 +5850,9 @@
       }
     }},
   "script_functions": {
+    "garden_commands_world.gd": {
+      "handle": ["garden_observations","garden_care","cultivation_growth","seeds","items","knowledge","garden","garden_feature_ui","gate_access","weapons","persistence_operations"]
+    },
     "local_gameplay_input.gd": {
       "input": ["local_gameplay_input","gameplay_ui","menus","developer_garden","developer_testing_arena","garden_development","ability_aim","player_build_ui","expedition_summary"],
       "unhandled_key_input": ["local_gameplay_input","ability_aim","affinity_cards","core_combat","gameplay_ui","developer_garden","developer_testing_arena","garden_development","garden_view_ports","garden_care","connection_flow","network_session"],
