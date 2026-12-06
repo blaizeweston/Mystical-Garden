@@ -5,9 +5,15 @@ Updated 2026-12-06 on local `main` · Read this after [AGENTS.md](../AGENTS.md);
 ## Establish the actual baseline
 
 
+### AR14 local integration and Wilds Gate redesign
+
+The owner approved the class-colored Wilds Gate design and authorized local integration of the AR14 branch. The runtime checkpoint is `98f82aa06b0e25b575e793252019b322d20ab46d`. The integration includes dispatcher refactoring, held charge through recovery, the player interface audit, fullscreen defaults and the plant picker sizing fix. The [player interface audit](PLAYER_UI_AUDIT.md) records the Gate layout, class palette assignments and silhouette provenance.
+
+22 focused Godot suites passed with 28 strict process verdicts across `.godot/validation/runs/ar14-gate-integration` and `ar14-gate-legacy-final` in the isolated worktree. The rendered smoke opened the Gate in a fresh disposable Garden, activated First Awakening, selected all five classes and fifteen real weapons, and checked the Gate at four window sizes. The custody and legacy Developer Garden checks reproduced the baseline failures recorded below.
+
 ### Player interface audit and fullscreen
 
-The owner asked for a cohesive player interface with responsive layouts and fullscreen by default. The [player interface audit](PLAYER_UI_AUDIT.md) records the title, in-session, Garden, Wilds, HUD and developer surfaces. The AR14 worktree uses the authored canvas as a logical minimum, shares panel and dialog treatments and preserves explicit display preferences across launches. Fifteen focused suites and ten planner scope checks passed. The isolated worktree retains the Godot fixture verdicts under `.godot/validation/runs/ar14-ui-final`, `ar14-ui-narrow` and `ar14-ui-capture-compat`. Local `main` remains at the AR14 starting commit below.
+The owner asked for a cohesive player interface with responsive layouts and fullscreen by default. The [player interface audit](PLAYER_UI_AUDIT.md) records the title, in-session, Garden, Wilds, HUD and developer surfaces. The AR14 worktree uses the authored canvas as a logical minimum, shares panel and dialog treatments and preserves explicit display preferences across launches. Fifteen focused suites and ten planner scope checks passed. The isolated worktree retains the Godot fixture verdicts under `.godot/validation/runs/ar14-ui-final`, `ar14-ui-narrow` and `ar14-ui-capture-compat`. That interface pass was verified on the isolated AR14 branch.
 
 The plant-slot follow-up aligned Empty and selected plant parts in the Core, Form and Catalyst dropdowns. Rendered checks measured all three growing from 42 to 48 logical pixels before the fix and staying at 42 afterward. Build UI, gate crafting and loopback co-op passed in `.godot/validation/runs/ar14-plant-picker`.
 
@@ -19,7 +25,7 @@ The follow-up passed 9 focused suites and 12 strict process verdicts. See `.godo
 
 ### AR14 dispatcher refactor ready for owner review
 
-Branch `refactor/ar14-game-dispatcher` starts from clean local main `37b0fb16168d370b107758f66dca3c406950580c`. The exact verified runtime checkpoint is `a434dabb0990891d9a62d787a875c977f8c1c059`. Main still points at the starting commit. Enemy artwork remains deferred as recorded below. The next action is owner review of the bounded architecture milestone.
+Branch `refactor/ar14-game-dispatcher` starts from clean local main `37b0fb16168d370b107758f66dca3c406950580c`. The exact verified runtime checkpoint is `a434dabb0990891d9a62d787a875c977f8c1c059`. Main stayed at the starting commit during the dispatcher review. The owner subsequently approved local integration as recorded above. Enemy artwork remains deferred as recorded below.
 
 | Checkpoint | Full commit |
 |---|---|

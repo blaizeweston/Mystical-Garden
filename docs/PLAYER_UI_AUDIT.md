@@ -16,6 +16,14 @@
 
 The Core, Form and Catalyst plant-part dropdowns use a shared 22-pixel icon slot for Empty and plant parts in both the closed picker and the popup. In rendered checks at 960×540 and 1366×768, the closed control stayed 42 logical pixels tall before and after selection. The focused build UI, gate crafting and loopback co-op suites passed.
 
+## Wilds Gate redesign
+
+The expedition class sets the palette. Warden uses Bark & brass, Ranger uses Fern green, Weaver uses Moonlit stone, Reaper uses Bramble dusk, and Oracle uses Sunlit ivory. The selected weapon and its silhouette sit at the center. Core, Form and Catalyst flank the weapon with a centered seed, paired leaves and spark. Each card opens its corresponding plant picker and effects preview. Equip reserves a part and Unequip releases it. Monster cargo and full build details use separate tabs.
+
+The silhouette atlas uses orthographic alpha captures of the fifteen ordinary equipment models built by `weapon_visuals.gd`. It contains both Graft Talons and frames the resting Vine Bow with its string straight between the two limb tips. The UI maps each image to the existing weapon visual ID and tints the silhouette with the class palette. Rerender the corresponding atlas cell when approved weapon geometry changes.
+
+The live Godot smoke selected all five classes and fifteen weapons through the Gate buttons and checked centered symbols and visible controls at 800×600, 960×540, 1366×768 and 1920×810. The local integration passed 22 focused Godot suites.
+
 ## Developer and preview interfaces
 
 The inventory includes the Developer Garden and experimental terrain controls, Developer Testing Arena, scenario workbench and live tuning, Neural Arena and setup, combat balance preview, and terrain/art preview selectors. The common theme and viewport changes reach shared components. The audit kept the specialized authoring and training workflows as-is.
