@@ -70,12 +70,13 @@ Invalid or duplicate styles are listed in the panel and skipped; the rest remain
 | `outline_material` | Drawn after each unit and prop surface (`next_pass`, not the ground) with the same `material_*` uniforms, e.g. an inverted-hull outline. Needs `surface_material`. |
 | `pixel_size` | 1–8. Renders the 3D scene at 1/N size and enlarges it with square, unfiltered pixels; the camera snaps to the pixel grid. Adjustable live. |
 | `scene_material` | A spatial `ShaderMaterial` drawn over the 3D scene after solid objects and before transparent effects, at the `pixel_size` resolution. It can read `hint_depth_texture` and `hint_screen_texture` (outlines, edge highlights). Set its `render_priority` to -128 so spells draw over it. |
+| `eye_material` | A spatial material drawn as glowing eyes. A unit with its own eye mesh (named `Eyes`, like the traveller's) gets it drawn over that mesh; any other unit gets a small pair of spheres on the front of its head (the highest part on its centre line, so a raised arm or hand orb is not taken for it; a skinned head uses the skeleton's highest bone in the rest pose, through a `BoneAttachment3D`). The eyes follow the animation, are added only while the style is shown and removed again on Tab or when the style changes. |
 | `post_shader`, `post_parameters` | A `canvas_item` shader over the whole frame (`hint_screen_texture`) and its starting values |
 | `spell_shader_style`, `spell_particle_style` | Optional `enemy_style.gd` resources from `developer_arena/enemy_styles/` |
 
 ## Making shaders tweakable
 
-The settings panel reads the uniforms of the shader materials in use (surfaces, outline, overlay, ground, scene pass, post-process; uniforms named `material_*` are filled per original material and hidden) and builds controls automatically; a style with `pixel_size` above 1 also gets a Pixel size control:
+The settings panel reads the uniforms of the shader materials in use (surfaces, outline, overlay, ground, scene pass, eyes, post-process; uniforms named `material_*` are filled per original material and hidden) and builds controls automatically; a style with `pixel_size` above 1 also gets a Pixel size control:
 
 | Uniform | Control |
 |---|---|
@@ -101,6 +102,7 @@ Examples in `collaborator/`:
 - Shader `minimalist.tres` (brings Minimal daylight): flat design through `minimal_surface.gdshader`. Details below.
 - Shader `heavy_post.tres` (brings Cinematic): smoothed surfaces (`heavy_surface.gdshader`), a depth pass (`heavy_depth.gdshader`) and a cinematic post-process (`heavy_post.gdshader`). Details below.
 - Shader `soft_burn.tres` (brings Sunlit haze): `heavy_surface.gdshader` with much stronger smoothing, plus the `glow_burn.gdshader` post-process. Details below.
+- Shader `gloomy.tres` (brings Gloom): dark, drained surfaces (`gloom_surface.gdshader`), ground fog (`gloom_fog.gdshader`), glowing eyes (`gloom_eyes.gdshader`) and a grim grade with lightning (`gloom_grade.gdshader`). Details below.
 
 ### Lighting tuned for each shader
 
@@ -116,6 +118,7 @@ Each of these shaders selects its own lighting, and every one is also listed on 
 | Minimal daylight (`minimal_daylight.tres`) | Minimalist | Two colours of light: a soft lavender ambient sets every shade and shadow tone, and a warm sun from the front left of the picture lights one face of each shape, so forms split into clean warm and cool planes. Flat hard shadows, a plain pale background, no fill, 4× MSAA for crisp edges. |
 | Cinematic (`cinematic.tres`) | Heavy post-processing | A strong, warm, low key light from the side with long shadows; a cool teal ambient for the shade; a teal rim light on the units only, from the opposite side, so they separate from the ground (the teal-and-orange film look); filmic tonemapping at raised exposure; high soft-shadow quality. |
 | Sunlit haze (`sunlit_haze.tres`) | Soft glow and burn | A bright, high-key, warm afternoon: a strong sun from behind the scene lights the tops and far edges of everything, giving the burn and bloom plenty of light colours; a warm apricot ambient keeps shade light; a warm fill on the units from the camera side; very soft, blurred shadows at 75% opacity; linear tonemapping so highlights can clip. |
+| Gloom (`gloom.tres`) | Gloomy | A dim, cold, low light through overcast, raking across the ground so shapes throw long, fully dark shadows; a weak grey-green ambient keeps shade murky; no fill, so units sink into the dark and their eyes do the work; a nearly black background; filmic tonemapping. |
 | 16-bit golden hour (`golden_16bit.tres`) | Retro 16-bit | Low warm sun with long, slightly soft shadows (the light dither turns their edges into patterns), a colourful sky ambient, and a cool violet rim on the units for two-tone sprite shading. |
 
 The units-only fill (Stage contrast, 16-bit golden hour, Moonlight and Production · Wilds) reaches every mesh under a unit: the cast puts each unit's meshes, not only its root node, on render layer 20.
@@ -211,6 +214,23 @@ A dreamy, overexposed look in two steps of colour smoothing, with glow and burnt
 | Bloom | toggle, `bloom_threshold`, `bloom_intensity`, `bloom_radius`, `bloom_tint` |
 | Burn | `highlight_burn` toggle with `burn_threshold`, `burn_strength`, `burn_colour` and `blowout`: lighter colours run hot through the burn colour into blown-out white, like overexposed film. `edge_burn` toggle with `edge_burn_strength` and `edge_burn_colour`: darker, warm print edges, as if burnt in the darkroom. |
 | Grade | `exposure`, `saturation`, `warmth` |
+
+### Gloomy
+
+Heavy fog, deep shadows and glowing eyes:
+
+| Part | Group | Settings |
+|---|---|---|
+| Surfaces | Colour | `colour_drain` (1 = grey), `chill` and `chill_strength` (a cold tint), `grime` (darkens surface colours) |
+| | Shadows | `light_falloff` (higher = light drops into shade more steeply), `light_strength`, `shadow_depth` (1 = cast shadows fully dark), `scene_ambient` (how much of the lighting's ambient reaches surfaces), `edge_light` (a faint cold rim so dark shapes still read) |
+| | Glow | `glow_boost` (glowing parts burn through the dark) |
+| Scene pass | Ground fog | toggle, `fog_colour`, `fog_height` (metres), `fog_density` (at the ground), `distance_fog` and `fog_start` (extra fog with distance from the camera). The fog lies in a layer over the ground: each pixel's world position is rebuilt from the depth buffer. |
+| | Wisps | `wisp_strength` (0 = an even layer), `wisp_size` (metres), `wind` (drift in metres per second along x and z) |
+| Eyes | Eyes | `eye_colour`, `eye_glow`, `pulse` and `pulse_speed` (each unit's eyes pulse slowly, out of step with the others). Unshaded and drawn after the fog, so they shine through it. |
+| Post-process | Grade | `saturation`, `contrast`, `crush_blacks`, `shadow_tint` and `highlight_tint` with `tint_strength`, `exposure` |
+| | Glow | toggle, `glow_threshold`, `glow_intensity`, `glow_radius`: bloom on bright parts only, so eyes and spells halo |
+| | Darkness | `vignette`, `vignette_size`, `grain` |
+| | Lightning | toggle, `lightning_interval` (seconds), `lightning_strength`, `lightning_colour`: an occasional double flicker over the whole frame |
 
 ### ASCII
 

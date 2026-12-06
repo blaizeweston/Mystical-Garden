@@ -54,6 +54,12 @@ const ID_PATTERN:="^[a-z0-9][a-z0-9_-]{0,47}$"
 ## suits outlines and edge highlights. It runs at the pixel_size resolution.
 @export var scene_material:Material
 
+@export_group("Eyes")
+## Optional glowing eyes: a spatial material drawn over units' own eye meshes,
+## and on a small pair of eyes added to the front of units without any.
+## Shown in the settings panel under Eyes.
+@export var eye_material:Material
+
 @export_group("Nightbloom spells")
 ## Optional enemy_style.gd resources (shader and particle layers).
 @export var spell_shader_style:Resource
@@ -71,7 +77,7 @@ func issue(folder_name:String)->String:
 		if lighting.get_script()!=Lighting:return "lighting must be a lighting_style.gd resource"
 		var reason:String=lighting.issue(lighting.author_namespace)
 		if not reason.is_empty():return "bundled lighting: "+reason
-	for material in [unit_overlay,ground_material]:
+	for material in [unit_overlay,ground_material,eye_material]:
 		if material!=null and not (material is BaseMaterial3D or (material is ShaderMaterial and material.shader!=null and material.shader.get_mode()==Shader.MODE_SPATIAL)):return "materials must be spatial"
 	if post_shader!=null and post_shader.get_mode()!=Shader.MODE_CANVAS_ITEM:return "post_shader must be a canvas_item shader"
 	if pixel_size<1 or pixel_size>8:return "pixel_size must be 1-8"

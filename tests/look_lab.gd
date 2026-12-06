@@ -6,9 +6,10 @@ const Catalog=preload("res://developer_arena/look_lab/look_style_catalog.gd")
 const Lighting=preload("res://developer_arena/look_lab/lighting_style.gd")
 const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
+const Eyes=preload("res://developer_arena/look_lab/look_lab_eyes.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
-const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres","res://developer_arena/look_styles/collaborator/cinematic.tres","res://developer_arena/look_styles/collaborator/sunlit_haze.tres"]
-const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres","res://developer_arena/look_styles/collaborator/minimalist.tres","res://developer_arena/look_styles/collaborator/heavy_post.tres","res://developer_arena/look_styles/collaborator/soft_burn.tres"]
+const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres","res://developer_arena/look_styles/collaborator/cinematic.tres","res://developer_arena/look_styles/collaborator/sunlit_haze.tres","res://developer_arena/look_styles/collaborator/gloom.tres"]
+const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres","res://developer_arena/look_styles/collaborator/minimalist.tres","res://developer_arena/look_styles/collaborator/heavy_post.tres","res://developer_arena/look_styles/collaborator/soft_burn.tres","res://developer_arena/look_styles/collaborator/gloomy.tres"]
 const ASCII:="collaborator:ascii"
 const CEL:="collaborator:cel_shaded"
 const RETRO_8:="collaborator:retro_8bit"
@@ -18,6 +19,7 @@ const DRAWN:="collaborator:drawn_artwork"
 const MINIMAL:="collaborator:minimalist"
 const HEAVY:="collaborator:heavy_post"
 const SOFT_BURN:="collaborator:soft_burn"
+const GLOOMY:="collaborator:gloomy"
 const RIM:="collaborator:rim_glow"
 const PAINTED:="collaborator:painted_dusk"
 const PIXEL:="collaborator:pixel_art"
@@ -51,7 +53,7 @@ func check_catalog()->void:
 	check(lights[0]==Catalog.GARDEN and lights[1]==Catalog.WILDS and not lights.has(Catalog.FROM_SHADER),"Production lighting comes first")
 	check(catalog.lighting_choices(catalog.shaders[PAINTED].lighting).map(func(item):return item.id).has(Catalog.FROM_SHADER),"a shader's own lighting is offered only with that shader")
 	check(catalog.shader_choices()[0].id==Catalog.NO_SHADER,"no shader is the first shader choice")
-	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook",MINIMAL:"minimal_daylight",HEAVY:"cinematic",SOFT_BURN:"sunlit_haze"}
+	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook",MINIMAL:"minimal_daylight",HEAVY:"cinematic",SOFT_BURN:"sunlit_haze",GLOOMY:"gloom"}
 	check(own_lighting.keys().all(func(id):return catalog.shaders.has(id) and catalog.shaders[id].lighting!=null and catalog.shaders[id].lighting.stable_id==own_lighting[id] and catalog.lighting.has("collaborator:"+own_lighting[id])),"each new shader brings a lighting tuned for it, also listed on its own")
 	check_ascii_glyphs(catalog.shaders.get(ASCII))
 	var garden:=Catalog.production(false);var wilds:=Catalog.production(true)
@@ -100,6 +102,8 @@ func check_discovery()->void:
 	check(not flat.issue("owner").is_empty() and not huge.issue("owner").is_empty(),"a scene pass must be spatial and pixel size stays 1-8")
 	var lone:ShaderStyle=make(ShaderStyle,"owner","lone","Lone");var hull:=ShaderMaterial.new();hull.shader=load("res://developer_arena/look_styles/collaborator/cel_outline.gdshader");lone.outline_material=hull
 	check(not lone.issue("owner").is_empty(),"an outline pass needs a surface material")
+	var flat_eyes:ShaderStyle=make(ShaderStyle,"owner","flat-eyes","Flat eyes");var canvas_eyes:=ShaderMaterial.new();canvas_eyes.shader=load("res://developer_arena/look_styles/collaborator/glow_burn.gdshader");flat_eyes.eye_material=canvas_eyes
+	check(not flat_eyes.issue("owner").is_empty(),"eye materials must be spatial")
 
 func check_determinism()->void:
 	var a:=Cast.new();var b:=Cast.new();root.add_child(a);root.add_child(b)
@@ -284,6 +288,28 @@ func check_scene()->void:
 	var burn_toggle:CheckBox=lab.settings.controls["Post-process/highlight_burn"];burn_toggle.button_pressed=true;burn_toggle.button_pressed=false
 	check(lab.post.material.get_shader_parameter("highlight_burn")==false,"the burn toggle changes the live copy")
 	lab.select_lighting(MOON)
+	# Gloomy: deep-shadow surfaces, a ground fog pass, glowing eyes and a cold grade under Gloom.
+	var gloom_style:ShaderStyle=lab.catalog.shaders[GLOOMY]
+	var gloom_shader:Shader=gloom_style.surface_material.shader
+	lab.select_shader(GLOOMY)
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="gloom" and not lab.fill.visible,"gloomy brings Gloom lighting with no fill")
+	check(shader_overrides(lab,gloom_shader).size()==copies.size() and originals_untouched(lab) and lab.scene_pass.visible and lab.scene_pass.material_override.shader==gloom_style.scene_material.shader and lab.post.visible and lab.post.material.shader==gloom_style.post_shader,"deep-shadow surfaces, the fog pass and the cold grade all apply")
+	var eye_copy:ShaderMaterial=lab.active.get("eyes")
+	var added_eyes:Array=lab.eyes.added()
+	var own_eyes:Array=cast.traveller.model.find_children("Eyes","GeometryInstance3D",true,false)
+	check(eye_copy!=null and eye_copy!=gloom_style.eye_material and added_eyes.size()==(cast.units().size()-1)*2 and added_eyes.all(func(eye):return eye.material_override==eye_copy and eye.get_layer_mask_value(cast.UNIT_LAYER)),"units without eyes get a glowing pair, on the unit layer, from a private copy")
+	check(not own_eyes.is_empty() and own_eyes.all(func(mesh):return mesh.material_overlay==eye_copy),"the traveller's own eyes glow instead of getting extra ones")
+	var bloom_eyes:Array=added_eyes.filter(func(eye):return cast.bloom.model.is_ancestor_of(eye))
+	var bloom_axis:Vector3=cast.bloom.model.global_transform.affine_inverse()*bloom_eyes[0].global_position if bloom_eyes.size()==2 else Vector3.INF
+	check(bloom_eyes.size()==2 and absf(bloom_axis.x)<.4 and absf(bloom_axis.z)<.4 and bloom_axis.y>1.2,"Nightbloom's eyes sit on its head, not a raised vine")
+	check(lab.settings.controls.has_all(["Surfaces/light_falloff","Surfaces/shadow_depth","Surfaces/colour_drain","Scene pass/fog_height","Scene pass/fog_density","Scene pass/wisp_strength","Eyes/eye_colour","Eyes/eye_glow","Eyes/pulse","Post-process/crush_blacks","Post-process/vignette","Post-process/lightning"]),"shadow, fog, eye and grade settings are adjustable")
+	lab.settings.controls["Eyes/eye_glow"].get_child(0).value=3.
+	check(is_equal_approx(eye_copy.get_shader_parameter("eye_glow"),3.) and gloom_style.eye_material.get_shader_parameter("eye_glow")==null,"eye settings change the live copy, not the style file")
+	lab.set_comparing(true)
+	check(lab.eyes.added().is_empty() and own_eyes.all(func(mesh):return mesh.material_overlay==null) and cast.find_children(Eyes.EYE_NAME+"*","Node3D",true,false).is_empty(),"holding Tab removes every added eye and the traveller's glow")
+	lab.set_comparing(false)
+	check(lab.eyes.added().size()==added_eyes.size(),"releasing Tab brings the eyes back")
+	lab.select_lighting(MOON)
 	# Retro 8-bit and 16-bit: one shader, two presets, aligned to the enlarged pixels.
 	lab.select_shader(RETRO_8)
 	var retro_shader:Shader=lab.catalog.shaders[RETRO_8].post_shader
@@ -317,5 +343,6 @@ func check_scene()->void:
 	lab.select_shader(Catalog.NO_SHADER);lab.select_lighting(Catalog.GARDEN)
 	check(not lab.post.visible and not lab.settings_panel.visible and is_equal_approx(lab.sun.light_energy,1.05) and not lab.fill.visible and cast.bloom.rig.fx.particle_style.is_empty() and surfaces.all(func(node):return node.material_overlay==null),"no shader and Production · Garden restore the game look")
 	check(lab.view_box.stretch_shrink==1 and not lab.scene_pass.visible and toon_count(lab)==0 and shader_overrides(lab,cel_shader).is_empty(),"full resolution, no scene pass and the game materials return")
+	check(lab.eyes.added().is_empty() and cast.find_children(Eyes.EYE_NAME+"*","Node3D",true,false).is_empty(),"no added eyes remain on the game look")
 	lab.queue_free()
 	for i in 3:await process_frame

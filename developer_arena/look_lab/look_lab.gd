@@ -9,6 +9,7 @@ const Lighting=preload("res://developer_arena/look_lab/lighting_style.gd")
 const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Settings=preload("res://developer_arena/look_lab/shader_settings.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
+const Eyes=preload("res://developer_arena/look_lab/look_lab_eyes.gd")
 const Journal=preload("res://diagnostic_journal.gd")
 const GROUND_TEXTURE=preload("res://assets/terrain_m02/revised/ground/B.png")
 const GAME_OFFSET:=Vector3(3.3,14,14) # stage.gd camera direction.
@@ -51,6 +52,8 @@ var shader:ShaderStyle=ShaderStyle.new()
 var lit:Lighting
 ## Private copies of the shader's materials; the settings panel edits these.
 var active:Dictionary={}
+## Glowing eyes for shader styles that have an eye material.
+var eyes:=Eyes.new()
 var _environments:Dictionary={}
 ## Surface replacements: toon copies (a lighting's cel shading) and shader
 ## surface copies, one per original material, and what to put back.
@@ -167,6 +170,7 @@ func _build_shader()->void:
 	if shader.scene_material!=null:active.scene=shader.scene_material.duplicate()
 	if shader.surface_material!=null:active.surface=shader.surface_material.duplicate()
 	if shader.outline_material!=null:active.outline=shader.outline_material.duplicate()
+	if shader.eye_material!=null:active.eyes=shader.eye_material.duplicate()
 	_surface_copies.clear()
 	pixel_size=shader.pixel_size
 	if shader.post_shader!=null:
@@ -174,7 +178,7 @@ func _build_shader()->void:
 		for name in shader.post_parameters:material.set_shader_parameter(name,shader.post_parameters[name])
 		active.post=material
 	var entries:Array=[]
-	for pair in [["Surfaces","surface"],["Outline","outline"],["Unit overlay","overlay"],["Ground","ground"],["Scene pass","scene"],["Post-process","post"]]:
+	for pair in [["Surfaces","surface"],["Outline","outline"],["Unit overlay","overlay"],["Ground","ground"],["Scene pass","scene"],["Eyes","eyes"],["Post-process","post"]]:
 		if active.get(pair[1]) is ShaderMaterial:entries.append({"title":pair[0],"material":active[pair[1]],"post":pair[1]=="post"})
 	var extras:Array=[]
 	if shader.pixel_size>1:extras.append({"title":"Pixel art","name":"pixel_size","value":shader.pixel_size,"min":1,"max":8,"apply":func(value):pixel_size=value;_show_shader()})
@@ -191,6 +195,7 @@ func _show_shader()->void:
 	view_box.stretch_shrink=pixel_size if on else 1
 	_frame_camera()
 	_apply_surfaces()
+	eyes.show(cast,active.get("eyes") if on else null)
 	post.material=active.get("post") if on else null;post.visible=post.material!=null
 	# Post-process and scene-pass shaders may line up with the enlarged pixels.
 	for key in ["post","scene"]:
