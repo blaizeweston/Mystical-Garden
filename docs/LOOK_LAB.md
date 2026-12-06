@@ -97,6 +97,7 @@ Examples in `collaborator/`:
 - Shaders `retro_8bit.tres` (brings 8-bit flat light) and `retro_16bit.tres` (brings 16-bit golden hour): two presets of `retro.gdshader` with `pixel_edges.gdshader` outlines. Details below.
 - Shader `cel_shaded.tres` (brings Cel key light): toon shading through `cel_surface.gdshader` and ink outlines through `cel_outline.gdshader`. Details below.
 - Shader `ascii.tres` (brings Stage contrast): `ascii.gdshader`, a post-process, so spells and everything on screen become characters. Details below.
+- Shader `drawn_artwork.tres` (brings Sketchbook light): an ink-and-wash illustration from `drawn_surface.gdshader`, `drawn_outline.gdshader` and `drawn_paper.gdshader`. Details below.
 
 ### Lighting tuned for each shader
 
@@ -108,6 +109,7 @@ Each of these shaders selects its own lighting, and every one is also listed on 
 | Stage contrast (`stage_contrast.tres`) | ASCII | Dim ground with a near-black background, plus a strong fill on the units only, shining from the camera. Units become dense, bright characters against sparse dark ground; hard shadows give clean edge characters. |
 | Cel key light (`cel_key.tres`) | Cel shaded | One warm key light from the side, so every unit has a clear lit side and shade side; cool flat ambient for the shade; no fill, which would add a second band edge; hard, detailed shadows; 4× MSAA for smooth ink outlines. |
 | 8-bit flat light (`flat_8bit.tres`) | Retro 8-bit | Bright flat light from almost straight above, so surfaces settle on one or two palette colours instead of dithered gradients. Hard cel shading and small dark drop shadows, like sprite shadows. |
+| Sketchbook light (`sketchbook.tres`) | Drawn artwork | One bright neutral sun from the upper left of the picture (the illustrator's convention), so shadows fall down and to the right as clean hatched shapes; paper-coloured background and ambient; no fill, which would wash out the hatching; crisp shadows; 4× MSAA for smooth ink lines. |
 | 16-bit golden hour (`golden_16bit.tres`) | Retro 16-bit | Low warm sun with long, slightly soft shadows (the light dither turns their edges into patterns), a colourful sky ambient, and a cool violet rim on the units for two-tone sprite shading. |
 
 The units-only fill (Stage contrast, 16-bit golden hour, Moonlight and Production · Wilds) reaches every mesh under a unit: the cast puts each unit's meshes, not only its root node, on render layer 20.
@@ -144,6 +146,23 @@ Cel (toon) shading replaces smooth light falloff with a few flat bands, the look
 | Outline | `show_outline`, `outline_width` (screen pixels, constant at any zoom), `outline_colour`, `surface_tint` (0 = outline colour, 1 = darkened surface colour) |
 
 The outline draws each mesh again inside out and pushed outward along its normals ("inverted hull"); meshes with hard split edges can show small gaps at their corners. Cut-out leaves keep their shape. The ground gets cel lighting but no outline.
+
+### Drawn artwork
+
+An ink-and-wash illustration: tone is drawn with pen strokes rather than shaded smoothly, and everything sits on paper. Three parts work together:
+
+| Part | Group | Settings |
+|---|---|---|
+| Surfaces | Wash | `paper_colour`; `wash_lightness` (how far colours are lightened toward the paper); `texture_detail` (0 paints each surface as one flat wash of its texture's average colour, 1 keeps the full texture); `saturation`; `granulation` and `granulation_scale` (grainy pigment fixed to the surface, so it moves with the units); `edge_pooling` (darker pigment where a surface turns away) |
+| | Tone | `light_strength`; `shade_value` (wash brightness in shade, kept high so the strokes carry the shade); `shadow_tone` (how dark cast shadows are); `light_offset`; `scene_ambient` |
+| | Hatching | `hatching` toggle; `hatch_threshold` (shade gets hatching) and `cross_threshold` (deep shade gets crossed strokes); `hatch_spacing` and `hatch_width` in screen pixels (strokes thicken as the tone darkens); `hatch_angle` and `cross_angle`; `stroke_wobble`, `stroke_length` and `stroke_gaps` (wobbly separate strokes that taper at the ends); `ink_strength`; `boil_fps` (0 keeps the strokes still) |
+| Outline | Ink line | `show_outline`; `line_width`; `width_variation` and `variation_scale` (the line swells and thins along the shape like a brush); `line_offset` (the line sits slightly off the shape, like a quick sketch); `boil_fps` (redraws the line a few times a second, as in hand-drawn animation; 0 = still); `ink_colour`; `surface_tint` |
+| Post-process | Paper | `paper_texture` and `grain_size` (grain and sparse slanted fibres); `bare_paper` (the brightest areas become bare paper); `vignette` |
+| | Wobble | `wobble_amount`, `wobble_size`, `boil_fps`: the whole frame drifts by a pixel or so, so no line is perfectly straight |
+| | Pencil | `pencil_edges` toggle with `pencil_threshold` and `pencil_strength`: pencil lines wherever brightness changes sharply, spells included |
+| | Colour | `saturation`, `contrast` |
+
+The strokes are laid out on the screen, like pen lines on a page, so they stay still while a unit walks through them. Each light adds its own wash, so it looks best under Sketchbook light. A lighting with a fill light brightens the shade and fades the hatching.
 
 ### ASCII
 

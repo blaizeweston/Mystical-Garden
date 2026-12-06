@@ -7,13 +7,14 @@ const Lighting=preload("res://developer_arena/look_lab/lighting_style.gd")
 const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
-const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres"]
-const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres"]
+const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres"]
+const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres"]
 const ASCII:="collaborator:ascii"
 const CEL:="collaborator:cel_shaded"
 const RETRO_8:="collaborator:retro_8bit"
 const RETRO_16:="collaborator:retro_16bit"
 const MOON:="collaborator:moonlight"
+const DRAWN:="collaborator:drawn_artwork"
 const RIM:="collaborator:rim_glow"
 const PAINTED:="collaborator:painted_dusk"
 const PIXEL:="collaborator:pixel_art"
@@ -47,7 +48,7 @@ func check_catalog()->void:
 	check(lights[0]==Catalog.GARDEN and lights[1]==Catalog.WILDS and not lights.has(Catalog.FROM_SHADER),"Production lighting comes first")
 	check(catalog.lighting_choices(catalog.shaders[PAINTED].lighting).map(func(item):return item.id).has(Catalog.FROM_SHADER),"a shader's own lighting is offered only with that shader")
 	check(catalog.shader_choices()[0].id==Catalog.NO_SHADER,"no shader is the first shader choice")
-	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun"}
+	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook"}
 	check(own_lighting.keys().all(func(id):return catalog.shaders.has(id) and catalog.shaders[id].lighting!=null and catalog.shaders[id].lighting.stable_id==own_lighting[id] and catalog.lighting.has("collaborator:"+own_lighting[id])),"each new shader brings a lighting tuned for it, also listed on its own")
 	check_ascii_glyphs(catalog.shaders.get(ASCII))
 	var garden:=Catalog.production(false);var wilds:=Catalog.production(true)
@@ -231,6 +232,20 @@ func check_scene()->void:
 	lab.select_lighting("collaborator:pixel_sun")
 	check(shader_overrides(lab,cel_shader).size()==copies.size() and toon_count(lab)==0,"the shader's surfaces win over a lighting's cel option")
 	lab.select_lighting(MOON)
+	# Drawn artwork: wash and hatching surfaces, brush outlines and a paper finish under Sketchbook light.
+	var drawn_style:ShaderStyle=lab.catalog.shaders[DRAWN]
+	var drawn_shader:Shader=drawn_style.surface_material.shader
+	lab.select_shader(DRAWN)
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="sketchbook" and not lab.fill.visible and lab.view.msaa_3d==Viewport.MSAA_4X and toon_count(lab)==0,"drawn artwork brings Sketchbook light: one sun, no fill, smooth lines")
+	var washes:=shader_overrides(lab,drawn_shader)
+	check(washes.size()==copies.size() and originals_untouched(lab) and shader_overrides(lab,cel_shader).is_empty(),"drawn surfaces replace every standard surface with private copies")
+	check(washes.filter(func(material):return material.next_pass is ShaderMaterial and material.next_pass.shader==drawn_style.outline_material.shader).size()==washes.size()-1,"units and props get the brush outline; the ground does not")
+	check(lab.post.visible and lab.post.material.shader==drawn_style.post_shader and lab.view_box.stretch_shrink==1,"the paper finish covers the whole frame at full resolution")
+	check(lab.settings.controls.has_all(["Surfaces/texture_detail","Surfaces/wash_lightness","Surfaces/hatching","Surfaces/hatch_spacing","Surfaces/cross_threshold","Surfaces/stroke_gaps","Outline/line_width","Outline/width_variation","Outline/boil_fps","Post-process/paper_texture","Post-process/wobble_amount","Post-process/pencil_edges"]),"wash, hatching, brush line, boil and paper settings are adjustable")
+	var hatch_toggle:CheckBox=lab.settings.controls["Surfaces/hatching"];hatch_toggle.button_pressed=true;hatch_toggle.button_pressed=false
+	check(washes.all(func(material):return material.get_shader_parameter("hatching")==false) and drawn_style.surface_material.get_shader_parameter("hatching")==null,"turning hatching off reaches every copy, not the style file")
+	lab.select_lighting(MOON)
+	check(shader_overrides(lab,drawn_shader).size()==washes.size() and lab.post.visible,"drawn artwork also works under other lighting")
 	# Retro 8-bit and 16-bit: one shader, two presets, aligned to the enlarged pixels.
 	lab.select_shader(RETRO_8)
 	var retro_shader:Shader=lab.catalog.shaders[RETRO_8].post_shader
