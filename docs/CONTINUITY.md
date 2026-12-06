@@ -9,6 +9,8 @@ Updated 2026-12-06 on local `main` · Read this after [AGENTS.md](../AGENTS.md);
 
 The owner asked for a cohesive player interface with responsive layouts and fullscreen by default. The [player interface audit](PLAYER_UI_AUDIT.md) records the title, in-session, Garden, Wilds, HUD and developer surfaces. The AR14 worktree uses the authored canvas as a logical minimum, shares panel and dialog treatments and preserves explicit display preferences across launches. Fifteen focused suites and ten planner scope checks passed. The isolated worktree retains the Godot fixture verdicts under `.godot/validation/runs/ar14-ui-final`, `ar14-ui-narrow` and `ar14-ui-capture-compat`. Local `main` remains at the AR14 starting commit below.
 
+The plant-slot follow-up aligned Empty and selected plant parts in the Core, Form and Catalyst dropdowns. Rendered checks measured all three growing from 42 to 48 logical pixels before the fix and staying at 42 afterward. Build UI, gate crafting and loopback co-op passed in `.godot/validation/runs/ar14-plant-picker`.
+
 ### Held charge follow-up
 
 The owner approved holding the next charged attack through the previous shot’s recovery. The host associates that press with the current input serial, life, floor, connection and weapon action. For any weapon with a charge profile, the draw begins at the later of the press and the ordinary recovery deadline. Release before that deadline discards the hold. A matching release once ready commits one attack. This applies to Vine Bow and Root Maul in the current weapon catalog.

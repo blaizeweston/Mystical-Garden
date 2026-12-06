@@ -7,6 +7,7 @@ const Parts = preload("res://weapon_parts.gd")
 const Items = preload("res://item_catalog.gd")
 const Materials = preload("res://loadout_materials.gd")
 const Skills = preload("res://skill_catalog.gd")
+const PLANT_SLOT_ICON_SIZE := 22
 signal refresh_requested
 signal requested(command: String, data: Dictionary)
 var depart_button: Button
@@ -19,6 +20,7 @@ var preview_focus_lane:=0
 var focus_detail_text: Array[String]=["","",""]
 var weapon_pick: OptionButton
 var slots: Array[OptionButton]=[]
+var empty_part_icon: Texture2D
 var slot_summaries: Array[Label] = []
 var slot_details: Array[Label] = []
 var slot_detail_buttons: Array[Button] = []
@@ -90,6 +92,9 @@ func _ready():
 	var monster_page:=VBoxContainer.new()
 	monster_page.name="Monster cargo"
 	pages.add_child(monster_page)
+	# Reserve the same icon space for Empty in both the button and popup.
+	empty_part_icon = ImageTexture.create_from_image(Image.create_empty(
+		PLANT_SLOT_ICON_SIZE, PLANT_SLOT_ICON_SIZE, false, Image.FORMAT_RGBA8))
 	for slot in 3:
 		label(plant_page,Weapons.SLOT_NAMES[slot])
 		var options := HBoxContainer.new()
@@ -98,7 +103,7 @@ func _ready():
 		option.allow_reselect=true
 		option.fit_to_longest_item=false
 		option.clip_text=true
-		option.add_theme_constant_override("icon_max_width",28)
+		option.add_theme_constant_override("icon_max_width", PLANT_SLOT_ICON_SIZE)
 		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		options.add_child(option)
 		slots.append(option)
@@ -232,7 +237,7 @@ func present(data: Dictionary) -> void:
 		for slot in 3:
 			var option: OptionButton=slots[slot]
 			option.clear()
-			option.add_item("Empty",0)
+			option.add_icon_item(empty_part_icon,"Empty",0)
 			part_previews[slot].clear()
 			var slot_name: String = affinity_api.SLOTS[slot]
 			part_previews[slot][0] = affinity_api.slot_preview(resolved_build,slot_name,0)
@@ -249,7 +254,7 @@ func present(data: Dictionary) -> void:
 					part_title="%s · P%d/G%d"%[Parts.part_name(part),own_available,communal_available]
 					availability="Personal %d · Shared %d available"%[own_available,communal_available]
 				option.add_icon_item(load(icon),part_title,part)
-				option.get_popup().set_item_icon_max_width(option.item_count-1,28)
+				option.get_popup().set_item_icon_max_width(option.item_count - 1, PLANT_SLOT_ICON_SIZE)
 				var preview := affinity_api.slot_preview(resolved_build,slot_name,part)
 				preview.availability=availability
 				part_previews[slot][part] = preview

@@ -14,6 +14,8 @@
 | Wilds checkpoints, grafting, bank and reports | The shared frame fits upgrade choices, affinity grafts, Returning Root, the live expedition summary and the final expedition report. Checkpoint controls display the configured shortcut for taking each card. Travel, extraction and abandonment retain their separate confirmations or readiness states. |
 | HUD, world cues and cinematic controls | Reviewed the player status and skill bar, party portraits, boss meter, floor tracker, minimap, spectator view, interaction prompts, toasts and Garden cinematic controls. The canvas now expands on wide or tall displays. These surfaces keep their existing world placement rules and visual purpose. |
 
+The Core, Form and Catalyst plant-part dropdowns use a shared 22-pixel icon slot for Empty and plant parts in both the closed picker and the popup. In rendered checks at 960×540 and 1366×768, the closed control stayed 42 logical pixels tall before and after selection. The focused build UI, gate crafting and loopback co-op suites passed.
+
 ## Developer and preview interfaces
 
 The inventory includes the Developer Garden and experimental terrain controls, Developer Testing Arena, scenario workbench and live tuning, Neural Arena and setup, combat balance preview, and terrain/art preview selectors. The common theme and viewport changes reach shared components. The audit kept the specialized authoring and training workflows as-is.

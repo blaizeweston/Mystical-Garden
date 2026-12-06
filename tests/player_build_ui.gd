@@ -75,6 +75,19 @@ func run() -> void:
 	data.personal_parts=Parts.empty_counts();data.personal_parts[1]=1
 	data.shared_parts=Parts.empty_counts();data.shared_parts[1]=1
 	loadout.present(data)
+	for slot in loadout.slots.size():
+		var picker: OptionButton = loadout.slots[slot]
+		var empty_icon := picker.get_item_icon(0)
+		var empty_height := picker.get_combined_minimum_size().y
+		var choice := picker.get_item_index(1)
+		picker.get_popup().index_pressed.emit(choice)
+		var icon_width := picker.get_theme_constant("icon_max_width")
+		check(picker.get_selected_id() == 1 and picker.get_combined_minimum_size().y == empty_height,
+			"selecting a plant part keeps the slot's dropdown height")
+		check(empty_icon != null and empty_icon.get_size() == Vector2(icon_width, icon_width)
+			and picker.get_popup().get_item_icon_max_width(choice) == icon_width,
+			"the closed dropdown and its popup reserve matching icon space")
+		picker.select(0)
 	loadout.slots[0].select(loadout.slots[0].get_item_index(1))
 	loadout.show_part_preview(0)
 	check("Personal 1 · Shared 1 available" in loadout.slot_summaries[0].text,"equipment source counts remain legible below the compact selector")
