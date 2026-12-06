@@ -139,6 +139,7 @@
     "progression_ui": {"label": "Detached seed, Heart research, connected-class and Garden-story views", "files": ["progression_panel.gd", "progression_panel.gd.uid", "garden_story_panel.gd", "garden_story_panel.gd.uid", "ui/gameplay/player_build_projection.gd", "ui/gameplay/player_build_projection.gd.uid"]},
     "player_build_ui": {"label": "Detached inventory, gate-loadout and Tab stat presentation", "files": ["inventory_panel.gd", "inventory_panel.gd.uid", "loadout_panel.gd", "loadout_panel.gd.uid", "run_summary_panel.gd", "run_summary_panel.gd.uid", "ui/gameplay/player_build_projection.gd", "ui/gameplay/player_build_projection.gd.uid"]},
     "garden_feature_ui": {"label": "Detached Altar, expedition graft and seed planting views", "files": ["affinity_grafting_panel.gd", "affinity_grafting_panel.gd.uid", "garden_altar_panel.gd", "garden_altar_panel.gd.uid", "planting_panel.gd", "planting_panel.gd.uid", "altar_input_slot.gd", "altar_input_slot.gd.uid"]},
+    "local_gameplay_input": {"label": "World input priority, menu shortcuts and local command routing", "files": ["local_gameplay_input.gd", "local_gameplay_input.gd.uid"]},
     "gameplay_ui": {"label": "Owned HUD, overlay lifecycle, checkpoint offers and travel presentation", "files": ["ui/gameplay/gameplay_ui.gd", "ui/gameplay/gameplay_ui.gd.uid", "ui/gameplay/gameplay_ui.tscn", "ui/gameplay/rooted_frame.gd", "ui/gameplay/rooted_frame.gd.uid", "inventory_drop_surface.gd", "inventory_drop_surface.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd"]},
     "player_hit_conditions": {"label": "Owned ordinary Slow, root-only grasp, incoming-hit grace and cleansing", "files": ["player_hit_conditions.gd", "player_hit_conditions.gd.uid"]},
     "player_protection": {"label": "Owned native Guard/Ward claims, directional windows and counters", "files": ["player_protection.gd", "player_protection.gd.uid"]},
@@ -1716,7 +1717,7 @@
     "inventory_custody":{"profile":"terrain","kind":"unit","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","persistence_save_access","menus"],"package":false},
     "inventory_custody_coop":{"profile":"terrain","kind":"pair","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","network_session","connection_flow","expedition_statistics","wild_flora","expeditions","departure_settlement","expedition_continuation","party_ui"],"package":false},
     "inventory_custody_party":{"profile":"terrain","kind":"party","systems":["inventory_custody","items","characters","seeds","garden","persistence_operations","network_session","connection_flow","expedition_statistics","wild_flora","expeditions","departure_settlement","expedition_continuation","party_ui"],"package":false},
-    "dev02_lifecycle": {"kind":"unit","systems":["huskwhorl_presentation","brambleknot_motion","wickerthorn_presentation","boss_health_hud","drowned_encounter","matriarch_encounter","bloom_encounter","orchard_encounter","corpse_reanimation","bounded_brood","manifestations","lantern_bait","sonic_relay","runner_path","health_pressure","certified_landing","phase_shell","expanding_wave","enemy_native_backend","sustained_support","developer_scenarios","developer_live_tuning","developer_testing_arena","wild_flora","garden_development","world_presentation","expedition_continuation","developer_garden","affinity_cards","expedition_statistics","incoming_player_hit","network_session","inventory_custody","persistence_operations","cinderbole_presentation","thornweft_motion"],"package":false},
+    "dev02_lifecycle": {"kind": "unit", "systems": ["huskwhorl_presentation", "brambleknot_motion", "wickerthorn_presentation", "boss_health_hud", "drowned_encounter", "matriarch_encounter", "bloom_encounter", "orchard_encounter", "corpse_reanimation", "bounded_brood", "manifestations", "lantern_bait", "sonic_relay", "runner_path", "health_pressure", "certified_landing", "phase_shell", "expanding_wave", "enemy_native_backend", "sustained_support", "developer_scenarios", "developer_live_tuning", "developer_testing_arena", "wild_flora", "garden_development", "world_presentation", "expedition_continuation", "developer_garden", "affinity_cards", "expedition_statistics", "incoming_player_hit", "network_session", "inventory_custody", "persistence_operations", "cinderbole_presentation", "thornweft_motion", "local_gameplay_input"], "package": false},
     "drowned_basin":{"kind":"unit","systems":["drowned_encounter","terrain","presentation","world_presentation"],"package":false},
     "drowned_live":{"kind":"unit","systems":["drowned_encounter","boss_lair_fights","expanding_wave","terrain","enemy_attack_execution","combat","encounter_roster","expedition_statistics","loot"],"package":false},
     "boss_health_hud":{"kind":"unit","systems":["boss_health_hud","orchard_encounter","drowned_encounter","matriarch_encounter","bloom_encounter","life","world_presentation","gameplay_ui","expedition_participation"],"package":false},
@@ -1890,8 +1891,8 @@
     "resolved_combat_build": {"kind":"unit", "systems":["combat_builds","classes","weapons","affinity_cards","expedition_grafts","player_build_ui","player_cooldowns","life","core_combat","ability_aim"], "package":false},
     "weapon_attack_queue": {"kind":"unit", "systems":["weapon_attacks","weapons","combat","combat_affinity_contracts","classes","player_weapon_actions","player_lifecycle","ranged_release","hex_terrain"], "package":false},
     "outgoing_hits": {"kind":"unit", "systems":["arena_combat_bridge","neural_arena","mob_simulation","mob_neural_brain","combat","weapons","classes","loot","enemies","encounter_roster","player_lifecycle","combat_affinity_contracts"], "package":false},
-    "neural_arena_reconcile": {"kind":"unit","systems":["neural_arena","mob_neural_brain","mob_simulation","arena_combat_bridge","enemy_native_backend","persistence_operations"],"package":false},
-    "neural_arena_reconcile_coop": {"kind":"pair","systems":["neural_arena","mob_neural_brain","arena_combat_bridge","network_session","connection_flow","expedition_continuation","world_snapshot","persistence_operations"],"package":false},
+    "neural_arena_reconcile": {"kind": "unit", "systems": ["neural_arena", "mob_neural_brain", "mob_simulation", "arena_combat_bridge", "enemy_native_backend", "persistence_operations", "local_gameplay_input"], "package": false},
+    "neural_arena_reconcile_coop": {"kind": "pair", "systems": ["neural_arena", "mob_neural_brain", "arena_combat_bridge", "network_session", "connection_flow", "expedition_continuation", "world_snapshot", "persistence_operations", "local_gameplay_input"], "package": false},
     "enemy_framework_live": {"kind":"unit","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","terrain"],"package":false},
     "enemy_framework_live_coop": {"kind":"pair","systems":["enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","guest_replication","terrain"],"package":false},
     "nightbloom_live": {"kind":"unit","systems":["nightbloom_presentation","enemy_framework_live","arena_combat_bridge","enemies","enemy_attack_plan","encounter_roster","world_snapshot","terrain"],"package":false},
@@ -1944,7 +1945,7 @@
     "player_build_ui": {"kind": "unit", "systems": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_summary", "progression_ui"], "package": false},
     "garden_cinematic_view": {"kind": "unit", "systems": ["garden_development", "garden_heart_view", "garden_cinematics", "gameplay_ui", "heart_growth_visual", "presentation"], "package": false},
     "garden_feature_ui": {"kind": "unit", "systems": ["garden_development", "garden_feature_ui", "gameplay_ui", "seeds", "items", "expedition_grafts", "persistence_operations", "inventory_custody"], "package": false},
-    "gameplay_ui": {"kind": "unit", "systems": ["wild_flora", "gameplay_ui", "presentation", "affinity_cards", "party_ui"], "package": false},
+    "gameplay_ui": {"kind": "unit", "systems": ["wild_flora", "gameplay_ui", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
     "player_hit_conditions": {"kind": "unit", "systems": ["player_hit_conditions", "combat", "life"], "package": true},
     "player_protection": {"kind": "unit", "systems": ["player_protection", "class_balance", "combat"], "package": true},
     "player_weapon_actions": {"kind": "unit", "systems": ["player_weapon_actions", "weapons", "combat"], "package": true},
@@ -2490,20 +2491,7 @@
       ],
       "package": true
     },
-    "ability_aim": {
-      "kind": "unit",
-      "systems": [
-        "player_cooldowns",
-        "ability_aim",
-        "core_combat",
-        "thorn_adaptation",
-        "wilds_skill_tactics",
-        "warden_progression",
-        "network_session",
-        "gameplay_ui"
-      ],
-      "package": true
-    },
+    "ability_aim": {"kind": "unit", "systems": ["player_cooldowns", "ability_aim", "core_combat", "thorn_adaptation", "wilds_skill_tactics", "warden_progression", "network_session", "gameplay_ui", "local_gameplay_input"], "package": true},
     "boss_coop": {
       "kind": "pair",
       "systems": [
@@ -3574,28 +3562,7 @@
       ],
       "package": true
     },
-    "menu_coop": {
-      "kind": "pair",
-      "systems": ["garden_feature_ui",
-        "menus",
-        "characters",
-        "weapons",
-        "combat",
-        "garden_cinematics",
-        "menu_layout",
-        "warden_progression",
-        "connection_flow",
-        "developer_garden",
-        "expedition_summary",
-        "core_balance",
-        "healing_rolls",
-        "expedition_sustain",
-        "network_session",
-        "gameplay_ui",
-        "player_build_ui"
-      ],
-      "package": false
-    },
+    "menu_coop": {"kind": "pair", "systems": ["garden_feature_ui", "menus", "characters", "weapons", "combat", "garden_cinematics", "menu_layout", "warden_progression", "connection_flow", "developer_garden", "expedition_summary", "core_balance", "healing_rolls", "expedition_sustain", "network_session", "gameplay_ui", "player_build_ui", "local_gameplay_input"], "package": false},
     "monster_behaviors": {
       "kind": "unit",
       "systems": [
@@ -5535,69 +5502,6 @@
         ],
         "additive": true
       }},
-    "_input": {
-      "garden_build_input": {
-        "systems": [
-          "hex_terrain",
-          "garden"
-        ],
-        "additive": true
-      },
-      "run_summary_shortcut": {
-        "additive": true,
-        "systems": [
-          "expedition_summary"
-        ]
-      }
-
-    },
-    "_unhandled_key_input": {
-      "experimental_coop_1": {
-        "systems": [
-          "hex_terrain",
-          "terrain",
-          "connection_flow",
-          "garden"
-        ],
-        "additive": true
-      },
-      "experimental_terrain_1": {
-        "systems": [
-          "hex_terrain",
-          "terrain",
-          "garden",
-          "persistence_operations"
-        ],
-        "additive": true
-      },
-      "experimental_terrain_3": {
-        "systems": [
-          "hex_terrain",
-          "terrain",
-          "garden",
-          "persistence_operations"
-        ],
-        "additive": true
-      },
-
-      "held_aim_replaces_press": {
-        "additive": true,
-        "systems": [
-          "ability_aim"
-        ]
-      },
-      "core_press": {
-        "additive": true,
-        "systems": [
-          "core_combat"
-        ]
-      },
-      "crop_care_adapter": {
-        "systems": [
-          "garden_care"
-        ],
-        "additive": true
-      }},
     "_physics_process": {"orchard_cage_movement":{"systems":["orchard_encounter","terrain","actor_collision","expedition_continuation","guest_replication","world_snapshot"],"additive":true}, "build_camera_input": {"systems": ["garden_development", "gameplay_ui"], "additive": true}, "ar05_reward_lifecycle": {"systems": ["loot"], "additive": true},
       "ct02_0": {
         "systems": ["weaver_progression", "warden_progression", "combat_affinity_contracts"],
@@ -5944,6 +5848,11 @@
       }
     }},
   "script_functions": {
+    "local_gameplay_input.gd": {
+      "input": ["local_gameplay_input","gameplay_ui","menus","developer_garden","developer_testing_arena","garden_development","ability_aim","player_build_ui","expedition_summary"],
+      "unhandled_key_input": ["local_gameplay_input","ability_aim","affinity_cards","core_combat","gameplay_ui","developer_garden","developer_testing_arena","garden_development","garden_view_ports","garden_care","connection_flow","network_session"],
+      "ui_request": ["local_gameplay_input","gameplay_ui","garden_feature_ui","player_build_ui","progression_ui","menus","network_session","party_ui","life","neural_arena","persistence_operations","seeds","expedition_grafts","affinity_cards"]
+    },
     "world_frame_presentation.gd": {
       "present": ["world_presentation","actor_presentation","garden_view_ports","lantern_bait","wild_flora","guest_replication","event_audio","soundscape"],
       "_context": ["world_guidance","garden_view_ports","gate_access","party_ui","life","wild_flora"],

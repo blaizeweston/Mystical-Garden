@@ -64,6 +64,7 @@ var _frame_presentation := preload("res://world_frame_presentation.gd").new(self
 const WorldPresentation = preload("res://world_presentation.gd")
 const AppSettings=preload("res://app_settings.gd")
 const MouseCombat=preload("res://mouse_combat.gd")
+const LocalGameplayInput = preload("res://local_gameplay_input.gd")
 var app_settings:=AppSettings.new()
 var settings_path: String="user://settings.cfg"
 var settings_dialog: Window
@@ -381,64 +382,7 @@ func request_host_session() -> void:
 	if network_session.role()=="Host": network_dialog.begin_host(network_session.port(),Network.lan_addresses(),"Your Garden",not participation.active())
 
 func _handle_ui_request(command: String, data: Dictionary) -> void:
-	# Presentation requests go through the same authorized domain operations as keys/RPCs.
-	match command:
-		"settings":
-			mouse_controls.release(self)
-			settings_dialog.begin(app_settings)
-		"save":
-			if persistence_session.is_blocked() and not persistence_session.is_guarded():
-				recover_departure_cleanup()
-			else: save_progress(HOST,"Garden saved.")
-		"host": request_host_session()
-		"join": request_ip_join()
-		"leave":
-			if _continuable() or network_session.role()=="Guest" and Participation.is_wild(players.get(local_player_id(),{})):
-				save_and_quit(false)
-			elif not expedition_transitions.request_guest_exit(Session.Exit.SESSION):
-				session_world.leave("Back in your own Garden.")
-		"save_quit": save_and_quit(false)
-		"abandon": request_abandon_run()
-		"arena_open":
-			if FileAccess.file_exists("res://neural_arena/arena_entry.gd"): load("res://neural_arena/arena_entry.gd").open_from(self)
-		"title": request_main_menu()
-		"confirm_abandon": send_garden_action("abandon_run")
-		"confirm_title": return_to_main_menu()
-		"cancel_connection":
-			network_session.cancel_join()
-			connection_rejected("Connection cancelled. Your character is preserved.")
-		"appearance": send_garden_action("look_"+str(data.index))
-		"ready": send_travel_ready(bool(data.unready))
-		"checkpoint": send_garden_action(affinity_checkpoint_action(int(data.revision),str(data.choice)))
-		"bank":
-			send_garden_action(str(data.get("command","")))
-		"refresh_progression": ui.present_progression(progression_ui_data(data))
-		"close_progression":
-			if bool(data.from_crafting) and at_weapon_gate(players.get(local_player_id(),{})): open_gate_preparation()
-			else: ui.close_panels()
-		"refresh_inventory": ui.present_inventory(inventory_ui_data())
-		"refresh_loadout": ui.present_loadout(loadout_ui_data())
-		"refresh_summary": ui.present_summary(run_summary_ui_data())
-		"inventory_transfer": send_inventory_action("transfer",str(data.source),str(data.target),str(data.item),int(data.quantity))
-		"inventory_withdrawals":send_garden_action("inventory_withdrawals:"+str(int(data.allowed)))
-		"garden_action": send_garden_action(str(data.action))
-		"altar_action": send_altar_action(str(data.operation),data.draft.duplicate(true),int(data.revision))
-		"depart":
-			if party_travel_state().get("ready",false): send_travel_ready(true)
-			else: send_garden_action("depart")
-		"inventory_drop": send_inventory_action("drop",str(data.source),"",str(data.item),int(data.quantity))
-
-
-
-
-
-
-
-
-
-
-
-
+	LocalGameplayInput.ui_request(self, command, data)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -467,38 +411,7 @@ func add_player(id: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if preload("res://developer_mode.gd").workbench_input(event) and preload("res://developer_mode.gd").toggle_workbench(self):
-		get_viewport().set_input_as_handled()
-		return
-	if is_instance_valid(developer_workbench) and developer_workbench.visible:
-		if event.is_action_pressed("session_menu"): developer_workbench.toggle(); get_viewport().set_input_as_handled()
-		return
-	if preload("res://ability_aim.gd").release_event(self,event):
-		get_viewport().set_input_as_handled()
-		return
-	if ui.cinematic_active():return
-	if settings_dialog!=null and settings_dialog.visible: return
-	if stage != null and stage.experimental_garden != null and stage.experimental_garden.build_input(event):
-		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("run_summary") and ui.summary_input(event,network_session.role()!="Connecting" and not returning_to_title
-			and Participation.is_wild(players.get(local_player_id(),{}))):
-		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("session_menu"):
-		if ui.is_overlay_open(): ui.close_panels()
-		else: ui.toggle_panel("session")
-	elif event.is_action_pressed("pack_menu"):
-		ui.toggle_panel("pack")
-	elif event.is_action_pressed("workbench"):
-		ui.toggle_panel("loadout")
-	elif event.is_action_pressed("progression"):
-		ui.toggle_panel("progression")
-	elif event.is_action_pressed("field_guide"):
-		ui.toggle_panel("guide")
-	else:
-		return
-	get_viewport().set_input_as_handled()
+	LocalGameplayInput.input(self, event)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -508,74 +421,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton: _unhandled_key_input(event)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if is_instance_valid(developer_workbench) and developer_workbench.visible: return
-	if stage.experimental_garden != null and stage.experimental_garden.placement_input(event):
-		get_viewport().set_input_as_handled()
-		return
-	if ui.cinematic_active():return
-	if settings_dialog!=null and settings_dialog.visible: return
-	if stage.experimental_garden != null and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_B:
-		if stage.experimental_garden.can_view_development():
-			stage.experimental_garden.open_development()
-			get_viewport().set_input_as_handled()
-			return
-	mouse_controls.frame(self)
-	if network_session.role()=="Connecting" or (network_session.role()=="Guest" and not guest_replication.has_details()):
-		if event.is_action_pressed("session_menu"): connection_rejected("Connection cancelled. Your character is preserved.")
-		return
-	if ui.panel_is_open("checkpoint"):
-		for index in 4:
-			if event.is_action_pressed(["upgrade_power","upgrade_technique","upgrade_synergy","upgrade_fourth"][index]):
-				ui.choose_checkpoint(str(index))
-				get_viewport().set_input_as_handled()
-				return
-	if ui.is_overlay_open():
-		return
-	if preload("res://card_active_actions.gd").input_event(self,event):
-		get_viewport().set_input_as_handled()
-		return
-	if preload("res://ability_aim.gd").input_event(self,event):
-		get_viewport().set_input_as_handled()
-		return
-	var local_player: Dictionary=players.get(HOST if multiplayer.is_server() else multiplayer.get_unique_id(),{})
-	if not Participation.is_wild(local_player):
-		for old_action in ["research","experiment","catalyst","graft","donate","select_donation","destination","trait","frame","expand_plot"]:
-			if event.is_action_pressed(old_action): return
-		if event.is_action_pressed("craft") and nearby_plot(local_player.get("pos",Vector3.INF))<0: return
-	if event.is_action_pressed("interact"):
-		send_action(false)
-	elif event.is_action_pressed("pouch"):
-		send_garden_action("pouch")
-	elif event.is_action_pressed("research"):
-		send_garden_action("research")
-	elif event.is_action_pressed("flower"):
-		get_node("GardenInteractions").flower_shortcut()
-	elif event.is_action_pressed("catalyst"):
-		send_garden_action("catalyst")
-	elif event.is_action_pressed("craft"):
-		send_garden_action("craft")
-	elif event.is_action_pressed("expand_plot"):
-		send_garden_action("expand_plot")
-	elif event.is_action_pressed("extract"):
-		send_garden_action("extract")
-	elif event.is_action_pressed("graft"):
-		send_garden_action("graft")
-	elif event.is_action_pressed("donate"):
-		open_deposit_menu()
-	elif event.is_action_pressed("select_donation"):
-		send_garden_action("select_donation")
-	elif event.is_action_pressed("destination"):
-		send_garden_action("destination")
-	elif event.is_action_pressed("trait"):
-		send_garden_action("trait")
-	elif event.is_action_pressed("frame"):
-		send_garden_action("frame")
-	elif event.is_action_pressed("dodge"):
-		var direction := Input.get_vector("left", "right", "up", "down")
-		if multiplayer.is_server():
-			dodge_player(HOST, direction)
-		elif network_session.role() == "Guest":
-			request_dodge.rpc_id(HOST, direction)
+	LocalGameplayInput.unhandled_key_input(self, event)
 
 
 func send_action(strike: bool) -> void:

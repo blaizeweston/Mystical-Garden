@@ -180,41 +180,6 @@
         "baseline": "\tvar spawn: Vector3 = Stage.SPAWN + [Vector3.ZERO,Vector3(1.1,0,0),Vector3(-1.1,0,0),Vector3(0,0,1.1)][party_slot]\n"
       }
     },
-    "_input": {
-      "garden_build_input": {
-        "match": "\tif stage != null and stage.experimental_garden != null and stage.experimental_garden.build_input(event):\n\t\tget_viewport().set_input_as_handled()\n\t\treturn\n",
-        "baseline": ""
-      },
-      "run_summary_shortcut": {
-        "match": "\tif event.is_action_pressed(\"run_summary\") and ui.summary_input(event,network_session.role()!=\"Connecting\" and not returning_to_title\n\t\t\tand Participation.is_wild(players.get(local_player_id(),{}))):\n\t\tget_viewport().set_input_as_handled()\n\t\treturn\n",
-        "baseline": ""
-      }
-
-    },
-    "_unhandled_key_input": {
-      "experimental_coop_1": {
-        "match": "\t\tif stage.experimental_garden.can_view_development():\n",
-        "baseline": "\t\tif stage.experimental_garden.available_here():\n"
-      },
-      "experimental_terrain_1": {
-        "match": "\tif stage.experimental_garden != null and stage.experimental_garden.placement_input(event):\n\t\tget_viewport().set_input_as_handled()\n\t\treturn\n",
-        "baseline": ""
-      },
-      "experimental_terrain_3": {
-        "match": "\tif stage.experimental_garden != null and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_B:\n\t\tif stage.experimental_garden.available_here():\n\t\t\tstage.experimental_garden.open_development()\n\t\t\tget_viewport().set_input_as_handled()\n\t\t\treturn\n",
-        "baseline": ""
-      },
-
-      "held_aim_replaces_press": {
-        "match": "\telif event.is_action_pressed(\"dodge\"):",
-        "baseline": "\telif event.is_action_pressed(\"core_skill\") and not event.is_echo():\n\t\tpreload(\"res://core_combat.gd\").local_cast(self,local_player)\n\t\tget_viewport().set_input_as_handled()\n\telif event.is_action_pressed(\"class_skill_two\"):\n\t\tsend_garden_action(\"class_skill_two\")\n\telif event.is_action_pressed(\"class_skill\"):\n\t\tsend_garden_action(\"class_skill\")\n\telif event.is_action_pressed(\"dodge\"):"
-      },
-      "core_press": {
-        "match": "\telif event.is_action_pressed(\"core_skill\") and not event.is_echo():\n\t\tpreload(\"res://core_combat.gd\").local_cast(self,local_player)\n\t\tget_viewport().set_input_as_handled()\n\telif event.is_action_pressed(\"class_skill_two\"):\n\t\tsend_garden_action(\"class_skill_two\")\n",
-        "baseline": "\telif event.is_action_pressed(\"class_skill_two\"):\n\t\tsend_garden_action(\"class_skill_two\")\n"
-      },
-      "crop_care_adapter": {"match": "\telif event.is_action_pressed(\"flower\"):\n\t\tget_node(\"GardenInteractions\").flower_shortcut()\n", "baseline": "\telif event.is_action_pressed(\"flower\"):\n\t\tsend_garden_action(\"flower\")\n"}
-    },
     "_physics_process": {
       "orchard_cage_movement":{"match":"\t\tif battlefield.orchard_cage_radius>0.0 or (tactics.boss_kind==20 and tactics.boss_phase==preload(\"res://orchard_moves.gd\").CAGED_PHASE):\n\t\t\tpreload(\"res://orchard_fight.gd\").constrain_players(self)\n","baseline":""},
       "build_camera_input": {

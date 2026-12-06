@@ -22,6 +22,12 @@ Game's `_process` retains world deletion, persistence publication and lease hand
 
 `WorldPresentation.warnings_for_floor` owns the guest visual filter for accepted details from a previous floor. It keeps ordinary warnings in their original order and leaves the received array intact. The filter covers Brambleknot, Huskwhorl, Thornweft, Cinderbole and the other existing floor-local hint types. Stage, WorldGuidance and GameplayUI receive their existing display inputs. The standalone presentation fixture, the boss HUD fixture and live ordinary host/guest rendering cover the moved responsibilities. Current method scopes replace the migrated historical dispatcher regions. The guest detail admission and persistence heartbeat regions stay on `_process`.
 
+### Local input and UI commands
+
+`LocalGameplayInput` owns the ordinary world's input priority and translates menu commands into existing world operations. Workbench and developer placement, held-aim release, cinematic/settings gates, checkpoint keys, overlay blocking and interaction shortcuts keep their prior ordering. The router uses the current world synchronously and holds no actor, service or session state. Domain operations retain their eligibility, RPC and save boundaries.
+
+Game retains `_input`, `_unhandled_input`, `_unhandled_key_input` and `_handle_ui_request`. UI signal connections and mouse-button forwarding continue to resolve the inherited world callbacks, including the Testing Arena and Neural Arena overrides. The same entry points serve aimed-input fixtures and the legacy departure/rejoin fixture. The registry scopes the three routed operations and preserves explicit coverage for menu, developer, ability and arena consumers.
+
 ## Expedition suspension and guest rejoin
 
 A solo player or co-op host can use Save & Quit during an expedition. A normal window close takes the same path. One versioned suspension belongs to the selected Garden and host character. A successful Continue Expedition reconstructs the floor and consumes the suspension before play resumes. Both operations use the existing Garden transaction and recovery rules. They introduce no periodic combat writes. An unexpected loss of the host process can still lose the active fight.
