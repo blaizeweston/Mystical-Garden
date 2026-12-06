@@ -7,7 +7,7 @@ const Lighting=preload("res://developer_arena/look_lab/lighting_style.gd")
 const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
-const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres"]
+const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres"]
 const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres"]
 const ASCII:="collaborator:ascii"
 const CEL:="collaborator:cel_shaded"
@@ -47,6 +47,8 @@ func check_catalog()->void:
 	check(lights[0]==Catalog.GARDEN and lights[1]==Catalog.WILDS and not lights.has(Catalog.FROM_SHADER),"Production lighting comes first")
 	check(catalog.lighting_choices(catalog.shaders[PAINTED].lighting).map(func(item):return item.id).has(Catalog.FROM_SHADER),"a shader's own lighting is offered only with that shader")
 	check(catalog.shader_choices()[0].id==Catalog.NO_SHADER,"no shader is the first shader choice")
+	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun"}
+	check(own_lighting.keys().all(func(id):return catalog.shaders.has(id) and catalog.shaders[id].lighting!=null and catalog.shaders[id].lighting.stable_id==own_lighting[id] and catalog.lighting.has("collaborator:"+own_lighting[id])),"each new shader brings a lighting tuned for it, also listed on its own")
 	check_ascii_glyphs(catalog.shaders.get(ASCII))
 	var garden:=Catalog.production(false);var wilds:=Catalog.production(true)
 	check(garden.issue("production").is_empty() and wilds.issue("production").is_empty() and garden.environment!=Catalog.production(false).environment,"production lighting is valid and owns a fresh environment")
@@ -157,6 +159,9 @@ func check_scene()->void:
 	var surfaces:Array=cast.surfaces()
 	var materials:=surfaces.map(func(node):return node.material_override)
 	check(surfaces.size()>6 and not surfaces.any(func(node):return cast.bloom.receipt.is_ancestor_of(node) or cast.bloom.rig.fx.is_ancestor_of(node) or node==cast.bloom.mark),"overlays reach units and props but not spell effects")
+	var unit_meshes:Array=[]
+	for unit in cast.units():unit_meshes.append_array(unit.find_children("*","VisualInstance3D",true,false))
+	check(unit_meshes.size()>6 and unit_meshes.all(func(node):return node.get_layer_mask_value(cast.UNIT_LAYER)) and not lab.ground.get_layer_mask_value(cast.UNIT_LAYER),"every unit mesh is on the unit layer, so a units-only fill lights it")
 	check(not lab.settings_panel.visible and selected(lab.shader_choice)==Catalog.NO_SHADER and selected(lab.lighting_choice)==Catalog.GARDEN,"opens on the game look with no shader settings")
 
 	# A shader without its own lighting keeps the current lighting.
@@ -190,9 +195,12 @@ func check_scene()->void:
 	check(lab.post.visible and is_equal_approx(lab.sun.light_energy,.55),"a shader with its own lighting can be viewed under other lighting")
 	lab.select_shader(RIM);lab.select_shader(PAINTED);lab.select_shader(RIM)
 	check(lab.lighting_id==MOON and selected(lab.lighting_choice)==MOON,"leaving a shader's own lighting returns to the last hand-picked lighting")
-	# ASCII: a post-process with its toggles, working under the current lighting.
+	# ASCII: a post-process with its toggles, under its own Stage contrast lighting.
 	lab.select_shader(ASCII)
-	check(lab.lighting_id==MOON and lab.post.visible and lab.post.material.shader==lab.catalog.shaders[ASCII].post_shader and lab.view_box.stretch_shrink==1,"ASCII is a full-screen post-process that keeps the chosen lighting")
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="stage_contrast" and lab.fill.visible and lab.fill.light_cull_mask==1<<(cast.UNIT_LAYER-1) and lab.post.visible and lab.post.material.shader==lab.catalog.shaders[ASCII].post_shader and lab.view_box.stretch_shrink==1,"ASCII is a full-screen post-process under its own units-only fill lighting")
+	lab.select_lighting(MOON)
+	check(lab.lighting_id==MOON and lab.post.visible and lab.post.material.shader==lab.catalog.shaders[ASCII].post_shader,"ASCII also works under other lighting")
+	lab.select_shader(ASCII)
 	check(lab.settings.controls.has_all(["Post-process/character_scale","Post-process/layer_count","Post-process/layer_opacity","Post-process/edge_detection","Post-process/edge_threshold","Post-process/cell_background","Post-process/background_opacity"]),"ASCII exposes character scale, layers, the edge toggle and the background toggle with opacity")
 	var scale_box:SpinBox=lab.settings.controls["Post-process/character_scale"]
 	check(is_equal_approx(scale_box.min_value,1.) and is_equal_approx(scale_box.max_value,6.),"character scale runs from the finest 4x6 cell upward")
@@ -205,6 +213,7 @@ func check_scene()->void:
 	var cel_style:ShaderStyle=lab.catalog.shaders[CEL]
 	var cel_shader:Shader=cel_style.surface_material.shader
 	lab.select_shader(CEL)
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="cel_key" and not lab.lit.cel_shading and lab.view.msaa_3d==Viewport.MSAA_4X,"cel shading brings its Cel key lighting with smooth outlines")
 	var copies:=shader_overrides(lab,cel_shader)
 	check(copies.size()>4 and originals_untouched(lab) and copies.all(func(material):return material!=cel_style.surface_material),"cel shading swaps private surface copies onto units, props and ground")
 	var ground_copy:ShaderMaterial=lab.ground.get_surface_override_material(0)
@@ -226,11 +235,13 @@ func check_scene()->void:
 	lab.select_shader(RETRO_8)
 	var retro_shader:Shader=lab.catalog.shaders[RETRO_8].post_shader
 	check(lab.view_box.stretch_shrink==4 and lab.post.visible and lab.post.material.get_shader_parameter("colours_per_channel")==4 and lab.post.material.get_shader_parameter("lab_pixel_size")==4 and lab.scene_pass.visible,"8-bit renders 4x pixels, 64 colours and outlines; the post-process knows the pixel size")
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="flat_8bit" and toon_count(lab)>4,"8-bit brings its flat light, whose hard cel shading reaches the surfaces")
 	check(lab.settings.controls.has_all(["Post-process/colours_per_channel","Post-process/dithering","Post-process/dither_strength","Post-process/shade_ramp","Post-process/ramp_shades","Post-process/scanlines","Pixel art/pixel_size","Scene pass/outline_darkness"]) and not lab.settings.controls.has("Post-process/lab_pixel_size"),"retro settings are adjustable; the lab's pixel size stays hidden")
 	lab.settings.controls["Pixel art/pixel_size"].value=2
 	check(lab.view_box.stretch_shrink==2 and lab.post.material.get_shader_parameter("lab_pixel_size")==2,"changing pixel size keeps dithering aligned")
 	lab.select_shader(RETRO_16)
 	check(lab.view_box.stretch_shrink==3 and lab.post.material.shader==retro_shader and lab.post.material.get_shader_parameter("colours_per_channel")==8 and lab.post.material.get_shader_parameter("lab_pixel_size")==3,"16-bit shares the shader with 3x pixels and 512 colours")
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="golden_16bit" and lab.fill.visible and lab.atmosphere.environment.background_mode==Environment.BG_SKY,"16-bit brings its golden-hour sky and violet unit rim")
 	# Pixel art: low resolution, a scene pass with depth edges, and Pixel sun's cel shading.
 	check(toon_count(lab)==0,"no cel shading before a cel lighting is chosen")
 	var pixel_style:ShaderStyle=lab.catalog.shaders[PIXEL]

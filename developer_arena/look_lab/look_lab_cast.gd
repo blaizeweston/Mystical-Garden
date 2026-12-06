@@ -39,8 +39,10 @@ func _ready()->void:
 	for i in WALKERS.size():
 		var walker:=Models.make_model(WALKERS[i]);walker.position=Vector3(-3.+6.*i,0,3.5-7.*i);add_child(walker)
 		walkers.append({"model":walker,"goal":_spot(),"rest":0.,"phase":i*1.7})
-	for node in units():
-		if node is VisualInstance3D:node.set_layer_mask_value(UNIT_LAYER,true)
+	# Every mesh under a unit joins the unit layer, so a units-only fill reaches it.
+	for unit in units():
+		for node in [unit]+unit.find_children("*","VisualInstance3D",true,false):
+			if node is VisualInstance3D:node.set_layer_mask_value(UNIT_LAYER,true)
 	step(0.)
 
 func _spot()->Vector3:

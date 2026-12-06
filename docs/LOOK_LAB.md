@@ -90,13 +90,27 @@ Textures and matrices are not shown; set them in the `.tres`. **Copy shader sett
 
 Examples in `collaborator/`:
 
-- Lighting `moonlight.tres`, `dusk.tres` and `pixel_sun.tres` (warm low sun, hard shadows, cool flat ambient, cel shading, MSAA off).
+- Lighting `moonlight.tres` and `dusk.tres`.
 - Shader `rim_glow.tres` (no lighting of its own).
 - Shader `painted_dusk.tres` (brings Dusk lighting, banded post-process with grouped uniforms, Sparse drifting spores spell style).
 - Shader `pixel_art.tres` (brings Pixel sun): low-resolution 3D pixel art at `pixel_size` 3 with `pixel_edges.gdshader` as its scene pass — one-pixel darker outlines where an object stands in front of something farther away, and one-pixel highlights on convex creases. Both come from the depth buffer only (normals are rebuilt from depth), so they work in GL Compatibility. Tune outline darkness, gap and tint, highlight brightness, crease sharpness and which side creases catch the light.
-- Shaders `retro_8bit.tres` and `retro_16bit.tres` (no lighting of their own): two presets of `retro.gdshader` with `pixel_edges.gdshader` outlines. Details below.
-- Shader `cel_shaded.tres` (no lighting of its own): toon shading through `cel_surface.gdshader` and ink outlines through `cel_outline.gdshader`. Details below.
-- Shader `ascii.tres` (no lighting of its own): `ascii.gdshader`, a post-process, so spells and everything on screen become characters. Details below.
+- Shaders `retro_8bit.tres` (brings 8-bit flat light) and `retro_16bit.tres` (brings 16-bit golden hour): two presets of `retro.gdshader` with `pixel_edges.gdshader` outlines. Details below.
+- Shader `cel_shaded.tres` (brings Cel key light): toon shading through `cel_surface.gdshader` and ink outlines through `cel_outline.gdshader`. Details below.
+- Shader `ascii.tres` (brings Stage contrast): `ascii.gdshader`, a post-process, so spells and everything on screen become characters. Details below.
+
+### Lighting tuned for each shader
+
+Each of these shaders selects its own lighting, and every one is also listed on its own in the Lighting dropdown, so any shader can be tried under any of them.
+
+| Lighting | Made for | Design |
+|---|---|---|
+| Pixel sun (`pixel_sun.tres`) | Pixel art | Warm low sun, hard shadows, cool flat ambient, cel shading, MSAA off, so each surface is one lit or one shaded colour. |
+| Stage contrast (`stage_contrast.tres`) | ASCII | Dim ground with a near-black background, plus a strong fill on the units only, shining from the camera. Units become dense, bright characters against sparse dark ground; hard shadows give clean edge characters. |
+| Cel key light (`cel_key.tres`) | Cel shaded | One warm key light from the side, so every unit has a clear lit side and shade side; cool flat ambient for the shade; no fill, which would add a second band edge; hard, detailed shadows; 4× MSAA for smooth ink outlines. |
+| 8-bit flat light (`flat_8bit.tres`) | Retro 8-bit | Bright flat light from almost straight above, so surfaces settle on one or two palette colours instead of dithered gradients. Hard cel shading and small dark drop shadows, like sprite shadows. |
+| 16-bit golden hour (`golden_16bit.tres`) | Retro 16-bit | Low warm sun with long, slightly soft shadows (the light dither turns their edges into patterns), a colourful sky ambient, and a cool violet rim on the units for two-tone sprite shading. |
+
+The units-only fill (Stage contrast, 16-bit golden hour, Moonlight and Production · Wilds) reaches every mesh under a unit: the cast puts each unit's meshes, not only its root node, on render layer 20.
 
 ### Retro 8-bit and 16-bit
 
