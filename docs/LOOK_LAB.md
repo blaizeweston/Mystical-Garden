@@ -100,6 +100,7 @@ Examples in `collaborator/`:
 - Shader `drawn_artwork.tres` (brings Sketchbook light): an ink-and-wash illustration from `drawn_surface.gdshader`, `drawn_outline.gdshader` and `drawn_paper.gdshader`. Details below.
 - Shader `minimalist.tres` (brings Minimal daylight): flat design through `minimal_surface.gdshader`. Details below.
 - Shader `heavy_post.tres` (brings Cinematic): smoothed surfaces (`heavy_surface.gdshader`), a depth pass (`heavy_depth.gdshader`) and a cinematic post-process (`heavy_post.gdshader`). Details below.
+- Shader `soft_burn.tres` (brings Sunlit haze): `heavy_surface.gdshader` with much stronger smoothing, plus the `glow_burn.gdshader` post-process. Details below.
 
 ### Lighting tuned for each shader
 
@@ -113,7 +114,8 @@ Each of these shaders selects its own lighting, and every one is also listed on 
 | 8-bit flat light (`flat_8bit.tres`) | Retro 8-bit | Bright flat light from almost straight above, so surfaces settle on one or two palette colours instead of dithered gradients. Hard cel shading and small dark drop shadows, like sprite shadows. |
 | Sketchbook light (`sketchbook.tres`) | Drawn artwork | One bright neutral sun from the upper left of the picture (the illustrator's convention), so shadows fall down and to the right as clean hatched shapes; paper-coloured background and ambient; no fill, which would wash out the hatching; crisp shadows; 4× MSAA for smooth ink lines. |
 | Minimal daylight (`minimal_daylight.tres`) | Minimalist | Two colours of light: a soft lavender ambient sets every shade and shadow tone, and a warm sun from the front left of the picture lights one face of each shape, so forms split into clean warm and cool planes. Flat hard shadows, a plain pale background, no fill, 4× MSAA for crisp edges. |
-| Cinematic (`cinematic.tres`) | Heavy post-processing | A strong, warm, low key light from the side with long shadows; a cool teal ambient for the shade; a teal rim light on the units only, from the opposite side, so they separate from the ground (the teal-and-orange film look); filmic tonemapping at raised exposure; highest soft-shadow quality. |
+| Cinematic (`cinematic.tres`) | Heavy post-processing | A strong, warm, low key light from the side with long shadows; a cool teal ambient for the shade; a teal rim light on the units only, from the opposite side, so they separate from the ground (the teal-and-orange film look); filmic tonemapping at raised exposure; high soft-shadow quality. |
+| Sunlit haze (`sunlit_haze.tres`) | Soft glow and burn | A bright, high-key, warm afternoon: a strong sun from behind the scene lights the tops and far edges of everything, giving the burn and bloom plenty of light colours; a warm apricot ambient keeps shade light; a warm fill on the units from the camera side; very soft, blurred shadows at 75% opacity; linear tonemapping so highlights can clip. |
 | 16-bit golden hour (`golden_16bit.tres`) | Retro 16-bit | Low warm sun with long, slightly soft shadows (the light dither turns their edges into patterns), a colourful sky ambient, and a cool violet rim on the units for two-tone sprite shading. |
 
 The units-only fill (Stage contrast, 16-bit golden hour, Moonlight and Production · Wilds) reaches every mesh under a unit: the cast puts each unit's meshes, not only its root node, on render layer 20.
@@ -195,6 +197,20 @@ A cinematic look built mostly in post-processing. Surfaces keep ordinary, physic
 | | Film | `grain`, `grain_size`, `letterbox` toggle with `letterbox_size` |
 
 The depth pass runs before spell effects, so spells stay sharp; the post-process covers everything, so spells bloom.
+
+### Soft glow and burn
+
+A dreamy, overexposed look in two steps of colour smoothing, with glow and burnt highlights:
+
+- **Surfaces** reuse `heavy_surface.gdshader` with `texture_smoothing` 3.5 and `speckle_fill` 0.75, so textures become soft colour fields; its settings are listed above.
+- **Post-process** (`glow_burn.gdshader`), over the whole frame including spells:
+
+| Group | Settings |
+|---|---|
+| Colour smoothing | toggle; `smoothing_radius` and `smoothing_spread` (patch size). An edge-preserving (Kuwahara) filter: each pixel takes the average colour of whichever neighbouring quarter varies least, so detail melts into painterly patches while silhouettes stay crisp. Radius 6 is the heaviest setting. |
+| Bloom | toggle, `bloom_threshold`, `bloom_intensity`, `bloom_radius`, `bloom_tint` |
+| Burn | `highlight_burn` toggle with `burn_threshold`, `burn_strength`, `burn_colour` and `blowout`: lighter colours run hot through the burn colour into blown-out white, like overexposed film. `edge_burn` toggle with `edge_burn_strength` and `edge_burn_colour`: darker, warm print edges, as if burnt in the darkroom. |
+| Grade | `exposure`, `saturation`, `warmth` |
 
 ### ASCII
 

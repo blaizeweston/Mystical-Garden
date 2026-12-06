@@ -7,8 +7,8 @@ const Lighting=preload("res://developer_arena/look_lab/lighting_style.gd")
 const ShaderStyle=preload("res://developer_arena/look_lab/shader_style.gd")
 const Cast=preload("res://developer_arena/look_lab/look_lab_cast.gd")
 const LAB_SCENE:="res://developer_arena/look_lab/look_lab.tscn"
-const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres","res://developer_arena/look_styles/collaborator/cinematic.tres"]
-const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres","res://developer_arena/look_styles/collaborator/minimalist.tres","res://developer_arena/look_styles/collaborator/heavy_post.tres"]
+const LIGHTING_EXAMPLES:=["res://developer_arena/look_styles/collaborator/moonlight.tres","res://developer_arena/look_styles/collaborator/dusk.tres","res://developer_arena/look_styles/collaborator/pixel_sun.tres","res://developer_arena/look_styles/collaborator/stage_contrast.tres","res://developer_arena/look_styles/collaborator/cel_key.tres","res://developer_arena/look_styles/collaborator/flat_8bit.tres","res://developer_arena/look_styles/collaborator/golden_16bit.tres","res://developer_arena/look_styles/collaborator/sketchbook.tres","res://developer_arena/look_styles/collaborator/minimal_daylight.tres","res://developer_arena/look_styles/collaborator/cinematic.tres","res://developer_arena/look_styles/collaborator/sunlit_haze.tres"]
+const SHADER_EXAMPLES:=["res://developer_arena/look_styles/collaborator/rim_glow.tres","res://developer_arena/look_styles/collaborator/painted_dusk.tres","res://developer_arena/look_styles/collaborator/pixel_art.tres","res://developer_arena/look_styles/collaborator/ascii.tres","res://developer_arena/look_styles/collaborator/cel_shaded.tres","res://developer_arena/look_styles/collaborator/retro_8bit.tres","res://developer_arena/look_styles/collaborator/retro_16bit.tres","res://developer_arena/look_styles/collaborator/drawn_artwork.tres","res://developer_arena/look_styles/collaborator/minimalist.tres","res://developer_arena/look_styles/collaborator/heavy_post.tres","res://developer_arena/look_styles/collaborator/soft_burn.tres"]
 const ASCII:="collaborator:ascii"
 const CEL:="collaborator:cel_shaded"
 const RETRO_8:="collaborator:retro_8bit"
@@ -17,6 +17,7 @@ const MOON:="collaborator:moonlight"
 const DRAWN:="collaborator:drawn_artwork"
 const MINIMAL:="collaborator:minimalist"
 const HEAVY:="collaborator:heavy_post"
+const SOFT_BURN:="collaborator:soft_burn"
 const RIM:="collaborator:rim_glow"
 const PAINTED:="collaborator:painted_dusk"
 const PIXEL:="collaborator:pixel_art"
@@ -50,7 +51,7 @@ func check_catalog()->void:
 	check(lights[0]==Catalog.GARDEN and lights[1]==Catalog.WILDS and not lights.has(Catalog.FROM_SHADER),"Production lighting comes first")
 	check(catalog.lighting_choices(catalog.shaders[PAINTED].lighting).map(func(item):return item.id).has(Catalog.FROM_SHADER),"a shader's own lighting is offered only with that shader")
 	check(catalog.shader_choices()[0].id==Catalog.NO_SHADER,"no shader is the first shader choice")
-	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook",MINIMAL:"minimal_daylight",HEAVY:"cinematic"}
+	var own_lighting:={ASCII:"stage_contrast",CEL:"cel_key",RETRO_8:"flat_8bit",RETRO_16:"golden_16bit",PIXEL:"pixel_sun",DRAWN:"sketchbook",MINIMAL:"minimal_daylight",HEAVY:"cinematic",SOFT_BURN:"sunlit_haze"}
 	check(own_lighting.keys().all(func(id):return catalog.shaders.has(id) and catalog.shaders[id].lighting!=null and catalog.shaders[id].lighting.stable_id==own_lighting[id] and catalog.lighting.has("collaborator:"+own_lighting[id])),"each new shader brings a lighting tuned for it, also listed on its own")
 	check_ascii_glyphs(catalog.shaders.get(ASCII))
 	var garden:=Catalog.production(false);var wilds:=Catalog.production(true)
@@ -273,6 +274,16 @@ func check_scene()->void:
 	check(smoothed.all(func(material):return is_equal_approx(material.get_shader_parameter("texture_smoothing"),2.5)) and lab.scene_pass.material_override.get_shader_parameter("depth_of_field")==false and heavy_style.scene_material.get_shader_parameter("depth_of_field")==null,"live smoothing and depth-of-field changes reach the copies, not the style file")
 	lab.select_lighting(MOON)
 	check(shader_overrides(lab,heavy_shader).size()==smoothed.size() and lab.scene_pass.visible and lab.post.visible,"heavy post-processing also works under other lighting")
+	# Soft glow and burn: the heavy surfaces with much stronger smoothing, and a smoothing, bloom and burn post-process under Sunlit haze.
+	var burn_style:ShaderStyle=lab.catalog.shaders[SOFT_BURN]
+	lab.select_shader(SOFT_BURN)
+	check(lab.lighting_id==Catalog.FROM_SHADER and lab.lit.stable_id=="sunlit_haze" and lab.fill.visible,"soft glow and burn brings Sunlit haze")
+	var softened:=shader_overrides(lab,heavy_shader)
+	check(softened.size()==copies.size() and softened.all(func(material):return is_equal_approx(material.get_shader_parameter("texture_smoothing"),3.5)) and not lab.scene_pass.visible,"it reuses the smoothed surfaces with its own, much stronger smoothing and no depth pass")
+	check(lab.post.visible and lab.post.material.shader==burn_style.post_shader and lab.settings.controls.has_all(["Post-process/colour_smoothing","Post-process/smoothing_radius","Post-process/smoothing_spread","Post-process/bloom","Post-process/highlight_burn","Post-process/burn_threshold","Post-process/burn_colour","Post-process/blowout","Post-process/edge_burn"]),"colour smoothing, bloom and burn settings are adjustable")
+	var burn_toggle:CheckBox=lab.settings.controls["Post-process/highlight_burn"];burn_toggle.button_pressed=true;burn_toggle.button_pressed=false
+	check(lab.post.material.get_shader_parameter("highlight_burn")==false,"the burn toggle changes the live copy")
+	lab.select_lighting(MOON)
 	# Retro 8-bit and 16-bit: one shader, two presets, aligned to the enlarged pixels.
 	lab.select_shader(RETRO_8)
 	var retro_shader:Shader=lab.catalog.shaders[RETRO_8].post_shader
