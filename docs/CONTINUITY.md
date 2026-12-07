@@ -4,6 +4,14 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Boss encounter visual tells
+
+Boss attack, phase, and recovery cues play through the arena and creature poses. The Orchard uses golden sweep sectors, raised traveling crests and a closing root wall. The Drowned uses pale foam fronts and blue water boundaries as causeways flood and the basin collapses. The Matriarch marks dangerous nursery rows with bone-colored borders and inward teeth as ribs rise and beds awaken. The Bloom uses lilac rings and converging lanes, then sends a visible pulse through its roots as the guardians return.
+
+The same presentation applies to ordinary play, co-op and legacy lair snapshots. Telegraph data still supplies the committed geometry and pose to each viewer. Status captions for player and enemy effects use their ordinary paths, and interaction prompts such as revival still appear during boss fights.
+
+All four live fights passed on the feature branch, and each passed a loopback host and guest fixture. Native gameplay-camera captures confirmed the authored phase and hazard shapes with no combat or phase captions. The focused planner selected all four encounters, legacy fights, world guidance, combat readability and the boss health HUD.
+
 ### Wilds expedition HUD
 
 Attack and dodge sit in a column beside one row of class, Core and Upgrade Card skills. Each utility ring follows its own host-resolved recovery timer. The skill circles shrink together as card skills are gained. The original floor trail and the health orb’s gold sealed-health line remain in use. Party rows show class and HP. Carried seeds, safe pouch and essence share the lower-right satchel.

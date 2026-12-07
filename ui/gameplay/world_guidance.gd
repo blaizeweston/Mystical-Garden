@@ -30,8 +30,8 @@ static func project(facts: Dictionary) -> Dictionary:
 
 static func _wild(facts: Dictionary, result: Dictionary) -> void:
 	if not facts.cleared:
-		var warning := attack_warning(facts.position,facts.leader,facts.scouts,facts.campaign,facts.warnings)
-		result.prompt="Dodge out of the marked attack!" if warning.danger else "Root Cage is closing. Move inward." if warning.closing else "Stand at a hatch site to block it." if warning.hatching else ""
+		if facts.leader.boss_kind<0 and attack_warning(facts.position,facts.leader,facts.scouts,facts.campaign,facts.warnings):
+			result.prompt="Dodge out of the marked attack!"
 	elif facts.depth<Encounter.BIOME_LENGTH: result.prompt="E  Continue"
 	else: result.prompt="Continue to %s"%Campaign.NAMES[(facts.route+1)%Campaign.BIOME_COUNT]
 	if facts.upgrade_open and facts.offer_floor!=facts.floor:
@@ -71,47 +71,10 @@ static func _garden(garden: Dictionary, result: Dictionary) -> void:
 ## Existing leader, scout and charge warning tests; display margins only.
 # Guidance indexes whole stride groups.
 @warning_ignore_start("integer_division")
-static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32Array, campaign: PackedInt32Array, hints: Array) -> Dictionary:
-	var hatching: bool=leader.boss_kind==22 and hints.any(func(hint):return hint.role=="nursery_exit")
-	var modern_orchard:bool=leader.boss_kind==20 and campaign.size()>18 and (campaign[18]&Enemies.ORCHARD_PRESENTATION)!=0
-	var modern_bloom:bool=leader.boss_kind==23 and campaign.size()>18 and Enemies.bloom_presentation(campaign[18])
-	var modern_matriarch:bool=leader.boss_kind==22 and campaign.size()>18 and Enemies.matriarch_presentation(campaign[18])
-	var modern_drowned:bool=leader.boss_kind==21 and campaign.size()>18 and Enemies.drowned_presentation(campaign[18])
-	hatching=hatching or (modern_matriarch and hints.any(func(hint):return hint.role=="matriarch_hatch"))
-	var warning: bool=not hatching and not modern_orchard and not modern_bloom and not modern_matriarch and not modern_drowned and leader.winding_up and (leader.landing if leader.attack_mode=="vault" else leader.position).distance_to(at)<float(leader.radius)+WARNING_MARGIN_METERS
-	var closing:=false
-	var exact_actors:Dictionary={}
+static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32Array, campaign: PackedInt32Array, hints: Array) -> bool:
+	var warning: bool=leader.winding_up and (leader.landing if leader.attack_mode=="vault" else leader.position).distance_to(at)<float(leader.radius)+WARNING_MARGIN_METERS
+	var exact_actors: Dictionary={}
 	for hint in hints:
-		if modern_drowned:
-			var point:=Vector3(hint.to[0],0,hint.to[2])
-			var active:bool=hint.get("active",false)
-			match str(hint.role):
-				"drowned_breach":warning=warning or (not active and at.distance_to(point)<=float(hint.radius))
-				"drowned_bank_sweep":
-					var face:=Vector3(hint.face[0],0,hint.face[2]);warning=warning or (not active and preload("res://boss_lair_fights.gd").inside_sweep({"from":point,"face":face,"radius":hint.radius,"inner":0.0,"span":hint.span},at))
-				"drowned_crossing_surge":warning=warning or preload("res://drowned_moves.gd").crossing(int(hint.slot)).has_point(Vector2(at.x,at.z))
-				"drowned_collapse":warning=warning or at.length()<=float(hint.radius)
-				"drowned_crest":warning=warning or (absf(at.distance_to(point)-float(hint.front))<=WARNING_MARGIN_METERS+.3 if active else at.distance_to(point)<=float(hint.inner))
-		if modern_matriarch and not hint.get("active",false):
-			if hint.role=="matriarch_ribs":warning=warning or preload("res://matriarch_moves.gd").in_strip(int(hint.slot),at)
-			elif hint.role=="matriarch_rake":
-				var from:=Vector3(hint.from[0],0,hint.from[2]);var face:=Vector3(hint.face[0],0,hint.face[2])
-				warning=warning or preload("res://boss_lair_fights.gd").inside_sweep(preload("res://matriarch_moves.gd").rake(from,face),at)
-		if modern_bloom and not hint.get("active",false):
-			if hint.role=="bloom_ring":warning=warning or preload("res://bloom_moves.gd").contains_ring(float(hint.inner),float(hint.radius),at)
-			elif hint.role=="bloom_lane":warning=warning or preload("res://bloom_moves.gd").contains_lane(preload("res://bloom_moves.gd").shape_from_hint(hint),at)
-		if modern_orchard:
-			var origin:=Vector3(hint.from[0],0,hint.from[2])
-			match str(hint.role):
-				"orchard_sweep":
-					if hint.has("actor"):exact_actors[hint.actor]=true
-					var face:=Vector3(hint.face[0],0,hint.face[2])
-					var plan:Dictionary={"from":origin,"face":face,"radius":hint.radius,"inner":hint.inner,"span":hint.span}
-					warning=warning or preload("res://boss_lair_fights.gd").inside_sweep(plan,at)
-				"orchard_wave_pending":warning=warning or (not hint.get("future",false) or float(hint.remaining)<=1.5) and at.distance_to(origin)<=float(hint.inner)
-				"orchard_wave":warning=warning or absf(at.distance_to(origin)-float(hint.radius))<WARNING_MARGIN_METERS+.3
-				"orchard_rockfall":warning=warning or at.distance_to(origin)<=float(hint.radius)
-				"orchard_cage_rise":closing=closing or at.length()>float(hint.radius)-.5
 		if hint.get("role","")=="shell_ring" and hint.has("actor") and hint.get("ring_points",[]).size()==8:
 			exact_actors[hint.actor]=true
 			# A catalogue-radius disk would warn the deliberately safe
@@ -133,5 +96,5 @@ static func attack_warning(at: Vector3, leader: Dictionary, pack: PackedFloat32A
 		if hint.role=="charge":
 			var start:=Vector3(hint.from[0],0,hint.from[2]);var finish:=Vector3(hint.to[0],0,hint.to[2])
 			warning=warning or at.distance_to(Geometry3D.get_closest_point_to_segment(at,start,finish))<=float(hint.width)+CHARGE_MARGIN_METERS
-	return {"danger":warning,"hatching":hatching,"closing":closing}
+	return warning
 @warning_ignore_restore("integer_division")

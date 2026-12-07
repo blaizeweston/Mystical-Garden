@@ -1901,7 +1901,7 @@
     "garden_view_ports_coop": {"kind":"pair", "systems":["garden_view_ports","garden_observations","garden_care","garden_stations","garden_cinematics","garden_returns","garden_life","garden_cultivation_structures","connection_flow","world_snapshot","garden","items","characters","seeds","knowledge","gameplay_ui"], "profile":"terrain", "package":true},
     "garden_view_ports": {"kind":"unit", "systems":["garden_view_ports","garden_observations","garden_care","garden_stations","garden_cultivation_structures","garden_returns","garden_life","garden_cinematics","gameplay_ui","items","inventory_custody"], "package":false},
     "world_presentation": {"kind":"unit", "systems":["world_presentation","presentation","terrain","event_audio","soundscape"], "package":false},
-    "world_guidance": {"kind":"unit", "systems":["wild_flora", "world_guidance","gameplay_ui","presentation","party_ui","life","garden"], "package":false},
+    "world_guidance": {"kind":"unit", "systems":["orchard_encounter","drowned_encounter","matriarch_encounter","bloom_encounter","wild_flora", "world_guidance","gameplay_ui","presentation","party_ui","life","garden"], "package":false},
     "guest_replication": {"kind":"unit", "systems":["guest_replication","world_snapshot","presentation","connection_flow","network_session","life"], "package":false},
     "world_replication": {"kind":"unit", "systems":["world_snapshot","connection_flow","presentation","network_session","affinity_cards","expedition_grafts","player_vitals","classes","items","life"], "package":false},
     "resolved_combat_build": {"kind":"unit", "systems":["combat_builds","classes","weapons","affinity_cards","expedition_grafts","player_build_ui","player_cooldowns","life","core_combat","ability_aim"], "package":false},
@@ -2712,6 +2712,12 @@
       "kind": "unit",
       "systems": [
         "combat",
+        "orchard_encounter",
+        "drowned_encounter",
+        "matriarch_encounter",
+        "bloom_encounter",
+        "boss_lair_fights",
+        "boss_phase_fights",
         "presentation",
         "enemies",
         "life",
@@ -6779,6 +6785,8 @@
       ],
       "draw_spore_lob_hint": ["nightbloom_presentation","enemy_move_feedback","world_presentation","world_snapshot"],
       "draw_hint": [
+        "orchard_encounter",
+        "drowned_encounter",
         "matriarch_encounter",
         "bloom_encounter",
         "boss_lair_fights",
@@ -9282,6 +9290,8 @@
     "status_feedback.gd": {
       "newline": "crlf",
       "regions": {
+        "boss_recovery_states":{"systems":["orchard_encounter","drowned_encounter","matriarch_encounter","bloom_encounter","boss_lair_fights","boss_phase_fights","world_presentation"]},
+        "boss_recovery_visibility":{"systems":["orchard_encounter","drowned_encounter","matriarch_encounter","bloom_encounter","boss_lair_fights","boss_phase_fights","world_presentation"]},
         "botanical_channel_icon": {
           "systems": [
             "enemy_framework_live",

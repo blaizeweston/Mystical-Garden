@@ -1023,7 +1023,8 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="mould_edge":color=Color("#e8b34d")
 	if role in ["rootwrought_wave_preview","rootwrought_wave"]:color=Color("#e4bf80")
 	if role=="runner_path":color=Color(["#e9bd87","#e5ce83","#b7ce78","#80754c","#80754c"][clampi(int(event.runner_phase),0,4)])
-	var cue: String=event.get("cue","")
+	# Lair snapshots also drive the boss pose and ground shape. Only ordinary encounter cues use a label.
+	var cue: String="" if event.has("lair") else event.get("cue","")
 	if role=="reinforcement":cue="Reinforcements\n%.1fs" % maxf(0,float(event.get("remaining",0)))
 	if not cue.is_empty():
 		if not hint.has("label"):
@@ -1032,11 +1033,6 @@ func draw_hint(hint: Dictionary) -> void:
 			label.no_depth_test=true
 		hint.label.position=(to+Vector3.UP*1.25) if role=="reinforcement" else (from+Vector3.UP*2.65)
 		if role=="canopy" or not hazard.is_empty():hint.label.position=to+Vector3.UP*1.25
-		if role in ["orchard_sweep","orchard_cage"]:hint.label.position=to+Vector3.UP*.95
-		elif role=="lair_zone":hint.label.position=to+Vector3.UP*1.2
-		elif event.has("lair"):hint.label.position=from+Vector3.UP*3.45
-		if event.has("label_at"):hint.label.position=point(event.label_at)+Vector3.UP*(4.65 if event.lair=="memory" else 3.65)
-		elif role=="lair_phase" and event.get("lair","")=="memory":hint.label.position=from+Vector3.UP*4.85
 		hint.label.text=cue
 		hint.label.show()
 	elif hint.has("label"):hint.label.hide()

@@ -67,7 +67,7 @@ func run() -> void:
 	f.leader.attack_mode="vault";f.leader.landing=Vector3(20,0,20)
 	check(Guidance.project(f).prompt=="","vault warning uses the committed landing")
 	f.leader.boss_kind=22;f.warnings=[{"role":"nursery_exit"}]
-	check(Guidance.project(f).prompt=="Stand at a hatch site to block it.","hatch blocking guidance avoids a false leader attack warning")
+	check(Guidance.project(f).prompt=="","boss hatch sites use their world markings")
 	f.leader.winding_up=false;f.leader.boss_kind=-1;f.warnings=[]
 	f.scouts=PackedFloat32Array([0,0,100,1,0,0,0,0]);f.campaign.resize(20)
 	check(Guidance.project(f).prompt=="Dodge out of the marked attack!","living committed scout warning")
@@ -97,9 +97,16 @@ func run() -> void:
 	check(Guidance.project(f).prompt=="","outside charge corridor has no warning")
 	f.leader.boss_kind=20;f.leader.winding_up=true;f.campaign[18]=Enemies.encode(20,0,0)|Enemies.ORCHARD_PRESENTATION
 	f.scouts=PackedFloat32Array();f.warnings=[{"role":"orchard_cage_rise","from":[0,0,0],"to":[0,0,0],"radius":13.8}];f.position=Vector3(20,0,0)
-	check(Guidance.project(f).prompt=="Root Cage is closing. Move inward.","non-damaging moving root wall gives inward guidance, not a dodge warning")
+	check(Guidance.project(f).prompt=="","closing roots use world cues")
 	f.position=Vector3.ZERO
 	check(Guidance.project(f).prompt=="","inside final cage needs no extra warning")
+	for kind in [20,21,22,23]:
+		f.leader.boss_kind=kind;f.leader.position=Vector3.ZERO
+		f.warnings=[{"role":"charge","from":[-1,0,0],"to":[1,0,0],"width":1.0}]
+		check(Guidance.project(f).prompt=="","boss danger avoids a context caption for kind %d"%kind)
+		f.rescue={"name":"Ally","allowed":true,"cost":20}
+		check(Guidance.project(f).prompt.begins_with("E  Revive"),"boss fights still show actionable prompts")
+		f.rescue={}
 	f.role="Host";f.party_size=4
 	check(Guidance.project(f).session_text=="Host  ·  4 player(s)\nHosting on UDP 24576","host port remains host-only presentation")
 	f.role="Guest"
