@@ -2040,24 +2040,20 @@
         "baseline": "\thas_cache = cache_pending and field.procedural\n"
       },
       "health_pool_3": {
-        "match": "\tpoint -= Vector3(80, 0, 0)\n\treturn Vector2(point.x, point.z)\n\nstatic func chart_bounds(viewport_size: Vector2, large: bool) -> Rect2:\n\tvar dimensions := EXPANDED_CHART if large else COMPACT_CHART\n\tvar top := 180.0 if large else 68.0\n\treturn Rect2(Vector2(viewport_size.x-dimensions.x-CHART_MARGIN.x,top),dimensions)\n\nfunc chart_point(position: Vector3, canvas: Control) -> Vector2:\n",
-        "baseline": "\tpoint -= Vector3(80, 0, 0)\n\treturn Vector2(point.x, point.z)\n\nfunc chart_point(position: Vector3, canvas: Control) -> Vector2:\n"
+        "match": "\tpoint -= Vector3(80, 0, 0)\n\treturn Vector2(point.x, point.z)\n\nstatic func chart_bounds(viewport_size: Vector2, large: bool) -> Rect2:\n\tvar dimensions := EXPANDED_CHART if large else COMPACT_CHART\n\tvar top := 180.0 if large else 68.0\n\treturn Rect2(Vector2(viewport_size.x-dimensions.x-CHART_MARGIN.x,top),dimensions)\n\nfunc visible_markers() -> Array[Dictionary]:\n",
+        "baseline": "\tpoint -= Vector3(80, 0, 0)\n\treturn Vector2(point.x, point.z)\n\nfunc visible_markers() -> Array[Dictionary]:\n"
       },
       "health_pool_2": {
-        "match": "\tmaterial.set_shader_parameter(\"world_down\", c - a)\n\tmaterial.set_shader_parameter(\"observer\", center)\n\tvar bounds := chart_bounds(viewport_size, expanded)\n\tchart.size = bounds.size\n\tchart.position = bounds.position\n\tThiefView.update_tunnels(self,thief_tunnels,thief_routes,camera)\n\tchart.queue_redraw()\n",
-        "baseline": "\tmaterial.set_shader_parameter(\"world_down\", c - a)\n\tmaterial.set_shader_parameter(\"observer\", center)\n\tchart.size = Vector2(340, 350) if expanded else Vector2(184, 196)\n\tchart.position = viewport_size - chart.size - Vector2(14, 14)\n\tThiefView.update_tunnels(self,thief_tunnels,thief_routes,camera)\n\tchart.queue_redraw()\n"
+        "match": "\tchart.present(chart_bounds(viewport_size, expanded),expanded)\n",
+        "baseline": "\tchart.size = Vector2(340, 350) if expanded else Vector2(184, 196)\n\tchart.position = viewport_size - chart.size - Vector2(14, 14)\n"
       },
       "health_pool_1": {
-        "match": "const CELL := 0.5\nconst SIGHT := 6.8\nconst COMPACT_CHART := Vector2(184, 196)\nconst EXPANDED_CHART := Vector2(340, 350)\nconst CHART_MARGIN := Vector2(14, 14)\nvar explored := Image.create(GRID.x, GRID.y, false, Image.FORMAT_R8)\nvar texture: ImageTexture\n",
+        "match": "const CELL := 0.5\nconst SIGHT := 6.8\nconst COMPACT_CHART := Vector2(176, 150)\nconst EXPANDED_CHART := Vector2(340, 350)\nconst CHART_MARGIN := Vector2(14, 14)\nvar explored := Image.create(GRID.x, GRID.y, false, Image.FORMAT_R8)\nvar texture: ImageTexture\n",
         "baseline": "const CELL := 0.5\nconst SIGHT := 6.8\nvar explored := Image.create(GRID.x, GRID.y, false, Image.FORMAT_R8)\nvar texture: ImageTexture\n"
       },
-      "render_thief_route": {
-        "match": "\tThiefView.draw_routes(canvas,self,thief_routes)\n\tvar at := chart_point(player, canvas)\n\tcanvas.draw_circle(at, 4.0",
-        "baseline": "\tvar at := chart_point(player, canvas)\n\tcanvas.draw_circle(at, 4.0"
-      },
       "sync_tunnel_models": {
-        "match": "\tThiefView.update_tunnels(self,thief_tunnels,thief_routes,camera)\n\tchart.queue_redraw()\n\nfunc ground_point",
-        "baseline": "\tchart.queue_redraw()\n\nfunc ground_point"
+        "match": "\tThiefView.update_tunnels(self,thief_tunnels,thief_routes,camera)\n",
+        "baseline": ""
       },
       "hide_tunnels_in_garden": {
         "match": "\tif not wild:\n\t\tfloor_key = \"\"\n\t\tThiefView.update_tunnels(self,thief_tunnels,[],camera)\n\t\treturn",
@@ -2084,8 +2080,8 @@
         "baseline": "\tmaterial.set_shader_parameter(\"memory_map\", texture)\n"
       },
       "chart_extent": {
-        "match": " / (Vector2(GRID)*CELL) *",
-        "baseline": " / Vector2(53, 49) *"
+        "match": "var chart_extent := Rect2(MINIMUM, Vector2(GRID)*CELL)\n",
+        "baseline": "var chart_extent := Rect2(MINIMUM, Vector2(53,49))\n"
       }
     },
 

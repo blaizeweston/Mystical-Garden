@@ -1,22 +1,27 @@
 extends Node
 
+const CornerChart = preload("res://ui/gameplay/floor_map_chart.gd")
 const Field=preload("res://battlefield.gd")
 const MINIMUM := Vector2(Field.REGION.position)
 const GRID := Field.REGION.size*2
 const CELL := 0.5
 const SIGHT := 6.8
-const COMPACT_CHART := Vector2(184, 196)
+const COMPACT_CHART := Vector2(176, 150)
 const EXPANDED_CHART := Vector2(340, 350)
 const CHART_MARGIN := Vector2(14, 14)
 var explored := Image.create(GRID.x, GRID.y, false, Image.FORMAT_R8)
 var texture: ImageTexture
 var fog: ColorRect
-var chart: Control
+var chart: CornerChart
 var field: RefCounted
 var floor_key := ""
-var cells: Array[Vector2i] = []
+var chart_extent := Rect2(MINIMUM, Vector2(GRID)*CELL)
+var walkable_bounds := Rect2()
+var chart_texture: ImageTexture
+var _remembered_surface := Image.create(GRID.x, GRID.y, false, Image.FORMAT_RGBA8)
+var _charted_ground: RefCounted
+var _seen_cells: Array[Vector2i] = []
 var player := Vector3.ZERO
-var cache := Vector3.ZERO
 var item_drops: Array=[]
 var thief_routes: Array=[]
 var thief_tunnels: Dictionary={}
@@ -26,16 +31,13 @@ var has_shrine := false
 var expanded := false
 var last_reveal := Vector2.INF
 
-class FloorChart extends Control:
-	var owner_map: Node
-	func _draw() -> void:
-		owner_map.draw_chart(self)
-
 func _ready() -> void:
 	if not InputMap.has_action("floor_map"):
 		InputMap.add_action("floor_map");InputMap.action_add_event("floor_map",preload("res://app_settings.gd").event_for({"kind":"key","code":KEY_M}))
 	explored.fill(Color.BLACK)
 	texture = ImageTexture.create_from_image(explored)
+	_remembered_surface.fill(Color(1,1,1,0))
+	chart_texture = ImageTexture.create_from_image(_remembered_surface)
 	var fog_layer := CanvasLayer.new()
 	fog_layer.layer = -1
 	add_child(fog_layer)
@@ -72,10 +74,10 @@ void fragment() {
 	var map_layer := CanvasLayer.new()
 	map_layer.layer = 2
 	add_child(map_layer)
-	chart = FloorChart.new()
-	chart.owner_map = self
+	chart = CornerChart.new()
+	chart.map = self
 	map_layer.add_child(chart)
-	chart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chart.size_requested.connect(_toggle_chart)
 	chart.hide()
 	fog.hide()
 
@@ -83,9 +85,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton: _unhandled_key_input(event)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("floor_map") and not event.is_echo():
-		expanded = not expanded
+	if chart.visible and event.is_action_pressed("floor_map") and not event.is_echo():
+		_toggle_chart()
 		get_viewport().set_input_as_handled()
+
+func _toggle_chart() -> void:
+	expanded = not expanded
+	chart.present(chart_bounds(get_viewport().get_visible_rect().size,expanded),expanded)
 
 func seen(position: Vector3) -> bool:
 	var cell := Vector2i(((Vector2(position.x, position.z) - MINIMUM) / CELL).floor())
@@ -102,27 +108,17 @@ func update_floor(new_field: RefCounted, key: String, position: Vector3, camera:
 		return
 	field = new_field
 	player = position
-	cache = field.cache
 	has_cache = cache_pending and field.has_seed_cache()
 	has_shrine = shrine_available
-	if key != floor_key:
+	var reset := key != floor_key
+	if reset:
 		floor_key = key
 		explored.fill(Color.BLACK)
-		cells.clear()
+		_seen_cells.clear()
+		_charted_ground = null
 		last_reveal = Vector2.INF
 	var center := Vector2(player.x, player.z)
-	if last_reveal.distance_to(center) > 0.2:
-		var start := Vector2i(((center - Vector2.ONE * SIGHT - MINIMUM) / CELL).floor())
-		var end := Vector2i(((center + Vector2.ONE * SIGHT - MINIMUM) / CELL).ceil())
-		for x in range(maxi(0, start.x), mini(GRID.x, end.x + 1)):
-			for y in range(maxi(0, start.y), mini(GRID.y, end.y + 1)):
-				var point := MINIMUM + (Vector2(x, y) + Vector2.ONE * 0.5) * CELL
-				if point.distance_to(center) <= SIGHT and explored.get_pixel(x, y).r < 0.5:
-					explored.set_pixel(x, y, Color.WHITE)
-					if field.inside_floor(Vector3(point.x, 0, point.y)):
-						cells.append(Vector2i(x, y))
-		texture.update(explored)
-		last_reveal = center
+	_remember_ground(center, reset)
 	var viewport_size := get_viewport().get_visible_rect().size
 	var a := ground_point(camera, Vector2.ZERO)
 	var b := ground_point(camera, Vector2(viewport_size.x, 0))
@@ -132,11 +128,42 @@ func update_floor(new_field: RefCounted, key: String, position: Vector3, camera:
 	material.set_shader_parameter("world_right", b - a)
 	material.set_shader_parameter("world_down", c - a)
 	material.set_shader_parameter("observer", center)
-	var bounds := chart_bounds(viewport_size, expanded)
-	chart.size = bounds.size
-	chart.position = bounds.position
+	chart.present(chart_bounds(viewport_size, expanded),expanded)
 	ThiefView.update_tunnels(self,thief_tunnels,thief_routes,camera)
-	chart.queue_redraw()
+
+func _remember_ground(center: Vector2, reset: bool) -> void:
+	var first := _seen_cells.size()
+	if last_reveal.distance_to(center)>0.2:
+		var start := Vector2i(((center-Vector2.ONE*SIGHT-MINIMUM)/CELL).floor())
+		var end := Vector2i(((center+Vector2.ONE*SIGHT-MINIMUM)/CELL).ceil())
+		for x in range(maxi(0,start.x),mini(GRID.x,end.x+1)):
+			for y in range(maxi(0,start.y),mini(GRID.y,end.y+1)):
+				var point := MINIMUM+(Vector2(x,y)+Vector2.ONE*.5)*CELL
+				if point.distance_squared_to(center)<=SIGHT*SIGHT and explored.get_pixel(x,y).r<.5:
+					explored.set_pixel(x,y,Color.WHITE)
+					_seen_cells.append(Vector2i(x,y))
+		last_reveal = center
+	if reset or first<_seen_cells.size():
+		texture.update(explored)
+
+	# Phase-driven changes replace the floor surface even if the viewer stays still.
+	if field.ground!=_charted_ground:
+		_charted_ground = field.ground
+		_remembered_surface.fill(Color(1,1,1,0))
+		walkable_bounds = Rect2()
+		first = 0
+	elif first==_seen_cells.size():
+		return
+	for index in range(first,_seen_cells.size()):
+		var cell := _seen_cells[index]
+		var edge := MINIMUM+Vector2(cell)*CELL
+		var point := edge+Vector2.ONE*CELL*.5
+		if field.occupied(Vector3(point.x,0,point.y)):
+			continue
+		_remembered_surface.set_pixelv(cell,Color.WHITE)
+		var area := Rect2(edge,Vector2.ONE*CELL)
+		walkable_bounds = walkable_bounds.merge(area) if walkable_bounds.has_area() else area
+	chart_texture.update(_remembered_surface)
 
 func ground_point(camera: Camera3D, screen: Vector2) -> Vector2:
 	var origin := camera.project_ray_origin(screen)
@@ -150,45 +177,19 @@ static func chart_bounds(viewport_size: Vector2, large: bool) -> Rect2:
 	var top := 180.0 if large else 68.0
 	return Rect2(Vector2(viewport_size.x-dimensions.x-CHART_MARGIN.x,top),dimensions)
 
-func chart_point(position: Vector3, canvas: Control) -> Vector2:
-	return Vector2(12, 36) + (Vector2(position.x, position.z) - MINIMUM) / (Vector2(GRID)*CELL) * (canvas.size - Vector2(24, 70))
-
-func draw_chart(canvas: Control) -> void:
-	if field == null:
-		return
-	var bounds := Rect2(Vector2.ZERO, canvas.size)
-	canvas.draw_style_box(panel_style(), bounds)
-	var font := ThemeDB.fallback_font
-	canvas.draw_string(font, Vector2(12, 27), "FLOOR MAP   ·   "+preload("res://app_settings.gd").hint("floor_map"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#d4c696"))
-	var scale := (canvas.size - Vector2(24, 70)) / Vector2(GRID)
-	for cell in cells:
-		var sample_position := Vector2(12, 36) + Vector2(cell) * scale
-		canvas.draw_rect(Rect2(sample_position, scale + Vector2.ONE * 0.4), Color("#7d725a"))
-	for gate in [field.advance]:
-		if seen(gate):
-			var sample_position := chart_point(gate, canvas)
-			canvas.draw_rect(Rect2(sample_position - Vector2.ONE * 3, Vector2.ONE * 6), Color("#79cfbd"), false, 1.5)
-	if has_shrine and seen(field.graft):
-		var shrine := chart_point(field.graft,canvas)
-		canvas.draw_colored_polygon(PackedVector2Array([shrine+Vector2(0,-5),shrine+Vector2(5,4),shrine+Vector2(-5,4)]),Color("#bdc9f0"))
-	if has_cache and seen(cache):
-		diamond(canvas, chart_point(cache, canvas))
+func visible_markers() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if field==null: return result
+	if seen(field.advance): result.append({"kind":&"gate","position":field.advance})
+	if has_shrine and seen(field.graft): result.append({"kind":&"altar","position":field.graft})
+	if has_cache and seen(field.cache): result.append({"kind":&"seeds","position":field.cache})
 	for item in item_drops:
-		var v: Array=item.position
-		var point:=Vector3(v[0],v[1],v[2])
-		if seen(point): diamond(canvas,chart_point(point,canvas),drop_color(str(item.item)))
-	ThiefView.draw_routes(canvas,self,thief_routes)
-	var at := chart_point(player, canvas)
-	canvas.draw_circle(at, 4.0, Color("#e5fff5"))
-	canvas.draw_arc(at, 6.0, 0, TAU, 20, Color("#83bfae"), 1.0)
-	canvas.draw_string(font, Vector2(12,canvas.size.y-21),"● You  □ Gate",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#b6c3c6"))
-	canvas.draw_string(font, Vector2(12,canvas.size.y-8),"◆ Seeds",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#f1c773"))
-	canvas.draw_string(font, Vector2(80,canvas.size.y-8),"◆ Parts",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#62baff"))
+		var coordinates: Array = item.position
+		var position := Vector3(coordinates[0],coordinates[1],coordinates[2])
+		if seen(position):
+			var parts := drop_color(str(item.item))==CornerChart.BLUE
+			result.append({"kind":&"parts" if parts else &"seeds","position":position})
+	return result
 
-func diamond(canvas: Control, p: Vector2,color: Color=Color("#f1c773")) -> void:
-	canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(0,-4), p + Vector2(4,0), p + Vector2(0,4), p + Vector2(-4,0)]), color)
-
-func panel_style() -> StyleBoxTexture:
-	return preload("res://root_ui.gd").root_style(true)
 static func drop_color(item_id: String) -> Color:
 	return Color("#62baff") if preload("res://item_catalog.gd").get_item(item_id).get("category","")=="monster_part" else Color("#f1c773")

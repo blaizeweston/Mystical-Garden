@@ -76,7 +76,9 @@ func present(delta: float) -> void:
 		"deaths":world.death_events_snapshot() if world.multiplayer.is_server() and wild else actor.get("death_events",[]) if wild else [],
 		"events":world.combat_events_snapshot() if world.multiplayer.is_server() else world.guest_combat_events(actor),"warnings":warnings,
 		"thief_routes":preload("res://thief_escape.gd").map_routes(world,actor) if wild else [],
-		"cache_available":not actor.get("cache_claimed",false),"overlay_open":world.ui.is_overlay_open(),
+		"cache_available":not actor.get("cache_claimed",false),"overlay_open":world.ui.is_overlay_open()
+			or (is_instance_valid(world.settings_dialog) and world.settings_dialog.visible)
+			or (is_instance_valid(world.developer_workbench) and world.developer_workbench.visible),
 		"graft_open":world.graft_altar_open(),"ground_items":world.inventory_floor_snapshot(actor) if world.multiplayer.is_server() else actor.get("ground_items",[])})
 	if wild and current_floor and view_id == local_id and Life.alive(actor):
 		Bestiary.observe(world,lures)

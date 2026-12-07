@@ -4,12 +4,12 @@ const TRAIL := Color("#f9aa84")
 const BORDER := Color("#231710")
 
 
-static func draw_routes(canvas: Control, map: Node, routes: Array) -> void:
+static func draw_routes(canvas: Control, project: Callable, routes: Array) -> void:
 	for route in routes:
-		var previous: Vector2 = map.chart_point(route.pos,canvas)
+		var previous: Vector2 = project.call(route.pos)
 		var spacing := 4.0
 		for waypoint in route.path:
-			var at: Vector2 = map.chart_point(waypoint,canvas)
+			var at: Vector2 = project.call(waypoint)
 			var delta := at - previous
 			var length := delta.length()
 			var direction := delta.normalized()
@@ -18,17 +18,11 @@ static func draw_routes(canvas: Control, map: Node, routes: Array) -> void:
 				spacing += 4.5
 			spacing -= length
 			previous = at
-		var tunnel: Vector2 = map.chart_point(route.tunnel,canvas)
+		var tunnel: Vector2 = project.call(route.tunnel)
 		draw_tunnel(canvas,tunnel,5.2)
 		if route.burrowing:
 			canvas.draw_arc(tunnel,7.4,0.0,TAU,20,TRAIL,1.0,true)
-		draw_thief(canvas,map.chart_point(route.pos,canvas),4.3)
-	if not routes.is_empty():
-		var row := canvas.size.y-28.0
-		draw_thief(canvas,Vector2(16,row-3),3.0)
-		canvas.draw_string(ThemeDB.fallback_font,Vector2(23,row),"Thief",HORIZONTAL_ALIGNMENT_LEFT,-1,10,TRAIL)
-		draw_tunnel(canvas,Vector2(83,row-3),3.3)
-		canvas.draw_string(ThemeDB.fallback_font,Vector2(91,row),"Escape tunnel",HORIZONTAL_ALIGNMENT_LEFT,-1,10,TRAIL)
+		draw_thief(canvas,project.call(route.pos),4.3)
 
 
 static func draw_thief(canvas: Control, at: Vector2, radius: float) -> void:

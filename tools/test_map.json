@@ -269,7 +269,7 @@
         "altar_service.gd"
       ]
     },
-    "health_pool_hud": {"label": "Main health pool and floor map layout", "files": ["health_pool.gdshader", "health_pool.gdshader.uid"]},
+    "health_pool_hud": {"label": "Main health pool and floor map layout", "files": ["health_pool.gdshader", "health_pool.gdshader.uid", "ui/gameplay/floor_map_chart.gd", "ui/gameplay/floor_map_chart.gd.uid"]},
     "persistence_save_access": {
       "label": "Opt-in save directory bootstrap and passive inspection",
       "files": [
@@ -761,6 +761,7 @@
         "thief_escape.gd.uid",
         "thief_escape_view.gd",
         "thief_escape_view.gd.uid",
+        "ui/gameplay/floor_map_chart.gd",
         "tests/support/hookthief_cutoff_case.gd"
       ]
     },
@@ -5875,7 +5876,7 @@
       "ui_request": ["local_gameplay_input","gameplay_ui","wilds_bestiary","garden_feature_ui","player_build_ui","progression_ui","menus","network_session","party_ui","life","neural_arena","persistence_operations","seeds","expedition_grafts","affinity_cards"]
     },
     "world_frame_presentation.gd": {
-      "present": ["world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape"],
+      "present": ["world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
       "_context": ["world_guidance","garden_view_ports","gate_access","party_ui","life","wild_flora"],
       "_present_hud": ["gameplay_ui","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
     },
@@ -8213,11 +8214,6 @@
         "health_pool_1": {
           "systems": [
             "health_pool_hud"
-          ]
-        },
-        "render_thief_route": {
-          "systems": [
-            "thief_escape"
           ]
         },
         "sync_tunnel_models": {

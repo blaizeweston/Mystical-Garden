@@ -4,6 +4,14 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Corner Chart
+
+The Floor Map expands in the upper-right using its current binding or the key shown in the header. The compact chart centers the traveler. Explored fits the discovered walkable area and Nearby keeps a fixed world scale near the traveler. The expanded chart remembers the selected view.
+
+The chart separates remembered ground from currently walkable terrain so a closing route or a rising combat barrier can update the map. The gate, altar, seed cache and loose loot appear after discovery. Thief paths and escape tunnels use the same chart projection as the terrain.
+
+Godot rendered all three views at 1280×800 and 800×600. The focused map checks covered a much larger explored area, fog and floor reset, dynamic barriers, remapped controls, and HUD clearance.
+
 ### Wilds expedition HUD
 
 Attack and dodge sit in a column beside one row of class, Core and Upgrade Card skills. Each utility ring follows its own host-resolved recovery timer. The skill circles shrink together as card skills are gained. The original floor trail and the health orb’s gold sealed-health line remain in use. Party rows show class and HP. Carried seeds, safe pouch and essence share the lower-right satchel.
