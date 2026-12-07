@@ -54,7 +54,7 @@ func admit(id: int, reserved_override: Array = [], effects = null, expected_bind
 func _admit(id: int, binding: int, reserved_override: Array = [], effects = null) -> bool:
 	var game = _world.get_ref()
 	var p := _actor(id, binding)
-	if binding == 0 or p.is_empty() or game.participation.contains(id): return false
+	if binding == 0 or p.is_empty() or game.participation.contains(id) or not game.heart_awakened(): return false
 	var refusal := preload("res://affinity_build.gd").departure_refusal(p)
 	if not refusal.is_empty():
 		game.action_feedback(effects,id,refusal)

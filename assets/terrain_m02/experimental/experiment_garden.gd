@@ -39,6 +39,7 @@ var forest: Canopy
 var _features: Node3D
 var _shown_props: Array = []
 var gate_art := Node3D.new()
+var _opening_gate_revealed := false
 var facilities_visible := false
 var has_starter_inventory := false
 var opening_roots: Dictionary = {}
@@ -213,8 +214,8 @@ func configure(world_node: Node, presentation: Node3D) -> void:
 	add_child(growth_preview)
 	add_child(gate_art)
 	gate_art.position=landmark("wilds_entrance")
-	StructureArt.mount(gate_art,"garden_gate")
-	stage.build_gate_swirl(gate_art,Vector3.ZERO)
+	StructureArt.gate(gate_art)
+	stage.build_gate_swirl(gate_art.get_node("Restored"),Vector3.ZERO)
 	add_child(infrastructure)
 	add_child(coverage_preview)
 	add_child(placement_overlay)
@@ -243,10 +244,12 @@ func show_heart_stage(index: int, animate := true) -> void:
 	var id := "living_archive"
 	# Construction and Heart details arrive independently on guests.
 	var established: bool = index > 0 and game.heart_awakened()
+	if not stage.has_meta("garden_growth_phase"):
+		if not established: _opening_gate_revealed = false
+		StructureArt.set_gate(gate_art,established and not _waiting_for_gate_reveal())
 	if established != facilities_visible or not gate_art.has_meta("initialized"):
 		gate_art.set_meta("initialized",true)
 		facilities_visible = established
-		gate_art.visible = established
 		if established and not stage.heart_stations.has(id):
 			stage.heart_stations[id]=preload("res://heart_visuals.gd").station(stage,id,stage.HEART_STATIONS[id])
 		if stage.heart_stations.has(id): stage.heart_stations[id].visible=established
@@ -260,6 +263,15 @@ func show_heart_stage(index: int, animate := true) -> void:
 			root.mesh=Roots.mesh(plan)
 			Roots.bark_stage(root.material_override,index)
 		_refresh_connections()
+
+func _waiting_for_gate_reveal() -> bool:
+	if _opening_gate_revealed: return false
+	var peer: int = game.local_player_id()
+	if game.multiplayer.is_server():
+		return preload("res://garden_growth_service.gd").awakening_active(game,peer)
+	var pending: Array = game.players.get(peer,{}).get("garden_interactions",{}).get("growth",{}).get("pending",[])
+	return not pending.is_empty() and pending[0].get("kind","")=="awakening"
+
 
 # Only the initiating viewer stages the already committed canonical layout.
 const OPENING_ORDER = preload("res://garden_infrastructure_view.gd").STARTER_ORDER
@@ -312,6 +324,9 @@ func opening_frame(seconds: float) -> void:
 			limb.visible=growth>0.
 			limb.material_override.set_shader_parameter("root_progress",growth)
 			limb.material_override.set_shader_parameter("heart_opacity",heart.trunk_opacity)
+		if id == -2:
+			StructureArt.set_gate(gate_art,formation>.5)
+			continue
 		var model:=opening_model(id)
 		if is_instance_valid(model):
 			model.visible=formation>.001
@@ -320,6 +335,7 @@ func opening_frame(seconds: float) -> void:
 
 func finish_opening() -> void:
 	stage.remove_meta("garden_growth_phase")
+	_opening_gate_revealed = true
 	show_heart_stage(1,false)
 	for id: int in OPENING_ORDER:
 		var model:=opening_model(id)

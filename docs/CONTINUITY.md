@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### First Awakening and the Wilds gate
+
+Fresh Gardens show the existing weathered Wilds gate without a portal. The host requires the awakened Heart even at final expedition admission. The restored model and portal appear when the opening root reaches the gate. Skipping the scene or loading an awakened Garden presents the settled portal. The opening has a brief title and shows the current Skip scene shortcut in the upper right.
+
+Six focused fixtures passed, including solo and loopback gate admission, guest rejoin, cinematic controls and Garden return. Native checks at 1280×800 and 800×600 exercised the weathered and restored models and the opening controls.
+
 ### Pickup and harvest receipts
 
 Confirmed item pickups and harvests display short receipts above the Garden Storage shortcut or Wilds satchel. Repeated gains of the same item combine, with up to three recent item types on screen. The existing private feedback channel delivers the receipts, and guarded Garden receipts wait for the accepted save or guest profile projection. Save recovery notices and party vote controls keep their own presentation.

@@ -5,6 +5,8 @@ const RootArt=preload("res://assets/terrain_m02/garden_heart_roots.gd")
 const Stage=preload("res://stage.gd")
 const Layout=preload("res://garden_layout.gd")
 const Water=preload("res://garden_water.gd")
+const UIStyle = preload("res://root_ui.gd")
+const Settings = preload("res://app_settings.gd")
 const DURATION:=8.8
 const FORM_START_SECONDS:=5.5
 const FORM_DURATION_SECONDS:=1.6
@@ -29,6 +31,9 @@ var tip:=Vector3.ZERO
 var layer: CanvasLayer
 var curtain: Control
 var caption: Label
+var letterbox: Control
+var opening_shade: TextureRect
+var skip: Button
 var root_mesh: MeshInstance3D
 var glow: MeshInstance3D
 var restored: Dictionary={}
@@ -56,11 +61,32 @@ func context() -> String:
 func _ready() -> void:
  layer=CanvasLayer.new();layer.layer=40;add_child(layer)
  curtain=Control.new();curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);curtain.mouse_filter=Control.MOUSE_FILTER_STOP;layer.add_child(curtain);curtain.hide()
+ letterbox=Control.new();curtain.add_child(letterbox);letterbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ letterbox.mouse_filter=Control.MOUSE_FILTER_IGNORE
  for bottom in [false,true]:
-  var bar:=ColorRect.new();curtain.add_child(bar);bar.color=Color(0.025,.035,.025,.88);bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  var bar:=ColorRect.new();letterbox.add_child(bar);bar.color=Color(0.025,.035,.025,.88);bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
   bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if bottom else Control.PRESET_TOP_WIDE);bar.offset_top=-72 if bottom else 0;bar.offset_bottom=0 if bottom else 46
+ opening_shade=TextureRect.new();curtain.add_child(opening_shade);opening_shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ opening_shade.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+ opening_shade.offset_top=-116
+ opening_shade.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+ var shade:=GradientTexture2D.new()
+ shade.gradient=Gradient.new()
+ shade.gradient.colors=PackedColorArray([Color("#130d0800"),Color("#130d08e8")])
+ shade.fill_from=Vector2.ZERO;shade.fill_to=Vector2.DOWN
+ opening_shade.texture=shade;opening_shade.hide()
  caption=Label.new();curtain.add_child(caption);caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE);caption.offset_top=-65;caption.offset_bottom=-15;caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;caption.add_theme_font_size_override("font_size",23);caption.modulate=Color("#e4dab5")
- var skip:=Button.new();curtain.add_child(skip);skip.text="Skip · Esc";skip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);skip.offset_left=-140;skip.offset_right=-18;skip.offset_top=7;skip.offset_bottom=39;skip.pressed.connect(func():finish(true))
+ skip=Button.new();curtain.add_child(skip);skip.name="SkipScene"
+ skip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+ skip.offset_left=-164;skip.offset_right=-18;skip.offset_top=14;skip.offset_bottom=51
+ skip.add_theme_stylebox_override("normal",UIStyle.flat_style(Color("#211711"),Color("#957147"),1,4,6))
+ skip.add_theme_stylebox_override("hover",UIStyle.flat_style(Color("#3d291b"),Color("#bb9260"),1,4,6))
+ skip.add_theme_stylebox_override("pressed",UIStyle.flat_style(Color("#4a3221"),Color("#d5b184"),1,4,6))
+ skip.add_theme_stylebox_override("focus",UIStyle.flat_style(Color.TRANSPARENT,Color("#e7bb81"),2,4,6))
+ for font_variant in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+  skip.add_theme_color_override(font_variant,Color("#f2debd"))
+ skip.add_theme_font_size_override("font_size",15)
+ skip.pressed.connect(func():finish(true))
  root_mesh=MeshInstance3D.new();root_mesh.name="GrowingGardenRoot";_stage.add_child(root_mesh);root_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  var bark:=ShaderMaterial.new()
  bark.shader=preload("res://assets/terrain_m02/heart_bark.gdshader")
@@ -129,6 +155,12 @@ func begin(value: Dictionary) -> void:
   for point in route:_expansion_route.add_point(point)
  _event=value.duplicate(true);_elapsed=0;target=destination(_event);tip=Stage.HEART;_source_context=context()
  prepare_growth_root()
+ var first: bool = value.get("kind")=="awakening"
+ letterbox.visible=not first;opening_shade.hide()
+ caption.show();caption.modulate.a=1.
+ var key := Settings.hint("session_menu")
+ if key=="Escape":key="Esc"
+ skip.text="Skip scene" if key=="Unbound" else "%s  ·  Skip scene" % key
  curtain.show();root_mesh.hide();glow.hide()
  requested.emit("research_audio",value.duplicate(true))
  if _expansion_route!=null:
@@ -154,7 +186,10 @@ func animate(time: float) -> void:
   var settle:=smoothstep(7.5,DURATION,time)
   var look:=awakening_home.lerp(Vector3(0,1.,0),close).lerp(Vector3(0,0,3.6),wide)
   _stage.set_meta("garden_growth_camera",{"target":look.lerp(awakening_home,settle),"size":lerpf(lerpf(lerpf(16.5,8.5,close),20.,wide),16.5,settle)})
-  caption.text="A heartbeat beneath the bark" if time<2. else "Roots reach into the clearing" if time<6.6 else "First Awakening"
+  var title_opacity := 1.0-smoothstep(1.25,2.1,time)
+  caption.text="First Awakening"
+  caption.modulate.a=title_opacity;caption.visible=title_opacity>0.
+  opening_shade.modulate.a=title_opacity;opening_shade.visible=title_opacity>0.
   return
  if _expansion_route!=null:
   var travel_fraction:=clampf(time/(_stage.experimental_garden.RECLAIM_SECONDS*RootArt.MAIN_REVEAL),0,1)

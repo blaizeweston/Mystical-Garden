@@ -3440,8 +3440,8 @@
       ],
       "package": false
     },
-    "heart_awakening": {"kind":"unit","profile":"terrain","systems":["garden_heart_view","garden_development","garden_cinematics","knowledge","settings","persistence_operations"],"package":false},
-    "heart_awakening_coop": {"kind":"pair","systems":["garden_heart_view","garden_development","garden_cinematics","network_session","knowledge"],"package":false},
+    "heart_awakening": {"kind":"unit","profile":"terrain","systems":["gate_access","garden_heart_view","garden_development","garden_cinematics","knowledge","settings","persistence_operations"],"package":false},
+    "heart_awakening_coop": {"kind":"pair","systems":["gate_access","garden_heart_view","garden_development","garden_cinematics","network_session","knowledge"],"package":false},
     "heart_growth_visual": {
       "kind": "unit",
       "systems": ["garden_heart_view",
@@ -6897,6 +6897,22 @@
     }
   },
   "file_regions": {
+    "expedition_transitions.gd": {
+      "regions": {
+        "require_awakened_heart":{"systems":["gate_access"]}
+      }
+    },
+    "assets/terrain_m02/experimental/experiment_garden.gd": {
+      "regions": {
+        "opening_gate_state":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},
+        "mount_gate_variants":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},
+        "settled_gate_model":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},
+        "separate_archive_visibility":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},
+        "pending_gate_reveal":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},
+        "reveal_gate_arrival":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},
+        "settle_gate_reveal":{"systems":["gate_access","garden_cinematics","garden_heart_view"]}
+      }
+    },
     "garden_cultivation_world.gd": {
       "regions": {
         "collection_yield":{"systems":["collection_feedback"]}

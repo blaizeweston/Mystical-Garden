@@ -13,6 +13,12 @@ func host_run() -> void:
 	if not await until(func():return game.players.size()==2 and game.players.values().all(func(p):return SessionCase.Session.ready_for(p))):
 		check(false,"guest admitted");return
 	var peer: int=game.players.keys().filter(func(id):return id!=1)[0]
+	game.players[peer].pos=game.stage.experimental_garden.landmark("wilds_entrance")
+	mark("at-inactive-gate")
+	if not await until(func():return marked("dormant-refused")):
+		check(false,"host answered the guest at the inactive gate");return
+	check(not game.participation.active() and game.participation.travel_kind().is_empty() and not game.heart_awakened(),
+		"remote input at the inactive gate cannot depart or propose party travel")
 	game.players[peer].pos=Vector3(0,0,1.4)
 	mark("ready")
 	if not await until(func():return game.progress.heart.awakened):check(false,"guest awakened shared Heart");return
@@ -27,7 +33,18 @@ func host_run() -> void:
 
 func guest_run() -> void:
 	check(game.session_world.join()==OK,"guest joins")
-	if not await until(func():return game.network_session.role()=="Guest" and marked("ready") and not game.heart_awakened()):check(false,"guest sees dormant projection");return
+	if not await until(func():return game.network_session.role()=="Guest" and marked("at-inactive-gate") and not game.heart_awakened()):check(false,"guest sees dormant projection");return
+	var gate: Node3D=game.stage.experimental_garden.gate_art
+	check(await until(func():return gate.get_node("Weathered").is_visible_in_tree() and not gate.get_node("Restored/GateSwirl").is_visible_in_tree()),
+		"guest sees the inactive gate model without a portal")
+	game.request_garden_action.rpc_id(1,"depart")
+	game.request_action.rpc_id(1,false)
+	if not await until(func():return game.status.begins_with("Move closer")):
+		check(false,"guest receives the ordinary fallback from the inactive gate: "+game.status);return
+	check(not game.ui.panel_is_open("loadout"),"the inactive gate does not offer the loadout menu")
+	mark("dormant-refused")
+	if not await until(func():return marked("ready")):
+		check(false,"host prepared Heart interaction");return
 	game.request_action.rpc_id(1,false)
 	if not await until(func():return game.heart_awakened() and Service.projection(game,game.local_player_id()).get("pending",[]).any(func(e):return e.kind=="awakening") and game.stage.experimental_garden.bed_ids.size()==3):
 		check(false,"shared starter layout and private scene arrive");return
@@ -41,6 +58,8 @@ func guest_run() -> void:
 	if not await until(func():return game.network_session.role()=="Guest" and game.heart_awakened() and game.stage.experimental_garden.bed_ids.size()==3):
 		check(false,"rejoin receives complete layout");return
 	check(Service.projection(game,game.local_player_id()).get("pending",[]).all(func(e):return e.kind!="awakening"),"new binding does not replay the cinematic")
+	check(await until(func():return gate.get_node("Restored/GateSwirl").is_visible_in_tree() and not gate.get_node("Weathered").is_visible_in_tree()),
+		"rejoin to an awakened Garden shows the restored portal")
 	check(is_equal_approx(game.stage.experimental_garden.heart.trunk_opacity,0.25) and is_equal_approx(game.stage.experimental_garden.heart.canopy_opacity,0.5),"guest retains local visibility after a host snapshot and rejoin")
 	mark("rejoined")
 	check(await until(func():return marked("done")),"host finishes")

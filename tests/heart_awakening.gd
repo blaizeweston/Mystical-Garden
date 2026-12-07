@@ -13,10 +13,16 @@ func run() -> void:
 	var garden=game.stage.experimental_garden
 	game._process(.016)
 	check(not g.heart.awakened and g.heart.phase(g)==0 and g.plots.is_empty() and g.structures.instances.is_empty(),"title creates a bare Dormant Heart")
-	check(not garden.gate_art.visible and not game.stage.station_position("living_archive").is_finite(),"gate and Archive are dormant")
+	var weathered: Node3D = garden.gate_art.get_node("Weathered")
+	var restored: Node3D = garden.gate_art.get_node("Restored")
+	var swirl: Node3D = restored.get_node("GateSwirl")
+	check(weathered.is_visible_in_tree() and not restored.is_visible_in_tree() and not swirl.is_visible_in_tree()
+		and not game.stage.gate_position().is_finite() and not game.stage.station_position("living_archive").is_finite(),
+		"the weathered Wilds model is visible before activation and cannot be used to travel")
 	game.players[1].pos=garden.landmark("wilds_entrance")
 	game.garden_action(1,"depart")
 	game.act(1,false)
+	check(not game.expedition_transitions.admit(1),"final expedition admission also refuses before the Heart awakens")
 	check(not game.participation.active() and not g.heart.awakened,"gate and distant interactions cannot awaken or depart")
 	game.players[1].pos=Vector3(0,0,1.5)
 	game.act(1,false)
@@ -29,15 +35,27 @@ func run() -> void:
 	check(copy.load_garden()==OK and copy.heart.awakened and copy.structures==g.structures,"reopening the committed save during presentation restores all structures")
 	game._process(.016)
 	var opening=Growth.projection(game,1).pending[0]
+	check(weathered.is_visible_in_tree() and not swirl.is_visible_in_tree(),"the inactive gate holds until the opening can play")
 	var view=game.get_node("GardenInteractions/GrowthScenes")
 	view.set_process(false)
 	view.begin(opening)
 	view.animate(.4)
-	check(garden.heart.stage==0 and not garden.gate_art.visible and garden.opening_roots.size()==6,"opening begins at dormant model with six real paths")
+	check(garden.heart.stage==0 and weathered.is_visible_in_tree() and not swirl.is_visible_in_tree() and garden.opening_roots.size()==6,
+		"the opening begins on the dormant Heart and weathered gate with six real paths")
+	check(view.caption.text=="First Awakening" and view.caption.visible and not view.letterbox.visible
+		and view.skip.text.contains("Skip scene"),"opening has a brief title and a compact Skip scene button")
 	view.animate(4.6)
-	check(garden.heart.stage==1 and garden.opening_model(1).visible and not garden.gate_art.visible,"first bed forms before the distant gate")
-	view.finish(true)
-	check(garden.gate_art.visible and garden.opening_roots.is_empty() and not game.stage.has_meta("garden_growth_camera") and not Growth.awakening_active(game,1),"skip restores facilities, camera and access")
+	check(garden.heart.stage==1 and garden.opening_model(1).visible and weathered.is_visible_in_tree() and not swirl.is_visible_in_tree(),
+		"the first bed forms while the distant gate is still inactive")
+	check(not view.caption.visible and not view.opening_shade.visible and view.skip.is_visible_in_tree(),
+		"title fades while the skip action stays available")
+	view.animate(8.5)
+	check(restored.is_visible_in_tree() and swirl.is_visible_in_tree() and not weathered.is_visible_in_tree(),
+		"the gate restores when the growing root reaches it")
+	view.animate(.4) # A skip exercises settling from the early dormant view.
+	view.skip.pressed.emit()
+	check(restored.is_visible_in_tree() and swirl.is_visible_in_tree() and garden.opening_roots.is_empty()
+		and not game.stage.has_meta("garden_growth_camera") and not Growth.awakening_active(game,1),"skip restores facilities, camera and access")
 	test_buttresses(garden)
 	test_progression()
 	test_migration(g.path)
@@ -61,6 +79,13 @@ func run() -> void:
 	check(garden.retire_structure(4,garden.inventory_revision,false),"store the original Altar")
 	garden.show_heart_stage(g.heart.phase(g),false)
 	check(garden.gate_art.visible and game.stage.station_position("living_archive").is_finite() and garden.connection_sites().has(-1) and garden.connection_sites().has(-2),"storing the Altar preserves both independent landmarks and their roots")
+	var traveler: Dictionary=game.players[1]
+	traveler.pos=game.stage.gate_position()
+	check(game.at_weapon_gate(traveler),"a confirmed awakening enables the normal entrance")
+	var focus_tree: RefCounted=game.Classes.connected_tree(traveler.frame)
+	game.garden_action(1,"learn_%d_%d" % [traveler.frame,focus_tree.REQUEST_OFFSET])
+	game.garden_action(1,"depart")
+	check(game.participation.active(),"the awakened gate starts a normal expedition: "+game.status)
 	game.free()
 	if not failed: print("PASS: dormant slot, authoritative activation, staggered root reveals, skip, reload, eight stages, five historic floors and independent opacity")
 	quit(1 if failed else 0)
