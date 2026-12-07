@@ -8,6 +8,7 @@ const STATE := "player_weapon_actions"
 
 class State extends RefCounted:
 	var _ready_at_ms := 0
+	var _recovery_ms := 0
 	var _pose_until_ms := 0
 	var _swing_until_ms := 0
 	var _duration_ms := Motion.DEFAULT_POSE_MS
@@ -28,6 +29,9 @@ class State extends RefCounted:
 
 	func ready_at_ms() -> int:
 		return _ready_at_ms
+
+	func recovery(now_ms: int) -> Dictionary:
+		return {"remaining_ms":maxi(0,_ready_at_ms-now_ms),"duration_ms":_recovery_ms}
 
 	func sequence() -> int:
 		return _sequence
@@ -50,6 +54,7 @@ class State extends RefCounted:
 		if not ready(now_ms): return null
 		var next := _copy()
 		next._ready_at_ms = now_ms + interval_ms
+		next._recovery_ms = interval_ms
 		next._duration_ms = Motion.basic_duration_ms(authored_pose_ms, interval_ms)
 		next._pose_until_ms = now_ms + next._duration_ms
 		next._swing_until_ms = next._pose_until_ms
@@ -102,7 +107,9 @@ class State extends RefCounted:
 	## independent cooldown, cast queue and damage stay with CoreCombat.
 	func core_pose(now_ms: int, recovery_duration_ms: int, reach_m: float, direction: Vector3, clip: String, delivery: String, span_rad: float, weapon_pose: bool) -> State:
 		var next := with_pose(direction, clip, delivery, span_rad)
-		next._ready_at_ms = maxi(_ready_at_ms, now_ms + recovery_duration_ms)
+		if now_ms+recovery_duration_ms>_ready_at_ms:
+			next._ready_at_ms = now_ms+recovery_duration_ms
+			next._recovery_ms = recovery_duration_ms
 		next._duration_ms = recovery_duration_ms
 		next._pose_until_ms = now_ms + recovery_duration_ms if weapon_pose else 0
 		next._reach_m = reach_m
@@ -148,6 +155,7 @@ class State extends RefCounted:
 	func _copy() -> State:
 		var next := State.new()
 		next._ready_at_ms = _ready_at_ms
+		next._recovery_ms = _recovery_ms
 		next._pose_until_ms = _pose_until_ms
 		next._swing_until_ms = _swing_until_ms
 		next._duration_ms = _duration_ms

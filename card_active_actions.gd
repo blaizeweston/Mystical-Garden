@@ -7,17 +7,14 @@ const Core = preload("res://core_combat.gd")
 const Session = preload("res://network_session.gd")
 const PREFIX := "card_cast:"
 const STATE := "card_active_state"
-const INPUTS := ["card_active_one","card_active_two","card_active_three","card_active_four"]
+const INPUTS := ["card_active_one","card_active_two"]
 const CARD_GRANTS := {"wildfire_unlock":{"method":"command","capability":{"producer":"card","id":"wildfire","recipient":"enemy"}},"singularity_unlock":{"method":"command","capability":{"producer":"card","id":"singularity","recipient":"enemy"}},"harvest_unlock":{"method":"command","capability":{"producer":"card","id":"harvest","recipient":"enemy"}},"splinterburst_unlock":{"method":"command","capability":{"producer":"card","id":"splinterburst","recipient":"enemy"}},"bloodletting_unlock":{"method":"command","capability":{"producer":"card","id":"bloodletting","recipient":"enemy"}}}
 static var _request_serial := 0
 
 static func actions(player: Dictionary) -> Array[String]:
- var result: Array[String]=[]
  var ledger=Cards.ledger(player)
- if ledger==null:return result
- for copy in ledger.copies():
-  if Catalog.DEFINITIONS[copy.id].get("active",false) and not result.has(copy.id):result.append(copy.id)
- return result
+ var result: Array[String]=[]
+ return ledger.active_actions() if ledger!=null else result
 
 static func request(game: Node, player: Dictionary, id: String, aim: Vector2, sequence := 0, distance := 0.0) -> String:
  var stamp:=Core.cast_key(game,player)

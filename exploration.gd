@@ -147,7 +147,8 @@ func ground_point(camera: Camera3D, screen: Vector2) -> Vector2:
 
 static func chart_bounds(viewport_size: Vector2, large: bool) -> Rect2:
 	var dimensions := EXPANDED_CHART if large else COMPACT_CHART
-	return Rect2(viewport_size - dimensions - CHART_MARGIN, dimensions)
+	var top := 180.0 if large else 68.0
+	return Rect2(Vector2(viewport_size.x-dimensions.x-CHART_MARGIN.x,top),dimensions)
 
 func chart_point(position: Vector3, canvas: Control) -> Vector2:
 	return Vector2(12, 36) + (Vector2(position.x, position.z) - MINIMUM) / (Vector2(GRID)*CELL) * (canvas.size - Vector2(24, 70))
@@ -180,9 +181,9 @@ func draw_chart(canvas: Control) -> void:
 	var at := chart_point(player, canvas)
 	canvas.draw_circle(at, 4.0, Color("#e5fff5"))
 	canvas.draw_arc(at, 6.0, 0, TAU, 20, Color("#83bfae"), 1.0)
-	canvas.draw_string(font, Vector2(12,canvas.size.y-16),"● You  □ Gate",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#b6c3c6"))
-	canvas.draw_string(font, Vector2(12,canvas.size.y-3),"◆ Seeds",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#f1c773"))
-	canvas.draw_string(font, Vector2(80,canvas.size.y-3),"◆ Parts",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#62baff"))
+	canvas.draw_string(font, Vector2(12,canvas.size.y-21),"● You  □ Gate",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#b6c3c6"))
+	canvas.draw_string(font, Vector2(12,canvas.size.y-8),"◆ Seeds",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#f1c773"))
+	canvas.draw_string(font, Vector2(80,canvas.size.y-8),"◆ Parts",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#62baff"))
 
 func diamond(canvas: Control, p: Vector2,color: Color=Color("#f1c773")) -> void:
 	canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(0,-4), p + Vector2(4,0), p + Vector2(0,4), p + Vector2(-4,0)]), color)

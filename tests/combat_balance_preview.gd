@@ -91,14 +91,14 @@ func verify_health_pool_layout(game: Node, player: Dictionary) -> void:
 	game._process(.016)
 	var orb: Control = hud.get_node("HealthPool")
 	var compact := chart_script.chart_bounds(hud.size, false)
-	check(orb.visible and orb.get_rect().end.x <= compact.position.x, "main orb sits left of the compact floor map")
-	check(orb.position.x >= 672 and orb.get_rect().end.y <= hud.size.y, "orb clears the widest action bar at the base viewport")
-	check(hud.pool_vitals.text == "54 / 80 HP" and hud.pool_capacity.text == "−20 max HP", "main orb reads health and sealed capacity")
+	check(orb.visible and not orb.get_rect().intersects(compact),"main orb clears the compact floor map")
+	check(orb.get_rect().end.x<hud.wilds_skills.position.x and orb.get_rect().end.y<=hud.size.y,"orb clears the skill row at the base viewport")
+	check(hud.pool_vitals.text=="54 / 80 HP" and orb.get_child_count()==1, "main orb reads health and sealed capacity")
 	var material := orb.material as ShaderMaterial
 	check(is_equal_approx(material.get_shader_parameter("health"), .54) and is_equal_approx(material.get_shader_parameter("capacity"), .8), "liquid and sealed levels share the correct scale")
 	WorldViewCase.component(game,"map").expanded = true
 	game._process(.016)
-	check(orb.get_rect().end.y < chart_script.chart_bounds(hud.size, true).position.y, "expanded map clears the main orb")
+	check(not orb.get_rect().intersects(chart_script.chart_bounds(hud.size,true)), "expanded map clears the main orb")
 	WorldViewCase.component(game,"map").expanded = false
 	ExpeditionCase.set_membership(game, player, false)
 	game._process(.016)

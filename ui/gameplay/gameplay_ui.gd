@@ -553,9 +553,8 @@ func _present_deposit_selection() -> void:
 		%RootCarried.show()
 
 
-func present_hud(state: Dictionary, chart_expanded: bool) -> void:
+func present_hud(state: Dictionary, _chart_expanded: bool) -> void:
 	if panel_is_open("summary") and not bool(state.get("wild",false)): close_panels()
-	_player_hud.set_chart_expanded(chart_expanded)
 	# At the Garden gate the workbench and the party vote can both be open.
 	_player_hud.party_panel.loadout_left = _panels.loadout.get_global_rect().position.x if panel_is_open("loadout") else INF
 	_player_hud.update_state(state.duplicate(true))

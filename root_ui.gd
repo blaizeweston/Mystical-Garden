@@ -1,11 +1,10 @@
 extends Control
 
 const Frames = preload("res://weapon_frames.gd")
-const ClassIcons = preload("res://class_skill_icons.gd")
+const WildsSkills = preload("res://ui/gameplay/wilds_hud_skills.gd")
 const Orb = preload("res://health_orb.gd")
 const FRAME = preload("res://assets/ui/root_frame.png")
 const POOL_SHADER = preload("res://health_pool.gdshader")
-const Exploration = preload("res://exploration.gd")
 const INK := Color("#e6ddbd")
 const MUTED := Color("#acaa8a")
 const GREEN := Color("#90af6a")
@@ -139,17 +138,12 @@ var party_panel=preload("res://party_hud.gd").new()
 var floor_track=preload("res://expedition_track.gd").new()
 var boss_panel=preload("res://boss_health_hud.gd").new()
 var state := {}
-var skill_hover: Array[Control]=[]
-var core_icon: Texture2D
-var core_icon_path: String=""
+var wilds_skills := WildsSkills.new()
 var health_orb := Orb.new()
 var health_pool := ColorRect.new()
 var pool_vitals := Label.new()
-var pool_capacity := Label.new()
 var pool_material := ShaderMaterial.new()
-var chart_expanded := false
 var frame_style: StyleBoxTexture
-var slot_style: StyleBoxTexture
 
 static func root_style(compact: bool = false) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
@@ -170,7 +164,7 @@ static func root_style(compact: bool = false) -> StyleBoxTexture:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		# A scene can be discarded before _ready parents its prepared HUD nodes.
-		for prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, pool_capacity]:
+		for prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, wilds_skills]:
 			if is_instance_valid(prepared) and prepared.get_parent() == null:
 				prepared.free()
 
@@ -180,22 +174,11 @@ func _ready() -> void:
 	add_child(party_panel)
 	add_child(floor_track)
 	add_child(boss_panel)
-	for slot_index in 3:
-		var hover:=Control.new()
-		hover.name="SkillTooltip%d"%slot_index
-		hover.mouse_filter=Control.MOUSE_FILTER_PASS
-		hover.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		hover.offset_left=192.0+100.0*slot_index
-		hover.offset_right=hover.offset_left+98
-		hover.offset_top=-101
-		hover.offset_bottom=-24
-		hover.hide()
-		add_child(hover)
-		skill_hover.append(hover)
+	add_child(wilds_skills)
+	wilds_skills.hide()
 	frame_style = root_style()
-	slot_style = root_style(true)
 	setup_health_pool()
-	resized.connect(layout_health_pool)
+	resized.connect(layout_hud)
 
 func update_state(new_state: Dictionary) -> void:
 	state = new_state
@@ -204,21 +187,8 @@ func update_state(new_state: Dictionary) -> void:
 	floor_track.update_track(int(state.get("floor",1)),bool(state.get("wild",false)))
 	boss_panel.update_view(state.get("boss",{}))
 	party_panel.update_party(state.get("party",[]),bool(state.get("wild",false)))
-	var active: bool=state.get("wild",false) and not state.get("fallen",false)
-	var core: Dictionary=state.get("core",{})
-	var tips: Array=state.get("skill_tooltips",["",""]).duplicate()
-	tips.append(core.get("tooltip",""))
-	for index in skill_hover.size():
-		var target:=skill_hover[index]
-		var tip := str(tips[index])
-		target.visible=active and not tip.is_empty()
-		if target.visible:
-			tip+="\nHold to aim. Release to cast."
-		if target.tooltip_text!=tip: target.tooltip_text=tip
-	var path: String=core.get("icon","")
-	if path!=core_icon_path:
-		core_icon_path=path
-		core_icon=load(path) if not path.is_empty() else null
+	layout_hud()
+	wilds_skills.present(state)
 	queue_redraw()
 
 func setup_health_pool() -> void:
@@ -229,21 +199,13 @@ func setup_health_pool() -> void:
 	pool_material.set_shader_parameter("bark", FRAME)
 	health_pool.material = pool_material
 	add_child(health_pool)
-	for caption in [pool_vitals, pool_capacity]:
-		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		caption.add_theme_color_override("font_outline_color", Color("#140a08"))
-		caption.add_theme_constant_override("outline_size", 5)
-		health_pool.add_child(caption)
+	pool_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pool_vitals.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pool_vitals.add_theme_color_override("font_outline_color", Color("#140a08"))
+	pool_vitals.add_theme_constant_override("outline_size", 5)
+	health_pool.add_child(pool_vitals)
 	pool_vitals.add_theme_color_override("font_color", Color("#f4e5c8"))
 	pool_vitals.add_theme_font_size_override("font_size", 17)
-	pool_capacity.add_theme_color_override("font_color", Orb.CAP)
-	pool_capacity.add_theme_font_size_override("font_size", 12)
-
-func set_chart_expanded(expanded: bool) -> void:
-	if chart_expanded != expanded:
-		chart_expanded = expanded
-		layout_health_pool()
 
 func update_health_pool() -> void:
 	var fill := Orb.fractions(health_orb.hp, health_orb.maximum, health_orb.lost)
@@ -256,46 +218,27 @@ func update_health_pool() -> void:
 	var vitals := "%d / %d HP" % [int(health_orb.hp), health_orb.maximum]
 	if pool_vitals.text != vitals:
 		pool_vitals.text = vitals
-	var sealed := "−%d max HP" % health_orb.lost if health_orb.lost > 0 else ""
-	if pool_capacity.text != sealed:
-		pool_capacity.text = sealed
 	if not health_pool.visible:
 		health_pool.show()
-	layout_health_pool()
 
-func layout_health_pool() -> void:
-	var active := bool(state.get("wild", false))
-	var chart := Exploration.chart_bounds(size, chart_expanded)
-	var diameter := minf(166.0, size.x * 0.16)
-	var right := chart.position.x - 8.0 if active else size.x - 16.0
-	var bottom := size.y - 12.0
-	var action_end := 672.0 if not state.get("core", {}).is_empty() else 572.0
-	if active and (chart_expanded or right - diameter < action_end + 8.0):
-		# Move above the map when the horizontal gap is too narrow.
-		right = Exploration.chart_bounds(size, false).position.x - 8.0
-		bottom = chart.position.y - 8.0
-	health_pool.position = Vector2(right - diameter, bottom - diameter)
-	health_pool.size = Vector2.ONE * diameter
-	pool_vitals.position = Vector2(0, diameter * 0.55)
+func layout_hud() -> void:
+	var active := bool(state.get("wild",false))
+	var diameter := minf(148.0,size.x*.15)
+	var left := 15.0 if active else size.x-diameter-16.0
+	health_pool.position = Vector2(left,size.y-diameter-13)
+	health_pool.size = Vector2.ONE*diameter
+	pool_vitals.position = Vector2(0,diameter*.60)
 	pool_vitals.size.x = diameter
-	pool_capacity.position = Vector2(0, diameter * 0.69)
-	pool_capacity.size.x = diameter
+	var span := minf(425,maxf(285,size.x-diameter-212))
+	var bar_left := clampf((size.x-span)*.5,diameter+34,maxf(diameter+34,size.x-span-161))
+	wilds_skills.position = Vector2(bar_left,size.y-137)
+	wilds_skills.size = Vector2(span,122)
 
 func text(canvas: Control, at: Vector2, value: String, font_size: int = 14, color: Color = INK) -> void:
 	var font := ThemeDB.fallback_font
 	canvas.draw_string(font, at + Vector2(1, 2), value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0, 0, 0, 0.45))
 	canvas.draw_string_outline(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0.03, 0.05, 0.03, 0.9))
 	canvas.draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
-
-func slot(canvas: Control, rect: Rect2, key: String, name_text: String, is_ready: bool, glyph: String) -> void:
-	canvas.draw_style_box(slot_style, rect)
-	var center := rect.get_center()
-	canvas.draw_circle(center - Vector2(0, 8), 15, Color("#34492b") if is_ready else Color("#292821"))
-	text(canvas, center + Vector2(-7, -2), glyph, 21, Color("#c6d5a3") if is_ready else MUTED)
-	text(canvas, rect.position + Vector2(11, 26), key, 11, MUTED)
-	text(canvas, rect.position + Vector2(11, rect.size.y - 19), name_text, 12, INK if is_ready else MUTED)
-	if not is_ready:
-		canvas.draw_rect(Rect2(rect.position + Vector2(9, rect.size.y - 7), Vector2(rect.size.x - 18, 2)), Color("#6c5d3d"))
 
 func _draw() -> void:
 	if state.is_empty():
@@ -313,83 +256,27 @@ func _draw() -> void:
 			text(self, Vector2(24, 67), summary_key + " · Expedition", 12, MUTED)
 		var affinity_feed: String = state.get("affinity_feedback", "")
 		if not affinity_feed.is_empty() and not state.get("fallen",false):
-			text(self, Vector2(24, 86), affinity_feed, 13, Color("#ded0f4"))
-	var bottom := size.y - (150 if active else 100)
-	var core: Dictionary=state.get("core",{})
-	var has_core: bool=active and not state.get("fallen",false) and not core.is_empty()
-	draw_style_box(frame_style, Rect2(12, bottom, (660 if has_core else 560) if active else 360, 138 if active else 88))
+			var feed_y := 86.0 + (party_panel.size.y + 9.0 if party_panel.visible else 0.0)
+			text(self, Vector2(24, feed_y), affinity_feed, 13, Color("#ded0f4"))
+	var bottom := size.y-100
 	if not active:
+		draw_style_box(frame_style,Rect2(12,bottom,360,88))
 		var storage_hint := preload("res://app_settings.gd").hint("pack_menu")
 		var garden_line := "Seeds %d · Knowledge %d available" % [int(state.carried), int(state.get("insight", 0))]
 		if storage_hint != "Unbound": garden_line += " · %s Storage" % storage_hint
 		text(self, Vector2(30, bottom + 50), garden_line, 12, GREEN)
 		return
 	if state.get("fallen",false):
-		text(self,Vector2(30,bottom+75),"FALLEN · awaiting a teammate",15,MUTED)
+		text(self,Vector2(30,bottom+65),"FALLEN · awaiting a teammate",15,MUTED)
 		return
-	slot(self, Rect2(24, bottom + 49, 82, 77), preload("res://app_settings.gd").hint("attack").to_upper(), "Strike", active, "✦")
-	slot(self, Rect2(108, bottom + 49, 82, 77), preload("res://app_settings.gd").hint("dodge").to_upper(), ("Dodge %d/%d" % [state.dodge_state.available,state.dodge_state.capacity] if not state.get("dodge_state",{}).is_empty() and int(state.dodge_state.capacity)>1 else "Dodge"), active and bool(state.dodge_ready), "»")
-	var names: Array=state.get("skill_names",[Frames.DEFINITIONS[int(state.frame)].skill,"Skill II"])
-	var cooldowns: Array=state.get("skill_cooldowns",[0.0,0.0])
-	skill_slot(self,Rect2(192,bottom+49,98,77),preload("res://app_settings.gd").hint("class_skill"),str(names[0]),float(cooldowns[0]),bool(state.skill_ready))
-	skill_slot(self,Rect2(292,bottom+49,98,77),preload("res://app_settings.gd").hint("class_skill_two"),str(names[1]),float(cooldowns[1]),bool(state.get("skill_two_ready",true)))
-	if has_core:
-		draw_core_slot(Rect2(392,bottom+49,98,77),core)
-	var prepared: Dictionary=state.get("spirit_prepared",{})
-	var card_actions: Array=state.get("card_actions",[])
-	for index in card_actions.size():
-		var card: Dictionary=card_actions[index]
-		var action: String=preload("res://card_active_actions.gd").INPUTS[index] if index<preload("res://card_active_actions.gd").INPUTS.size() else ""
-		skill_slot(self,Rect2(24+index*102,bottom-34,98,77),preload("res://app_settings.gd").hint(action),card.name,float(card.remaining),float(card.remaining)<=0.0)
-	if int(prepared.get("echoes",0))+int(prepared.get("shadows",0))>0:text(self,Vector2(24,bottom-45) if not card_actions.is_empty() else Vector2(204,bottom+33),"Echoes %d · Shadows %d" % [prepared.get("echoes",0),prepared.get("shadows",0)],11,GREEN)
-	var satchel_x:=504 if has_core else 404
-	text(self, Vector2(satchel_x, bottom + 33), "SATCHEL" if active else "GARDEN", 12, MUTED)
-	text(self, Vector2(satchel_x, bottom + 56), "Seeds   %d" % int(state.carried), 14)
-	text(self, Vector2(satchel_x, bottom + 77), "Pouch   %d / 1" % int(state.pouch) if active else "Stored materials · I", 12, GREEN)
-	text(self, Vector2(satchel_x, bottom + 98), "Essence   %d" % int(state.wallet) if active else "Knowledge   %d" % int(state.knowledge), 12, Color("#d2bd77"))
-
-func draw_core_slot(rect: Rect2,core: Dictionary) -> void:
-	draw_style_box(slot_style,rect)
-	var remaining: float=core.remaining
-	var is_ready:=remaining<=0.0
-	var tint:=Color.WHITE if is_ready else Color(.78,.78,.69,.72)
-	var center:=rect.get_center()
-	if core_icon!=null:
-		draw_texture_rect(core_icon,Rect2(center-Vector2(17,25),Vector2(34,34)),false,tint)
-	else:
-		text(self,center-Vector2(6,2),"❧",16,GREEN)
-	var key:=preload("res://app_settings.gd").hint("core_skill")
-	text(self,rect.position+Vector2(9,17),key,11,INK)
-	if remaining>0.0:
-		text(self,rect.position+Vector2(62,17),"%.1f"%remaining,11,MUTED)
-	var caption: String=core.name
-	var font:=ThemeDB.fallback_font
-	var width:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
-	text(self,Vector2(center.x-width*.5,rect.end.y-15),caption,11,INK if is_ready else MUTED)
-
-
-func skill_slot(canvas: Control,rect: Rect2,key: String,caption: String,remaining: float,is_ready: bool) -> void:
-	canvas.draw_style_box(slot_style,rect)
-	var center:=rect.get_center()
-	var icon := ClassIcons.icon(caption.trim_suffix(" •"))
-	if icon != null:
-		var tint := Color.WHITE if is_ready else Color(.63,.65,.61,.78)
-		canvas.draw_texture_rect(icon,Rect2(center-Vector2(18,27),Vector2(36,36)),false,tint)
-	text(canvas,rect.position+Vector2(10,18),key,11,MUTED)
-	if not is_ready:
-		var value := "%.1f" % remaining
-		var width := ThemeDB.fallback_font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
-		text(canvas,rect.position+Vector2(rect.size.x-width-8,18),value,11,MUTED)
-	var words:=caption.split(" ")
-	if words.size()>1:
-		var first: String=words[0]
-		var rest: String=" ".join(words.slice(1))
-		text(canvas,rect.position+Vector2(10,rect.size.y-23),first,11,INK if is_ready else MUTED)
-		text(canvas,rect.position+Vector2(10,rect.size.y-10),rest,11,INK if is_ready else MUTED)
-	else:
-		text(canvas,rect.position+Vector2(10,rect.size.y-15),caption,11,INK if is_ready else MUTED)
-	if not is_ready:
-		canvas.draw_rect(Rect2(rect.position+Vector2(9,rect.size.y-6),Vector2(rect.size.x-18,2)),Color("#6c5d3d"))
+	var pack := Rect2(size.x-152,size.y-103,138,90)
+	draw_style_box(frame_style,pack)
+	text(self,pack.position+Vector2(14,24),"Seeds   %d" % int(state.carried),13)
+	text(self,pack.position+Vector2(14,45),"Safe pouch   %d / 1" % int(state.pouch),12,GREEN)
+	text(self,pack.position+Vector2(14,65),"Essence   %d" % int(state.wallet),12,Color("#d2bd77"))
+	var prepared: Dictionary = state.get("spirit_prepared",{})
+	if int(prepared.get("echoes",0))+int(prepared.get("shadows",0))>0:
+		text(self,wilds_skills.position+Vector2(73,-5),"Echoes %d · Shadows %d" % [prepared.get("echoes",0),prepared.get("shadows",0)],11,GREEN)
 
 static func panel(parent: Node, _color: Color, margin: Vector2) -> PanelContainer:
 	var frame_panel := PanelContainer.new()

@@ -86,6 +86,7 @@ func run() -> void:
 	verify_capabilities()
 	verify_identity_and_ownership()
 	verify_grants()
+	verify_active_limit()
 	var stats_at_gate := stats(build())
 	var facts := Eligibility.facts(stats_at_gate.affinity_build, {})
 	for card_id: String in Catalog.DEFINITIONS:
@@ -329,3 +330,16 @@ func verify_short_offers() -> void:
 	var weapon := copy("ordinary_weapon_damage",1)
 	var reject := Ledger.new([], {"floor":3,"revision":301,"rerolls":0,"cards":[weapon]})
 	check(not reject.plan_choice(3,301,"0",302,7,0,stale,2200).has("ledger"), "selection revalidates actual capabilities")
+
+func verify_active_limit() -> void:
+	var equipped := stats(build(0,0,[part("thorn"),part("fire"),0]))
+	var first := Ledger.new([copy("wildfire",1),copy("flashover",2)])
+	var third := first.option_for_grade("bloodletting","",equipped,2200)
+	check(first.active_actions()==["wildfire","flashover"],"owned active skills stay in acquisition order")
+	check("bloodletting" in Ledger.new().eligible(equipped,2200) and "bloodletting" not in first.eligible(equipped,2200)
+		and first.option_refusal(third,equipped,2200).contains("slots are filled"),"a third distinct action is filtered and rejected")
+	check("flashover" in first.eligible(equipped,2200) and "ordinary_weapon_damage" in first.eligible(equipped,2200),"upgrading an existing action and passive cards remain available")
+	var legacy := Ledger.new([copy("wildfire",1),copy("flashover",2),copy("bloodletting",3)])
+	var owned := legacy.project_owned(equipped,2200)
+	check(legacy.count()==3 and legacy.active_actions()==first.active_actions() and int(owned[2].applied)==0
+		and owned[2].reason.contains("slots are filled"),"older expeditions preserve excess copies without creating extra actions")

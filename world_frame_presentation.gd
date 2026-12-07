@@ -19,6 +19,7 @@ const ReturningRoot = preload("res://returning_root.gd")
 const ResolvedBuild = preload("res://resolved_combat_build.gd")
 const Skills = preload("res://skill_catalog.gd")
 const Stage = preload("res://stage.gd")
+const WeaponActions = preload("res://player_weapon_actions.gd")
 const WorldGuidance = preload("res://ui/gameplay/world_guidance.gd")
 const WorldPresentation = preload("res://world_presentation.gd")
 
@@ -158,6 +159,14 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 		quake_prepared=warden.prepared_until(world,actor,CombatClock.now())>0 if host_side else bool(actor.get("warden_quake_prepared",false))
 		if quake_prepared:skill_tips[1]+="\nQuake prepared."
 	var ready_dodge := (local_timers == null or local_timers.configure_dodge(world.combat_build(actor).dodge_capacity(),cooldown_now).ready(Cooldowns.DODGE,cooldown_now)) if host_side else bool(actor.get("dodge_ready", false))
+	var dodge_state: Dictionary = local_timers.configure_dodge(world.combat_build(actor).dodge_capacity(),cooldown_now).dodge_projection(cooldown_now) if host_side and local_timers!=null else actor.get("dodge_state",{}).duplicate()
+	var attack_recovery: Dictionary = actor[WeaponActions.STATE].recovery(cooldown_now) if host_side and actor.has(WeaponActions.STATE) else actor.get("attack_recovery",{}).duplicate()
+	if not host_side:
+		var floor_key := str([world.participation.route(),world.participation.floor(),world.participation.seed()])
+		var age: int = world.guest_replication.details_age_ms(cooldown_now)
+		for recovery in [attack_recovery,dodge_state]:
+			var remaining := int(recovery.get("remaining_ms",0))
+			recovery.remaining_ms = maxi(0,remaining-age) if world.guest_replication.details_key()==floor_key else 0
 	world.ui.present_menu({"session_text":"Developer Garden · Single player" if world.has_meta("developer_garden") else frame.context.session_text,
 		"role":world.network_session.role(),"can_host":not world.has_meta("developer_garden") and world.network_session.role() in ["Host","Solo"] and not (world.network_session.role()=="Solo" and wild),
 		"can_join":not world.has_meta("developer_garden") and world.network_session.role()=="Solo" and not wild,
@@ -170,7 +179,7 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 		"floor":world.participation.floor(),
 		"encounter": "%d foes" % [int(world.enemy_health() > 0) + world.living_scout_count()] if wild else "Your living sanctuary",
 		"damage_flash":maxf(0,(int(actor[Conditions.STATE].grace_until_ms() if host_side else actor.get("client_hurt_until",0))-CombatClock.now())/250.0),"hp": frame.health, "max_hp": PlayerVitals.maximum_hp(actor,world.MAX_HEALTH), "lost_health":actor.get("lost_health",0),"fallen":PlayerLifecycle.fallen(actor), "wild": wild, "frame": actor.get("frame", 0),
-		"skill_ready": ready_skill,"skill_two_ready":second_ready,"skill_names":[skills[0].name,skills[1].name+(" •" if quake_prepared else "")],"skill_cooldowns":cooldowns, "spirit_prepared":{"echoes":actor.get("spirit_card_echoes",[]).size(),"shadows":actor.get("spirit_card_shadows",[]).size()} if host_side else actor.get("spirit_prepared",{}),"dodge_ready": ready_dodge,"dodge_state":local_timers.configure_dodge(world.combat_build(actor).dodge_capacity(),cooldown_now).dodge_projection(cooldown_now) if host_side else actor.get("dodge_state",{}),
+		"skill_ready": ready_skill,"skill_two_ready":second_ready,"skill_names":[skills[0].name,skills[1].name+(" •" if quake_prepared else "")],"skill_cooldowns":cooldowns, "spirit_prepared":{"echoes":actor.get("spirit_card_echoes",[]).size(),"shadows":actor.get("spirit_card_shadows",[]).size()} if host_side else actor.get("spirit_prepared",{}),"dodge_ready": ready_dodge,"dodge_state":dodge_state,"attack_recovery":attack_recovery,"weapon_kind":actor.get("weapon_kind",0),
 		"core":preload("res://core_combat.gd").hud_state(world,actor),
 		"card_actions":preload("res://card_active_actions.gd").hud_state(world,actor),
 		"skill_tooltips":skill_tips,

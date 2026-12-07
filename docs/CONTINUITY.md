@@ -4,6 +4,14 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Wilds expedition HUD
+
+Attack and dodge sit in a column beside one row of class, Core and Upgrade Card skills. Each utility ring follows its own host-resolved recovery timer. The skill circles shrink together as card skills are gained. The original floor trail and the health orb’s gold sealed-health line remain in use. Party rows show class and HP. Carried seeds, safe pouch and essence share the lower-right satchel.
+
+An expedition can equip two distinct active card skills. Passive cards and additional copies of an already slotted stackable skill keep their usual eligibility. Older runs keep their full ledger and use the first two distinct active skills in acquisition order.
+
+Nine focused suites passed, including the native HUD, card eligibility, class and Core actions, party, boss health and loopback co-op. Godot rendered all five skills and both utility rings at 1280×800 and 800×600. The combat-balance preview reported the same 70 damage assertions on the previous local main.
+
 ### Expedition UI integrated into local main
 
 Local `main` fast-forwarded to `7e7bfe1`, integrating the Returning Root cargo list, the class-colored Expedition Summary, and the Party Breakdown report with unanimous extraction. The integration retained the previous ready label for ordinary travel. The post-merge checks passed for the returning cargo, player build panels, summary statistics, party gate prompts and loopback extraction.

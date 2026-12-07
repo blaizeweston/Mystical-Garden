@@ -1294,82 +1294,23 @@
       "boss_hud_child":{"match":"\tadd_child(boss_panel)\n","baseline":""},
       "boss_hud_state":{"match":"\tboss_panel.update_view(state.get(\"boss\",{}))\n","baseline":""},
       "unmounted_hud_cleanup": {
-        "match": "func _notification(what: int) -> void:\n\tif what == NOTIFICATION_PREDELETE:\n\t\t# A scene can be discarded before _ready parents its prepared HUD nodes.\n\t\tfor prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, pool_capacity]:\n\t\t\tif is_instance_valid(prepared) and prepared.get_parent() == null:\n\t\t\t\tprepared.free()\n\n",
-        "baseline": ""
+        "match": "\t\tfor prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, wilds_skills]:\n\t\t\tif is_instance_valid(prepared) and prepared.get_parent() == null:\n\t\t\t\tprepared.free()\n",
+        "baseline": "\t\tpass\n"
       },
-      "cr04c_void_hud_1": {
-        "match": "\t\t\ttext(self, Vector2(24, 67), summary_key + \" \u00b7 Expedition\", 12, MUTED)\n\t\tvar affinity_feed: String = state.get(\"affinity_feedback\", \"\")\n\t\tif not affinity_feed.is_empty() and not state.get(\"fallen\",false):\n\t\t\ttext(self, Vector2(24, 86), affinity_feed, 13, Color(\"#ded0f4\"))\n\tvar bottom := size.y - (150 if active else 100)\n",
-        "baseline": "\t\t\ttext(self, Vector2(24, 67), summary_key + \" \u00b7 Expedition\", 12, MUTED)\n\tvar bottom := size.y - (150 if active else 100)\n"
-      },
-      "health_pool_7": {
-        "match": "\tif not active:\n\t\ttext(self, Vector2(30, bottom + 50), \"Seeds %d \u00b7 Knowledge %d available \u00b7 I Storage\" % [int(state.carried),int(state.get(\"insight\",0))], 12, GREEN)\n\t\treturn\n\tif state.get(\"fallen\",false):\n",
-        "baseline": "\tif not active:\n\t\ttext(self, Vector2(30, bottom + 65), \"Seeds %d \u00b7 Knowledge %d available \u00b7 I Storage\" % [int(state.carried),int(state.get(\"insight\",0))], 12, GREEN)\n\t\treturn\n\tif state.get(\"fallen\",false):\n"
-      },
-      "health_pool_5": {
-        "match": "\t\tcore_icon=load(path) if not path.is_empty() else null\n\tqueue_redraw()\n\nfunc setup_health_pool() -> void:\n\thealth_pool.name = \"HealthPool\"\n\thealth_pool.mouse_filter = Control.MOUSE_FILTER_IGNORE\n\thealth_pool.hide()\n\tpool_material.shader = POOL_SHADER\n\tpool_material.set_shader_parameter(\"bark\", FRAME)\n\thealth_pool.material = pool_material\n\tadd_child(health_pool)\n\tfor caption in [pool_vitals, pool_capacity]:\n\t\tcaption.mouse_filter = Control.MOUSE_FILTER_IGNORE\n\t\tcaption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER\n\t\tcaption.add_theme_color_override(\"font_outline_color\", Color(\"#140a08\"))\n\t\tcaption.add_theme_constant_override(\"outline_size\", 5)\n\t\thealth_pool.add_child(caption)\n\tpool_vitals.add_theme_color_override(\"font_color\", Color(\"#f4e5c8\"))\n\tpool_vitals.add_theme_font_size_override(\"font_size\", 17)\n\tpool_capacity.add_theme_color_override(\"font_color\", Orb.CAP)\n\tpool_capacity.add_theme_font_size_override(\"font_size\", 12)\n\nfunc set_chart_expanded(expanded: bool) -> void:\n\tif chart_expanded != expanded:\n\t\tchart_expanded = expanded\n\t\tlayout_health_pool()\n\nfunc update_health_pool() -> void:\n\tvar fill := Orb.fractions(health_orb.hp, health_orb.maximum, health_orb.lost)\n\tvar previous := Orb.fractions(health_orb.from_hp, health_orb.maximum, health_orb.lost)\n\tvar flash := 1.0 - clampf(float(Time.get_ticks_msec() - health_orb.changed_at) / Orb.CHANGE_MS, 0.0, 1.0)\n\tpool_material.set_shader_parameter(\"health\", fill.x)\n\tpool_material.set_shader_parameter(\"capacity\", fill.y)\n\tpool_material.set_shader_parameter(\"previous\", previous.x)\n\tpool_material.set_shader_parameter(\"flash\", flash)\n\tvar vitals := \"%d / %d HP\" % [int(health_orb.hp), health_orb.maximum]\n\tif pool_vitals.text != vitals:\n\t\tpool_vitals.text = vitals\n\tvar sealed := \"−%d max HP\" % health_orb.lost if health_orb.lost > 0 else \"\"\n\tif pool_capacity.text != sealed:\n\t\tpool_capacity.text = sealed\n\tif not health_pool.visible:\n\t\thealth_pool.show()\n\tlayout_health_pool()\n\nfunc layout_health_pool() -> void:\n\tvar active := bool(state.get(\"wild\", false))\n\tvar chart := Exploration.chart_bounds(size, chart_expanded)\n\tvar diameter := minf(166.0, size.x * 0.16)\n\tvar right := chart.position.x - 8.0 if active else size.x - 16.0\n\tvar bottom := size.y - 12.0\n\tvar action_end := 672.0 if not state.get(\"core\", {}).is_empty() else 572.0\n\tif active and (chart_expanded or right - diameter < action_end + 8.0):\n\t\t# Move above the map when the horizontal gap is too narrow.\n\t\tright = Exploration.chart_bounds(size, false).position.x - 8.0\n\t\tbottom = chart.position.y - 8.0\n\thealth_pool.position = Vector2(right - diameter, bottom - diameter)\n\thealth_pool.size = Vector2.ONE * diameter\n\tpool_vitals.position = Vector2(0, diameter * 0.55)\n\tpool_vitals.size.x = diameter\n\tpool_capacity.position = Vector2(0, diameter * 0.69)\n\tpool_capacity.size.x = diameter\n\nfunc text(canvas: Control, at: Vector2, value: String, font_size: int = 14, color: Color = INK) -> void:\n",
-        "baseline": "\t\tcore_icon=load(path) if not path.is_empty() else null\n\tqueue_redraw()\n\nfunc text(canvas: Control, at: Vector2, value: String, font_size: int = 14, color: Color = INK) -> void:\n"
-      },
+      "wilds_skill_bar_update": {"match": "\twilds_skills.present(state)\n", "baseline": ""},
       "health_pool_4": {
         "match": "\thealth_orb.update(state,Time.get_ticks_msec())\n\tupdate_health_pool()\n\tfloor_track.update_track(int(state.get(\"floor\",1)),bool(state.get(\"wild\",false)))\n\tparty_panel.update_party(state.get(\"party\",[]),bool(state.get(\"wild\",false)))\n",
         "baseline": "\tif Orb.Preview.enabled:\n\t\thealth_orb.update(state,Time.get_ticks_msec())\n\tfloor_track.update_track(int(state.get(\"floor\",1)),bool(state.get(\"wild\",false)))\n\tparty_panel.update_party(state.get(\"party\",[]),bool(state.get(\"wild\",false)))\n"
-      },
-      "health_pool_3": {
-        "match": "\tsetup_health_pool()\n\tresized.connect(layout_health_pool)\n\nfunc update_state(new_state: Dictionary) -> void:\n",
-        "baseline": "\nfunc update_state(new_state: Dictionary) -> void:\n"
-      },
-      "health_pool_2": {
-        "match": "var health_orb := Orb.new()\nvar health_pool := ColorRect.new()\nvar pool_vitals := Label.new()\nvar pool_capacity := Label.new()\nvar pool_material := ShaderMaterial.new()\nvar chart_expanded := false\nvar frame_style: StyleBoxTexture\nvar slot_style: StyleBoxTexture\n",
-        "baseline": "var heart_icons: Array[AtlasTexture] = []\nvar health_orb := Orb.new()\nvar frame_style: StyleBoxTexture\nvar slot_style: StyleBoxTexture\n"
-      },
-      "health_pool_1": {
-        "match": "const Orb = preload(\"res://health_orb.gd\")\nconst FRAME = preload(\"res://assets/ui/root_frame.png\")\nconst POOL_SHADER = preload(\"res://health_pool.gdshader\")\nconst Exploration = preload(\"res://exploration.gd\")\nconst INK := Color(\"#e6ddbd\")\nconst MUTED := Color(\"#acaa8a\")\n",
-        "baseline": "const Orb = preload(\"res://health_orb.gd\")\nconst FRAME = preload(\"res://assets/ui/root_frame.png\")\nconst INK := Color(\"#e6ddbd\")\nconst MUTED := Color(\"#acaa8a\")\n"
       },
       "cb02_root_ui_3_18": {
         "match": "\tstate = new_state\n\tif Orb.Preview.enabled:\n\t\thealth_orb.update(state,Time.get_ticks_msec())\n\tfloor_track",
         "baseline": "\tstate = new_state\n\tfloor_track"
       },
-      "cb02_root_ui_2_17": {
-        "match": "var heart_icons: Array[AtlasTexture] = []\nvar health_orb := Orb.new()",
-        "baseline": "var heart_icons: Array[AtlasTexture] = []"
-      },
-      "class_skill_icon_catalog": {
-        "match": "\nconst ClassIcons = preload(\"res://class_skill_icons.gd\")",
-        "baseline": ""
-      },
-      "draw_class_skill_icons": {
-        "match": "\tvar icon := ClassIcons.icon(caption.trim_suffix(\" •\"))\n\tif icon != null:\n\t\tvar tint := Color.WHITE if is_ready else Color(.63,.65,.61,.78)\n\t\tcanvas.draw_texture_rect(icon,Rect2(center-Vector2(18,27),Vector2(36,36)),false,tint)\n\ttext(canvas,rect.position+Vector2(10,18),key,11,MUTED)\n\tif not is_ready:\n\t\tvar value := \"%.1f\" % remaining\n\t\tvar width := ThemeDB.fallback_font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x\n\t\ttext(canvas,rect.position+Vector2(rect.size.x-width-8,18),value,11,MUTED)\n",
-        "baseline": "\tcanvas.draw_circle(center-Vector2(0,10),15,Color(\"#34492b\") if ready else Color(\"#292821\"))\n\ttext(canvas,rect.position+Vector2(10,18),key,11,MUTED)\n\tvar value: String=\"\u2767\" if ready else \"%.1f\"%remaining\n\tvar font:=ThemeDB.fallback_font\n\tvar width:=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x\n\ttext(canvas,center+Vector2(-width/2,-4),value,16,GREEN if ready else MUTED)\n"
-      },
       "run_summary_shortcut_hint": {
         "match": "\tif active:\n\t\tvar summary_key := preload(\"res://app_settings.gd\").hint(\"run_summary\")\n\t\tif summary_key != \"Unbound\":\n\t\t\ttext(self, Vector2(24, 67), summary_key + \" \u00b7 Expedition\", 12, MUTED)\n",
         "baseline": ""
       },
-      "ability_aim_tooltip": {
-        "match": "\t\tvar tip := str(tips[index])\n\t\ttarget.visible=active and not tip.is_empty()\n\t\tif target.visible:\n\t\t\ttip+=\"\\nHold to aim. Release to cast.\"\n\t\tif target.tooltip_text!=tip: target.tooltip_text=tip",
-        "baseline": "\t\ttarget.visible=active and not str(tips[index]).is_empty()\n\t\tif target.tooltip_text!=tips[index]: target.tooltip_text=tips[index]"
-      },
-      "ability_icon_draw": {
-        "match": "func draw_core_slot(rect: Rect2,core: Dictionary) -> void:\n\tdraw_style_box(slot_style,rect)\n\tvar remaining: float=core.remaining\n\tvar is_ready:=remaining<=0.0\n\tvar tint:=Color.WHITE if is_ready else Color(.78,.78,.69,.72)\n\tvar center:=rect.get_center()\n\tif core_icon!=null:\n\t\tdraw_texture_rect(core_icon,Rect2(center-Vector2(17,25),Vector2(34,34)),false,tint)\n\telse:\n\t\ttext(self,center-Vector2(6,2),\"❧\",16,GREEN)\n\tvar key:=preload(\"res://app_settings.gd\").hint(\"core_skill\")\n\ttext(self,rect.position+Vector2(9,17),key,11,INK)\n\tif remaining>0.0:\n\t\ttext(self,rect.position+Vector2(62,17),\"%.1f\"%remaining,11,MUTED)\n\tvar caption: String=core.name\n\tvar font:=ThemeDB.fallback_font\n\tvar width:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x\n\ttext(self,Vector2(center.x-width*.5,rect.end.y-15),caption,11,INK if is_ready else MUTED)\n\n\nfunc skill_slot(canvas: Control,rect: Rect2,key: String,caption: String,remaining: float,is_ready: bool) -> void:\n",
-        "baseline": "func skill_slot(canvas: Control,rect: Rect2,key: String,label: String,remaining: float,ready: bool) -> void:\n"
-      },
-      "ability_hover_update": {
-        "match": "\tparty_panel.update_party(state.get(\"party\",[]),bool(state.get(\"wild\",false)))\n\tvar active: bool=state.get(\"wild\",false) and not state.get(\"fallen\",false)\n\tvar core: Dictionary=state.get(\"core\",{})\n\tvar tips: Array=state.get(\"skill_tooltips\",[\"\",\"\"]).duplicate()\n\ttips.append(core.get(\"tooltip\",\"\"))\n\tfor index in skill_hover.size():\n\t\tvar target:=skill_hover[index]\n\t\ttarget.visible=active and not str(tips[index]).is_empty()\n\t\tif target.tooltip_text!=tips[index]: target.tooltip_text=tips[index]\n\tvar path: String=core.get(\"icon\",\"\")\n\tif path!=core_icon_path:\n\t\tcore_icon_path=path\n\t\tcore_icon=load(path) if not path.is_empty() else null\n\tqueue_redraw()\n",
-        "baseline": "\tparty_panel.update_party(state.get(\"party\",[]),bool(state.get(\"wild\",false)))\n\tqueue_redraw()\n"
-      },
-      "ability_hover_targets": {
-        "match": "\tadd_child(floor_track)\n\tfor slot_index in 3:\n\t\tvar hover:=Control.new()\n\t\thover.name=\"SkillTooltip%d\"%slot_index\n\t\thover.mouse_filter=Control.MOUSE_FILTER_PASS\n\t\thover.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)\n\t\thover.offset_left=192.0+100.0*slot_index\n\t\thover.offset_right=hover.offset_left+98\n\t\thover.offset_top=-101\n\t\thover.offset_bottom=-24\n\t\thover.hide()\n\t\tadd_child(hover)\n\t\tskill_hover.append(hover)\n\tframe_style = root_style()\n",
-        "baseline": "\tadd_child(floor_track)\n\tframe_style = root_style()\n"
-      },
-      "ability_hover_state": {
-        "match": "var state := {}\nvar skill_hover: Array[Control]=[]\nvar core_icon: Texture2D\nvar core_icon_path: String=\"\"\n",
-        "baseline": "var state := {}\n"
-      },
 
-      "core_hud_size": {
-        "match": "\tvar core: Dictionary=state.get(\"core\",{})\n\tvar has_core: bool=active and not state.get(\"fallen\",false) and not core.is_empty()\n\tdraw_style_box(frame_style, Rect2(12, bottom, (660 if has_core else 560) if active else 360, 138 if active else 88))\n",
-        "baseline": "\tdraw_style_box(frame_style, Rect2(12, bottom, 560 if active else 360, 138 if active else 88))\n"
-      },
       "floor_view_field": {
         "match": "var floor_track=preload(\"res://expedition_track.gd\").new()\n",
         "baseline": ""
@@ -2099,7 +2040,7 @@
         "baseline": "\thas_cache = cache_pending and field.procedural\n"
       },
       "health_pool_3": {
-        "match": "\tpoint -= Vector3(80, 0, 0)\n\treturn Vector2(point.x, point.z)\n\nstatic func chart_bounds(viewport_size: Vector2, large: bool) -> Rect2:\n\tvar dimensions := EXPANDED_CHART if large else COMPACT_CHART\n\treturn Rect2(viewport_size - dimensions - CHART_MARGIN, dimensions)\n\nfunc chart_point(position: Vector3, canvas: Control) -> Vector2:\n",
+        "match": "\tpoint -= Vector3(80, 0, 0)\n\treturn Vector2(point.x, point.z)\n\nstatic func chart_bounds(viewport_size: Vector2, large: bool) -> Rect2:\n\tvar dimensions := EXPANDED_CHART if large else COMPACT_CHART\n\tvar top := 180.0 if large else 68.0\n\treturn Rect2(Vector2(viewport_size.x-dimensions.x-CHART_MARGIN.x,top),dimensions)\n\nfunc chart_point(position: Vector3, canvas: Control) -> Vector2:\n",
         "baseline": "\tpoint -= Vector3(80, 0, 0)\n\treturn Vector2(point.x, point.z)\n\nfunc chart_point(position: Vector3, canvas: Control) -> Vector2:\n"
       },
       "health_pool_2": {
@@ -4328,28 +4269,7 @@
       "ar07_vitals_1": {
         "match": "const PlayerVitals = preload(\"res://player_vitals.gd\")\n",
         "baseline": ""
-      },
-      "ar07_vitals_2": {
-        "match": "  var hp := PlayerVitals.current_hp(p)\n  result.append({\"id\":int(id),\"slot\":int(Session.slot_for(p,id)),\"name\":name,\"hp\":maxf(0,hp),\"max_hp\":maxi(1,PlayerVitals.maximum_hp(p)),\"lost_health\":int(p.get(\"lost_health\",0)),\"fallen\":bool(p.get(\"fallen\",false)) or hp<=0,\"appearance\":Array(appearance)})\n",
-        "baseline": "  result.append({\"id\":int(id),\"slot\":int(Session.slot_for(p,id)),\"name\":name,\"hp\":maxf(0,float(p.get(\"hp\",0))),\"max_hp\":maxi(1,int(p.get(\"max_hp\",10))),\"lost_health\":int(p.get(\"lost_health\",0)),\"fallen\":bool(p.get(\"fallen\",false)) or float(p.get(\"hp\",0))<=0,\"appearance\":Array(appearance)})\n"
-      },
-      "preview_party_clearance": {
-        "match": " mouse_filter=Control.MOUSE_FILTER_IGNORE;position=Vector2(20,77)",
-        "baseline": " mouse_filter=Control.MOUSE_FILTER_IGNORE;position=Vector2(20,65)"
-      },
-      "cb02_party_hud_3_2": {
-        "match": "  if not compact: Orb.paint(self,at+Vector2(161,22),12.0,0.0 if row.fallen else row.hp,row.max_hp,row.get(\"lost_health\",0))\n  var vitals: String=\"Fallen\" if row.fallen else \"%d / %d HP\"%[int(row.hp),row.max_hp]\n",
-        "baseline": ""
-      },
-      "cb02_party_hud_2_1": {
-        "match": "\"max_hp\":maxi(1,int(p.get(\"max_hp\",10))),\"lost_health\":int(p.get(\"lost_health\",0)),\"fallen\"",
-        "baseline": "\"max_hp\":maxi(1,int(p.get(\"max_hp\",10))),\"fallen\""
-      },
-      "cb02_party_hud_1_0": {
-        "match": "const Orb=preload(\"res://health_orb.gd\")\nconst ROW_SIZE:=Vector2(184,44)",
-        "baseline": "const ROW_SIZE:=Vector2(184,44)"
-      }
-    },
+      }},
     "diagnostic_watch.gd": {
       "ar08_lifecycle_1": {
         "match": "const PlayerLifecycle = preload(\"res://player_lifecycle.gd\")\n",

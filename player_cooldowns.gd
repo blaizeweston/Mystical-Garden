@@ -38,7 +38,8 @@ class Timers extends RefCounted:
 	func dodge_projection(now_ms: int) -> Dictionary:
 		var current := _settled(now_ms)
 		return {"available":current._dodge_capacity-current._dodge_recovery.size(), "capacity":current._dodge_capacity,
-			"remaining_ms":maxi(0,current.deadline(DODGE)-now_ms), "recovering":current._dodge_recovery.size()}
+			"remaining_ms":maxi(0,current.deadline(DODGE)-now_ms), "recovering":current._dodge_recovery.size(),
+			"duration_ms":0 if current._dodge_recovery.is_empty() else current._dodge_recovery[0]}
 
 	func deadline(action: int) -> int:
 		return _deadlines[action]

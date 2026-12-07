@@ -16,7 +16,7 @@ func run():
  c.create(self)
  var g: Node=c.game
  var settings:=preload("res://app_settings.gd").defaults()
- check(settings.bindings.card_active_three.is_empty() and settings.bindings.card_active_four.is_empty(),"optional action slots preserve the existing C/V Garden shortcuts")
+ check(not settings.bindings.has("card_active_three") and not settings.bindings.has("card_active_four"),"optional action slots preserve the existing C/V Garden shortcuts")
  var now:=preload("res://combat_clock.gd").now()
  c.equip(1,"thorn")
  c.own(1,["bramble_density","sanguine_growth","sanguine_growth","unclosing_wounds"])

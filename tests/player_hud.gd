@@ -4,8 +4,11 @@ const UIFixture = preload("res://tests/support/gameplay_ui_case.gd")
 const ExpeditionCase = preload("res://tests/support/expedition_case.gd")
 
 const Cooldowns = preload("res://player_cooldowns.gd")
+const WeaponActions = preload("res://player_weapon_actions.gd")
 const PlayerVitals = preload("res://player_vitals.gd")
 const Icons = preload("res://class_skill_icons.gd")
+const Exploration = preload("res://exploration.gd")
+const BossHud = preload("res://boss_health_hud.gd")
 const Cards = preload("res://affinity_cards.gd")
 const Skills = preload("res://skill_catalog.gd")
 var failed := false
@@ -29,7 +32,9 @@ func run():
 	p.character[initial_tree.profile_key]=initial_tree.state(["bloomcaller"])
 	p.carried_seeds.assign([0, 1, 1])
 	p.pouch = true
-	p[Cooldowns.STATE] = p[Cooldowns.STATE].with_deadline(Cooldowns.DODGE, Time.get_ticks_msec() + 3000)
+	var tick := Time.get_ticks_msec()
+	p[Cooldowns.STATE] = p[Cooldowns.STATE].start(Cooldowns.DODGE,tick-500,2200)
+	p[WeaponActions.STATE] = WeaponActions.State.new().try_start(tick-200,850,300,4,"bow")
 	p[Cooldowns.STATE] = p[Cooldowns.STATE].with_deadline(Cooldowns.Q, Time.get_ticks_msec() + 3000)
 	p.carried_parts[1] = 2
 	game.seed_reserve(p).parts[1] = 4
@@ -39,6 +44,11 @@ func run():
 	check(hud.state.hp == 1 and hud.state.max_hp == 100 and hud.health_orb.hp == 1 and hud.health_pool.visible and hud.pool_vitals.text == "1 / 100 HP", "current health pool presents exact HP and native capacity")
 	check(hud.state.carried == 3 and hud.state.pouch, "satchel reflects carried and protected loot")
 	check(not hud.state.skill_ready and not hud.state.dodge_ready, "ability slots reflect cooldown readiness")
+	check(hud.wilds_skills.attack_fraction>.55 and hud.wilds_skills.attack_fraction<1.0
+		and hud.wilds_skills.dodge_fraction>.55 and hud.wilds_skills.dodge_fraction<1.0,"stacked timers use independent owner deadlines")
+	check(hud.health_pool.get_child_count()==1 and hud.health_pool.get_rect().end.x<hud.wilds_skills.position.x,"orb shows HP with its sealed line and clears the skill bar")
+	var minimum_canvas := Vector2(1100,720)
+	check(not Exploration.chart_bounds(minimum_canvas,true).intersects(BossHud.bounds(minimum_canvas)), "expanded chart leaves room for the boss meter")
 	var model = preload("res://inventory_model.gd")
 	var items = preload("res://item_catalog.gd")
 	check(int(model.counts(game,p,"carry").get(items.part_id(1),0))==2, "Wilds inventory reads carried components")
@@ -47,6 +57,8 @@ func run():
 	ExpeditionCase.set_membership(game, p, true)
 	var private_state: Dictionary = game.player_snapshot(1)[1]
 	check(private_state.reserve_parts[1] == 4 and not private_state.dodge_ready, "private multiplayer snapshot supplies HUD data")
+	check(private_state.attack_recovery.remaining_ms>0 and private_state.attack_recovery.duration_ms==850
+		and private_state.dodge_state.duration_ms==2200,"private multiplayer details include both countdown durations")
 	var stranger: Dictionary = game.player_snapshot(999)[1]
 	check(not stranger.has("reserve_parts"), "personal inventory stays private")
 	var inventory_action := InputEventAction.new()

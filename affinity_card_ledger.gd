@@ -5,6 +5,7 @@ const Catalog = preload("res://affinity_card_catalog.gd")
 const Eligibility = preload("res://card_eligibility.gd")
 const STRIKE_MIN_MS := 230
 const DODGE_MIN_MS := 350
+const MAX_ACTIVE_ACTIONS := 2
 
 
 class Ledger extends RefCounted:
@@ -30,6 +31,19 @@ class Ledger extends RefCounted:
 
 	func copies_for(card_id: String) -> Array[Dictionary]:
 		return _copies.filter(func(copy): return copy.id == card_id).duplicate(true)
+
+	func active_actions() -> Array[String]:
+		var result: Array[String] = []
+		for copy in _copies:
+			if not Catalog.DEFINITIONS[copy.id].get("active",false) or result.has(copy.id): continue
+			result.append(copy.id)
+			if result.size()==MAX_ACTIVE_ACTIONS: break
+		return result
+
+	func _action_limit(card_id: String, actions: Array[String]) -> String:
+		if Catalog.DEFINITIONS[card_id].get("active",false) and actions.size()>=MAX_ACTIVE_ACTIONS and card_id not in actions:
+			return "Both Upgrade Card skill slots are filled."
+		return ""
 
 	func completed_floor() -> int:
 		return _completed_floor
@@ -125,8 +139,9 @@ class Ledger extends RefCounted:
 		var old_ids: Array = _offer.cards.map(func(card): return card.id)
 		return available.filter(func(id): return not old_ids.has(id))
 
-	func _refusal(card_id: String, stats: Dictionary, dodge_base: int, facts: Dictionary) -> String:
-		var reason := Eligibility.catalog_requirement(card_id, facts)
+	func _refusal(card_id: String, stats: Dictionary, dodge_base: int, facts: Dictionary, actions: Array[String]) -> String:
+		var reason := _action_limit(card_id,actions)
+		if reason.is_empty(): reason = Eligibility.catalog_requirement(card_id,facts)
 		if not reason.is_empty():
 			return reason
 		var definition: Dictionary = Catalog.DEFINITIONS[card_id]
@@ -141,15 +156,16 @@ class Ledger extends RefCounted:
 	func eligible(stats: Dictionary, dodge_base: int) -> Array[String]:
 		var result: Array[String] = []
 		var facts := Eligibility.facts(stats.affinity_build, counts())
+		var actions := active_actions()
 		for id: String in Catalog.DEFINITIONS:
-			if _refusal(id, stats, dodge_base, facts).is_empty():
+			if _refusal(id,stats,dodge_base,facts,actions).is_empty():
 				result.append(id)
 		return result
 
 	func option_refusal(option: Dictionary, stats: Dictionary, dodge_base: int) -> String:
 		var id: String = option.id
 		var facts := Eligibility.facts(stats.affinity_build, counts())
-		var reason := _refusal(id, stats, dodge_base, facts)
+		var reason := _refusal(id,stats,dodge_base,facts,active_actions())
 		if not reason.is_empty():
 			return reason
 		if int(option.amount)>_effective_headroom(Catalog.DEFINITIONS[id],stats,dodge_base,amount(id)):
@@ -172,10 +188,12 @@ class Ledger extends RefCounted:
 		var result: Array = []
 		if _copies.is_empty(): return result
 		var facts := Eligibility.facts(stats.affinity_build, counts())
+		var actions := active_actions()
 		for source in _copies:
 			var copy := source.duplicate()
 			var definition: Dictionary = Catalog.DEFINITIONS[copy.id]
-			copy.reason = Eligibility.catalog_requirement(copy.id, facts)
+			copy.reason = _action_limit(copy.id,actions)
+			if copy.reason.is_empty(): copy.reason = Eligibility.catalog_requirement(copy.id,facts)
 			if definition.parameter == "tempo_percent" and not _speed_headroom(stats): copy.reason = "Basic attacks already have no attack-speed headroom."
 			copy.total = amount(copy.id)
 			copy.applied = mini(int(copy.total),_fixed_tempo_limit(stats) if definition.get("tuning",{}).get("fixed_tempo",false) else parameter_limit(definition, stats, dodge_base)) if copy.reason.is_empty() else 0

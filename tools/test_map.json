@@ -575,6 +575,10 @@
         "character_creator.gd",
         "network_panel.gd",
         "root_ui.gd",
+        "ui/gameplay/wilds_hud_skills.gd",
+        "ui/gameplay/wilds_hud_skills.gd.uid",
+        "assets/ui/wilds_hud_skill_rim.png",
+        "assets/ui/wilds_hud_skill_rim.png.import",
         "inventory_drop_surface.gd",
         "ui/gameplay/gameplay_ui.gd",
         "ui/gameplay/gameplay_ui.tscn",
@@ -640,7 +644,7 @@
     },
     "core_combat": {
       "label": "Slot-aware Core builds, aimed casts, thorn contact and owner cooldowns",
-      "files": ["core_skill_rules.gd", "core_combat.gd", "core_thorn_visual.gd", "core_skill_rules.gd.uid", "core_combat.gd.uid", "core_thorn_visual.gd.uid", "core_lance.gd", "core_lance.gd.uid", "assets/ui/core_skills/thorn_line.png", "assets/ui/core_skills/seed_lance.png", "assets/ui/core_skills/lantern_burst.png", "assets/ui/core_skills/whisper_mark.png", "assets/ui/core_skills/constellation.png", "assets/ui/core_skills/constellation.png.import", "assets/ui/core_skills/lantern_burst.png.import", "assets/ui/core_skills/seed_lance.png.import", "assets/ui/core_skills/thorn_line.png.import", "assets/ui/core_skills/whisper_mark.png.import", "core_footprint.gd", "core_footprint.gd.uid", "core_skill_visuals.gd", "core_skill_visuals.gd.uid", "combat_effects.gd"]
+      "files": ["core_skill_rules.gd", "core_combat.gd", "ui/gameplay/wilds_hud_skills.gd", "core_thorn_visual.gd", "core_skill_rules.gd.uid", "core_combat.gd.uid", "core_thorn_visual.gd.uid", "core_lance.gd", "core_lance.gd.uid", "assets/ui/core_skills/thorn_line.png", "assets/ui/core_skills/seed_lance.png", "assets/ui/core_skills/lantern_burst.png", "assets/ui/core_skills/whisper_mark.png", "assets/ui/core_skills/constellation.png", "assets/ui/core_skills/constellation.png.import", "assets/ui/core_skills/lantern_burst.png.import", "assets/ui/core_skills/seed_lance.png.import", "assets/ui/core_skills/thorn_line.png.import", "assets/ui/core_skills/whisper_mark.png.import", "core_footprint.gd", "core_footprint.gd.uid", "core_skill_visuals.gd", "core_skill_visuals.gd.uid", "combat_effects.gd"]
     },
     "ability_aim": {
       "label": "Hold-to-aim, release-to-cast previews and commands",
@@ -649,6 +653,7 @@
         "ability_aim.gd.uid",
         "class_ability_targeting.gd",
         "class_ability_targeting.gd.uid",
+        "ui/gameplay/wilds_hud_skills.gd",
         "combat_effects.gd"
       ]
     },
@@ -802,6 +807,7 @@
       "files": [
         "class_skill_icons.gd",
         "class_skill_icons.gd.uid",
+        "ui/gameplay/wilds_hud_skills.gd",
         "assets/ui/class_skills.png",
         "assets/ui/class_skills.png.import",
         "assets/ui/class_skill_icons.json"
@@ -839,6 +845,7 @@
       "files": [
         "combat_balance_preview.gd",
         "combat_balance_preview.gd.uid",
+        "party_hud.gd",
         "health_orb.gd",
         "health_orb.gd.uid",
         "stage.gd"
@@ -7304,42 +7311,12 @@
         "boss_hud_field":{"systems":["boss_health_hud"]},
         "boss_hud_child":{"systems":["boss_health_hud"]},
         "boss_hud_state":{"systems":["boss_health_hud"]},
-        "unmounted_hud_cleanup": {"systems": ["boss_health_hud","gameplay_ui", "party_ui", "expedition_ui", "persistence_operations"]},
-        "cr04c_void_hud_1": {
-          "systems": ["presentation", "world_snapshot", "void_affinity", "spirit_affinity", "storm_affinity"]
-        },
-        "health_pool_7": {"systems": ["health_pool_hud"]},
-        "health_pool_5": {
-          "systems": [
-            "health_pool_hud"
-          ]
-        },
+        "unmounted_hud_cleanup": {"systems": ["boss_health_hud","gameplay_ui","party_ui","expedition_ui","persistence_operations"]},
+        "wilds_skill_bar_update": {"systems": ["gameplay_ui","ability_aim","core_combat","class_skill_icons","affinity_cards"]},
         "health_pool_4": {"systems": ["health_pool_hud"]},
-        "health_pool_3": {"systems": ["health_pool_hud"]},
-        "health_pool_2": {"systems": ["health_pool_hud"]},
-        "health_pool_1": {
-          "systems": [
-            "health_pool_hud"
-          ]
-        },
         "cb02_root_ui_3_18": {
           "systems": [
             "combat_balance_preview"
-          ]
-        },
-        "cb02_root_ui_2_17": {
-          "systems": [
-            "combat_balance_preview"
-          ]
-        },
-        "class_skill_icon_catalog": {
-          "systems": [
-            "class_skill_icons"
-          ]
-        },
-        "draw_class_skill_icons": {
-          "systems": [
-            "class_skill_icons"
           ]
         },
         "run_summary_shortcut_hint": {
@@ -7347,37 +7324,7 @@
             "expedition_summary"
           ]
         },
-        "ability_aim_tooltip": {
-          "systems": [
-            "ability_aim"
-          ]
-        },
-        "ability_icon_draw": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "ability_hover_update": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "ability_hover_targets": {
-          "systems": [
-            "core_combat"
-          ]
-        },
-        "ability_hover_state": {
-          "systems": [
-            "core_combat"
-          ]
-        },
 
-        "core_hud_size": {
-          "systems": [
-            "core_combat"
-          ]
-        },
         "floor_view_field": {
           "systems": [
             "expedition_ui"
@@ -10639,16 +10586,7 @@
     },
     "party_hud.gd": {
       "newline": "crlf",
-      "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle", "party_ui"]}, "ar08_lifecycle_2": {"systems": ["player_lifecycle", "party_ui"]}, "ar07_vitals_1": {"systems": ["player_vitals", "party_ui"]}, "ar07_vitals_2": {"systems": ["player_vitals", "party_ui"]}, "preview_party_clearance": {"systems": ["combat_balance_preview"]}, "cb02_party_hud_3_2": {"systems": ["combat_balance_preview"]}, "cb02_party_hud_2_1": {
-          "systems": [
-            "combat_balance_preview"
-          ]
-        }, "cb02_party_hud_1_0": {
-          "systems": [
-            "combat_balance_preview"
-          ]
-        }
-      }
+      "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle", "party_ui"]}, "ar08_lifecycle_2": {"systems": ["player_lifecycle", "party_ui"]}, "ar07_vitals_1": {"systems": ["player_vitals", "party_ui"]}}
     },
     "diagnostic_watch.gd": {
       "newline": "crlf",

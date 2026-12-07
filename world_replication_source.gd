@@ -7,6 +7,7 @@ const Participation = preload("res://expedition_participation.gd")
 const Lifecycle = preload("res://player_lifecycle.gd")
 const Vitals = preload("res://player_vitals.gd")
 const Cooldowns = preload("res://player_cooldowns.gd")
+const WeaponActions = preload("res://player_weapon_actions.gd")
 const Protection = preload("res://player_protection.gd")
 const Conditions = preload("res://player_hit_conditions.gd")
 const Cards = preload("res://affinity_cards.gd")
@@ -124,6 +125,7 @@ func owner_details(peer: int, common: Dictionary) -> Dictionary:
 	result.wild_flora = _world.wild_flora_view(peer) if wild else {}
 	result.lantern_lures = _world.lantern_lures_view(peer) if wild else []
 	if wild:
+		result.attack_recovery = actor[WeaponActions.STATE].recovery(now)
 		result.affinity_feedback = preload("res://combat_status.gd").affinity_feedback(_world,actor)
 		result.thief_routes = preload("res://thief_escape.gd").snapshot(_world)
 		result.ability_growth_centers = preload("res://class_ability_targeting.gd").growth_centers(_world,peer)
