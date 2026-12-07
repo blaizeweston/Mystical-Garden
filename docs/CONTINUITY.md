@@ -4,6 +4,10 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Expedition UI integrated into local main
+
+Local `main` fast-forwarded to `7e7bfe1`, integrating the Returning Root cargo list, the class-colored Expedition Summary, and the Party Breakdown report with unanimous extraction. The integration retained the previous ready label for ordinary travel. The post-merge checks passed for the returning cargo, player build panels, summary statistics, party gate prompts and loopback extraction.
+
 ### Expedition Report and extraction votes
 
 The final Expedition Report uses Party Breakdown. It leads with the individual and party outcomes and shows the party totals and each traveler’s results in separate views. The overlay and the report on return to title share the same Garden ember palette and class accents.

@@ -320,7 +320,7 @@ func present_travel(state: Dictionary) -> void:
 		_travel_label.text="Extraction vote · %d/%d agree\nThe party returns when everyone agrees."%[count,state.members.size()]
 	else:
 		var title: String="Enter "+str(state.get("goal","the Wilds")) if state.kind=="depart" else "Next stage"
-		_travel_label.text="%s · %d/%d ready"%[title,count,state.members.size()]
+		_travel_label.text="%s - %d/%d ready"%[title,count,state.members.size()]
 	_ready_button.text="Agree to extract" if extraction else "Ready at Gate"
 	_unready_button.text=("Withdraw vote" if state.ready else "Decline") if extraction else "Not Ready"
 	_ready_button.disabled=bool(state.ready)
