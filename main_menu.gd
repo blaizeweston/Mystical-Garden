@@ -69,10 +69,15 @@ var host_choice: CheckBox
 var notice: Label
 var confirmation: ConfirmationDialog
 var content_panel: PanelContainer
+var title_sidebar: VBoxContainer
+var title_content: VBoxContainer
+var play_back_button: Button
 var garden_name_field: LineEdit
 var replacement_name_field: LineEdit
 var replacement_details: RichTextLabel
 var garden_details: Label
+var garden_banner_art: TextureRect
+var garden_banner_title: Label
 var resume_notice: Label
 var _traveler_names: Dictionary = {}
 var pages: Array[VBoxContainer]=[]
@@ -211,6 +216,7 @@ void fragment() {
 	layout.add_theme_constant_override("separation",28)
 	shell.add_child(layout)
 	var sidebar:=VBoxContainer.new()
+	title_sidebar=sidebar
 	sidebar.custom_minimum_size.x=210
 	sidebar.add_theme_constant_override("separation",12)
 	layout.add_child(sidebar)
@@ -245,18 +251,27 @@ void fragment() {
 	content_panel.add_theme_stylebox_override("panel",RootUI.root_style())
 	layout.add_child(content_panel)
 	var content:=VBoxContainer.new()
+	title_content=content
 	content.custom_minimum_size=Vector2(700,480)
 	content.add_theme_constant_override("separation",12)
 	content_panel.add_child(content)
-	for name_text in ["Choose a Garden", "Choose a Character", "Play Co-op"]:
+	for name_text in ["", "Choose a Character", "Play Co-op"]:
 		var page:=VBoxContainer.new()
 		page.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("separation",12)
 		content.add_child(page)
 		pages.append(page)
-		RootUI.style_title(label(page,name_text,27,RootUI.INK))
+		if not name_text.is_empty(): RootUI.style_title(label(page,name_text,27,RootUI.INK))
 
 	var play:=pages[0]
+	var play_header := HBoxContainer.new()
+	play.add_child(play_header)
+	var play_title := label(play_header,"Mystical Garden",34,Color("#f5dfbe"))
+	play_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	RootUI.style_title(play_title)
+	play_back_button=button(play_header,"Back to Main Menu",func():show_page(-1))
+	play_back_button.name="BackToMainMenu"
+	play_back_button.tooltip_text="Esc"
 	var pair := HBoxContainer.new()
 	pair.add_theme_constant_override("separation",14)
 	play.add_child(pair)
@@ -265,10 +280,11 @@ void fragment() {
 	gardens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gardens.add_theme_constant_override("separation",8)
 	pair.add_child(gardens)
+	_build_garden_banner(gardens)
 	for index in Slots.COUNT:
 		var slot_card:=Button.new()
 		gardens.add_child(slot_card)
-		slot_card.custom_minimum_size.y=54
+		slot_card.custom_minimum_size.y=47
 		slot_card.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		slot_card.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		slot_card.toggle_mode=true
@@ -278,8 +294,6 @@ void fragment() {
 		slot_card.add_theme_stylebox_override("hover_pressed",slot_card.get_theme_stylebox("pressed"))
 		slot_card.pressed.connect(func():select_slot(index))
 		slot_buttons.append(slot_card)
-	garden_details=label(gardens,"",14,RootUI.MUTED)
-	garden_details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	garden_name_field=_garden_name_input()
 	gardens.add_child(garden_name_field)
 	garden_name_field.text_submitted.connect(func(_value: String):new_game())
@@ -290,18 +304,19 @@ void fragment() {
 	var actions:=HBoxContainer.new()
 	actions.add_theme_constant_override("separation",10)
 	play.add_child(actions)
-	continue_button=button(actions,"Continue",continue_game)
+	host_choice=CheckBox.new()
+	host_choice.text="Host this Garden in co-op"
+	host_choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	actions.add_child(host_choice)
 	new_button=button(actions,"New Garden",new_game)
-	continue_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	new_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	continue_button=button(actions,"Continue",continue_game)
+	continue_button.custom_minimum_size.x=178
+	new_button.custom_minimum_size.x=151
 	resume_notice=label(play,"",14,Color("#e6c689"))
 	resume_notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var management:=HFlowContainer.new()
 	play.add_child(management)
-	host_choice=CheckBox.new()
-	host_choice.text="Host this Garden in co-op"
-	host_choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	management.add_child(host_choice)
+	management.alignment=FlowContainer.ALIGNMENT_END
 	delete_button=button(management,"Delete Garden…",request_delete_save)
 	if production_route:
 		var recovery_row := HFlowContainer.new()
@@ -439,11 +454,14 @@ void fragment() {
 
 func show_page(index: int) -> void:
 	if index!=1:character_return_page=index
+	title_sidebar.visible=index!=0
+	title_content.custom_minimum_size.x=840 if index==0 else 700
 	content_panel.visible=index>=0
 	for i in pages.size():
 		pages[i].visible=i==index
 		navigation[i].set_pressed_no_signal(i==index)
-	navigation[maxi(0,index)].grab_focus()
+	if index==0: slot_buttons[selected].grab_focus()
+	else: navigation[maxi(0,index)].grab_focus()
 
 func character_row(page: VBoxContainer,return_page: int) -> Label:
 	var row:=HBoxContainer.new()
@@ -456,6 +474,13 @@ func character_row(page: VBoxContainer,return_page: int) -> Label:
 
 func back_from_characters() -> void:
 	show_page(character_return_page)
+
+func _input(event: InputEvent) -> void:
+	# The LineEdit consumes Escape before the title’s unhandled shortcut.
+	if event.is_action_pressed("ui_cancel") and garden_name_field.is_visible_in_tree() and garden_name_field.has_focus():
+		show_page(-1)
+		get_viewport().set_input_as_handled()
+
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and content_panel.visible:
@@ -502,6 +527,41 @@ func _garden_name_input() -> LineEdit:
 	field.custom_minimum_size.y=36
 	return field
 
+func _build_garden_banner(parent: Control) -> void:
+	var banner := Control.new()
+	banner.name="GardenBanner"
+	banner.custom_minimum_size.y=140
+	banner.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(banner)
+	garden_banner_art=TextureRect.new()
+	garden_banner_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	garden_banner_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	garden_banner_art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	banner.add_child(garden_banner_art)
+	garden_banner_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := TextureRect.new()
+	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	shade.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	var gradient := GradientTexture2D.new()
+	gradient.gradient=Gradient.new()
+	gradient.gradient.set_color(0,Color("#19120c12"))
+	gradient.gradient.set_color(1,Color("#19120cf9"))
+	gradient.fill_from=Vector2(0,.23)
+	gradient.fill_to=Vector2.DOWN
+	shade.texture=gradient
+	banner.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var caption := VBoxContainer.new()
+	caption.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	caption.add_theme_constant_override("separation",2)
+	banner.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	caption.offset_left=12;caption.offset_right=-12;caption.offset_top=-61;caption.offset_bottom=-9
+	garden_banner_title=label(caption,"",22,Color("#f5dfbe"))
+	garden_banner_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	garden_details=label(caption,"",14,Color("#e4c6a2"))
+
+
 func _garden_status(data: Dictionary) -> String:
 	if guarded_persistence and data.state not in ["healthy", "empty"]: return GuardedSession.label(data.state)
 	if data.active: return "In use in another window"
@@ -520,8 +580,11 @@ func select_slot(slot: int) -> void:
 		var status := _garden_status(data)
 		slot_buttons[i].set_pressed_no_signal(i==selected)
 		slot_buttons[i].text=status if name_text.is_empty() else name_text+"\n"+status
-	var ready_save: bool=current.exists and current.error==OK and not current.active
-	garden_details.visible=ready_save and current.get("awakened",true)
+	var established: bool=current.exists and current.error==OK and not current.active and current.get("awakened",true)
+	garden_banner_art.texture=preload("res://assets/ui/title_garden_awakened.webp") if established else preload("res://assets/ui/title_garden_dormant.webp")
+	var selected_name: String=current.get("garden_name", "")
+	garden_banner_title.text=_garden_status(current) if selected_name.is_empty() else selected_name
+	garden_details.visible=established
 	garden_details.text="%d beds · Knowledge %d · Deepest encounter %d" % [current.plots,current.knowledge,current.best]
 	garden_name_field.visible=not current.exists and current.error==OK and not current.active
 	continue_button.visible=current.exists

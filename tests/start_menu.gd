@@ -68,8 +68,6 @@ func run():
 	check(title.playing,"the title menu starts its own Music voice")
 	check(menu.slot_buttons.size()==3 and not menu.continue_button.disabled,"startup menu shows three slots and Continue")
 	check(not menu.content_panel.visible and not menu.pages.any(func(page):return page.visible),"the title lands before any activity page")
-	menu.navigation[0].pressed.emit()
-	check(menu.pages[0].is_visible_in_tree() and menu.play_traveler.is_visible_in_tree(),"Play opens the Garden and traveler picker")
 	var roots=menu.navigation[0].get_node("ReachingRoots")
 	check(roots.mouse_filter==Control.MOUSE_FILTER_IGNORE and roots.highlighted,"the focused button starts growing noninteractive roots")
 	roots.animation.custom_step(0.12)
@@ -82,6 +80,14 @@ func run():
 	for tendril in roots.tendrils:
 		check(not Array(tendril.points).any(func(point):return button_rect.has_point(point)),"branching tendrils stay outside the face")
 	check(roots.perimeter[0].x<0 and roots.perimeter[-1].x>roots.size.x and Array(roots.perimeter).any(func(point):return point.y<0),"the root turns the corners and reaches the opposite side")
+	menu.navigation[0].pressed.emit()
+	check(menu.pages[0].is_visible_in_tree() and menu.play_traveler.is_visible_in_tree() and not menu.title_sidebar.visible,
+		"Play opens a dedicated Garden and traveler page")
+	check(menu.garden_banner_art.texture!=null and menu.play_back_button.is_visible_in_tree(),
+		"the Play screen shows the Garden artwork and a visible way back")
+	menu.play_back_button.pressed.emit()
+	check(menu.title_sidebar.visible and not menu.content_panel.visible and menu.navigation[0].has_focus(),
+		"Back returns to the title landing and restores Play focus")
 	menu.app_settings.values.ambient_motion=false
 	menu.navigation[2].pressed.emit()
 	check(menu.navigation[2].get_node("ReachingRoots").growth==1.0,"reduced motion keeps the static roots on the highlighted button")
@@ -94,9 +100,16 @@ func run():
 	menu._unhandled_key_input(escape)
 	check(not menu.content_panel.visible,"Escape from Co-op returns to the title landing")
 	menu.navigation[0].pressed.emit()
+	menu._unhandled_key_input(escape)
+	check(menu.title_sidebar.visible and not menu.content_panel.visible,"Escape from Play returns to the title landing")
+	menu.navigation[0].pressed.emit()
 	menu.select_slot(1)
 	check(menu.continue_button.disabled and not menu.join_button.disabled,"character-only slot can join without claiming an existing Garden")
 	check(menu.slot_buttons[1].text=="Empty" and menu.garden_name_field.is_visible_in_tree(),"empty save row only says Empty and offers a name")
+	menu.garden_name_field.grab_focus()
+	root.push_input(escape,true)
+	check(not menu.content_panel.visible,"Escape leaves Play even while editing the optional Garden name")
+	menu.navigation[0].pressed.emit()
 	check(not menu.slot_buttons[2].text.begins_with("SLOT"),"existing save rows show Garden status instead of numbered labels")
 	menu.select_slot(2)
 	menu.new_game()

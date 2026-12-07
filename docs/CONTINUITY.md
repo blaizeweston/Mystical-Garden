@@ -6,11 +6,11 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ### Title landing and named Gardens
 
-The title starts on its navigation landing. Play shows Garden saves and the current traveler together. Vacant saves read Empty, and existing saves show the player’s chosen Garden name and the current world or recovery status. Naming is optional on creation and replacement. The name uses an optional display field in the existing legacy and guarded Garden saves. Older unnamed saves use their status as the label.
+The title starts on its navigation landing. Play opens a dedicated page with a Garden scene and the current traveler side by side. Back to Main Menu and Escape return focus to Play on the landing. The traveler preview uses warm lighting and a floor shadow. Drag to turn the model or use the Left and Right arrows while the portrait is focused. Vacant saves read Empty, and existing saves show the player’s chosen Garden name and the current world or recovery status. Naming is optional on creation and replacement. The name uses an optional display field in the existing legacy and guarded Garden saves. Older unnamed saves use their status as the label.
 
 Character creation labels the class as the starting class and explains switching at the Heart or Wilds Gate. Play and the roster show the currently saved class and its level.
 
-Four focused fixtures passed strict validation. The roster and guarded title assertions also passed, with renderer diagnostics reproduced on local main for the class-switch action and guarded title teardown. Native runs verified the landing, a named Garden, the changed class and the replacement warning at 1280×800 and 800×600.
+Four focused fixtures passed strict validation. The roster and guarded title assertions also passed, with renderer diagnostics reproduced on local main for the class-switch action and guarded title teardown. Native runs verified the landing, a named Garden, the changed class and the replacement warning at 1280×800 and 800×600. The revised Play page passed the three focused title fixtures and native checks for drag, release outside the portrait, keyboard rotation, Back and Escape, including Escape from the Garden name field.
 
 ### First Awakening and the Wilds gate
 

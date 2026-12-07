@@ -8,7 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
-    "title_play": {"label":"Title landing, named Garden saves and the current traveler selection","files":["garden_save_details.gd","garden_save_details.gd.uid","title_traveler_preview.gd","title_traveler_preview.gd.uid"]},
+    "title_play": {"label":"Title landing, named Garden saves and the current traveler selection","files":["garden_save_details.gd","garden_save_details.gd.uid","title_traveler_preview.gd","title_traveler_preview.gd.uid","assets/ui/title_garden_awakened.webp","assets/ui/title_garden_awakened.webp.import","assets/ui/title_garden_dormant.webp","assets/ui/title_garden_dormant.webp.import"]},
     "collection_feedback": {"label":"Confirmed pickup and harvest receipts above the local inventory HUD","files":["ui/gameplay/collection_feedback.gd","ui/gameplay/collection_feedback.gd.uid"]},
     "wilds_upgrade_ui": {"label":"Roots of Strength presentation and graft offer comparison","files":["ui/gameplay/wilds_upgrade_style.gd","ui/gameplay/wilds_upgrade_style.gd.uid","ui/gameplay/checkpoint_corruption.gdshader","ui/gameplay/checkpoint_corruption.gdshader.uid"]},
     "wilds_bestiary": {"label": "Private enemy and boss discoveries from local Wilds visibility", "files": ["wilds_bestiary.gd", "wilds_bestiary.gd.uid"]},
@@ -6911,18 +6911,11 @@
     "persistence_save_inspection.gd": {
       "regions": {
         "title_play_garden":{"systems":["title_play"]},
-        "title_play_character":{"systems":["title_play"]},
-        "title_play_garden":{"systems":["title_play"]},
         "title_play_character":{"systems":["title_play"]}
       }
     },
     "save_slots.gd": {
       "regions": {
-        "title_play_summary":{"systems":["title_play"]},
-        "title_play_new_world":{"systems":["title_play"]},
-        "title_play_legacy_new_world":{"systems":["title_play"]},
-        "title_play_new_world_guarded":{"systems":["title_play"]},
-        "title_play_initialize_guarded":{"systems":["title_play"]},
         "title_play_summary":{"systems":["title_play"]},
         "title_play_new_world":{"systems":["title_play"]},
         "title_play_legacy_new_world":{"systems":["title_play"]},
@@ -9911,6 +9904,17 @@
     "main_menu.gd": {
       "newline": "crlf",
       "regions": {
+        "play_layout_fields":{"systems":["title_play"]},
+        "play_layout_ready":{"systems":["title_play"]},
+        "play_layout_ready_2":{"systems":["title_play"]},
+        "play_layout_ready_3":{"systems":["title_play"]},
+        "play_layout_ready_4":{"systems":["title_play"]},
+        "play_layout_ready_5":{"systems":["title_play"]},
+        "play_layout_ready_6":{"systems":["title_play"]},
+        "play_layout_show_page":{"systems":["title_play"]},
+        "play_layout_back_from_characters":{"systems":["title_play"]},
+        "play_layout_build_garden_banner":{"systems":["title_play"]},
+        "play_layout_select_slot":{"systems":["title_play"]},
         "title_play_fields":{"systems":["title_play"]},
         "title_play_fields_2":{"systems":["title_play"]},
         "title_play_ready":{"systems":["title_play"]},

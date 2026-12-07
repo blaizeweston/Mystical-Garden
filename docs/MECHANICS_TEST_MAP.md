@@ -443,7 +443,7 @@ flowchart LR
 
 | System | Source files | Covering suites |
 |---|---|---|
-| title_play | `garden_save_details.gd`, `garden_save_details.gd.uid`, `title_traveler_preview.gd`, `title_traveler_preview.gd.uid` | `garden_layout_persistence`, `production_persistence`, `guarded_title_session`, `persistence_save_access`, `character_roster`, `menu_controls`, `start_menu` |
+| title_play | `garden_save_details.gd`, `garden_save_details.gd.uid`, `title_traveler_preview.gd`, `title_traveler_preview.gd.uid`, `assets/ui/title_garden_awakened.webp`, `assets/ui/title_garden_awakened.webp.import`, `assets/ui/title_garden_dormant.webp`, `assets/ui/title_garden_dormant.webp.import` | `garden_layout_persistence`, `production_persistence`, `guarded_title_session`, `persistence_save_access`, `character_roster`, `menu_controls`, `start_menu` |
 | collection_feedback | `ui/gameplay/collection_feedback.gd`, `ui/gameplay/collection_feedback.gd.uid` | `wild_flora_harvest`, `gameplay_ui`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `garden_crop_care`, `loot_revival_coop` |
 | wilds_upgrade_ui | `ui/gameplay/wilds_upgrade_style.gd`, `ui/gameplay/wilds_upgrade_style.gd.uid`, `ui/gameplay/checkpoint_corruption.gdshader`, `ui/gameplay/checkpoint_corruption.gdshader.uid` | `gameplay_ui`, `cr05_native_grafts` |
 | wilds_bestiary | `wilds_bestiary.gd`, `wilds_bestiary.gd.uid` | `orchard_coop`, `wilds_bestiary`, `character_roster` |
@@ -1927,6 +1927,17 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `ability_aim.gd` | core_curved_and_link_guides | core_combat |
 | `ability_aim.gd` | subclass_aim_preview | warden_progression |
 | `ability_aim.gd` | subclass_commit_aim | warden_progression |
+| `main_menu.gd` | play_layout_fields | title_play |
+| `main_menu.gd` | play_layout_ready | title_play |
+| `main_menu.gd` | play_layout_ready_2 | title_play |
+| `main_menu.gd` | play_layout_ready_3 | title_play |
+| `main_menu.gd` | play_layout_ready_4 | title_play |
+| `main_menu.gd` | play_layout_ready_5 | title_play |
+| `main_menu.gd` | play_layout_ready_6 | title_play |
+| `main_menu.gd` | play_layout_show_page | title_play |
+| `main_menu.gd` | play_layout_back_from_characters | title_play |
+| `main_menu.gd` | play_layout_build_garden_banner | title_play |
+| `main_menu.gd` | play_layout_select_slot | title_play |
 | `main_menu.gd` | title_play_fields | title_play |
 | `main_menu.gd` | title_play_fields_2 | title_play |
 | `main_menu.gd` | title_play_ready | title_play |

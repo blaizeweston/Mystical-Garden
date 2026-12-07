@@ -3,6 +3,8 @@ The user's supplied Hearts Textures.png provides the health icon designs.
 PlayerHUD.png is a visual reference for dark interiors, brown interwoven root borders and ochre highlights.
 Reference copies are preserved in assets/source/ui.
 
+The Play banners `title_garden_dormant.webp` and `title_garden_awakened.webp` are native game captures of the Heart before and during the First Awakening. They illustrate the state of the selected save.
+
 Built-in image generation was used to prepare these project assets:
 - assets/ui/hearts.png: transparent four-state health atlas, used via AtlasTexture regions.
 - assets/ui/root_frame.png: reusable empty illustrated root frame. Nine-slice rendering preserves its corners across HUD and inventory sizes.
