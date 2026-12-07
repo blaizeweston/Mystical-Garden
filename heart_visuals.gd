@@ -7,7 +7,6 @@ static func station(stage: Node3D,id: String,at: Vector3) -> Node3D:
 	root.position=at
 	if id=="living_archive":
 		preload("res://assets/structures/structure_art.gd").mount(root,id)
-		stage.marker(Vector3(0,1.85,0),"LIVING ARCHIVE",root)
 		return root
 	var colors: Dictionary={"seed_archive":Color("#c7bb79"),"monster_studies":Color("#b092b4"),"living_archive":Color("#91c5b5")}
 	var color: Color=colors[id]
@@ -33,7 +32,5 @@ static func station(stage: Node3D,id: String,at: Vector3) -> Node3D:
 		(kernel.material_override as StandardMaterial3D).emission_enabled=true
 		(kernel.material_override as StandardMaterial3D).emission=color
 		(kernel.material_override as StandardMaterial3D).emission_energy_multiplier=.35
-	var title: String={"seed_archive":"RECLAMATION","monster_studies":"OFFERING ALTAR","living_archive":"LIVING ARCHIVE"}[id]
-	stage.marker(Vector3(0,1.65,0),title,root)
 	return root
 

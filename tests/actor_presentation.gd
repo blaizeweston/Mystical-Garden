@@ -66,7 +66,8 @@ func run():
 	drops.present(frame);frame.drops[0].quantity=9;drops._process(.2)
 	var model:Node3D=drops.models.one
 	check(model.position==Vector3(81,0,0) and model.visible,"loot uses the Wilds offset and observer radius")
-	check(model.find_children("*","Label3D",true,false)[0].text.ends_with("×2"),"loot facts are detached before rendering")
+	check(drops._facts.drops[0].quantity==2 and model.find_children("*","Label3D",true,false).is_empty(),
+		"loot facts are detached and its model carries no permanent world label")
 	frame.drops[0].quantity=2;frame.observer=Vector3(10,0,0);drops.present(frame);drops._process(.2)
 	check(drops.models.one==model and not model.visible,"observer travel changes visibility without rebuilding an unchanged drop")
 	drops.present({"wild":false,"drops":[],"observer":Vector3.ZERO,"sight_radius":2.0});drops._process(.2)

@@ -81,6 +81,8 @@ func guest_run() -> void:
  var model: Node3D=game.get_node("InventoryDrops").models["guest-part"]
  check(model.visible and model.position==game.stage.WILD_OFFSET+Vector3(0,0,2),"guest trophy visible in Wilds")
  check(WorldViewCase.component(game,"map").drop_color(game.Items.part_id(game.Parts.HOOK))==Color("#62baff"),"guest minimap uses blue")
+ var cue: Control=UIFixture.control(game,"interaction_cue")
+ check(await until(func(): return cue.visible and cue._actions[0].get_child(1).text=="Pick up"),"guest sees a cue anchored to their private drop")
  await capture("loot")
  game.send_action(false)
  check(await until(func(): return game.players[id].get("fallen",false)),"guest receives fallen state")
@@ -97,6 +99,7 @@ func guest_run() -> void:
  check(UIFixture.control(game,"player_hud").state.lost_health==20 and game.spectator_view.target_peer()==0 and Orb.fractions(80,80,20).is_equal_approx(Vector2(.8,.8)),"guest restored camera and lost-capacity HUD")
  await capture("revived");mark("guest-revived")
  check(await until(func(): return marked("revive-host") and game.players[1].get("fallen",false)),"host fallen state arrives")
+ check(await until(func(): return cue.visible and cue._actions[0].get_child(1).text.begins_with("Revive")),"guest sees a local revival action")
  game.send_action(false)
  check(await until(func(): return not game.players[1].get("fallen",true) and game.players[1].max_hp==80),"guest sees host revived")
  mark("host-revived")

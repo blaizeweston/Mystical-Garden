@@ -199,7 +199,6 @@ func configure(world_node: Node, presentation: Node3D) -> void:
 	stage.heart_tree = heart
 	stage.heart_size = 1.0 # Imported sculpt uses its authored scale during growth cues.
 	heart.set_sculpt(true)
-	stage.marker(Vector3.UP * 2.2, "HEART", heart)
 	roots = Node3D.new()
 	add_child(roots)
 	growth_preview = MeshInstance3D.new()

@@ -41,7 +41,6 @@ func _process(delta: float) -> void:
     var ring:=MeshInstance3D.new();node.add_child(ring)
     var torus:=TorusMesh.new();torus.inner_radius=.23;torus.outer_radius=.28;torus.rings=24;torus.ring_segments=8;ring.mesh=torus;ring.position.y=.05;ring.material_override=material
     var beam:=OmniLight3D.new();node.add_child(beam);beam.position.y=.6;beam.light_color=color;beam.light_energy=.5;beam.omni_range=1.4;beam.shadow_enabled=false
-   _stage.marker(Vector3(0,.65,0),"%s ×%d"%[Items.get_item(str(entry.item)).name,int(entry.quantity)],node)
    models[entry.id]=node
  for entry in drops:
   if models.has(entry.id):

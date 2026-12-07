@@ -117,7 +117,7 @@
         "stage.gd",
         "combat_effects.gd"
       ]},
-    "world_guidance": {"label":"Pure world interaction guidance, warnings and session labels", "files":["ui/gameplay/world_guidance.gd"]},
+    "world_guidance": {"label":"Proximity interaction cues, warnings and session labels", "files":["ui/gameplay/world_guidance.gd","ui/gameplay/proximity_cue.gd","ui/gameplay/proximity_cue.gd.uid"]},
     "guest_replication": {"label":"Accepted guest state, health reconciliation, owner details and transient events", "files":[
         "guest_replication.gd",
         "guest_replication_world.gd",
@@ -3403,7 +3403,8 @@
     },
     "gate_garden_services": {
       "kind": "unit",
-      "systems": ["living_archive","garden_development","inventory_custody",
+      "systems": [
+        "world_guidance","living_archive","garden_development","inventory_custody",
         "garden",
         "seeds",
         "knowledge",
@@ -3533,6 +3534,7 @@
     "loot_revival_coop": {
       "kind": "pair",
       "systems": [
+        "world_guidance",
         "player_lifecycle",
         "player_vitals",
         "loot",
@@ -5876,8 +5878,8 @@
       "ui_request": ["local_gameplay_input","gameplay_ui","wilds_bestiary","garden_feature_ui","player_build_ui","progression_ui","menus","network_session","party_ui","life","neural_arena","persistence_operations","seeds","expedition_grafts","affinity_cards"]
     },
     "world_frame_presentation.gd": {
-      "present": ["spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
-      "_context": ["spectator_layout","world_guidance","garden_view_ports","gate_access","party_ui","life","wild_flora"],
+      "present": ["world_guidance","spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
+      "_context": ["spectator_layout","world_guidance","garden_view_ports","garden_care","garden_stations","gate_access","party_ui","life","wild_flora","lantern_bait","items"],
       "_present_hud": ["gameplay_ui","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
     },
     "world_presentation.gd": {
@@ -7070,7 +7072,8 @@
           "saved_garden_structure_revision": {
             "systems": [
               "garden_development",
-              "garden_view_ports"
+              "garden_view_ports",
+              "world_guidance"
             ]
           }
         }

@@ -6,65 +6,78 @@ var failed:=false
 func check(ok: bool, message: String) -> void:
 	if not ok:failed=true;printerr("FAIL world guidance: ",message)
 func facts() -> Dictionary:
-	return {"wild":false,"position":Vector3.ZERO,"fallen":false,"floor":3,"depth":1,"route":0,
-		"role":"Solo","party_size":1,"host_port":24576,"cleared":true,"flora_near":false,
+	return {"wild":false,"position":Vector3.ZERO,"fallen":false,"floor":3,
+		"role":"Solo","party_size":1,"host_port":24576,"cleared":true,"flora":{},"root":{},
 		"leader":{"boss_kind":-1,"winding_up":false,"landing":Vector3(20,0,20),"attack_mode":"","position":Vector3(20,0,20),"radius":1.0},
-		"scouts":PackedFloat32Array(),"campaign":PackedInt32Array(),"warnings":[],"gate_distance":20.0,"upgrade_open":false,
-		"extraction_open":false,"offer_floor":3,"wallet":8,"cache_near":false,"graft_near":false,"improvements":{},
-		"garden":{"bed":{},"flowering_unlocked":false,"near_altar":false,"near_gate":false,"near_heart":false,"development":false,
-			"deepest_clear":6,"best_extraction":3},"root_access":false,"garden_prompt":"","rescue":{},"pickup":false}
+		"scouts":PackedFloat32Array(),"campaign":PackedInt32Array(),"warnings":[],
+		"gate":Vector3(1,0,2),"gate_distance":20.0,"upgrade_open":false,"extraction_open":false,
+		"offer_floor":3,"cache":Vector3(2,0,0),"cache_near":false,"graft":Vector3(3,0,0),"graft_near":false,
+		"garden":{"bed":{},"bed_position":Vector3(4,0,0),"altar":Vector3.ZERO,"gate":Vector3.ZERO,"heart":Vector3.ZERO,
+			"dormant_near":false,"near_altar":false,"near_gate":false,"near_heart":false,"development":false,
+			"deepest_clear":6,"best_extraction":3},
+		"garden_interaction":{},"rescue":{},"pickup":{}}
 func _initialize():call_deferred("run")
 func run() -> void:
 	var f:=facts()
-	check(Guidance.project(f).prompt=="" and Guidance.project(f).session_text=="Solo  |  1 player(s)\nDeepest clear 6  ·  Best extraction 3","Garden session and empty guidance")
+	var result:=Guidance.project(f)
+	check(result.interaction.is_empty() and result.prompt=="" and result.session_text=="Solo  |  1 player(s)\nDeepest clear 6  ·  Best extraction 3","Garden session and empty guidance")
 	f.garden.near_gate=true;f.garden.near_altar=true
-	check(Guidance.project(f).prompt=="E  Altar","Garden altar precedes the gate")
-	f.garden.bed={"species":0,"stage":3,"flowering":false};f.garden.flowering_unlocked=true
-	check(Guidance.project(f).prompt=="E  Harvest crafting parts  |  F  Harvest seeds instead","mature bed precedes nearby stations and retains seed alternative")
+	check(Guidance.project(f).interaction.name=="Wilds Gate","Garden Gate takes precedence as it does in interact")
+	f.garden.dormant_near=true
+	f.pickup=Guidance.cue("Root Fiber","Pick up",Vector3.ZERO,.7,.4)
+	check(Guidance.project(f).interaction.name=="Dormant Heart","the opening awakening takes precedence over all other targets")
+	f.garden.dormant_near=false;f.garden.near_gate=false;f.pickup={}
+	check(Guidance.project(f).interaction.name=="Altar","Garden altar exposes a local action")
+	f.garden.near_altar=false;f.garden.bed={"species":0,"stage":3,"flowering":false}
+	result=Guidance.project(f)
+	check(result.interaction.name==Seeds.NAMES[0] and result.interaction.position==f.garden.bed_position and result.interaction.actions[1].binding=="flower",
+		"mature plant name, target point, and alternate seed harvest")
 	f.garden.bed={"species":0,"stage":1,"flowering":true}
-	check(Guidance.project(f).prompt==Seeds.NAMES[0]+" · Sprout · Seed crop","seed-crop stage wording comes from the canonical plant name")
+	check(Guidance.project(f).interaction.actions[0].text=="Inspect","growing crop opens its inspector")
 	f.garden.bed={"species":-1}
-	check(Guidance.project(f).prompt=="E  Choose a seed to plant","empty bed guidance")
-	f.garden.bed={};f.garden.near_altar=false;f.garden.near_gate=false;f.garden.near_heart=true;f.garden.development=true
-	check(Guidance.project(f).prompt=="E  Heart   ·   B  Garden development","Heart construction hint remains conditional")
-	f.wild=true
-	check(Guidance.project(f).prompt=="E  Continue","cleared Wilds continuation")
-	f.flora_near=true
-	check(Guidance.project(f).prompt=="E  Harvest wild specimen","a nearby unpicked specimen takes priority over floor continuation")
+	check(Guidance.project(f).interaction.actions[0].text=="Plant","empty bed invites planting")
+	f.garden.bed={};f.garden.near_heart=true;f.garden.development=true
+	check(Guidance.project(f).interaction.actions[1].key=="B","Heart development has its available shortcut")
+	f.garden_interaction=Guidance.cue("Living Archive","Use",Vector3.ZERO,1.85,1.1)
+	check(Guidance.project(f).interaction.name=="Living Archive","station focus takes precedence over the Heart")
+	f.wild=true;f.garden_interaction={}
+	check(Guidance.project(f).interaction.is_empty(),"a cleared Wilds floor does not show a distant checkpoint prompt")
+	f.root={"position":Vector3(4,0,1)}
+	f.flora={"species":0,"position":Vector3(2,0,2)}
 	f.cleared=false
-	check(Guidance.project(f).prompt=="E  Harvest wild specimen","flora can be harvested before the encounter clears")
+	check(Guidance.project(f).interaction.name==Seeds.NAMES[0],"flora can be harvested before the encounter clears and precedes the root")
 	f.leader.winding_up=true;f.leader.position=Vector3.ZERO
-	check(Guidance.project(f).prompt=="Dodge out of the marked attack!","nearby flora does not mask a danger warning")
-	f.leader.winding_up=false;f.flora_near=false
-	check(Guidance.project(f).prompt=="","no beacon or prompt for a distant or locally picked specimen")
-	f.cleared=true
-	f.upgrade_open=true;f.offer_floor=2
-	check(Guidance.project(f).prompt=="Upgrades await at the gate","unclaimed offer at a distant gate")
-	f.gate_distance=2.0
-	check(Guidance.project(f).prompt=="E  Choose an upgrade","near gate exposes earned choice")
-	f.extraction_open=true
-	check(Guidance.project(f).prompt=="E  Continue    ·    T  Extract to the Garden" and Guidance.project(f).details=="Extract or continue.\nE  Choose an upgrade   ·   8 Essence","extraction and unclaimed upgrade retain distinct details")
-	f.cache_near=true
-	check(Guidance.project(f).prompt=="E  Search the abandoned clearing","near cache retains existing prompt priority")
-	f.graft_near=true;f.improvements={"used":true,"remaining":0}
-	check(Guidance.project(f).prompt=="E  Grafting Altar" and Guidance.project(f).details=="Altar used · 0 remaining","native graft usage is displayed without owning the ledger")
-	f.root_access=true
-	check(Guidance.project(f).prompt.contains("Returning Root"),"nearby root offers a deposit")
-	f.garden_prompt="Inspect living roots"
-	check(Guidance.project(f).prompt=="Inspect living roots","Garden override retains priority")
-	f.rescue={"name":"Ally","allowed":true,"cost":20};f.pickup=true
-	check(Guidance.project(f).prompt=="E  Revive Ally · costs them 20 maximum HP","revival takes priority over pickup and Garden prompts")
+	check(Guidance.project(f).prompt=="Dodge out of the marked attack!" and Guidance.project(f).interaction.actions[0].text=="Harvest",
+		"local interaction and danger warning can coexist")
+	f.leader.winding_up=false;f.flora={}
+	check(Guidance.project(f).interaction.name=="Returning Root","an available root offers the deposit")
+	f.root={};f.cleared=true;f.upgrade_open=true;f.offer_floor=2
+	check(Guidance.project(f).interaction.is_empty(),"a distant upgrade is quiet")
+	f.gate_distance=2.0;f.extraction_open=true
+	result=Guidance.project(f)
+	check(result.interaction.actions[0].text=="Choose upgrade" and result.interaction.actions[1].binding=="extract" and result.prompt.is_empty(),
+		"near gate offers separate bound upgrade and extraction actions")
+	f.graft_near=true;f.cache_near=true
+	check(Guidance.project(f).interaction.name=="Abandoned Seed Pod","cache interacts before a grafting altar")
+	f.cache_near=false
+	check(Guidance.project(f).interaction.name=="Grafting Altar","native grafting uses its own position")
+	f.rescue={"name":"Ally","allowed":true,"cost":20,"position":Vector3(1,0,2)}
+	f.pickup=Guidance.cue("Root Fiber","Pick up",Vector3.ZERO,.7,.4)
+	check(Guidance.project(f).interaction.actions[0].text=="Revive · 20 max HP","revival takes priority and shows its cost")
 	f.rescue.allowed=false
-	check(Guidance.project(f).prompt=="This ally has too little maximum health to revive.","unavailable revival stays explicit")
+	check(Guidance.project(f).interaction.actions[0].binding.is_empty(),"unavailable revival carries no key")
 	f.fallen=true
-	check(Guidance.project(f).prompt=="Fallen · awaiting revival","fallen guidance suppresses pickup")
+	check(Guidance.project(f).interaction.is_empty() and Guidance.project(f).prompt=="Fallen · awaiting revival","fallen guidance prevents interaction cues")
 	f.spectator_visible=true
 	var watching:=Guidance.project(f)
 	check(watching.prompt.is_empty() and watching.details.is_empty(),"the Follow Strip owns fallen guidance while visible")
 	f.rescue={};f.fallen=false
-	check(Guidance.project(f).prompt=="E  Pick up item","eligible pickup retains final priority")
-	var before:=f.duplicate(true);var rendered:=Guidance.project(f);rendered.prompt="Changed by view"
-	check(f==before and Guidance.project(f).prompt=="E  Pick up item","projection has no mutable state and cannot change its facts")
+	check(Guidance.project(f).interaction.name=="Root Fiber","eligible pickup takes precedence over other targets")
+	var before:=f.duplicate(true)
+	var rendered:=Guidance.project(f)
+	rendered.interaction.name="Changed by view"
+	check(f==before and Guidance.project(f).interaction.name=="Root Fiber","the projection cannot change its facts")
+
 	f=facts();f.wild=true;f.cleared=false;f.leader.winding_up=true;f.leader.position=Vector3.ZERO
 	check(Guidance.project(f).prompt=="Dodge out of the marked attack!","leader warning at the player")
 	f.leader.attack_mode="vault";f.leader.landing=Vector3(20,0,20)

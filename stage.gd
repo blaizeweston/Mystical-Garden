@@ -52,7 +52,6 @@ var trail: MeshInstance3D
 var visual_field := Battlefield.new()
 var seed_cache: Node3D
 var cache_kernels: Array[Node3D] = []
-var cache_label: Label3D
 var terrain_key := Vector3i(-1, -1, -1)
 var support_hit_until: Array[int] = []
 var last_foe_hp := 0
@@ -188,14 +187,13 @@ func _ready() -> void:
 	garden_edge = Node3D.new()
 	garden_edge.name = "GardenLandmarks"
 	add_child(garden_edge)
-	deeper_gate = build_wild_gateway(DEEPER_GATE, "GO DEEPER", Color("#ef9690"))
+	deeper_gate = build_wild_gateway(DEEPER_GATE, Color("#ef9690"))
 	wild_portal=build_gate_swirl(deeper_gate,WILD_OFFSET+DEEPER_GATE)
 	build_tactical_cover()
 	graft_altar = Node3D.new()
 	add_child(graft_altar)
 	preload("res://assets/structures/structure_art.gd").mount(graft_altar,"graft")
 	graft_altar.position = WILD_OFFSET + GRAFT_ALTAR
-	marker(Vector3.UP * 2.2, "GRAFTING SHRINE", graft_altar)
 	graft_altar.hide()
 	seed_cache = build_cache_model()
 	seed_cache.hide()
@@ -540,7 +538,6 @@ func show_seed_cache(present: bool, claimed: bool, pending_seeds: int = 1) -> vo
 	# roll must supply an authoritative count; never roll it in this view.
 	for i in cache_kernels.size():
 		cache_kernels[i].visible = not claimed and i < clampi(pending_seeds,0,cache_kernels.size())
-	cache_label.text = "SEARCHED POD" if claimed else "ABANDONED SEED POD"
 	seed_cache.position = WILD_OFFSET + visual_field.cache
 
 
@@ -1172,7 +1169,7 @@ func natural_materials(node: Node) -> void:
 	for child in node.get_children(): natural_materials(child)
 
 
-func build_wild_gateway(p: Vector3, title: String, tint: Color) -> Node3D:
+func build_wild_gateway(p: Vector3, tint: Color) -> Node3D:
 	var gate := Node3D.new()
 	add_child(gate)
 	for side in [-1.0, 1.0]:
@@ -1183,7 +1180,6 @@ func build_wild_gateway(p: Vector3, title: String, tint: Color) -> Node3D:
 		var glow_material := glow.material_override as StandardMaterial3D
 		glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.reparent(gate)
-	marker(WILD_OFFSET + p + Vector3.UP * 2.65, title, gate)
 	return gate
 
 
@@ -1463,14 +1459,6 @@ func build_cache_model() -> Node3D:
 		seedling.rotation.z = -0.32
 		seedling.hide()
 		cache_kernels.append(seedling)
-	cache_label = Label3D.new()
-	root.add_child(cache_label)
-	cache_label.position = Vector3.UP * 1.34
-	cache_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	cache_label.font_size = 36
-	cache_label.pixel_size = 0.008
-	cache_label.outline_size = 8
-	cache_label.text = "ABANDONED SEED POD"
 	return root
 
 

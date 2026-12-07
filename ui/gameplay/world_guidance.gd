@@ -3,7 +3,6 @@ extends RefCounted
 ## These strings and warning margins cannot authorize an interaction or a hit.
 const Enemies = preload("res://enemy_catalog.gd")
 const Seeds = preload("res://seed_catalog.gd")
-const Campaign = preload("res://campaign.gd")
 const Encounter = preload("res://encounter_config.gd")
 const Gate = preload("res://gate_interaction.gd")
 const WARNING_MARGIN_METERS := 0.7
@@ -11,64 +10,84 @@ const CHARGE_MARGIN_METERS := 0.4
 const SCOUT_FORM_OFFSET := 19 # Existing compact presentation layout.
 
 static func project(facts: Dictionary) -> Dictionary:
-	var result := {"prompt":"","details":"","session_text":""}
-	if facts.wild: _wild(facts,result)
-	else: _garden(facts.garden,result)
-	if facts.root_access: result.prompt="E  Returning Root · secure a carried resource"
-	if not facts.garden_prompt.is_empty(): result.prompt=facts.garden_prompt
-	if not facts.rescue.is_empty():
-		result.prompt="E  Revive %s · costs them %d maximum HP"%[facts.rescue.name,facts.rescue.cost] if facts.rescue.allowed else "This ally has too little maximum health to revive."
-	if facts.fallen and facts.wild:
-		result.prompt="" if facts.get("spectator_visible",false) else "Fallen · awaiting revival"
-		result.details=""
-	if facts.pickup and facts.rescue.is_empty() and not facts.fallen: result.prompt="E  Pick up item"
+	var result := {"prompt":"","details":"","session_text":"","interaction":{}}
 	if facts.wild:
 		result.session_text="%s  ·  %d player(s)"%[facts.role,facts.party_size]
+		if facts.fallen:
+			result.prompt="" if facts.get("spectator_visible",false) else "Fallen · awaiting revival"
+		elif not facts.cleared:
+			var warning := attack_warning(facts.position,facts.leader,facts.scouts,facts.campaign,facts.warnings)
+			result.prompt="Dodge out of the marked attack!" if warning.danger else "Root Cage is closing. Move inward." if warning.closing else "Stand at a hatch site to block it." if warning.hatching else ""
 	else:
 		result.session_text="%s  |  %d player(s)"%[facts.role,facts.party_size]
 		result.session_text+="\nDeepest clear %d  ·  Best extraction %d"%[facts.garden.deepest_clear,facts.garden.best_extraction]
 	if facts.role=="Host": result.session_text+="\nHosting on UDP %d"%facts.host_port
+	if not facts.fallen:
+		result.interaction=_interaction(facts)
 	return result
 
-static func _wild(facts: Dictionary, result: Dictionary) -> void:
-	if not facts.cleared:
-		var warning := attack_warning(facts.position,facts.leader,facts.scouts,facts.campaign,facts.warnings)
-		result.prompt="Dodge out of the marked attack!" if warning.danger else "Root Cage is closing. Move inward." if warning.closing else "Stand at a hatch site to block it." if warning.hatching else ""
-	elif facts.depth<Encounter.BIOME_LENGTH: result.prompt="E  Continue"
-	else: result.prompt="Continue to %s"%Campaign.NAMES[(facts.route+1)%Campaign.BIOME_COUNT]
-	if facts.upgrade_open and facts.offer_floor!=facts.floor:
-		result.prompt="E  Choose an upgrade" if facts.gate_distance<=Gate.RANGE else "Upgrades await at the gate"
-	if facts.extraction_open and facts.gate_distance<=Gate.RANGE:
-		result.prompt="E  Continue    ·    T  Extract to the Garden"
-		result.details="Extract or continue."
-		if facts.offer_floor!=facts.floor: result.details+="\nE  Choose an upgrade   ·   %d Essence"%facts.wallet
-	if facts.flora_near and (facts.cleared or result.prompt.is_empty()):
-		result.prompt="E  Harvest wild specimen"
-		result.details=facts.get("harvest_benefits","")
-	if facts.cache_near: result.prompt="E  Search the abandoned clearing"
-	if facts.graft_near:
-		result.prompt="E  Grafting Altar"
-		result.details="Altar used" if facts.improvements.get("used",false) else "Spend a carried trophy on an expedition improvement."
-		if facts.improvements.has("remaining"): result.details+=" · %d remaining"%int(facts.improvements.remaining)
 
-static func _garden(garden: Dictionary, result: Dictionary) -> void:
+# Follow the interaction route's precedence, even when two targets are in reach.
+static func _interaction(facts: Dictionary) -> Dictionary:
+	var garden: Dictionary=facts.garden
+	if not facts.wild and garden.dormant_near:
+		return cue("Dormant Heart","Awaken",garden.heart,2.0,1.54)
+	if not facts.rescue.is_empty():
+		var rescue: Dictionary=facts.rescue
+		var command := "Revive · %d max HP"%int(rescue.cost) if rescue.allowed else "Too little max HP"
+		var revive := cue(str(rescue.name),command,rescue.position,.9,1.02,"interact" if rescue.allowed else "")
+		revive.show_name=false # The fallen traveler already has a party nameplate.
+		return revive
+	if not facts.pickup.is_empty():
+		return facts.pickup.duplicate(true)
+	if facts.wild:
+		return _wild_interaction(facts)
+	if garden.near_gate:
+		return cue("Wilds Gate","Prepare expedition",garden.gate,2.65,1.55)
+	if not facts.garden_interaction.is_empty():
+		return facts.garden_interaction.duplicate(true)
+	if garden.near_heart:
+		var heart := cue("Heart","Open",garden.heart,2.2,1.7)
+		if garden.development: heart.actions.append({"binding":"","key":"B","text":"Develop"})
+		return heart
+	if garden.near_altar:
+		return cue("Altar","Use",garden.altar,1.48,1.02)
 	var bed: Dictionary=garden.bed
-	if garden.get("dormant_near",false):
-		result.prompt="E  Awaken the Dormant Heart"
-		return
-	if not bed.is_empty():
-		if bed.species>=0:
-			result.prompt="E  Harvest %s"%("seed" if bed.flowering else "crafting parts") if bed.stage==3 else "%s · %s"%[Seeds.NAMES[bed.species],["Seed","Sprout","Young","Mature"][bed.stage]]
-			if bed.flowering and bed.stage<3: result.prompt+=" · Seed crop"
-			if not bed.flowering:
-				result.prompt+="  |  F  Harvest seeds instead" if int(bed.stage)==3 else "  |  Seeds can be harvested when mature"
-		else: result.prompt="E  Choose a seed to plant"
-	elif garden.near_altar:
-		result.prompt="E  Altar";result.details="Identify seeds · Combine seeds or plant parts"
-	elif garden.near_gate: result.prompt="E  Wilds Gate"
-	elif garden.near_heart:
-		result.prompt="E  Heart"
-		if garden.development: result.prompt+="   ·   B  Garden development"
+	if bed.is_empty():
+		return {}
+	if int(bed.species)<0:
+		return cue("Garden Bed","Plant",garden.bed_position,.74,.87)
+	var name_text: String=Seeds.NAMES[int(bed.species)]
+	if int(bed.stage)<3:
+		return cue(name_text,"Inspect",garden.bed_position,1.12,.75)
+	var harvest := cue(name_text,"Harvest seeds" if bed.flowering else "Harvest parts",garden.bed_position,1.36,.87)
+	if not bed.flowering:
+		harvest.actions.append({"binding":"flower","text":"Harvest seeds"})
+	return harvest
+
+
+static func _wild_interaction(facts: Dictionary) -> Dictionary:
+	if not facts.flora.is_empty():
+		var plant: Dictionary=facts.flora
+		return cue(Seeds.NAMES[int(plant.species)],"Harvest",plant.position,1.38,.85)
+	if not facts.root.is_empty():
+		return cue("Returning Root","Secure resource",facts.root.position,1.28,.94)
+	if facts.cache_near:
+		return cue("Abandoned Seed Pod","Search",facts.cache,1.34,.64)
+	if facts.graft_near:
+		return cue("Grafting Altar","Use",facts.graft,2.15,1.12)
+	if not facts.cleared or facts.gate_distance>Gate.RANGE:
+		return {}
+	var upgrade: bool=facts.upgrade_open and facts.offer_floor!=facts.floor
+	var onward := cue("Onward Gate","Choose upgrade" if upgrade else "Continue",facts.gate,2.65,1.58)
+	if facts.extraction_open:
+		onward.actions.append({"binding":"extract","text":"Extract"})
+	return onward
+
+
+static func cue(object_name: String, action: String, at: Vector3, height: float, width: float, binding: String = "interact") -> Dictionary:
+	return {"name":object_name,"position":at,"height":height,"width":width,"actions":[{"binding":binding,"text":action}]}
+
 
 ## Existing leader, scout and charge warning tests; display margins only.
 # Guidance indexes whole stride groups.

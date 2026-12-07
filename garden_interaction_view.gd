@@ -2,6 +2,7 @@ extends Node
 
 # Read-only rendering and intent submission. Never mutates Garden progression.
 const Catalog=preload("res://garden_interaction_catalog.gd")
+const Guidance=preload("res://ui/gameplay/world_guidance.gd")
 signal refresh_requested(kind: String, selection: Dictionary)
 signal interfaces_requested
 signal requested(command: String, data: Dictionary)
@@ -74,7 +75,6 @@ func build_point(definition: Dictionary) -> Node3D:
  var scar:=MeshInstance3D.new();scar.name="Scar";root.add_child(scar)
  var shape:=SphereMesh.new();shape.radius=.13;shape.height=.32;shape.radial_segments=24;shape.rings=12;scar.mesh=shape;scar.position=Vector3(0,.23,0);scar.scale=Vector3(1,.7,.52)
  var material:=StandardMaterial3D.new();material.albedo_color=Color("#bbd1a0");material.emission_enabled=true;material.emission=Color("#93bda0");material.emission_energy_multiplier=.3;material.roughness=.8;scar.material_override=material
- var label:=Label3D.new();label.name="Hint";root.add_child(label);label.position.y=1.6;label.text=definition.name;label.font_size=28;label.pixel_size=.007;label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.modulate=Color("#d2dec0");label.visible=false
  return root
 func record() -> void:
  if selected.is_empty() or pending:return
@@ -112,7 +112,6 @@ func _process(_delta: float) -> void:
   model.set_meta("available",available);model.visible=not wild and available and not terrain_water
   var reveal:=clampf((Time.get_ticks_msec()-int(model.get_meta("reveal_at",-10000)))/1100.0,0,1)
   model.scale=Vector3.ONE*lerpf(.10,1.0,reveal*reveal*(3-2*reveal)) if _facts.get("motion",true) else Vector3.ONE
-  model.get_node("Hint").visible=nearest==point_id and not _ui.is_overlay_open() and _facts.get("position",Vector3.INF).distance_to(model.position)>1.0
   var scar: MeshInstance3D=model.get_node("Scar")
   var pulse:=.20+.12*(.5+.5*sin(Time.get_ticks_msec()/700.0))
   if Time.get_ticks_msec()<cue_until and data.get("latest",{}).get("point","")==point_id:pulse+=.9
@@ -145,20 +144,22 @@ func _process(_delta: float) -> void:
   observe.disabled=recorded or pending or nearest!=selected
   var clue: String=data.get("clues",{}).get(definition.observation,"") if recorded else ""
   journal.text=(definition.recorded if recorded else definition.hint)+("\n\n"+clue if not clue.is_empty() else "")+"\n\nGarden observations · %d recorded"%data.get("observations",[]).size()
-func context_prompt() -> String:
- var crop_prompt: String=get_node("Crops").context_prompt()
+func nearby_interaction() -> Dictionary:
+ get_node("Crops").refresh_quick_water()
  refresh_feature("interaction")
+ if _facts.get("wild",false) or _ui.is_overlay_open():
+  return {}
  var station: String=_facts.get("nearest_station","")
- if not station.is_empty() and not _ui.is_overlay_open():
-  return "%s  Use %s"%[preload("res://app_settings.gd").hint("interact"),station_controls.label(station)]
- var data: Dictionary=_facts.get("data",{})
+ if not station.is_empty():
+  return Guidance.cue(station_controls.label(station),"Use",_stage.station_position(station),1.85,1.1)
  var point_id: String=_facts.get("nearest","")
- if not point_id.is_empty() and not _ui.is_overlay_open():
-  var action: String="Inspect "+Catalog.point(point_id).name
-  if point_id=="spring_water" and not data.get("cultivation",{}).get("spring_water",false):
-   action="Fill watering vessel"
-  return "%s  %s"%[preload("res://app_settings.gd").hint("interact"),action]
- return crop_prompt
+ if point_id.is_empty():
+  return {}
+ var point := Catalog.point(point_id)
+ var at: Vector3=_facts.get("nearest_position",point.position)
+ var fill: bool=point_id=="spring_water" and not _facts.get("data",{}).get("cultivation",{}).get("spring_water",false)
+ return Guidance.cue(point.name,"Fill watering vessel" if fill else "Inspect",at,1.2 if point_id=="spring_water" else 1.04,.72)
+
 func _exit_tree() -> void:
  for point in points.values():
   if is_instance_valid(point):point.queue_free()

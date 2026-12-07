@@ -16,7 +16,9 @@ func run():
  check(game.stage.wild_portal.visible,"portal appears once every enemy is defeated")
  game.encounter.set_hp(-1, 2);game._process(.016);check(not game.stage.wild_portal.visible,"next encounter locks portal again")
  p.pos=game.Stage.HEART;game.act(1,false);check(UIFixture.control(game,"progression_menu").visible,"E opens detailed Heart menu")
- UIFixture.control(game,"progression_view").tabs.current_tab=3;UIFixture.control(game,"progression_view").refresh();check(UIFixture.control(game,"progression_view").care.visible,"Garden care tab is reachable")
+ var progression: Control=UIFixture.control(game,"progression_view")
+ check(progression.tabs.tab_count==3 and progression.tabs.current_tab==1 and progression.research_tabs.visible,
+  "Heart opens its current research tab")
  check(not UIFixture.control(game,"guide").text.contains("N ") and not UIFixture.control(game,"detail_label").text.contains("Select donation"),"legacy Heart hotkey clutter removed")
  game.progress.heart.complete(game.progress,"seed_archive");game.progress.heart.complete(game.progress,"monster_studies")
  check(not game.progress.heart.has("living_archive") and game.stage.heart_stations.living_archive.visible,"Archive stands in a starting Garden without research")
@@ -32,8 +34,10 @@ func run():
  game.ui.close_panels()
  for station in game.Stage.HEART_STATIONS:
   p.pos=game.stage.station_position(station)
-  game.ui.set_prompt(view.context_prompt())
-  check(UIFixture.control(game,"guide").text.contains(view.station_controls.label(station)),"nearby station offers a matching prompt")
+  game._process(.5)
+  var cue: Control=UIFixture.control(game,"interaction_cue")
+  check(cue.visible and cue._title.text==view.station_controls.label(station) and not UIFixture.control(game,"prompt_panel").visible,
+   "nearby station presents a single local cue")
   game.act(1,false);view._process(0.0)
   check(view.station_panel.visible and view.station_controls.station==station,"interact opens "+station)
   if station=="living_archive":
@@ -57,6 +61,7 @@ func run():
    check(shared[0]==shared_before+1 and seeds[0]==before and game.progress.parts[0]==10-game.reclamation_cost(0),"station button completes shared-only reclamation into the shared Garden")
   p.pos=game.Stage.HEART
   view._process(0.0)
-  check(not view.station_panel.visible,"walking away closes "+station)
- if not failed: print("PASS: portal combat locking, local Garden stations, Heart story access and constructed stations in the modern Garden")
+  game._process(.5)
+  check(not view.station_panel.visible and cue._title.text=="Heart","walking away closes "+station+" and switches targets")
+ if not failed: print("PASS: portal combat locking, local Garden prompts, Heart research and constructed stations in the modern Garden")
  game.queue_free();await process_frame;quit(1 if failed else 0)

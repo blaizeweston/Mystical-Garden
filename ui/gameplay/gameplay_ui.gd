@@ -55,6 +55,7 @@ var checkpoint_motion_enabled: Callable
 @onready var _bestiary_menu: PanelContainer = %BestiaryMenu
 @onready var _player_hud: Control = %PlayerHud
 @onready var _prompt_panel: PanelContainer = %PromptPanel
+@onready var _interaction_cue: Control = %InteractionCue
 @onready var _toast_panel: PanelContainer = %ToastPanel
 @onready var _host_button: Button = %HostButton
 @onready var _join_button: Button = %JoinButton
@@ -328,6 +329,7 @@ func present_travel(state: Dictionary) -> void:
 
 func present_feedback(message: String, pending: bool) -> void:
 	_feedback.text = message
+	if pending: _interaction_cue.hide()
 	var message_width := 0.0
 	for line in _feedback.text.split("\n"):
 		message_width = maxf(message_width, _feedback.get_theme_font("font").get_string_size(line,
@@ -396,6 +398,7 @@ func toggle_external(panel: PanelContainer) -> void:
 	for child in _overlay.get_children():
 		if child is Control: child.visible = open and child == panel
 	if open:
+		_interaction_cue.hide()
 		overlay_opened.emit()
 		_focus_panel.call_deferred(panel)
 
@@ -574,7 +577,11 @@ func present_context(prompt: String, details: String) -> void:
 	_detail_label.text = details
 	_refresh_prompt()
 
+func present_interaction(target: Dictionary, camera: Camera3D, offset: Vector3, player_marker: Vector3) -> void:
+	_interaction_cue.present({} if is_overlay_open() or cinematic_active() else target,camera,offset,player_marker)
+
 func _refresh_prompt() -> void:
+	if is_overlay_open(): _interaction_cue.hide()
 	_detail_label.visible = not _detail_label.text.is_empty()
 	_prompt_panel.visible = not is_overlay_open() and (not _guide.text.is_empty() or _detail_label.visible)
 

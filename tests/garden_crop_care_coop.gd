@@ -114,17 +114,20 @@ func guest_run() -> void:
  var id: int=game.local_player_id()
  var spring: Vector3=preload("res://garden_water.gd").anchor(game.stage)
  if not await until(func():return game.players[id].pos.distance_to(spring)<1.0):check(false,"guest reaches spring");return
+ var cue: Control=preload("res://tests/support/gameplay_ui_case.gd").control(game,"interaction_cue")
+ check(await until(func():return cue.visible and cue._actions[0].get_child(1).text=="Fill watering vessel"),
+  "guest sees the cue at their reachable Garden spring")
  game.send_action(false)
  var view=game.get_node("GardenInteractions")
  if not await until(func():return game.cultivation.projection(id).get("spring_water",false) and game.players[id].pos.distance_to(game.Stage.PLOTS[0])<1.0):check(false,"water carried to crop");return
  check(not game.ui.is_overlay_open(),"guest fills without opening a menu")
  var water_request:=View.request(bed(),"water_crop")
  var crops=view.get_node("Crops")
- game.ui.set_prompt(crops.context_prompt())
+ crops.refresh_quick_water()
  check(crops.quick_water.visible,"guest sees the nearby Water plant button")
  mark("water_request_ready")
  if not await until(func():return marked("covered") and bed().get("sprinkler",false) and not bed().get("water_available",true)):check(false,"guest receives sprinkler coverage");return
- game.ui.set_prompt(crops.context_prompt())
+ crops.refresh_quick_water()
  check(not crops.quick_water.visible,"guest cannot manually water a supplied plant")
  var garden=game.stage.experimental_garden
  check(await until(func():return game.stage.rendered_beds.get(0,{}).get("node")!=null and Art.is_wet(game.stage.rendered_beds[0].node)),"guest renders sprinkler watering as wet soil")
@@ -135,7 +138,7 @@ func guest_run() -> void:
  if not await until(func():return marked("uncovered") and bed().get("water_available",false) and not bed().get("sprinkler",true)):check(false,"manual watering becomes available again");return
  check(await until(func():return not Art.is_wet(game.stage.rendered_beds[0].node)),"guest dry soil follows removal of coverage")
  water_request=View.request(bed(),"water_crop")
- game.ui.set_prompt(crops.context_prompt())
+ crops.refresh_quick_water()
  crops.quick_water.pressed.emit();send(water_request);mark("water_sent")
  if not await until(func():return marked("seed_ready") and bed().get("stage",-1)==3 and bed().get("flower_enabled",false)):check(false,"seed harvest choice arrives");return
  check(bed().watered,"committed watering is shared")

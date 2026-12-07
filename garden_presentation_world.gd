@@ -2,6 +2,7 @@ extends RefCounted
 ## Integration port only. Garden services retain authorization and state.
 ## Views receive detached facts; no actor or mutable owner crosses this API.
 const Growth = preload("res://garden_growth_service.gd")
+const Catalog = preload("res://garden_interaction_catalog.gd")
 const Participation = preload("res://expedition_participation.gd")
 var _world: WeakRef
 
@@ -39,11 +40,13 @@ func _interaction_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary
 		for station in world.Stage.HEART_STATIONS:
 			if world.at_garden_station(actor,station):near_stations.append(station)
 	var garden=world.stage.experimental_garden
+	var point: String=world.garden_commands.nearest(peer,data)
+	var point_at: Vector3=world.garden_commands.point_position(Catalog.point(point),actor.pos) if not point.is_empty() else Vector3.INF
 	return {"data":data.duplicate(true),"present":not actor.is_empty(),
 		"structure_revision":maxi(garden.layout_revision,garden.remote_revision) if garden!=null else -1,
 		"position":actor.get("pos",Vector3.INF),"wild":Participation.is_wild(actor),
 		"context":str([world.network_session.role(),peer,data.get("epoch","")]),
-		"nearest":world.garden_commands.nearest(peer,data),
+		"nearest":point,"nearest_position":point_at,
 		"nearest_station":world.garden_commands.station_near(peer) if not actor.is_empty() else "",
 		"near_stations":near_stations,
 		"development":world.stage.experimental_garden!=null,

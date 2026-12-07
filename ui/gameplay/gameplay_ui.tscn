@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 [ext_resource type="Script" path="res://ui/gameplay/gameplay_ui.gd" id="1"]
 [ext_resource type="Script" path="res://root_ui.gd" id="2"]
 [ext_resource type="Script" path="res://inventory_drop_surface.gd" id="3"]
 [ext_resource type="Script" path="res://ui/gameplay/rooted_frame.gd" id="4"]
+[ext_resource type="Script" path="res://ui/gameplay/proximity_cue.gd" id="5"]
 
 [node name="GameplayUI" type="CanvasLayer"]
 script = ExtResource("1")
@@ -101,6 +102,12 @@ theme_override_colors/font_color = Color(0.8980392156862745, 0.9294117647058824,
 theme_override_font_sizes/font_size = 14
 text = ""
 horizontal_alignment = 1
+
+[node name="InteractionCue" type="Control" parent="Surface"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+script = ExtResource("5")
 
 [node name="OverlayShade" type="ColorRect" parent="Surface"]
 unique_name_in_owner = true

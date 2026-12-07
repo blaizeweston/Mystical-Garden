@@ -157,13 +157,11 @@ func water_nearby() -> void:
  var bed:=nearby_crop(data)
  if not data.get("spring_water",false) or not bed.get("water_available",false):return
  requested.emit("garden_action",{"action":"garden:"+JSON.stringify(request(bed,"water_crop"))})
-func context_prompt() -> String:
+func refresh_quick_water() -> void:
  refresh_requested.emit()
  var data: Dictionary=_facts.get("data",{})
  var bed:=nearby_crop(data)
  quick_water.visible=data.get("spring_water",false) and bed.get("water_available",false)
- if bed.is_empty():return ""
- return "%s  Inspect %s%s"%[preload("res://app_settings.gd").hint("interact"),Seeds.NAMES[int(bed.species)]," · unusual bud" if bed.get("available",false) else " · bud preserved" if bed.get("preserved",false) else ""]
 func update_water(bed: Dictionary) -> void:
  var index:=int(bed.slot)
  var wet: bool=not _facts.get("wild",false) and (bed.get("watered",false) or bed.get("sprinkler",false))

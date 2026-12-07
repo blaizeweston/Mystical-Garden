@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Proximity interaction cues
+
+Garden and Wilds interaction names and bound actions appear beside one reachable target. Seed pods, loose loot, gates, the Heart and Garden stations use the cue in place of floating labels. Harvest, inspection, revival and extraction use the existing input and authority. The cue uses the old seed pod’s world text scale, clears when the player leaves reach, and yields to menus and cinematics.
+
+Thirteen focused suites passed, including loopback Garden crop care, Wilds harvesting, and pickup and revival. Godot verified approach and retreat in both areas at 1280×800 and 800×600 using a disposable profile. The Garden station fixture now checks the shipped Heart research tab. The separate `garden_view_ports_coop` crop setup error reproduced on starting local main (`8bd6dd3`).
+
 ### Fallen-player Follow Strip
 
 Fallen travelers watch a living ally through a bottom-centered strip. It shows that ally’s class and current HP, with a cycle button when multiple allies are alive. The strip shows the 20 max HP revival cost, handles an unavailable revival, and preserves the results report on a party wipe.

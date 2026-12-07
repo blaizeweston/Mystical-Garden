@@ -46,7 +46,7 @@ func run():
 	check(not garden._placement_refusal("spring",0).is_empty() and not garden.place("spring",Vector2.ZERO,0.0),"old basin placement requests cannot resurrect the fixture")
 	var before:Dictionary={"parts":game.progress.parts.duplicate(),"stock":game.progress.stock.duplicate(),"knowledge":game.progress.knowledge,"xp":p.character.xp.duplicate(),"rng":game.rng.state}
 	var count:=cues(game)
-	check(game.garden_commands.nearest(1,game.garden_commands.projection(1))=="spring_water" and view.context_prompt().contains("Fill watering vessel"),"host prompt selects the actual bank")
+	check(game.garden_commands.nearest(1,game.garden_commands.projection(1))=="spring_water" and view.nearby_interaction().get("actions",[{}])[0].get("text","")=="Fill watering vessel","host prompt selects the actual bank")
 	game.act(1,false)
 	check(p.get("spring_water",false) and cues(game)==count+1,"ordinary interact fills once and emits the existing cue")
 	check(game.cultivation.fill_water(1) and cues(game)==count+1,"repeated fill keeps one vessel without duplicate confirmation")
@@ -65,7 +65,7 @@ func run():
 			if game.garden_commands.nearest(1,game.garden_commands.projection(1))!="spring_water":continue
 			view._process(0)
 			check(not marker.visible and marker.position==marker_origin,"moving to another bank cannot move or reveal the marker")
-			check(view.context_prompt().contains("Fill watering vessel") and game.cultivation.fill_water(1),"different actual banks still support filling")
+			check(view.nearby_interaction().get("actions",[{}])[0].get("text","")=="Fill watering vessel" and game.cultivation.fill_water(1),"different actual banks still support filling")
 			visited.append(other);break
 	check(visited.size()>=3,"verify at least three separate accessible banks")
 	p.pos=bank
