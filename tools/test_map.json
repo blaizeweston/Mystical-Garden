@@ -117,6 +117,7 @@
         "stage.gd",
         "combat_effects.gd"
       ]},
+    "garden_hud": {"label":"Local Garden HUD layouts and Storage shortcut","files":["ui/gameplay/garden_hud.gd","ui/gameplay/garden_hud.gd.uid"]},
     "world_guidance": {"label":"Proximity interaction cues, warnings and session labels", "files":["ui/gameplay/world_guidance.gd","ui/gameplay/proximity_cue.gd","ui/gameplay/proximity_cue.gd.uid"]},
     "guest_replication": {"label":"Accepted guest state, health reconciliation, owner details and transient events", "files":[
         "guest_replication.gd",
@@ -1962,7 +1963,7 @@
     "player_build_ui": {"kind": "unit", "systems": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_summary", "progression_ui"], "package": false},
     "garden_cinematic_view": {"kind": "unit", "systems": ["garden_development", "garden_heart_view", "garden_cinematics", "gameplay_ui", "heart_growth_visual", "presentation"], "package": false},
     "garden_feature_ui": {"kind": "unit", "systems": ["garden_development", "garden_feature_ui", "gameplay_ui", "seeds", "items", "expedition_grafts", "persistence_operations", "inventory_custody"], "package": false},
-    "gameplay_ui": {"kind": "unit", "systems": ["wilds_upgrade_ui", "wild_flora", "gameplay_ui", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
+    "gameplay_ui": {"kind": "unit", "systems": ["garden_hud", "wilds_upgrade_ui", "wild_flora", "gameplay_ui", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
     "player_hit_conditions": {"kind": "unit", "systems": ["player_hit_conditions", "combat", "life"], "package": true},
     "player_protection": {"kind": "unit", "systems": ["player_protection", "class_balance", "combat"], "package": true},
     "player_weapon_actions": {"kind": "unit", "systems": ["player_weapon_actions", "weapons", "combat"], "package": true},
@@ -3558,6 +3559,7 @@
     "menu_controls": {
       "kind": "unit",
       "systems": [
+        "garden_hud",
         "menus",
         "characters",
         "settings",
@@ -3835,6 +3837,7 @@
     "player_hud": {
       "kind": "unit",
       "systems": [
+        "garden_hud",
         "player_vitals",
         "player_cooldowns",
         "health_pool_hud",
@@ -5880,7 +5883,7 @@
     "world_frame_presentation.gd": {
       "present": ["world_guidance","spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
       "_context": ["spectator_layout","world_guidance","garden_view_ports","garden_care","garden_stations","gate_access","party_ui","life","wild_flora","lantern_bait","items"],
-      "_present_hud": ["gameplay_ui","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
+      "_present_hud": ["garden_hud","gameplay_ui","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
     },
     "world_presentation.gd": {
       "warnings_for_floor": ["world_presentation","guest_replication","brambleknot_motion","huskwhorl_presentation","thornweft_motion","cinderbole_presentation","stationary_opening","directional_cover","glasscap_feints","core_combat"]
@@ -7311,7 +7314,13 @@
     "root_ui.gd": {
       "newline": "crlf",
       "regions": {
-        "garden_storage_binding": {"systems": ["presentation", "settings", "gameplay_ui"]},
+        "garden_hud_preloads":{"systems":["garden_hud"]},
+        "garden_hud_control":{"systems":["garden_hud"]},
+        "garden_hud_cleanup":{"systems":["garden_hud"]},
+        "garden_hud_mount":{"systems":["garden_hud"]},
+        "garden_hud_state":{"systems":["garden_hud"]},
+        "garden_hud_world_draw":{"systems":["garden_hud"]},
+        "garden_hud_remove_legacy_draw":{"systems":["garden_hud"]},
         "boss_hud_field":{"systems":["boss_health_hud"]},
         "boss_hud_child":{"systems":["boss_health_hud"]},
         "boss_hud_state":{"systems":["boss_health_hud"]},
@@ -7619,6 +7628,9 @@
     "app_settings.gd": {
       "newline": "crlf",
       "regions": {
+        "garden_hud_options":{"systems":["garden_hud"]},
+        "garden_hud_default":{"systems":["garden_hud"]},
+        "garden_hud_normalize":{"systems":["garden_hud"]},
         "default_fullscreen": {"systems": ["settings", "menu_layout"]},
         "heart_awake_defaults_1": {"systems": ["settings", "garden_heart_view"]},
         "heart_awake_normalize_2": {"systems": ["settings", "garden_heart_view"]},
@@ -7704,6 +7716,10 @@
     "settings_panel.gd": {
       "newline": "crlf",
       "regions": {
+        "garden_hud_dropdown":{"systems":["garden_hud"]},
+        "garden_hud_create":{"systems":["garden_hud"]},
+        "garden_hud_refresh":{"systems":["garden_hud"]},
+        "garden_hud_save":{"systems":["garden_hud"]},
         "shared_dialog_theme": {"systems": ["menu_layout"]},
         "settings_heading": {"systems": ["menu_layout"]},
         "settings_tab_theme": {"systems": ["menu_layout"]},

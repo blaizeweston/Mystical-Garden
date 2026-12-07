@@ -6,6 +6,8 @@ const CHECKPOINT_INPUTS := [&"upgrade_power", &"upgrade_technique", &"upgrade_sy
 const KEYS: Dictionary={"up":[KEY_W,KEY_UP],"down":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"attack":[KEY_SPACE],"interact":[KEY_E],"dodge":[KEY_SHIFT],"class_skill":[KEY_Q],"class_skill_two":[KEY_R],"core_skill":[KEY_B],"card_active_one":[KEY_Z],"card_active_two":[KEY_X],"extract":[KEY_T],"pouch":[KEY_P],"flower":[KEY_F],"graft":[KEY_G],"pack_menu":[KEY_I],"progression":[KEY_O],"developer_workbench":[KEY_F4],"workbench":[KEY_F2],"field_guide":[KEY_F1],"floor_map":[KEY_M],"run_summary":[KEY_TAB],"session_menu":[KEY_ESCAPE],"upgrade_power":[KEY_1],"upgrade_technique":[KEY_2],"upgrade_synergy":[KEY_3],"upgrade_fourth":[KEY_4]}
 const LEGACY: Dictionary={"expand_plot":[],"research":[],"craft":[KEY_C],"experiment":[],"select_graft":[KEY_V],"frame":[],"trait":[],"donate":[],"select_donation":[],"destination":[],"catalyst":[]}
 const FPS: Array=[0,60,120,144,165,240]
+const DEFAULT_GARDEN_HUD := "ledger"
+const GARDEN_HUD_LAYOUTS := {"ledger":"Garden Ledger","quiet":"Quiet Garden"}
 var path: String="user://settings.cfg"
 var values: Dictionary=defaults()
 static func defaults() -> Dictionary:
@@ -14,7 +16,7 @@ static func defaults() -> Dictionary:
   bindings[action]=[]
   for code in KEYS[action]:bindings[action].append({"kind":"key","code":int(code)})
  bindings.attack.append({"kind":"mouse","code":MOUSE_BUTTON_LEFT})
- return {"graphics":Visuals.normalize({}),"bindings":bindings,"fullscreen":true,"vsync":true,"fps":120,"master":.5,"effects":.5,"music":.5,"ambience":.5,"aim_indicator":true,"ambient_motion":true,"heart_opacity":1.0,"canopy_opacity":1.0,"garden_cinematics":true,"developer_mode":false}
+ return {"graphics":Visuals.normalize({}),"bindings":bindings,"garden_hud":DEFAULT_GARDEN_HUD,"fullscreen":true,"vsync":true,"fps":120,"master":.5,"effects":.5,"music":.5,"ambience":.5,"aim_indicator":true,"ambient_motion":true,"heart_opacity":1.0,"canopy_opacity":1.0,"garden_cinematics":true,"developer_mode":false}
 static func binding(value) -> Dictionary:
  if not value is Dictionary:return {}
  var code=value.get("code",0)
@@ -26,6 +28,8 @@ static func normalize(value) -> Dictionary:
  var result=defaults()
  if not value is Dictionary:return result
  result.graphics=Visuals.normalize(value.get("graphics",{}))
+ var garden_hud = value.get("garden_hud")
+ if garden_hud is String and GARDEN_HUD_LAYOUTS.has(garden_hud):result.garden_hud=garden_hud
  for key in ["fullscreen","vsync","aim_indicator","ambient_motion","garden_cinematics","developer_mode"]:
   if value.get(key) is bool:result[key]=value[key]
  if value.get("fps") is int and FPS.has(int(value.fps)):result.fps=int(value.fps)

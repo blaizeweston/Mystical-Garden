@@ -72,6 +72,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	%MenuButton.pressed.connect(menu_input)
+	_player_hud.garden_hud.storage_requested.connect(func():
+		if not is_overlay_open() and not cinematic_active(): toggle_panel("pack"))
 	refresh_shortcuts()
 	%Resume.pressed.connect(close_panels)
 	_session_menu.visibility_changed.connect(func():

@@ -12,6 +12,7 @@ var fullscreen: CheckBox
 var vsync: CheckBox
 var indicator: CheckBox
 var fps: OptionButton
+var garden_hud: OptionButton
 var display_hint: Label
 var master: HSlider
 var effects: HSlider
@@ -63,6 +64,14 @@ func _ready() -> void:
  display.add_child(fps)
  for value in Settings.FPS:fps.add_item("Unlimited" if value==0 else str(value)+" FPS",int(value))
  display_hint=label(display,"")
+ label(display,"Garden HUD")
+ garden_hud=OptionButton.new()
+ garden_hud.name="GardenHudLayout"
+ garden_hud.tooltip_text="Garden Ledger shows Seeds and Knowledge. Quiet Garden shows the Storage shortcut."
+ display.add_child(garden_hud)
+ for layout: String in Settings.GARDEN_HUD_LAYOUTS:
+  garden_hud.add_item(Settings.GARDEN_HUD_LAYOUTS[layout])
+  garden_hud.set_item_metadata(garden_hud.item_count-1,layout)
  graphics_rows(display)
 
  var audio:=add_page(pages,"Audio")
@@ -193,6 +202,7 @@ func fit_to_viewport() -> void:
  popup_centered(size.min(limit))
 func refresh() -> void:
  refresh_graphics()
+ garden_hud.select(Settings.GARDEN_HUD_LAYOUTS.keys().find(draft.garden_hud))
  developer_controls.setup(draft.get("developer_mode",false))
  heart_opacity.value=draft.heart_opacity*100.
  canopy_opacity.value=draft.canopy_opacity*100.
@@ -244,6 +254,7 @@ func save() -> void:
  draft.fullscreen=fullscreen.button_pressed;draft.vsync=vsync.button_pressed;draft.aim_indicator=indicator.button_pressed;draft.fps=fps.get_selected_id();draft.master=master.value/100.;draft.effects=effects.value/100.
  draft.music=music.value/100.0
  draft.ambience=ambience.value/100.0
+ draft.garden_hud=garden_hud.get_selected_metadata()
  if model.save_settings(draft)!=OK:notice.text="Could not save settings. Your previous settings are preserved.";return
  applied.emit();hide()
 func cancel() -> void:

@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Garden HUD layouts
+
+Settings → Display → Garden HUD switches between Garden Ledger and Quiet Garden. The default Ledger shows carried seeds and available Knowledge. Both layouts put Storage in the lower-right corner and hide the health orb in the Garden. The choice is stored in local settings. Entering the Wilds restores the expedition HUD.
+
+Focused Godot checks covered settings, player HUD, gameplay UI, first awakening, Garden stations and gates, and loopback loot and revival. A disposable profile exercised both layouts in-game at 1280×800 and 800×600.
+
 ### Proximity interaction cues
 
 Garden and Wilds interaction names and bound actions appear beside one reachable target. Seed pods, loose loot, gates, the Heart and Garden stations use the cue in place of floating labels. Harvest, inspection, revival and extraction use the existing input and authority. The cue uses the old seed pod’s world text scale, clears when the player leaves reach, and yields to menus and cinematics.

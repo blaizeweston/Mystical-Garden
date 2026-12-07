@@ -208,6 +208,7 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 		"card_actions":preload("res://card_active_actions.gd").hud_state(world,actor),
 		"skill_tooltips":skill_tips,
 		"affinity_feedback":preload("res://combat_status.gd").affinity_feedback(world,actor) if host_side and wild else str(actor.get("affinity_feedback","")) if wild else "",
+		"garden_hud":world.app_settings.values.garden_hud,
 		"carried": frame.carried if wild else frame.seed_stock,
 		"pouch": actor.get("pouch", false) if host_side else world.guest_replication.pouch_filled(),
 		"wallet": world.run_wallet(actor) if host_side and wild else int(actor.get("wallet", 0)) if wild else 0,

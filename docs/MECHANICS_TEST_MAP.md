@@ -49,6 +49,7 @@ flowchart LR
   actor_presentation["Detached avatar<br/> spectator and dropped-item presentation"]
   garden_view_ports["Detached Garden observation<br/> crop<br/> station<br/> return and ambience presentation ports"]
   world_presentation["Ordered effects<br/> event audio<br/> exploration and Garden scene presentation"]
+  garden_hud["Local Garden HUD layouts and Storage shortcut"]
   world_guidance["Proximity interaction cues<br/> warnings and session labels"]
   guest_replication["Accepted guest state<br/> health reconciliation<br/> owner details and transient events"]
   combat_builds["Shared resolved native<br/> basic<br/> class and preview values"]
@@ -483,6 +484,7 @@ flowchart LR
 | actor_presentation | `actor_presentation_world.gd`, `actor_presentation_world.gd.uid`, `spectator_view.gd`, `spectator_view.gd.uid`, `inventory_drop_visuals.gd`, `inventory_drop_visuals.gd.uid`, `stage.gd` | `actor_presentation` |
 | garden_view_ports | `garden_presentation_world.gd`, `assets/terrain_m02/experimental/experiment_garden.gd` | `garden_view_ports_coop`, `garden_view_ports` |
 | world_presentation | `world_presentation.gd`, `world_frame_presentation.gd`, `world_frame_presentation.gd.uid`, `tools/render_network_case.gd`, `assets/terrain_m02/experimental/experiment_garden.gd`, `stage.gd`, `combat_effects.gd` | `dev02_lifecycle`, `drowned_basin`, `boss_health_hud`, `drowned_coop`, `drowned_party`, `matriarch_model`, `bloom_model`, `orchard_model`, `orchard_arena`, `wilds_bestiary`, `world_presentation`, `mantlefern_live`, `mantlefern_live_coop`, `rootwrought_live`, `rootwrought_live_coop`, `coilpod_live`, `coilpod_live_coop`, `seamroot_live`, `seamroot_live_coop`, `huskwhorl_live`, `huskwhorl_live_coop`, `cinderbole_live`, `cinderbole_live_coop`, `thornweft_live`, `thornweft_live_coop`, `chorusreed_live`, `chorusreed_live_coop`, `gravegraft_live`, `gravegraft_live_coop`, `sporemidden_live`, `sporemidden_live_coop`, `wiltshade_live`, `wiltshade_live_coop`, `lanternmaw_live`, `lanternmaw_live_coop` |
+| garden_hud | `ui/gameplay/garden_hud.gd`, `ui/gameplay/garden_hud.gd.uid` | `gameplay_ui`, `menu_controls`, `player_hud` |
 | world_guidance | `ui/gameplay/world_guidance.gd`, `ui/gameplay/proximity_cue.gd`, `ui/gameplay/proximity_cue.gd.uid` | `world_guidance`, `gate_garden_services`, `loot_revival_coop` |
 | guest_replication | `guest_replication.gd`, `guest_replication_world.gd`, `stage.gd` | `drowned_coop`, `drowned_party`, `matriarch_coop`, `matriarch_party`, `bloom_coop`, `bloom_party`, `orchard_coop`, `orchard_party`, `wild_flora_coop`, `wild_flora_party`, `staff_attacks`, `staff_attacks_coop`, `maul_attacks_coop`, `threadbloom_coop`, `guest_replication`, `enemy_framework_live_coop`, `nightbloom_live_coop`, `brambleknot_live_coop`, `pollenveil_live_coop`, `mouldmass_live_coop`, `wickerthorn_live_coop`, `mantlefern_live_coop`, `rootwrought_live_coop`, `coilpod_live_coop`, `seamroot_live_coop`, `huskwhorl_live_coop`, `cinderbole_live_coop`, `thornweft_live_coop`, `chorusreed_live_coop`, `gravegraft_live_coop`, `sporemidden_live_coop`, `wiltshade_live_coop`, `lanternmaw_live_coop`, `enemy_framework_mixed_party`, `network_presentation` |
 | combat_builds | `resolved_combat_build.gd` | `ce02_thorn`, `card_eligibility`, `affinity_scaling`, `resolved_combat_build` |
@@ -1198,7 +1200,13 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `network_movement.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
 | `diagnostics_boot.gd` | experimental_coop_1 | hex_terrain, terrain, connection_flow, garden |
 | `diagnostics_boot.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
-| `root_ui.gd` | garden_storage_binding | presentation, settings, gameplay_ui |
+| `root_ui.gd` | garden_hud_preloads | garden_hud |
+| `root_ui.gd` | garden_hud_control | garden_hud |
+| `root_ui.gd` | garden_hud_cleanup | garden_hud |
+| `root_ui.gd` | garden_hud_mount | garden_hud |
+| `root_ui.gd` | garden_hud_state | garden_hud |
+| `root_ui.gd` | garden_hud_world_draw | garden_hud |
+| `root_ui.gd` | garden_hud_remove_legacy_draw | garden_hud |
 | `root_ui.gd` | boss_hud_field | boss_health_hud |
 | `root_ui.gd` | boss_hud_child | boss_health_hud |
 | `root_ui.gd` | boss_hud_state | boss_health_hud |
@@ -1312,6 +1320,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `content_validator.gd` | validate_warden_parents | warden_progression |
 | `content_validator.gd` | validate_warden_node_effects | warden_progression |
 | `content_validator.gd` | garden_catalog | garden_observations |
+| `app_settings.gd` | garden_hud_options | garden_hud |
+| `app_settings.gd` | garden_hud_default | garden_hud |
+| `app_settings.gd` | garden_hud_normalize | garden_hud |
 | `app_settings.gd` | default_fullscreen | settings, menu_layout |
 | `app_settings.gd` | heart_awake_defaults_1 | settings, garden_heart_view |
 | `app_settings.gd` | heart_awake_normalize_2 | settings, garden_heart_view |
@@ -1329,6 +1340,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `app_settings.gd` | developer_preference_default | developer_garden |
 | `app_settings.gd` | defaults_growth | garden_cinematics |
 | `app_settings.gd` | garden_motion_default | garden_life |
+| `settings_panel.gd` | garden_hud_dropdown | garden_hud |
+| `settings_panel.gd` | garden_hud_create | garden_hud |
+| `settings_panel.gd` | garden_hud_refresh | garden_hud |
+| `settings_panel.gd` | garden_hud_save | garden_hud |
 | `settings_panel.gd` | shared_dialog_theme | menu_layout |
 | `settings_panel.gd` | settings_heading | menu_layout |
 | `settings_panel.gd` | settings_tab_theme | menu_layout |
@@ -2163,7 +2178,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `local_gameplay_input.gd` | ui_request (method body) | local_gameplay_input, gameplay_ui, wilds_bestiary, garden_feature_ui, player_build_ui, progression_ui, menus, network_session, party_ui, life, neural_arena, persistence_operations, seeds, expedition_grafts, affinity_cards |
 | `world_frame_presentation.gd` | present (method body) | world_guidance, spectator_layout, world_presentation, actor_presentation, wilds_bestiary, garden_view_ports, garden_heart_view, gate_access, lantern_bait, wild_flora, guest_replication, event_audio, soundscape, health_pool_hud |
 | `world_frame_presentation.gd` | _context (method body) | spectator_layout, world_guidance, garden_view_ports, garden_care, garden_stations, gate_access, party_ui, life, wild_flora, lantern_bait, items |
-| `world_frame_presentation.gd` | _present_hud (method body) | gameplay_ui, boss_health_hud, party_ui, player_lifecycle, player_vitals, player_cooldowns, class_balance, classes, combat_builds, combat_affinity_contracts, warden_progression, void_affinity, affinity_cards, world_snapshot, presentation |
+| `world_frame_presentation.gd` | _present_hud (method body) | garden_hud, gameplay_ui, boss_health_hud, party_ui, player_lifecycle, player_vitals, player_cooldowns, class_balance, classes, combat_builds, combat_affinity_contracts, warden_progression, void_affinity, affinity_cards, world_snapshot, presentation |
 | `world_presentation.gd` | warnings_for_floor (method body) | world_presentation, guest_replication, brambleknot_motion, huskwhorl_presentation, thornweft_motion, cinderbole_presentation, stationary_opening, directional_cover, glasscap_feints, core_combat |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | configure (method body) | actor_collision, cultivation_growth, garden, garden_canopy, garden_cinematics, garden_development, garden_heart_view, garden_stations, garden_view_ports, hex_terrain, knowledge, persistence_operations, terrain, world_presentation, world_snapshot |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | _restore_development (method body) | garden_canopy, garden_cinematics, garden_development, hex_terrain, knowledge, persistence_operations, terrain, world_snapshot |

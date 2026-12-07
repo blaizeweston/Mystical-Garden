@@ -53,8 +53,24 @@ func run():
 	var items = preload("res://item_catalog.gd")
 	check(int(model.counts(game,p,"carry").get(items.part_id(1),0))==2, "Wilds inventory reads carried components")
 	ExpeditionCase.set_membership(game, p, false)
+	game.app_settings.values.garden_hud="ledger"
+	game._process(.016)
+	var garden_hud: Control=hud.garden_hud
+	check(not hud.health_pool.visible and garden_hud.visible and garden_hud.resources.visible
+		and garden_hud.knowledge.text==str(hud.state.insight) and garden_hud.position.x>hud.size.x*.5,
+		"Garden Ledger shows its resources and Storage at lower right with the orb hidden")
+	game.app_settings.values.garden_hud="quiet"
+	game._process(.016)
+	check(garden_hud.visible and not garden_hud.resources.visible and garden_hud.storage.visible and not hud.health_pool.visible,
+		"Quiet Garden keeps its Storage shortcut visible and the orb hidden")
+	garden_hud.storage.pressed.emit()
+	check(game.ui.panel_is_open("pack"),"the Garden shortcut opens the normal inventory")
+	game.ui.close_panels()
 	check(int(model.counts(game,p,"stash").get(items.part_id(1),0))==4 and int(model.counts(game,p,"shared").get(items.part_id(int(game.Seeds.DEFINITIONS[0].part)),0))==7, "Garden inventory separates personal and shared materials")
 	ExpeditionCase.set_membership(game, p, true)
+	game._process(.016)
+	check(not garden_hud.visible and hud.health_pool.visible and hud.pool_vitals.text=="1 / 100 HP",
+		"entering the Wilds restores the health orb independently of the Garden preference")
 	var private_state: Dictionary = game.player_snapshot(1)[1]
 	check(private_state.reserve_parts[1] == 4 and not private_state.dodge_ready, "private multiplayer snapshot supplies HUD data")
 	check(private_state.attack_recovery.remaining_ms>0 and private_state.attack_recovery.duration_ms==850

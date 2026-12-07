@@ -3,6 +3,8 @@ extends Control
 const Frames = preload("res://weapon_frames.gd")
 const WildsSkills = preload("res://ui/gameplay/wilds_hud_skills.gd")
 const Orb = preload("res://health_orb.gd")
+const Settings = preload("res://app_settings.gd")
+const GardenHud = preload("res://ui/gameplay/garden_hud.gd")
 const FRAME = preload("res://assets/ui/root_frame.png")
 const POOL_SHADER = preload("res://health_pool.gdshader")
 const INK := Color("#e6ddbd")
@@ -139,6 +141,7 @@ var floor_track=preload("res://expedition_track.gd").new()
 var boss_panel=preload("res://boss_health_hud.gd").new()
 var state := {}
 var wilds_skills := WildsSkills.new()
+var garden_hud := GardenHud.new()
 var health_orb := Orb.new()
 var health_pool := ColorRect.new()
 var pool_vitals := Label.new()
@@ -164,7 +167,7 @@ static func root_style(compact: bool = false) -> StyleBoxTexture:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		# A scene can be discarded before _ready parents its prepared HUD nodes.
-		for prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, wilds_skills]:
+		for prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, wilds_skills, garden_hud]:
 			if is_instance_valid(prepared) and prepared.get_parent() == null:
 				prepared.free()
 
@@ -176,6 +179,15 @@ func _ready() -> void:
 	add_child(boss_panel)
 	add_child(wilds_skills)
 	wilds_skills.hide()
+	var ledger_frame := root_style(true)
+	ledger_frame.content_margin_left = 12
+	ledger_frame.content_margin_right = 12
+	ledger_frame.content_margin_top = 9
+	ledger_frame.content_margin_bottom = 7
+	var shortcut_frame := flat_style(Color("#1b120e"), Color("#76513b"), 1, 5, 4)
+	var storage_hover := flat_style(Color("#39251a"), Color("#9d7050"), 1, 4, 2)
+	garden_hud.configure(ledger_frame, shortcut_frame, storage_hover)
+	add_child(garden_hud)
 	frame_style = root_style()
 	setup_health_pool()
 	resized.connect(layout_hud)
@@ -183,7 +195,12 @@ func _ready() -> void:
 func update_state(new_state: Dictionary) -> void:
 	state = new_state
 	health_orb.update(state,Time.get_ticks_msec())
-	update_health_pool()
+	if state.get("wild",false):
+		garden_hud.hide()
+		update_health_pool()
+	else:
+		health_pool.hide()
+		garden_hud.present(state.get("garden_hud",Settings.DEFAULT_GARDEN_HUD),int(state.get("carried",0)),int(state.get("insight",0)))
 	floor_track.update_track(int(state.get("floor",1)),bool(state.get("wild",false)))
 	boss_panel.update_view(state.get("boss",{}))
 	party_panel.update_party(state.get("party",[]),bool(state.get("wild",false)))
@@ -241,7 +258,7 @@ func text(canvas: Control, at: Vector2, value: String, font_size: int = 14, colo
 	canvas.draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _draw() -> void:
-	if state.is_empty():
+	if state.is_empty() or not state.get("wild",false):
 		return
 	var damage_flash=clampf(float(state.get("damage_flash",0)),0,1)
 	if damage_flash>0:
@@ -249,23 +266,13 @@ func _draw() -> void:
 			draw_rect(border,Color(.7,.12,.08,damage_flash*.5))
 	text(self, Vector2(24, 30), str(state.location), 15)
 	text(self, Vector2(24, 49), str(state.encounter), 12, MUTED)
-	var active := bool(state.wild)
-	if active:
-		var summary_key := preload("res://app_settings.gd").hint("run_summary")
-		if summary_key != "Unbound":
-			text(self, Vector2(24, 67), summary_key + " · Expedition", 12, MUTED)
-		var affinity_feed: String = state.get("affinity_feedback", "")
-		if not affinity_feed.is_empty() and not state.get("fallen",false):
-			var feed_y: float = 86.0 + (party_panel.size.y + 9.0 if party_panel.visible else 0.0)
-			text(self, Vector2(24, feed_y), affinity_feed, 13, Color("#ded0f4"))
-	var bottom := size.y-100
-	if not active:
-		draw_style_box(frame_style,Rect2(12,bottom,360,88))
-		var storage_hint := preload("res://app_settings.gd").hint("pack_menu")
-		var garden_line := "Seeds %d · Knowledge %d available" % [int(state.carried), int(state.get("insight", 0))]
-		if storage_hint != "Unbound": garden_line += " · %s Storage" % storage_hint
-		text(self, Vector2(30, bottom + 50), garden_line, 12, GREEN)
-		return
+	var summary_key := Settings.hint("run_summary")
+	if summary_key != "Unbound":
+		text(self, Vector2(24, 67), summary_key + " · Expedition", 12, MUTED)
+	var affinity_feed: String = state.get("affinity_feedback", "")
+	if not affinity_feed.is_empty() and not state.get("fallen",false):
+		var feed_y: float = 86.0 + (party_panel.size.y + 9.0 if party_panel.visible else 0.0)
+		text(self, Vector2(24, feed_y), affinity_feed, 13, Color("#ded0f4"))
 	if state.get("fallen",false):
 		return
 	var pack := Rect2(size.x-152,size.y-103,138,90)
