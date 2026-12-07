@@ -256,7 +256,7 @@ func _draw() -> void:
 			text(self, Vector2(24, 67), summary_key + " · Expedition", 12, MUTED)
 		var affinity_feed: String = state.get("affinity_feedback", "")
 		if not affinity_feed.is_empty() and not state.get("fallen",false):
-			var feed_y := 86.0 + (party_panel.size.y + 9.0 if party_panel.visible else 0.0)
+			var feed_y: float = 86.0 + (party_panel.size.y + 9.0 if party_panel.visible else 0.0)
 			text(self, Vector2(24, feed_y), affinity_feed, 13, Color("#ded0f4"))
 	var bottom := size.y-100
 	if not active:
