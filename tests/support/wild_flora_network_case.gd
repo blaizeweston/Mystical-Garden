@@ -473,12 +473,13 @@ func deposit_pair(game: Node, peer: int, plant: Dictionary) -> void:
 		var command: String=game.ReturningRoot.request(returning,stamp,item)
 		if item == part: game.send_garden_action(game.ReturningRoot.request(returning,stamp,game.Items.Ancient.ITEM))
 		game.send_action(false)
-		var picker: OptionButton=game.ui.get_node("%DepositPick")
+		var picker: ItemList=game.ui.get_node("%DepositPick")
 		var option: int=-1
 		for i in picker.item_count:
 			if picker.get_item_metadata(i)==command: option=i
 		if not check(game.ui.panel_is_open("deposit") and option>=0,"interact opens reviewed choice with live allowance"): return
 		picker.select(option)
+		picker.item_selected.emit(option)
 		game.ui.get_node("%DepositButton").pressed.emit()
 		game.send_garden_action(command)
 		unit+=1

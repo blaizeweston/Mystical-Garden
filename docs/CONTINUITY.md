@@ -1,8 +1,12 @@
 # Current development handoff
 
-Updated 2026-12-06 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
+Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
 
 ## Establish the actual baseline
+
+### Returning Root cargo list
+
+The Returning Root shows eligible carried cargo, remaining deposits, the Garden storage destination, and the carried count after sending one unit. It sends the selected root request through the existing host-owned deposit and confirmation flow. Native layout was checked at 1100×720 and 800×600. The owner approved implementing the cargo list.
 
 ### Roots of Strength and Grafting Altar
 

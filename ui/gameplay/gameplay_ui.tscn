@@ -368,39 +368,119 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("4")
-content_padding = Vector2(20, 14)
+content_padding = Vector2(22, 18)
 visible = false
 
 [node name="Courier" type="VBoxContainer" parent="Surface/Overlay/DepositMenu"]
 layout_mode = 2
+theme_override_constants/separation = 11
 
-[node name="Title" type="Label" parent="Surface/Overlay/DepositMenu/Courier"]
+[node name="Header" type="HBoxContainer" parent="Surface/Overlay/DepositMenu/Courier"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8745098039215686, 0.8313725490196079, 0.6509803921568628, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_constants/separation = 20
+
+[node name="Heading" type="VBoxContainer" parent="Surface/Overlay/DepositMenu/Courier/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Location" type="Label" parent="Surface/Overlay/DepositMenu/Courier/Header/Heading"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.831, 0.753, 0.541, 1)
+theme_override_font_sizes/font_size = 13
+text = "The Wilds"
+
+[node name="Title" type="Label" parent="Surface/Overlay/DepositMenu/Courier/Header/Heading"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.933, 0.91, 0.847, 1)
+theme_override_font_sizes/font_size = 27
 text = "Returning Root"
 
-[node name="RootAllowance" type="Label" parent="Surface/Overlay/DepositMenu/Courier"]
+[node name="RootAllowance" type="Label" parent="Surface/Overlay/DepositMenu/Courier/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7843137254901961, 0.8196078431372549, 0.6784313725490196, 1)
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(0.831, 0.753, 0.541, 1)
 theme_override_font_sizes/font_size = 14
-text = "Send one carried resource home."
 
-[node name="DepositPick" type="OptionButton" parent="Surface/Overlay/DepositMenu/Courier"]
+[node name="Divider" type="HSeparator" parent="Surface/Overlay/DepositMenu/Courier"]
+layout_mode = 2
+
+[node name="Transfer" type="HBoxContainer" parent="Surface/Overlay/DepositMenu/Courier"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Cargo" type="VBoxContainer" parent="Surface/Overlay/DepositMenu/Courier/Transfer"]
+layout_mode = 2
+
+[node name="CargoHeading" type="Label" parent="Surface/Overlay/DepositMenu/Courier/Transfer/Cargo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.718, 0.741, 0.69, 1)
+text = "Carried cargo"
+
+[node name="DepositPick" type="ItemList" parent="Surface/Overlay/DepositMenu/Courier/Transfer/Cargo"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(270, 152)
+theme_override_constants/v_separation = 10
 
-[node name="DepositButton" type="Button" parent="Surface/Overlay/DepositMenu/Courier"]
+[node name="RootPreview" type="PanelContainer" parent="Surface/Overlay/DepositMenu/Courier/Transfer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Secure one selected item"
+size_flags_vertical = 0
+custom_minimum_size = Vector2(290, 0)
 
-[node name="KeepExploring" type="Button" parent="Surface/Overlay/DepositMenu/Courier"]
+[node name="Preview" type="VBoxContainer" parent="Surface/Overlay/DepositMenu/Courier/Transfer/RootPreview"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Destination" type="Label" parent="Surface/Overlay/DepositMenu/Courier/Transfer/RootPreview/Preview"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.718, 0.741, 0.69, 1)
+theme_override_font_sizes/font_size = 13
+text = "Destination"
+
+[node name="GardenStorage" type="Label" parent="Surface/Overlay/DepositMenu/Courier/Transfer/RootPreview/Preview"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.725, 0.800, 0.627, 1)
+theme_override_font_sizes/font_size = 22
+text = "Garden storage"
+
+[node name="RouteDivider" type="HSeparator" parent="Surface/Overlay/DepositMenu/Courier/Transfer/RootPreview/Preview"]
+layout_mode = 2
+
+[node name="RootSending" type="Label" parent="Surface/Overlay/DepositMenu/Courier/Transfer/RootPreview/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="RootCarried" type="Label" parent="Surface/Overlay/DepositMenu/Courier/Transfer/RootPreview/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.718, 0.741, 0.69, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="FooterDivider" type="HSeparator" parent="Surface/Overlay/DepositMenu/Courier"]
+layout_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Surface/Overlay/DepositMenu/Courier"]
+layout_mode = 2
+
+[node name="KeepExploring" type="Button" parent="Surface/Overlay/DepositMenu/Courier/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Keep exploring"
+
+[node name="Spacer" type="Control" parent="Surface/Overlay/DepositMenu/Courier/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="DepositButton" type="Button" parent="Surface/Overlay/DepositMenu/Courier/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Send to Garden"
 
 [node name="CheckpointMenu" type="PanelContainer" parent="Surface/Overlay"]
 unique_name_in_owner = true

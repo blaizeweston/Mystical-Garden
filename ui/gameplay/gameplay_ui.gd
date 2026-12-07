@@ -30,7 +30,9 @@ var _individual_ticket := ""
 @onready var _connection_panel: PanelContainer = %ConnectionPanel
 @onready var _connection_label: Label = %ConnectionLabel
 @onready var _deposit_menu: PanelContainer = %DepositMenu
-@onready var _deposit_pick: OptionButton = %DepositPick
+@onready var _deposit_pick: ItemList = %DepositPick
+var _deposit_items: Array = []
+var _deposit_remaining := 0
 @onready var _deposit_button: Button = %DepositButton
 @onready var _abandon_confirmation: ConfirmationDialog = %AbandonConfirmation
 @onready var _abandon_button: Button = %AbandonButton
@@ -100,6 +102,13 @@ func _ready() -> void:
 	for button: Button in [%CloseInventory, %CloseGuide, %CloseBestiary]:
 		button.pressed.connect(menu_input)
 	_deposit_button.pressed.connect(_request_deposit)
+	_deposit_pick.item_selected.connect(func(_index: int): _present_deposit_selection())
+	WildsStyle.darken(_deposit_menu,Color("#20251f"))
+	%RootPreview.add_theme_stylebox_override("panel",WildsStyle.panel(Color("#19201b"),Color("#4c5446"),8))
+	_deposit_pick.add_theme_stylebox_override("panel",WildsStyle.panel(Color("#1f241f"),Color("#4c5446"),6))
+	_deposit_pick.add_theme_stylebox_override("selected",WildsStyle.panel(Color("#363d30"),Color("#d4c08a"),4))
+	_deposit_pick.add_theme_stylebox_override("selected_focus",WildsStyle.panel(Color("#363d30"),Color("#d4c08a"),4))
+	WildsStyle.action(_deposit_button,true)
 	%KeepExploring.pressed.connect(close_panels)
 	_checkpoint_skip.pressed.connect(func():
 		if _checkpoint_offer_revision > 0: choose_checkpoint("skip"))
@@ -142,8 +151,10 @@ func _shortcut(caption: String, action: String) -> String:
 	return "%s  ·  %s" % [caption, Settings.hint(action)]
 
 func _request_deposit() -> void:
-	if _deposit_pick.selected < 0: return
-	requested.emit("bank",{"command":_deposit_pick.get_item_metadata(_deposit_pick.selected)})
+	var selection := _deposit_pick.get_selected_items()
+	if _deposit_button.disabled or selection.is_empty() or not panel_is_open("deposit"): return
+	_deposit_button.disabled = true
+	requested.emit("bank",{"command":_deposit_pick.get_item_metadata(selection[0])})
 	close_panels()
 
 func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, waiting: bool) -> void:
@@ -511,17 +522,33 @@ func present_connection(waiting: bool, message: String) -> void:
 	if waiting: _connection_label.text = message
 
 func show_deposit(items: Array, remaining: int) -> void:
+	_deposit_items = items.duplicate(true)
+	_deposit_remaining = remaining
 	_deposit_pick.clear()
-	for item in items:
-		_deposit_pick.add_item(item.label)
-		_deposit_pick.set_item_metadata(_deposit_pick.item_count-1,item.command)
-	var allowance := "%d deposit%s remaining." % [remaining,"s" if remaining!=1 else ""]
-	%RootAllowance.text = allowance + (" Choose one carried unit to secure." if not items.is_empty() else " No eligible carried resources.")
-	_deposit_button.disabled = items.is_empty()
-	_deposit_pick.disabled = items.is_empty()
-	toggle_panel("deposit")
-	if items.is_empty(): %KeepExploring.grab_focus()
+	for item: Dictionary in _deposit_items:
+		var index := _deposit_pick.add_item(str(item.label))
+		_deposit_pick.set_item_metadata(index,item.command)
+	%RootAllowance.text = "%d deposit%s left" % [remaining,"" if remaining==1 else "s"] if remaining>0 else "Root used"
+	if not items.is_empty(): _deposit_pick.select(0)
+	_present_deposit_selection()
+	ensure_panel("deposit")
+	if _deposit_button.disabled: %KeepExploring.grab_focus()
 	else: _deposit_pick.grab_focus()
+
+
+func _present_deposit_selection() -> void:
+	var selection := _deposit_pick.get_selected_items()
+	_deposit_button.disabled = selection.is_empty() or _deposit_remaining <= 0
+	%RootCarried.hide()
+	if selection.is_empty():
+		%RootSending.text = "No eligible carried resources."
+		return
+	var item: Dictionary = _deposit_items[selection[0]]
+	%RootSending.text = "Sending 1 × %s" % item.name if item.has("name") else "Sending one unit from %s" % item.label
+	if item.has("quantity"):
+		%RootCarried.text = "Carried after sending · %d" % maxi(0,int(item.quantity)-1)
+		%RootCarried.show()
+
 
 func present_hud(state: Dictionary, chart_expanded: bool) -> void:
 	if panel_is_open("summary") and not bool(state.get("wild",false)): close_panels()
@@ -561,7 +588,7 @@ func present_menu(state: Dictionary) -> void:
 	_join_button.disabled = not state.can_join
 	_leave_button.disabled = not state.can_leave
 	_save_button.disabled = not state.can_save
-	_deposit_button.disabled = not state.can_bank or _deposit_pick.item_count == 0
+	_deposit_button.disabled = not state.can_bank or _deposit_remaining <= 0 or _deposit_pick.get_selected_items().is_empty()
 	_abandon_button.disabled = not state.wild
 
 

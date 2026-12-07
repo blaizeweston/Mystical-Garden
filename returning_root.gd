@@ -37,7 +37,9 @@ static func choices(bag: Array, root: Dictionary, stamp: String) -> Array:
 			quantities[stack.item] = int(quantities.get(stack.item,0)) + int(stack.quantity)
 	var result := []
 	for item: String in quantities:
-		result.append({"label":"%s  ×%d" % [Items.get_item(item).name,quantities[item]], "command":request(root,stamp,item)})
+		var name: String = Items.get_item(item).name
+		result.append({"label":"%s  ×%d" % [name,quantities[item]], "name":name, "quantity":quantities[item],
+			"command":request(root,stamp,item)})
 	return result
 
 static func deposit(game, peer: int, actor: Dictionary, command: String) -> void:

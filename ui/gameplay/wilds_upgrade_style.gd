@@ -24,9 +24,9 @@ static func panel(fill: Color, border := BORDER, padding := 9) -> StyleBoxFlat:
 	return surface
 
 
-static func darken(frame: PanelContainer) -> void:
+static func darken(frame: PanelContainer, fill := Color("#1b1422")) -> void:
 	var background := ColorRect.new()
-	background.color = Color("#1b1422")
+	background.color = fill
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(background)
 	frame.move_child(background,0)
