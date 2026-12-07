@@ -350,8 +350,9 @@ func gameplay() -> void:
  world.refresh_feedback()
  check(world.InventoryModel.reserve(world,p,"shared").stock[0]==seed_count+2 and world.seed_reserve(p).stock[0]==personal_seed_count and p.character.plants[0]==2 and world.rng.state==rng_before and audio_count()==start_audio+2
   and disk()[garden_path]!=before[garden_path] and disk()[C]!=before[C] and Plan.discover(PackedStringArray([garden_path])).state=="pending_recovery"
-  and UIFixture.control(world,"feedback").text.contains("Harvested 2") and UIFixture.control(world,"feedback").text.contains("Recovery cleanup is pending"),
-  "shared propagation confirmed with one success/audio and retained cleanup warning")
+  and world.ui._collection._entries.get(world.Items.get_item(world.Items.seed_id(0)).name,{}).get("count",0)==2
+  and UIFixture.control(world,"feedback").text.contains("Recovery cleanup is pending"),
+  "shared propagation has one receipt and audio cue beside the persistent cleanup warning")
  var committed:=disk()
  world.garden_action(1,"flower")
  check(disk()==committed and audio_count()==start_audio+2,"pending blocks replay")

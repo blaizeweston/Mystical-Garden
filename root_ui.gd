@@ -275,7 +275,7 @@ func _draw() -> void:
 		text(self, Vector2(24, feed_y), affinity_feed, 13, Color("#ded0f4"))
 	if state.get("fallen",false):
 		return
-	var pack := Rect2(size.x-152,size.y-103,138,90)
+	var pack := _satchel_rect()
 	draw_style_box(frame_style,pack)
 	text(self,pack.position+Vector2(14,24),"Seeds   %d" % int(state.carried),13)
 	text(self,pack.position+Vector2(14,45),"Safe pouch   %d / 1" % int(state.pouch),12,GREEN)
@@ -283,6 +283,15 @@ func _draw() -> void:
 	var prepared: Dictionary = state.get("spirit_prepared",{})
 	if int(prepared.get("echoes",0))+int(prepared.get("shadows",0))>0:
 		text(self,wilds_skills.position+Vector2(73,-5),"Echoes %d · Shadows %d" % [prepared.get("echoes",0),prepared.get("shadows",0)],11,GREEN)
+
+func _satchel_rect() -> Rect2:
+	return Rect2(size.x-152,size.y-103,138,90)
+
+func collection_anchor() -> Vector2:
+	if state.get("wild",false):
+		var satchel := _satchel_rect()
+		return Vector2(satchel.end.x,satchel.position.y-6)
+	return Vector2(garden_hud.position.x+garden_hud.size.x,garden_hud.position.y-6)
 
 static func panel(parent: Node, _color: Color, margin: Vector2) -> PanelContainer:
 	var frame_panel := PanelContainer.new()

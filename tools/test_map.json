@@ -8,6 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
+    "collection_feedback": {"label":"Confirmed pickup and harvest receipts above the local inventory HUD","files":["ui/gameplay/collection_feedback.gd","ui/gameplay/collection_feedback.gd.uid"]},
     "wilds_upgrade_ui": {"label":"Roots of Strength presentation and graft offer comparison","files":["ui/gameplay/wilds_upgrade_style.gd","ui/gameplay/wilds_upgrade_style.gd.uid","ui/gameplay/checkpoint_corruption.gdshader","ui/gameplay/checkpoint_corruption.gdshader.uid"]},
     "wilds_bestiary": {"label": "Private enemy and boss discoveries from local Wilds visibility", "files": ["wilds_bestiary.gd", "wilds_bestiary.gd.uid"]},
     "boss_health_hud":{"label":"Authoritative first-sighting boss discovery, encounter-local restore, shared HP and four ornamental health meters","files":["boss_discovery.gd","boss_discovery.gd.uid","boss_health_hud.gd","boss_health_hud.gd.uid","encounter_config.gd","enemy_tactics.gd","world_snapshot.gd","network_contract.gd","root_ui.gd","ui/gameplay/gameplay_ui.gd","stage.gd","developer_arena/practice_world.gd","tests/support/boss_health_render.gd","tests/support/bloom_practice_case.gd","tests/support/drowned_suspend_process.gd"]},
@@ -1783,7 +1784,7 @@
     "wild_flora_coop": {"kind":"pair","systems":["expedition_continuation","wild_flora", "seeds", "network_session", "expeditions", "items", "world_snapshot", "guest_replication", "expedition_participation", "departure_settlement", "knowledge", "garden_development"],"profile":"terrain","package":false},
     "wild_flora_party": {"kind":"party","systems":["expedition_continuation","living_archive","wild_flora", "seeds", "network_session", "expeditions", "items", "world_snapshot", "guest_replication", "expedition_participation", "departure_settlement", "knowledge", "garden_development"],"profile":"terrain","package":false},
     "wild_flora_generation": {"kind":"unit","systems":["wild_flora","seeds","hex_terrain","terrain"],"profile":"terrain","package":false},
-    "wild_flora_harvest": {"kind":"unit","systems":["living_archive","wild_flora","seeds","items","expeditions","persistence_operations","expedition_participation","player_lifecycle"],"profile":"terrain","package":false},
+    "wild_flora_harvest": {"kind":"unit","systems":["collection_feedback", "living_archive","wild_flora","seeds","items","expeditions","persistence_operations","expedition_participation","player_lifecycle"],"profile":"terrain","package":false},
     "legacy_departure_rejoin": {"kind":"pair","systems":["expedition_statistics","expedition_participation","departure_settlement","network_session","persistence_operations"],"package":false},
     "legacy_departure_outcomes": {"kind":"unit","systems":["living_archive","knowledge", "garden_returns", "expedition_statistics","expedition_participation","departure_settlement","loot","persistence_operations"],"package":false},
     "expedition_results_rejoin": {"kind":"pair","systems":["living_archive","expedition_statistics","expedition_participation","departure_settlement","network_session","persistence_operations"],"package":false},
@@ -1963,7 +1964,7 @@
     "player_build_ui": {"kind": "unit", "systems": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_summary", "progression_ui"], "package": false},
     "garden_cinematic_view": {"kind": "unit", "systems": ["garden_development", "garden_heart_view", "garden_cinematics", "gameplay_ui", "heart_growth_visual", "presentation"], "package": false},
     "garden_feature_ui": {"kind": "unit", "systems": ["garden_development", "garden_feature_ui", "gameplay_ui", "seeds", "items", "expedition_grafts", "persistence_operations", "inventory_custody"], "package": false},
-    "gameplay_ui": {"kind": "unit", "systems": ["garden_hud", "wilds_upgrade_ui", "wild_flora", "gameplay_ui", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
+    "gameplay_ui": {"kind": "unit", "systems": ["collection_feedback", "garden_hud", "wilds_upgrade_ui", "wild_flora", "gameplay_ui", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
     "player_hit_conditions": {"kind": "unit", "systems": ["player_hit_conditions", "combat", "life"], "package": true},
     "player_protection": {"kind": "unit", "systems": ["player_protection", "class_balance", "combat"], "package": true},
     "player_weapon_actions": {"kind": "unit", "systems": ["player_weapon_actions", "weapons", "combat"], "package": true},
@@ -2378,7 +2379,7 @@
     "guarded_garden_actions": {
       "candidate_release": true,
       "kind": "unit",
-      "systems": ["living_archive", "wild_flora", "garden_development", "inventory_custody",
+      "systems": ["collection_feedback", "living_archive", "wild_flora", "garden_development", "inventory_custody",
         "expedition_wallet",
         "persistence_operations",
         "persistence_authorization",
@@ -2403,7 +2404,7 @@
     },
     "guarded_garden_actions_coop": {
       "kind": "pair",
-      "systems": ["garden_development",
+      "systems": ["collection_feedback", "garden_development",
         "persistence_operations",
         "connection_flow",
         "characters",
@@ -3141,7 +3142,7 @@
     },
     "garden_crop_care": {
       "kind": "unit",
-      "systems": ["garden_development",
+      "systems": ["collection_feedback", "garden_development",
         "garden_care",
         "garden_observations",
         "seeds",
@@ -3535,6 +3536,7 @@
     "loot_revival_coop": {
       "kind": "pair",
       "systems": [
+        "collection_feedback",
         "world_guidance",
         "player_lifecycle",
         "player_vitals",
@@ -5388,6 +5390,21 @@
     ["network_session", "player_lifecycle", "Current session, character, life and floor identify native action requests"]
   ],
   "game_regions": {
+    "_pickup_inventory_drop": {
+      "collection_feedback":{"additive":true,"systems":["collection_feedback"]}
+    },
+    "receive_message": {
+      "collection_feedback":{"additive":true,"systems":["collection_feedback"]}
+    },
+    "tell": {
+      "collection_feedback":{"additive":true,"systems":["collection_feedback"]}
+    },
+    "harvest_wild_flora": {
+      "collection_feedback":{"additive":true,"systems":["collection_feedback"]}
+    },
+    "_act": {
+      "collection_feedback":{"additive":true,"systems":["collection_feedback"]}
+    },
     "attack_hints_snapshot": {"cinder_pose_hints":{"systems":["cinderbole_presentation","world_snapshot","guest_replication","world_presentation"],"additive":true},"nightbloom_aim_hints":{"systems":["nightbloom_presentation","world_snapshot","guest_replication","world_presentation"],"additive":true},"botanical_mantle_hints":{"systems":["directional_cover","world_snapshot","guest_replication","world_presentation"],"additive":true},"botanical_wicker_hints":{"systems":["stationary_opening","world_snapshot","guest_replication","world_presentation"],"additive":true}},
     "campaign_snapshot": {
       "boss_reveal_comment":{"systems":["boss_health_hud"],"additive":true},
@@ -6880,6 +6897,11 @@
     }
   },
   "file_regions": {
+    "garden_cultivation_world.gd": {
+      "regions": {
+        "collection_yield":{"systems":["collection_feedback"]}
+      }
+    },
     "project.godot": {
       "regions": {
         "expanded_canvas": {"systems": ["menu_layout", "gameplay_ui", "presentation"]}
@@ -7314,6 +7336,8 @@
     "root_ui.gd": {
       "newline": "crlf",
       "regions": {
+        "satchel_geometry":{"systems":["collection_feedback"]},
+        "collection_anchor":{"systems":["collection_feedback"]},
         "garden_hud_preloads":{"systems":["garden_hud"]},
         "garden_hud_control":{"systems":["garden_hud"]},
         "garden_hud_cleanup":{"systems":["garden_hud"]},

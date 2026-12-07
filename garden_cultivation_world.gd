@@ -206,7 +206,12 @@ func _harvest(id: int, slot: int, effects = null) -> bool:
 		if int(result.rare_part)>0:world.progress.add_parts(int(result.rare_part),1)
 	world.Progress.Archive.harvest(world.progress.archive,world._kill_reward_identity(id,world.players[id]),result)
 	world.save_action_profile(id, effects)
-	var message:=str(result.message)+" Added to shared Garden storage."
+	var message := str(result.message) + " Added to shared Garden storage."
+	if seeds:
+		message += "\n+%d %s" % [result.seeds,world.Items.get_item(world.Items.seed_id(kind)).name]
+	else:
+		message += "\n+%d %s" % [result.parts,Parts.part_name(int(Seeds.DEFINITIONS[kind].part))]
+		if int(result.rare_part)>0: message += "\n+1 " + Parts.part_name(int(result.rare_part))
 	var play_audio := func(): preload("res://event_audio.gd").emit(world, "crop_harvested", world.stage.bed_position(slot))
 	if effects == null:
 		world.save_progress(id, message)

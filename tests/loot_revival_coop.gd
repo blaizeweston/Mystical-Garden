@@ -48,6 +48,8 @@ func host_run() -> void:
  check(game.inventory_floor_snapshot(host).is_empty(),"host cannot see guest trophy")
  check(await until(func(): return p.carried_parts[game.Parts.HOOK]==1),"guest picks up visible private part")
  check(game.wild_item_drops.is_empty(),"pickup removes authoritative drop")
+ check(await until(func(): return marked("pickup-receipt")),"guest sees confirmation of their own drop")
+ check(game.ui._collection._entries.is_empty(),"guest pickup does not show a receipt for the host")
  IncomingPlayerHit.apply_health_loss(game, id, PlayerLifecycle.generation(p), 100)
  check(PlayerLifecycle.fallen(p) and ExpeditionCase.is_wild(p) and PlayerVitals.current_hp(p)==0,"guest down remains in expedition")
  check(await until(func(): return marked("guest-spectates")),"guest follows host camera/fog")
@@ -85,6 +87,10 @@ func guest_run() -> void:
  check(await until(func(): return cue.visible and cue._actions[0].get_child(1).text=="Pick up"),"guest sees a cue anchored to their private drop")
  await capture("loot")
  game.send_action(false)
+ var item_name: String = game.Items.get_item(game.Items.part_id(game.Parts.HOOK)).name
+ check(await until(func(): return game.ui._collection.visible and game.ui._collection._entries.get(item_name,{}).get("count",0)==1),
+  "reliable host feedback gives the guest one receipt at the Wilds HUD")
+ mark("pickup-receipt")
  check(await until(func(): return game.players[id].get("fallen",false)),"guest receives fallen state")
  game._process(.016)
  check(game.spectator_view.target_peer()==1 and WorldViewCase.component(game,"map").player.distance_to(game.players[1].pos)<.1,"guest camera and fog follow living host")

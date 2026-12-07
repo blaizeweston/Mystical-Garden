@@ -6,6 +6,7 @@ Edges describe gameplay/data relationships. Selection uses explicit suite covera
 
 ```mermaid
 flowchart LR
+  collection_feedback["Confirmed pickup and harvest receipts above the local inventory HUD"]
   wilds_upgrade_ui["Roots of Strength presentation and graft offer comparison"]
   wilds_bestiary["Private enemy and boss discoveries from local Wilds visibility"]
   boss_health_hud["Authoritative first-sighting boss discovery<br/> encounter-local restore<br/> shared HP and four ornamental health meters"]
@@ -441,6 +442,7 @@ flowchart LR
 
 | System | Source files | Covering suites |
 |---|---|---|
+| collection_feedback | `ui/gameplay/collection_feedback.gd`, `ui/gameplay/collection_feedback.gd.uid` | `wild_flora_harvest`, `gameplay_ui`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `garden_crop_care`, `loot_revival_coop` |
 | wilds_upgrade_ui | `ui/gameplay/wilds_upgrade_style.gd`, `ui/gameplay/wilds_upgrade_style.gd.uid`, `ui/gameplay/checkpoint_corruption.gdshader`, `ui/gameplay/checkpoint_corruption.gdshader.uid` | `gameplay_ui`, `cr05_native_grafts` |
 | wilds_bestiary | `wilds_bestiary.gd`, `wilds_bestiary.gd.uid` | `orchard_coop`, `wilds_bestiary`, `character_roster` |
 | boss_health_hud | `boss_discovery.gd`, `boss_discovery.gd.uid`, `boss_health_hud.gd`, `boss_health_hud.gd.uid`, `encounter_config.gd`, `enemy_tactics.gd`, `world_snapshot.gd`, `network_contract.gd`, `root_ui.gd`, `ui/gameplay/gameplay_ui.gd`, `stage.gd`, `developer_arena/practice_world.gd`, `tests/support/boss_health_render.gd`, `tests/support/bloom_practice_case.gd`, `tests/support/drowned_suspend_process.gd` | `dev02_lifecycle`, `boss_health_hud`, `drowned_coop`, `drowned_party`, `drowned_suspend`, `world_snapshot_codec`, `network_contract` |
@@ -866,6 +868,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 
 | Location | Region | Systems |
 |---|---|---|
+| `game.gd::_pickup_inventory_drop` | collection_feedback | collection_feedback |
+| `game.gd::receive_message` | collection_feedback | collection_feedback |
+| `game.gd::tell` | collection_feedback | collection_feedback |
+| `game.gd::harvest_wild_flora` | collection_feedback | collection_feedback |
+| `game.gd::_act` | collection_feedback | collection_feedback |
 | `game.gd::attack_hints_snapshot` | cinder_pose_hints | cinderbole_presentation, world_snapshot, guest_replication, world_presentation |
 | `game.gd::attack_hints_snapshot` | nightbloom_aim_hints | nightbloom_presentation, world_snapshot, guest_replication, world_presentation |
 | `game.gd::attack_hints_snapshot` | botanical_mantle_hints | directional_cover, world_snapshot, guest_replication, world_presentation |
@@ -963,6 +970,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_ready` | developer_game_settings | developer_garden |
 | `game.gd::restore_class_loadout` | ar07_vitals_1 | player_vitals |
 | `game.gd::_init` | preview_guest_storage | combat_balance_preview |
+| `garden_cultivation_world.gd` | collection_yield | collection_feedback |
 | `project.godot` | expanded_canvas | menu_layout, gameplay_ui, presentation |
 | `world_snapshot.gd` | boss_reveal_decode | boss_health_hud, world_snapshot, guest_replication, network_session |
 | `network_contract.gd` | boss_reveal_capability | boss_health_hud, world_snapshot, connection_flow, network_session |
@@ -1200,6 +1208,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `network_movement.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
 | `diagnostics_boot.gd` | experimental_coop_1 | hex_terrain, terrain, connection_flow, garden |
 | `diagnostics_boot.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
+| `root_ui.gd` | satchel_geometry | collection_feedback |
+| `root_ui.gd` | collection_anchor | collection_feedback |
 | `root_ui.gd` | garden_hud_preloads | garden_hud |
 | `root_ui.gd` | garden_hud_control | garden_hud |
 | `root_ui.gd` | garden_hud_cleanup | garden_hud |

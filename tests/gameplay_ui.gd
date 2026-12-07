@@ -33,6 +33,22 @@ func run() -> void:
 	ui.requested.connect(func(command: String, data: Dictionary): requests.append({"command":command,"data":data.duplicate(true)}))
 	await process_frame
 	check(not ui.is_overlay_open(),"shell starts closed without a world adapter")
+	var collection: VBoxContainer = control(ui,"CollectionFeedback")
+	var message: String = ui.accept_collection("Picked up Briar Hook.\n+1 Briar Hook")
+	check(message=="Picked up Briar Hook." and not ui.accept_collection("Picked up Briar Hook.\n+2 Briar Hook").contains("\n"),
+		"collection lines preserve the ordinary feedback message")
+	ui.present_feedback(message,false)
+	ui.present_hud({"wild":false,"garden_hud":"quiet"},false)
+	var hud: Control = control(ui,"PlayerHud")
+	check(collection.visible and collection._entries.size()==1 and collection._entries["Briar Hook"].amount.text=="+3"
+		and not control(ui,"ToastPanel").visible,"repeat pickups merge into one compact receipt")
+	check(is_equal_approx(collection.get_rect().end.x,hud.garden_hud.get_rect().end.x)
+		and collection.get_rect().end.y<hud.garden_hud.position.y,"Garden receipt docks above the Storage shortcut")
+	ui.present_hud({"wild":true,"location":"The Wilds","encounter":"0 foes","carried":0,"pouch":0,"wallet":0},false)
+	check(collection.get_rect().end.is_equal_approx(hud.collection_anchor()),"Wilds receipt docks above the satchel")
+	collection.present(hud.collection_anchor(),true,true,Time.get_ticks_msec()+3000)
+	check(not collection.visible and collection._entries.is_empty(),"old receipts expire without a new message")
+	ui.present_hud({"wild":false},false)
 	var rooted: PanelContainer = control(ui,"SessionMenu")
 	var old_padding: Vector2 = rooted.content_padding
 	rooted.content_padding = Vector2(30,18)

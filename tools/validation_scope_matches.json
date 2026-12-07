@@ -1,6 +1,21 @@
 {
   "schema": 1,
   "game_regions": {
+    "_pickup_inventory_drop": {
+      "collection_feedback":{"match":"\t\t\ttell(id,\"Could not save pickup. The stack remains on the ground.\");return\n\t\tvar amount: int = entry.stack.quantity\n\t\tvar item_name: String = Items.get_item(entry.stack.item).name\n\t\taction_feedback(effects,id,\"Picked up %d %s.\\n+%d %s\" % [amount,item_name,amount,item_name])\n\t\treturn\n","baseline":"\t\t\ttell(id,\"Could not save pickup. The stack remains on the ground.\");return\n\t\taction_feedback(effects,id,\"Picked up %d %s.\"%[entry.stack.quantity,Items.get_item(entry.stack.item).name])\n\t\treturn\n"}
+    },
+    "receive_message": {
+      "collection_feedback":{"match":"\t\tset_meta(&\"guarded_host_cleanup_notice\", Transactions.CLEANUP_NOTICE)\n\tstatus = ui.accept_collection(message) if is_instance_valid(ui) else message\n\n","baseline":"\t\tset_meta(&\"guarded_host_cleanup_notice\", Transactions.CLEANUP_NOTICE)\n\tstatus = message\n\n"}
+    },
+    "tell": {
+      "collection_feedback":{"match":"\tif id == HOST:\n\t\tif message.contains(\"\\n+\") and Transactions.queue_legacy_notice(self,id,message): return\n\t\tstatus = ui.accept_collection(message) if is_instance_valid(ui) else message\n\telif network_session.transport() != null and not Transactions.queue_legacy_notice(self,id,message):\n","baseline":"\tif id == HOST:\n\t\tstatus = message\n\telif network_session.transport() != null and not Transactions.queue_legacy_notice(self,id,message):\n"}
+    },
+    "harvest_wild_flora": {
+      "collection_feedback":{"match":"\tJournal.event(\"expedition\", \"flora_harvest\", {\"specimen\":identity, \"character\":character, \"species\":Seeds.DEFINITIONS[receipt.species].id})\n\tvar seed_name: String = Items.get_item(receipt.seed_item).name\n\tvar rewards := PackedStringArray([\"%s ×%d\" % [seed_name,receipt.seeds]])\n\tvar items := PackedStringArray([\"+%d %s\" % [receipt.seeds,seed_name]])\n\tfor part: int in receipt.parts:\n\t\tvar part_name := Parts.part_name(part)\n\t\trewards.append(part_name)\n\t\titems.append(\"+1 \" + part_name)\n\ttell(peer, \"Collected %s. Return with your finds to secure them.\\n%s\" % [\", \".join(rewards),\"\\n\".join(items)])\n\treturn true\n","baseline":"\tJournal.event(\"expedition\", \"flora_harvest\", {\"specimen\":identity, \"character\":character, \"species\":Seeds.DEFINITIONS[receipt.species].id})\n\tvar rewards := PackedStringArray([\"%s ×%d\" % [Items.get_item(receipt.seed_item).name,receipt.seeds]])\n\tfor part: int in receipt.parts: rewards.append(Parts.part_name(part))\n\ttell(peer, \"Collected %s. Return with your finds to secure them.\" % \", \".join(rewards))\n\treturn true\n"}
+    },
+    "_act": {
+      "collection_feedback":{"match":"\t\tp.cache_claimed = true\n\t\ttell(id, \"Mysterious Seed found. Return it to the Garden altar to identify it.\\n+1 Mysterious Seed\")\n\telif not Participation.is_wild(p) and pos.distance_to(stage.gate_position()) <= preload(\"res://gate_interaction.gd\").RANGE:\n","baseline":"\t\tp.cache_claimed = true\n\t\ttell(id, \"Mysterious Seed found. Return it to the Garden altar to identify it.\")\n\telif not Participation.is_wild(p) and pos.distance_to(stage.gate_position()) <= preload(\"res://gate_interaction.gd\").RANGE:\n"}
+    },
     "attack_hints_snapshot": {"cinder_pose_hints":{"match":"\tresult.append_array(preload(\"res://cinderbole_view_hints.gd\").hints(self))\n","baseline":""},"nightbloom_aim_hints":{"match":"\tresult.append_array(preload(\"res://nightbloom_view_hints.gd\").aims(self))\n","baseline":""},"botanical_mantle_hints":{"match":"\tresult.append_array(preload(\"res://mob_sim/abilities/directional_screen.gd\").hints(self))\n","baseline":""},"botanical_wicker_hints":{"match":"\tresult.append_array(preload(\"res://enemy_perches.gd\").hints(self))\n","baseline":""}},
     "campaign_snapshot": {
       "boss_reveal_comment":{"match":"\t# Protocol 41 reserves campaign words 2–5. Word 17 is the boss discovery flag.\n","baseline":"\t# Protocol 41 reserves campaign words 2–5 and 17. Active biomes use none of them.\n"},
@@ -436,6 +451,9 @@
     }
   },
   "file_regions": {
+    "garden_cultivation_world.gd": {
+      "collection_yield":{"match":"\tworld.save_action_profile(id, effects)\n\tvar message := str(result.message) + \" Added to shared Garden storage.\"\n\tif seeds:\n\t\tmessage += \"\\n+%d %s\" % [result.seeds,world.Items.get_item(world.Items.seed_id(kind)).name]\n\telse:\n\t\tmessage += \"\\n+%d %s\" % [result.parts,Parts.part_name(int(Seeds.DEFINITIONS[kind].part))]\n\t\tif int(result.rare_part)>0: message += \"\\n+1 \" + Parts.part_name(int(result.rare_part))\n\tvar play_audio := func(): preload(\"res://event_audio.gd\").emit(world, \"crop_harvested\", world.stage.bed_position(slot))\n","baseline":"\tworld.save_action_profile(id, effects)\n\tvar message:=str(result.message)+\" Added to shared Garden storage.\"\n\tvar play_audio := func(): preload(\"res://event_audio.gd\").emit(world, \"crop_harvested\", world.stage.bed_position(slot))\n"}
+    },
     "project.godot": {
       "expanded_canvas": {"match": "window/stretch/aspect=\"expand\"\n", "baseline": ""}
     },
@@ -1289,6 +1307,8 @@
       }
     },
     "root_ui.gd": {
+      "satchel_geometry":{"match":"\t\treturn\n\tvar pack := _satchel_rect()\n\tdraw_style_box(frame_style,pack)\n","baseline":"\t\treturn\n\tvar pack := Rect2(size.x-152,size.y-103,138,90)\n\tdraw_style_box(frame_style,pack)\n"},
+      "collection_anchor":{"match":"\t\ttext(self,wilds_skills.position+Vector2(73,-5),\"Echoes %d · Shadows %d\" % [prepared.get(\"echoes\",0),prepared.get(\"shadows\",0)],11,GREEN)\n\nfunc _satchel_rect() -> Rect2:\n\treturn Rect2(size.x-152,size.y-103,138,90)\n\nfunc collection_anchor() -> Vector2:\n\tif state.get(\"wild\",false):\n\t\tvar satchel := _satchel_rect()\n\t\treturn Vector2(satchel.end.x,satchel.position.y-6)\n\treturn Vector2(garden_hud.position.x+garden_hud.size.x,garden_hud.position.y-6)\n\n","baseline":"\t\ttext(self,wilds_skills.position+Vector2(73,-5),\"Echoes %d · Shadows %d\" % [prepared.get(\"echoes\",0),prepared.get(\"shadows\",0)],11,GREEN)\n\n"},
       "garden_hud_preloads":{"match":"const Orb = preload(\"res://health_orb.gd\")\nconst Settings = preload(\"res://app_settings.gd\")\nconst GardenHud = preload(\"res://ui/gameplay/garden_hud.gd\")\nconst FRAME = preload(\"res://assets/ui/root_frame.png\")\n","baseline":"const Orb = preload(\"res://health_orb.gd\")\nconst FRAME = preload(\"res://assets/ui/root_frame.png\")\n"},
       "garden_hud_control":{"match":"var wilds_skills := WildsSkills.new()\nvar garden_hud := GardenHud.new()\nvar health_orb := Orb.new()\n","baseline":"var wilds_skills := WildsSkills.new()\nvar health_orb := Orb.new()\n"},
       "garden_hud_cleanup":{"match":"\t\t# A scene can be discarded before _ready parents its prepared HUD nodes.\n\t\tfor prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, wilds_skills, garden_hud]:\n\t\t\tif is_instance_valid(prepared) and prepared.get_parent() == null:\n","baseline":"\t\t# A scene can be discarded before _ready parents its prepared HUD nodes.\n\t\tfor prepared in [party_panel, floor_track, boss_panel, health_pool, pool_vitals, wilds_skills]:\n\t\t\tif is_instance_valid(prepared) and prepared.get_parent() == null:\n"},

@@ -18,6 +18,8 @@ const CARD_BORDERS: Dictionary[String, Texture2D] = {
 var _panels: Dictionary = {}
 var _features: Dictionary = {}
 var _cinematic: Node
+var _collection: VBoxContainer
+var _collection_status := ""
 var _session_return: Button
 @onready var _inventory_mount: VBoxContainer = %InventoryMount
 @onready var _bestiary_entries: VBoxContainer = %BestiaryEntries
@@ -72,6 +74,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	%MenuButton.pressed.connect(menu_input)
+	_collection = preload("res://ui/gameplay/collection_feedback.gd").new()
+	_player_hud.add_child(_collection)
+	_overlay.visibility_changed.connect(_collection.hide)
 	_player_hud.garden_hud.storage_requested.connect(func():
 		if not is_overlay_open() and not cinematic_active(): toggle_panel("pack"))
 	refresh_shortcuts()
@@ -329,8 +334,23 @@ func present_travel(state: Dictionary) -> void:
 	_ready_button.disabled=bool(state.ready)
 	_unready_button.disabled=not extraction and not bool(state.ready)
 
+## Receipt lines extend the current human-readable message over the existing RPC.
+func accept_collection(message: String) -> String:
+	if not is_instance_valid(_collection) or not message.contains("\n+"):
+		return message
+	var prose := PackedStringArray()
+	var now := Time.get_ticks_msec()
+	var lines := message.split("\n")
+	for line: String in lines:
+		if not _collection.accept(line,now): prose.append(line)
+	if not prose.is_empty() and prose.size() < lines.size(): _collection_status = prose[0]
+	return "\n".join(prose)
+
 func present_feedback(message: String, pending: bool) -> void:
 	_feedback.text = message
+	if not _collection_status.is_empty():
+		if message == _collection_status: _feedback.text = ""
+		else: _feedback.text = message.trim_prefix(_collection_status + "\n")
 	if pending: _interaction_cue.hide()
 	var message_width := 0.0
 	for line in _feedback.text.split("\n"):
@@ -341,7 +361,7 @@ func present_feedback(message: String, pending: bool) -> void:
 	_toast_panel.z_index = 1 if pending else 0
 	_toast_panel.visible = fresh_notice and (not _overlay.visible or (pending and not _session_menu.visible))
 	_menu_notice.text = _feedback.text
-	_menu_notice.visible = fresh_notice
+	_menu_notice.visible = not message.is_empty()
 
 
 # Only variable offer/feature content is constructed at runtime. Static shell layout is scene-authored.
@@ -563,6 +583,8 @@ func present_hud(state: Dictionary, _chart_expanded: bool) -> void:
 	# At the Garden gate the workbench and the party vote can both be open.
 	_player_hud.party_panel.loadout_left = _panels.loadout.get_global_rect().position.x if panel_is_open("loadout") else INF
 	_player_hud.update_state(state.duplicate(true))
+	var receipts_allowed := not is_overlay_open() and not cinematic_active() and not bool(state.get("fallen",false))
+	_collection.present(_player_hud.collection_anchor(), bool(state.get("wild",false)), receipts_allowed, Time.get_ticks_msec())
 
 func redraw_hud() -> void:
 	_player_hud.queue_redraw()

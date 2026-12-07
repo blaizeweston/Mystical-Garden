@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Pickup and harvest receipts
+
+Confirmed item pickups and harvests display short receipts above the Garden Storage shortcut or Wilds satchel. Repeated gains of the same item combine, with up to three recent item types on screen. The existing private feedback channel delivers the receipts, and guarded Garden receipts wait for the accepted save or guest profile projection. Save recovery notices and party vote controls keep their own presentation.
+
+Six focused fixtures passed, covering HUD placement, expiry, the Wilds specimen, legacy and guarded crop rollback, cleanup warnings and private loopback delivery. Native Godot checks confirmed both Garden layouts and the Wilds receipt at 1280×800 and 800×600.
+
 ### Garden HUD layouts
 
 Settings → Display → Garden HUD switches between Garden Ledger and Quiet Garden. The default Ledger shows carried seeds and available Knowledge. Both layouts put Storage in the lower-right corner and hide the health orb in the Garden. The choice is stored in local settings. Entering the Wilds restores the expedition HUD.

@@ -61,10 +61,16 @@ func run() -> void:
  var rare: int=game.Parts.rare_part(0);var rare_before: int=g.part_count(rare);var fam_before: int=p.character.plants[0];before=g.parts[0]
  var profile_path: String=game.local_character.path;var old_bed: Dictionary=g.plots[0].duplicate(true);rng_before=game.rng.state
  var cue_count: int=game.combat_events.filter(func(e):return e.kind=="audio" and e.shape=="crop_harvested").size()
+ var receipts = game.ui._collection
+ var crop_name: String = game.Parts.part_name(game.Seeds.DEFINITIONS[0].part)
+ check(receipts._entries.get(crop_name,{}).get("count",0)==1,"legacy harvest confirms the committed part")
  game.local_character.path=base+"-missing/profile";game.cultivation.harvest(1,0)
+ check(receipts._entries.get(crop_name,{}).get("count",0)==1,"failed legacy write does not add a receipt")
  check(game.combat_events.filter(func(e):return e.kind=="audio" and e.shape=="crop_harvested").size()==cue_count,"failed save does not confirm a harvest in audio")
  check(g.plots[0]==old_bed and g.parts[0]==before and g.part_count(rare)==rare_before and p.character.plants[0]==fam_before and game.rng.state==rng_before,"failed multi-file harvest rolls back crop, yields, familiarity and RNG")
  game.local_character.path=profile_path;game.cultivation.harvest(1,0)
+ check(receipts._entries.get(crop_name,{}).get("count",0)==2 and receipts._entries.has(game.Parts.part_name(rare)),
+  "successful retry merges the ordinary part and lists the actual rare drop separately")
  check(g.plots[0].species<0 and g.parts[0]==before+1 and g.part_count(rare)==rare_before+1 and p.character.plants[0]==fam_before+1,"one real harvest pays ordinary plus at most one existing rare part and normal familiarity")
  game.cultivation.harvest(1,0)
  check(game.combat_events.filter(func(e):return e.kind=="audio" and e.shape=="crop_harvested").size()==cue_count+1,"only a committed harvest plays its cue")

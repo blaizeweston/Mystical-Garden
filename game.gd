@@ -1658,7 +1658,7 @@ func _act(id: int, strike: bool) -> void:
 		var kind := progress.roll_seed(reserve, carried, [], participation.route(), rng.randf(), participation.floor())
 		p.carried_seeds.append(kind)
 		p.cache_claimed = true
-		tell(id, "Mysterious Seed found. Return it to the Garden altar to identify it.")
+		tell(id, "Mysterious Seed found. Return it to the Garden altar to identify it.\n+1 Mysterious Seed")
 	elif not Participation.is_wild(p) and pos.distance_to(stage.gate_position()) <= preload("res://gate_interaction.gd").RANGE:
 		show_gate_preparation(id)
 	elif Participation.is_wild(p) and at_graft_altar(p) and preload("res://gate_interaction.gd").shrine_preferred(battlefield,pos):
@@ -1801,9 +1801,14 @@ func harvest_wild_flora(peer: int, identity: String) -> bool:
 	if not wild_flora.collect(identity,character,actor.pos,battlefield.clear_line,admitted): return false
 	expedition_statistics.count(participation.run_id(),character,"wild")
 	Journal.event("expedition", "flora_harvest", {"specimen":identity, "character":character, "species":Seeds.DEFINITIONS[receipt.species].id})
-	var rewards := PackedStringArray(["%s ×%d" % [Items.get_item(receipt.seed_item).name,receipt.seeds]])
-	for part: int in receipt.parts: rewards.append(Parts.part_name(part))
-	tell(peer, "Collected %s. Return with your finds to secure them." % ", ".join(rewards))
+	var seed_name: String = Items.get_item(receipt.seed_item).name
+	var rewards := PackedStringArray(["%s ×%d" % [seed_name,receipt.seeds]])
+	var items := PackedStringArray(["+%d %s" % [receipt.seeds,seed_name]])
+	for part: int in receipt.parts:
+		var part_name := Parts.part_name(part)
+		rewards.append(part_name)
+		items.append("+1 " + part_name)
+	tell(peer, "Collected %s. Return with your finds to secure them.\n%s" % [", ".join(rewards),"\n".join(items)])
 	return true
 
 
@@ -2017,7 +2022,8 @@ func refresh_feedback() -> void:
 
 func tell(id: int, message: String) -> void:
 	if id == HOST:
-		status = message
+		if message.contains("\n+") and Transactions.queue_legacy_notice(self,id,message): return
+		status = ui.accept_collection(message) if is_instance_valid(ui) else message
 	elif network_session.transport() != null and not Transactions.queue_legacy_notice(self,id,message):
 		receive_message.rpc_id(id, Transactions.feedback_text(self, message))
 
@@ -2027,7 +2033,7 @@ func receive_message(message: String) -> void:
 	if persistence_session.is_guarded() and network_session.role() == "Guest" and (message == Transactions.CLEANUP_NOTICE or message.ends_with("\n" + Transactions.CLEANUP_NOTICE)):
 		# The host's blocked Garden is distinct from this guest's local profile.
 		set_meta(&"guarded_host_cleanup_notice", Transactions.CLEANUP_NOTICE)
-	status = message
+	status = ui.accept_collection(message) if is_instance_valid(ui) else message
 
 
 func combat_pose(player: Dictionary) -> int:
@@ -2922,7 +2928,9 @@ func _pickup_inventory_drop(id: int,player: Dictionary,key: String,effects) -> v
 		if effects == null and not Participation.is_wild(player) and progress.save_garden()!=OK:
 			InventoryModel.undo_put(self,player,target,entry.stack);drops.insert(index,entry)
 			tell(id,"Could not save pickup. The stack remains on the ground.");return
-		action_feedback(effects,id,"Picked up %d %s."%[entry.stack.quantity,Items.get_item(entry.stack.item).name])
+		var amount: int = entry.stack.quantity
+		var item_name: String = Items.get_item(entry.stack.item).name
+		action_feedback(effects,id,"Picked up %d %s.\n+%d %s" % [amount,item_name,amount,item_name])
 		return
 
 func monster_loot_tags(kind: int,mask: int=0) -> Array:

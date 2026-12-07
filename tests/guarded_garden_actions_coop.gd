@@ -196,13 +196,16 @@ func guest_run() -> void:
  if not await until(func():return game.status.begins_with("Save cancelled")):
   check(false,"no success for refused commit: "+game.status)
   return
- check(crop_count()==0 and Slots._save_digest(GuestProfile)==before,"abort did not project a guest profile")
+ check(crop_count()==0 and Slots._save_digest(GuestProfile)==before and game.ui._collection._entries.is_empty(),
+  "abort did not project a guest profile or display a harvest receipt")
  mark("abort-seen")
  if not await until(func():return marked("commit-ready")): return
  game.send_garden_action("garden:"+request)
  if not await until(func():return crop_count()==1 and game.status.begins_with("Harvested")):
   check(false,"committed harvest notice and projection arrive: "+game.status)
   return
+ var crop_name: String = game.Parts.part_name(game.Seeds.DEFINITIONS[0].part)
+ check(game.ui._collection._entries.get(crop_name,{}).get("count",0)==1,"guest harvest receipt arrives with the acknowledged projection")
  game.send_garden_action("garden:"+request)
  var harvested := Slots._save_digest(GuestProfile)
  var stage_attempts := {"count":0}
