@@ -77,8 +77,8 @@
     },
 
     "_garden_action": {
-      "individual_extraction": {
-        "match": "\tif action.begins_with(\"extract_one:\"):\n\t\texpedition_transitions.extract_individually(id,action.trim_prefix(\"extract_one:\"))\n\t\treturn\n",
+      "extraction_vote_reply": {
+        "match": "\tif action.begins_with(\"travel_ready:\") or action.begins_with(\"travel_unready:\"):\n\t\tPartyTravel.reply(self,id,action)\n\t\treturn\n",
         "baseline": ""
       },
       "ar08_lifecycle_1": {

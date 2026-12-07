@@ -58,7 +58,11 @@ func host_run() -> void:
  check(game.players[1].garden_run_id==game.players[id].garden_run_id and game.progress.garden_interactions.returns.active.members.size()==2,"both members use one expedition identity")
  ExpeditionCase.set_world(game, {"depth": 6});ExpeditionCase.set_world(game, {"encounter_number": 6});game.deepest_milestone=0;game.encounter.set_hp(-1, 0);game.encounter.clear_scouts()
  for peer in [1,id]:game.players[peer].pos=game.battlefield.advance;game.players[peer].carried_seeds=[moss]
- check(game.Transactions.run(game,func():game.expedition_transitions.commit_checkpoint(1,false);return true)==true,"party banks a cleared checkpoint")
+ game.encounter_rewarded=true
+ game.expedition_transitions.checkpoint(1,false)
+ var vote: int=game.participation.travel_epoch()
+ game.garden_action(id,"travel_ready:"+str(vote))
+ if game.participation.active():check(false,"party banks a cleared checkpoint after both votes: "+game.status);return
  check(game.progress.garden_interactions.returns.history.size()==1 and game.progress.garden_interactions.returns.history[0].outcomes.get("extracted",0)==2,"one closed run records both outcomes")
  for peer in [1,id]:game.players[peer].pos=game.stage.altar_position()
  mark("banked")

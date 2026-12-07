@@ -61,8 +61,20 @@ func run():
  check(game.participation.floor()==7 and ExpeditionCase.is_wild(host) and ExpeditionCase.is_wild(guest),"explicit confirmations advance after cards")
  cleared(12);host.carried_seeds=[0];guest.carried_seeds=[1]
  game.expedition_transitions.checkpoint(1,false)
- check(ExpeditionCase.is_wild(host) and ExpeditionCase.is_wild(guest),"one player cannot extract the whole party")
+ var extraction_vote: int=game.participation.travel_epoch()
+ check(ExpeditionCase.is_wild(host) and ExpeditionCase.is_wild(guest) and game.participation.vote_count()==1,
+  "one player starts an extraction vote but cannot extract the party")
+ check(not game.expedition_transitions.commit_checkpoint(1,false),"the settlement path rejects missing consent")
+ game.garden_action(1,"extract_one:%d:retired"%extraction_vote)
+ check(ExpeditionCase.is_wild(host) and ExpeditionCase.is_wild(guest),"the retired command cannot extract anyone")
+ game.garden_action(2,"travel_unready:"+str(extraction_vote))
+ check(game.participation.travel_kind().is_empty() and ExpeditionCase.is_wild(host) and ExpeditionCase.is_wild(guest),
+  "one decline cancels the extraction vote")
  game.expedition_transitions.checkpoint(2,false)
+ game.garden_action(1,"travel_ready:"+str(extraction_vote))
+ check(ExpeditionCase.is_wild(host) and ExpeditionCase.is_wild(guest) and game.participation.vote_count()==1,
+  "a guest can propose extraction and an old vote cannot authorize it")
+ game.garden_action(1,"travel_ready:"+str(game.participation.travel_epoch()))
  check(not ExpeditionCase.is_wild(host) and not ExpeditionCase.is_wild(guest) and game.progress.unknown.has(0) and game.seed_reserve(guest).unknown.has(1),"extraction consensus banks each player's loot")
  # Shared costs cannot be paid twice or consume another player's reserved parts.
  for p in game.players.values(): p.pos=game.stage.gate_position();p.prepared=1

@@ -105,15 +105,15 @@ func run() -> void:
 	check(world.ui.visible_expedition_result()==final,"a late spectator transition leaves the finalized report available")
 	world.players[1] = original
 	world.spectator_view.focus_id(1)
-	var panel: Control = world.ui._panels.expedition_results
-	var tabs: TabContainer = panel.find_children("*","TabContainer",true,false)[0]
-	check(tabs.get_tab_count()==3 and tabs.get_tab_title(1).contains("Traveller 1") and tabs.get_tab_title(2).contains("Traveller 2"),"overview and named tabs match the participants")
-	check(tabs.get_tab_bar().has_focus(),"summary opens with keyboard and controller navigation focused")
-	tabs.current_tab = 2
-	var values := tabs.get_current_tab_control().find_children("*","Label",true,false)
-	check(values.any(func(label):return label.text=="Brittle rupture damage") and values.any(func(label):return label.text=="Voluntary return"),"guest tab shows the guest's affinity and departure")
-	for button: Button in panel.find_children("*","Button",true,false):
-		if button.text=="Continue": button.pressed.emit()
+	var panel: PanelContainer = world.ui._results_content
+	var choices: Array[Node] = panel._navigation.get_children()
+	check(choices.size()==3 and choices[0].text=="Whole party" and "Traveller 1" in choices[1].text and "Traveller 2" in choices[2].text,
+		"overview and named traveler choices match the participants")
+	check(choices[0].has_focus(),"report opens with keyboard and controller navigation focused")
+	choices[2].pressed.emit()
+	var values: Array[Node] = panel._body.find_children("*","Label",true,false)
+	check(values.any(func(label):return label.text=="Brittle rupture damage") and values.any(func(label):return label.text=="Voluntary return"),"guest page shows the guest's affinity and departure")
+	panel._close.pressed.emit()
 	world.ui.expedition_result("fixture",run_id,final)
 	check(not world.ui.is_overlay_open(),"duplicate delivery after dismissal stays closed")
 	world.ui.expedition_result("fixture",run_id+1,{})

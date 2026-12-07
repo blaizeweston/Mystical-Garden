@@ -5,8 +5,10 @@ const Session = preload("res://network_session.gd")
 const Participation = preload("res://expedition_participation.gd")
 
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
+const Gate = preload("res://gate_interaction.gd")
 
 static func members(game: Node,kind: String) -> Array:
+ if kind=="extract": return game.participation.participants()
  var result: Array=[]
  for id in game.players:
   var p: Dictionary=game.players[id]
@@ -35,17 +37,40 @@ static func point(game: Node,kind: String) -> Vector3:
 
 static func validate(game: Node) -> void:
  if game.participation.travel_kind().is_empty(): return
+ if game.participation.travel_kind()=="extract" and (not game.extraction_checkpoint_open() or not game.encounter_cleared()):
+  cancel(game,"The extraction gate is no longer open.");return
  if members(game,game.participation.travel_kind())!=game.participation.travel_members():
   cancel(game,"Party changed. Confirm readiness again at the gate.");return
  for id in game.participation.travel_members():
   if not game.participation.has_vote(id): continue
   var p: Dictionary=game.players[id]
-  if game.participation.vote_signature(id)!=signature(game,p,game.participation.travel_kind()) or p.pos.distance_to(point(game,game.participation.travel_kind()))>preload("res://gate_interaction.gd").RANGE+preload("res://gate_interaction.gd").READY_MARGIN:
+  var kind: String=game.participation.travel_kind()
+  var remote_vote := kind=="extract" and PlayerLifecycle.fallen(p)
+  if game.participation.vote_signature(id)!=signature(game,p,kind) or (not remote_vote and p.pos.distance_to(point(game,kind))>preload("res://gate_interaction.gd").RANGE+preload("res://gate_interaction.gd").READY_MARGIN):
    game.participation.retract_vote(id);game.tell(id,"Readiness cleared. Return to the gate and confirm your current loadout.")
 
 static func begin(game: Node,kind: String) -> void:
  game.participation.begin_travel(kind,members(game,kind))
  validate(game)
+
+static func reply(game: Node,id: int,action: String) -> void:
+ var kind: String=game.participation.travel_kind()
+ var token:=action.get_slice(":",1)
+ if kind.is_empty() or not token.is_valid_int() or int(token)!=game.participation.travel_epoch(): return
+ if id not in game.participation.travel_members(): return
+ if action.begins_with("travel_ready:"):
+  request(game,id,kind)
+ elif kind=="extract":
+  cancel(game,"%s declined extraction. The party remains in the Wilds."%game.players[id].character.get("name","A traveler"))
+ else:
+  game.participation.withdraw(id,int(token))
+
+static func extraction_approved(game: Node) -> bool:
+ var voters := members(game,"extract")
+ if voters.size()<=1: return true
+ if game.participation.travel_kind()!="extract": return false
+ validate(game)
+ return game.participation.travel_kind()=="extract" and game.participation.vote_count()==voters.size()
 
 static func request(game: Node,id: int,kind: String) -> void:
  if not game.persistence_session.can_write() or not game.players.has(id) or not Session.ready_for(game.players[id]): return
@@ -60,9 +85,13 @@ static func request(game: Node,id: int,kind: String) -> void:
    game.tell(id,refusal)
    return
  else:
-  if not game.Life.alive(p) or not game.encounter_cleared(): return
+  if not Participation.is_wild(p) or not game.encounter_cleared(): return
   if kind=="extract" and not game.extraction_checkpoint_open(): game.tell(id,"Extraction opens at every sixth cleared gate.");return
- if p.pos.distance_to(point(game,kind))>preload("res://gate_interaction.gd").RANGE: game.tell(id,"Confirm readiness at the party's gate.");return
+  if PlayerLifecycle.fallen(p):
+   if kind!="extract" or game.participation.travel_kind()!="extract": return
+  elif not game.Life.alive(p): return
+ var remote_vote := kind=="extract" and PlayerLifecycle.fallen(p)
+ if not remote_vote and p.pos.distance_to(point(game,kind))>preload("res://gate_interaction.gd").RANGE: game.tell(id,"Confirm readiness at the party's gate.");return
  begin(game,kind)
  # Each player claims their own upgrade before casting a separate travel vote.
  if kind=="advance" and game.activate_checkpoint(id):
@@ -70,14 +99,24 @@ static func request(game: Node,id: int,kind: String) -> void:
  game.participation.set_vote(id,signature(game,p,kind))
  validate(game)
  if game.participation.vote_count()!=game.participation.travel_members().size():
-  game.tell(id,"Ready. Waiting for each party member to confirm at the gate.");return
+  game.tell(id,"Vote recorded. Waiting for everyone to agree." if kind=="extract" else "Ready. Waiting for each party member to confirm at the gate.");return
  if kind=="advance" and game.upgrade_checkpoint_open() and not game.checkpoint_all_ready(): return
  var ids: Array=game.participation.travel_members()
+ var committer := id
+ if remote_vote:
+  for peer: int in ids:
+   if game.Life.alive(game.players[peer]) and game.players[peer].pos.distance_to(point(game,kind))<=Gate.RANGE:
+    committer=peer
+    break
+  if committer==id:
+   game.participation.retract_vote(id)
+   game.tell(id,"A standing traveler must be at the gate to complete extraction.")
+   return
  var bindings: Dictionary = {}
  for peer in ids: bindings[peer] = game.network_session.binding(peer)
  if game.persistence_session.is_guarded():
   var close_after: bool = kind!="advance" or not game.upgrade_checkpoint_open()
-  var result: Dictionary=game.run_guarded_action(id,game.Transactions.Scope.PAIR,func(effects):
+  var result: Dictionary=game.run_guarded_action(committer,game.Transactions.Scope.PAIR,func(effects):
    if kind=="depart":
     var cost:=departure_cost(game,ids)
     if not cost.error.is_empty():
@@ -89,7 +128,7 @@ static func request(game: Node,id: int,kind: String) -> void:
      if not game.expedition_transitions.admit(peer_id,cost.reserved,effects,int(bindings[peer_id])):
       game.SaveBatch.reject_guarded_serializer(ERR_UNAVAILABLE,game.progress.path)
       return false
-   elif not game.expedition_transitions.commit_checkpoint(id,kind=="advance",effects,int(bindings[id])):
+   elif not game.expedition_transitions.commit_checkpoint(committer,kind=="advance",effects,int(bindings[committer])):
     return false
    clear(game)
    if close_after:
@@ -113,7 +152,7 @@ static func request(game: Node,id: int,kind: String) -> void:
     game.expedition_transitions.admit(peer_id,reservation,null,int(bindings[peer_id]))
     if not Participation.is_wild(game.players[peer_id]):
      game.SaveBatch.failure=ERR_UNAVAILABLE;return false
-  else: return game.expedition_transitions.commit_checkpoint(id,kind=="advance",null,int(bindings[id]))
+  else: return game.expedition_transitions.commit_checkpoint(committer,kind=="advance",null,int(bindings[committer]))
   return true)
  if not success:
   if game.persistence_session.is_blocked(): return
@@ -147,14 +186,11 @@ static func departure_cost(game: Node,ids: Array) -> Dictionary:
  return {"error":"","reserved":reserved}
 
 static func snapshot(game: Node,id: int) -> Dictionary:
- if game.participation.travel_kind().is_empty(): return {}
+ var kind: String=game.participation.travel_kind()
+ if kind.is_empty() or (kind=="extract" and id not in game.participation.travel_members()): return {}
  var voters: Array=[]
  for peer in game.participation.travel_members():
   if game.players.has(peer): voters.append({"id":peer,"name":game.players[peer].character.get("name","Wanderer"),"ready":game.participation.has_vote(peer)})
  var goal: String=game.Campaign.NAMES[game.participation.route()]
  if game.participation.travel_kind()=="depart" and game.Campaign.SHORTCUT_COST[game.participation.route()]>0: goal+=" (%d shared parts)"%game.Campaign.SHORTCUT_COST[game.participation.route()]
- var result := {"goal":goal,"kind":game.participation.travel_kind(),"epoch":game.participation.travel_epoch(),"ready":game.participation.has_vote(id),"members":voters}
- if result.kind == "extract" and voters.size() > 1 and game.participation.contains(id):
-  var stamp := preload("res://network_action_identity.gd").current_stamp(game,game.players[id])
-  if not stamp.is_empty(): result.individual = "extract_one:%d:%s" % [result.epoch,stamp]
- return result
+ return {"goal":goal,"kind":kind,"epoch":game.participation.travel_epoch(),"ready":game.participation.has_vote(id),"members":voters}

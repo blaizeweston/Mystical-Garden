@@ -4,6 +4,14 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Expedition Report and extraction votes
+
+The final Expedition Report uses Party Breakdown. It leads with the individual and party outcomes and shows the party totals and each traveler’s results in separate views. The overlay and the report on return to title share the same Garden ember palette and class accents.
+
+Travelers at an eligible cleared gate can propose extraction with the existing extraction binding. All present expedition participants must agree before the host settles a party return. Fallen participants may vote from where they fell. Declining or withdrawing ends the vote, and a roster change clears the proposal. Disconnected travelers follow the existing absence settlement. The individual extraction action is retired.
+
+Nine focused fixtures passed with eleven process verdicts, including unanimous co-op extraction, a declined and renewed vote, fallen participation, solo and co-op cargo settlement, and finalized report navigation. The native Garden report and title popup fit at 1100×720 and 800×600. The `guarded_expedition`, `guarded_expedition_coop` and `expedition_results_rejoin` fixtures reproduced their pre-extraction failures on local main.
+
 ### Class-colored Expedition Summary
 
 The Wilds summary opens with Combat, Active effects and Upgrades tabs. It reuses the Wilds Gate palette and the equipped weapon’s silhouette, shows resolved combat stats and equipped effects, and keeps individual card details expandable. Live refresh preserves the open tab. Guests wait for the current floor’s build details before seeing stats.

@@ -513,9 +513,12 @@ func _garden_action(id: int, action: String) -> void:
 		preload("res://garden_growth_service.gd").acknowledge(self,id,action.trim_prefix("growth_ack:"));return
 	if action.begins_with("garden:"):
 		garden_commands.command(id,action.trim_prefix("garden:"));return
-	if PlayerLifecycle.fallen(player) and Participation.is_wild(player) and action!="abandon_run" and not action.begins_with("abandon_run:"): return
 	if not Session.ready_for(player):
 		return
+	if action.begins_with("travel_ready:") or action.begins_with("travel_unready:"):
+		PartyTravel.reply(self,id,action)
+		return
+	if PlayerLifecycle.fallen(player) and Participation.is_wild(player) and action!="abandon_run" and not action.begins_with("abandon_run:"): return
 	if action.begins_with("revive:"):
 		var target:=action.get_slice(":",1)
 		if target.is_valid_int(): revive_player(id,int(target))
@@ -544,15 +547,6 @@ func _garden_action(id: int, action: String) -> void:
 		expedition_transitions.abandon(id,action.trim_prefix("abandon_run:") if action.begins_with("abandon_run:") else "")
 		return
 	if garden_commands.handle(id,action):return
-	if action.begins_with("extract_one:"):
-		expedition_transitions.extract_individually(id,action.trim_prefix("extract_one:"))
-		return
-	if action.begins_with("travel_ready:") or action.begins_with("travel_unready:"):
-		var token:=action.get_slice(":",1)
-		if not token.is_valid_int() or int(token)!=participation.travel_epoch() or participation.travel_kind().is_empty(): return
-		if action.begins_with("travel_unready:"): participation.withdraw(id,int(token))
-		else: PartyTravel.request(self,id,participation.travel_kind())
-		return
 	if action=="depart":
 		if at_weapon_gate(player):
 			expedition_transitions.enter(id)

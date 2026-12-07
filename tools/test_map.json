@@ -5422,7 +5422,7 @@
     },
 
     "_garden_action": {
-      "individual_extraction": {
+      "extraction_vote_reply": {
         "systems": [
           "knowledge",
           "departure_settlement",
@@ -6523,14 +6523,6 @@
         "knowledge",
         "wild_flora",
         "garden_returns"
-      ]
-    },
-    "expedition_transitions.gd": {
-      "extract_individually": [
-        "knowledge",
-        "expeditions",
-        "departure_settlement",
-        "party_ui"
       ]
     },
     "garden_return_service.gd": {

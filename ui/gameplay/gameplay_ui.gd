@@ -25,7 +25,6 @@ var _bestiary_records: Array = []
 @onready var _travel_panel: PanelContainer = %TravelPanel
 @onready var _travel_label: Label = %TravelLabel
 @onready var _ready_button: Button = %ReadyButton
-var _individual_ticket := ""
 @onready var _unready_button: Button = %UnreadyButton
 @onready var _connection_panel: PanelContainer = %ConnectionPanel
 @onready var _connection_label: Label = %ConnectionLabel
@@ -92,8 +91,6 @@ func _ready() -> void:
 	%TitleButton.pressed.connect(func(): requested.emit("title",{}))
 	_arena_button.pressed.connect(func(): requested.emit("arena_open",{}))
 	_arena_setup_button.pressed.connect(func(): requested.emit("arena_setup",{}))
-	%ExtractAlone.pressed.connect(func():
-		if not _individual_ticket.is_empty(): requested.emit("garden_action",{"action":_individual_ticket}))
 	_ready_button.pressed.connect(func(): requested.emit("ready",{"unready":false}))
 	_unready_button.pressed.connect(func(): requested.emit("ready",{"unready":true}))
 	%CancelConnection.pressed.connect(func(): requested.emit("cancel_connection",{}))
@@ -276,7 +273,7 @@ func _add_checkpoint_card(data: Dictionary, revision: int, waiting: bool) -> voi
 	button.disabled = waiting or not bool(data.enabled)
 
 var _results_panel: PanelContainer
-var _results_content: VBoxContainer
+var _results_content: PanelContainer
 var _results_binding := ""
 var _results_run := 0
 var _visible_report := {}
@@ -299,7 +296,8 @@ func expedition_result(connection: String, run: int, report: Dictionary) -> void
 	_visible_report = report.duplicate(true)
 	_results_opened = true
 	if _results_panel == null:
-		_results_panel = create_overlay_panel(Color("#16232a"),Vector2(20,16))
+		_results_panel = create_overlay_panel(Color("#21191b"),Vector2.ZERO)
+		_results_panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 		_panels["expedition_results"] = _results_panel
 		_results_content = preload("res://ui/gameplay/expedition_summary.gd").new()
 		_results_panel.add_child(_results_content)
@@ -312,16 +310,21 @@ func visible_expedition_result() -> Dictionary:
 	return _visible_report.duplicate(true) if panel_is_open("expedition_results") else {}
 
 func present_travel(state: Dictionary) -> void:
-	_individual_ticket = state.get("individual","")
-	%ExtractAlone.visible = not _individual_ticket.is_empty()
 	_travel_panel.visible=not state.is_empty() and not _overlay.visible
 	if state.is_empty(): return
 	var count := 0
 	for member in state.members:
 		count += int(member.ready)
-	var title: String={"depart":"Enter "+str(state.get("goal","the Wilds")),"advance":"Next stage","extract":"Extract to Garden"}.get(str(state.kind),"Party travel")
-	_travel_label.text="%s - %d/%d ready"%[title,count,state.members.size()]
-	_ready_button.disabled=bool(state.ready);_unready_button.disabled=not bool(state.ready)
+	var extraction: bool=state.kind=="extract"
+	if extraction:
+		_travel_label.text="Extraction vote · %d/%d agree\nThe party returns when everyone agrees."%[count,state.members.size()]
+	else:
+		var title: String="Enter "+str(state.get("goal","the Wilds")) if state.kind=="depart" else "Next stage"
+		_travel_label.text="%s · %d/%d ready"%[title,count,state.members.size()]
+	_ready_button.text="Agree to extract" if extraction else "Ready at Gate"
+	_unready_button.text=("Withdraw vote" if state.ready else "Decline") if extraction else "Not Ready"
+	_ready_button.disabled=bool(state.ready)
+	_unready_button.disabled=not extraction and not bool(state.ready)
 
 func present_feedback(message: String, pending: bool) -> void:
 	_feedback.text = message

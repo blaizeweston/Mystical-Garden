@@ -885,7 +885,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::move_player` | ct03_ranger_1 | terrain, ranger_progression, sustained_support |
 | `game.gd::move_player` | cr04c_spirit_0 | spirit_affinity, combat_affinity_contracts, world_snapshot |
 | `game.gd::move_player` | cr04c_spirit_1 | spirit_affinity, combat_affinity_contracts, world_snapshot |
-| `game.gd::_garden_action` | individual_extraction | knowledge, departure_settlement, expedition_participation, party_ui |
+| `game.gd::_garden_action` | extraction_vote_reply | knowledge, departure_settlement, expedition_participation, party_ui |
 | `game.gd::_garden_action` | ar08_lifecycle_1 | player_lifecycle |
 | `game.gd::_garden_action` | experimental_terrain_5 | hex_terrain, terrain, garden, persistence_operations |
 | `game.gd::_garden_action` | gate_range | gate_access |
@@ -2274,7 +2274,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `heart_catalog.gd` | garden_development (method body) | knowledge, garden_development |
 | `heart_catalog.gd` | cultivation (method body) | knowledge, garden_cultivation_structures, garden_development |
 | `heart_catalog.gd` | wilds_exploration (method body) | knowledge, wild_flora, garden_returns |
-| `expedition_transitions.gd` | extract_individually (method body) | knowledge, expeditions, departure_settlement, party_ui |
 | `garden_return_service.gd` | extraction_reward (method body) | knowledge, departure_settlement, garden_returns |
 | `garden_return_service.gd` | settle_extraction (method body) | knowledge, departure_settlement, garden_returns |
 | `battlefield.gd` | root_random (method body) | wild_flora |

@@ -223,7 +223,7 @@ func checkpoint(id: int, descend: bool) -> void:
 	var binding: int = game.network_session.binding(id)
 	if game.persistence_session.is_guarded():
 		if not game.persistence_session.can_write() or not game.encounter_rewarded or not game.Life.alive(game.players.get(id,{})): return
-	if game.PartyTravel.members(game,"advance").size()>1:
+	if game.PartyTravel.members(game,"advance" if descend else "extract").size()>1:
 		game.PartyTravel.request(game,id,"advance" if descend else "extract");return
 	if descend and game.activate_checkpoint(id): return
 	if game.persistence_session.is_guarded():
@@ -240,31 +240,12 @@ func checkpoint(id: int, descend: bool) -> void:
 # change remain separate actions in the guarded route.
 
 
-## An individual may leave an open party extraction vote while another standing
-## member continues. The ticket binds the button to this vote, life and floor.
-func extract_individually(peer: int, ticket: String) -> void:
-	var game = _world.get_ref()
-	var actor := _actor(peer)
-	if actor.is_empty() or not Participation.is_wild(actor) or not game.persistence_session.can_write(): return
-	var stamp := preload("res://network_action_identity.gd").current_stamp(game,actor)
-	if stamp.is_empty() or ticket != "%d:%s" % [game.participation.travel_epoch(),stamp]: return
-	if game.participation.travel_kind() != "extract" or game.PartyTravel.members(game,"extract").size() < 2: return
-	if not game.extraction_checkpoint_open() or not game.encounter_rewarded or not game.Life.alive(actor): return
-	if actor.pos.distance_to(game.battlefield.advance) > preload("res://gate_interaction.gd").RANGE: return
-	var binding: int = game.network_session.binding(peer)
-	if game.persistence_session.is_guarded():
-		game.run_guarded_action(peer,game.Transactions.Scope.PAIR,func(effects):
-			return commit_checkpoint(peer,false,effects,binding,true))
-	else:
-		if game.Transactions.run(game,func(): return commit_checkpoint(peer,false,null,binding,true)):
-			game.close_flow_for(peer)
-
-
-func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding := 0, individual := false) -> bool:
+func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding := 0) -> bool:
 	var game = _world.get_ref()
 	if _actor(id,expected_binding).is_empty() or not game.participation.contains(id): return false
 	if not game.Life.alive(game.players[id]):
 		return false
+	if not descend and not game.PartyTravel.extraction_approved(game): return false
 	if not descend and not game.extraction_checkpoint_open():
 		game.action_feedback(effects,id, "Extraction opens after clearing every sixth gate.")
 		return false
@@ -276,7 +257,7 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 		return false
 	var checkpoint_index: Vector3 = game.battlefield.advance
 	for player in game.players.values():
-		if not individual and Participation.is_wild(player) and game.Life.alive(player) and checkpoint_index.distance_to(player.pos) > preload("res://gate_interaction.gd").RANGE+preload("res://gate_interaction.gd").READY_MARGIN:
+		if Participation.is_wild(player) and game.Life.alive(player) and checkpoint_index.distance_to(player.pos) > preload("res://gate_interaction.gd").RANGE+preload("res://gate_interaction.gd").READY_MARGIN:
 			game.action_feedback(effects,id, "Gather your expedition party at this checkpoint.")
 			return false
 	if descend and game.upgrade_checkpoint_open():
@@ -306,7 +287,7 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 					" A grafting shrine waits off the main path." if game.graft_altar_open() else ""])
 		return true
 	if effects != null: game.settle_expedition_rewards(effects, true)
-	var recipients: Array = [id] if individual else game.participation.participants()
+	var recipients: Array = game.participation.participants()
 	var banked := 0
 	var banked_parts := 0
 	var gained := 0
@@ -336,14 +317,6 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 		_return_member(player,"Extraction")
 	var message := "Extracted with %d seed(s) and %d part(s). Shared Garden Knowledge +%d." % [banked,banked_parts,gained]
 	var milestone: int = game.deepest_milestone
-	if individual:
-		game.progress.campaign.record_expedition(milestone,true)
-		game.PartyTravel.clear(game)
-		game.checkpoint_ready.erase(id)
-		game.save_action_profile(id,effects)
-		game.action_feedback(effects,id,message)
-		if effects != null: effects.append(game.close_flow_for.bind(id))
-		return true
 	message = game.milestone_message(message,true)
 	for peer_id in recipients:
 		if peer_id != id: game.action_feedback(effects,peer_id,message)

@@ -87,7 +87,12 @@ func run() -> void:
  # Extracting alive banks full cargo, while a fallen ally keeps only their pouch.
  game.encounter.set_hp(-1, 0);game.encounter.clear_scouts();ExpeditionCase.set_world(game, {"encounter_number": 6});game.encounter_rewarded=true;b.pos=game.battlefield.advance
  var safe_before: int=game.seed_reserve(a).unknown.size()
- game.expedition_transitions.commit_checkpoint(2,false)
+ game.garden_action(1,"extract")
+ check(game.participation.travel_kind().is_empty(),"a fallen traveler cannot initiate the vote away from the gate")
+ game.expedition_transitions.checkpoint(2,false)
+ check(ExpeditionCase.is_wild(a) and ExpeditionCase.is_wild(b) and game.PartyTravel.members(game,"extract")==[1,2],
+  "the extraction vote waits for the fallen traveler")
+ game.garden_action(1,"travel_ready:"+str(game.participation.travel_epoch()))
  check(not ExpeditionCase.is_wild(a) and not PlayerLifecycle.fallen(a) and PlayerVitals.current_hp(a)==100 and a.lost_health==0
   and game.seed_reserve(a).unknown.size()==safe_before+1,"extraction restores fallen ally while banking only their safe pouch")
  for player in [a,b]: ExpeditionCase.set_membership(game, player, true);player[PlayerLifecycle.STATE] = PlayerLifecycle.start_life()
