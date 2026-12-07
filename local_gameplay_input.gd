@@ -141,7 +141,7 @@ static func ui_request(world: Node, command: String, data: Dictionary) -> void:
 		"cancel_connection":
 			world.network_session.cancel_join()
 			world.connection_rejected("Connection cancelled. Your character is preserved.")
-		"appearance": world.send_garden_action("look_"+str(data.index))
+		"refresh_bestiary": preload("res://wilds_bestiary.gd").present(world)
 		"ready": world.send_travel_ready(bool(data.unready))
 		"checkpoint": world.send_garden_action(world.affinity_checkpoint_action(int(data.revision),str(data.choice)))
 		"bank":

@@ -1,8 +1,16 @@
 # Current development handoff
 
-Updated 2026-12-06 on local `main` · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
+Updated 2026-12-06 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
 
 ## Establish the actual baseline
+
+### Game Menu and Wilds Bestiary
+
+The Game Menu puts Resume first, groups Inventory, Field Guide and Wilds Bestiary together, and keeps Options and exit actions in their own parts of the panel. Edit a saved traveler by opening Customize and using the character creation screen. Session appearance edits are retired.
+
+The Bestiary records the IDs of visible enemies and bosses for the living local traveler in the Wilds. It reads names and descriptions from the live combat catalog. A hidden body, a spectator view or a developer practice encounter cannot grant a discovery. Sightings belong to the active character profile and save through its existing persistence flow. Older saves begin with an empty journal.
+
+Verified ten focused Godot suites with twelve strict process verdicts. The Orchard co-op fixture confirmed that the guest could discover the boss while the distant host remained unaware, and that the guest retained the entry after departure and rejoin. The roster fixture verified that saving appearance changes preserves both traveler identity and the private Bestiary. The feature is on `feature/session-menu-bestiary`.
 
 ### Living Roots palette and story cleanup
 

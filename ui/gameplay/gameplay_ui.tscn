@@ -150,52 +150,46 @@ theme_override_colors/font_color = Color(0.7529411764705882, 0.807843137254902, 
 theme_override_font_sizes/font_size = 14
 text = ""
 
-[node name="Sections" type="HBoxContainer" parent="Surface/Overlay/SessionMenu/Menu"]
-layout_mode = 2
-theme_override_constants/separation = 18
-
-[node name="Actions" type="VBoxContainer" parent="Surface/Overlay/SessionMenu/Menu/Sections"]
-layout_mode = 2
-theme_override_constants/separation = 12
-custom_minimum_size = Vector2(204, 0)
-
-[node name="Resume" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Actions"]
+[node name="Resume" type="Button" parent="Surface/Overlay/SessionMenu/Menu"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Resume"
 theme_type_variation = &"PrimaryButton"
 
-[node name="InventoryButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Actions"]
+[node name="PlayerTools" type="HBoxContainer" parent="Surface/Overlay/SessionMenu/Menu"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="InventoryButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/PlayerTools"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Inventory  ·  I"
 
-[node name="GuideButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Actions"]
+[node name="GuideButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/PlayerTools"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Field Guide  ·  F1"
 
-[node name="BestiaryButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Actions"]
+[node name="BestiaryButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/PlayerTools"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Wilds Bestiary"
 
-[node name="AppearanceButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Actions"]
-unique_name_in_owner = true
+[node name="Sections" type="HBoxContainer" parent="Surface/Overlay/SessionMenu/Menu"]
 layout_mode = 2
-text = "Appearance"
-
-[node name="SettingsButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Actions"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Settings"
+theme_override_constants/separation = 18
 
 [node name="SessionActions" type="VBoxContainer" parent="Surface/Overlay/SessionMenu/Menu/Sections"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
+size_flags_horizontal = 3
 custom_minimum_size = Vector2(204, 0)
 
-[node name="Heading" type="Label" parent="Surface/Overlay/SessionMenu/Menu/Sections/SessionActions"]
+[node name="SessionHeading" type="Label" parent="Surface/Overlay/SessionMenu/Menu/Sections/SessionActions"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.788235294117647, 0.8274509803921568, 0.6431372549019608, 1)
 theme_override_font_sizes/font_size = 16
@@ -216,19 +210,44 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Join by IP"
 
-[node name="LeaveButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/SessionActions"]
+[node name="Options" type="VBoxContainer" parent="Surface/Overlay/SessionMenu/Menu/Sections"]
+layout_mode = 2
+theme_override_constants/separation = 8
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(204, 0)
+
+[node name="Heading" type="Label" parent="Surface/Overlay/SessionMenu/Menu/Sections/Options"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788235294117647, 0.8274509803921568, 0.6431372549019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "Options"
+
+[node name="SettingsButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Options"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Leave Session"
+text = "Settings"
+
+[node name="ArenaButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Neural Arena"
+
+[node name="ArenaSetupButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/Sections/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Arena Setup"
+
+[node name="ExitDivider" type="HSeparator" parent="Surface/Overlay/SessionMenu/Menu"]
+layout_mode = 2
 
 [node name="ExitActions" type="HFlowContainer" parent="Surface/Overlay/SessionMenu/Menu"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="AbandonButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
+[node name="LeaveButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Abandon Expedition"
+text = "Leave Session"
 
 [node name="SaveQuitButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
 unique_name_in_owner = true
@@ -240,15 +259,10 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Return to Main Menu"
 
-[node name="ArenaButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
+[node name="AbandonButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Neural Arena"
-
-[node name="ArenaSetupButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Arena Setup"
+text = "Abandon Expedition"
 
 [node name="MenuNotice" type="Label" parent="Surface/Overlay/SessionMenu/Menu"]
 unique_name_in_owner = true
@@ -306,84 +320,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Close"
 
-[node name="AppearanceMenu" type="PanelContainer" parent="Surface/Overlay"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("4")
-content_padding = Vector2(22, 20)
-visible = false
-
-[node name="Looks" type="VBoxContainer" parent="Surface/Overlay/AppearanceMenu"]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="Surface/Overlay/AppearanceMenu/Looks"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8666666666666667, 0.8235294117647058, 0.6666666666666666, 1)
-theme_override_font_sizes/font_size = 22
-text = "Character appearance"
-
-[node name="Explanation" type="Label" parent="Surface/Overlay/AppearanceMenu/Looks"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6745098039215687, 0.6666666666666666, 0.5411764705882353, 1)
-theme_override_font_sizes/font_size = 13
-text = "Choose your travelling clothes in the Garden."
-
-[node name="HoodColorOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-text = ""
-custom_minimum_size = Vector2(300, 0)
-
-[node name="ClothingColorOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-text = ""
-custom_minimum_size = Vector2(300, 0)
-
-[node name="HairColorOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-text = ""
-custom_minimum_size = Vector2(300, 0)
-
-[node name="HairStyleOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-text = ""
-custom_minimum_size = Vector2(300, 0)
-
-[node name="SkinOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-text = ""
-custom_minimum_size = Vector2(300, 0)
-
-[node name="HoodOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(300, 0)
-
-[node name="ShoulderArmorOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(300, 0)
-
-[node name="BracersOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(300, 0)
-
-[node name="BeltsOption" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(300, 0)
-
-[node name="CloseAppearance" type="Button" parent="Surface/Overlay/AppearanceMenu/Looks"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Close"
-
 [node name="BestiaryMenu" type="PanelContainer" parent="Surface/Overlay"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -401,15 +337,17 @@ theme_override_colors/font_color = Color(0.8666666666666667, 0.8235294117647058,
 theme_override_font_sizes/font_size = 22
 text = "Wilds Bestiary"
 
-[node name="Legend" type="Label" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
+[node name="BestiaryEmpty" type="Label" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6666666666666666, 0.7490196078431373, 0.5686274509803921, 1)
 theme_override_font_sizes/font_size = 13
-text = "Bark plates resist heavy hits. Long tendrils extend reach. Swollen sacs widen attacks. New frills and roots signal speed and cover vaults."
+text = "No encounters recorded yet. Explore the Wilds to discover enemies."
 custom_minimum_size = Vector2(540, 0)
 autowrap_mode = 3
 
 [node name="Scroll" type="ScrollContainer" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
+visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(550, 390)
 horizontal_scroll_mode = 0

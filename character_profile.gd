@@ -11,6 +11,7 @@ const ConnectedWeaver = preload("res://weaver_connected_tree.gd")
 const ConnectedTree = preload("res://connected_class_tree.gd")
 const Parts = preload("res://weapon_parts.gd")
 const Seeds = preload("res://seed_catalog.gd")
+const Bestiary = preload("res://wilds_bestiary.gd")
 
 static var LEVEL_THRESHOLDS: Array=preload("res://game_balance.gd").levels()
 
@@ -19,6 +20,8 @@ var data := blank()
 var identity := Crypto.new().generate_random_bytes(16).hex_encode()
 const Archive = preload("res://living_archive.gd")
 var archive_visits: Dictionary = {}
+## Private discoveries are saved independently of the public character projection.
+var bestiary_seen: Array[String] = []
 var projection_receipts: Dictionary = {}
 const Custody=preload("res://inventory_custody.gd")
 var inventory_custody: Dictionary = {}
@@ -188,6 +191,7 @@ func _read_profile() -> Error:
 		var visits: Variant = file.get_value("character","archive_visits",{})
 		if not Archive.valid_visits(visits): return ERR_INVALID_DATA
 		archive_visits = visits
+		bestiary_seen = Bestiary.normalize_seen(file.get_value("character","bestiary_seen",[]))
 		var ticket: Variant = file.get_value("character","rejoin_ticket",{})
 		rejoin_ticket = ticket if ticket is Dictionary else {}
 		projection_receipts = receipts
@@ -248,6 +252,7 @@ func _serialize_save(stage := Callable()) -> Error:
 	var file := ConfigFile.new()
 	file.set_value("content","manifest",ContentIDs.manifest())
 	if not archive_visits.is_empty(): file.set_value("character","archive_visits",archive_visits)
+	if not bestiary_seen.is_empty(): file.set_value("character","bestiary_seen",bestiary_seen)
 	file.set_value("character", "progress", data)
 	file.set_value("character", "identity", identity)
 	if not rejoin_ticket.is_empty(): file.set_value("character","rejoin_ticket",rejoin_ticket)

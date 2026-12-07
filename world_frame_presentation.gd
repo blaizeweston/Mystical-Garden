@@ -2,6 +2,7 @@ extends RefCounted
 ## Gather live host/guest facts in frame order for the existing presentation owners.
 ## Lifecycle and session gates run in Game before this integration is called.
 const AffinityCards = preload("res://affinity_cards.gd")
+const Bestiary = preload("res://wilds_bestiary.gd")
 const Campaign = preload("res://campaign.gd")
 const CombatClock = preload("res://combat_clock.gd")
 const Conditions = preload("res://player_hit_conditions.gd")
@@ -50,9 +51,10 @@ func present(delta: float) -> void:
 	var cooldown_now := CombatClock.now()
 	var wild: bool = Participation.is_wild(actor)
 	var warnings: Array=world.attack_hints_snapshot() if world.multiplayer.is_server() and wild else actor.get("attack_hints",[]) if wild else []
+	var current_floor := true
 	if not world.multiplayer.is_server():
-		warnings = WorldPresentation.warnings_for_floor(warnings, world.guest_replication.details_key() ==
-			str([world.participation.route(), world.participation.floor(), world.participation.seed()]))
+		current_floor = world.guest_replication.details_key() == str([world.participation.route(), world.participation.floor(), world.participation.seed()])
+		warnings = WorldPresentation.warnings_for_floor(warnings,current_floor)
 	world.world_view.prepare(warnings)
 	var rendered_pack: PackedFloat32Array = world.scout_snapshot(cooldown_now) if world.multiplayer.is_server() else world.guest_replication.scouts()
 	world.stage.draw_state(rendered_players, local_id, world.tactics.position, world.enemy_health(), world.tactics.winding_up, LeaderBehavior.strike_radius(world), data[3], world.participation.depth(), world.graft_altar_open(), briar_bound, world.tactics.longlimb, campaign_state,
@@ -75,6 +77,8 @@ func present(delta: float) -> void:
 		"thief_routes":preload("res://thief_escape.gd").map_routes(world,actor) if wild else [],
 		"cache_available":not actor.get("cache_claimed",false),"overlay_open":world.ui.is_overlay_open(),
 		"graft_open":world.graft_altar_open(),"ground_items":world.inventory_floor_snapshot(actor) if world.multiplayer.is_server() else actor.get("ground_items",[])})
+	if wild and current_floor and view_id == local_id and Life.alive(actor):
+		Bestiary.observe(world,lures)
 	var carried: int = InventoryModel.carried_seed_count(actor) if world.multiplayer.is_server() and wild else world.guest_replication.carried_count()
 	var health := PlayerVitals.current_hp(actor)
 	var context := _context(world, actor, wild, visual_field, rendered_pack, campaign_state,
@@ -158,8 +162,7 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 		"role":world.network_session.role(),"can_host":not world.has_meta("developer_garden") and world.network_session.role() in ["Host","Solo"] and not (world.network_session.role()=="Solo" and wild),
 		"can_join":not world.has_meta("developer_garden") and world.network_session.role()=="Solo" and not wild,
 		"only_absent_explorers":not world.parked_explorers.is_empty() and not world.participation.active(),
-		"can_resume_exit":world._continuable() or world.network_session.role()=="Guest" and wild,"can_leave":world.network_session.role()!="Solo","can_save":world.multiplayer.is_server(),"can_bank":frame.root_access,"wild":wild,
-		"look":Array(actor.get("character",{}).get("appearance",actor.get("appearance",[0,0,0,0,0])))})
+		"can_resume_exit":world._continuable() or world.network_session.role()=="Guest" and wild,"can_leave":world.network_session.role()!="Solo","can_save":world.multiplayer.is_server(),"can_bank":frame.root_access,"wild":wild})
 	world.ui.present_context(frame.context.prompt,frame.context.details)
 	world.ui.present_hud({"party":preload("res://party_hud.gd").members(world.players,local_id,frame.travel.get("members",[])),
 		"boss":preload("res://boss_discovery.gd").view(world,frame.campaign_state,wild),

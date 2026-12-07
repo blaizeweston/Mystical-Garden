@@ -78,6 +78,13 @@ func host_run()->void:
 	if not require(Case.start(game),"ordinary boss generation and preserved Orchard identity"):return
 	var primary:int=peer_of(guests[0]);var guest:Dictionary=game.players[primary];var own:Dictionary=game.players[1]
 	var original_identity:String=Session.identity_for(guest)
+	if count==2:
+		own.pos=Case.at_range(game,game.tactics.position,12.0)
+		guest.pos=Case.at_range(game,game.tactics.position,3.0)
+		if not require(own.pos.is_finite() and guest.pos.is_finite(),"legal private discovery viewpoints"):return
+		mark("journal")
+		if not require(await until(func():return all_marked("journal")),"guest discovers the boss through the live snapshot"):return
+		if not require(game.local_character.bestiary_seen.is_empty(),"guest sight does not reveal the boss for the distant host"):return
 	# A legal Ranger loadout assembled for this fixture before observing
 	# combat. Its accepted ranged attack uses the usual weapon queue.
 	guest.frame=2;guest.weapon_kind=0;guest.weapon=0
@@ -207,6 +214,10 @@ func guest_run()->void:
 	if not require(game.session_world.join()==OK,"ordinary guest connects"):return
 	if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()),"guest registered"):return
 	var identity:String=game.guest_character.identity
+	if count==2:
+		if not require(await until(func():return marked("journal") and game.guest_character.bestiary_seen.has("orchard")),"local sight records the catalog boss on the guest"):return
+		if not require(game.local_character.bestiary_seen.is_empty(),"guest journal leaves the solo profile alone"):return
+		mark("journal-"+role)
 	if not require(await until(func():return marked("sweep") and game.tactics.boss_kind==20 and game.stage.foe_model.get("orchard_presentation",false) and game.stage.terrain.has_node("TornOrchard/TornEarth") and hints().any(func(h):return h.role=="orchard_sweep" and is_equal_approx(float(h.span),float(read("sweep").span)))),"received actual wide sweep, prototype model and seeded orchard environment"):return
 	mark("sweep-"+role)
 	if not require(await until(func():return marked("sweep-hit") and Case.hp(game.players[game.local_player_id()])==int(read("sweep-hit")[role])),"actual guest sweep HP matches authority"):return
@@ -229,6 +240,10 @@ func guest_run()->void:
 		if not require(await until(func():return marked("cage-moving" if count==4 else "cage-closed")),"party continued while this client was absent"):return
 		if not require(game.session_world.join()==OK,"same character attempts ordinary rejoin"):return
 		if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()) and game.guest_character.identity==identity,"same persistent guest reconnects"):return
+		if count==2:
+			var restored := preload("res://character_profile.gd").new()
+			restored.path = game.guest_character.path
+			if not require(restored.load_profile()==OK and restored.bestiary_seen.has("orchard"),"departure and rejoin retain the guest discovery"):return
 	else:
 		if not require(await until(func():return marked("cage-preview") and game.stage.visual_field.boss_phase==1 and hints().any(func(h):return h.role=="orchard_cage_rise" and h.radius==Rules.CAGE_RADIUS)),"old arena plus future root-cage warning synchronize"):return
 		mark("cage-preview-"+role)

@@ -14,14 +14,13 @@ const CARD_BORDERS: Dictionary[String, Texture2D] = {
 	"Unique": preload("res://assets/ui/card_borders/unique_dusty_rose.png"),
 	"Mythic": preload("res://assets/ui/card_borders/mythic_garnet.png"),
 }
-const Appearance = preload("res://character_appearance.gd")
-const LOOK_NAMES = Appearance.OPTIONS
 var _panels: Dictionary = {}
 var _features: Dictionary = {}
 var _cinematic: Node
 var _session_return: Button
 @onready var _inventory_mount: VBoxContainer = %InventoryMount
 @onready var _bestiary_entries: VBoxContainer = %BestiaryEntries
+var _bestiary_records: Array = []
 @onready var _travel_panel: PanelContainer = %TravelPanel
 @onready var _travel_label: Label = %TravelLabel
 @onready var _ready_button: Button = %ReadyButton
@@ -51,9 +50,6 @@ var _checkpoint_offer_revision := 0
 @onready var _menu_notice: Label = %MenuNotice
 @onready var _detail_label: Label = %DetailLabel
 @onready var _bestiary_menu: PanelContainer = %BestiaryMenu
-@onready var _appearance_menu: PanelContainer = %AppearanceMenu
-@onready var _appearance_button: Button = %AppearanceButton
-@onready var _appearance_options: Array[Button] = [%HoodColorOption,%ClothingColorOption,%HairColorOption,%HairStyleOption,%SkinOption,%HoodOption,%ShoulderArmorOption,%BracersOption,%BeltsOption]
 @onready var _player_hud: Control = %PlayerHud
 @onready var _prompt_panel: PanelContainer = %PromptPanel
 @onready var _toast_panel: PanelContainer = %ToastPanel
@@ -79,7 +75,6 @@ func _ready() -> void:
 	%InventoryButton.pressed.connect(func(): _open_session_page("pack", %InventoryButton))
 	%GuideButton.pressed.connect(func(): _open_session_page("guide", %GuideButton))
 	%BestiaryButton.pressed.connect(func(): _open_session_page("bestiary", %BestiaryButton))
-	_appearance_button.pressed.connect(func(): _open_session_page("appearance", _appearance_button))
 	%SettingsButton.pressed.connect(func(): requested.emit("settings",{}))
 	_save_button.pressed.connect(func(): requested.emit("save",{}))
 	_host_button.pressed.connect(func(): requested.emit("host",{}))
@@ -100,10 +95,8 @@ func _ready() -> void:
 	%CancelConnection.pressed.connect(func(): requested.emit("cancel_connection",{}))
 	_title_confirmation.confirmed.connect(func(): requested.emit("confirm_title",{}))
 	_abandon_confirmation.confirmed.connect(func(): requested.emit("confirm_abandon",{}))
-	for button: Button in [%CloseInventory, %CloseGuide, %CloseAppearance, %CloseBestiary]:
+	for button: Button in [%CloseInventory, %CloseGuide, %CloseBestiary]:
 		button.pressed.connect(menu_input)
-	for index in _appearance_options.size():
-		_appearance_options[index].pressed.connect(func(): requested.emit("appearance",{"index":index}))
 	_deposit_button.pressed.connect(_request_deposit)
 	%KeepExploring.pressed.connect(close_panels)
 	_checkpoint_skip.pressed.connect(func():
@@ -112,7 +105,7 @@ func _ready() -> void:
 	_overlay.inventory_drop_requested.connect(func(data: Dictionary): requested.emit("inventory_drop",data))
 	_overlay.bind_inventory_panel(_pack_menu)
 	_panels.merge({"session":_session_menu,"pack":_pack_menu,"guide":_field_guide,
-		"bestiary":_bestiary_menu,"appearance":_appearance_menu,
+		"bestiary":_bestiary_menu,
 		"deposit":_deposit_menu,"checkpoint":_checkpoint_menu})
 	configure_arena_menu(false)
 	close_panels()
@@ -311,7 +304,8 @@ func toggle_panel(kind: String) -> void:
 func _open_session_page(kind: String, origin: Button) -> void:
 	toggle_panel(kind)
 	_session_return = origin
-	for button: Button in [%CloseInventory, %CloseGuide, %CloseAppearance, %CloseBestiary]:
+	if kind == "bestiary": requested.emit("refresh_bestiary",{})
+	for button: Button in [%CloseInventory, %CloseGuide, %CloseBestiary]:
 		button.text = "Back to Game Menu"
 
 func menu_input() -> void:
@@ -335,7 +329,7 @@ func toggle_external(panel: PanelContainer) -> void:
 	assert(panel == null or panel.get_parent() == _overlay)
 	if is_instance_valid(_session_return):
 		_session_return = null
-		for button: Button in [%CloseInventory, %CloseGuide, %CloseAppearance, %CloseBestiary]:
+		for button: Button in [%CloseInventory, %CloseGuide, %CloseBestiary]:
 			button.text = "Close"
 	var open := panel != null and not (_overlay.visible and panel.visible)
 	_overlay.visible = open
@@ -509,6 +503,7 @@ func _refresh_prompt() -> void:
 
 func present_menu(state: Dictionary) -> void:
 	_session_label.text = state.session_text
+	%SessionHeading.text = "Expedition" if state.wild else "Garden & Co-op" if state.role == "Solo" else "Co-op Session"
 	%SaveQuitButton.visible = state.get("can_resume_exit",false)
 	%SaveQuitButton.text = "Disconnect & Rejoin Later" if state.role=="Guest" else "Save & Quit"
 	%TitleButton.visible = not %SaveQuitButton.visible or state.get("only_absent_explorers",false)
@@ -520,17 +515,17 @@ func present_menu(state: Dictionary) -> void:
 	_save_button.disabled = not state.can_save
 	_deposit_button.disabled = not state.can_bank or _deposit_pick.item_count == 0
 	_abandon_button.disabled = not state.wild
-	_appearance_button.disabled = state.wild
-	var look := Appearance.normalize(state.look)
-	for i in _appearance_options.size():
-		var values: Array = LOOK_NAMES[i]
-		var choice: int = look[Appearance.option_field(i)]
-		_appearance_options[i].text = "%s: %s" % [Appearance.LABELS[i],values[choice]]
-		_appearance_options[i].tooltip_text = Appearance.TOOLTIPS[i]
-		_appearance_options[i].disabled = state.wild
 
-func fill_bestiary(entries: Array) -> void:
-	for entry in entries:
+
+func present_bestiary(entries: Array) -> void:
+	if entries == _bestiary_records: return
+	_bestiary_records = entries.duplicate(true)
+	%BestiaryEmpty.visible = entries.is_empty()
+	_bestiary_entries.get_parent().visible = not entries.is_empty()
+	for row in _bestiary_entries.get_children():
+		_bestiary_entries.remove_child(row)
+		row.queue_free()
+	for entry in _bestiary_records:
 		Style.label(_bestiary_entries,16,Color("#e6ddbd")).text = entry.name
 		var description := Style.label(_bestiary_entries,13,Color("#bdbda9"))
 		description.custom_minimum_size.x = 520
@@ -565,5 +560,5 @@ func present_progression(data: Dictionary) -> void:
 func configure_arena_menu(available: bool, in_arena: bool = false) -> void:
 	_arena_button.visible = available and not in_arena
 	_arena_setup_button.visible = in_arena
-	for button in [_save_button,_host_button,_join_button,_leave_button,_abandon_button,_appearance_button]:
+	for button in [_save_button,_host_button,_join_button,_leave_button,_abandon_button]:
 		button.visible = not in_arena

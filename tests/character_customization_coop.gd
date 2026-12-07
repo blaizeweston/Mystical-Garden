@@ -32,7 +32,7 @@ func run() -> void:
 	else: await guest_run()
 	if game.network_session.transport()!=null: game.session_world.leave("Character customization fixture")
 	game.queue_free(); await process_frame
-	if not failed: print("PASS: customization co-op ",role," registration, independent flags, authoritative changes, Wilds locking and profile recovery")
+	if not failed: print("PASS: customization co-op ",role," registration, independent cosmetics, retired session edits and profile recovery")
 	quit(1 if failed else 0)
 func host_run() -> void:
 	check(game.session_world.host()==OK,"host opens")
@@ -41,13 +41,10 @@ func host_run() -> void:
 	var player: Dictionary = game.players[id]
 	check(player.character.appearance==starting_look(),"host receives every saved appearance field")
 	mark("ready")
-	if not await until(func(): return player.character.appearance[Appearance.HOOD]==1): check(false,"host authorizes guest hood change"); return
-	var expected := starting_look(); expected[Appearance.HOOD]=1
-	check(player.character.appearance==expected,"hood request cannot change body, hairstyle, sliders or other accessories")
-	mark("changed")
-	if not await until(func(): return marked("projected")): check(false,"guest receives authoritative profile and snapshot"); return
-	for action in ["look_9","look_13","look_-1","look_05","look_bad"]: game.garden_action(id,action)
-	check(player.character.appearance==expected,"invalid indices cannot reach unrelated fields")
+	if not await until(func(): return marked("attempted")): check(false,"guest sends retired appearance command"); return
+	var expected := starting_look()
+	for action in ["look_5","look_9","look_13","look_-1","look_05","look_bad"]: game.garden_action(id,action)
+	check(player.character.appearance==expected,"host ignores retired Garden appearance commands")
 	Expedition.set_membership(game,player,true)
 	game.garden_action(id,"look_6")
 	check(player.character.appearance==expected,"host rejects expedition appearance edits")
@@ -62,11 +59,10 @@ func guest_run() -> void:
 	var id: int = game.local_player_id()
 	check(await until(func(): return Array(game.players[id].appearance)==starting_look()),"unchanged-size snapshot carries all cosmetic flags")
 	game.send_garden_action("look_5")
-	if not await until(func(): return marked("changed") and game.guest_character.data.appearance[Appearance.HOOD]==1 and game.players[id].appearance[Appearance.HOOD]==1): check(false,"authoritative hood update"); return
-	var expected := starting_look(); expected[Appearance.HOOD]=1
-	check(game.guest_character.data.appearance==expected and Array(game.players[id].appearance)==expected,"profile and public projection agree")
-	mark("projected")
+	mark("attempted")
 	check(await until(func(): return marked("done")),"host finishes")
+	var expected := starting_look()
+	check(game.guest_character.data.appearance==expected and Array(game.players[id].appearance)==expected,"guest profile and avatar retain saved cosmetics")
 	game.session_world.leave("Character customization fixture")
 	var restored := preload("res://character_profile.gd").new(); restored.path=game.guest_character.path
 	check(restored.load_profile()==OK and restored.data.appearance==expected,"guest profile retains independent cosmetics after departure")

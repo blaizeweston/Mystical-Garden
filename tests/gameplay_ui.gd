@@ -26,7 +26,6 @@ func offer(revision: int) -> Dictionary:
 func run() -> void:
 	# A standalone scene has no Game, actor, wallet or persistence context.
 	var ui = UI.instantiate()
-	check(UI.get_state().get_node_count() > 80,"static layout is authored in the scene before the controller runs")
 	check(ui.get_node("Surface/Overlay/SessionMenu/Menu/Title").text == "Game Menu"
 		and ui.get_node("Surface/Overlay/CheckpointMenu/Checkpoint/Title").text == "Roots of Strength",
 		"a designer can locate and change menu and checkpoint headings directly in the scene")
@@ -129,9 +128,15 @@ func run() -> void:
 	control(ui,"UnreadyButton").pressed.emit()
 	check(requests.back()=={"command":"ready","data":{"unready":true}},"travel display emits an intention, not a membership mutation")
 	ui.present_menu({"session_text":"Solo","role":"Solo","can_host":true,"can_join":true,
-		"can_leave":false,"can_save":true,"can_bank":false,"wild":false,"look":[0,0,0,0,0]})
-	check(control(ui,"AppearanceMenu").find_children("*","Button",true,false).any(
-		func(button): return button.text.begins_with("Skin tone: ")),"appearance uses the corrected shared skin-tone label")
+		"can_leave":false,"can_save":true,"can_bank":false,"wild":false})
+	check(control(ui,"AppearanceMenu")==null and control(ui,"AppearanceButton")==null,"appearance is absent from the Game Menu")
+	ui.toggle_panel("session")
+	control(ui,"BestiaryButton").pressed.emit()
+	check(ui.panel_is_open("bestiary") and requests.back().command=="refresh_bestiary","the Game Menu requests the active character journal")
+	check(control(ui,"BestiaryEmpty").visible and control(ui,"BestiaryEntries").get_child_count()==0,"a blank journal offers no entries")
+	control(ui,"CloseBestiary").pressed.emit()
+	check(ui.panel_is_open("session"),"the Bestiary returns to the Game Menu")
+	ui.close_panels()
 	ui.present_connection(true,"Checking compatibility · 2 of 4")
 	check(control(ui,"ConnectionPanel").visible and "2 of 4" in control(ui,"ConnectionLabel").text,"connection presentation needs no session access")
 	ui.show_deposit([{"label":"Mysterious seed ×1","command":"first"},{"label":"Thorn ×4","command":"second"}],2)

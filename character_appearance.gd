@@ -28,12 +28,6 @@ static func normalize(value) -> Array:
   if value.size() <= HOOD: result[HOOD]=1 if result[3] == 0 else 0
  return result
 
-static func cycle_option(value: Array, option: int) -> Array:
- var result := normalize(value)
- var field := option_field(option)
- if field >= 0: result[field]=(int(result[field])+1) % OPTIONS[option].size()
- return result
-
 static func apply(actor: Dictionary, values: Array, tint_materials := true) -> void:
  var look=normalize(values)
  actor.talon_bracers=bool(look[BRACERS])

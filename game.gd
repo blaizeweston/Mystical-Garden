@@ -202,8 +202,6 @@ var custody_exit_intent := Session.Exit.NONE
 var custody_return_origin := ""
 var wild_item_drops: Array=[]
 var actor_presentation := preload("res://actor_presentation_world.gd").new(self)
-const CharacterAppearance=preload("res://character_appearance.gd")
-const LOOK_NAMES=CharacterAppearance.OPTIONS
 var growth_clock := 0.0
 
 
@@ -354,9 +352,6 @@ func configure_gameplay_ui() -> void:
 	ui.overlay_opened.connect(func():
 		var preview = preload("res://ability_aim.gd").active(self)
 		if preview != null: preview.cancel())
-	var entries: Array = []
-	for definition in Enemies.all(): entries.append({"name":definition.name,"description":definition.description})
-	ui.fill_bestiary(entries)
 	ui.configure_arena_menu(not is_practice_world() and FileAccess.file_exists("res://neural_arena/arena_entry.gd"))
 	for feature in ["inventory","progression","loadout","graft","altar","planting","summary"]:
 		var path: String = {"inventory":"inventory_panel","progression":"progression_panel",
@@ -570,21 +565,6 @@ func _garden_action(id: int, action: String) -> void:
 		return
 	if (action.begins_with("class_") and action not in ["class_skill","class_skill_two"]) or action.begins_with("loadweapon_") or action.begins_with("loadpart_") or action.begins_with("pack_") or action.begins_with("learn_") or action.begins_with("respec_") or action=="clearpack":
 		handle_loadout_action(id,player,action)
-		return
-	if action.begins_with("look_"):
-		var choice := action.trim_prefix("look_")
-		var index := int(choice) if choice.is_valid_int() else -1
-		if not Participation.is_wild(player) and CharacterAppearance.option_field(index) >= 0 and action == "look_"+str(index):
-			if persistence_session.is_guarded() and id != HOST:
-				run_guarded_action(id,Transactions.Scope.GARDEN,func(effects):
-					player.character.appearance = CharacterAppearance.cycle_option(player.character.appearance,index)
-					save_action_profile(id,effects))
-				return
-			var applied := Transactions.run_gameplay(self, Transactions.Scope.PROFILE, func():
-				player.character.appearance = CharacterAppearance.cycle_option(player.character.appearance,index)
-				if not persistence_session.is_guarded(): publish_character(id)
-				return true, false)
-			if Transactions.committed(applied.persistence): record_character(id)
 		return
 	match action:
 		"extract":

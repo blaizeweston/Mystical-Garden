@@ -60,16 +60,8 @@ func run() -> void:
 	creator.dismiss(); creator.free()
 	var ui := preload("res://ui/gameplay/gameplay_ui.tscn").instantiate()
 	root.add_child(ui)
-	var requests: Array = []
-	ui.requested.connect(func(command,data): requests.append([command,data]))
-	var state := {"session_text":"Solo","role":"Solo","can_host":true,"can_join":true,"can_leave":false,"can_save":false,"can_bank":false,"wild":false,"look":form_look}
-	ui.present_menu(state)
-	check(ui.find_child("HairStyleOption",true,false).text=="Hair style: Long" and ui.find_child("BeltsOption",true,false).text=="Extra belts: Off", "Garden controls use shared labels and saved field mapping")
-	ui.find_child("HoodOption",true,false).pressed.emit()
-	check(requests.back()==["appearance",{"index":5}], "Garden hood control emits the authorized option index")
-	state.wild=true; ui.present_menu(state)
-	for node in ["HoodOption","ShoulderArmorOption","BracersOption","BeltsOption"]:
-		check(ui.find_child(node,true,false).disabled, "new choices remain locked during an expedition")
+	for node in ["AppearanceMenu","AppearanceButton","HoodOption","ShoulderArmorOption","BracersOption","BeltsOption"]:
+		check(ui.find_child(node,true,false)==null, "Game Menu has no in-session appearance editor")
 	ui.free()
-	if not failed: print("PASS: legacy appearance conversion, 64-bit cosmetics, 96 model configurations, accessory coverage and both customization screens")
+	if not failed: print("PASS: legacy appearance conversion, 64-bit cosmetics, 96 model configurations, accessory coverage and character-creator-only editing")
 	quit(1 if failed else 0)

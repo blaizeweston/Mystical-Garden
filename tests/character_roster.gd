@@ -17,7 +17,9 @@ func run():
  check(roster.create(0,"Overwrite",0,[])==ERR_ALREADY_EXISTS and roster.create(3,"Beyond",0,[])==ERR_INVALID_PARAMETER,"creation never overwrites an existing profile or aliases a slot")
  check(roster.create(1,"Mira",4,[1,2,0,2,2])==OK,"second distinct class character created")
  var rowan:=Profile.new();rowan.path=roster.paths(0).character;rowan.load_profile()
- rowan.data.xp[2]=350;rowan.data.plants[1]=9;rowan.save_profile()
+ rowan.data.xp[2]=350;rowan.data.plants[1]=9
+ rowan.bestiary_seen.append("rootbound")
+ rowan.save_profile()
  var identity:=rowan.identity
  check(rowan.data.name=="Rowan" and rowan.data.active_class==2 and rowan.data.appearance.slice(0,5) == [2,1,2,1,1],"name, starting class and appearance persist")
  check(roster.set_capacity(5)==OK and roster.count()==5 and roster.create(4,"Future",1,[])==OK,"capacity can grow without clamping new slots to the first three")
@@ -31,14 +33,21 @@ func run():
  menu.creator.name_field.text="Thistle";menu.creator.class_choice.select(3);menu.creator.options[0].select(1)
  menu.creator.confirmed.emit();menu.creator.hide()
  check(menu.characters.summary(2).name=="Thistle" and menu.characters.summary(2).class_name==Profile.Classes.DEFINITIONS[3].name,"creator submits the captured empty slot and class")
- menu.select_character(0);menu.select_slot(0);menu.new_game()
+ menu.select_character(0)
+ menu.request_create_character()
+ check(menu.creator.visible and menu.creator.appearance()[0]==2,"a saved traveler reopens the character creation editor")
+ menu.creator.options[0].select(3)
+ menu.creator.confirmed.emit();menu.creator.hide()
+ check(rowan.load_profile()==OK and rowan.data.appearance[0]==3 and rowan.identity==identity and rowan.bestiary_seen==["rootbound"],
+  "editing the saved appearance retains identity and the private Bestiary")
+ menu.select_slot(0);menu.new_game()
  var world=current_scene;await process_frame
  check(world.local_character.identity==identity and world.players[1].frame==2 and world.local_character.data.plants[1]==9,"new world uses selected existing character progression")
  check(roster.is_active(0) and worlds.is_active(0),"host owns independent character and world leases")
  world.progress.knowledge=18;world.return_to_main_menu();await process_frame;menu=current_scene
  check(not roster.is_active(0) and not worlds.is_active(0),"return releases both leases")
  menu.select_character(1);menu.select_slot(0);menu.continue_game();world=current_scene;await process_frame
- check(world.local_character.data.name=="Mira" and world.players[1].frame==4 and world.progress.knowledge==18 and world.local_character.data.xp[2]==0,"same saved world accepts a different independent character")
+ check(world.local_character.data.name=="Mira" and world.players[1].frame==4 and world.progress.knowledge==18 and world.local_character.data.xp[2]==0 and world.local_character.bestiary_seen.is_empty(),"same saved world accepts a different character with a separate Bestiary")
  world.return_to_main_menu();await process_frame;menu=current_scene
  menu.request_delete_save();menu.confirm_delete_save();menu.deletion_confirmation.hide()
  check(not worlds.summary(0).exists and roster.summary(0).identity==identity and roster.summary(1).name=="Mira","world deletion preserves every character")
