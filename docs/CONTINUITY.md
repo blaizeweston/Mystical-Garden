@@ -10,7 +10,7 @@ The Game Menu puts Resume first, groups Inventory, Field Guide and Wilds Bestiar
 
 The Bestiary records the IDs of visible enemies and bosses for the living local traveler in the Wilds. It reads names and descriptions from the live combat catalog. A hidden body, a spectator view or a developer practice encounter cannot grant a discovery. Sightings belong to the active character profile and save through its existing persistence flow. Older saves begin with an empty journal.
 
-Verified ten focused Godot suites with twelve strict process verdicts. The Orchard co-op fixture confirmed that the guest could discover the boss while the distant host remained unaware, and that the guest retained the entry after departure and rejoin. The roster fixture verified that saving appearance changes preserves both traveler identity and the private Bestiary. The feature is on `feature/session-menu-bestiary`.
+Verified ten focused Godot suites with twelve strict process verdicts. The Orchard co-op fixture confirmed that the guest could discover the boss while the distant host remained unaware, and that the guest retained the entry after departure and rejoin. The roster fixture verified that saving appearance changes preserves both traveler identity and the private Bestiary. The owner approved local integration on December 6. Local `main` fast-forwarded to `67da58f`. Five focused suites passed again on main with seven strict process verdicts covering discovery, the Game Menu, roster editing and both co-op paths.
 
 ### Living Roots palette and story cleanup
 
