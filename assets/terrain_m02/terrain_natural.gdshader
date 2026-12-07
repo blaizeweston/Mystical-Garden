@@ -1,5 +1,4 @@
 shader_type spatial;
-uniform float garden_water_resonance : hint_range(0.0, 1.0) = 0.0;
 
 uniform sampler2D cell_labels : filter_nearest, repeat_disable;
 uniform ivec2 label_origin;
@@ -421,7 +420,6 @@ void fragment() {
 		float pocket = smoothstep(0.45,0.78,0.73*macro+0.27*patches);
 		dry += vec3(.032,.033,.052)*biome_mix.z*pocket*light_patches;
 	}
-	water_surface += vec3(0.025, 0.075, 0.065) * garden_water_resonance;
 	ALBEDO = mix(dry, water_surface, cover);
 
 	ROUGHNESS = mix(0.90 + local_roughness - (wilds_mode ? wilds_moisture * 0.12 : 0.0) - 0.15 * damp - 0.14 * bank - 0.13 * land.w + 0.05 * flecks, 0.39 + 0.09 * eddy, cover);

@@ -107,7 +107,6 @@ func _draw_rows() -> void:
 				_line("Best extraction including historical runs",current.best_extraction)
 				for site in Campaign.BIOME_COUNT:
 					_line(Campaign.NAMES[site]+" guardian memories","%d / %d%s"%[current.guardians[site],Campaign.MEMORY_REQUIREMENTS[site]," · Decoded" if current.decoded[site] else ""])
-				for discovery in current.returns: _line(str(discovery),"Recorded")
 		2:
 			for key in Records.COMBAT:
 				var label: String=Format.LABELS[key]

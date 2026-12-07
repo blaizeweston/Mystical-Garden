@@ -1,7 +1,6 @@
 extends RefCounted
 ## Integration port only. Garden services retain authorization and state.
 ## Views receive detached facts; no actor or mutable owner crosses this API.
-const Returns = preload("res://garden_return_service.gd")
 const Growth = preload("res://garden_growth_service.gd")
 const Participation = preload("res://expedition_participation.gd")
 var _world: WeakRef
@@ -28,14 +27,12 @@ func frame(kind: String, selection: Dictionary={}) -> Dictionary:
 		"interaction":return _interaction_frame(world,peer,actor)
 		"crop":return _crop_frame(world,peer,actor)
 		"station":return _station_frame(world,actor,str(selection.get("station","")))
-		"return":return _return_frame(world,peer,actor,str(selection.get("context","")))
 		"ambience":return _ambience_frame(world,peer,actor)
 		"cinematic":return _cinematic_frame(world,peer,actor)
 	return {}
 
 func _interaction_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
 	var data = world.garden_commands.observation_projection(peer)
-	data.returns=world.garden_commands.return_projection(peer)
 	data.cultivation={"spring_water":world.cultivation.water_carried(peer)}
 	var near_stations: Array[String]=[]
 	if not actor.is_empty():
@@ -98,15 +95,8 @@ func _station_frame(world: Node, actor: Dictionary, station: String) -> Dictiona
 	result.reclamation_costs=costs
 	return result
 
-func _return_frame(world: Node, peer: int, actor: Dictionary, parent_context: String) -> Dictionary:
-	return {"data":world.garden_commands.return_projection(peer).duplicate(true),
-		"context":str([world.network_session.role(),peer,parent_context]),
-		"wild":Participation.is_wild(actor),"motion":world.app_settings.values.get("ambient_motion",true),
-		"diagnostic_source":"host_world" if world.multiplayer.is_server() else "host_snapshot"}
-
 func _ambience_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
 	var data = world.garden_commands.observation_projection(peer)
-	data.returns=world.garden_commands.return_projection(peer)
 	return {"data":data.duplicate(true),
 		"water_position":preload("res://garden_water.gd").anchor(world.stage),"position":actor.get("pos",Vector3.INF),
 		"wild":Participation.is_wild(actor),"development":world.stage.experimental_garden!=null,

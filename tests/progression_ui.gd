@@ -1,4 +1,5 @@
 extends SceneTree
+const GateArt = preload("res://ui/gameplay/wilds_gate_art.gd")
 const Classes = preload("res://class_catalog.gd")
 const Character = preload("res://character_profile.gd")
 const Seeds = preload("res://seed_catalog.gd")
@@ -25,10 +26,10 @@ func facts_for(profile: Dictionary, class_id: int = 0) -> Dictionary:
 		"heart":{"unlocked":["heart"],"insight":4},
 		"knowledge":4,"memories":[0,0,0],
 		"at_altar":true,"may_learn":true,"may_respec":true,"is_host":true,
-		"may_start_research":true,"research_refusal":"","stories":{},"notice":""}
+		"may_start_research":true,"research_refusal":"","notice":""}
 
 func run() -> void:
-	# The complete view and its stories child run without a world, actor or save owner.
+	# The complete view run without a world, actor or save owner.
 	var panel = load("res://progression_panel.gd").new()
 	panel.refresh_requested.connect(func(selection): refreshes.append(selection.duplicate(true)))
 	panel.requested.connect(func(command, data): requests.append({"command":command,"data":data.duplicate(true)}))
@@ -37,7 +38,8 @@ func run() -> void:
 	var profile := Character.blank()
 	var facts := facts_for(profile)
 	panel.present(facts)
-	check(panel.tabs.tab_count==4 and panel.nodes.size()==Seeds.DEFINITIONS.size(),"four tabs and the complete canonical seed lineage render independently")
+	check(panel.tabs.tab_count==3 and panel.nodes.size()==Seeds.DEFINITIONS.size(),"three tabs and the complete canonical seed lineage render independently")
+	check(panel.tree.palette == panel.SEED_COLORS,"Seeds uses its own purple palette")
 	check(panel.tree.node_at("0").icon is Texture2D and panel.tree.node_at("1").icon==null,"only discovered seeds reveal their portraits")
 	panel.select_node("0")
 	panel.present(facts)
@@ -56,6 +58,7 @@ func run() -> void:
 		panel.present(facts)
 		var connected = Classes.connected_tree(class_id)
 		check(panel.inspected_class==class_id and panel.nodes.size()==connected.nodes.size()+1,"the class tab adopts the current class and shows every connected node")
+		check(panel.tree.palette == GateArt.PALETTES[Classes.DEFINITIONS[class_id].id],"class palette matches its Gate palette")
 		var first := "class_%d_%d"%[class_id,connected.REQUEST_OFFSET]
 		panel.select_node(first)
 		panel.present(facts)
@@ -77,6 +80,7 @@ func run() -> void:
 		var other := (class_id+1)%Classes.DEFINITIONS.size()
 		panel.class_pick.item_selected.emit(other)
 		panel.present(facts)
+		check(panel.tree.palette == GateArt.PALETTES[Classes.DEFINITIONS[other].id],"inspecting a class updates its palette")
 		check(panel.inspected_class==other,"ordinary refresh preserves an explicitly inspected class")
 		panel.open_from_crafting()
 		panel.present(facts)
@@ -88,6 +92,7 @@ func run() -> void:
 	facts=facts_for(Character.blank())
 	panel.chosen="heart_cultivation_grounds"
 	panel.present(facts)
+	check(panel.tree.palette == panel.HEART_COLORS,"Heart research uses ember accents")
 	check(not panel.heart_start_button.disabled,"host can purchase useful research")
 	panel.heart_start_button.pressed.emit()
 	check(requests.back().data.action=="heart_start_cultivation_grounds","research submits only the selected identity")
@@ -98,19 +103,11 @@ func run() -> void:
 	panel.heart_start_button.pressed.emit()
 	check(panel.heart_start_button.disabled and requests.size()==count,"a guest cannot issue a host research-start command")
 
-	panel.tabs.current_tab=3
-	var entries: Array=[]
-	for i in 15: entries.append({"name":"Discovery %d"%i,"description":"A returned seed","hint":"Look by the Heart"})
-	facts.stories={"entries":entries}
-	panel.present(facts)
-	check(panel.care.visible and "Discovery 14" in panel.care.stories.text and "Discovery 0\n" not in panel.care.stories.text,"the story child renders only the latest twelve supplied discoveries")
-	entries[14].name="Caller mutation"
-	check("Caller mutation" not in panel.care.stories.text,"story text is not linked to caller-owned state")
 	check(refreshes.any(func(s):return s.tab==2) and refreshes.any(func(s):return s.chosen=="heart_cultivation_grounds"),"refresh requests contain only the current display selection")
 
 	# Let the existing deferred, version-checked scrollbar work finish before teardown.
 	for frame in 5: await process_frame
 	panel.queue_free()
 	await process_frame
-	if not failed: print("PASS: detached seeds, research, all five class trees, stories, explicit commands and one shared offering planner without Game")
+	if not failed: print("PASS: detached seeds, research, all five class trees and palettes, explicit commands and one shared offering planner without Game")
 	quit(1 if failed else 0)

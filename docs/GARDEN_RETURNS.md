@@ -1,5 +1,7 @@
 # Garden return discoveries and responsive life
 
+> Historical feature record. Living Roots no longer has a Garden Stories recap. The story-only discovery, projection and effects were retired. Expedition settlement and its extraction rewards remain active through `garden_return_service.gd`. Historical save metadata is accepted without enabling the retired presentation.
+
 G-05 and the remainder of G-06 share one committed outcome boundary. The first authored example is **A lantern brought home**: safely bank Lantern Moss from the Wilds and establish its identified species (a named seed is already identified; a mystery seed is identified at the Altar). A previously known species is eligible so established Gardens can experience the discovery. Old stash contents alone do not fabricate an expedition history.
 
 The discovery reveals pale root blooms at the existing old root scar without interrupting the player. Six moths gather there; the sheltered spring gains subtle answering rings when unlocked, and the Heart's ground filaments answer slightly out of rhythm. The former camera-following root-growth cutscene is retired. Existing discoveries and historical scene receipts remain readable; no new return cutscene or viewer acknowledgement is required. This preserves a peaceful home and an ambiguous Heart. It does not activate the deferred ending.

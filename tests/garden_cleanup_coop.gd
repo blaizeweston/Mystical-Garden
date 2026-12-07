@@ -71,7 +71,8 @@ func guest_run() -> void:
  check(await until(func():return marked("research") and game.Progress.decode_plots(game.guest_replication.garden_progress()[12]).size()==4),"host's Knowledge-tree expansion synchronizes")
  await create_timer(.3).timeout
  check(panel.research_tabs.current_tab==1 and panel.tree.selected=="heart_seed_archive" and panel.chosen=="heart_seed_archive","research synchronization preserves the inspected node and branch")
- panel.tabs.current_tab=3;panel.refresh();check(panel.care.stories!=null,"guest Heart shows read-only Garden stories")
+ check(panel.tabs.tab_count==3,"guest Living Roots exposes the three gameplay tabs")
+ panel.tabs.current_tab=0;panel.refresh()
  panel.tabs.current_tab=1;check(await until(func():return knowledge_visible() and panel.research_tabs.current_tab==1),"returning to Knowledge restores the selected branch")
  mark("verified")
  if not await until(func():return marked("trophy_ready") and game.heart_state().unlocked.has("monster_studies")):check(false,"offering unlock arrives");return

@@ -4,6 +4,12 @@ Updated 2026-12-06 on local `main` · Read this after [AGENTS.md](../AGENTS.md);
 
 ## Establish the actual baseline
 
+### Living Roots palette and story cleanup
+
+The owner approved local integration on December 6. Living Roots uses the Gate palette of the inspected class, the approved Heart ember palette, and deep purple for Seeds. The Garden Stories tab, recap projection, story-only seed provenance, and homecoming effects were retired. Historical metadata remains readable without turning on the retired presentation. The existing run identity and extraction settlement still own Knowledge, guardian credit and Archive statistics.
+
+Verified 17 focused Godot fixtures with 22 strict process verdicts. Coverage includes all five class palettes, First Awakening in solo and co-op, Altar identification, saved settlement, extraction rewards and co-op admission. Older save records are accepted with the story data inert. Co-op requires matching updated builds.
+
 
 ### AR14 local integration and Wilds Gate redesign
 

@@ -65,7 +65,7 @@ func projection(id: int) -> Dictionary:
   var received: Dictionary=world.players.get(id,{}).get("garden_interactions",{})
   return received.duplicate(true) if Rules.compatible_projection(received) else {}
  var result:=_observation_data()
- result.merge({"returns":return_projection(id),"cultivation":world.cultivation.projection(id),"growth":preload("res://garden_growth_service.gd").projection(world,id),"focus":world.players.get(id,{}).get("garden_focus",{}).duplicate(true)})
+ result.merge({"cultivation":world.cultivation.projection(id),"growth":preload("res://garden_growth_service.gd").projection(world,id),"focus":world.players.get(id,{}).get("garden_focus",{}).duplicate(true)})
  return result
 ## One observation selector serves networking and the lightweight local view.
 ## The latter never needs to construct every crop, and growth scene.
@@ -167,12 +167,6 @@ func command(id: int,payload: String) -> Dictionary:
   preload("res://diagnostic_journal.gd").event("garden","observation_recorded",{"actor":id,"point_id":definition.id,"observation_id":definition.observation,"revision":saved.revision})
  return saved
 
-func return_projection(id: int) -> Dictionary:
- var world:=_current()
- if world==null:return {}
- if not world.multiplayer.is_server():return world.players.get(id,{}).get("garden_interactions",{}).get("returns",{}).duplicate(true)
- return preload("res://garden_return_service.gd").projection(world.progress.garden_interactions)
-
 func begin_returns() -> void:
  var world:=_current()
  if world!=null:preload("res://garden_return_service.gd").begin(world.progress)
@@ -186,23 +180,9 @@ func join_returns(id: int) -> void:
  if run.is_empty():return
  world.players[id].garden_run_actor=actor;world.players[id].garden_run_id=run
 
-func credit_return(member: Returns.Member,seeds: Array,source: String,ancient: bool=false) -> void:
- var world:=_current()
- if world!=null:Returns.bank(world.progress,member,seeds,source,ancient)
-
 func return_outcome(member: Returns.Member,status: String) -> void:
  var world:=_current()
  if world!=null:Returns.outcome(world.progress,member,status)
-
-func protected_return(member: Returns.Member,stacks: Array) -> void:
- var seeds: Array=[];var ancient:=false
- for stack in stacks:
-  if stack.get("item","")=="unidentified_seed":seeds.append_array(stack.get("seeds",[]))
-  elif stack.get("item","")=="boss_mystery_seed":ancient=true
- credit_return(member,seeds,"protected",ancient)
-
-func extra_return(member: Returns.Member,ancient: bool) -> void:
- credit_return(member,[],"ancient_extract",ancient)
 
 func handle(id: int, action: String) -> bool:
  var world:=_current()

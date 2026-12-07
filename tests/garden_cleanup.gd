@@ -69,8 +69,8 @@ func run() -> void:
  await capture(game,"knowledge")
  panel.refresh();await frames()
  check(panel.tree.selected=="heart_seed_archive","refresh preserves the inspected node")
- panel.tabs.current_tab=3;panel.refresh();await frames()
- check(panel.care.visible and panel.care.stories!=null,"Heart tab is a read-only Garden stories recap")
+ check(panel.tabs.tab_count==3,"Living Roots exposes the three gameplay tabs")
+ panel.tabs.current_tab=0;await frames()
  var personal: Array=game.seed_reserve(p).parts;personal[1]=2
  var shared_before: int=game.progress.part_count(1)
  game.garden_action(1,"care_donate_1")
@@ -80,9 +80,9 @@ func run() -> void:
  check(personal[1]==0 and game.progress.part_count(1)==shared_before+2,"inventory still transfers a selected stack to shared storage")
  game.handle_inventory_action(1,p,JSON.stringify({"operation":"transfer","source":"shared","target":"stash","item":item,"quantity":2}))
  check(personal[1]==2 and game.progress.part_count(1)==shared_before,"inventory transfer back to personal stash remains intact")
- await capture(game,"care")
+ await capture(game,"seeds")
  panel.tabs.current_tab=1;await frames();check(panel.tree_scroll.is_visible_in_tree(),"switching back to Knowledge restores the branch tree")
  game.ui.close_panels();game.open_heart_tree();await frames();check(panel.research_tabs.is_visible_in_tree(),"reopening Knowledge restores branch navigation")
  game.queue_free();await process_frame
- if not failed:print("PASS: Knowledge-only bed expansion, retired offshoot/finale routes, released legacy beds, save preservation, Garden stories and Knowledge branch navigation")
+ if not failed:print("PASS: Knowledge-only bed expansion, retired offshoot/finale routes, released legacy beds, save preservation and Knowledge branch navigation")
  quit(1 if failed else 0)

@@ -2801,7 +2801,6 @@ func progression_ui_data(selection: Dictionary) -> Dictionary:
 		"may_learn":preload("res://class_tree_access.gd").can_learn_here(self,player),"may_respec":at_home and between_runs,
 		"is_host":host,"may_start_research":may_start,
 		"research_refusal":refusal,
-		"stories":garden_commands.return_projection(id) if int(selection.get("tab",0))==3 else {},
 		"notice":status}.duplicate(true)
 
 func loadout_ui_data() -> Dictionary:

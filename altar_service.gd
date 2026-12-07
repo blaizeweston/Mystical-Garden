@@ -142,7 +142,6 @@ static func identify_ancient(game,player: Dictionary,source: String="stash") -> 
  var lineage: String=stack.lineages.keys()[0]
  var species:=preload("res://boss_encounters.gd").historical_seed_species(game.rng) if lineage==Model.Ancient.LEGACY else Items.Seeds.index_of(lineage)
  Model.reserve(game,player,source).stock[species]+=1;game.progress.discover(species)
- preload("res://garden_return_service.gd").identified(game.progress,species,true)
  return species
 static func identify(game,player: Dictionary,source: String="stash") -> String:
  if source not in ["stash","shared"]:return "Invalid storage."
@@ -154,7 +153,6 @@ static func identify(game,player: Dictionary,source: String="stash") -> String:
  if ancient_count(game,player,source)>0: species=identify_ancient(game,player,source)
  else:
   species=reserve.unknown.pop_front();reserve.stock[species]+=1;game.progress.discover(species)
-  preload("res://garden_return_service.gd").identified(game.progress,species)
  if not preload("res://save_batch.gd").guarded_active() and game.progress.save_garden()!=OK:
   restore(game,player,before);return "Could not save identification. The seed was returned."
  return "Identified %s."%Items.Seeds.NAMES[species]
@@ -170,7 +168,6 @@ static func identify_all(game,player: Dictionary,source: String="stash") -> Stri
   reserve.stock[species]+=1
   if not game.progress.discoveries[species]: discovered+=1
   game.progress.discover(species)
-  preload("res://garden_return_service.gd").identified(game.progress,int(species))
  reserve.unknown.clear()
  discovered=game.progress.discoveries.count(true)-prior
  if not preload("res://save_batch.gd").guarded_active() and game.progress.save_garden()!=OK:

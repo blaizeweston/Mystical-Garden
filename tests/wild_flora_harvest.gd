@@ -87,7 +87,7 @@ func run() -> void:
 	reserve=world.seed_reserve(actor)
 	check(world.progress.archive.garden.get("wild")==2 and world.progress.archive.garden.get("extracts")==1,"two accepted specimens and one successful expedition enter the Archive")
 	check(not world.participation.active() and reserve.unknown == [3] and reserve.stock[0] == 1 and reserve.stock[1] == 1, "specimen seeds are plantable on arrival and the cache seed stays concealed")
-	check(preload("res://garden_return_service.gd").known(world.garden_commands.return_projection(1),"lantern_homecoming") and preload("res://garden_growth_service.gd").projection(world,1).get("pending",[]).all(func(e):return e.kind!="return"),"banking the identified Lantern Moss preserves its discovery without a return cutscene")
+	check(preload("res://garden_growth_service.gd").projection(world,1).get("pending",[]).all(func(e):return e.kind!="return"),"banking creates no retired return cinematic")
 	check(world.wild_flora_view(1).is_empty() and world.wild_flora.savepoint().specimen.is_empty(), "floor discarded at extraction")
 	var extracted: Dictionary=world.InventoryModel.take(world,actor,"stash","boss_mystery_seed",1)
 	check(extracted.get("lineages",{})=={"ghost_fern":1},"extraction retains fixed Ancient contents")

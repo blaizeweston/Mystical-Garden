@@ -41,11 +41,8 @@ func _process(delta: float) -> void:
  refresh_requested.emit()
  var motion: bool=_facts.get("motion",true)
  var projection: Dictionary=_facts.get("data",{});var available: Array=projection.get("available",[])
- var zones: Array=Catalog.ZONES.duplicate()
- if preload("res://garden_return_service.gd").known(projection.get("returns",{}),"lantern_homecoming"):
-  zones.append({"id":"return_moths","position":Catalog.point("heart_root_scar").position,"ambience":{"requires_point":"heart_root_scar","range":9.0,"count":6}})
  for colony in colonies.values():colony.hide()
- for zone in zones:
+ for zone in Catalog.ZONES:
   if not zone.has("ambience"):continue
   var at: Vector3=_facts.get("water_position",Vector3.INF) if zone.get("water_access",false) else zone.get("position",Vector3.INF)
   var visible: bool=not _stage.get_meta("garden_growth_hidden_zones",[]).has(zone.id) and motion and not _facts.get("wild",false) and available.has(zone.ambience.requires_point) and at.is_finite() and _stage.get_meta("garden_growth_camera",{}).get("target",_facts.get("position",Vector3.INF)).distance_to(at)<float(zone.ambience.range)

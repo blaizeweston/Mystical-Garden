@@ -31,7 +31,7 @@ func run() -> void:
  quit(1 if failed else 0)
 func incompatible(_id: int) -> void:
  game.network_session.compatibility_started()
- var payload: Dictionary={"game":"mystical-garden","protocol":game.Network.PROTOCOL,"contract":game.network_compatibility.signature,"garden":preload("res://garden_return_catalog.gd").signature,"cultivation":preload("res://cultivation_growth.gd").signature,"terrain":"obsolete-algorithm"}
+ var payload: Dictionary={"game":"mystical-garden","protocol":game.Network.PROTOCOL,"contract":game.network_compatibility.signature,"cultivation":preload("res://cultivation_growth.gd").signature,"terrain":"obsolete-algorithm"}
  game.multiplayer.send_auth(1,JSON.stringify(payload).to_utf8_buffer())
 func host_run() -> void:
  check(game.session_world.host()==OK,"host opens")

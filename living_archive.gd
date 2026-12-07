@@ -142,8 +142,6 @@ static func station(progress: RefCounted, identity: String) -> Dictionary:
 		"beds":beds,"cultivation":cultivation,"placed":placed,"stored":progress.structures.instances.size()-placed,
 		"stage":progress.heart.Catalog.phase_name(progress.heart.phase(progress)),
 		"guardians":progress.campaign.memories.duplicate(),"decoded":progress.heart.decoded.duplicate(),
-		"best_clear":progress.campaign.best_clear,"best_extraction":progress.campaign.best_extraction,"returns":[]}
-	for entry in preload("res://garden_return_service.gd").projection(progress.garden_interactions).get("entries",[]):
-		current.returns.append(entry.name if entry.has("name") else entry.description)
+		"best_clear":progress.campaign.best_clear,"best_extraction":progress.campaign.best_extraction}
 	return {"version":VERSION,"origin":progress.archive.origin,"garden":progress.archive.garden.duplicate(),
 		"personal":progress.archive.characters.get(identity,{}).duplicate(),"current":current}

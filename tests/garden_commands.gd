@@ -32,7 +32,6 @@ func _initialize() -> void:
  returns.begin(owner)
  var run: String=returns.join(owner,"departed-character")
  var member=returns.Member.new("departed-character",run,true)
- returns.bank(owner,member,[0],"protected")
  returns.outcome(owner,member,"disconnected")
  var facts: Dictionary=returns.state(owner)
  check(facts.active.closed and facts.history.size()==1 and facts.history[0].outcomes.disconnected==1,"frozen return identity finishes after its peer is absent")

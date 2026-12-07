@@ -6,6 +6,18 @@ const Campaign = preload("res://campaign.gd")
 const HeartCatalog = preload("res://heart_catalog.gd")
 const Structures = preload("res://garden_structure_catalog.gd")
 const Seeds = preload("res://seed_catalog.gd")
+const GateArt = preload("res://ui/gameplay/wilds_gate_art.gd")
+const SEED_COLORS := {
+	"ground": Color("#170f20"), "surface": Color("#271933"), "selected": Color("#3e2953"),
+	"line": Color("#715584"), "accent": Color("#c9a6e7"), "ink": Color("#f1e6f8"),
+	"muted": Color("#cbb7d9"), "action_ink": Color("#22152c"), "plant": Color("#c2a6d3")
+}
+const HEART_COLORS := {
+	"ground": Color("#130d0a"), "surface": Color("#261910"), "selected": Color("#493022"),
+	"line": Color("#78472e"), "accent": Color("#d58d64"), "ink": Color("#f6ebd6"),
+	"muted": Color("#d0ba9f"), "action_ink": Color("#271a12"), "plant": Color("#b9be94")
+}
+var _palette_id: StringName
 ## Presentation-only positions, with the same bottom-to-top roots as class paths.
 ## Cross-branch anchors are inspectable references, never additional purchases.
 const HEART_LAYOUTS := [
@@ -23,7 +35,6 @@ const HEART_LAYOUTS := [
 		"botanical_awareness":Vector2(255,240),"root_resonance":Vector2(255,137),"checkpoint_deposit":Vector2(455,240),
 		"deep_root_network":Vector2(390,137),"reaching_tendrils":Vector2(525,137),"monster_studies":Vector2(620,240)}
 ]
-var care: Control
 signal refresh_requested(selection: Dictionary)
 signal requested(command: String, data: Dictionary)
 var _facts: Dictionary = {}
@@ -51,15 +62,17 @@ var elapsed := 0.0
 var nodes: Array = []
 func _ready() -> void:
 	var heading := Label.new()
-	heading.text = "LIVING ROOTS"
-	heading.add_theme_font_size_override("font_size",23)
+	heading.text = "Living Roots"
+	var heading_font := SystemFont.new()
+	heading_font.font_names = PackedStringArray(["Georgia", "Liberation Serif", "Noto Serif"])
+	heading.add_theme_font_override("font", heading_font)
+	heading.add_theme_font_size_override("font_size",32)
 	add_child(heading)
 	tabs = TabBar.new()
-	for name_text in ["Seeds", "Heart / Knowledge", "Classes", "Garden stories"]:
+	for name_text in ["Seeds", "Heart / Knowledge", "Classes"]:
 		tabs.add_tab(name_text)
 	add_child(tabs)
 	tabs.tab_changed.connect(change_tab)
-	care=preload("res://garden_story_panel.gd").new();add_child(care)
 	class_pick=OptionButton.new()
 	for c in Classes.DEFINITIONS.size():
 		class_pick.add_item("Class path: "+Classes.DEFINITIONS[c].name,c)
@@ -120,6 +133,7 @@ func _ready() -> void:
 	heart_buttons=HBoxContainer.new()
 	add_child(heart_buttons)
 	heart_start_button=Button.new()
+	heart_start_button.theme_type_variation = &"PrimaryButton"
 	heart_start_button.text="Begin research"
 	heart_buttons.add_child(heart_start_button)
 	research_tabs.focus_neighbor_bottom=research_tabs.get_path_to(tree)
@@ -181,21 +195,35 @@ func refresh() -> void:
 	refresh_requested.emit({"tab":tabs.current_tab,"chosen":chosen})
 
 func _update_tab_layout() -> void:
-	var care_tab: bool=tabs.current_tab==3
+	_apply_tab_palette()
 	var class_tab: bool=tabs.current_tab==2
 	var heart_tab: bool=tabs.current_tab==1
 	research_tabs.visible=heart_tab
 	tree.enable_navigation(heart_tab)
-	tree_scroll.visible=not care_tab
 	tree_scroll.custom_minimum_size.y=clampf(get_viewport_rect().size.y*(0.56 if heart_tab else 0.49),290,415 if heart_tab else 400)
-	care.visible=care_tab
-	tree_scroll.get_parent().visible=not care_tab
-	tree_hint.visible=not care_tab
-	notice.visible=not care_tab
 	class_pick.visible=class_tab
 	learn_button.get_parent().visible=class_tab
 	heart_buttons.visible=heart_tab
 	close_button.text="Back to weapon crafting" if from_crafting else "Close"
+
+func _apply_tab_palette() -> void:
+	var id: StringName = &"seeds"
+	var colors := SEED_COLORS
+	match tabs.current_tab:
+		1:
+			id = &"heart"
+			colors = HEART_COLORS
+		2:
+			id = StringName(Classes.DEFINITIONS[inspected_class].id)
+			colors = GateArt.PALETTES[id]
+	if id == _palette_id: return
+	_palette_id = id
+	theme = GateArt.make_theme(colors)
+	tree.palette = colors
+	tree.queue_redraw()
+	var frame := get_parent() as PanelContainer
+	if frame != null:
+		frame.add_theme_stylebox_override("panel", GateArt.panel_style(colors))
 
 func present(facts: Dictionary) -> void:
 	if facts.is_empty() or tree == null: return
@@ -204,9 +232,7 @@ func present(facts: Dictionary) -> void:
 		inspected_class=int(_facts.class_id)
 		class_pick.select(inspected_class)
 		_inspect_active_class=false
-	care.present(_facts.get("stories",{}))
 	_update_tab_layout()
-	if tabs.current_tab == 3: return
 	var class_tab := tabs.current_tab == 2
 	var heart_tab := tabs.current_tab == 1
 	var known := known_flags()
@@ -262,7 +288,7 @@ func present(facts: Dictionary) -> void:
 	if heart_tab:
 		var state: Dictionary=_facts.get("heart",{})
 		notice.text="Lifetime Knowledge %d · Available Knowledge %d · %s"%[int(_facts.knowledge),state.get("insight",0),HeartCatalog.phase_name(int(state.get("phase",0)))]
-		tree_hint.text="Select a node · Arrows/D-pad inspect · Middle-drag/scroll pan · Gold: available · Roots: prerequisites"
+		tree_hint.text="Select a node · Arrows/D-pad inspect · Middle-drag/scroll pan · Bright ring: available · Roots: prerequisites"
 	if not str(_facts.notice).is_empty():
 		notice.text += "\n"+str(_facts.notice)
 	show_details()

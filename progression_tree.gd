@@ -5,6 +5,7 @@ signal node_hovered(id: String)
 signal node_confirmed(id: String)
 signal pan_requested(delta: Vector2)
 const NODE_RADIUS := 25.0
+var palette: Dictionary = preload("res://ui/gameplay/wilds_gate_art.gd").PALETTES.warden
 var nodes: Array = []
 var selected := ""
 var hovered := ""
@@ -166,7 +167,7 @@ func node_vine(center: Vector2,seed_value: int) -> void:
 	draw_polyline(shoot,Color("#2c2a19"),5.0,true)
 	draw_polyline(shoot,Color("#9b8a50"),1.4,true)
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO,size),Color("#0d160fe8"))
+	draw_rect(Rect2(Vector2.ZERO,size),palette.ground)
 	for node in nodes:
 		for parent_id in node.parents:
 			var parent:=node_at(str(parent_id))
@@ -174,18 +175,18 @@ func _draw() -> void:
 			if not node.unlocked or not parent.unlocked:
 				if node.get("show_route",false):
 					var trace:=root_points(parent.position,node.position,absi(str(node.id).hash()))
-					draw_polyline(trace,Color("#8e7949") if parent.unlocked and node.get("available",false) else Color("#363e2c"),2.0,true)
+					draw_polyline(trace,palette.accent if parent.unlocked and node.get("available",false) else palette.line,2.0,true)
 				continue
 			var points:=root_points(parent.position,node.position,absi(str(node.id).hash()))
-			if node.get("research",false):draw_polyline(points,Color("#8e7949"),2.0,true)
+			if node.get("research",false):draw_polyline(points,palette.accent,2.0,true)
 			var amount:=clampf((clock-float(grown.get(node.id,0.0)))*1.4,0.0,1.0)
 			bark(points.slice(0,maxi(2,int(points.size()*amount))),8)
 	for node in nodes:
 		var center: Vector2=node.position
 		var active: bool=node.unlocked
 		draw_circle(center+Vector2(0,3),NODE_RADIUS+4,Color("#050805a0"))
-		draw_circle(center,NODE_RADIUS+2,Color("#75613a") if active else Color("#a8975d") if node.get("available",false) else Color("#384133"))
-		draw_circle(center,NODE_RADIUS,Color("#141d12") if active else Color("#101711"))
+		draw_circle(center,NODE_RADIUS+2,palette.plant if active else palette.accent if node.get("available",false) else palette.line)
+		draw_circle(center,NODE_RADIUS,palette.surface if active else palette.ground)
 		if active:
 			var icon: Texture2D=node.get("icon")
 			if icon!=null:
@@ -198,21 +199,21 @@ func _draw() -> void:
 					draw_colored_polygon(PackedVector2Array([center,center+Vector2(side*12,-9),center+Vector2(side*10,1)]),Color("#82905c"))
 			node_vine(center,absi(str(node.id).hash()%20))
 		else:
-			draw_arc(center,15,0.2,TAU-0.5,24,Color("#414c3a"),1,true)
+			draw_arc(center,15,0.2,TAU-0.5,24,palette.line,1,true)
 			var mark := "+" if node.get("available",false) else "×" if node.get("research",false) else "?"
-			draw_string(ThemeDB.fallback_font,center+Vector2(-4,5),mark,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#a8975d") if node.get("research",false) and node.get("available",false) else Color("#68715d"))
+			draw_string(ThemeDB.fallback_font,center+Vector2(-4,5),mark,HORIZONTAL_ALIGNMENT_LEFT,-1,15,palette.accent if node.get("research",false) and node.get("available",false) else palette.muted)
 		if node.get("research",false): _draw_research_caption(node,center)
 		var caption: String=node.get("caption","")
 		if not caption.is_empty():
 			var font:=ThemeDB.fallback_font
 			var width:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
 			var at:=center+Vector2(-width*.5,49)
-			draw_string_outline(font,at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,14,4,Color("#0d160f"))
-			draw_string(font,at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color(node.get("color","#c4be83")))
+			draw_string_outline(font,at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,14,4,palette.ground)
+			draw_string(font,at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,14,palette.ink)
 		if float(node.get("progress",0.0))>0 and not active:
-			draw_arc(center,NODE_RADIUS+7,-PI/2,-PI/2+TAU*clampf(float(node.progress),0,1),48,Color("#d8bd78"),3.0,true)
+			draw_arc(center,NODE_RADIUS+7,-PI/2,-PI/2+TAU*clampf(float(node.progress),0,1),48,palette.accent,3.0,true)
 		if selected==node.id or hovered==node.id:
-			draw_arc(center,NODE_RADIUS+10,0,TAU,48,Color("#ead59b") if selected==node.id else Color("#ada77b"),1.6,true)
+			draw_arc(center,NODE_RADIUS+10,0,TAU,48,palette.accent if selected==node.id else palette.muted,1.6,true)
 
 func _draw_research_caption(node: Dictionary,center: Vector2) -> void:
 	var font:=ThemeDB.fallback_font
@@ -220,12 +221,12 @@ func _draw_research_caption(node: Dictionary,center: Vector2) -> void:
 	for line in str(node.get("research_caption",node.label)).split("\n"):
 		var width:=font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
 		var at:=center+Vector2(-width*.5,y)
-		draw_string_outline(font,at,line,HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,Color("#0d160f"))
-		draw_string(font,at,line,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color(node.color))
+		draw_string_outline(font,at,line,HORIZONTAL_ALIGNMENT_LEFT,-1,13,4,palette.ground)
+		draw_string(font,at,line,HORIZONTAL_ALIGNMENT_LEFT,-1,13,palette.ink)
 		y+=15.0
 	var badge: String=node.get("badge","")
 	if not badge.is_empty():
 		var width:=font.get_string_size(badge,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
 		var at:=center+Vector2(-width*.5,y+1.0)
-		draw_string_outline(font,at,badge,HORIZONTAL_ALIGNMENT_LEFT,-1,11,4,Color("#0d160f"))
-		draw_string(font,at,badge,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color(node.get("badge_color","#d8bd78")))
+		draw_string_outline(font,at,badge,HORIZONTAL_ALIGNMENT_LEFT,-1,11,4,palette.ground)
+		draw_string(font,at,badge,HORIZONTAL_ALIGNMENT_LEFT,-1,11,palette.accent)

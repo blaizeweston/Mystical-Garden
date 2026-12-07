@@ -45,9 +45,6 @@ static func prepare(owner: RefCounted) -> Dictionary:
    var next:=current.duplicate(true);next.tech=walking.tech.duplicate();next.tech.append(id)
    added.append(Catalog.describe(id,walking,next));walking=next
  if added.is_empty() and int(current.phase)>int(before.phase):added.append(Catalog.describe("",before,current))
- # Return discoveries now reveal their permanent art directly from the saved
- # discovery ledger. Existing event history is retained, but no new camera
- # sequence or per-viewer acknowledgement is required.
  for event in added:
   _append_event(state,event)
  while state.events.size()>LIMIT:state.events.pop_front()

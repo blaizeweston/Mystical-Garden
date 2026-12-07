@@ -3,7 +3,6 @@ const View=preload("res://garden_interaction_view.gd")
 const Shell=preload("res://ui/gameplay/gameplay_ui.tscn")
 const Catalog=preload("res://garden_interaction_catalog.gd")
 const Crops=preload("res://garden_crop_catalog.gd")
-const Returns=preload("res://garden_return_catalog.gd")
 const Parts=preload("res://weapon_parts.gd")
 var failed:=false
 var requests:Array=[]
@@ -43,7 +42,7 @@ func run():
 	var point:Dictionary=Catalog.point("heart_root_scar")
 	frames.interaction={"context":"solo:1:a","present":true,"position":point.position,"wild":false,"nearest":point.id,
 		"near_stations":[],"nearest_station":"","development":false,"motion":true,
-		"data":{"version":1,"catalog":Catalog.signature,"revision":7,"available":[point.id],"observations":[],"clues":{},"returns":{},"focus":{"serial":1,"point":point.id}}}
+		"data":{"version":1,"catalog":Catalog.signature,"revision":7,"available":[point.id],"observations":[],"clues":{},"focus":{"serial":1,"point":point.id}}}
 	frames.crop={"context":"solo:1:a","present":true,"wild":false,"nearby_plot":-1,"position":point.position,"development":false,"motion":true,"data":{"version":2,"catalog":Crops.signature,"beds":[],"focus":{}}}
 	var untouched:=frames.duplicate(true)
 	view._process(0)
@@ -96,14 +95,11 @@ func run():
 	check(requests.size()==5 and payload(4).action=="flower_crop" and payload(4).stage==3 and payload(4).revision==4 and frames.crop.data.beds[0].stage==3,"the seed harvest shortcut requests the mature crop without changing its displayed maturity")
 	frames.crop.context="guest:2:new";frames.crop.data.focus={};crop._process(0)
 	check(crop.waiting_until==0 and crop.last_bed.is_empty() and not crop.panel.visible,"a new crop context retires pending inspector state")
-	frames["return"]={"context":"guest:2:b","wild":false,"motion":false,"diagnostic_source":"host_snapshot","data":{"version":1,"catalog":Returns.signature,"entries":[Returns.DEFINITIONS[0].duplicate(true)]}}
-	var discoveries=view.get_node("ReturnLife");discoveries._process(.2)
-	check(discoveries.traces.lantern_homecoming.visible and discoveries.heart.visible,"committed discoveries produce only their existing visual traces")
-	frames.ambience={"wild":false,"motion":true,"water_position":Vector3(6.6,0,-.15),"position":Vector3(6.6,0,-.15),"development":false,"data":{"available":["spring_water"],"returns":{}}}
+	frames.ambience={"wild":false,"motion":true,"water_position":Vector3(6.6,0,-.15),"position":Vector3(6.6,0,-.15),"development":false,"data":{"available":["spring_water"]}}
 	var ambience=view.get_node("Ambience");ambience._process(.2)
 	check(ambience.colonies.sheltered_spring.visible and ambience.colonies.sheltered_spring.multimesh.instance_count==8,"ambience uses the bounded authored local colony")
 	frames.ambience.motion=false;ambience._process(.2)
 	check(not ambience.colonies.sheltered_spring.visible,"ambient-motion settings hide local life without affecting gameplay")
 	view.free();stage.free();ui.free()
-	if not failed:print("PASS: standalone Garden views, detached frames, observation and crop identities, station intentions, context cleanup and cosmetic return/ambience")
+	if not failed:print("PASS: standalone Garden views, detached frames, observation and crop identities, station intentions, context cleanup and ambient motion")
 	quit(1 if failed else 0)

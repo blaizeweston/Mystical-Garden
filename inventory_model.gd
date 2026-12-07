@@ -244,32 +244,26 @@ static func transfer(game,player: Dictionary,source: String,target: String,id: S
  return "Moved %d %s."%[amount,definition.name]
 ## Called inside extraction, pouch recovery or a Returning Root deposit. An ordinary
 ## inventory transfer must never grant first-discovery Knowledge.
-static func bank_recovered_stack(game,player: Dictionary,stack: Dictionary,source: String) -> void:
+static func bank_recovered_stack(game,player: Dictionary,stack: Dictionary) -> void:
  put(game,player,"stash",stack)
  var species: int = Items.get_item(stack.item).get("legacy_seed",-1)
  if species < 0: return
- const Returns=preload("res://garden_return_service.gd")
- var member:=Returns.Member.new(player.get("garden_run_actor",""),player.get("garden_run_id",""),Participation.is_wild(player))
- game.garden_commands.credit_return(member,[species],source+":"+str(stack.item))
  game.progress.discover(species)
- Returns.identified(game.progress,species)
 
 static func bank_safe(game,player: Dictionary) -> int:
  normalize_pouch(player)
- game.garden_commands.protected_return(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),player.get("safe_items",[]).duplicate(true))
  var total:=0
  for stack in player.safe_items:
-  bank_recovered_stack(game,player,stack,"protected")
+  bank_recovered_stack(game,player,stack)
   total+=int(stack.quantity)
  player.safe_items.clear();player.pouch=false
  return total
 static func bank_extra(game,player: Dictionary) -> void:
- game.garden_commands.extra_return(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),player.get("carried_items",{}).has(Ancient.ITEM))
  for id in player.get("carried_items",{}):
   if id==Ancient.ITEM:
    var contents: Dictionary=player.carried_items[id]
    put(game,player,"stash",{"item":id,"quantity":Ancient.quantity(contents),"lineages":contents})
-  else: bank_recovered_stack(game,player,{"item":id,"quantity":int(player.carried_items[id])},"extract")
+  else: bank_recovered_stack(game,player,{"item":id,"quantity":int(player.carried_items[id])})
  player.carried_items={}
 static func clean_ground(value,historical: bool=false) -> Array:
  var result: Array=[]

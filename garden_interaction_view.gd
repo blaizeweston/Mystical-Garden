@@ -15,11 +15,9 @@ func present_feature(kind: String, facts: Dictionary) -> void:
   "interaction":_facts=facts.duplicate(true)
   "crop":get_node("Crops").present(facts)
   "station":station_controls.present(facts)
-  "return":get_node("ReturnLife").present(facts)
   "ambience":get_node("Ambience").present(facts)
   "cinematic":get_node("GrowthScenes").present(facts)
 func refresh_feature(kind: String, selection: Dictionary={}) -> void:
- if kind=="return":selection={"context":projection_context}
  refresh_requested.emit(kind,selection)
 func capture_interfaces(layers: Array) -> void:
  get_node("GrowthScenes").capture_interfaces(layers)
@@ -67,8 +65,6 @@ func _ready() -> void:
  _ui.bind_cinematic(scenes)
  var crops=preload("res://garden_crop_view.gd").new();crops.configure(_stage,_ui);crops.name="Crops"
  crops.refresh_requested.connect(func():refresh_feature("crop"));crops.requested.connect(requested.emit);add_child(crops)
- var returns=preload("res://garden_return_view.gd").new();returns.configure(_stage,points);returns.name="ReturnLife"
- returns.refresh_requested.connect(func():refresh_feature("return"));add_child(returns)
  var ambience=preload("res://garden_ambience.gd").new();ambience.configure(_stage);ambience.name="Ambience"
  ambience.refresh_requested.connect(func():refresh_feature("ambience"));add_child(ambience)
 func build_point(definition: Dictionary) -> Node3D:
@@ -145,8 +141,6 @@ func _process(_delta: float) -> void:
   var recorded: bool=data.get("observations",[]).has(definition.observation)
   if recorded or Time.get_ticks_msec()-requested_at>1500:pending=false
   title.text=definition.name;description.text=definition.description
-  var return_note:=preload("res://garden_return_service.gd").note(data.get("returns",{}),selected)
-  if not return_note.is_empty():description.text+="\n\n"+return_note
   observe.text="Recorded in this Garden" if recorded else "Recording…" if pending else "Record observation"
   observe.disabled=recorded or pending or nearest!=selected
   var clue: String=data.get("clues",{}).get(definition.observation,"") if recorded else ""

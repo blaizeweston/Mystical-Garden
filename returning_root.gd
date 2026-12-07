@@ -6,7 +6,6 @@ const Items = preload("res://item_catalog.gd")
 const Parts = preload("res://weapon_parts.gd")
 const Inventory = preload("res://inventory_model.gd")
 const Transactions = preload("res://game_transaction.gd")
-const Returns = preload("res://garden_return_service.gd")
 const Flora = preload("res://wild_flora.gd")
 const COMMAND := "root_deposit|"
 
@@ -57,11 +56,7 @@ static func deposit(game, peer: int, actor: Dictionary, command: String) -> void
 	var saved := Transactions.run_gameplay(game,Transactions.Scope.GARDEN,func() -> bool:
 		var stack := Inventory.take(game,actor,"carry",item,1)
 		if stack.is_empty(): return false
-		var source := "root:%s:%d"%[root.identity,root.used]
-		Inventory.bank_recovered_stack(game,actor,stack,source)
-		if item in ["unidentified_seed",Items.Ancient.ITEM]:
-			var member := Returns.Member.new(str(actor.get("garden_run_actor","")),str(actor.get("garden_run_id","")),true)
-			game.garden_commands.credit_return(member,stack.get("seeds",[]),source,item==Items.Ancient.ITEM)
+		Inventory.bank_recovered_stack(game,actor,stack)
 		game.wild_flora.record_deposit(character)
 		game.Progress.Archive.activity(game.progress.archive,character,{"roots":1})
 		game.record_character(peer,actor)
