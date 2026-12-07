@@ -49,6 +49,7 @@ func summary(slot: int) -> Dictionary:
  result.name=profile.data.name;result.identity=profile.identity
  var class_id: int=profile.data.active_class
  result.class_name=Profile.Classes.DEFINITIONS[class_id].name
+ result.appearance=profile.data.appearance
  result.level=Profile.level(profile.data.xp[class_id])
  return result
 

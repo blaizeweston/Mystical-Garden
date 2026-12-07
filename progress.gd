@@ -1,5 +1,6 @@
 extends RefCounted
 var require_guarded_access := false
+var garden_name := ""
 const SaveBatch=preload("res://save_batch.gd")
 
 const Heart = preload("res://heart_progress.gd")
@@ -120,6 +121,7 @@ func _read_garden() -> Error:
 	var result := file.load(path)
 	if result != OK:
 		return result
+	garden_name = preload("res://garden_save_details.gd").clean_name(file.get_value("garden", "display_name", ""))
 	var custody: Variant=file.get_value("inventory","personal_custody",{})
 	var assigned_owner: Variant=file.get_value("inventory","legacy_personal_owner","")
 	if not Custody.valid_records(custody) or not assigned_owner is String or (not assigned_owner.is_empty() and not Custody.hex_id(assigned_owner,32)):return ERR_INVALID_DATA
@@ -469,6 +471,8 @@ func _serialize_save(stage := Callable()) -> Error:
 	file.set_value("garden_interactions","state",growth_state)
 	file.set_value("garden_development", "state", garden_development)
 	file.set_value("construction","inventory",structures)
+	var display_name := preload("res://garden_save_details.gd").clean_name(garden_name)
+	if not display_name.is_empty(): file.set_value("garden", "display_name", display_name)
 	file.set_value("garden", "plots_v2", plots)
 	file.set_value("garden", "unknown", unknown)
 	file.set_value("garden", "guest_seeds", guest_seeds)

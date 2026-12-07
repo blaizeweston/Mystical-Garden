@@ -8,6 +8,7 @@ const Classes=preload("res://class_catalog.gd")
 signal submitted(character_name: String,class_id: int,appearance: Array)
 var name_field: LineEdit
 var class_choice: OptionButton
+var class_label: Label
 var options: Array[OptionButton]=[]
 var actor: Dictionary={}
 var description: Label
@@ -39,7 +40,7 @@ func _ready() -> void:
  row.add_child(fields)
  var name_label:=Label.new();fields.add_child(name_label);name_label.text="Character name"
  name_field=LineEdit.new();fields.add_child(name_field);name_field.max_length=24;name_field.placeholder_text="Name your traveller"
- var class_label:=Label.new();fields.add_child(class_label);class_label.text="Class"
+ class_label=Label.new();fields.add_child(class_label);class_label.text="Starting class"
  class_choice=OptionButton.new();fields.add_child(class_choice)
  for definition in Classes.DEFINITIONS: class_choice.add_item(definition.name)
  class_choice.item_selected.connect(func(_index): update_preview())
@@ -94,12 +95,13 @@ func appearance() -> Array:
  return values
 func update_preview() -> void:
  if not actor.is_empty() and model_choice!=null and sliders.size()==7: Appearance.apply(actor,appearance())
- description.text=Classes.DEFINITIONS[class_choice.selected].description+"\nClass choices can also be changed at the Heart."
+ description.text=Classes.DEFINITIONS[class_choice.selected].description+"\nYou can freely switch classes in the Garden at the Heart or Wilds Gate."
 func _process(delta: float) -> void:
  if visible and not actor.is_empty():
   actor.phase+=delta*3.0
   preload("res://traveller_avatar.gd").animate(actor,false,0.0,"",{},delta)
 func begin(profile: Dictionary={}) -> void:
+ class_label.text="Starting class" if profile.is_empty() else "Current class"
  var look=Appearance.normalize(profile.get("appearance",[]))
  name_field.text=profile.get("name","");class_choice.select(profile.get("active_class",0))
  for i in options.size(): options[i].select(look[Appearance.option_field(i)])

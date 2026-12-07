@@ -66,6 +66,7 @@ func summary(slot: int) -> Dictionary:
 		return result
 	var suspended: Variant = file.get_value("expedition","suspended",{})
 	result.suspended_owner = suspended.get("owner","") if suspended is Dictionary else ""
+	result.merge(preload("res://garden_save_details.gd").read(file))
 	result.knowledge = int(file.get_value("garden","knowledge",0))
 	result.best = int(file.get_value("campaign","best_clear",0))
 	var beds = file.get_value("garden","plots_v2",[])
@@ -268,12 +269,12 @@ func _restore_deleted_save_locked(location: Dictionary,archive: String,moved: Ar
 	return error
 
 # World-only operations used by the independent-character main menu.
-func new_world(slot: int,confirmed: bool=false) -> Error:
+func new_world(slot: int,confirmed: bool=false,garden_name := "") -> Error:
 	if slot < 0 or slot >= capacity: return ERR_INVALID_PARAMETER
 	var location := paths(slot)
-	return Legacy.run(_legacy_scope(location), func(_plan): return _legacy_new_world(slot, confirmed))
+	return Legacy.run(_legacy_scope(location), func(_plan): return _legacy_new_world(slot, confirmed, garden_name))
 
-func _legacy_new_world(slot: int,confirmed: bool=false) -> Error:
+func _legacy_new_world(slot: int,confirmed: bool=false,garden_name := "") -> Error:
 	if slot<0 or slot>=capacity: return ERR_INVALID_PARAMETER
 	if is_active(slot): return ERR_BUSY
 	var location:=paths(slot)
@@ -288,6 +289,7 @@ func _legacy_new_world(slot: int,confirmed: bool=false) -> Error:
 		if error!=OK: return error
 	var world:=Progress.new()
 	world.initialize_dormant();world.path=location.garden
+	world.garden_name = garden_name
 	return world.save_garden()
 
 func delete_world(slot: int,confirmed: bool=false) -> Error:
@@ -367,10 +369,10 @@ func ensure_character_guarded(slot: int) -> Dictionary:
 func new_game_guarded(slot: int, replace_confirmed := false, digests := {}) -> Dictionary:
 	return _initialize_guarded(slot, true, replace_confirmed, false, Callable(), "", digests)
 
-func new_world_guarded(slot: int, confirmed := false, digest := "") -> Dictionary:
-	return _initialize_guarded(slot, false, confirmed, false, Callable(), "", {} if digest.is_empty() else {paths(slot).garden: digest})
+func new_world_guarded(slot: int, confirmed := false, digest := "", garden_name := "") -> Dictionary:
+	return _initialize_guarded(slot, false, confirmed, false, Callable(), "", {} if digest.is_empty() else {paths(slot).garden: digest}, garden_name)
 
-func _initialize_guarded(slot: int, pair: bool, confirmed: bool, character_only := false, fault := Callable(), archive_override := "", digests := {}) -> Dictionary:
+func _initialize_guarded(slot: int, pair: bool, confirmed: bool, character_only := false, fault := Callable(), archive_override := "", digests := {}, garden_name := "") -> Dictionary:
 	if slot < 0 or slot >= capacity:
 		return Ops.management_result(ERR_INVALID_PARAMETER, "invalid_slot")
 	var location := paths(slot)
@@ -379,6 +381,7 @@ func _initialize_guarded(slot: int, pair: bool, confirmed: bool, character_only 
 		return ready
 	var garden := Progress.new()
 	garden.initialize_dormant()
+	garden.garden_name = garden_name
 	garden.path = location.garden
 	var profile := Character.new()
 	profile.path = location.character

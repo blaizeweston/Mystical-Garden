@@ -325,6 +325,7 @@ func run() -> void:
 
  menu.select_slot(0)
  menu.new_game()
+ menu.replacement_name_field.text="  Café Fen  "
  menu.confirmation.confirmed.emit()
  var started = current_scene
  check(started != menu and SessionCase.has_guarded_session(started), "confirmed replacement launches through guarded title")
@@ -333,11 +334,14 @@ func run() -> void:
   return
  check(started.progress.path == selected_path and started.progress.knowledge == 0 and started.local_character.identity == traveler.identity,
   "guarded launch retains roster assignment")
+ check(started.progress.garden_name=="Café Fen","guarded replacement commits the entered Garden name")
  started.return_to_main_menu()
  await process_frame
  menu = current_scene
  check(menu.guarded_persistence and menu.selected == 0 and menu.selected_character == 0
   and not menu.storage.is_active(0) and not menu.characters.is_active(0), "return preserves selection and releases title-owned leases")
+ check(menu.slot_buttons[0].text=="Café Fen\nDormant Garden" and not menu.content_panel.visible,
+  "the title returns to its landing and the saved Garden row uses the persisted name and actual status")
 
  menu.select_slot(1)
  menu.request_delete_save()

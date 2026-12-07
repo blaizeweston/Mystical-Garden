@@ -1,5 +1,7 @@
 extends Control
 const Slots = preload("res://save_slots.gd")
+const GardenDetails = preload("res://garden_save_details.gd")
+const TravelerPreview = preload("res://title_traveler_preview.gd")
 const GuardedSession = preload("res://guarded_title_session.gd")
 const InventoryCustody=preload("res://inventory_custody.gd")
 var reviewed_inventory_assignment: Dictionary={}
@@ -66,11 +68,18 @@ var join_button: Button
 var host_choice: CheckBox
 var notice: Label
 var confirmation: ConfirmationDialog
+var content_panel: PanelContainer
+var garden_name_field: LineEdit
+var replacement_name_field: LineEdit
+var replacement_details: RichTextLabel
+var garden_details: Label
+var resume_notice: Label
+var _traveler_names: Dictionary = {}
 var pages: Array[VBoxContainer]=[]
 var navigation: Array[Button]=[]
-var play_character: Label
+var play_traveler: TravelerPreview
 var coop_character: Label
-var character_return_page:=0
+var character_return_page:=-1
 
 func _ready() -> void:
 	var save_refusal := Persistence.startup_refusal()
@@ -196,9 +205,11 @@ void fragment() {
 	var center:=CenterContainer.new()
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shell := VBoxContainer.new()
+	center.add_child(shell)
 	var layout:=HBoxContainer.new()
 	layout.add_theme_constant_override("separation",28)
-	center.add_child(layout)
+	shell.add_child(layout)
 	var sidebar:=VBoxContainer.new()
 	sidebar.custom_minimum_size.x=210
 	sidebar.add_theme_constant_override("separation",12)
@@ -230,13 +241,13 @@ void fragment() {
 	button(sidebar,"Settings",func():settings_dialog.begin(app_settings)).alignment=HORIZONTAL_ALIGNMENT_LEFT
 	button(sidebar,"Quit to Desktop",func():get_tree().quit()).alignment=HORIZONTAL_ALIGNMENT_LEFT
 
-	var panel:=PanelContainer.new()
-	panel.add_theme_stylebox_override("panel",RootUI.root_style())
-	layout.add_child(panel)
+	content_panel=PanelContainer.new()
+	content_panel.add_theme_stylebox_override("panel",RootUI.root_style())
+	layout.add_child(content_panel)
 	var content:=VBoxContainer.new()
 	content.custom_minimum_size=Vector2(700,480)
 	content.add_theme_constant_override("separation",12)
-	panel.add_child(content)
+	content_panel.add_child(content)
 	for name_text in ["Choose a Garden", "Choose a Character", "Play Co-op"]:
 		var page:=VBoxContainer.new()
 		page.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -246,18 +257,36 @@ void fragment() {
 		RootUI.style_title(label(page,name_text,27,RootUI.INK))
 
 	var play:=pages[0]
-	play_character=character_row(play,0)
-	var garden_row:=HBoxContainer.new()
-	play.add_child(garden_row)
-	garden_row.add_theme_constant_override("separation",10)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation",14)
+	play.add_child(pair)
+	var gardens := VBoxContainer.new()
+	gardens.custom_minimum_size.x = 390
+	gardens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gardens.add_theme_constant_override("separation",8)
+	pair.add_child(gardens)
 	for index in Slots.COUNT:
 		var slot_card:=Button.new()
-		garden_row.add_child(slot_card)
-		slot_card.custom_minimum_size=Vector2(216,102)
-		slot_card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		gardens.add_child(slot_card)
+		slot_card.custom_minimum_size.y=54
+		slot_card.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		slot_card.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		slot_card.toggle_mode=true
+		slot_card.add_theme_stylebox_override("normal",RootUI.flat_style(Color("#2d2117"),Color("#654d34"),1,4,12))
+		slot_card.add_theme_stylebox_override("hover",RootUI.flat_style(Color("#392a1c"),Color("#ae8557"),1,4,12))
+		slot_card.add_theme_stylebox_override("pressed",RootUI.flat_style(Color("#403022"),Color("#d0a068"),1,4,12))
+		slot_card.add_theme_stylebox_override("hover_pressed",slot_card.get_theme_stylebox("pressed"))
 		slot_card.pressed.connect(func():select_slot(index))
 		slot_buttons.append(slot_card)
+	garden_details=label(gardens,"",14,RootUI.MUTED)
+	garden_details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	garden_name_field=_garden_name_input()
+	gardens.add_child(garden_name_field)
+	garden_name_field.text_submitted.connect(func(_value: String):new_game())
+	play_traveler=TravelerPreview.new()
+	pair.add_child(play_traveler)
+	play_traveler.selected.connect(select_character)
+	play_traveler.create_requested.connect(request_create_character)
 	var actions:=HBoxContainer.new()
 	actions.add_theme_constant_override("separation",10)
 	play.add_child(actions)
@@ -265,6 +294,8 @@ void fragment() {
 	new_button=button(actions,"New Garden",new_game)
 	continue_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	new_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	resume_notice=label(play,"",14,Color("#e6c689"))
+	resume_notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var management:=HFlowContainer.new()
 	play.add_child(management)
 	host_choice=CheckBox.new()
@@ -329,19 +360,32 @@ void fragment() {
 
 	var save_notice := str(_persistence_return.get("notice", ""))
 	if guarded_persistence and not save_notice.is_empty():
-		recovery_notice = label(content,save_notice,14,Color("#e6c689"))
+		recovery_notice = label(shell,save_notice,14,Color("#e6c689"))
 		recovery_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notice=label(content,"" if not save_notice.is_empty() else return_message,14,Color("#c4c697"))
+	notice=label(shell,"" if not save_notice.is_empty() else return_message,14,Color("#c4c697"))
 	notice.custom_minimum_size.y=34
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	show_page(0)
+	show_page(-1)
 	character_deletion=ConfirmationDialog.new();add_child(character_deletion);character_deletion.title="Delete this character?";character_deletion.ok_button_text="Delete Character";character_deletion.cancel_button_text="Keep Character"
 	character_deletion.confirmed.connect(confirm_delete_character)
 	character_deletion.canceled.connect(func():pending_character_delete=-1;pending_character_digest="")
 	confirmation=ConfirmationDialog.new()
 	add_child(confirmation)
 	confirmation.title="Start a new Garden?"
-	confirmation.ok_button_text="Start New Game"
+	confirmation.ok_button_text="Replace Garden"
+	var replacement_body := VBoxContainer.new()
+	replacement_body.add_theme_constant_override("separation",10)
+	confirmation.add_child(replacement_body)
+	replacement_details=RichTextLabel.new()
+	replacement_details.custom_minimum_size=Vector2(0,64)
+	replacement_details.scroll_active=false
+	replacement_details.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	replacement_details.add_theme_color_override("default_color",RootUI.INK)
+	replacement_details.add_theme_font_size_override("normal_font_size",14)
+	replacement_body.add_child(replacement_details)
+	replacement_name_field=_garden_name_input()
+	replacement_body.add_child(replacement_name_field)
+	confirmation.register_text_enter(replacement_name_field)
 	confirmation.confirmed.connect(func(): create_and_launch(true))
 	confirmation.canceled.connect(func(): pending_new_world = -1; pending_world_digest = "")
 	deletion_confirmation=ConfirmationDialog.new()
@@ -395,10 +439,11 @@ void fragment() {
 
 func show_page(index: int) -> void:
 	if index!=1:character_return_page=index
+	content_panel.visible=index>=0
 	for i in pages.size():
 		pages[i].visible=i==index
 		navigation[i].set_pressed_no_signal(i==index)
-	if is_instance_valid(navigation[index]):navigation[index].grab_focus()
+	navigation[maxi(0,index)].grab_focus()
 
 func character_row(page: VBoxContainer,return_page: int) -> Label:
 	var row:=HBoxContainer.new()
@@ -413,9 +458,9 @@ func back_from_characters() -> void:
 	show_page(character_return_page)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and not pages[0].visible:
+	if event.is_action_pressed("ui_cancel") and content_panel.visible:
 		if pages[1].visible:back_from_characters()
-		else:show_page(0)
+		else:show_page(-1)
 		get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
@@ -450,17 +495,37 @@ func character_summary(slot: int) -> Dictionary:
 		return characters.summary(slot)
 	return GuardedSession.character_summary(characters.paths(slot).get("character", ""))
 
+func _garden_name_input() -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text="Garden name (optional)"
+	field.max_length=GardenDetails.NAME_LIMIT
+	field.custom_minimum_size.y=36
+	return field
+
+func _garden_status(data: Dictionary) -> String:
+	if guarded_persistence and data.state not in ["healthy", "empty"]: return GuardedSession.label(data.state)
+	if data.active: return "In use in another window"
+	if data.error!=OK: return "Save needs attention"
+	if not data.exists: return "Empty"
+	if not str(data.get("suspended_owner", "")).is_empty(): return "Expedition suspended"
+	return "Established Garden" if data.get("awakened",true) else "Dormant Garden"
+
 func select_slot(slot: int) -> void:
+	if selected != slot: garden_name_field.clear()
 	selected=slot
-	for i in Slots.COUNT:
-		var data:=garden_summary(i)
-		slot_buttons[i].button_pressed=i==selected
-		slot_buttons[i].text="SLOT %d\n\n" % (i+1) + (
-			GuardedSession.label(data.state) if guarded_persistence and data.state not in ["healthy", "empty"] else
-			"In use in another window" if data.active else "Save needs attention" if data.error!=OK else
-			"Knowledge %d · %d plots\nDeepest encounter %d" % [data.knowledge,data.plots,data.best] if data.exists else
-			"Empty Garden\nA fresh beginning")
 	var current:=garden_summary(selected)
+	for i in Slots.COUNT:
+		var data:=current if i==selected else garden_summary(i)
+		var name_text: String=data.get("garden_name", "")
+		var status := _garden_status(data)
+		slot_buttons[i].set_pressed_no_signal(i==selected)
+		slot_buttons[i].text=status if name_text.is_empty() else name_text+"\n"+status
+	var ready_save: bool=current.exists and current.error==OK and not current.active
+	garden_details.visible=ready_save and current.get("awakened",true)
+	garden_details.text="%d beds · Knowledge %d · Deepest encounter %d" % [current.plots,current.knowledge,current.best]
+	garden_name_field.visible=not current.exists and current.error==OK and not current.active
+	continue_button.visible=current.exists
+	new_button.text="Replace Garden…" if current.exists else "New Garden"
 	var character:=character_summary(selected_character)
 	var is_ready: bool=character.exists and character.error==OK and not character.active
 	continue_button.disabled=not content_valid or not is_ready or not current.exists or current.error!=OK or current.active
@@ -468,9 +533,13 @@ func select_slot(slot: int) -> void:
 	continue_button.text = "Continue Expedition" if not suspended_owner.is_empty() else "Continue Garden"
 	continue_button.theme_type_variation = &"PrimaryButton" if current.exists else &""
 	new_button.theme_type_variation = &"" if current.exists else &"PrimaryButton"
-	if not suspended_owner.is_empty() and suspended_owner != character.get("identity",""):
+	var wrong_traveler: bool = not suspended_owner.is_empty() and suspended_owner != character.get("identity","")
+	resume_notice.visible=wrong_traveler
+	var saved_traveler: String = _traveler_names.get(suspended_owner, "")
+	resume_notice.text="Select the traveler who saved this expedition." if saved_traveler.is_empty() else "Select %s to resume this expedition." % saved_traveler
+	if wrong_traveler:
 		continue_button.disabled = true
-		continue_button.tooltip_text = "Select the character who saved this expedition."
+		continue_button.tooltip_text = resume_notice.text
 	else: continue_button.tooltip_text = ""
 	delete_button.disabled=transitioning or current.active or not current.exists
 	new_button.disabled=not content_valid or character.error!=OK or character.active or current.active
@@ -622,17 +691,22 @@ func refresh_characters() -> void:
 			var option:=Button.new();character_grid.add_child(option)
 			option.toggle_mode=true;option.clip_text=true;option.custom_minimum_size=Vector2(210,84);option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			option.pressed.connect(func():select_character(i));character_buttons.append(option)
+	var summaries: Array[Dictionary] = []
+	_traveler_names.clear()
 	for i in character_buttons.size():
 		var data:=character_summary(i)
+		summaries.append(data)
+		var identity: String = data.get("identity", "")
+		if data.exists and not identity.is_empty(): _traveler_names[identity] = data.name
 		character_buttons[i].button_pressed=i==selected_character
 		character_buttons[i].tooltip_text=data.name
 		character_buttons[i].text="CHARACTER %d\n%s\n%s"%[i+1,data.name,GuardedSession.label(data.state) if guarded_persistence and data.state not in ["healthy", "empty"] else "In use in another window" if data.active else "Profile needs attention" if data.error!=OK else "%s · Level %d"%[data.class_name,data.level] if data.exists else "Create your traveller"]
 		if data.get("inventory_held",false):
 			character_buttons[i].text+="\nInventory held by Garden"
 			character_buttons[i].tooltip_text="Reconnect to "+str(data.get("inventory_endpoint","")) if not str(data.get("inventory_endpoint","")).is_empty() else "Open the original local Garden to recover personal inventory."
-	var chosen:=character_summary(selected_character)
+	var chosen:=summaries[selected_character]
 	var summary: String="Playing as %s · %s · Level %d"%[chosen.name,chosen.class_name,chosen.level] if character_ready() else "Choose an available character to play."
-	play_character.text=summary
+	play_traveler.present(summaries,selected_character)
 	coop_character.text=summary
 	if production_route and not production_backend_ready:
 		create_character_button.disabled=true
@@ -705,19 +779,24 @@ func new_game() -> void:
 		if guarded_persistence:
 			pending_world_digest = data.digest
 			confirmation.get_ok_button().disabled = false
-		confirmation.dialog_text="Replace Garden Slot %d with a new world? Characters keep their progression. The old Garden will be backed up."%(selected+1)
-		confirmation.popup_centered(Vector2i(520,180))
+		var name_text: String = data.get("garden_name", "")
+		var target_name := "this Garden" if name_text.is_empty() else name_text
+		replacement_details.text="Replace %s? The old Garden will be backed up. Your travelers keep their progression." % target_name
+		replacement_name_field.clear()
+		confirmation.popup_centered(Vector2i(520,200))
+		replacement_name_field.grab_focus()
 	else: create_and_launch(false)
 
 func create_and_launch(confirmed: bool) -> void:
 	if transitioning or not character_ready(): return
+	var garden_name := GardenDetails.clean_name(replacement_name_field.text if confirmed else garden_name_field.text)
 	if guarded_persistence:
 		var target := pending_new_world if confirmed else selected
 		if target < 0 or (confirmed and pending_world_digest.is_empty()): return
-		var result := GuardedSession.outcome(storage.new_world_guarded(target, confirmed, pending_world_digest if confirmed else ""))
+		var result := GuardedSession.outcome(storage.new_world_guarded(target, confirmed, pending_world_digest if confirmed else "", garden_name))
 		if not GuardedSession.completed(result):
-			confirmation.dialog_text = GuardedSession.notice(result)
-			notice.text = confirmation.dialog_text
+			replacement_details.text = GuardedSession.notice(result)
+			notice.text = replacement_details.text
 			confirmation.get_ok_button().disabled = true
 			pending_new_world = -1
 			pending_world_digest = ""
@@ -730,7 +809,7 @@ func create_and_launch(confirmed: bool) -> void:
 		launch(false)
 		return
 	if confirmed and pending_new_world>=0: selected=pending_new_world;pending_new_world=-1
-	var error:=storage.new_world(selected,confirmed)
+	var error:=storage.new_world(selected,confirmed,garden_name)
 	if error!=OK: notice.text="Could not create this Garden (error %d)."%error;select_slot(selected);return
 	launch(false)
 
@@ -803,7 +882,9 @@ func request_delete_save() -> void:
 	if guarded_persistence:
 		pending_delete_digest = data.digest
 		deletion_confirmation.get_ok_button().disabled = false
-	deletion_confirmation.dialog_text="Delete Garden Slot %d? Its world progress will be removed, with a recovery copy kept. Your characters and their progression will remain available."%(pending_delete+1)
+	var name_text: String = data.get("garden_name", "")
+	var target_name := "this Garden" if name_text.is_empty() else name_text
+	deletion_confirmation.dialog_text="Delete %s? A recovery copy will be kept. Your travelers keep their progression." % target_name
 	deletion_confirmation.popup_centered(Vector2i(560,200))
 
 func confirm_delete_save() -> void:
@@ -811,14 +892,14 @@ func confirm_delete_save() -> void:
 	if guarded_persistence:
 		if transitioning or target < 0 or pending_delete_digest.is_empty(): return
 		var result := GuardedSession.outcome(storage.delete_world_guarded(target, true, pending_delete_digest))
-		_finish_guarded_deletion(result, deletion_confirmation, "Garden Slot %d deleted. Your characters are preserved." % (target + 1))
+		_finish_guarded_deletion(result, deletion_confirmation, "Garden deleted. Your travelers are preserved.")
 		pending_delete = -1
 		pending_delete_digest = ""
 		return
 	pending_delete=-1
 	if transitioning or target<0: return
 	var error:=storage.delete_world(target,true)
-	if error==OK: notice.text="Garden Slot %d deleted. Your characters are preserved."%(target+1)
+	if error==OK: notice.text="Garden deleted. Your travelers are preserved."
 	elif error==ERR_BUSY: notice.text="Slot %d is in use or has pending save recovery. Your files were preserved."%(target+1)
 	else: notice.text="Could not delete Slot %d (error %d). Recovery files remain in the slot's backups folder."%[target+1,error]
 	select_slot(selected)

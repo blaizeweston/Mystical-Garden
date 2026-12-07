@@ -6,6 +6,7 @@ Edges describe gameplay/data relationships. Selection uses explicit suite covera
 
 ```mermaid
 flowchart LR
+  title_play["Title landing<br/> named Garden saves and the current traveler selection"]
   collection_feedback["Confirmed pickup and harvest receipts above the local inventory HUD"]
   wilds_upgrade_ui["Roots of Strength presentation and graft offer comparison"]
   wilds_bestiary["Private enemy and boss discoveries from local Wilds visibility"]
@@ -442,6 +443,7 @@ flowchart LR
 
 | System | Source files | Covering suites |
 |---|---|---|
+| title_play | `garden_save_details.gd`, `garden_save_details.gd.uid`, `title_traveler_preview.gd`, `title_traveler_preview.gd.uid` | `garden_layout_persistence`, `production_persistence`, `guarded_title_session`, `persistence_save_access`, `character_roster`, `menu_controls`, `start_menu` |
 | collection_feedback | `ui/gameplay/collection_feedback.gd`, `ui/gameplay/collection_feedback.gd.uid` | `wild_flora_harvest`, `gameplay_ui`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `garden_crop_care`, `loot_revival_coop` |
 | wilds_upgrade_ui | `ui/gameplay/wilds_upgrade_style.gd`, `ui/gameplay/wilds_upgrade_style.gd.uid`, `ui/gameplay/checkpoint_corruption.gdshader`, `ui/gameplay/checkpoint_corruption.gdshader.uid` | `gameplay_ui`, `cr05_native_grafts` |
 | wilds_bestiary | `wilds_bestiary.gd`, `wilds_bestiary.gd.uid` | `orchard_coop`, `wilds_bestiary`, `character_roster` |
@@ -970,6 +972,14 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_ready` | developer_game_settings | developer_garden |
 | `game.gd::restore_class_loadout` | ar07_vitals_1 | player_vitals |
 | `game.gd::_init` | preview_guest_storage | combat_balance_preview |
+| `character_slots.gd` | title_play_summary | title_play |
+| `persistence_save_inspection.gd` | title_play_garden | title_play |
+| `persistence_save_inspection.gd` | title_play_character | title_play |
+| `save_slots.gd` | title_play_summary | title_play |
+| `save_slots.gd` | title_play_new_world | title_play |
+| `save_slots.gd` | title_play_legacy_new_world | title_play |
+| `save_slots.gd` | title_play_new_world_guarded | title_play |
+| `save_slots.gd` | title_play_initialize_guarded | title_play |
 | `expedition_transitions.gd` | require_awakened_heart | gate_access |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | opening_gate_state | gate_access, garden_cinematics, garden_heart_view |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | mount_gate_variants | gate_access, garden_cinematics, garden_heart_view |
@@ -1249,6 +1259,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `party_travel.gd` | guarded_expedition_3 | persistence_operations, expeditions, connection_flow |
 | `party_travel.gd` | hold_range | gate_access |
 | `party_travel.gd` | request_range | gate_access |
+| `progress.gd` | title_play_fields | title_play |
+| `progress.gd` | title_play_read_garden | title_play |
+| `progress.gd` | title_play_serialize_save | title_play |
 | `progress.gd` | heart_awake_fields_1 | knowledge, garden_development, persistence_operations |
 | `progress.gd` | heart_awake_read_garden_4 | knowledge, garden_development, persistence_operations |
 | `progress.gd` | heart_awake_read_garden_5 | knowledge, garden_development, persistence_operations |
@@ -1491,6 +1504,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `weapon_visuals.gd` | field_weapon_imports | avatar_motion_view |
 | `weapon_visuals.gd` | crafted_ready_transition | avatar_motion_view |
 | `weapon_visuals.gd` | character_overhaul | characters, presentation, avatar_motion_view |
+| `character_creator.gd` | title_play_fields | title_play |
+| `character_creator.gd` | title_play_ready | title_play |
+| `character_creator.gd` | title_play_update_preview | title_play |
+| `character_creator.gd` | title_play_begin | title_play |
 | `character_creator.gd` | portrait_framing | characters, menus, presentation |
 | `exploration.gd` | experimental_seed_rewards_1 | hex_terrain, loot, terrain |
 | `exploration.gd` | health_pool_3 | health_pool_hud |
@@ -1910,6 +1927,25 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `ability_aim.gd` | core_curved_and_link_guides | core_combat |
 | `ability_aim.gd` | subclass_aim_preview | warden_progression |
 | `ability_aim.gd` | subclass_commit_aim | warden_progression |
+| `main_menu.gd` | title_play_fields | title_play |
+| `main_menu.gd` | title_play_fields_2 | title_play |
+| `main_menu.gd` | title_play_ready | title_play |
+| `main_menu.gd` | title_play_ready_2 | title_play |
+| `main_menu.gd` | title_play_ready_3 | title_play |
+| `main_menu.gd` | title_play_ready_4 | title_play |
+| `main_menu.gd` | title_play_ready_5 | title_play |
+| `main_menu.gd` | title_play_ready_6 | title_play |
+| `main_menu.gd` | title_play_show_page | title_play |
+| `main_menu.gd` | title_play_unhandled_key_input | title_play |
+| `main_menu.gd` | title_play_garden_name_input | title_play |
+| `main_menu.gd` | title_play_select_slot | title_play |
+| `main_menu.gd` | title_play_refresh_characters | title_play |
+| `main_menu.gd` | title_play_refresh_characters_2 | title_play |
+| `main_menu.gd` | title_play_new_game | title_play |
+| `main_menu.gd` | title_play_create_and_launch | title_play |
+| `main_menu.gd` | title_play_request_delete_save | title_play |
+| `main_menu.gd` | title_play_confirm_delete_save | title_play |
+| `main_menu.gd` | title_play_confirm_delete_save_2 | title_play |
 | `main_menu.gd` | coop_primary_action | menu_layout |
 | `main_menu.gd` | title_recovery_notice_wrap | menu_layout |
 | `main_menu.gd` | title_recovery_wrap | menu_layout |

@@ -29,13 +29,15 @@ func run():
  check(menu.character_buttons.size()==5 and menu.slot_buttons.size()==3,"roster UI expands independently from world slots")
  menu.select_character(2);menu.select_slot(0)
  check(not menu.new_button.disabled and menu.continue_button.disabled and menu.join_button.disabled,"an empty character can start setup from New Garden")
- menu.request_create_character();check(menu.creator.visible,"main menu opens live character creator")
+ menu.request_create_character();check(menu.creator.visible and menu.creator.class_label.text=="Starting class"
+  and menu.creator.description.text.contains("freely switch classes in the Garden"),"the creator explains the starting class and free in-game switching")
  menu.creator.name_field.text="Thistle";menu.creator.class_choice.select(3);menu.creator.options[0].select(1)
  menu.creator.confirmed.emit();menu.creator.hide()
  check(menu.characters.summary(2).name=="Thistle" and menu.characters.summary(2).class_name==Profile.Classes.DEFINITIONS[3].name,"creator submits the captured empty slot and class")
  menu.select_character(0)
  menu.request_create_character()
- check(menu.creator.visible and menu.creator.appearance()[0]==2,"a saved traveler reopens the character creation editor")
+ check(menu.creator.visible and menu.creator.appearance()[0]==2 and menu.creator.class_label.text=="Current class",
+  "editing appearance shows the saved traveler’s current class")
  menu.creator.options[0].select(3)
  menu.creator.confirmed.emit();menu.creator.hide()
  check(rowan.load_profile()==OK and rowan.data.appearance[0]==3 and rowan.identity==identity and rowan.bestiary_seen==["rootbound"],
@@ -44,14 +46,26 @@ func run():
  var world=current_scene;await process_frame
  check(world.local_character.identity==identity and world.players[1].frame==2 and world.local_character.data.plants[1]==9,"new world uses selected existing character progression")
  check(roster.is_active(0) and worlds.is_active(0),"host owns independent character and world leases")
+ var actor: Dictionary=world.players[1]
+ actor.pos=Vector3(0,0,1.5)
+ world.act(1,false)
+ var growth=preload("res://garden_growth_service.gd")
+ var pending: Array=growth.projection(world,1).get("pending",[])
+ if not pending.is_empty():world.garden_action(1,"growth_ack:"+str(pending[0].sequence))
+ world.select_class(1,actor,3)
+ check(actor.frame==3,"ordinary Heart interaction can switch the starting Ranger to Reaper")
  world.progress.knowledge=18;world.return_to_main_menu();await process_frame;menu=current_scene
+ menu.select_character(0);menu.navigation[0].pressed.emit()
+ check(menu.play_traveler.status.text=="Reaper · Level 1" and menu.character_summary(0).class_name=="Reaper",
+  "Play and the roster reflect the actual class changed in the Garden")
  check(not roster.is_active(0) and not worlds.is_active(0),"return releases both leases")
  menu.select_character(1);menu.select_slot(0);menu.continue_game();world=current_scene;await process_frame
  check(world.local_character.data.name=="Mira" and world.players[1].frame==4 and world.progress.knowledge==18 and world.local_character.data.xp[2]==0 and world.local_character.bestiary_seen.is_empty(),"same saved world accepts a different character with a separate Bestiary")
  world.return_to_main_menu();await process_frame;menu=current_scene
  menu.request_delete_save();menu.confirm_delete_save();menu.deletion_confirmation.hide()
  check(not worlds.summary(0).exists and roster.summary(0).identity==identity and roster.summary(1).name=="Mira","world deletion preserves every character")
- check(worlds.new_world(0)==OK and worlds.new_world(0,true)==OK and roster.summary(0).level==4,"world replacement preserves character levels")
+ check(worlds.new_world(0)==OK and worlds.new_world(0,true)==OK and rowan.load_profile()==OK
+  and Profile.level(rowan.data.xp[2])==4 and rowan.data.active_class==3,"replacement preserves the current class and earlier class progression")
  roster.claim(1)
  # An active profile may be in a journaled commit; browsing must never recover it.
  var link:=FileAccess.open(roster.paths(1).character+".transaction",FileAccess.WRITE);link.store_string("unfinished live journal");link.close()

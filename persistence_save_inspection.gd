@@ -24,6 +24,7 @@ static func garden(path: String) -> Dictionary:
    "plots": beds.size() if beds is Array and not beds.is_empty() else 3,
    "best": _number(file.get_value("campaign", "best_clear", 0))
   }
+  result.summary.merge(preload("res://garden_save_details.gd").read(file))
  return result
 
 static func character(path: String, include_profile := false) -> Dictionary:
@@ -47,7 +48,7 @@ static func character(path: String, include_profile := false) -> Dictionary:
   var identified: bool = identity is String and Profile.valid_identity(identity)
   result.summary = {
    "name": data.name, "class_name": Profile.Classes.DEFINITIONS[class_id].name,
-   "level": Profile.level(data.xp[class_id]),
+   "level": Profile.level(data.xp[class_id]), "appearance": data.appearance,
    "identity": identity if identified else "", "identity_pending": not identified,
    "inventory_held":Profile.Custody.locked(custody),"inventory_endpoint":custody.get("endpoint","")
   }

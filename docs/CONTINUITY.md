@@ -4,6 +4,14 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Title landing and named Gardens
+
+The title starts on its navigation landing. Play shows Garden saves and the current traveler together. Vacant saves read Empty, and existing saves show the player’s chosen Garden name and the current world or recovery status. Naming is optional on creation and replacement. The name uses an optional display field in the existing legacy and guarded Garden saves. Older unnamed saves use their status as the label.
+
+Character creation labels the class as the starting class and explains switching at the Heart or Wilds Gate. Play and the roster show the currently saved class and its level.
+
+Four focused fixtures passed strict validation. The roster and guarded title assertions also passed, with renderer diagnostics reproduced on local main for the class-switch action and guarded title teardown. Native runs verified the landing, a named Garden, the changed class and the replacement warning at 1280×800 and 800×600.
+
 ### First Awakening and the Wilds gate
 
 Fresh Gardens show the existing weathered Wilds gate without a portal. The host requires the awakened Heart even at final expedition admission. The restored model and portal appear when the opening root reaches the gate. Skipping the scene or loading an awakened Garden presents the settled portal. The opening has a brief title and shows the current Skip scene shortcut in the upper right.

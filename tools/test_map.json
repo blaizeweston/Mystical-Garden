@@ -8,6 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
+    "title_play": {"label":"Title landing, named Garden saves and the current traveler selection","files":["garden_save_details.gd","garden_save_details.gd.uid","title_traveler_preview.gd","title_traveler_preview.gd.uid"]},
     "collection_feedback": {"label":"Confirmed pickup and harvest receipts above the local inventory HUD","files":["ui/gameplay/collection_feedback.gd","ui/gameplay/collection_feedback.gd.uid"]},
     "wilds_upgrade_ui": {"label":"Roots of Strength presentation and graft offer comparison","files":["ui/gameplay/wilds_upgrade_style.gd","ui/gameplay/wilds_upgrade_style.gd.uid","ui/gameplay/checkpoint_corruption.gdshader","ui/gameplay/checkpoint_corruption.gdshader.uid"]},
     "wilds_bestiary": {"label": "Private enemy and boss discoveries from local Wilds visibility", "files": ["wilds_bestiary.gd", "wilds_bestiary.gd.uid"]},
@@ -1839,7 +1840,7 @@
       "garden_construction_inventory": {"kind":"unit","systems":["living_archive","garden_development","garden","knowledge","cultivation_growth","persistence_operations","actor_collision"],"package":true},
       "garden_layout_persistence": {
         "kind": "unit",
-        "systems": ["living_archive",
+        "systems": ["title_play", "living_archive",
           "garden_cinematics",
           "garden_development",
           "garden",
@@ -2233,6 +2234,7 @@
       "candidate_release": true,
       "kind": "unit",
       "systems": [
+        "title_play",
         "persistence_operations",
         "persistence_authorization",
         "persistence_recovery_plan",
@@ -2425,7 +2427,7 @@
     },
     "guarded_title_session": {
       "kind": "unit",
-      "systems": ["persistence_operations", "persistence_recovery_plan", "persistence_authorization", "persistence_save_access", "characters", "menus", "menu_layout", "developer_garden", "connection_flow"],
+      "systems": ["title_play", "persistence_operations", "persistence_recovery_plan", "persistence_authorization", "persistence_save_access", "characters", "menus", "menu_layout", "developer_garden", "connection_flow"],
       "package": true
     },
     "persistence_destructive_slots": {
@@ -2488,6 +2490,7 @@
     "persistence_save_access": {
       "kind": "unit",
       "systems": [
+        "title_play",
         "persistence_save_access",
         "persistence_recovery_plan",
         "persistence_authorization",
@@ -2634,6 +2637,7 @@
     "character_roster": {
       "kind": "unit",
       "systems": [
+        "title_play",
         "wilds_bestiary",
         "characters",
         "menus",
@@ -3561,6 +3565,7 @@
     "menu_controls": {
       "kind": "unit",
       "systems": [
+        "title_play",
         "garden_hud",
         "menus",
         "characters",
@@ -3967,6 +3972,7 @@
     "start_menu": {
       "kind": "unit",
       "systems": [
+        "title_play",
         "menus",
         "characters",
         "settings",
@@ -6897,6 +6903,33 @@
     }
   },
   "file_regions": {
+    "character_slots.gd": {
+      "regions": {
+        "title_play_summary":{"systems":["title_play"]}
+      }
+    },
+    "persistence_save_inspection.gd": {
+      "regions": {
+        "title_play_garden":{"systems":["title_play"]},
+        "title_play_character":{"systems":["title_play"]},
+        "title_play_garden":{"systems":["title_play"]},
+        "title_play_character":{"systems":["title_play"]}
+      }
+    },
+    "save_slots.gd": {
+      "regions": {
+        "title_play_summary":{"systems":["title_play"]},
+        "title_play_new_world":{"systems":["title_play"]},
+        "title_play_legacy_new_world":{"systems":["title_play"]},
+        "title_play_new_world_guarded":{"systems":["title_play"]},
+        "title_play_initialize_guarded":{"systems":["title_play"]},
+        "title_play_summary":{"systems":["title_play"]},
+        "title_play_new_world":{"systems":["title_play"]},
+        "title_play_legacy_new_world":{"systems":["title_play"]},
+        "title_play_new_world_guarded":{"systems":["title_play"]},
+        "title_play_initialize_guarded":{"systems":["title_play"]}
+      }
+    },
     "expedition_transitions.gd": {
       "regions": {
         "require_awakened_heart":{"systems":["gate_access"]}
@@ -7451,6 +7484,9 @@
     "progress.gd": {
       "newline": "lf",
       "regions": {
+        "title_play_fields":{"systems":["title_play"]},
+        "title_play_read_garden":{"systems":["title_play"]},
+        "title_play_serialize_save":{"systems":["title_play"]},
         "heart_awake_fields_1": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
         "heart_awake_read_garden_4": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
         "heart_awake_read_garden_5": {"systems": ["knowledge", "garden_development", "persistence_operations"]},
@@ -8241,6 +8277,10 @@
     "character_creator.gd": {
       "newline": "crlf",
       "regions": {
+        "title_play_fields":{"systems":["title_play"]},
+        "title_play_ready":{"systems":["title_play"]},
+        "title_play_update_preview":{"systems":["title_play"]},
+        "title_play_begin":{"systems":["title_play"]},
         "portrait_framing": {
           "systems": [
             "characters",
@@ -9871,6 +9911,25 @@
     "main_menu.gd": {
       "newline": "crlf",
       "regions": {
+        "title_play_fields":{"systems":["title_play"]},
+        "title_play_fields_2":{"systems":["title_play"]},
+        "title_play_ready":{"systems":["title_play"]},
+        "title_play_ready_2":{"systems":["title_play"]},
+        "title_play_ready_3":{"systems":["title_play"]},
+        "title_play_ready_4":{"systems":["title_play"]},
+        "title_play_ready_5":{"systems":["title_play"]},
+        "title_play_ready_6":{"systems":["title_play"]},
+        "title_play_show_page":{"systems":["title_play"]},
+        "title_play_unhandled_key_input":{"systems":["title_play"]},
+        "title_play_garden_name_input":{"systems":["title_play"]},
+        "title_play_select_slot":{"systems":["title_play"]},
+        "title_play_refresh_characters":{"systems":["title_play"]},
+        "title_play_refresh_characters_2":{"systems":["title_play"]},
+        "title_play_new_game":{"systems":["title_play"]},
+        "title_play_create_and_launch":{"systems":["title_play"]},
+        "title_play_request_delete_save":{"systems":["title_play"]},
+        "title_play_confirm_delete_save":{"systems":["title_play"]},
+        "title_play_confirm_delete_save_2":{"systems":["title_play"]},
         "coop_primary_action": {"systems": ["menu_layout"]},
         "title_recovery_notice_wrap": {"systems": ["menu_layout"]},
         "title_recovery_wrap": {"systems": ["menu_layout"]},
