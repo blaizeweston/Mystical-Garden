@@ -737,7 +737,7 @@ func verify_attack_speed() -> void:
 			"Tab matches the post-purchase rate and keeps skill and dodge cooldown limits in seconds")
 		var rate_label := func(label) -> bool:
 			return label.text==after_speed+" attacks/sec" and "Maximum attack speed" in label.tooltip_text
-		check(tab.totals.get_children().any(rate_label), "the real Tab panel keeps the cap in the stat tooltip")
+		check(tab.primary_stats.find_children("*","Label",true,false).any(rate_label), "the real Tab panel keeps the cap in the stat tooltip")
 		UIFixture.control(game,"loadout_view").refresh()
 		var equipment: String = UIFixture.control(game,"loadout_view").description.text
 		check("Attack speed: "+after_speed+" attacks/sec" in equipment and "Class ability cooldown −0.25 s" in equipment,

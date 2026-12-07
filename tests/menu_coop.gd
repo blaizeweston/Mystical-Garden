@@ -167,7 +167,9 @@ func run():
 			observation.store_string("observed")
 			observation.close()
 		check(await until(func():return UIFixture.control(game,"checkpoint_menu").visible and game.participation.floor()==9),"free checkpoint offer arrives")
-		var choice: int=UIFixture.control(game,"checkpoint_cards").get_children().find_custom(func(frame):return frame.get_child(0).get_child(0).text=="Honed Strikes")
+		var choice: int=UIFixture.control(game,"checkpoint_cards").get_children().find_custom(func(frame: Control) -> bool:
+			var title := frame.find_child("CardTitle",true,false) as Label
+			return title!=null and title.text=="Honed Strikes")
 		check(choice>=0,"the real picker shows Honed Strikes")
 		if choice<0:finish(mode);return
 		game.send_garden_action(game.affinity_checkpoint_action(game.ui.checkpoint_revision(),str(choice)))
@@ -178,7 +180,9 @@ func run():
 		tab.pressed = true
 		game._input(tab)
 		var summary: PanelContainer = UIFixture.control(game,"summary_view")
-		check(summary.visible and summary.grouped_cards.get_child_count()==1 and summary.shown.cards[0].id=="ordinary_weapon_damage"
+		summary.tabs.current_tab=2
+		check(summary.visible and summary.grouped_cards.is_visible_in_tree()
+			and summary.grouped_cards.get_child_count()==1 and summary.shown.cards[0].id=="ordinary_weapon_damage"
 			and summary.shown.cards[0].summary.contains("damage"), "guest summary shows only their actual card contribution")
 	finish(mode)
 func finish(mode: String):

@@ -6,6 +6,8 @@ const ResolvedBuild = preload("res://resolved_combat_build.gd")
 const Cards = preload("res://affinity_cards.gd")
 const Preview = preload("res://combat_balance_preview.gd")
 const Traits = preload("res://combat_traits.gd")
+const Affinity = preload("res://affinity_build.gd")
+const Items = preload("res://item_catalog.gd")
 const EXTRA_STATS := {
 	"windup_damage": ["Wind-up damage", " hp", 1.0],
 	"heal_on_kill": ["Health on kill", " hp", 1.0],
@@ -84,6 +86,7 @@ static func summary(facts: Dictionary) -> Dictionary:
 		if not is_zero_approx(value):
 			var spec: Array = EXTRA_STATS[key]
 			rows.append([spec[0], ("+" if value > 0 else "−") + decimal(absf(value)*float(spec[2])) + spec[1]])
+	var effects := _equipped_effects(resolved)
 	var unique: Array = stats.get("interactions", []).duplicate()
 	if stats.has("affinity_build"):
 		var grafts = preload("res://expedition_grafts.gd")
@@ -95,7 +98,9 @@ static func summary(facts: Dictionary) -> Dictionary:
 				counts[copy.id] = int(counts.get(copy.id,0)) + 1
 			unique.append("Grafting Altar · %d purchases remaining" % int(ledger.remaining))
 			for id: String in counts:
-				unique.append(str(names[id].name) + (" ×%d" % counts[id] if int(counts[id])>1 else ""))
+				var graft: Dictionary = names[id]
+				var title: String = graft.name + (" ×%d" % counts[id] if int(counts[id])>1 else "")
+				effects.append(["Graft",title,graft.text])
 	if facts.has("recovery_band"):
 		rows.append(["Next gate recovery",Preview.range_label(facts.recovery_band)+" HP"])
 	if stats.pattern != base.pattern:
@@ -107,7 +112,23 @@ static func summary(facts: Dictionary) -> Dictionary:
 	var trait_text := Traits.describe(traits,true)
 	if not trait_text.is_empty():
 		unique.append(trait_text)
-	return {"totals": rows, "cards": upgrades, "bonuses": "\n".join(unique) if not unique.is_empty() else "No unique bonuses active."}
+	return {"totals": rows, "cards": upgrades, "effects": effects, "bonuses": "\n".join(unique)}
+
+
+static func _equipped_effects(resolved: ResolvedBuild.Snapshot) -> Array:
+	var effects := []
+	var core := resolved.core_skill()
+	if not core.is_empty():
+		effects.append(["Core",core.name,core.tooltip])
+	var build := resolved.affinity_build()
+	for slot in ["form","catalyst"]:
+		var material: Dictionary = build.get(slot,{})
+		if material.get("state") != "ready": continue
+		if slot == "catalyst" and not build.capabilities.class_actions: continue
+		var item := Items.get_item(str(material.item_id))
+		if not item.is_empty():
+			effects.append([slot.capitalize(),item.name,Affinity.family_description(slot,material)])
+	return effects
 
 static func decimal(value: float) -> String:
 	return ("%.2f" % value).rstrip("0").trim_suffix(".")

@@ -5,6 +5,8 @@ const Parts = preload("res://weapon_parts.gd")
 const Items = preload("res://item_catalog.gd")
 const Build = preload("res://affinity_build.gd")
 const ViewFacts = preload("res://ui/gameplay/player_build_projection.gd")
+const GateArt = preload("res://ui/gameplay/wilds_gate_art.gd")
+const Skills = preload("res://skill_catalog.gd")
 var failed := false
 var requests: Array = []
 var refreshes := 0
@@ -127,7 +129,7 @@ func run() -> void:
 	stats.affinity_build=Build.resolve(0,0,[0,0,0],profile)
 	var summary_facts := {"active":true,"stats":stats,"class_id":0,"weapon_kind":0,
 		"base_hp":100,"max_hp":80,"dodge_ms":850,"copies":[],"grafts":{},"kill_heal_limit":24,
-		"skills":[preload("res://skill_catalog.gd").resolve(0,0,profile),preload("res://skill_catalog.gd").resolve(0,1,profile)]}
+		"skills":[Skills.resolve(0,0,profile),Skills.resolve(0,1,profile)]}
 	summary.present(summary_facts)
 	var shown: Dictionary = summary.shown.duplicate(true)
 	check(shown.totals.any(func(row): return row[0]=="Attack speed" and "attacks/sec" in row[1])
@@ -147,10 +149,42 @@ func run() -> void:
 	check(not card.get_child(2).visible,"compact card collapses again")
 	summary_facts.stats.interval=1
 	check(summary.shown==shown,"later caller mutations cannot change displayed stats")
+	check(summary.tabs.get_tab_count()==3 and summary.tabs.get_tab_title(0)=="Combat"
+		and summary.tabs.get_tab_title(1)=="Active effects" and summary.tabs.get_tab_title(2)=="Upgrades",
+		"the live summary separates combat, active effects and upgrades")
+	summary.tabs.current_tab=1
+	var frostbell: Dictionary = Items.get_item("plant_part_plant_frostbell")
+	for class_id in Classes.DEFINITIONS.size():
+		var definition: Dictionary = Classes.DEFINITIONS[class_id]
+		summary_facts.class_id=class_id
+		summary_facts.skills=[Skills.resolve(class_id,0,profile),Skills.resolve(class_id,1,profile)]
+		for weapon_id in definition.weapons.size():
+			var weapon: Dictionary = definition.weapons[weapon_id]
+			var affinity := Build.resolve(class_id,weapon_id,[frostbell.legacy_part,frostbell.legacy_part,0],profile)
+			summary_facts.weapon_kind=weapon_id
+			summary_facts.stats=Build.native_stats(affinity)
+			summary_facts.stats.affinity_build=affinity
+			summary.present(summary_facts)
+			var image: AtlasTexture = summary.weapon_art.texture
+			var expected := GateArt.weapon_texture(weapon.visual)
+			check(summary.class_label.text==definition.name and summary.weapon_name.text==weapon.name
+				and summary.palette==GateArt.PALETTES[definition.id] and image!=null and image.region==expected.region,
+				"live %s summary uses the matching gate palette and %s silhouette"%[definition.name,weapon.name])
+	check(summary.tabs.current_tab==1 and summary.equipped_effects.get_child_count()==2
+		and summary.shown.effects[0][1]=="Rime Bloom" and summary.shown.effects[1][1]==frostbell.name,
+		"live refresh preserves the chosen tab and shows the equipped Core skill and Form")
+	summary_facts.grafts={"copies":[{"id":"strike"}],"remaining":5}
+	summary.present(summary_facts)
+	check(summary.shown.effects.any(func(row):return row[0]=="Graft" and row[1]=="Honed Edge" and "3 damage" in row[2]),
+		"the active effects tab presents the owned graft and its catalog effect")
+	summary_facts.stats={}
+	summary.present(summary_facts)
+	check(summary.waiting.visible and not summary.tabs.visible and not summary.hero.visible,
+		"the guest waiting state hides stale stats and art until its floor details arrive")
 	summary.close_button.pressed.emit()
 	check(requests.back().command=="close","closing a panel has no domain side effects")
 	check(refreshes>0,"panel reads are explicit refresh requests")
 	for panel in [inventory,loadout,summary]: panel.free()
 	await process_frame
-	if not failed: print("PASS: standalone inventory, five-class focus/loadout, accepted-vs-requested equipment and detached Tab stats without Game")
+	if not failed: print("PASS: standalone inventory, five-class focus/loadout, accepted-vs-requested equipment and class-colored live summary without Game")
 	quit(1 if failed else 0)

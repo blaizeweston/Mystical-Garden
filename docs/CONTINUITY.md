@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Class-colored Expedition Summary
+
+The Wilds summary opens with Combat, Active effects and Upgrades tabs. It reuses the Wilds Gate palette and the equipped weapon’s silhouette, shows resolved combat stats and equipped effects, and keeps individual card details expandable. Live refresh preserves the open tab. Guests wait for the current floor’s build details before seeing stats.
+
+The focused fixtures verified all five classes, all fifteen silhouettes, live stats and grouped cards on host and guest. Native rendering and keyboard navigation passed at 1100×720 and 800×600.
+
 ### Returning Root cargo list
 
 The Returning Root shows eligible carried cargo, remaining deposits, the Garden storage destination, and the carried count after sending one unit. It sends the selected root request through the existing host-owned deposit and confirmation flow. Native layout was checked at 1100×720 and 800×600. The owner approved implementing the cargo list.
