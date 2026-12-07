@@ -10,7 +10,7 @@ Attack and dodge sit in a column beside one row of class, Core and Upgrade Card 
 
 An expedition can equip two distinct active card skills. Passive cards and additional copies of an already slotted stackable skill keep their usual eligibility. Older runs keep their full ledger and use the first two distinct active skills in acquisition order.
 
-Nine focused suites passed, including the native HUD, card eligibility, class and Core actions, party, boss health and loopback co-op. Godot rendered all five skills and both utility rings at 1280×800 and 800×600. The combat-balance preview reported the same 70 damage assertions on the previous local main.
+Local main integrated the Wilds HUD through `a75ec31`. The HUD, card eligibility, party travel and sequential dodge recovery passed on the merged code. Focused checks also covered ability aiming, mouse combat and boss health. Godot rendered all five skills and both utility rings at 1280×800 and 800×600. The combat-balance preview's 70 damage assertions and the Spirit co-op fixture's Rootshield and Garden Gate failures reproduced on pre-HUD `fb84f23`.
 
 ### Expedition UI integrated into local main
 
