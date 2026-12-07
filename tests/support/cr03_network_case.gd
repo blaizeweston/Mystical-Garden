@@ -137,6 +137,14 @@ func host(menu: Node) -> void:
 	menu.create_character("Frost Host",0,Appearance.DEFAULT)
 	if not check(await until(func():return SessionCase.role(tree.current_scene)=="Host"),"host through guarded title"): return
 	var game:=tree.current_scene
+	if native_graft_case:
+		game.app_settings.values.garden_cinematics = false
+		game.players[1].pos = Vector3(0,0,1.5)
+		game.act(1,false)
+		if not check(game.heart_awakened(),"ordinary First Awakening opens the Gate"): return
+		var growth := preload("res://garden_growth_service.gd")
+		for event: Dictionary in growth.projection(game,1).get("pending",[]):
+			if not check(growth.acknowledge(game,1,str(event.sequence)),"acknowledge the First Awakening presentation"): return
 	check(game.weapon_stats(game.players[1]).affinity_build.ruleset==Mode.ID and "stocked" in preload("res://developer_settings.gd").stock_test_garden(game),"guarded test supplies")
 	var ordinary: int=game.Items.get_item("plant_part_plant_frostbell").legacy_part
 	var refined: int=game.Items.get_item("plant_part_rare_frostbell").legacy_part
@@ -954,10 +962,10 @@ func plan_speed_offer(game: Node, player: Dictionary, reroll: bool) -> Dictionar
 
 
 func check_speed_face(game: Node, offer: Dictionary) -> void:
-	var face: VBoxContainer = UIFixture.control(game,"checkpoint_cards").get_child(int(offer.choice)).get_child(0)
-	var label: String = face.get_child(2).get_child(0).text
+	var face: Control = UIFixture.control(game,"checkpoint_cards").get_child(int(offer.choice))
+	var label: String = face.find_child("CardForecast",true,false).text
 	var preview := "Attack speed: %s → %s attacks/sec" % [offer.before, offer.after]
-	check(face.get_child(0).text=="Light Grip" and preview in label,
+	check(face.find_child("CardTitle",true,false).text=="Light Grip" and preview in label,
 		"Light Grip's real card face matches host-resolved attack speeds")
 
 

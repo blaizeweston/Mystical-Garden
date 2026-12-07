@@ -347,6 +347,7 @@ func configure_keys() -> void:
 
 
 func configure_gameplay_ui() -> void:
+	ui.checkpoint_motion_enabled = func(): return app_settings.values.get("ambient_motion",true)
 	ui.refresh_shortcuts()
 	ui.requested.connect(_handle_ui_request)
 	ui.overlay_opened.connect(func():

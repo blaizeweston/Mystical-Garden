@@ -4,6 +4,14 @@ Updated 2026-12-06 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Roots of Strength and Grafting Altar
+
+The owner approved both Wilds upgrade screens for local integration. Roots of Strength uses Growth Cards with the original woven rarity borders, a dark plum surface, and a moving violet pulse on focus or hover. The existing Ambient Motion setting governs the pulse. Checkpoint choices and shortcuts still send the displayed host offer revision.
+
+The Grafting Altar uses Altar Board. It groups reinforcements and adaptations, previews resolved stat changes or the adaptation trigger and effect, and shows the exact trophy, its source, and the remaining count before purchase. Extended Reach uses a drawn thorn through a broken range ring. The trophy display reads from the live catalog, and the host-owned graft ledger determines quotes and purchase acceptance.
+
+Seven focused Godot suites passed with thirteen strict process verdicts. They cover revision-bound cards, resolved stat previews, trophy selection, solo and multiplayer graft application, menu controls, and an ordinary co-op expedition. Both screens rendered at 1100×720 and 800×600. The shrine-hit fixture also reports the same hit-reaction failure on the prior main checkpoint.
+
 ### Game Menu and Wilds Bestiary
 
 The Game Menu puts Resume first, groups Inventory, Field Guide and Wilds Bestiary together, and keeps Options and exit actions in their own parts of the panel. Edit a saved traveler by opening Customize and using the character creation screen. Session appearance edits are retired.

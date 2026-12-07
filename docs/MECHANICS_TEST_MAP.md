@@ -6,6 +6,7 @@ Edges describe gameplay/data relationships. Selection uses explicit suite covera
 
 ```mermaid
 flowchart LR
+  wilds_upgrade_ui["Roots of Strength presentation and graft offer comparison"]
   wilds_bestiary["Private enemy and boss discoveries from local Wilds visibility"]
   boss_health_hud["Authoritative first-sighting boss discovery<br/> encounter-local restore<br/> shared HP and four ornamental health meters"]
   drowned_encounter["Drowned flooded basin<br/> certified causeway and final bank routes<br/> phased shared-life fight"]
@@ -439,6 +440,7 @@ flowchart LR
 
 | System | Source files | Covering suites |
 |---|---|---|
+| wilds_upgrade_ui | `ui/gameplay/wilds_upgrade_style.gd`, `ui/gameplay/wilds_upgrade_style.gd.uid`, `ui/gameplay/checkpoint_corruption.gdshader`, `ui/gameplay/checkpoint_corruption.gdshader.uid` | `gameplay_ui`, `cr05_native_grafts` |
 | wilds_bestiary | `wilds_bestiary.gd`, `wilds_bestiary.gd.uid` | `orchard_coop`, `wilds_bestiary`, `character_roster` |
 | boss_health_hud | `boss_discovery.gd`, `boss_discovery.gd.uid`, `boss_health_hud.gd`, `boss_health_hud.gd.uid`, `encounter_config.gd`, `enemy_tactics.gd`, `world_snapshot.gd`, `network_contract.gd`, `root_ui.gd`, `ui/gameplay/gameplay_ui.gd`, `stage.gd`, `developer_arena/practice_world.gd`, `tests/support/boss_health_render.gd`, `tests/support/bloom_practice_case.gd`, `tests/support/drowned_suspend_process.gd` | `dev02_lifecycle`, `boss_health_hud`, `drowned_coop`, `drowned_party`, `drowned_suspend`, `world_snapshot_codec`, `network_contract` |
 | drowned_encounter | `drowned_moves.gd`, `drowned_moves.gd.uid`, `assets/terrain_m02/drowned_basin_layout.gd`, `assets/terrain_m02/drowned_basin_layout.gd.uid`, `drowned_basin_visuals.gd`, `drowned_basin_visuals.gd.uid`, `assets/shaders/drowned_basin_water.gdshader`, `assets/shaders/drowned_basin_water.gdshader.uid`, `drowned_fight.gd`, `drowned_fight.gd.uid`, `drowned_hazards.gd`, `drowned_hazards.gd.uid`, `drowned_model.gd`, `drowned_model.gd.uid`, `drowned_combat_visuals.gd`, `drowned_combat_visuals.gd.uid`, `assets/terrain_m02/wilds_boss_layout.gd`, `battlefield.gd`, `boss_lair_visuals.gd`, `boss_encounters.gd`, `enemy_hurtbox.gd`, `enemy_expanding_waves.gd`, `encounter_roster.gd`, `enemy_catalog.gd`, `enemy_balance.gd`, `enemy_death_effects.gd`, `stage.gd`, `combat_effects.gd`, `ui/gameplay/world_guidance.gd`, `combat_audio.gd`, `network_contract.gd`, `assets/terrain_m02/terrain_natural.gdshader`, `assets/terrain_m02/experimental/experiment_terrain_view.gd`, `outgoing_hit_context.gd`, `warden_combat.gd`, `subclass_combat.gd`, `developer_arena/practice_world.gd`, `expedition_continuation.gd`, `world_snapshot.gd`, `guest_replication_world.gd`, `tests/support/drowned_case.gd`, `tests/support/drowned_basin_render.gd`, `tests/support/drowned_practice_case.gd`, `tests/support/drowned_suspend_process.gd` | `dev02_lifecycle`, `drowned_basin`, `drowned_live`, `boss_health_hud`, `drowned_coop`, `drowned_party`, `drowned_suspend`, `network_contract` |

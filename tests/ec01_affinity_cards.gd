@@ -580,11 +580,10 @@ func verify_presentation() -> void:
 		and "Damage bonus: +4 damage" in group.summary and "Uncommon · +2 damage" in group.tooltip
 		and projected[0].applied == 4,"the grouped Tab summary uses the same contribution consumed by combat")
 	game.present_checkpoint_cards(1)
-	var face: VBoxContainer = UIFixture.control(game,"checkpoint_cards").get_child(0).get_child(0)
-	var info := face.get_child(3) as Button
-	info.button_pressed = true
-	var face_description := face.get_child(2).get_child(0) as Label
-	check("Weapon · Rare" == face.get_child(1).text and "2 Common, 1 Uncommon" in face_description.text,
+	var face: Control = UIFixture.control(game,"checkpoint_cards").get_child(0)
+	face.find_child("CardDetailsButton",true,false).button_pressed = true
+	var face_details := face.find_child("CardDetail",true,false) as Label
+	check("Weapon · Rare" == face.find_child("Grade",true,false).text and face_details.visible and "2 Common, 1 Uncommon" in face_details.text,
 		"the rooted card face shows scope, and its Details button reveals acquired contributions")
 	game.ui.close_panels()
 	var tab: Control = UIFixture.control(game,"summary_view")
@@ -712,9 +711,9 @@ func verify_attack_speed() -> void:
 			and Catalog.RARITIES[scenario.ranks[1]] in choice.detail and "0.23 s" not in choice.detail,
 			"Details show the acquired rarities and exact contributions without engine limits")
 		game.present_checkpoint_cards(1)
-		var face: VBoxContainer = UIFixture.control(game,"checkpoint_cards").get_child(0).get_child(0)
-		var face_text: String = face.get_child(2).get_child(0).text
-		check(face.get_child(1).text == "Weapon · Epic" and preview in face_text and "minimum" not in face_text.to_lower()
+		var face: Control = UIFixture.control(game,"checkpoint_cards").get_child(0)
+		var face_text: String = face.find_child("CardForecast",true,false).text
+		check(face.find_child("Grade",true,false).text == "Weapon · Epic" and preview in face_text and "minimum" not in face_text.to_lower()
 			and "cooldown" not in face_text.to_lower(), "the rooted card face shows rate and omits technical limits")
 
 		var tab: Control = UIFixture.control(game,"summary_view")

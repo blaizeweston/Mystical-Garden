@@ -406,46 +406,79 @@ text = "Keep exploring"
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+self_modulate = Color(0.7373, 0.6549, 0.7686, 1)
 script = ExtResource("4")
 content_padding = Vector2(22, 18)
 visible = false
 
 [node name="Checkpoint" type="VBoxContainer" parent="Surface/Overlay/CheckpointMenu"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Surface/Overlay/CheckpointMenu/Checkpoint"]
+[node name="Header" type="HBoxContainer" parent="Surface/Overlay/CheckpointMenu/Checkpoint"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8941176470588236, 0.8431372549019608, 0.6470588235294118, 1)
-theme_override_font_sizes/font_size = 25
+theme_override_constants/separation = 18
+
+[node name="Heading" type="VBoxContainer" parent="Surface/Overlay/CheckpointMenu/Checkpoint/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="CheckpointFloor" type="Label" parent="Surface/Overlay/CheckpointMenu/Checkpoint/Header/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7961, 0.7059, 0.498, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="Title" type="Label" parent="Surface/Overlay/CheckpointMenu/Checkpoint/Header/Heading"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9333, 0.8902, 0.8471, 1)
+theme_override_font_sizes/font_size = 27
 text = "Roots of Strength"
+
+[node name="CheckpointBudget" type="Label" parent="Surface/Overlay/CheckpointMenu/Checkpoint/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(0.7961, 0.7059, 0.498, 1)
+theme_override_font_sizes/font_size = 14
 
 [node name="CheckpointNotice" type="Label" parent="Surface/Overlay/CheckpointMenu/Checkpoint"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7843137254901961, 0.8196078431372549, 0.7411764705882353, 1)
+theme_override_colors/font_color = Color(0.7608, 0.7098, 0.7725, 1)
 theme_override_font_sizes/font_size = 15
-text = ""
+
+[node name="HeaderDivider" type="HSeparator" parent="Surface/Overlay/CheckpointMenu/Checkpoint"]
+layout_mode = 2
 
 [node name="CheckpointCards" type="HBoxContainer" parent="Surface/Overlay/CheckpointMenu/Checkpoint"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
+
+[node name="FooterDivider" type="HSeparator" parent="Surface/Overlay/CheckpointMenu/Checkpoint"]
+layout_mode = 2
 
 [node name="Controls" type="HBoxContainer" parent="Surface/Overlay/CheckpointMenu/Checkpoint"]
 layout_mode = 2
 theme_override_constants/separation = 14
-
-[node name="CheckpointSkip" type="Button" parent="Surface/Overlay/CheckpointMenu/Checkpoint/Controls"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Continue without another upgrade"
 
 [node name="CheckpointReroll" type="Button" parent="Surface/Overlay/CheckpointMenu/Checkpoint/Controls"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Reroll"
 visible = false
+
+[node name="Spacer" type="Control" parent="Surface/Overlay/CheckpointMenu/Checkpoint/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="CheckpointSkip" type="Button" parent="Surface/Overlay/CheckpointMenu/Checkpoint/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Continue without another upgrade"
 
 [node name="TravelPanel" type="PanelContainer" parent="Surface"]
 unique_name_in_owner = true

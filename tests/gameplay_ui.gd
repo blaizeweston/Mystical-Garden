@@ -27,7 +27,7 @@ func run() -> void:
 	# A standalone scene has no Game, actor, wallet or persistence context.
 	var ui = UI.instantiate()
 	check(ui.get_node("Surface/Overlay/SessionMenu/Menu/Title").text == "Game Menu"
-		and ui.get_node("Surface/Overlay/CheckpointMenu/Checkpoint/Title").text == "Roots of Strength",
+		and ui.get_node("Surface/Overlay/CheckpointMenu/Checkpoint/Header/Heading/Title").text == "Roots of Strength",
 		"a designer can locate and change menu and checkpoint headings directly in the scene")
 	root.add_child(ui)
 	ui.requested.connect(func(command: String, data: Dictionary): requests.append({"command":command,"data":data.duplicate(true)}))
@@ -89,7 +89,12 @@ func run() -> void:
 	ui.present_feedback("Save needs reconciliation.",true)
 	check(control(ui,"ToastPanel").visible and control(ui,"ToastPanel").z_index==1,"pending notice remains above other overlays")
 	ui.close_panels()
+	ui.checkpoint_motion_enabled = func(): return false
 	await inspect_card_borders(ui)
+	var pulse = control(ui,"CheckpointCards").get_child(0).get_node("Corruption")
+	pulse.pulse()
+	check(pulse._tween==null,"ambient motion preference leaves the corruption pulse static")
+	ui.checkpoint_motion_enabled = Callable()
 	ui.close_panels()
 	var state := {"hp":50,"max_hp":100,"wild":false,"party":[]}
 	ui.present_hud(state,false)
@@ -102,7 +107,7 @@ func run() -> void:
 	var take: Button = first.find_children("*","Button",true,false).filter(func(button): return "Take upgrade" in button.text)[0]
 	var details: Button = first.find_children("*","Button",true,false).filter(func(button): return button.text=="Details")[0]
 	details.button_pressed=true
-	check(details.text=="Hide details" and "Each acquired copy" in first.find_children("*","Label",true,false).back().text,"Details exposes the offered copy's conditions")
+	check(details.text=="Hide details" and first.find_child("CardDetail",true,false).visible and "Each acquired copy" in first.find_child("CardDetail",true,false).text,"Details exposes the offered copy's conditions")
 	ui.close_panels()
 	ui.toggle_panel("checkpoint")
 	check(ui.checkpoint_revision()==37 and requests.is_empty() and JSON.stringify(shown)==original,"reopening neither rolls nor mutates the host offer")
@@ -172,8 +177,9 @@ func inspect_card_borders(ui: Node) -> void:
 			var panel: PanelContainer = cards.get_child(i)
 			var border: StyleBoxTexture = panel.get_theme_stylebox("panel")
 			check(border.texture.resource_path.get_file() == textures[offset+i] + ".png", "border matches offered " + grades[offset+i])
-			var title: Label = panel.get_child(0).get_child(0)
-			var scope: Label = panel.get_child(0).get_child(1)
-			check(title.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and is_equal_approx(title.size.x,scope.size.x), "title is centered across the card")
-			check(title.get_line_count() > 1 if i == 0 else title.get_line_count() == 1, "long title wraps while short titles fit on one line")
-			check(title.position.y + title.size.y <= scope.position.y, "wrapped title leaves room for the next row")
+			var title: Label = panel.find_child("CardTitle",true,false)
+			var scope: Label = panel.find_child("Grade",true,false)
+			check(title.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT and is_equal_approx(title.size.x,scope.size.x),"title and scope align in the card")
+			check(title.get_line_count() > 1 if i == 0 else title.get_line_count() == 1,"long title wraps while short titles fit on one line")
+			check(scope.position.y + scope.size.y <= title.position.y,"scope and wrapped title use separate rows")
+			check(panel.get_node("Corruption").material.shader!=null,"the original rarity artwork supports the corruption pulse")

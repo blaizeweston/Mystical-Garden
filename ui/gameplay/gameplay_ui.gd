@@ -6,6 +6,7 @@ signal overlay_opened
 
 const Style = preload("res://root_ui.gd")
 const Settings = preload("res://app_settings.gd")
+const WildsStyle = preload("res://ui/gameplay/wilds_upgrade_style.gd")
 const CARD_BORDERS: Dictionary[String, Texture2D] = {
 	"Common": preload("res://assets/ui/card_borders/common_paper_birch.png"),
 	"Uncommon": preload("res://assets/ui/card_borders/uncommon_moss_green.png"),
@@ -39,6 +40,7 @@ var _individual_ticket := ""
 @onready var _checkpoint_skip: Button = %CheckpointSkip
 @onready var _checkpoint_reroll: Button = %CheckpointReroll
 var _checkpoint_offer_revision := 0
+var checkpoint_motion_enabled: Callable
 @onready var _guide: Label = %Guide
 @onready var _feedback: Label = %Feedback
 @onready var _session_label: Label = %SessionLabel
@@ -102,6 +104,9 @@ func _ready() -> void:
 	_checkpoint_skip.pressed.connect(func():
 		if _checkpoint_offer_revision > 0: choose_checkpoint("skip"))
 	_checkpoint_reroll.pressed.connect(func(): choose_checkpoint("reroll"))
+	WildsStyle.action(_checkpoint_reroll)
+	WildsStyle.action(_checkpoint_skip)
+	WildsStyle.darken(_checkpoint_menu)
 	_overlay.inventory_drop_requested.connect(func(data: Dictionary): requested.emit("inventory_drop",data))
 	_overlay.bind_inventory_panel(_pack_menu)
 	_panels.merge({"session":_session_menu,"pack":_pack_menu,"guide":_field_guide,
@@ -150,74 +155,114 @@ func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, wa
 	for child in _checkpoint_cards.get_children():
 		_checkpoint_cards.remove_child(child)
 		child.queue_free()
-	_checkpoint_notice.text = "Checkpoint %d · %d Essence · %d/%d upgrades claimed" % [floor_number,wallet,offer.acquired,offer.limit]
+	%CheckpointFloor.text = "Checkpoint %d" % floor_number
+	%CheckpointBudget.text = "%d Essence   ·   %d/%d upgrades claimed" % [wallet,offer.acquired,offer.limit]
 	if offer.exhausted:
-		_checkpoint_notice.text += "\nUpgrade limit reached. Continue at the Gate."
+		_checkpoint_notice.text = "Upgrade limit reached. Continue at the Gate."
 	elif offer.closed:
-		_checkpoint_notice.text += "\nThis checkpoint choice is complete."
+		_checkpoint_notice.text = "This checkpoint choice is complete."
 	elif cards.is_empty():
-		_checkpoint_notice.text += "\nNo eligible upgrades for your build. You can continue at the Gate."
+		_checkpoint_notice.text = "No eligible upgrades for your build. Continue at the Gate."
 	else:
-		_checkpoint_notice.text += "\nChoose one free upgrade."
+		_checkpoint_notice.text = "Choose one free upgrade."
 	var cost: int = offer.reroll_cost
 	_checkpoint_reroll.text = "Reroll · %d Essence" % cost if cost > 0 else "Rerolls used"
 	_checkpoint_reroll.disabled = not offer.reroll_enabled
 	_checkpoint_reroll.tooltip_text = offer.reroll_reason
 	if waiting:
 		_checkpoint_notice.text = "Ready. Waiting for party."
-	var width: float = 225
 	for data in cards:
-		var frame := Style.panel(_checkpoint_cards,Color("#14262b"),Vector2(12,12))
-		var grade: String = "Unique" if data.unique else data.rarity
-		var frame_style: StyleBoxTexture = frame.get_theme_stylebox("panel")
-		frame_style.texture = CARD_BORDERS.get(grade, frame_style.texture)
-		frame.custom_minimum_size = Vector2(width,340)
-		var card := VBoxContainer.new()
-		card.add_theme_constant_override("separation",10)
-		frame.add_child(card)
-		var title := Style.label(card,18,Color("#e4d7a5"))
-		title.text = str(data.title)
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_color_override("font_color",Color({"Common":"#d0d1b3","Uncommon":"#a3c57b","Rare":"#83b7d7","Epic":"#b99adb"}.get(str(data.get("rarity","Common")),"#e4d7a5")))
-		title.custom_minimum_size = Vector2(width-28,0)
-		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		Style.label(card,14,Color("#a3c57b")).text = "%s · %s" % [data.scope,grade]
-		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(width-28,166)
-		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		card.add_child(scroll)
-		var description := Style.label(scroll,14,Color("#c8d1bd"))
-		description.text = str(data.description)
-		description.custom_minimum_size.x = width-40
-		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var preview: String = data.get("preview", "")
-		if not preview.is_empty():
-			description.text += "\n\n" + preview
-		var short_text := description.text
-		var details := Style.WrappedTooltipButton.new()
-		details.text = "Details"
-		card.add_child(details)
-		details.toggle_mode = true
-		details.add_theme_font_size_override("font_size",13)
-		details.tooltip_text = data.get("detail","")
-		details.toggled.connect(func(expanded: bool):
-			details.text = "Hide details" if expanded else "Details"
-			description.text = short_text + "\n\n" + str(data.get("detail","")) if expanded else short_text
-			scroll.focus_mode = Control.FOCUS_ALL if expanded else Control.FOCUS_NONE
-			scroll.scroll_vertical = 0)
-		var choice := int(data.choice)
-		var revision := int(offer.revision)
-		var action: String = Settings.CHECKPOINT_INPUTS[choice] if choice >= 0 and choice < Settings.CHECKPOINT_INPUTS.size() else ""
-		var key := Settings.hint(action)
-		var caption := "Take upgrade" if key == "Unbound" else "%s · Take upgrade" % key
-		var button := _button(card,caption,func(): requested.emit("checkpoint",{"revision":revision,"choice":str(choice)}))
-		button.add_theme_font_size_override("font_size",13)
-		button.disabled = waiting or not bool(data.enabled)
+		_add_checkpoint_card(data,int(offer.revision),waiting)
 	_checkpoint_skip.text = "Waiting for party…" if waiting else "Continue at the Gate" if offer.exhausted or offer.closed or cards.is_empty() else "Skip upgrade"
 	_checkpoint_skip.disabled = waiting
 	if not _checkpoint_menu.visible:
 		toggle_panel("checkpoint")
+
+
+func _add_checkpoint_card(data: Dictionary, revision: int, waiting: bool) -> void:
+	const WIDTH := 222.0
+	var grade: String = "Unique" if data.unique else data.rarity
+	var accent: Color = WildsStyle.CARD_TINTS.get(grade,WildsStyle.ACCENT)
+	var frame := Style.panel(_checkpoint_cards,WildsStyle.PANEL,Vector2(22,22))
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	frame.custom_minimum_size = Vector2(WIDTH,302)
+	var border: StyleBoxTexture = frame.get_theme_stylebox("panel")
+	border.texture = CARD_BORDERS.get(grade,border.texture)
+	border.draw_center = false
+	var backing := ColorRect.new()
+	backing.color = WildsStyle.INSET
+	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(backing)
+	var corruption := WildsStyle.Corruption.new(frame,border,checkpoint_motion_enabled)
+	corruption.name = "Corruption"
+	frame.add_child(corruption)
+	frame.mouse_entered.connect(corruption.pulse)
+
+	var card := VBoxContainer.new()
+	card.add_theme_constant_override("separation",6)
+	frame.add_child(card)
+	var crest := PanelContainer.new()
+	crest.add_theme_stylebox_override("panel",WildsStyle.panel(Color("#291b30"),Color("#3c2b43"),5))
+	card.add_child(crest)
+	var sigil := Style.label(crest,22,accent)
+	sigil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sigil.text = {"Core":"✿","Form":"◆","Catalyst":"✧","Weapon":"✦"}.get(data.scope,"◇")
+	var scope := Style.label(card,13,accent)
+	scope.name = "Grade"
+	scope.text = "%s · %s" % [data.scope,grade]
+	var title := Style.label(card,19,WildsStyle.INK)
+	title.name = "CardTitle"
+	title.text = str(data.title)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.y = 92
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.custom_minimum_size.x = WIDTH - 58
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	var description := Style.label(body,14,WildsStyle.INK)
+	description.name = "CardDescription"
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.text = str(data.description)
+	var preview: String = data.get("preview","")
+	if not preview.is_empty():
+		var forecast := Style.label(body,13,accent)
+		forecast.name = "CardForecast"
+		forecast.text = preview
+		forecast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var detail := Style.label(body,13,WildsStyle.MUTED)
+	detail.name = "CardDetail"
+	detail.text = str(data.get("detail",""))
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.hide()
+
+	if not detail.text.is_empty():
+		var toggle := Style.WrappedTooltipButton.new()
+		toggle.name = "CardDetailsButton"
+		toggle.text = "Details"
+		toggle.toggle_mode = true
+		toggle.tooltip_text = detail.text
+		card.add_child(toggle)
+		WildsStyle.action(toggle)
+		toggle.focus_entered.connect(corruption.pulse)
+		toggle.toggled.connect(func(expanded: bool):
+			toggle.text = "Hide details" if expanded else "Details"
+			detail.visible = expanded
+			scroll.focus_mode = Control.FOCUS_ALL if expanded else Control.FOCUS_NONE
+			if expanded: scroll.ensure_control_visible.call_deferred(detail)
+			else: scroll.scroll_vertical = 0)
+	var choice := int(data.choice)
+	var action: String = Settings.CHECKPOINT_INPUTS[choice] if choice >= 0 and choice < Settings.CHECKPOINT_INPUTS.size() else ""
+	var key := Settings.hint(action)
+	var caption := "Take upgrade" if key == "Unbound" else "%s · Take upgrade" % key
+	var button := _button(card,caption,func(): requested.emit("checkpoint",{"revision":revision,"choice":str(choice)}))
+	WildsStyle.action(button,true)
+	button.focus_entered.connect(corruption.pulse)
+	button.disabled = waiting or not bool(data.enabled)
 
 var _results_panel: PanelContainer
 var _results_content: VBoxContainer
@@ -381,6 +426,9 @@ func mount_feature(kind: String, view: Control) -> void:
 	else:
 		var frame := create_overlay_panel(Color("#14262b"),Vector2(20,14))
 		frame.name = kind.to_pascal_case()+"Menu"
+		if kind == "graft":
+			frame.self_modulate = WildsStyle.FRAME_TINT
+			WildsStyle.darken(frame)
 		if kind == "loadout":
 			frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		_panels[kind] = frame

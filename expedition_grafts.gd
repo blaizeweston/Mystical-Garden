@@ -44,6 +44,17 @@ const ADAPTATIONS := {
 }
 
 
+## Presentation copy stays outside the shared combat fingerprint.
+const ADAPTATION_PREVIEWS := {
+	"silken_link": {"trigger":"A basic hit lands with another visible enemy within 3 m.", "effect":"Link to the nearby enemy for half your strike roll."},
+	"prismatic_echo": {"trigger":"Every third qualifying basic hit.", "effect":"Prime an Echo for half your strike roll against another visible enemy."},
+	"chorus_pulse": {"trigger":"Every fourth qualifying basic hit.", "effect":"Prime a pulse that deals 10 damage to nearby enemies."},
+	"funeral_charges": {"trigger":"An eligible basic-attack kill.", "effect":"Gain a Death Charge. Spend a charge on a qualifying hit for +10 damage."},
+	"cinder_field": {"trigger":"A qualifying basic hit.", "effect":"Grow a field that deals 10 damage per pulse."},
+	"rootlet_attraction": {"trigger":"The floor is cleared.", "effect":"Draw available loose loot within 3.5 m."},
+}
+
+
 class Ledger extends RefCounted:
 	# Only accepting a purchase creates a successor. Save rollback can restore
 	# the prior player slot by reference because that ledger never changes.
@@ -76,13 +87,13 @@ class Ledger extends RefCounted:
 	func _quote(id: String, before: Dictionary, project_stats: Callable) -> Dictionary:
 		if ADAPTATIONS.has(id):
 			var owned := _receipts.any(func(receipt): return receipt.id == id)
-			return {"reason":"Already acquired this expedition." if owned else "", "values":""}
+			return {"reason":"Already acquired this expedition." if owned else "", "comparison":[]}
 		var projected := resolution()
 		_apply_improvement(projected, id)
 		var after: Dictionary = project_stats.call(projected)
 		var stat: String = REINFORCEMENTS[id].stat
 		var reason := "Your build is at this improvement's effective limit." if before[stat] == after[stat] else ""
-		return {"reason":reason, "values":_change_text(stat, before[stat], after[stat]), "health":after.health}
+		return {"reason":reason, "comparison":_comparison(stat, before[stat], after[stat]), "health":after.health}
 
 	func altar_view(floor_number: int, carried: Array, status: String, project_stats: Callable) -> Dictionary:
 		var data := details(floor_number)
@@ -98,9 +109,11 @@ class Ledger extends RefCounted:
 			var definition: Dictionary = ADAPTATIONS[id] if unique else REINFORCEMENTS[id]
 			var quote := _quote(id, current, project_stats)
 			var count := _receipts.filter(func(receipt): return receipt.id == id).size()
+			var comparison: Array = quote.comparison
 			var row := {"id":id, "name":definition.name, "unique":unique, "text":definition.text, "detail":definition.detail,
-				"values":quote.values, "reason":quote.reason, "count":count}
+				"values":_change_text(comparison), "comparison":comparison, "reason":quote.reason, "count":count}
 			if unique:
+				row.merge(ADAPTATION_PREVIEWS.get(id,{}))
 				var part := _material_part(definition.item, false)
 				row.material = _material_row(part, int(carried[part]))
 			data.options.append(row)
@@ -158,17 +171,26 @@ class Ledger extends RefCounted:
 		return ("%.3f" % (milliseconds / 1000.0)).rstrip("0").trim_suffix(".") + " s"
 
 
-	static func _change_text(stat: String, before: Variant, after: Variant) -> String:
-		if stat == "cooldown":
-			var rows: PackedStringArray = []
-			for index in before.size():
-				rows.append("%s  %s → %s" % [before[index].name, _timing(before[index].time), _timing(after[index].time)])
-			return "\n".join(rows)
-		if stat == "reach":
-			return "Reach  %.2f → %.2f m" % [before / 100.0, after / 100.0]
-		if stat == "damage":
-			return "Basic attack damage  %s → %s" % [Balance.Preview.range_label(before), Balance.Preview.range_label(after)]
-		return "Max HP  %d → %d" % [before, after]
+	static func _comparison(stat: String, before: Variant, after: Variant) -> Array[Dictionary]:
+		match stat:
+			"cooldown":
+				var rows: Array[Dictionary] = []
+				for index in before.size():
+					rows.append({"label":before[index].name,"before":_timing(before[index].time),"after":_timing(after[index].time)})
+				return rows
+			"reach":
+				return [{"label":"Reach","before":"%.2f m" % (before / 100.0),"after":"%.2f m" % (after / 100.0)}]
+			"damage":
+				return [{"label":"Basic attack damage","before":Balance.Preview.range_label(before),"after":Balance.Preview.range_label(after)}]
+			_:
+				return [{"label":"Max HP","before":str(before),"after":str(after)}]
+
+
+	static func _change_text(rows: Array) -> String:
+		var lines: PackedStringArray = []
+		for row: Dictionary in rows: lines.append("%s  %s → %s" % [row.label,row.before,row.after])
+		return "
+".join(lines)
 
 
 	static func _material_part(item: String, ordinary: bool) -> int:
@@ -181,8 +203,9 @@ class Ledger extends RefCounted:
 
 
 	static func _material_row(part: int, carried: int) -> Dictionary:
+		var source := str(Enemies.get_kind(int(Parts.DEFINITIONS[part].monster)).name) if Parts.is_monster(part) else ""
 		return {"id":Parts.DEFINITIONS[part].item_id, "name":Parts.part_name(part),
-			"carried":carried, "cost":PLAYTEST.cost}
+			"source":source, "carried":carried, "cost":PLAYTEST.cost}
 
 
 static func active_ledger(player: Dictionary) -> Ledger:

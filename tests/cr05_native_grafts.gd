@@ -62,9 +62,12 @@ func buy(number: int, id: String, item: String) -> void:
 
 
 func start_expedition() -> void:
+	player = game.players[1]
 	player.pos = game.stage.gate_position()
+	check(game.at_weapon_gate(player),"fixture traveler can reach the awakened Gate")
 	game.send_garden_action("depart")
-	check(ExpeditionCase.is_wild(player) and Improvements.active_ledger(player) != null,"actual Gate departure creates a fresh graft ledger")
+	player = game.players[1]
+	check(ExpeditionCase.is_wild(player) and Improvements.active_ledger(player) != null,"actual Gate departure creates a fresh graft ledger (%s)" % game.status)
 	game.battlefield = preload("res://battlefield.gd").new()
 	game.battlefield.configure(0,1,0)
 	preload("res://tests/support/terrain_case.gd").walls(game.battlefield,[])
@@ -114,13 +117,22 @@ func purchases() -> void:
 	floor_at(8)
 	game.show_graft_menu(1)
 	var panel: Control = UIFixture.control(game,"graft_view")
-	check(panel.tabs.get_tab_count()==2 and panel.data.remaining==6 and panel.confirm.disabled,
-		"affinity shrine shows both sections with a fresh budget and explicit selection")
-	panel.selected = "strike"
+	check(panel.choice_buttons.has("strike") and panel.choice_buttons.has("silken_link") and panel.data.remaining==6 and panel.confirm.disabled,
+		"affinity shrine shows both groups with a fresh budget and explicit selection")
+	if not panel.choice_buttons.has("reach"): return
+	panel.choice_buttons.reach.pressed.emit()
+	check(panel.details.find_child("ExtendedReachMark",true,false)!=null and panel.selected_option().comparison[0].label=="Reach",
+		"Extended Reach uses its own thorn emblem and the projected range comparison")
+	panel.choice_buttons.silken_link.pressed.emit()
+	check(not panel.materials.visible and "Silken Mycelium" in panel.cost.text and not panel.confirm.disabled,
+		"an adaptation shows its required trophy without a redundant picker")
+	panel.choice_buttons.strike.pressed.emit()
+	check(panel.confirm.disabled and panel.cost.text=="1 ordinary trophy",
+		"a reinforcement requires an explicit trophy choice")
 	panel.trophy = "monster_0"
 	panel.show_selection()
-	check(not panel.confirm.disabled and Parts.part_name(item_part("monster_0")) in panel.confirm.text,
-		"preview names the exact trophy before confirming")
+	check(not panel.confirm.disabled and Parts.part_name(item_part("monster_0")) in panel.cost.text and "3 after graft" in panel.stock.text,
+		"the preview names the exact trophy and projected remaining stock before confirming")
 	game.ui.close_panels()
 	check(receipts().is_empty() and player.carried_parts[item_part("monster_0")]==4,
 		"browsing and closing consume no stock or opportunity")
@@ -340,8 +352,16 @@ func run() -> void:
 		quit(1)
 		return
 	game = current_scene
+	game.app_settings.values.garden_cinematics = false
 	game.set_process(false)
 	game.set_physics_process(false)
+	player = game.players[1]
+	player.pos = Vector3(0,0,1.5)
+	game.act(1,false)
+	check(game.heart_awakened(),"ordinary first awakening opens the Gate for this fixture")
+	var growth := preload("res://garden_growth_service.gd")
+	for event: Dictionary in growth.projection(game,1).get("pending",[]):
+		check(growth.acknowledge(game,1,str(event.sequence)),"acknowledge the First Awakening presentation")
 	player = game.players[1]
 	player.pos=game.stage.gate_position()
 	game.send_garden_action("learn_0_64")
