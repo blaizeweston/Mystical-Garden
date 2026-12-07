@@ -1,0 +1,24 @@
+[gd_resource type="Resource" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/drawn_surface.gdshader" id="2"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/drawn_outline.gdshader" id="3"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/drawn_paper.gdshader" id="4"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/sketchbook.tres" id="light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_drawn_surface"]
+shader = ExtResource("2")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_drawn_outline"]
+shader = ExtResource("3")
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "drawn_artwork"
+display_name = "Drawn artwork"
+notes = "Ink-and-wash illustration: watercolour washes lightened toward the paper with pigment granulation and pooled edges; shade drawn with wobbly, broken hatching strokes and cross-hatching in deep shade; brush-weight ink outlines that swell, sit slightly off the shape and boil; paper grain, a hand-drawn wobble and a page vignette over everything. Brings its own lighting (Sketchbook light); also try it under the others."
+lighting = ExtResource("light")
+surface_material = SubResource("ShaderMaterial_drawn_surface")
+outline_material = SubResource("ShaderMaterial_drawn_outline")
+post_shader = ExtResource("4")

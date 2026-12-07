@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/ascii.gdshader" id="2"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/stage_contrast.tres" id="light"]
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "ascii"
+display_name = "ASCII"
+notes = "ASCII art from the 128-code ASCII set (95 printable characters, 3x5 glyphs in 4x6-pixel cells). Each cell picks the character that best matches the picture's shape and brightness; overlapping shifted layers add detail. Toggles: edge detection (- | / \\ along edges) and cell background shading. Lower Character scale for finer characters. Brings its own lighting (Stage contrast); also try it under the others."
+lighting = ExtResource("light")
+post_shader = ExtResource("2")

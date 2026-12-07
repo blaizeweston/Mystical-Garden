@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/retro.gdshader" id="2"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/flat_8bit.tres" id="light"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/pixel_edges.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8bit_edges"]
+render_priority = -128
+shader = ExtResource("3")
+shader_parameter/outline_darkness = 0.9
+shader_parameter/outline_gap = 0.18
+shader_parameter/outline_tint = Color(0, 0, 0, 1)
+shader_parameter/show_highlights = false
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "retro_8bit"
+display_name = "Retro 8-bit"
+notes = "8-bit console look: chunky 4x pixels, 4 levels per colour channel (64 colours) with heavy ordered dithering, and hard black one-pixel outlines. Try Shade ramp for a monochrome handheld look and Scanlines for a CRT. Brings its own lighting (8-bit flat light); also try it under the others."
+lighting = ExtResource("light")
+pixel_size = 4
+scene_material = SubResource("ShaderMaterial_8bit_edges")
+post_shader = ExtResource("2")
+post_parameters = {
+"colours_per_channel": 4,
+"dither_strength": 0.7,
+"saturation": 1.2
+}

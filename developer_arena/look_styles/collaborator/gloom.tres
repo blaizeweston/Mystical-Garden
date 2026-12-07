@@ -1,0 +1,32 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_gloom"]
+background_mode = 1
+background_color = Color(0.05, 0.06, 0.065, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.4, 0.48, 0.5, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 2
+tonemap_exposure = 0.95
+adjustment_enabled = true
+adjustment_saturation = 0.8
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "gloom"
+display_name = "Gloom"
+notes = "Lighting for the gloomy style: a dim, cold, low light through overcast, raking across the ground so shapes throw long, fully dark shadows; a weak grey-green ambient so shade stays murky; no fill, so units sink into the dark and their eyes do the work; nearly black background."
+environment = SubResource("Environment_gloom")
+sun_color = Color(0.66, 0.75, 0.82, 1)
+sun_energy = 1.35
+sun_rotation_degrees = Vector3(-26, -125, 0)
+shadow_bias = 0.03
+shadow_blur = 0.6
+sun_angular_distance = 0.4
+shadow_max_distance = 60.0
+shadow_atlas_size = 4096
+soft_shadow_quality = 3
+msaa = 2

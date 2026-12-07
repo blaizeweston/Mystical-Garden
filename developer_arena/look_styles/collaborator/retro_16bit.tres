@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/retro.gdshader" id="2"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/golden_16bit.tres" id="light"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/pixel_edges.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_16bit_edges"]
+render_priority = -128
+shader = ExtResource("3")
+shader_parameter/outline_darkness = 0.65
+shader_parameter/outline_gap = 0.18
+shader_parameter/highlight_brightness = 0.25
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "retro_16bit"
+display_name = "Retro 16-bit"
+notes = "16-bit console look: 3x pixels, 8 levels per colour channel (512 colours) with light ordered dithering, tinted one-pixel outlines and soft edge highlights. Try Scanlines for a CRT. Brings its own lighting (16-bit golden hour); also try it under the others."
+lighting = ExtResource("light")
+pixel_size = 3
+scene_material = SubResource("ShaderMaterial_16bit_edges")
+post_shader = ExtResource("2")
+post_parameters = {
+"colours_per_channel": 8,
+"dither_strength": 0.5,
+"saturation": 1.15
+}

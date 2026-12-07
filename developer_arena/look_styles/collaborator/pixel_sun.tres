@@ -1,0 +1,34 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_pixel_sun"]
+background_mode = 1
+background_color = Color(0.13, 0.16, 0.2, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.68, 0.92, 1)
+ambient_light_energy = 0.95
+tonemap_mode = 0
+adjustment_enabled = true
+adjustment_contrast = 1.04
+adjustment_saturation = 1.05
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "pixel_sun"
+display_name = "Pixel sun"
+notes = "Lighting for pixel art: a warm low sun with hard, crisp shadows, cool flat ambient in the shade, cel shading (a hard light/shadow edge on units, props and ground), no fog or glow, MSAA off."
+environment = SubResource("Environment_pixel_sun")
+sun_color = Color(1, 0.93, 0.8, 1)
+sun_energy = 1.15
+sun_rotation_degrees = Vector3(-46, -32, 0)
+shadow_bias = 0.03
+shadow_blur = 0.0
+sun_angular_distance = 0.0
+shadow_mode = 0
+shadow_max_distance = 40.0
+cel_shading = true
+shadow_atlas_size = 4096
+soft_shadow_quality = 0
+msaa = 0

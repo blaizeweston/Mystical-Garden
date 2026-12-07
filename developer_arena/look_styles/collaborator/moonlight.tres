@@ -1,0 +1,40 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_moon"]
+background_mode = 1
+background_color = Color(0.05, 0.07, 0.12, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.43, 0.52, 0.74, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 3
+tonemap_exposure = 1.1
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.12
+glow_hdr_threshold = 0.85
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.1, 0.14, 0.23, 1)
+fog_density = 0.8
+fog_depth_begin = 18.0
+fog_depth_end = 60.0
+adjustment_enabled = true
+adjustment_contrast = 1.1
+adjustment_saturation = 0.8
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "moonlight"
+display_name = "Moonlight"
+notes = "Example lighting: cool moonlight, ACES tonemap, glow, depth fog and a violet light on the units only."
+environment = SubResource("Environment_moon")
+sun_color = Color(0.72, 0.79, 1, 1)
+sun_energy = 0.55
+sun_rotation_degrees = Vector3(-40, 140, 0)
+shadow_blur = 2.5
+fill_enabled = true
+fill_color = Color(0.79, 0.66, 1, 1)
+fill_energy = 0.35

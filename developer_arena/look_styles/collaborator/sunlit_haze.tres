@@ -1,0 +1,34 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_sunlit_haze"]
+background_mode = 1
+background_color = Color(0.98, 0.88, 0.72, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.86, 0.7, 1)
+ambient_light_energy = 1.15
+tonemap_mode = 0
+tonemap_exposure = 1.0
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "sunlit_haze"
+display_name = "Sunlit haze"
+notes = "Lighting for soft glow and burn: a bright, high-key, warm afternoon. A strong sun from behind the scene lights the tops and far edges of everything, so lighter colours are plentiful for the burn and bloom to catch; a warm apricot ambient keeps shade light and glowing; a warm fill on the units from the camera side keeps their faces bright while the sun rims them from behind; very soft, blurred shadows; linear tonemapping so highlights can clip and blow out."
+environment = SubResource("Environment_sunlit_haze")
+sun_color = Color(1, 0.88, 0.68, 1)
+sun_energy = 2.0
+sun_rotation_degrees = Vector3(-48, 165, 0)
+sun_shadow_opacity = 0.75
+shadow_bias = 0.03
+shadow_blur = 3.0
+sun_angular_distance = 3.0
+shadow_max_distance = 60.0
+fill_enabled = true
+fill_color = Color(1, 0.78, 0.5, 1)
+fill_energy = 1.0
+fill_rotation_degrees = Vector3(-30, 20, 0)
+soft_shadow_quality = 4
+msaa = 2

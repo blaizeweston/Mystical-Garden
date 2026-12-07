@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_minimal_daylight"]
+background_mode = 1
+background_color = Color(0.93, 0.9, 0.86, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.7, 0.72, 0.92, 1)
+ambient_light_energy = 1.1
+tonemap_mode = 0
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "minimal_daylight"
+display_name = "Minimal daylight"
+notes = "Lighting for minimalism: two colours of light. A soft lavender ambient sets every shade and shadow tone, and a warm sun from the front left of the picture lights one face of each shape, so forms split into clean warm and cool planes; flat hard shadows; plain pale background; no fill; 4x MSAA for crisp edges."
+environment = SubResource("Environment_minimal_daylight")
+sun_color = Color(1, 0.9, 0.78, 1)
+sun_energy = 1.0
+sun_rotation_degrees = Vector3(-50, -40, 0)
+shadow_bias = 0.03
+shadow_blur = 0.0
+sun_angular_distance = 0.0
+shadow_max_distance = 60.0
+shadow_atlas_size = 4096
+soft_shadow_quality = 0
+msaa = 2

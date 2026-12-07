@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/heavy_surface.gdshader" id="2"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/glow_burn.gdshader" id="3"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/sunlit_haze.tres" id="light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soft_burn_surface"]
+shader = ExtResource("2")
+shader_parameter/texture_smoothing = 3.5
+shader_parameter/speckle_fill = 0.75
+shader_parameter/roughness = 0.85
+shader_parameter/specular = 0.3
+shader_parameter/sheen = 0.5
+shader_parameter/sheen_tint = 0.6
+shader_parameter/glow_boost = 2.5
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "soft_burn"
+display_name = "Soft glow and burn"
+notes = "Dreamy overexposed look: textures heavily smoothed into soft colour fields, then an edge-preserving colour smoothing over the frame that melts detail into painterly patches while keeping silhouettes; wide warm bloom; lighter colours burn like overexposed film, running hot through orange into blown-out white; darker burnt print edges. Brings its own lighting (Sunlit haze); also try it under the others."
+lighting = ExtResource("light")
+surface_material = SubResource("ShaderMaterial_soft_burn_surface")
+post_shader = ExtResource("3")

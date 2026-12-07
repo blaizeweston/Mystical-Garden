@@ -1,0 +1,31 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_cel_key"]
+background_mode = 1
+background_color = Color(0.1, 0.12, 0.16, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.68, 0.86, 1)
+ambient_light_energy = 0.9
+tonemap_mode = 0
+adjustment_enabled = true
+adjustment_saturation = 1.05
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "cel_key"
+display_name = "Cel key light"
+notes = "Lighting for cel shading: one warm key light from the side so every unit shows a clear lit side and shade side, cool flat ambient for the shade, no fill (a second light would add a second band edge), hard detailed shadows and 4x MSAA for smooth ink outlines."
+environment = SubResource("Environment_cel_key")
+sun_color = Color(1, 0.94, 0.82, 1)
+sun_energy = 1.25
+sun_rotation_degrees = Vector3(-42, -70, 0)
+shadow_bias = 0.03
+shadow_blur = 0.0
+sun_angular_distance = 0.0
+shadow_max_distance = 60.0
+shadow_atlas_size = 4096
+soft_shadow_quality = 0
+msaa = 2

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_sketchbook"]
+background_mode = 1
+background_color = Color(0.96, 0.93, 0.85, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.97, 0.94, 0.86, 1)
+ambient_light_energy = 0.8
+tonemap_mode = 0
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "sketchbook"
+display_name = "Sketchbook light"
+notes = "Lighting for drawn artwork: one bright, neutral sun from the upper left of the picture (the illustrator's convention), so shadows fall down and to the right; crisp hard shadows that become clean hatched shapes; paper-coloured background and ambient; no fill, which would wash out the hatching; 4x MSAA for smooth ink lines."
+environment = SubResource("Environment_sketchbook")
+sun_color = Color(1, 0.98, 0.93, 1)
+sun_energy = 1.1
+sun_rotation_degrees = Vector3(-48, -150, 0)
+shadow_bias = 0.03
+shadow_blur = 0.0
+sun_angular_distance = 0.0
+shadow_max_distance = 60.0
+shadow_atlas_size = 4096
+soft_shadow_quality = 0
+msaa = 2

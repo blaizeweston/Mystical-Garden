@@ -1,0 +1,35 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_stage_contrast"]
+background_mode = 1
+background_color = Color(0.03, 0.035, 0.04, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.55, 0.62, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 0
+adjustment_enabled = true
+adjustment_contrast = 1.15
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "stage_contrast"
+display_name = "Stage contrast"
+notes = "Lighting for ASCII: dim ground and a strong fill on the units only, shining from the camera, so units read as dense bright characters against sparse dark ground; hard shadows give clean edge characters."
+environment = SubResource("Environment_stage_contrast")
+sun_color = Color(1, 0.96, 0.9, 1)
+sun_energy = 1.15
+sun_rotation_degrees = Vector3(-55, -40, 0)
+shadow_bias = 0.03
+shadow_blur = 0.0
+sun_angular_distance = 0.0
+shadow_mode = 0
+shadow_max_distance = 40.0
+fill_enabled = true
+fill_color = Color(0.85, 0.9, 1, 1)
+fill_energy = 1.8
+fill_rotation_degrees = Vector3(-44, 13, 0)
+soft_shadow_quality = 0
+msaa = 0

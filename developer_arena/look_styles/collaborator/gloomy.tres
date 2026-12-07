@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/gloom_surface.gdshader" id="2"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/gloom_fog.gdshader" id="3"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/gloom_eyes.gdshader" id="4"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/gloom_grade.gdshader" id="5"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/gloom.tres" id="light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gloom_surface"]
+shader = ExtResource("2")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gloom_fog"]
+render_priority = -128
+shader = ExtResource("3")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gloom_eyes"]
+shader = ExtResource("4")
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "gloomy"
+display_name = "Gloomy"
+notes = "Dark, foggy dread: drained, cold surfaces with steep falloff into deep shade and fully dark cast shadows; drifting ground fog that swallows feet and the distance; glowing eyes on every unit that shine through the fog; a cold grade with crushed blacks, a tight glow on eyes and spells, heavy vignette, grain and occasional distant lightning. Brings its own lighting (Gloom); also try it under the others."
+lighting = ExtResource("light")
+surface_material = SubResource("ShaderMaterial_gloom_surface")
+scene_material = SubResource("ShaderMaterial_gloom_fog")
+eye_material = SubResource("ShaderMaterial_gloom_eyes")
+post_shader = ExtResource("5")

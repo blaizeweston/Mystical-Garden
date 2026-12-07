@@ -1,0 +1,46 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_golden_16bit_material"]
+sky_top_color = Color(0.3, 0.36, 0.7, 1)
+sky_horizon_color = Color(0.9, 0.72, 0.52, 1)
+ground_bottom_color = Color(0.16, 0.12, 0.2, 1)
+ground_horizon_color = Color(0.6, 0.42, 0.4, 1)
+
+[sub_resource type="Sky" id="Sky_golden_16bit"]
+sky_material = SubResource("Sky_golden_16bit_material")
+
+[sub_resource type="Environment" id="Environment_golden_16bit"]
+background_mode = 2
+sky = SubResource("Sky_golden_16bit")
+ambient_light_source = 3
+ambient_light_color = Color(0.92, 0.8, 0.6, 1)
+ambient_light_sky_contribution = 0.35
+ambient_light_energy = 0.85
+tonemap_mode = 2
+tonemap_exposure = 1.1
+adjustment_enabled = true
+adjustment_saturation = 1.2
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "golden_16bit"
+display_name = "16-bit golden hour"
+notes = "Lighting for 16-bit: a low warm sun with long, slightly soft shadows (the light dither turns their edges into patterns), a colourful sky ambient and a cool violet rim on the units, giving the two-tone sprite shading of 16-bit art."
+environment = SubResource("Environment_golden_16bit")
+sun_color = Color(1, 0.86, 0.66, 1)
+sun_energy = 1.5
+sun_rotation_degrees = Vector3(-30, -45, 0)
+shadow_bias = 0.03
+shadow_blur = 1.0
+sun_angular_distance = 0.5
+shadow_mode = 0
+shadow_max_distance = 40.0
+fill_enabled = true
+fill_color = Color(0.58, 0.5, 0.95, 1)
+fill_energy = 0.85
+fill_rotation_degrees = Vector3(-25, 110, 0)
+soft_shadow_quality = 2
+msaa = 0

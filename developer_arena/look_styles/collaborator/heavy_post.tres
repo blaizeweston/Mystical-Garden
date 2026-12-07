@@ -1,0 +1,25 @@
+[gd_resource type="Resource" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/heavy_surface.gdshader" id="2"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/heavy_depth.gdshader" id="3"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/collaborator/heavy_post.gdshader" id="4"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/collaborator/cinematic.tres" id="light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_heavy_surface"]
+shader = ExtResource("2")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_heavy_depth"]
+render_priority = -128
+shader = ExtResource("3")
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "heavy_post"
+display_name = "Heavy post-processing"
+notes = "Cinematic look: surfaces keep ordinary lighting with slightly smoothed textures, a sheen and boosted glows; a depth pass adds depth of field (autofocus on the screen centre, which reads as tilt-shift here) and distance haze; the post-process adds bloom, a filmic grade with cool shadows and warm highlights, chromatic aberration, lens distortion, vignette and film grain (letterbox optional). Brings its own lighting (Cinematic); also try it under the others."
+lighting = ExtResource("light")
+surface_material = SubResource("ShaderMaterial_heavy_surface")
+scene_material = SubResource("ShaderMaterial_heavy_depth")
+post_shader = ExtResource("4")

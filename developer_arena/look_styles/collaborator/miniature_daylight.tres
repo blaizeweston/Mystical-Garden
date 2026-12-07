@@ -1,0 +1,31 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1"]
+
+[sub_resource type="Environment" id="Environment_miniature_daylight"]
+background_mode = 1
+background_color = Color(0.72, 0.84, 0.96, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.66, 0.78, 1, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+tonemap_exposure = 1.0
+
+[resource]
+script = ExtResource("1")
+author_namespace = "collaborator"
+stable_id = "miniature_daylight"
+display_name = "Miniature daylight"
+notes = "Lighting for the tilt-shift style: the clear midday sun of a model photographed outdoors. A bright, slightly warm sun from high on the left throws short, crisp shadows that pin every object to the ground, the way a real miniature's shadows look; a blue sky ambient keeps the shade colourful; no fill, so shapes stay solid; filmic tonemapping for a sunny but not washed-out picture."
+environment = SubResource("Environment_miniature_daylight")
+sun_color = Color(1, 0.96, 0.88, 1)
+sun_energy = 1.6
+sun_rotation_degrees = Vector3(-62, -50, 0)
+sun_shadow_opacity = 0.92
+shadow_bias = 0.03
+shadow_blur = 0.8
+sun_angular_distance = 0.6
+shadow_max_distance = 60.0
+shadow_atlas_size = 4096
+soft_shadow_quality = 3
+msaa = 2
