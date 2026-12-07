@@ -35,7 +35,9 @@ func _init(world: Node) -> void:
 func present(delta: float) -> void:
 	var world: Node = _world.get_ref()
 	var local_id := world.multiplayer.get_unique_id()
-	var view_id: int=world.spectator_view.focus_id(local_id)
+	var modal_open: bool = (is_instance_valid(world.settings_dialog) and world.settings_dialog.visible) \
+		or (is_instance_valid(world.developer_workbench) and world.developer_workbench.visible)
+	var view_id: int=world.spectator_view.focus_id(local_id, not modal_open)
 	var observer: Vector3=world.actor_presentation.position(view_id)
 	var actor: Dictionary = world.players.get(local_id, {})
 	if world.ui.panel_is_open("graft"): world.ui.present_world_access("graft",world.at_graft_altar(actor))
@@ -76,9 +78,7 @@ func present(delta: float) -> void:
 		"deaths":world.death_events_snapshot() if world.multiplayer.is_server() and wild else actor.get("death_events",[]) if wild else [],
 		"events":world.combat_events_snapshot() if world.multiplayer.is_server() else world.guest_combat_events(actor),"warnings":warnings,
 		"thief_routes":preload("res://thief_escape.gd").map_routes(world,actor) if wild else [],
-		"cache_available":not actor.get("cache_claimed",false),"overlay_open":world.ui.is_overlay_open()
-			or (is_instance_valid(world.settings_dialog) and world.settings_dialog.visible)
-			or (is_instance_valid(world.developer_workbench) and world.developer_workbench.visible),
+		"cache_available":not actor.get("cache_claimed",false),"overlay_open":world.ui.is_overlay_open() or modal_open,
 		"graft_open":world.graft_altar_open(),"ground_items":world.inventory_floor_snapshot(actor) if world.multiplayer.is_server() else actor.get("ground_items",[])})
 	if wild and current_floor and view_id == local_id and Life.alive(actor):
 		Bestiary.observe(world,lures)
@@ -126,6 +126,7 @@ func _context(world: Node, actor: Dictionary, wild: bool, visual_field: RefCount
 	var near_graft: bool=wild and world.graft_altar_open() and visual_field.graft.distance_to(actor.pos)<=1.65 and preload("res://gate_interaction.gd").shrine_preferred(visual_field,actor.pos)
 	var improvements: Dictionary=(preload("res://expedition_grafts.gd").owner_details(actor,world.participation.floor()) if world.multiplayer.is_server() else actor.get("graft_improvements",{})) if near_graft else {}
 	return WorldGuidance.project({"wild":wild,"position":actor.get("pos",Vector3.ZERO),"fallen":PlayerLifecycle.fallen(actor),
+		"spectator_visible":world.spectator_view.panel.visible,
 		"floor":world.participation.floor(),"depth":world.participation.depth(),"route":world.participation.route(),
 		"role":world.network_session.role(),"party_size":world.players.size(),"host_port":world.network_session.port() if world.network_session.role()=="Host" else 0,
 		"cleared":world.encounter_cleared(),"harvest_benefits":actionable_flora.get("benefits",""),"flora_near":not actionable_flora.is_empty(),

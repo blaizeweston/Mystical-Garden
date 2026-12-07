@@ -894,7 +894,7 @@
       ]
     },
     "spectator_layout": {
-      "label": "Spectator panel placement below the floor tracker",
+      "label": "Follow Strip placement, watched ally vitals and revival guidance",
       "files": []
     },
     "enemy_tactics": {
@@ -5876,8 +5876,8 @@
       "ui_request": ["local_gameplay_input","gameplay_ui","wilds_bestiary","garden_feature_ui","player_build_ui","progression_ui","menus","network_session","party_ui","life","neural_arena","persistence_operations","seeds","expedition_grafts","affinity_cards"]
     },
     "world_frame_presentation.gd": {
-      "present": ["world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
-      "_context": ["world_guidance","garden_view_ports","gate_access","party_ui","life","wild_flora"],
+      "present": ["spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
+      "_context": ["spectator_layout","world_guidance","garden_view_ports","gate_access","party_ui","life","wild_flora"],
       "_present_hud": ["gameplay_ui","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
     },
     "world_presentation.gd": {

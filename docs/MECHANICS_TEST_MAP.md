@@ -164,7 +164,7 @@ flowchart LR
   healing_rolls["Healing rolls<br/> shared pulses and resolved HP ranges"]
   enemy_balance["Preview enemy durability<br/> damage and reinforcement budgets"]
   expedition_sustain["Expedition sustain<br/> heal feedback and health transitions"]
-  spectator_layout["Spectator panel placement below the floor tracker"]
+  spectator_layout["Follow Strip placement<br/> watched ally vitals and revival guidance"]
   enemy_tactics["Host enemy tactics<br/> behavior decisions and attack intent validation"]
   enemy_attack_execution["Host enemy attack execution<br/> scheduled identity and detached contacts"]
   incoming_player_hit["Host incoming hit defenses<br/> guarded health loss and life outcomes"]
@@ -2161,8 +2161,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `local_gameplay_input.gd` | input (method body) | local_gameplay_input, gameplay_ui, menu_layout, menus, developer_garden, developer_testing_arena, garden_development, ability_aim, player_build_ui, expedition_summary, core_combat |
 | `local_gameplay_input.gd` | unhandled_key_input (method body) | local_gameplay_input, ability_aim, affinity_cards, core_combat, gameplay_ui, developer_garden, developer_testing_arena, garden_development, garden_view_ports, garden_care, connection_flow, network_session |
 | `local_gameplay_input.gd` | ui_request (method body) | local_gameplay_input, gameplay_ui, wilds_bestiary, garden_feature_ui, player_build_ui, progression_ui, menus, network_session, party_ui, life, neural_arena, persistence_operations, seeds, expedition_grafts, affinity_cards |
-| `world_frame_presentation.gd` | present (method body) | world_presentation, actor_presentation, wilds_bestiary, garden_view_ports, garden_heart_view, gate_access, lantern_bait, wild_flora, guest_replication, event_audio, soundscape, health_pool_hud |
-| `world_frame_presentation.gd` | _context (method body) | world_guidance, garden_view_ports, gate_access, party_ui, life, wild_flora |
+| `world_frame_presentation.gd` | present (method body) | spectator_layout, world_presentation, actor_presentation, wilds_bestiary, garden_view_ports, garden_heart_view, gate_access, lantern_bait, wild_flora, guest_replication, event_audio, soundscape, health_pool_hud |
+| `world_frame_presentation.gd` | _context (method body) | spectator_layout, world_guidance, garden_view_ports, gate_access, party_ui, life, wild_flora |
 | `world_frame_presentation.gd` | _present_hud (method body) | gameplay_ui, boss_health_hud, party_ui, player_lifecycle, player_vitals, player_cooldowns, class_balance, classes, combat_builds, combat_affinity_contracts, warden_progression, void_affinity, affinity_cards, world_snapshot, presentation |
 | `world_presentation.gd` | warnings_for_floor (method body) | world_presentation, guest_replication, brambleknot_motion, huskwhorl_presentation, thornweft_motion, cinderbole_presentation, stationary_opening, directional_cover, glasscap_feints, core_combat |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | configure (method body) | actor_collision, cultivation_growth, garden, garden_canopy, garden_cinematics, garden_development, garden_heart_view, garden_stations, garden_view_ports, hex_terrain, knowledge, persistence_operations, terrain, world_presentation, world_snapshot |

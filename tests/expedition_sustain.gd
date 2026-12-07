@@ -194,7 +194,10 @@ func revival() -> void:
 	check(PlayerVitals.maximum_hp(player)==120 and PlayerVitals.current_hp(player)==30,"actual acquired contributions grant capacity without free healing")
 	IncomingPlayerHit.apply_health_loss(game, 1, PlayerLifecycle.generation(player), int(PlayerVitals.current_hp(player)))
 	check(Sustain.restore(game,player,12,"fixture")==0 and PlayerLifecycle.fallen(player),"ordinary healing cannot revive a fallen player")
-	check(game.spectator_view.focus_id(1)==2 and game.spectator_view.caption.text.contains("30 / 100 HP") and game.spectator_view.panel.position.y>=110,"spectating shows ally health below the floor tracker")
+	var strip: Control = game.spectator_view.panel
+	check(game.spectator_view.focus_id(1)==2 and game.spectator_view.health_caption.text=="30 / 100 HP"
+		and is_equal_approx(strip.get_global_rect().end.y,root.get_visible_rect().end.y-14.0),
+		"the Follow Strip shows ally health and sits at the bottom of the viewport")
 	check(game.Life.revive(game,2,1) and PlayerVitals.maximum_hp(player)==100 and PlayerVitals.current_hp(player)==100 and player.lost_health==20,"revival retains earned capacity and seals exactly 20 HP")
 	check(Orb.fractions(PlayerVitals.current_hp(player),PlayerVitals.maximum_hp(player),player.lost_health).is_equal_approx(Vector2(5.0/6.0,5.0/6.0)),"sealed segment is measured from the upgraded ceiling")
 	check(game.spectator_view.focus_id(1)==1 and not game.spectator_view.panel.visible,"revive returns camera and HUD control")

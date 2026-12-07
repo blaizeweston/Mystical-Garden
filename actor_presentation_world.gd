@@ -71,8 +71,15 @@ func spectator_frame(local_id: int) -> Dictionary:
 	for peer in Life.living_ids(world):
 		var person: Dictionary=world.players[peer]
 		living.append({"id":peer,"name":str(person.get("character",{}).get("name",person.get("display_name","ally"))),
-			"hp":Vitals.current_hp(person),"max_hp":Vitals.maximum_hp(person)})
-	return {"fallen":Participation.is_wild(actor) and Lifecycle.fallen(actor),"living":living,"revive_cost":Life.Preview.revive_cost()}
+			"hp":Vitals.current_hp(person),"max_hp":Vitals.maximum_hp(person),"frame":int(person.get("frame",0))})
+	var fallen := Participation.is_wild(actor) and Lifecycle.fallen(actor)
+	var result := {"fallen":fallen,"living":living,"revive_cost":Life.Preview.revive_cost()}
+	if fallen:
+		# Guests receive total capacity. Only the host can confirm native capacity.
+		var maximum := Life.native_maximum(world,actor) if world.multiplayer.is_server() else Vitals.maximum_hp(actor)
+		if world.multiplayer.is_server() or not Life.Vitals.can_revive(maximum,Life.Preview.scale()):
+			result.revive_eligible=Life.Vitals.can_revive(maximum,Life.Preview.scale())
+	return result
 
 func drop_frame(selected_peer: int, sight_radius: float) -> Dictionary:
 	var world:=_current_world()

@@ -18,7 +18,9 @@ static func project(facts: Dictionary) -> Dictionary:
 	if not facts.garden_prompt.is_empty(): result.prompt=facts.garden_prompt
 	if not facts.rescue.is_empty():
 		result.prompt="E  Revive %s · costs them %d maximum HP"%[facts.rescue.name,facts.rescue.cost] if facts.rescue.allowed else "This ally has too little maximum health to revive."
-	if facts.fallen and facts.wild: result.prompt="Fallen · awaiting revival"
+	if facts.fallen and facts.wild:
+		result.prompt="" if facts.get("spectator_visible",false) else "Fallen · awaiting revival"
+		result.details=""
 	if facts.pickup and facts.rescue.is_empty() and not facts.fallen: result.prompt="E  Pick up item"
 	if facts.wild:
 		result.session_text="%s  ·  %d player(s)"%[facts.role,facts.party_size]

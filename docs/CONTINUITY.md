@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Fallen-player Follow Strip
+
+Fallen travelers watch a living ally through a bottom-centered strip. It shows that ally’s class and current HP, with a cycle button when multiple allies are alive. The strip shows the 20 max HP revival cost, handles an unavailable revival, and preserves the results report on a party wipe.
+
+Eight focused suites covered the detached view, revival and sustained health, world guidance, expedition results, HUD, gameplay UI, and solo and loopback co-op loot. Native renders from a fresh profile covered 1280×800 and 800×600.
+
 ### Corner Chart
 
 The Floor Map expands in the upper-right using its current binding or the key shown in the header. The compact chart centers the traveler. Explored fits the discovered walkable area and Nearby keeps a fixed world scale near the traveler. The expanded chart remembers the selected view.

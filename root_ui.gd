@@ -267,7 +267,6 @@ func _draw() -> void:
 		text(self, Vector2(30, bottom + 50), garden_line, 12, GREEN)
 		return
 	if state.get("fallen",false):
-		text(self,Vector2(30,bottom+65),"FALLEN · awaiting a teammate",15,MUTED)
 		return
 	var pack := Rect2(size.x-152,size.y-103,138,90)
 	draw_style_box(frame_style,pack)

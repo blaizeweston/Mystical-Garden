@@ -41,14 +41,23 @@ func run():
 	# The two views work without Game, a player record or a gameplay owner.
 	var shell:=Shell.new();root.add_child(shell)
 	var watch:=Spectator.new();watch.configure(shell);root.add_child(watch)
-	var facts={"fallen":true,"revive_cost":20,"living":[{"id":2,"name":"Birch","hp":7.8,"max_hp":80},{"id":4,"name":"Ash","hp":40,"max_hp":100}]}
+	var facts={"fallen":true,"revive_cost":20,"revive_eligible":true,"living":[
+		{"id":2,"name":"Birch","hp":7.8,"max_hp":80,"frame":2},{"id":4,"name":"Ash","hp":40,"max_hp":100,"frame":1}]}
 	watch.present(facts);facts.living[0].name="mutated"
 	check(watch.focus_id(1)==2 and shell.closes==1 and not watch.panel.visible,"first fall closes an overlay once, preserving panel order")
-	check(watch.caption.text.contains("Birch · 7 / 80 HP") and watch.caption.text.contains("20 maximum HP"),"detached spectator names, HP and revival cost")
+	check(watch.caption.text=="Watching Birch" and watch.class_caption.text=="Ranger" and watch.health_caption.text=="7 / 80 HP",
+		"detached spectator name, class and HP")
+	check(watch.revival_caption.text.ends_with("Revival costs 20 max HP until return to the Garden."),"revival uses the approved wording")
 	check(watch.focus_id(1)==2 and watch.panel.visible and watch.next_button.visible,"next frame shows multiple living choices")
-	watch.cycle();check(watch.focus_id(1)==4,"cycle selects the next supplied living ally")
+	watch.next_button.pressed.emit()
+	check(watch.focus_id(1)==4 and watch.class_caption.text=="Weaver","next ally selects the next living ally and their class")
+	check(watch.focus_id(1,false)==4 and not watch.panel.visible,"an external modal hides the strip without changing the camera")
+	watch.present({"fallen":true,"revive_eligible":false,"living":[facts.living[1]]})
+	check(watch.focus_id(1)==4 and watch.panel.visible and not watch.next_button.visible and watch.revival_caption.text=="Your max HP is too low for another revival.",
+		"one living ally and blocked revival keep the camera while hiding unavailable actions")
 	watch.present({"fallen":true,"living":[],"revive_cost":20})
-	check(watch.focus_id(1)==1 and watch.target_peer()==0 and not watch.next_button.visible,"no living allies falls back to the local camera")
+	check(watch.focus_id(1)==1 and watch.target_peer()==0 and not watch.next_button.visible and not watch.health_caption.is_visible_in_tree()
+		and watch.caption.text=="No living allies","no living allies falls back to the local camera without stale ally vitals")
 	watch.present({"fallen":false});check(watch.focus_id(1)==1 and not watch.panel.visible,"revival or Garden return clears selection")
 	var stage:=DisplayStage.new();root.add_child(stage)
 	var drops:=Drops.new();drops.configure(stage);root.add_child(drops);drops.set_process(false)

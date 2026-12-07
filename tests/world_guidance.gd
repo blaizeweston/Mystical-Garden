@@ -58,6 +58,9 @@ func run() -> void:
 	check(Guidance.project(f).prompt=="This ally has too little maximum health to revive.","unavailable revival stays explicit")
 	f.fallen=true
 	check(Guidance.project(f).prompt=="Fallen · awaiting revival","fallen guidance suppresses pickup")
+	f.spectator_visible=true
+	var watching:=Guidance.project(f)
+	check(watching.prompt.is_empty() and watching.details.is_empty(),"the Follow Strip owns fallen guidance while visible")
 	f.rescue={};f.fallen=false
 	check(Guidance.project(f).prompt=="E  Pick up item","eligible pickup retains final priority")
 	var before:=f.duplicate(true);var rendered:=Guidance.project(f);rendered.prompt="Changed by view"

@@ -42,8 +42,7 @@ static func down(game: Node,id: int,p: Dictionary,effects = null) -> void:
  p.skill_fx_until=0
  game.motions.erase(id);game.checkpoint_ready.erase(id)
  game.PartyTravel.cancel(game,"A teammate has fallen. Readiness was cleared.",effects)
- var cost: String="%d maximum HP"%Preview.revive_cost()
- game.action_feedback(effects,id,"You have fallen. Watch a living ally while a teammate reaches you. Revival costs %s for this expedition."%cost)
+ game.action_feedback(effects,id,"You have fallen.")
  if living_ids(game).is_empty() and not game.is_practice_world():
   if effects == null: game.expedition_transitions.finish_failed()
   else: game.expedition_transitions.commit_failed(effects)
