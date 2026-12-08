@@ -103,6 +103,40 @@ func run():
 	check(ambience.colonies.sheltered_spring.visible and ambience.colonies.sheltered_spring.multimesh.instance_count==8,"ambience uses the bounded authored local colony")
 	frames.ambience.motion=false;ambience._process(.2)
 	check(not ambience.colonies.sheltered_spring.visible,"ambient-motion settings hide local life without affecting gameplay")
+	var cabinet = view.station_controls
+	var personal_parts := Parts.empty_counts()
+	var shared_parts := Parts.empty_counts()
+	var definitions = preload("res://seed_catalog.gd").DEFINITIONS
+	var thorn: int = definitions[0].part
+	var moss: int = definitions[1].part
+	var veil: int = definitions[2].part
+	var undiscovered: int = definitions[3].part
+	known[1]=true;known[2]=true
+	costs[0]=3;costs[1]=3;costs[2]=4
+	shared_parts[thorn]=2;personal_parts[thorn]=2
+	shared_parts[moss]=1;personal_parts[veil]=4
+	shared_parts[undiscovered]=20
+	counts[thorn]=4;counts[moss]=3;counts[veil]=4;counts[undiscovered]=20
+	frames.station.available={"stash":personal_parts,"shared":shared_parts}
+	cabinet.open("seed_archive")
+	check(cabinet.cabinet_grid.get_child_count()==2 and not cabinet.reclaimable.has(1) and not cabinet.reclaimable.has(3),
+		"Seed Cabinet hides unaffordable or undiscovered species using free stock rather than stored totals")
+	check(cabinet.reclaim_sources.item_count==2 and "Shared Garden" in cabinet.balance.text,
+		"mixed stock produces both valid splits and routes the seed to the Garden")
+	cabinet.reclaim_sources.select(1)
+	cabinet.reclaim_sources.item_selected.emit(1)
+	cabinet.reclaim_button.pressed.emit()
+	check(requests.back().data.action=="care_reclaim_0_2" and personal_parts[thorn]==2 and shared_parts[thorn]==2,
+		"confirmation submits the selected split without mutating the view's inventory")
+	shared_parts[thorn]=0
+	cabinet.refresh()
+	check(cabinet.cabinet_grid.get_child_count()==1 and cabinet.selected_seed==2
+		and "Personal stash" in cabinet.balance.text,
+		"spent stock removes the card and falls forward to an affordable personal exchange")
+	personal_parts[veil]=0
+	cabinet.refresh()
+	check(cabinet.cabinet_grid.get_child_count()==0 and cabinet.cabinet_empty.visible and cabinet.reclaim_button.disabled,
+		"depleted stock displays an empty cabinet and disables reclamation")
 	view.free();stage.free();ui.free()
 	if not failed:print("PASS: standalone Garden views, detached frames, observation and crop identities, station intentions, context cleanup and ambient motion")
 	quit(1 if failed else 0)

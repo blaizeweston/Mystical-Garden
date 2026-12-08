@@ -57,7 +57,7 @@ func run():
    archive.scope.current_tab=1;archive.categories.current_tab=2
    check(archive.grid.get_children().any(func(cell):return cell.text=="Damage prevented on this character"),"personal protection is labeled by recipient")
   if station=="seed_archive":
-   view.station_controls.apply.pressed.emit()
+   view.station_controls.reclaim_button.pressed.emit()
    check(shared[0]==shared_before+1 and seeds[0]==before and game.progress.parts[0]==10-game.reclamation_cost(0),"station button completes shared-only reclamation into the shared Garden")
   p.pos=game.Stage.HEART
   view._process(0.0)
