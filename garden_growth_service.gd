@@ -31,10 +31,15 @@ static func awakening_active(game: Node,id: int) -> bool:
  var cue: Dictionary=game.get_meta("heart_awakening_view",{})
  return cue.get("peer",0)==id and cue.get("binding") == game.network_session.binding(id) and Time.get_ticks_msec()<int(cue.get("until",0))
 
+static func can_awaken(game: Node, id: int) -> bool:
+ if not game.multiplayer.is_server() or game.progress.heart.awakened or not game.players.has(id):
+  return false
+ var actor: Dictionary = game.players[id]
+ return Session.ready_for(actor) and not Participation.is_wild(actor) and not game.PlayerLifecycle.fallen(actor) \
+  and not game.participation.active() and actor.pos.distance_to(game.Stage.HEART) <= 1.7 and game.persistence_session.can_write()
+
 static func awaken(game: Node,id: int) -> bool:
- if not game.multiplayer.is_server() or game.progress.heart.awakened or not game.players.has(id):return false
- var actor: Dictionary=game.players[id]
- if not Session.ready_for(actor) or Participation.is_wild(actor) or game.PlayerLifecycle.fallen(actor) or game.participation.active() or actor.pos.distance_to(game.Stage.HEART)>1.7 or not game.persistence_session.can_write():return false
+ if not can_awaken(game, id): return false
  var result:=Tx.run_gameplay(game,Tx.Scope.GARDEN,func():
   var history:=State.initialize(game.progress.garden_interactions,State.snapshot(game.progress))
   if not history.get("growth") is Dictionary or not history.growth.get("events") is Array:return false

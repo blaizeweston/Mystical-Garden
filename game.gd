@@ -2331,7 +2331,13 @@ func persist_loadout(id: int,player: Dictionary,effects = null) -> void:
 	save_action_profile(id, effects)
 
 func select_class(id: int,player: Dictionary,class_id: int) -> void:
-	if class_id<0 or class_id>=Classes.DEFINITIONS.size() or not ((at_heart(player) and not participation.active()) or at_weapon_gate(player)): return
+	if class_id < 0 or class_id >= Classes.DEFINITIONS.size(): return
+	var growth = preload("res://garden_growth_service.gd")
+	if growth.can_awaken(self, id):
+		if not growth.awaken(self, id) or not persistence_session.can_write(): return
+	if not ((at_heart(player) and not participation.active()) or at_weapon_gate(player)):
+		tell(id, "Choose a class at the Heart or Wilds Gate between expeditions.")
+		return
 	if persistence_session.is_guarded():
 		run_guarded_action(id, actor_profile_scope(id), func(effects): _select_class(id, player, class_id, effects))
 	else:
@@ -2352,13 +2358,17 @@ func _select_class(id: int,player: Dictionary,class_id: int,effects) -> void:
 	else: effects.append(tell_profile_action.bind(id,message))
 
 func handle_loadout_action(id: int,player: Dictionary,action: String) -> void:
+	if action.begins_with("class_"):
+		var selection := action.trim_prefix("class_")
+		if selection.is_valid_int(): select_class(id, player, selection.to_int())
+		return
 	var allowed: bool
 	if action.begins_with("learn_"):
 		allowed=preload("res://class_tree_access.gd").can_learn_here(self,player)
 	elif action.begins_with("respec_"):
 		allowed=at_heart(player) and not participation.active()
 	else:
-		allowed=at_weapon_gate(player) or (action.begins_with("class_") and at_heart(player))
+		allowed=at_weapon_gate(player)
 	if not allowed:
 		tell(id,"Learn class upgrades at the Heart or Wilds Gate between expeditions." if action.begins_with("learn_") else "Refund class points at the Heart between expeditions." if action.begins_with("respec_") else "Prepare weapons at the Wilds Gate.")
 		return
@@ -2366,9 +2376,7 @@ func handle_loadout_action(id: int,player: Dictionary,action: String) -> void:
 	for field in fields.slice(1):
 		if not field.is_valid_int(): return
 	var command := fields[0]
-	if command == "class":
-		if fields.size()==2: select_class(id,player,int(fields[1]))
-	elif persistence_session.is_guarded() and command in ["loadweapon", "loadpart", "learn", "respec"]:
+	if persistence_session.is_guarded() and command in ["loadweapon", "loadpart", "learn", "respec"]:
 		run_guarded_action(id, actor_profile_scope(id), func(effects): _apply_loadout_action(id, player, fields, effects))
 	else:
 		_apply_loadout_action(id, player, fields, null)

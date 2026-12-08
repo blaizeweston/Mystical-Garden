@@ -5606,7 +5606,9 @@
           "classes",
           "weapons",
           "characters",
-          "ui_copy"
+          "ui_copy",
+          "garden_cinematics",
+          "garden_heart_view"
         ],
         "additive": true
       },
@@ -5632,7 +5634,9 @@
           "items",
           "class_tree_access",
           "warden_progression",
-          "ui_copy"
+          "ui_copy",
+          "garden_cinematics",
+          "garden_heart_view"
         ],
         "additive": true
       },
@@ -5881,7 +5885,7 @@
       "begin": ["characters", "menu_layout", "title_play"]
     },
     "garden_commands_world.gd": {
-      "handle": ["garden_interactions","garden_care","cultivation_growth","seeds","items","knowledge","garden","garden_feature_ui","gate_access","weapons","persistence_operations"]
+      "handle": ["garden_interactions","garden_care","cultivation_growth","seeds","items","knowledge","garden","garden_feature_ui","gate_access","weapons","persistence_operations","garden_cinematics","garden_heart_view"]
     },
     "local_gameplay_input.gd": {
       "input": ["local_gameplay_input","gameplay_ui","menu_layout","menus","developer_garden","developer_testing_arena","garden_development","ability_aim","player_build_ui","expedition_summary","core_combat"],

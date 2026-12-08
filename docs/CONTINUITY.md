@@ -4,13 +4,19 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Heart interactions and save recovery
+
+A class selection or a valid host research request made within reach of the dormant Heart uses the same First Awakening as Interact before saving the selection. The portal still requires a committed awakening. The Developer Garden's selected-technology tool prepares the starter layout alongside its prerequisites inside the Garden transaction so it can preview the chosen reveal from a dormant slot.
+
+The unchanged production fixture passed the Seed Conservation rollback and commit, the Irrigation rollback and cleanup cases, and the single recovery acknowledgment. The unchanged four-player fixture verified a failed guest class write, host acknowledgment, reconnect reconciliation, harvest, departure and extraction. The solo and co-op First Awakening fixtures continued to block use of the weathered gate before the Heart interaction.
+
 ### Save Recovery Card
 
 The title lists affected Gardens and travelers before a recovery action. Save details opens the relevant file paths. Existing interrupted transactions still use their verified journal or receipt.
 
 Each guarded slot commit keeps a checksum-bound copy of the exact committed Garden or character bytes. The journal remains in place until the copies match. Recovery can finish that work after an interruption, and an intentional deletion retires its copy. For a missing or invalid primary, the card can restore its verified copy after checking the selected files again under the save lock. Readable damaged originals are archived first. Existing saves acquire a copy on their next committed write.
 
-Focused fixtures covered a damaged Garden, a missing traveler, a damaged backup, an interrupted backup update, and intentional deletion. Native checks rendered the card with file details at 1080 × 720 and 550 × 370. Legacy recovery and two-player readiness passed. The production Developer Garden and four-player candidate failures reproduced on the pre-change baseline.
+Focused fixtures covered a damaged Garden, a missing traveler, a damaged backup, an interrupted backup update, and intentional deletion. Native checks rendered the card with file details at 1080 × 720 and 550 × 370. Legacy recovery and two-player readiness passed. The later Heart interaction repair resolved the pre-existing production Developer Garden and four-player candidate failures.
 
 ### Extraction Vote Card
 

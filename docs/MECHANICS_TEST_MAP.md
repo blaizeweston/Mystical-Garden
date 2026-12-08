@@ -934,10 +934,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::reclaim_seed` | guarded_garden_actions | persistence_operations, seeds, garden_stations |
 | `game.gd::reclaim_seed` | guarded_gameplay_writer | persistence_operations |
 | `game.gd::reclaim_seed` | station_access | garden_stations |
-| `game.gd::select_class` | guarded_garden_actions | persistence_operations, classes, weapons, characters, ui_copy |
+| `game.gd::select_class` | guarded_garden_actions | persistence_operations, classes, weapons, characters, ui_copy, garden_cinematics, garden_heart_view |
 | `game.gd::select_class` | guarded_gameplay_writer | persistence_operations |
 | `game.gd::select_class` | ui_copy | ui_copy |
-| `game.gd::handle_loadout_action` | guarded_garden_actions | persistence_operations, weapons, classes, items, class_tree_access, warden_progression, ui_copy |
+| `game.gd::handle_loadout_action` | guarded_garden_actions | persistence_operations, weapons, classes, items, class_tree_access, warden_progression, ui_copy, garden_cinematics, garden_heart_view |
 | `game.gd::handle_loadout_action` | guarded_gameplay_writer | persistence_operations |
 | `game.gd::handle_loadout_action` | class_tree_stations | class_tree_access |
 | `game.gd::handle_loadout_action` | display_learned_warden_node | warden_progression |
@@ -2277,7 +2277,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `character_creator.gd` | build_proportions (method body) | characters, menu_layout |
 | `character_creator.gd` | select_class (method body) | characters, menu_layout, title_play |
 | `character_creator.gd` | begin (method body) | characters, menu_layout, title_play |
-| `garden_commands_world.gd` | handle (method body) | garden_interactions, garden_care, cultivation_growth, seeds, items, knowledge, garden, garden_feature_ui, gate_access, weapons, persistence_operations |
+| `garden_commands_world.gd` | handle (method body) | garden_interactions, garden_care, cultivation_growth, seeds, items, knowledge, garden, garden_feature_ui, gate_access, weapons, persistence_operations, garden_cinematics, garden_heart_view |
 | `local_gameplay_input.gd` | input (method body) | local_gameplay_input, gameplay_ui, menu_layout, menus, developer_garden, developer_testing_arena, garden_development, ability_aim, player_build_ui, expedition_summary, core_combat |
 | `local_gameplay_input.gd` | unhandled_key_input (method body) | local_gameplay_input, ability_aim, affinity_cards, core_combat, gameplay_ui, wilds_upgrade_ui, developer_garden, developer_testing_arena, garden_development, garden_view_ports, garden_care, cultivation_growth, connection_flow, network_session |
 | `local_gameplay_input.gd` | ui_request (method body) | local_gameplay_input, gameplay_ui, wilds_bestiary, garden_feature_ui, player_build_ui, progression_ui, menus, network_session, party_ui, life, neural_arena, persistence_operations, seeds, expedition_grafts, affinity_cards |

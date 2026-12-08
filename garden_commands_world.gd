@@ -7,6 +7,8 @@ const PlayerLifecycle=preload("res://player_lifecycle.gd")
 const Water=preload("res://garden_water.gd")
 const Seeds=preload("res://seed_catalog.gd")
 const Parts=preload("res://weapon_parts.gd")
+const Heart = preload("res://heart_catalog.gd")
+const Growth = preload("res://garden_growth_service.gd")
 var _world: WeakRef
 func _init(world: Node) -> void:_world=weakref(world)
 func _current() -> Node:
@@ -158,11 +160,19 @@ func handle(id: int, action: String) -> bool:
    else: world.close_planting_picker.rpc_id(id)
   return true
  if action.begins_with("heart_start_"):
-  if id==world.HOST and world.at_heart(player) and not world.participation.active():
-   var tech := action.trim_prefix("heart_start_")
-   var refusal: String = world.progress.heart.requirements(world.progress, tech)
-   world.tell(id, refusal if not refusal.is_empty() else world.run_heart_save(world.progress.heart.purchase.bind(world.progress, tech)))
-  else: world.tell(id,"The host restores Garden technologies at the Heart between expeditions.")
+  if id != world.HOST or world.participation.active():
+   world.tell(id, "The host restores Garden technologies at the Heart between expeditions.")
+   return true
+  var tech := action.trim_prefix("heart_start_")
+  # A valid request at the Heart is also a direct interaction with it.
+  if Heart.enabled(tech) and Growth.can_awaken(world, id):
+   if not Growth.awaken(world, id) or not world.persistence_session.can_write():
+    return true
+  if not world.at_heart(player):
+   world.tell(id, "The host restores Garden technologies at the Heart between expeditions.")
+   return true
+  var refusal: String = world.progress.heart.requirements(world.progress, tech)
+  world.tell(id, refusal if not refusal.is_empty() else world.run_heart_save(world.progress.heart.purchase.bind(world.progress, tech)))
   return true
  # Legacy Garden commands share the current crop and offering authorities.
  match action:

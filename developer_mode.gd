@@ -279,6 +279,10 @@ static func _test_unlock(game: Node, id: String, details: Dictionary) -> String:
 	var path: Array[String] = []
 	if progress.heart.has(id) or not collect_path(progress.heart,id,path) or path.is_empty():
 		return "Choose an available Garden technology."
+	# The workbench previews the selected technology. The starter layout is
+	# part of its prerequisite state, even when the test Garden is dormant.
+	if not progress.heart.awakened and not progress.awaken():
+		return "The Developer Garden could not prepare its starter layout."
 	for tech in path:
 		if tech == id:
 			# Treat the prerequisite path as the starting Garden for this reveal.
