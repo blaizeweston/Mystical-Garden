@@ -26,7 +26,7 @@ func run() -> void:
 	var revision: int=g.structures.revision
 	garden.open_development()
 	garden.management_tabs.current_tab = 1
-	check(garden.management_tabs.get_tab_title(0)=="Inventory" and garden.management_tabs.get_tab_title(1)=="Construct" and garden.management_tabs.get_tab_title(2)=="Placed" and garden.preview_model.has_node("StructureArt") and garden.construct_info.text.contains("12 Growth Energy"),"Build tabs show the actual structure and price")
+	check(garden.management_tabs.get_tab_title(0)=="Inventory" and garden.management_tabs.get_tab_title(1)=="Construct" and garden.management_tabs.get_tab_title(2)=="Placed" and garden.preview_model.has_node("StructureArt") and garden.construct_quote.text.contains("12 Growth Energy"),"Build tabs show the actual structure and price")
 	garden.construct_button.pressed.emit()
 	garden.development_dialog.hide()
 	check(g.structures.revision==revision+1 and not garden.construct("bed",revision) and garden.funds.energy==9988,"one purchase per reviewed revision")

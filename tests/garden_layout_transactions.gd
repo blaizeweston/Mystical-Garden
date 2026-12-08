@@ -63,6 +63,7 @@ func run() -> void:
 	check(world.stage.bed_position(0).is_equal_approx(committed_position) and world.persistence_session.can_write(),
 		"reconciled reopen restores safe construction without tentative relocation")
 	await check_batch_transactions()
+	await check_direct_purchase()
 	close_world()
 	await process_frame
 	if not failed: print("PASS: guarded Garden layout rollback, committed cleanup, uncertain outcome, replay refusal and reconciled reopen")
@@ -120,3 +121,54 @@ func check_batch_transactions() -> void:
 	close_world();await process_frame
 	if not open_world():return
 	check(world.stage.experimental_garden._stored_ids("bed")==[ids[1]] and world.persistence_session.can_write(),"reconciled reopen exposes the remaining member once")
+
+
+func check_direct_purchase() -> void:
+	var garden = world.stage.experimental_garden
+	world.players[1].pos = Vector3(0,0,1.5)
+	var progress = world.progress
+	var cost: Dictionary = garden.Build.CATALOG.bed.cost
+	var opened: Dictionary = progress.structures.duplicate(true)
+	var before := disk()
+	var energy: int = progress.garden_development.energy
+	var built: int = progress.archive.garden.get("built", 0)
+	var plot_count: int = progress.plots.size()
+	var target := Placement.find(garden.construction,"bed",Vector2(2.34,-4.58),0.0,Vector2(0,1.5))
+	check(target.is_finite(), "direct construction fixture finds a legal site")
+	garden.open_development()
+	garden.management_tabs.current_tab = 1
+	check(not garden.construct_button.disabled and not garden.construct_place_button.disabled, "Construct offers both store and place for an affordable recipe")
+	garden.construct_place_button.pressed.emit()
+	check(garden.placement_active() and garden.build_purchase and not garden.build_repeat and progress.structures == opened and disk() == before,
+		"opening direct placement creates only a ghost")
+	garden.build_target = Vector2.ZERO
+	garden._confirm_placement()
+	check(garden.placement_active() and progress.structures == opened and progress.garden_development.energy == energy and disk() == before,
+		"invalid ground does not debit or store a structure")
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	garden.build_input(escape)
+	await process_frame
+	check(garden.development_dialog.visible and garden.management_tabs.current_tab == 1 and not garden.placement_active() and progress.structures == opened and disk() == before,
+		"cancelling direct placement returns to Construct without a purchase")
+
+	garden.construct_place_button.pressed.emit()
+	garden.build_target = target
+	world.set_meta(&"guarded_gameplay_test_fault", fail_stage)
+	garden._confirm_placement()
+	world.remove_meta(&"guarded_gameplay_test_fault")
+	check(garden.placement_active() and progress.structures == opened and progress.garden_development.energy == energy and progress.plots.size() == plot_count and disk() == before,
+		"guarded rollback restores payment, instance, plot and save bytes together")
+	garden._confirm_placement()
+	await process_frame
+	var id: int = opened.next_id
+	var placed: Dictionary = progress.structures.instances.get(id, {})
+	check(placed.get("placed", false) and placed.get("paid", {}) == cost and placed.get("slot", -1) == plot_count and progress.plots.size() == plot_count + 1,
+		"direct construction creates a placed bed with its own slot and payment receipt")
+	check(not garden.placement_active() and garden.development_dialog.visible and progress.structures.revision == opened.revision + 1 and progress.garden_development.energy == energy - cost.energy and progress.archive.garden.built == built + 1,
+		"successful confirmation debits exactly once and returns to Construct")
+	var committed := disk()
+	garden._confirm_placement()
+	check(disk() == committed, "a repeated confirmation cannot replay the purchase")
+	garden.development_dialog.hide()

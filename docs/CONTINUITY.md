@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Garden construct and place
+
+The Construct tab offers Construct and place alongside Construct and store. Direct placement spends only after a valid site is confirmed. The existing host construction transaction saves the payment and the new, placed record together, with the actual cost retained for deconstruction. Escape returns to Construct without creating an inventory item.
+
+Guarded layout, construction inventory and real host/guest terrain fixtures passed. The rendered 800 x 600 check showed both buttons and entered live placement before payment.
+
 ### Character Creation
 
 Create and Customize share a live traveler preview, class-colored choices and Details, Appearance and Proportions sections. The window labels the starting class on creation and the current class when editing. Narrow windows use a compact section picker. All existing appearance fields and save paths remain available.

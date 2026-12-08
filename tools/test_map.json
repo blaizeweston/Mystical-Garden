@@ -5924,6 +5924,11 @@
       "warnings_for_floor": ["world_presentation","guest_replication","brambleknot_motion","huskwhorl_presentation","thornweft_motion","cinderbole_presentation","stationary_opening","directional_cover","glasscap_feints","core_combat"]
     },
     "assets/terrain_m02/experimental/experiment_garden.gd": {
+      "_purchase_refusal": ["garden_development", "knowledge", "persistence_operations"],
+      "_add_purchase": ["garden_development", "living_archive", "persistence_operations", "world_snapshot"],
+      "_place_structure": ["garden_development", "garden_cultivation_structures", "actor_collision", "persistence_operations", "world_snapshot"],
+      "_begin_construct_placement": ["garden_development", "gameplay_ui", "persistence_operations"],
+      "_start_placement": ["garden_development", "gameplay_ui", "garden_cultivation_structures"],
       "configure": [
         "actor_collision",
         "cultivation_growth",
@@ -6972,6 +6977,8 @@
     },
     "assets/terrain_m02/experimental/experiment_garden.gd": {
       "regions": {
+        "direct_construction_mode": {"systems": ["garden_development", "gameplay_ui"]},
+        "direct_construction_button": {"systems": ["garden_development", "gameplay_ui"]},
         "opening_gate_state":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},
         "mount_gate_variants":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},
         "settled_gate_model":{"systems":["gate_access","garden_cinematics","garden_heart_view"]},

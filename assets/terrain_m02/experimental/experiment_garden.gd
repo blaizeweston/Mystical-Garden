@@ -75,6 +75,7 @@ var ghost_tint: StandardMaterial3D
 var placement_overlay := preload("res://assets/terrain_m02/garden_placement_overlay.gd").new()
 var build_kind := ""
 var build_moving := 0
+var build_purchase := false
 var build_repeat := false
 var build_remaining := 0
 var build_target := Vector2.INF
@@ -110,6 +111,8 @@ var preview_viewport: SubViewport
 var preview_model: Node3D
 var construct_info: Label
 var construct_button: Button
+var construct_place_button: Button
+var construct_quote: Label
 var geometry := {}
 var remote_development := {}
 var development_controls: ScrollContainer
@@ -628,8 +631,8 @@ func _placement_refusal(kind: String, id: int) -> String:
 func _build_refusal(kind: String, target: Vector2, yaw: float, id: int) -> String:
 	return _build_issue(kind,target,yaw,id).get("message", "")
 
-func _build_issue(kind: String, target: Vector2, yaw: float, id: int) -> Dictionary:
-	var refusal := _placement_refusal(kind,id)
+func _build_issue(kind: String, target: Vector2, yaw: float, id: int, purchasing := false) -> Dictionary:
+	var refusal := _purchase_refusal(kind) if purchasing else _placement_refusal(kind,id)
 	if not refusal.is_empty(): return construction._issue(refusal)
 	var moving := id if construction.records.has(id) else 0
 	if target.is_finite() and is_finite(yaw):
@@ -688,16 +691,27 @@ func _commit_structure(expected: int, change: Callable) -> bool:
 	return true
 
 func construct(kind: String, expected: int) -> bool:
-	if not available_here() or not Build.CATALOG.has(kind): return false
-	var definition: Dictionary = Build.CATALOG[kind]
-	if not definition.get("repeatable",false) or not game.progress.heart.has(definition.research): return false
-	var cost: Dictionary = definition.cost
-	if not game.Progress.Structures.valid_payment(cost) or not _affordable(cost): return false
+	if not _purchase_refusal(kind).is_empty(): return false
 	return _commit_structure(expected,func():
-		_apply_payment(cost,-1)
-		game.Progress.Structures.add(game.progress.structures,kind,cost)
-		game.Progress.Archive.activity(game.progress.archive,game.local_character.identity,{"built":1})
+		_add_purchase(kind)
 		return true)
+
+func _purchase_refusal(kind: String) -> String:
+	if not available_here(): return "Visit the Heart to construct a structure."
+	var definition: Dictionary = Build.CATALOG.get(kind, {})
+	if not definition.get("repeatable", false) or not game.progress.heart.has(definition.research):
+		return "Choose an unlocked construction recipe."
+	var cost: Dictionary = definition.cost
+	if not game.Progress.Structures.valid_payment(cost) or not _affordable(cost):
+		return "Not enough Growth Energy or materials for this structure."
+	return ""
+
+func _add_purchase(kind: String) -> int:
+	var cost: Dictionary = Build.CATALOG[kind].cost
+	_apply_payment(cost, -1)
+	var id: int = game.Progress.Structures.add(game.progress.structures, kind, cost)
+	game.Progress.Archive.activity(game.progress.archive, game.local_character.identity, {"built":1})
+	return id
 
 func _affordable(cost: Dictionary) -> bool:
 	if game.progress.garden_development.get("energy",0) < cost.energy: return false
@@ -718,22 +732,28 @@ func _price(cost: Dictionary) -> String:
 	return ", ".join(parts)
 
 func place(kind: String, target: Vector2, yaw: float, id: int = 0, expected := -1) -> bool:
+	return _place_structure(kind, target, yaw, id, expected)
+
+func _place_structure(kind: String, target: Vector2, yaw: float, id: int, expected: int, purchasing := false) -> bool:
 	sync_inventory()
-	if not is_finite(yaw):return false
-	yaw=_resolve_yaw(yaw)
-	var refusal := _build_refusal(kind,target,yaw,id)
+	if not is_finite(yaw): return false
+	yaw = _resolve_yaw(yaw)
+	var refusal: String = _build_issue(kind, target, yaw, id, purchasing).get("message", "")
 	if not refusal.is_empty():
-		if game.multiplayer.is_server(): game.tell(game.HOST,refusal)
+		if game.multiplayer.is_server(): game.tell(game.HOST, refusal)
 		return false
-	var entry: Dictionary = game.progress.structures.instances[id]
-	if entry.placed and entry.at == target and entry.yaw == yaw: return false
-	return _commit_structure(expected if expected>=0 else inventory_revision,func():
+	var previous: Dictionary = game.progress.structures.instances.get(id, {})
+	if not purchasing and previous.placed and previous.at == target and previous.yaw == yaw: return false
+	return _commit_structure(expected if expected >= 0 else inventory_revision, func():
+		var placed_id := _add_purchase(kind) if purchasing else id
+		var entry: Dictionary = game.progress.structures.instances[placed_id]
 		var slot: int = entry.slot
-		if kind=="bed" and slot==-1:
+		if kind == "bed" and slot == -1:
 			slot = game.progress.plots.size()
 			game.progress.plots.append(game.Progress.empty_plot())
-		game.Progress.Structures.place(entry,target,yaw,slot)
-		game.progress.structures.revision += 1
+		game.Progress.Structures.place(entry, target, yaw, slot)
+		# Adding a purchased instance has already advanced the revision.
+		if not purchasing: game.progress.structures.revision += 1
 		return true)
 
 func retire_structure(id: int, expected: int, deconstruct: bool) -> bool:
@@ -814,12 +834,21 @@ func _initialize_controls() -> void:
 	construction_kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	recipe_row.add_child(construction_kind)
 	_add_recipe_preview(recipe_row)
+	construct_quote = Label.new()
+	construct_quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	catalog_tab.add_child(construct_quote)
+	var construction_actions := HFlowContainer.new()
+	catalog_tab.add_child(construction_actions)
+	construct_button = _button(construction_actions, "Construct and store", func():
+		if construction_kind.selected >= 0 and construct(construction_kind.get_selected_metadata(), menu_revision):
+			_refresh_build_choices())
+	construct_place_button = _button(construction_actions, "Construct and place", func():
+		if construction_kind.selected >= 0:
+			_begin_construct_placement(_selected_kind(construction_kind), menu_revision))
+	construct_place_button.theme_type_variation = &"PrimaryButton"
 	construct_info = Label.new()
 	construct_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	catalog_tab.add_child(construct_info)
-	construct_button = _button(catalog_tab,"Construct and store",func():
-		if construction_kind.selected>=0 and construct(construction_kind.get_selected_metadata(),menu_revision):
-			_refresh_build_choices())
 	construction_kind.item_selected.connect(func(_index:int): _show_cost(construct_button))
 	var placed_tab := _tab("Placed")
 	building_picker = OptionButton.new()
@@ -924,7 +953,9 @@ func _confirm_refund(picker: OptionButton) -> void:
 	refund_dialog.popup_centered()
 
 func _show_cost(buy: Button) -> void:
-	buy.disabled = construction_kind.selected<0
+	buy.disabled = construction_kind.selected < 0
+	construct_place_button.disabled = buy.disabled
+	construct_quote.visible = not buy.disabled
 	if buy.disabled:
 		var old=preview_model.get_node_or_null("StructureArt")
 		if old!=null:old.free()
@@ -935,15 +966,18 @@ func _show_cost(buy: Button) -> void:
 	StructureArt.replace(preview_model,kind)
 	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var cost: Dictionary = Build.CATALOG[kind].cost
-	buy.disabled = not _affordable(cost)
+	construct_quote.text = "Cost: " + _price(cost)
+	buy.disabled = not _purchase_refusal(kind).is_empty()
+	construct_place_button.disabled = buy.disabled
 	var held := PackedStringArray(["%d Growth Energy" % funds.energy])
 	for item in cost.materials:
 		var definition: Dictionary = game.Items.get_item(item)
 		held.append("%d %s" % [_shared_free(game.players[game.HOST],definition.legacy_part),definition.name])
 	construct_info.text = "Available: %s\nPlace on reclaimed dry ground with a clear approach." % ", ".join(held)
-	construct_info.text += "\n" + _structure_summary(kind)
+	construct_info.text += "\n" + _structure_summary(kind, false)
+	construct_info.text += "\nConfirm a placement to pay for construction."
 
-func _structure_summary(kind: String) -> String:
+func _structure_summary(kind: String, include_price := true) -> String:
 	var owned := 0
 	var placed := 0
 	for entry: Dictionary in game.progress.structures.instances.values():
@@ -952,7 +986,7 @@ func _structure_summary(kind: String) -> String:
 			placed += int(entry.placed)
 	var summary := "%d owned, %d placed" % [owned,placed]
 	var irrigation := _irrigation()
-	if Build.CATALOG[kind].has("cost"):
+	if include_price and Build.CATALOG[kind].has("cost"):
 		summary += "\nAdditional copy: " + _price(Build.CATALOG[kind].cost)
 	if Build.CATALOG[kind].has("effect"):
 		summary += "\n%s within %.1f m" % [_effect_text(kind),irrigation.radius(kind)]
@@ -1087,19 +1121,36 @@ func begin_placement(kind: String, moving: int = 0) -> void:
 	if not refusal.is_empty():
 		game.tell(game.HOST, refusal)
 		return
+	_start_placement(kind, moving)
+
+func _begin_construct_placement(kind: String, expected: int) -> void:
+	sync_inventory()
+	if expected != inventory_revision:
+		_refresh_build_choices()
+		return
+	var refusal := _purchase_refusal(kind)
+	if not refusal.is_empty():
+		game.tell(game.HOST, refusal)
+		_refresh_build_choices()
+		return
+	_start_placement(kind, 0, true)
+
+func _start_placement(kind: String, moving: int, purchasing := false) -> void:
 	development_dialog.hide()
 	_cancel_placement()
 	build_kind = kind
 	build_moving = moving
-	build_repeat = not game.progress.structures.instances[moving].placed
+	build_purchase = purchasing
+	var entry: Dictionary = game.progress.structures.instances.get(moving, {})
+	build_repeat = not purchasing and not entry.placed
 	build_remaining = _stored_ids(kind).size() if build_repeat else 0
 	build_revision = inventory_revision
-	build_yaw = float(game.progress.structures.instances[moving].yaw)
+	build_yaw = float(entry.get("yaw", 0.0))
 	build_yaw = _resolve_yaw(build_yaw)
 	build_camera_bounds = Shapes.shape("garden", "edge", barrier.visible_outline).bounds
 	build_camera_center = build_camera_bounds.get_center()
 	build_zoom = 1.0
-	build_target = game.progress.structures.instances[moving].at if construction.records.has(moving) else planar(game.players[game.HOST].pos) + Vector2(0,1.5)
+	build_target = entry.at if construction.records.has(moving) else planar(game.players[game.HOST].pos) + Vector2(0,1.5)
 	placement_overlay.begin(construction,moving)
 	build_overlay_revision = inventory_revision
 	build_preview_players = _placement_players()
@@ -1176,7 +1227,7 @@ func _placement_players() -> Dictionary:
 func _confirm_placement() -> void:
 	if not build_target.is_finite(): return
 	build_yaw=_resolve_yaw(build_yaw)
-	if not place(build_kind,build_target,build_yaw,build_moving,build_revision):
+	if not _place_structure(build_kind, build_target, build_yaw, build_moving, build_revision, build_purchase):
 		if not _may_place() or not game.persistence_session.can_write():_cancel_placement()
 		else:_show_ghost()
 		return
@@ -1195,7 +1246,7 @@ func _confirm_placement() -> void:
 			# preview for the new committed layout and next owned instance.
 			_show_ghost()
 			return
-	_return_to_build("Structure placed. Choose another in Build.")
+	_return_to_build("Structure constructed and placed." if build_purchase else "Structure placed. Choose another in Build.")
 
 func _return_to_build(message: String) -> void:
 	_cancel_placement()
@@ -1282,7 +1333,7 @@ func _show_ghost() -> void:
 	if build_overlay_revision != inventory_revision:
 		placement_overlay.begin(construction,build_moving)
 		build_overlay_revision = inventory_revision
-	var issue := _build_issue(build_kind, build_target, build_yaw, build_moving)
+	var issue := _build_issue(build_kind, build_target, build_yaw, build_moving, build_purchase)
 	if build_revision != inventory_revision:
 		issue = construction._issue("Structure inventory changed. Cancel and select it again.")
 	build_preview_players = _placement_players()
@@ -1299,6 +1350,8 @@ func _show_ghost() -> void:
 		coverage_preview.material_override.albedo_color = Color("#ec8a78") if not refusal.is_empty() else color
 		instruction += " | " + _coverage_info(build_kind,build_target,entry)
 	var remaining_hint := "%s · %d remaining\n" % [Build.CATALOG[build_kind].name,build_remaining] if build_repeat and build_revision==inventory_revision else ""
+	if build_purchase:
+		remaining_hint = "%s · %s\n" % [Build.CATALOG[build_kind].name, _price(Build.CATALOG[build_kind].cost)]
 	game.tell(game.HOST, remaining_hint + instruction + " · Arrows/D-pad aim · WASD/stick or middle-drag pan · Wheel zoom · Esc returns to Build.\n" + BUILD_LEGEND)
 
 func _cancel_placement() -> void:
@@ -1306,6 +1359,7 @@ func _cancel_placement() -> void:
 	coverage_preview.mesh = null
 	build_kind = ""
 	build_moving = 0
+	build_purchase = false
 	build_repeat = false
 	build_remaining = 0
 	build_target = Vector2.INF

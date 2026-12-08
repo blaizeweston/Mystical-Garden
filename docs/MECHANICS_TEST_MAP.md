@@ -987,6 +987,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `save_slots.gd` | title_play_new_world_guarded | title_play |
 | `save_slots.gd` | title_play_initialize_guarded | title_play |
 | `expedition_transitions.gd` | require_awakened_heart | gate_access |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | direct_construction_mode | garden_development, gameplay_ui |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | direct_construction_button | garden_development, gameplay_ui |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | opening_gate_state | gate_access, garden_cinematics, garden_heart_view |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | mount_gate_variants | gate_access, garden_cinematics, garden_heart_view |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | settled_gate_model | gate_access, garden_cinematics, garden_heart_view |
@@ -2285,6 +2287,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `world_frame_presentation.gd` | _context (method body) | spectator_layout, world_guidance, garden_view_ports, garden_care, garden_stations, gate_access, party_ui, life, wild_flora, lantern_bait, items |
 | `world_frame_presentation.gd` | _present_hud (method body) | garden_hud, gameplay_ui, boss_health_hud, party_ui, player_lifecycle, player_vitals, player_cooldowns, class_balance, classes, combat_builds, combat_affinity_contracts, warden_progression, void_affinity, affinity_cards, world_snapshot, presentation |
 | `world_presentation.gd` | warnings_for_floor (method body) | world_presentation, guest_replication, brambleknot_motion, huskwhorl_presentation, thornweft_motion, cinderbole_presentation, stationary_opening, directional_cover, glasscap_feints, core_combat |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | _purchase_refusal (method body) | garden_development, knowledge, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | _add_purchase (method body) | garden_development, living_archive, persistence_operations, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | _place_structure (method body) | garden_development, garden_cultivation_structures, actor_collision, persistence_operations, world_snapshot |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | _begin_construct_placement (method body) | garden_development, gameplay_ui, persistence_operations |
+| `assets/terrain_m02/experimental/experiment_garden.gd` | _start_placement (method body) | garden_development, gameplay_ui, garden_cultivation_structures |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | configure (method body) | actor_collision, cultivation_growth, garden, garden_canopy, garden_cinematics, garden_development, garden_heart_view, garden_stations, garden_view_ports, hex_terrain, knowledge, persistence_operations, terrain, world_presentation, world_snapshot |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | _restore_development (method body) | garden_canopy, garden_cinematics, garden_development, hex_terrain, knowledge, persistence_operations, terrain, world_snapshot |
 | `assets/terrain_m02/experimental/experiment_garden.gd` | _building_name (method body) | gameplay_ui, garden_cultivation_structures, garden_development, knowledge, persistence_operations, terrain, world_snapshot |
