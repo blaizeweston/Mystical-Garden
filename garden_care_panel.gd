@@ -9,6 +9,10 @@ const CABINET_INK := Color("#f2e7df")
 const CABINET_MUTED := Color("#cbb6c3")
 const CABINET_LILAC := Color("#debce2")
 const CABINET_BORDER := Color("#655062")
+const CABINET_CARD_HEIGHT := 102.0
+const CABINET_CARD_GAP := 7.0
+
+enum CabinetSort { RARITY, NAME }
 signal refresh_requested(station: String)
 signal requested(command: String, data: Dictionary)
 var _ui: CanvasLayer
@@ -28,6 +32,7 @@ var signature: String=""
 var cabinet: BoxContainer
 var cabinet_grid: GridContainer
 var cabinet_scroll: ScrollContainer
+var cabinet_sort: OptionButton
 var cabinet_empty: Label
 var exchange: PanelContainer
 var part_art: TextureRect
@@ -155,8 +160,21 @@ func _build_cabinet() -> void:
  var inventory := VBoxContainer.new()
  inventory.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  cabinet.add_child(inventory)
- var heading := Style.label(inventory, 20, CABINET_INK)
+ var header := HFlowContainer.new()
+ header.add_theme_constant_override("h_separation", 8)
+ inventory.add_child(header)
+ var heading := Style.label(header, 20, CABINET_INK)
  heading.text = "Reclaimable seeds"
+ heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ cabinet_sort = OptionButton.new()
+ cabinet_sort.add_item("Rarity · Rarest first", CabinetSort.RARITY)
+ cabinet_sort.add_item("Name · A–Z", CabinetSort.NAME)
+ cabinet_sort.tooltip_text = "Sort reclaimable seeds"
+ cabinet_sort.item_selected.connect(func(_index: int) -> void:
+  cabinet_scroll.scroll_vertical = 0
+  _draw_cabinet())
+ header.add_child(cabinet_sort)
  cabinet_empty = Style.label(inventory, 15, CABINET_MUTED)
  cabinet_empty.text = "No seeds can be reclaimed with the available parts."
  cabinet_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -168,7 +186,7 @@ func _build_cabinet() -> void:
  cabinet_grid.columns = 2
  cabinet_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  cabinet_grid.add_theme_constant_override("h_separation", 7)
- cabinet_grid.add_theme_constant_override("v_separation", 7)
+ cabinet_grid.add_theme_constant_override("v_separation", int(CABINET_CARD_GAP))
  cabinet_scroll.add_child(cabinet_grid)
 
  exchange = PanelContainer.new()
@@ -238,22 +256,16 @@ func _fit_cabinet() -> void:
  cabinet.vertical = compact
  cabinet_grid.columns = 3 if compact else 2
  var rows := ceili(cabinet_grid.get_child_count() / float(cabinet_grid.columns))
- cabinet_scroll.custom_minimum_size.y = minf(177.0 if compact else 267.0, maxf(0.0, rows * 90.0 - 7.0))
+ cabinet_scroll.custom_minimum_size.y = minf(213.0 if compact else 290.0,
+  maxf(0.0, rows * (CABINET_CARD_HEIGHT + CABINET_CARD_GAP) - CABINET_CARD_GAP))
  part_art.custom_minimum_size.y = 38 if compact else 58
  seed_art.custom_minimum_size.y = part_art.custom_minimum_size.y
 
 func _refresh_cabinet(known: Array, costs: Array, available: Dictionary) -> void:
- var focus := get_viewport().gui_get_focus_owner()
- var restore_focus := is_instance_valid(focus) and cabinet_grid.is_ancestor_of(focus)
- for child in cabinet_grid.get_children():
-  cabinet_grid.remove_child(child)
-  child.queue_free()
  reclaimable.clear()
  var personal: Array = available.get("stash", [])
  var shared: Array = available.get("shared", [])
  var count := mini(Seeds.NAMES.size(), mini(known.size(), costs.size()))
- var group := ButtonGroup.new()
- var card_buttons := {}
  for species in count:
   if not known[species]:
    continue
@@ -264,19 +276,42 @@ func _refresh_cabinet(known: Array, costs: Array, available: Dictionary) -> void
   if cost < 1 or personal_free + shared_free < cost:
    continue
   reclaimable[species] = {"part": part, "cost": cost, "shared": shared_free, "personal": personal_free}
+ _draw_cabinet()
+
+func _draw_cabinet() -> void:
+ var focus := get_viewport().gui_get_focus_owner()
+ var restore_focus := is_instance_valid(focus) and cabinet_grid.is_ancestor_of(focus)
+ for child in cabinet_grid.get_children():
+  cabinet_grid.remove_child(child)
+  child.queue_free()
+ var ordered := reclaimable.keys()
+ ordered.sort_custom(_seed_comes_before)
+ var group := ButtonGroup.new()
+ var card_buttons := {}
+ for species: int in ordered:
   card_buttons[species] = _add_reclaimable_seed(species, group, reclaimable[species])
  var previous := selected_seed
  if not reclaimable.has(selected_seed):
-  selected_seed = int(reclaimable.keys()[0]) if not reclaimable.is_empty() else -1
+  selected_seed = int(ordered[0]) if not ordered.is_empty() else -1
   cabinet_scroll.scroll_vertical = 0
  if selected_seed >= 0:
   card_buttons[selected_seed].set_pressed_no_signal(true)
   if restore_focus:
    card_buttons[selected_seed].grab_focus.call_deferred()
  cabinet_empty.visible = reclaimable.is_empty()
+ cabinet_sort.visible = not cabinet_empty.visible
  cabinet_scroll.visible = not cabinet_empty.visible
  _fit_cabinet()
  _show_exchange(previous == selected_seed)
+
+func _seed_comes_before(left: int, right: int) -> bool:
+ if cabinet_sort.get_selected_id() == CabinetSort.RARITY:
+  var left_rank := Items.RARITIES.find(Seeds.DEFINITIONS[left].rarity)
+  var right_rank := Items.RARITIES.find(Seeds.DEFINITIONS[right].rarity)
+  if left_rank != right_rank:
+   return left_rank > right_rank
+ var comparison := str(Seeds.NAMES[left]).naturalnocasecmp_to(str(Seeds.NAMES[right]))
+ return left < right if comparison == 0 else comparison < 0
 
 func _free_parts(parts: Array, index: int) -> int:
  return maxi(0, int(parts[index])) if index >= 0 and index < parts.size() else 0
@@ -286,7 +321,7 @@ func _add_reclaimable_seed(species: int, group: ButtonGroup, quote: Dictionary) 
  tile.toggle_mode = true
  tile.button_group = group
  tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- tile.custom_minimum_size = Vector2(101, 83)
+ tile.custom_minimum_size = Vector2(101, CABINET_CARD_HEIGHT)
  tile.set_meta("seed_species", species)
  tile.tooltip_text = "%s · %d parts\nShared %d · Personal %d" % [
   Seeds.NAMES[species], quote.cost, quote.shared, quote.personal]
@@ -306,6 +341,10 @@ func _add_reclaimable_seed(species: int, group: ButtonGroup, quote: Dictionary) 
  seed_name.text = Seeds.NAMES[species]
  seed_name.autowrap_mode = TextServer.AUTOWRAP_OFF
  seed_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+ var rarity := _material_caption(body)
+ rarity.text = Seeds.DEFINITIONS[species].rarity
+ rarity.add_theme_font_size_override("font_size", 12)
+ rarity.add_theme_color_override("font_color", Items.color(Items.seed_id(species)))
  var stock := _material_caption(body)
  stock.text = "%d parts · %d available" % [quote.cost, int(quote.shared) + int(quote.personal)]
  stock.add_theme_font_size_override("font_size", 12)

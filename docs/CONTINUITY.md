@@ -6,7 +6,7 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ### Reclamation Altar
 
-The Seed Cabinet shows discovered species whose available matching parts cover the current cost. The filter uses the shared and personal stock available to the current traveler after reservations. Each exchange previews the selected split, remaining part counts and the destination. A seed goes to personal storage when paid entirely with personal parts, and to shared storage whenever shared parts contribute. Cards disappear when stock drops below the cost.
+The Seed Cabinet shows discovered species whose available matching parts cover the current cost. The filter uses the shared and personal stock available to the current traveler after reservations. Each exchange previews the selected split, remaining part counts and the destination. A seed goes to personal storage when paid entirely with personal parts, and to shared storage whenever shared parts contribute. Cards disappear when stock drops below the cost. The cabinet opens with the rarest seeds first and also offers alphabetical sorting.
 
 Rendered checks opened the live cabinet at 1080 × 720 and 490 × 360 and committed mixed and personal exchanges. Detached view checks cover hidden entries, protected stock and the empty cabinet.
 

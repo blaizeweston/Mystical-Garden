@@ -121,10 +121,24 @@ func run():
 	cabinet.open("seed_archive")
 	check(cabinet.cabinet_grid.get_child_count()==2 and not cabinet.reclaimable.has(1) and not cabinet.reclaimable.has(3),
 		"Seed Cabinet hides unaffordable or undiscovered species using free stock rather than stored totals")
+	check(cabinet.cabinet_grid.get_child(0).get_meta("seed_species")==2 and cabinet.selected_seed==2,
+		"rarity sort is the default and selects the rarest reclaimable seed")
+	shared_parts[moss]=3
+	cabinet.refresh()
+	check(cabinet.cabinet_grid.get_children().map(func(card):return card.get_meta("seed_species"))==[2,1,0],
+		"seeds of the same rarity are ordered by name")
+	shared_parts[moss]=1
+	cabinet.refresh()
+	cabinet.cabinet_grid.get_child(1).pressed.emit()
 	check(cabinet.reclaim_sources.item_count==2 and "Shared Garden" in cabinet.balance.text,
 		"mixed stock produces both valid splits and routes the seed to the Garden")
 	cabinet.reclaim_sources.select(1)
 	cabinet.reclaim_sources.item_selected.emit(1)
+	cabinet.cabinet_sort.select(1)
+	cabinet.cabinet_sort.item_selected.emit(1)
+	check(cabinet.cabinet_grid.get_child(0).get_meta("seed_species")==0 and cabinet.selected_seed==0
+		and cabinet.reclaim_sources.get_selected_metadata()==2 and cabinet.cabinet_grid.get_child_count()==2,
+		"name sort keeps the current seed and source split without exposing filtered plants")
 	cabinet.reclaim_button.pressed.emit()
 	check(requests.back().data.action=="care_reclaim_0_2" and personal_parts[thorn]==2 and shared_parts[thorn]==2,
 		"confirmation submits the selected split without mutating the view's inventory")
