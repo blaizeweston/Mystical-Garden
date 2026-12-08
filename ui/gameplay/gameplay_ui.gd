@@ -658,7 +658,7 @@ func present_menu(state: Dictionary) -> void:
 	%ExitSheetButton.visible = show_exit
 	%TitleButton.visible = not show_exit or (state.wild and not state.get("can_resume_exit",false))
 	_leave_button.visible = not show_exit and not _in_arena
-	_host_button.text = "Share Join Address" if state.role == "Host" else "Host Co-op"
+	_host_button.text = "Share your Garden" if state.role == "Host" else "Host Co-op"
 	_host_button.disabled = not state.can_host
 	_join_button.disabled = not state.can_join
 	_leave_button.disabled = not state.can_leave

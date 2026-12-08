@@ -747,7 +747,7 @@
     },
     "connection_flow": {
       "label": "Direct co-op endpoint sharing, connection progress and retry",
-      "files": ["title_coop_setup.gd", "title_coop_setup.gd.uid"]
+      "files": ["title_coop_setup.gd", "title_coop_setup.gd.uid", "network_panel.gd"]
     },
     "developer_garden": {
       "label": "Single-player developer settings, isolated test Garden, material stock and research tools",
@@ -1075,7 +1075,8 @@
     "progression_ui_data": ["progression_ui", "gameplay_ui", "classes", "knowledge", "seeds", "garden", "items"],
     "run_summary_ui_data": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_grafts", "life", "expedition_continuation"],
     "loadout_ui_data": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_grafts", "life"],
-    "request_host_session": ["gameplay_ui", "network_session", "menus"],
+    "request_host_session": ["gameplay_ui", "network_session", "menus", "connection_flow"],
+    "_garden_invite_status": ["network_session", "menus", "connection_flow", "expedition_continuation"],
     "configure_gameplay_ui": ["gameplay_ui", "wilds_bestiary", "menu_layout", "settings", "menus", "classes", "garden_interactions", "garden_view_ports", "actor_presentation"],
     "_handle_ui_request": ["gameplay_ui", "garden_feature_ui", "seeds", "expedition_grafts", "affinity_cards", "network_session", "party_ui", "life"],
     "enemy_health": ["encounter_roster", "combat", "world_snapshot"],

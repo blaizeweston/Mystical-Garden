@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Garden Invite Card
+
+The host opens Share your Garden from the Game Menu. The Invite Card shows the saved Garden name, admitted traveler count and whether new guests can join. It starts on Same network with the host’s listening port and offers a choice when several local addresses are available. The Over the internet tab accepts a public IP with an optional external port. Both tabs use the existing endpoint parser. When no network address is available, the card identifies the loopback address as usable only on the host computer.
+
+Endpoint, two-player menu and four-player title fixtures passed. Native rendering checked both tabs at 1080 × 720, 510 × 380 and 360 × 410.
+
 ### Heart interactions and save recovery
 
 A class selection or a valid host research request made within reach of the dormant Heart uses the same First Awakening as Interact before saving the selection. The portal still requires a committed awakening. The Developer Garden's selected-technology tool prepares the starter layout alongside its prerequisites inside the Garden transaction so it can preview the chosen reveal from a dormant slot.

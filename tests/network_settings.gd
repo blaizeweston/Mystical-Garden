@@ -51,10 +51,31 @@ func run():
  menu.show_page(-1)
  menu.free()
  game=load("res://world.tscn").instantiate();game.progress.path="res://.godot/network_policy_"+Crypto.new().generate_random_bytes(8).hex_encode()+".cfg";game.local_character.path=game.progress.path+".character";root.add_child(game)
+ game.progress.garden_name="Willowrest"
  game.network_session.configure_endpoint(game.network_session.address(),Settings.DEFAULT_PORT+4)
  UIFixture.control(game,"host_button").pressed.emit()
  check(game.network_session.role()=="Host" and game.network_dialog.visible and game.network_dialog.lan_choices.get_item_text(0).ends_with(":"+str(game.network_session.port())),"host opens a share panel for the live listening port")
- game.network_dialog.dismiss()
+ var invite: Window=game.network_dialog
+ var port: int=game.network_session.port()
+ check(invite.share_name.text=="Willowrest" and invite.share_tabs.current_tab==0 and invite.share_occupancy.text=="1 / 4 travelers","named Invite Card starts on the same-network tab with current occupancy")
+ var test_addresses: Array[String]=["192.0.2.21","192.0.2.22"]
+ invite.begin_host(port,test_addresses,"Willowrest",game._garden_invite_status)
+ check(invite.lan_choices.visible and invite.lan_choices.item_count==2 and not invite.local_address.visible,"multiple LAN interfaces remain selectable")
+ invite.lan_choices.select(1)
+ invite.copy_endpoint(invite.lan_choices.get_item_text(invite.lan_choices.selected))
+ check(invite.feedback.text.contains(Settings.format_endpoint("192.0.2.22",port)),"selected LAN address uses the bound host port")
+ invite.share_tab_buttons[1].pressed.emit()
+ check(invite.share_tabs.current_tab==1 and invite.share_tab_buttons[1].button_pressed and not invite.share_tab_buttons[0].button_pressed,"internet tab button opens its own view")
+ invite.public_address.text="invalid"
+ invite.public_address.text_submitted.emit(invite.public_address.text)
+ check(invite.feedback.text.contains("valid IP"),"internet share refuses an invalid address")
+ invite.public_address.text="[2001:db8::29]:32123"
+ invite.public_address.text_submitted.emit(invite.public_address.text)
+ check(invite.feedback.text.contains("[2001:db8::29]:32123"),"internet share preserves a bracketed IPv6 endpoint and explicit port")
+ invite.public_address.text="203.0.113.24"
+ invite.public_address.text_submitted.emit(invite.public_address.text)
+ check(invite.feedback.text.contains(Settings.format_endpoint("203.0.113.24",port)),"internet share uses the live port when omitted")
+ invite.dismiss()
  var identity:="a".repeat(32);var manifest: Dictionary=game.progress.ContentIDs.manifest()
  check(game.session_world.admission_error(identity,manifest,Settings.PROTOCOL).is_empty(),"compatible guest admitted in Garden")
  check(not game.session_world.admission_error(identity,manifest,0).is_empty() and not game.session_world.admission_error(identity,{},Settings.PROTOCOL).is_empty(),"protocol and content mismatch rejected")
@@ -62,9 +83,22 @@ func run():
  ExpeditionCase.set_membership(game, game.players[1], true)
  check(game.session_world.admission_error(identity,manifest,Settings.PROTOCOL).contains("Wilds"),"late joining an expedition is explicitly blocked")
  ExpeditionCase.set_membership(game, game.players[1], false);game.add_player(2)
+ game.request_host_session()
+ check(invite.share_tabs.current_tab==0 and invite.public_address.text.is_empty(),"reopening clears old public address and selects same network")
+ var no_addresses: Array[String]=[]
+ invite.begin_host(port,no_addresses,"Willowrest",game._garden_invite_status)
+ check(invite.local_address.visible and invite.local_address.text==Settings.format_endpoint("127.0.0.1",port) and invite.local_hint.text.contains("this computer"),"fallback address clearly names its local-only scope")
  check(not game.session_world.allow_remote(2,"action",30),"unregistered peers cannot issue gameplay actions")
  SessionCase.set_ready(game, game.players[2], true);SessionCase.set_identity(game, game.players[2], identity)
  check(not game.session_world.admission_error(identity,manifest,Settings.PROTOCOL).is_empty(),"duplicate connected character rejected")
+ await create_timer(0.35).timeout
+ check(invite.share_occupancy.text=="2 / 4 travelers" and invite.share_availability.text=="Open to guests","visible invite refreshes after admission")
+ ExpeditionCase.set_membership(game,game.players[1],true)
+ invite._refresh_share_status()
+ check(invite.share_availability.text.contains("after the expedition"),"invite describes the late-join restriction")
+ ExpeditionCase.set_membership(game,game.players[1],false)
+ invite.close_button.pressed.emit()
+ check(not invite.visible and invite.share_refresh.is_stopped(),"Done closes the card and stops refreshing it")
  for i in 30: check(game.session_world.allow_remote(2,"action",30),"normal action budget allowed")
  check(not game.session_world.allow_remote(2,"action",30),"request burst bounded")
  ExpeditionCase.remove_actor(game, 2);game.queue_free();await process_frame

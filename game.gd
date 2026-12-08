@@ -377,7 +377,29 @@ func configure_gameplay_ui() -> void:
 
 func request_host_session() -> void:
 	if network_session.role()=="Solo" and session_world.host()!=OK: return
-	if network_session.role()=="Host": network_dialog.begin_host(network_session.port(),Network.lan_addresses(),"Your Garden",not participation.active())
+	if network_session.role() == "Host":
+		network_dialog.begin_host(network_session.port(), Network.lan_addresses(), progress.garden_name, _garden_invite_status)
+
+
+func _garden_invite_status() -> Dictionary:
+	var peers := network_session.peers()
+	var travelers := peers.filter(network_session.ready).size()
+	var availability := "Open to guests"
+	var open := false
+	if network_session.transport() == null or returning_to_title:
+		availability = "Hosting ended"
+	elif not persistence_session.can_write():
+		availability = "Invites paused for save recovery"
+	elif participation.active() or not parked_explorers.is_empty():
+		availability = "New guests can join after the expedition"
+	elif travelers >= Network.MAX_PLAYERS:
+		availability = "Party full"
+	elif peers.size() >= Network.MAX_PLAYERS:
+		availability = "Travelers are joining"
+	else:
+		open = true
+	return {"travelers": travelers, "availability": availability, "open": open}
+
 
 func _handle_ui_request(command: String, data: Dictionary) -> void:
 	LocalGameplayInput.ui_request(self, command, data)
