@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Living Archive
+
+Record Cards feature one value in each scope and category, with the remaining records grouped beside it. Botanical uses plum, Expeditions uses copper, Combat uses brick, and Garden Development uses gold. Small windows stack the cards in the scrolling area and keep Close outside it. Both scopes continue to use the host's existing read-only facts. Historical expedition depth keeps its lower-bound label.
+
+The Garden station fixture checked the shared discovery ratio, historical depth, scrolling and personal records. The live game rendered the station at 1080 × 720 and 490 × 360 and checked both scopes.
+
 ### Reclamation Altar
 
 The Seed Cabinet shows discovered species whose available matching parts cover the current cost. The filter uses the shared and personal stock available to the current traveler after reservations. Each exchange previews the selected split, remaining part counts and the destination. A seed goes to personal storage when paid entirely with personal parts, and to shared storage whenever shared parts contribute. Cards disappear when stock drops below the cost. The cabinet opens with the rarest seeds first and also offers alphabetical sorting.

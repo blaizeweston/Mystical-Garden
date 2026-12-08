@@ -44,18 +44,23 @@ func run():
    var archive=view.station_controls.archive_view
    check(archive.visible and archive.scope.tab_count==2 and archive.categories.tab_count==4,"Archive offers both scopes and all four categories")
    check(archive.facts.current.retired==0 and archive.facts.current.species==[1,24] and archive.facts.current.research[1]==31,"starting collections and research come from current ledgers")
+   check(archive.featured.find_children("*","Label",true,false).any(func(cell):return cell.text=="1 / 24"),"Botanical highlights the existing species completion ratio")
+   check(archive.grid.get_child_count()==2,"Botanical groups cultivation and specimens beside discoveries")
    archive.categories.current_tab=1
    var historical: Dictionary=archive.facts.duplicate(true)
    historical.current.best_clear=12
    archive.present(historical)
-   check(archive.grid.get_children().any(func(cell):return cell.text=="At least 12"),"a historical clear is only a lower bound for deepest reached")
+   check(archive.featured.find_children("*","Label",true,false).any(func(cell):return cell.text=="At least 12"),"a historical clear is only a lower bound for deepest reached")
    await process_frame;await process_frame
    archive.scroll.grab_focus()
    var down:=InputEventAction.new();down.action="ui_down";down.pressed=true
    archive.scroll.gui_input.emit(down)
    check(archive.scroll.scroll_vertical>0,"directional input scrolls longer Archive categories")
    archive.scope.current_tab=1;archive.categories.current_tab=2
-   check(archive.grid.get_children().any(func(cell):return cell.text=="Damage prevented on this character"),"personal protection is labeled by recipient")
+   check(archive.body.find_children("*","Label",true,false).any(func(cell):return cell.text=="Damage prevented on this character"),"personal protection is labeled by recipient")
+   check(not archive.body.find_children("*","Label",true,false).any(func(cell):return cell.text=="Damage prevented on party members"),"personal records exclude the party protection label")
+   archive.categories.current_tab=3
+   check(not archive.grid.visible and archive.featured.find_children("*","Label",true,false).any(func(cell):return cell.text=="Structures constructed with payment"),"personal Garden Development shows only the contributions card")
   if station=="seed_archive":
    view.station_controls.reclaim_button.pressed.emit()
    check(shared[0]==shared_before+1 and seeds[0]==before and game.progress.parts[0]==10-game.reclamation_cost(0),"station button completes shared-only reclamation into the shared Garden")
