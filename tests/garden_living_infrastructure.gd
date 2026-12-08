@@ -59,6 +59,15 @@ func run() -> void:
 	garden.build_target=invalid
 	garden._show_ghost()
 	check(garden.placement_overlay.cursor_mesh.get_surface_count()==1 and garden.placement_overlay.last_issue==issue,"unpadded blocker renders a completed cursor mesh")
+	var colors: PackedColorArray = garden.placement_overlay.cursor_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var has_fringe := false
+	var has_core := false
+	for color in colors:
+		has_fringe = has_fringe or is_zero_approx(color.a)
+		has_core = has_core or is_equal_approx(color.a, 1.0)
+	var exact_footprint: PackedVector2Array = garden.construction.footprint("intake", invalid, garden.build_yaw).outline
+	check(has_fringe and has_core and garden.placement_overlay.candidate_outline == exact_footprint,
+		"placement draws a feathered stroke around the exact collision footprint")
 	garden._confirm_placement()
 	check(garden.placement_active() and not g.structures.instances[intake].placed and g.structures.revision==revision,"invalid intake placement leaves inventory intact")
 	if synthetic_guest:game.players.erase(2)

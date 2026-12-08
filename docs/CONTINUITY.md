@@ -8,6 +8,8 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 The Construct tab offers Construct and place alongside Construct and store. Direct placement spends only after a valid site is confirmed. The existing host construction transaction saves the payment and the new, placed record together, with the actual cost retained for deconstruction. Escape returns to Construct without creating an inventory item.
 
+Placement shows one feathered clearing boundary drawn inside the forest reservations. The cursor and blocker outlines have rounded joins, and the live placement check still tests the exact footprint and obstacles. The smooth clearing guide leaves a small margin near individual thickets.
+
 Guarded layout, construction inventory and real host/guest terrain fixtures passed. The rendered 800 x 600 check showed both buttons and entered live placement before payment.
 
 ### Character Creation
