@@ -74,7 +74,19 @@ func present(delta: float) -> void:
 		_resonance_floor = flora.identity
 		_resonance_until = Time.get_ticks_msec() + 5000
 	var travel: Dictionary = world.party_travel_state()
-	world.ui.present_travel(travel)
+	var extraction: bool = travel.get("kind","") == "extract"
+	if extraction:
+		var vote := travel.duplicate(true)
+		vote.local_id = local_id
+		vote.hide_card = modal_open
+		vote.can_agree = current_floor and (PlayerLifecycle.fallen(actor) or Vector3(actor.get("pos",Vector3.INF)).distance_to(visual_field.advance) <= Gate.RANGE)
+		for member: Dictionary in vote.members:
+			var player: Dictionary = world.players.get(int(member.id),{})
+			var class_id := clampi(int(player.get("frame",0)),0,Classes.DEFINITIONS.size()-1)
+			member.class_id = Classes.DEFINITIONS[class_id].id
+		world.ui.present_travel(vote)
+	else:
+		world.ui.present_travel(travel)
 	var ground_items: Array=world.inventory_floor_snapshot(actor) if world.multiplayer.is_server() else actor.get("ground_items",[])
 	world.world_view.present_effects({"site":world.participation.route(),"floor":world.participation.floor(),"seed":world.participation.seed(),
 		"wild":wild,"local_id":local_id,"observer":observer,"advance":visual_field.advance,
@@ -201,7 +213,8 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 		"only_absent_explorers":not world.parked_explorers.is_empty() and not world.participation.active(),
 		"can_resume_exit":world._continuable() or world.network_session.role()=="Guest" and wild,"can_leave":world.network_session.role()!="Solo","can_save":world.multiplayer.is_server(),"can_bank":frame.root_access,"wild":wild})
 	world.ui.present_context(frame.context.prompt,frame.context.details)
-	world.ui.present_hud({"party":preload("res://party_hud.gd").members(world.players,local_id,frame.travel.get("members",[])),
+	var gate_members: Array = [] if frame.travel.get("kind","") == "extract" else frame.travel.get("members",[])
+	world.ui.present_hud({"party":preload("res://party_hud.gd").members(world.players,local_id,gate_members),
 		"boss":preload("res://boss_discovery.gd").view(world,frame.campaign_state,wild),
 		"location": Campaign.NAMES[world.participation.route()] if wild else "Mystical Garden",
 		"floor":world.participation.floor(),

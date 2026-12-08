@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 [ext_resource type="Script" path="res://ui/gameplay/gameplay_ui.gd" id="1"]
 [ext_resource type="Script" path="res://root_ui.gd" id="2"]
 [ext_resource type="Script" path="res://inventory_drop_surface.gd" id="3"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://ui/gameplay/field_guide.gd" id="6"]
 [ext_resource type="Script" path="res://ui/gameplay/bestiary_encounter_list.gd" id="7"]
 [ext_resource type="Script" path="res://ui/gameplay/bestiary_model_view.gd" id="8"]
+[ext_resource type="Script" path="res://ui/gameplay/extraction_vote_card.gd" id="9"]
 
 [node name="GameplayUI" type="CanvasLayer"]
 script = ExtResource("1")
@@ -671,6 +672,13 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Not Ready"
 focus_mode = 0
+
+[node name="ExtractionVoteCard" type="PanelContainer" parent="Surface"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("9")
 
 [node name="ConnectionPanel" type="PanelContainer" parent="Surface"]
 unique_name_in_owner = true

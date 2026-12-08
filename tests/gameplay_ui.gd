@@ -179,6 +179,7 @@ func run() -> void:
 		"ready controls show the travel goal and count without a second list of players")
 	control(ui,"UnreadyButton").pressed.emit()
 	check(requests.back()=={"command":"ready","data":{"unready":true}},"travel display emits an intention, not a membership mutation")
+	check_vote_card(ui)
 	ui.present_menu({"session_text":"Solo","role":"Solo","can_host":true,"can_join":true,
 		"can_leave":false,"can_save":true,"can_bank":false,"wild":false})
 	check(control(ui,"AppearanceMenu")==null and control(ui,"AppearanceButton")==null,"appearance is absent from the Game Menu")
@@ -236,6 +237,54 @@ func run() -> void:
 	await process_frame
 	if not failed: print("PASS: standalone gameplay UI ownership, exclusive overlays, detached HUD/travel, revision-bound cards, details, exhaustion and confirmed action requests")
 	quit(1 if failed else 0)
+
+func check_vote_card(ui: Node) -> void:
+	var vote := {"kind":"extract","ready":false,"local_id":12,"can_agree":false,
+		"members":[{"id":1,"name":"Briar","class_id":"warden","ready":true},
+			{"id":12,"name":"Rowan","class_id":"ranger","ready":false},
+			{"id":21,"name":"Elowen","class_id":"weaver","ready":true},
+			{"id":24,"name":"Sable","class_id":"reaper","ready":false}]}
+	ui.present_travel(vote)
+	var card: PanelContainer = control(ui,"ExtractionVoteCard")
+	var voters: VBoxContainer = control(ui,"ExtractionVoters")
+	var agree: Button = control(ui,"ExtractionAgree")
+	var decline: Button = control(ui,"ExtractionDecline")
+	check(card.visible and not control(ui,"TravelPanel").visible and not ui.is_overlay_open(),
+		"extraction is a non-modal card separate from ordinary gate readiness")
+	check(voters.get_child_count()==4 and control(ui,"ExtractionCount").text=="2 of 4 agree"
+		and voters.get_child(1).get_child(0).get_child(0).text=="Rowan (you)"
+		and voters.get_child(1).get_child(0).get_child(1).text=="Waiting","the card shows each named vote and identifies the local traveler")
+	check(agree.disabled and not decline.disabled and "Return to the gate" in control(ui,"ExtractionStatus").text
+		and agree.focus_mode==Control.FOCUS_NONE,"away from the gate, the card guides the player without taking movement input")
+	var hud: Control = control(ui,"PlayerHud")
+	var wild := {"wild":true,"location":"The Wilds","encounter":"0 foes","carried":0,"pouch":0,"wallet":0}
+	ui.accept_collection("Picked up a Mysterious Seed.\n+1 Mysterious Seed")
+	ui.present_hud(wild,false)
+	var collection: Control = control(ui,"CollectionFeedback")
+	check(card.get_rect().end.y<=hud.collection_anchor().y and collection.get_rect().end.y<card.position.y,
+		"pickup receipts stay above the card and the card stays above the satchel")
+	ui.present_hud(wild,true)
+	var chart: Rect2 = preload("res://exploration.gd").chart_bounds(hud.size,true)
+	check(not card.get_rect().intersects(chart) and not card.get_rect().intersects(hud.wilds_skills.get_rect()),
+		"the expanded chart, skill bar and vote controls do not overlap")
+	vote.can_agree = true
+	ui.present_travel(vote)
+	check(not agree.disabled and decline.text=="Decline","returning to the gate enables the agreement action")
+	agree.pressed.emit()
+	check(requests.back()=={"command":"ready","data":{"unready":false}},"the card emits the existing agreement intent")
+	vote.ready = true
+	vote.members[1].ready = true
+	ui.present_travel(vote)
+	check(agree.disabled and agree.text=="Vote recorded" and decline.text=="Withdraw vote"
+		and control(ui,"ExtractionCount").text=="3 of 4 agree","only a confirmed host vote updates the displayed response")
+	decline.pressed.emit()
+	check(requests.back()=={"command":"ready","data":{"unready":true}},"withdrawal uses the existing rejection intent")
+	ui.ensure_panel("session")
+	check(not card.visible,"opening the Game Menu immediately hides the vote controls")
+	ui.close_panels()
+	ui.present_travel({})
+	check(not card.visible,"the vote closes when the host clears it")
+
 
 func inspect_card_borders(ui: Node) -> void:
 	var grades := ["Common", "Uncommon", "Rare", "Epic", "Unique", "Mythic"]

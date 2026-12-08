@@ -458,10 +458,12 @@
       ]
     },
     "party_ui": {
-      "label": "Party portraits, health, fallen indicators and travel readiness",
+      "label": "Party portraits, health, travel readiness and the extraction Vote Card",
       "files": [
         "party_hud.gd",
-        "party_hud.gd.uid"
+        "party_hud.gd.uid",
+        "ui/gameplay/extraction_vote_card.gd",
+        "ui/gameplay/extraction_vote_card.gd.uid"
       ]
     },
     "gate_access": {
@@ -3760,7 +3762,7 @@
     },
     "party_ready_coop": {
       "kind": "pair",
-      "systems": ["knowledge", "departure_settlement",
+      "systems": ["knowledge", "departure_settlement", "items", "world_guidance", "collection_feedback",
         "expeditions",
         "party_ui",
         "weapons",
@@ -5878,7 +5880,7 @@
       "ui_request": ["local_gameplay_input","gameplay_ui","wilds_bestiary","garden_feature_ui","player_build_ui","progression_ui","menus","network_session","party_ui","life","neural_arena","persistence_operations","seeds","expedition_grafts","affinity_cards"]
     },
     "world_frame_presentation.gd": {
-      "present": ["world_guidance","spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
+      "present": ["party_ui","world_guidance","spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
       "_context": ["spectator_layout","world_guidance","garden_view_ports","garden_care","garden_stations","gate_access","party_ui","life","wild_flora","lantern_bait","items"],
       "_present_hud": ["garden_hud","gameplay_ui","expedition_continuation","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
     },

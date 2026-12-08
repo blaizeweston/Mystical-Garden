@@ -7,6 +7,8 @@ signal overlay_opened
 const Style = preload("res://root_ui.gd")
 const ExitSheet = preload("res://ui/gameplay/expedition_exit_sheet.gd")
 const Settings = preload("res://app_settings.gd")
+const ExtractionCard = preload("res://ui/gameplay/extraction_vote_card.gd")
+const Exploration = preload("res://exploration.gd")
 const WildsStyle = preload("res://ui/gameplay/wilds_upgrade_style.gd")
 const CARD_BORDERS: Dictionary[String, Texture2D] = {
 	"Common": preload("res://assets/ui/card_borders/common_paper_birch.png"),
@@ -27,6 +29,7 @@ var _in_arena := false
 @onready var _inventory_mount: VBoxContainer = %InventoryMount
 @onready var _bestiary_view: VBoxContainer = %BestiaryView
 @onready var _travel_panel: PanelContainer = %TravelPanel
+@onready var _extraction_vote: ExtractionCard = %ExtractionVoteCard
 @onready var _travel_label: Label = %TravelLabel
 @onready var _ready_button: Button = %ReadyButton
 @onready var _unready_button: Button = %UnreadyButton
@@ -83,6 +86,8 @@ func _ready() -> void:
 	_collection = preload("res://ui/gameplay/collection_feedback.gd").new()
 	_player_hud.add_child(_collection)
 	_overlay.visibility_changed.connect(_collection.hide)
+	_overlay.visibility_changed.connect(func():
+		if _overlay.visible: _extraction_vote.hide())
 	_player_hud.garden_hud.storage_requested.connect(func():
 		if not is_overlay_open() and not cinematic_active(): toggle_panel("pack"))
 	refresh_shortcuts()
@@ -110,6 +115,7 @@ func _ready() -> void:
 	_arena_setup_button.pressed.connect(func(): requested.emit("arena_setup",{}))
 	_ready_button.pressed.connect(func(): requested.emit("ready",{"unready":false}))
 	_unready_button.pressed.connect(func(): requested.emit("ready",{"unready":true}))
+	_extraction_vote.voted.connect(func(unready: bool): requested.emit("ready",{"unready":unready}))
 	build_connection_progress()
 	%CancelConnection.pressed.connect(func(): requested.emit("cancel_connection",{}))
 	_title_confirmation.confirmed.connect(func(): requested.emit("confirm_title",{}))
@@ -310,21 +316,21 @@ func visible_expedition_result() -> Dictionary:
 	return _visible_report.duplicate(true) if panel_is_open("expedition_results") else {}
 
 func present_travel(state: Dictionary) -> void:
-	_travel_panel.visible=not state.is_empty() and not _overlay.visible
+	var extraction: bool = state.get("kind","") == "extract"
+	var visible_travel := not state.is_empty() and not _overlay.visible
+	_travel_panel.visible = visible_travel and not extraction
+	_extraction_vote.visible = visible_travel and extraction and not state.get("hide_card",false) and not cinematic_active()
+	if extraction:
+		_extraction_vote.present(state)
+		return
 	if state.is_empty(): return
 	var count := 0
-	for member in state.members:
+	for member: Dictionary in state.members:
 		count += int(member.ready)
-	var extraction: bool=state.kind=="extract"
-	if extraction:
-		_travel_label.text="Extraction vote · %d/%d agree\nThe party returns when everyone agrees."%[count,state.members.size()]
-	else:
-		var title: String="Enter "+str(state.get("goal","the Wilds")) if state.kind=="depart" else "Next stage"
-		_travel_label.text="%s - %d/%d ready"%[title,count,state.members.size()]
-	_ready_button.text="Agree to extract" if extraction else "Ready at Gate"
-	_unready_button.text=("Withdraw vote" if state.ready else "Decline") if extraction else "Not Ready"
-	_ready_button.disabled=bool(state.ready)
-	_unready_button.disabled=not extraction and not bool(state.ready)
+	var title := "Enter "+str(state.get("goal","the Wilds")) if state.kind=="depart" else "Next stage"
+	_travel_label.text = "%s - %d/%d ready" % [title,count,state.members.size()]
+	_ready_button.disabled = bool(state.ready)
+	_unready_button.disabled = not bool(state.ready)
 
 ## Receipt lines extend the current human-readable message over the existing RPC.
 func accept_collection(message: String) -> String:
@@ -608,13 +614,18 @@ func _present_deposit_selection() -> void:
 		%RootCarried.show()
 
 
-func present_hud(state: Dictionary, _chart_expanded: bool) -> void:
+func present_hud(state: Dictionary, chart_expanded: bool) -> void:
 	if panel_is_open("summary") and not bool(state.get("wild",false)): close_panels()
 	# At the Garden gate the workbench and the party vote can both be open.
 	_player_hud.party_panel.loadout_left = _panels.loadout.get_global_rect().position.x if panel_is_open("loadout") else INF
 	_player_hud.update_state(state.duplicate(true))
 	var receipts_allowed := not is_overlay_open() and not cinematic_active() and not bool(state.get("fallen",false))
-	_collection.present(_player_hud.collection_anchor(), bool(state.get("wild",false)), receipts_allowed, Time.get_ticks_msec())
+	var receipts_anchor: Vector2 = _player_hud.collection_anchor()
+	if _extraction_vote.visible:
+		var chart := Exploration.chart_bounds(_player_hud.size,chart_expanded)
+		var skills: Rect2 = _player_hud.wilds_skills.get_rect() if _player_hud.wilds_skills.visible else Rect2()
+		receipts_anchor = _extraction_vote.place_above(receipts_anchor,chart,skills)
+	_collection.present(receipts_anchor, bool(state.get("wild",false)), receipts_allowed, Time.get_ticks_msec())
 
 func redraw_hud() -> void:
 	_player_hud.queue_redraw()

@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Extraction Vote Card
+
+Extraction shows a live roster of votes in a non-modal card beside the lower-right satchel. Pickups and movement stay available throughout the vote. The card moves clear of the expanded Corner Chart and gives pickup receipts space above it. Standing players agree at the gate, and fallen players retain their existing remote vote. The final unanimous vote still settles the party together.
+
+The two-player fixture walked away from the gate, picked up a ground item with Interact, returned, and agreed. The picked-up item made it into the returning traveler’s reserves. Native comparisons at 1100 × 720 and 550 × 370 checked the card against the satchel, skill bar, expanded chart and pickup receipts.
+
 ### Wilds Bestiary Encounter List
 
 The Bestiary uses a list of the active traveler’s encountered enemy names and a live 3D model. It uses the existing enemy presentation factories, including the shared boss models. The viewer measures the visible mesh bounds in the pivot’s local space, offsets the model to the center, and frames every rotation from the same camera. Drag, touch, arrow buttons and focused Left and Right keys rotate the selected model. New sightings preserve the current selection and orientation.
