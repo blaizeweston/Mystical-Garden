@@ -364,7 +364,7 @@
       "strike_point": {"baseline":"","match":"\t\tif options.has(\"strike_point\"):latest.strike_point=options.strike_point\n"},
       "rupture_damage_cue": {"match":"\"core_phase\",\"damage_cue\"]:latest[key]=options[key]","baseline":"\"core_phase\"]:latest[key]=options[key]"},
       "ct01_0": {
-        "match": "\t\t\tfor slot in 2:\n\t\t\t\tvar skill:=Skills.resolve_in_world(self,int(players[combo].frame),slot,players[combo].character)\n\t\t\t\tif str(skill.mode)==shape:latest.label=skill.name;break\n",
+        "match": "\t\t\tfor slot in 2:\n\t\t\t\tvar skill:=Skills.resolve_in_world(self,int(players[combo].frame),slot,Classes.expedition_profile(players[combo]))\n\t\t\t\tif str(skill.mode)==shape:latest.label=skill.name;break\n",
         "baseline": "\t\t\tfor slot in 2:\n\t\t\t\tvar skill:=Skills.resolve(int(players[combo].frame),slot,players[combo].character)\n\t\t\t\tif str(skill.mode)==shape:latest.label=skill.name;break\n"
       },
       "guarded_expedition": {

@@ -45,9 +45,8 @@ func run():
  var xp_before: Array=p.character.xp.duplicate()
  game.deepest_milestone=10;game.run_guardians=1
  game.request_abandon_run()
- check(UIFixture.control(game,"abandon_confirmation").visible and ExpeditionCase.is_wild(p),"abandon confirmation does not abandon before confirming")
- UIFixture.control(game,"abandon_confirmation").hide()
- game.send_garden_action("abandon_run")
+ check(game.ui.panel_is_open("exit") and ExpeditionCase.is_wild(p),"abandon confirmation does not abandon before confirming")
+ UIFixture.control(game,"confirm_expedition_exit").pressed.emit()
  check(not ExpeditionCase.is_wild(p) and p.carried_seeds.is_empty() and p.carried_parts[4]==0 and not p.pouch,"abandon drops all carried and protected loot")
  check(reserve.unknown.is_empty() and reserve.parts[4]==0 and g.heart.serialize()==research_before and g.campaign.memories==memories_before and g.knowledge==knowledge_before and p.character.xp==xp_before,"abandon gives no loot, milestone, memory or additional character reward")
  check(game.deepest_milestone==0 and not game.checkpoint_pending,"abandon resets empty expedition")

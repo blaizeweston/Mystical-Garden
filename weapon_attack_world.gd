@@ -114,7 +114,7 @@ func capture_attack(peer: int, now: int) -> Dictionary:
 	preload("res://thorn_affinity.gd").capture_attack(_world,actor,stats,now)
 	stats[Events.CONTEXT] = event
 	stats.erase("affinity_build")
-	if int(actor.frame) == Frames.RANGER and actor.character.has(Classes.Ranger.PROFILE_KEY):
+	if int(actor.frame) == Frames.RANGER and Classes.expedition_profile(actor).has(Classes.Ranger.PROFILE_KEY):
 		stats.ranger_ordinary = true
 	return stats
 

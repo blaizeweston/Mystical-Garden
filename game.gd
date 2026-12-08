@@ -1052,13 +1052,15 @@ func guest_projection_status(id: int, origin: String, revision: int, digest: Str
 	if not persistence_session.is_guarded() or network_session.role()!="Host" or not multiplayer.is_server() or origin!=progress.projection_origin: return
 	var player: Dictionary = players.get(id,{})
 	var delivery: Dictionary = player.get("projection_delivery",{})
-	var current: Dictionary = progress.character_records.get(Session.inventory_owner(player),{}).get("projection",{})
+	var record: Dictionary = progress.character_records.get(Session.inventory_owner(player),{})
+	var current: Dictionary = record.get("projection",{})
 	if delivery.get("revision")!=revision or current.get("revision")!=revision or current.get("digest")!=digest: return
 	if not disposition in ["received","committed","cleanup_pending","aborted","uncertain","refused"]: return
 	if delivery.state in ["committed","cleanup_pending"] or (disposition=="received" and delivery.state!="pending"): return
 	delivery.state = disposition
 	if disposition in ["committed","cleanup_pending"]:
 		player.projection_base = {"revision":revision,"digest":digest}
+		player.projection_reward_base = preload("res://guest_profile_projection.gd").reward_base(record.profile,player.projection_base)
 		for message in delivery.feedback: tell(id,message)
 		delivery.feedback.clear()
 		if portable_inventory and player.get("custody_release_requested",false):
@@ -2297,7 +2299,7 @@ func combat_build(player: Dictionary, prepared: bool = false) -> ResolvedBuild.S
 	var fields := ["prepared","prepared_secondary","prepared_catalyst"] if prepared else ["weapon","secondary","catalyst"]
 	var parts := fields.map(func(field): return int(player.get(field,0)))
 	var class_id := int(player.get("frame",0))
-	return combat_builds.resolve(class_id,int(player.get("weapon_kind",0)),parts,Classes.combat_profile(player.get("character",{}),class_id),
+	return combat_builds.resolve(class_id,int(player.get("weapon_kind",0)),parts,Classes.combat_profile(Classes.expedition_profile(player) if not prepared else player.get("character",{}),class_id),
 		AffinityCards.ledger(player) if not prepared else null,
 		preload("res://expedition_grafts.gd").active_ledger(player) if not prepared else null,not prepared)
 
@@ -2820,7 +2822,7 @@ func run_summary_ui_data(peer_id: int = -1) -> Dictionary:
 	var host := multiplayer.is_server()
 	var stats: Dictionary = weapon_stats(player) if host else player.get("weapon_stats",{}) if guest_replication.details_key()==str([participation.route(),participation.floor(),participation.seed()]) else {}
 	var class_id := int(player.get("frame",0))
-	var profile: Dictionary = player.get("character",guest_character.data)
+	var profile := Classes.expedition_profile(player, guest_character.data)
 	var facts := {"active":Participation.is_wild(player),"stats":stats,"class_id":class_id,
 		"attack_speed_percent":preload("res://basic_attack_timing.gd").temporary_percent(self,player,CombatClock.now()) if host else int(player.get("temporary_attack_speed_percent",0)),
 		"weapon_kind":int(player.get("weapon_kind",0)),"base_hp":Life.Preview.hp(MAX_HEALTH),
@@ -3107,7 +3109,7 @@ func emit_combat_event(kind: String,shape: String,from: Vector3,to: Vector3,dura
 		latest.label=shape.replace("_"," ").capitalize()
 		if players.has(combo):
 			for slot in 2:
-				var skill:=Skills.resolve_in_world(self,int(players[combo].frame),slot,players[combo].character)
+				var skill:=Skills.resolve_in_world(self,int(players[combo].frame),slot,Classes.expedition_profile(players[combo]))
 				if str(skill.mode)==shape:latest.label=skill.name;break
 		latest.label=options.get("label",latest.label)
 	if is_instance_valid(Journal.current) and Journal.current.detail:

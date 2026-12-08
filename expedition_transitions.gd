@@ -213,6 +213,7 @@ func _return_member(p: Dictionary, outcome := "Voluntary return") -> void:
 	p.erase("graft_message")
 	p.pos = game.stage.experimental_garden.return_position() if game.stage.experimental_garden != null else game.stage.gate_position() + Vector3(0, 0, 2.0)
 	p[Conditions.STATE] = p[Conditions.STATE].clear_all()
+	p.erase(game.Classes.EXPEDITION_BUILD_PROFILE)
 	game.restore_class_loadout(p)
 	p[game.PlayerVitals.STATE] = p[game.PlayerVitals.STATE].refilled()
 

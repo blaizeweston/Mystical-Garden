@@ -4,6 +4,9 @@ const Mode = preload("res://assets/terrain_m02/experimental/experiment_mode.gd")
 const Session = preload("res://tests/support/session_case.gd")
 const Appearance = preload("res://character_appearance.gd")
 const Identity = preload("res://network_action_identity.gd")
+const Profile = preload("res://character_profile.gd")
+const Batch = preload("res://save_batch.gd")
+const UI = preload("res://tests/support/gameplay_ui_case.gd")
 const Build = preload("res://affinity_build.gd")
 
 var tree: SceneTree
@@ -303,15 +306,20 @@ func host(menu: Node) -> void:
 		var held_loot: Dictionary = held.actor.carried_items.duplicate(true)
 		var graft_id: int = held.actor.expedition_grafts.identity()
 		var copies: Array = held.actor[game.AffinityCards.STATE].copies()
-		var edited: Dictionary = held.actor.character.duplicate(true)
-		edited.xp[0] += 30
-		if not check(not game.Continuation.profile_matches(held.actor,edited,game.progress.character_records[absent_id],{}),"divergent character progress stays protected"): return
+		var classes = game.Classes
+		var saved_profile: Dictionary = classes.expedition_profile(held.actor)
+		var saved_weapon := int(held.actor.weapon_kind)
+		var saved_class := int(held.actor.frame)
+		var saved_skill: String = game.Skills.resolve(saved_class,0,saved_profile).name
+		if not check(saved_skill=="Rootshield","expedition uses the original learned Warden focus"): return
 		if not check(not game.Continuation.authorized(game,absent_id,"a".repeat(64)),"a character id alone cannot claim the reserved seat"): return
 		if not check(game.participation.advance(game.participation.epoch(),6),"host advances while guest is absent"): return
 		game.start_encounter()
 		game.tactics.stagger_until=game.CombatClock.now()+90000
 		game.encounter.set_hp(-1,2)
-		game.save_and_quit(false)
+		game.ui.ensure_panel("session")
+		UI.control(game,"exit_sheet_button").pressed.emit()
+		UI.control(game,"suspend_expedition").pressed.emit()
 		var title := tree.current_scene
 		if not check(title!=game and title.continue_button.text=="Continue Expedition","co-op host suspended the current floor"): return
 		await tree.process_frame
@@ -324,6 +332,12 @@ func host(menu: Node) -> void:
 		for member in game.players.values():
 			if Session.identity(member)==absent_id: restored=member
 		if not check(not restored.is_empty() and restored.carried_items==held_loot and game.AffinityCards.ledger(restored).copies()==copies and restored.expedition_grafts.identity()==graft_id and game.participation.participants().size()==2,"guest retained exact loot, build and a single seat"): return
+		if not check(restored.frame==saved_class and restored.weapon_kind==saved_weapon
+			and classes.expedition_profile(restored)==saved_profile
+			and game.combat_build(restored).class_skill(0).name==saved_skill
+			and restored.character.active_class==2 and restored.character.xp[2]==600
+			and restored.character.xp[0]==int(saved_profile.xp[0])+600,
+			"host casts with the original build and retains the newer profile separately"): return
 	else:
 		if not await until(func():return peers.all(func(peer):return read("await-host-"+str(peer))=="yes"),"all three guests are still online"): return
 		var cargo := {}
@@ -350,6 +364,12 @@ func host(menu: Node) -> void:
 	if not await until(func():return read("rejoined")=="yes" if not party else peers.all(func(peer):return read("garden-"+str(peer))=="yes"),"Garden state recovered"): return
 	if not party:
 		check(game.players.size()==2,"same character rejoined once")
+		var remote := game.multiplayer.get_peers()
+		if not check(remote.size()==1,"one connected guest after the Garden return"): return
+		var returned: Dictionary = game.players[remote[0]]
+		check(returned.frame==2 and returned.weapon_kind==1 and not returned.has(game.Classes.EXPEDITION_BUILD_PROFILE)
+			and game.Classes.Ranger.TREE.path(returned.character)==["snarekeeper","long_draw"],
+			"Garden restores the newer class, weapon and tree")
 		for actor: Dictionary in game.players.values():
 			check(game.seed_reserve(actor).stock[plant.species]==1 and game.seed_reserve(actor).unknown.is_empty() and game.seed_reserve(actor).parts[game.Seeds.DEFINITIONS[plant.species].part]>=1,"deposits survive disconnect, wipe and Garden rejoin")
 		for peer in game.players: check(game.wild_flora_view(peer).is_empty(),"no collectible survives expedition cleanup")
@@ -414,13 +434,36 @@ func guest(menu: Node) -> void:
 	mark("stale-"+str(peer))
 	if not await until(func():return read("verified")=="yes","host verifies stale rejections"): return
 	if not party:
-		game.save_and_quit(false)
+		var path: String = game.guest_character.path
+		game.ui.ensure_panel("session")
+		UI.control(game,"exit_sheet_button").pressed.emit()
+		UI.control(game,"suspend_expedition").pressed.emit()
 		if not await until(func():return not read("detached").is_empty() and tree.root.get_multiplayer().multiplayer_peer is OfflineMultiplayerPeer,"saved guest can rejoin"): return
+		var current := Profile.new()
+		current.path = path
+		if not check(current.load_profile(false)==OK,"read the guest’s durable profile between sessions"): return
+		current.data.active_class=2
+		current.data.xp[0]+=600
+		current.data.xp[2]=600
+		current.data.loadouts[2].weapon=1
+		var classes = preload("res://class_catalog.gd")
+		current.data[classes.Warden.Connected.PROFILE_KEY]=classes.Warden.Connected.state(["vanguard","deep_roots"])
+		current.data[classes.Ranger.PROFILE_KEY]=classes.Ranger.TREE.state(["snarekeeper","long_draw"])
+		var written := current.save_profile_guarded()
+		if not check(written.ran and written.value.outcome.outcome==Batch.Outcome.COMMITTED,
+			"save later progression, respecced tree and loadout with the same traveler: "+str(written.error)): return
 		join(tree.current_scene)
 		if not await until(func():return joined(tree.current_scene),"same profile reconnects during the fight"): return
 		game=tree.current_scene
 		if not await until(func():return game.participation.floor()==int(read("detached")) and game.participation.contains(game.local_player_id()),"joined the party's later floor"): return
-		check(game.guest_character.identity==character,"same persistent character")
+		peer=game.local_player_id()
+		var resumed := func():
+			return game.players.has(peer) and game.players[peer].get("frame",-1)==0 \
+				and game.run_summary_ui_data().get("skills",[]).any(func(skill):return skill.name=="Rootshield")
+		if not await until(resumed,"guest presentation uses the same original focus"): return
+		check(game.guest_character.identity==character and game.guest_character.data.active_class==2
+			and classes.Warden.Connected.path(game.guest_character.data)==["vanguard","deep_roots"],
+			"same traveler retains their newer profile during the resumed run")
 		mark("back-in-wilds")
 	else:
 		mark("await-host-"+str(peer))
@@ -436,6 +479,14 @@ func guest(menu: Node) -> void:
 		game.request_wild_flora.rpc_id(1,plant.identity,stamp)
 		if not await until(func(): return game.heart_state().unlocked.has("cultivation_grounds") and game.stage.experimental_garden.remote_development.get("energy")==int(read("built")) and game.stage.experimental_garden.bed_ids.size()==10, "rejoined client receives committed Heart and Energy"): return
 		if not await until(func(): return game.stage.experimental_garden.remote_irrigation.watered_slots.has(9) and game.cultivation.projection(game.local_player_id()).get("beds",[]).any(func(b):return b.slot==9 and b.sprinkler),"rejoined guest recovers authoritative watering"): return
+		var returned := func():
+			return game.players[peer].frame==2 and game.players[peer].weapon_kind==1 \
+				and game.players[peer].get(game.Classes.EXPEDITION_BUILD_PROFILE,{}).is_empty()
+		if not await until(returned,"guest displays the newer loadout at the Garden"): return
+		var current := Profile.new()
+		current.path=game.guest_character.path
+		check(current.load_profile(false)==OK and current.data.active_class==2 and current.data.xp[2]==600
+			and game.Classes.Ranger.TREE.path(current.data)==["snarekeeper","long_draw"],"newer unlocks persist after the Garden return")
 		mark("rejoined")
 	else:
 		if not await until(func():return game.wild_flora_view(game.local_player_id()).is_empty() and game.participation.floor()==1,"discard old flora after wipe"): return

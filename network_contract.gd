@@ -25,7 +25,7 @@ const CAPABILITIES := {
 	"wild_flora_harvest": 4,
 	"shared_inventory_access": 1,
 	"portable_inventory_custody": 1,
-	"expedition_resume": 1,
+	"expedition_resume": 2,
 	"orchard_walking_grove": preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION,
 	"brambleknot_motion": 1,
 	"nameless_root_garden": 1,

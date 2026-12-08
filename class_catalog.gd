@@ -1657,6 +1657,13 @@ static func effect_text(values: Dictionary, show_hp: bool = false) -> String:
  return "\n".join(lines)
 
 
+const EXPEDITION_BUILD_PROFILE := "expedition_build_profile"
+
+static func expedition_profile(actor: Dictionary, fallback: Dictionary = {}) -> Dictionary:
+ var saved: Dictionary = actor.get(EXPEDITION_BUILD_PROFILE, {})
+ return actor.get("character", fallback) if saved.is_empty() else saved
+
+
 # The one class-profile projection used by combat compilation and class UI.
 # These are input facts, not another character save or progression owner.
 const COMBAT_PROFILE_FIELDS := ["xp", "upgrades", ConnectedTree.MIGRATION_KEY, "quarantine"]

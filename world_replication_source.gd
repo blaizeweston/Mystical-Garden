@@ -3,6 +3,7 @@ extends RefCounted
 ## Every returned record is detached; no public operation exposes an actor.
 const Clock = preload("res://combat_clock.gd")
 const Session = preload("res://network_session.gd")
+const Classes = preload("res://class_catalog.gd")
 const Participation = preload("res://expedition_participation.gd")
 const Lifecycle = preload("res://player_lifecycle.gd")
 const Vitals = preload("res://player_vitals.gd")
@@ -117,6 +118,7 @@ func owner_details(peer: int, common: Dictionary) -> Dictionary:
 		"party_travel":Travel.snapshot(_world,peer),"seed_choice":_world.selected_seed(actor),
 		"graft_choice":0,"cache_claimed":actor.cache_claimed,
 		"graft_improvements":preload("res://expedition_grafts.gd").owner_details(actor,_world.participation.floor())}
+	result[Classes.EXPEDITION_BUILD_PROFILE] = actor.get(Classes.EXPEDITION_BUILD_PROFILE,{}) if wild else {}
 	result.merge(common)
 	# One recipient-specific specimen at most. Reliable details also recover
 	# this projection after travel or reconnect; the 20 Hz frame stays unchanged.

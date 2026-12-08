@@ -5,6 +5,7 @@ signal requested(command: String, data: Dictionary)
 signal overlay_opened
 
 const Style = preload("res://root_ui.gd")
+const ExitSheet = preload("res://ui/gameplay/expedition_exit_sheet.gd")
 const Settings = preload("res://app_settings.gd")
 const WildsStyle = preload("res://ui/gameplay/wilds_upgrade_style.gd")
 const CARD_BORDERS: Dictionary[String, Texture2D] = {
@@ -21,6 +22,8 @@ var _cinematic: Node
 var _collection: VBoxContainer
 var _collection_status := ""
 var _session_return: Button
+var _exit_sheet: ExitSheet
+var _in_arena := false
 @onready var _inventory_mount: VBoxContainer = %InventoryMount
 @onready var _bestiary_entries: VBoxContainer = %BestiaryEntries
 var _bestiary_records: Array = []
@@ -42,8 +45,6 @@ const CONNECTION_PHASES := {
 var _deposit_items: Array = []
 var _deposit_remaining := 0
 @onready var _deposit_button: Button = %DepositButton
-@onready var _abandon_confirmation: ConfirmationDialog = %AbandonConfirmation
-@onready var _abandon_button: Button = %AbandonButton
 @onready var _checkpoint_menu: PanelContainer = %CheckpointMenu
 @onready var _checkpoint_cards: HBoxContainer = %CheckpointCards
 @onready var _checkpoint_notice: Label = %CheckpointNotice
@@ -71,7 +72,6 @@ var checkpoint_motion_enabled: Callable
 @onready var _leave_button: Button = %LeaveButton
 @onready var _save_button: Button = %SaveButton
 @onready var _title_confirmation: ConfirmationDialog = %TitleConfirmation
-@onready var _title_exit_warning: String = _title_confirmation.dialog_text
 @onready var _arena_button: Button = %ArenaButton
 @onready var _arena_setup_button: Button = %ArenaSetupButton
 
@@ -98,11 +98,14 @@ func _ready() -> void:
 	_host_button.pressed.connect(func(): requested.emit("host",{}))
 	_join_button.pressed.connect(func(): requested.emit("join",{}))
 	_leave_button.pressed.connect(func(): requested.emit("leave",{}))
-	_abandon_button.pressed.connect(func(): requested.emit("abandon",{}))
-	%SaveQuitButton.visible = false
+	_exit_sheet = ExitSheet.new()
+	_exit_sheet.name = "ExpeditionExitSheet"
+	_exit_sheet.hide()
+	_overlay.add_child(_exit_sheet)
+	_exit_sheet.closed.connect(close_panels)
+	_exit_sheet.requested.connect(func(command: String): requested.emit(command,{}))
+	%ExitSheetButton.pressed.connect(func(): _open_exit_sheet(ExitSheet.View.CHOICES))
 	_title_confirmation.theme = $Surface.theme
-	_abandon_confirmation.theme = $Surface.theme
-	%SaveQuitButton.pressed.connect(func(): requested.emit("save_quit",{}))
 	%TitleButton.pressed.connect(func(): requested.emit("title",{}))
 	_arena_button.pressed.connect(func(): requested.emit("arena_open",{}))
 	_arena_setup_button.pressed.connect(func(): requested.emit("arena_setup",{}))
@@ -111,7 +114,6 @@ func _ready() -> void:
 	build_connection_progress()
 	%CancelConnection.pressed.connect(func(): requested.emit("cancel_connection",{}))
 	_title_confirmation.confirmed.connect(func(): requested.emit("confirm_title",{}))
-	_abandon_confirmation.confirmed.connect(func(): requested.emit("confirm_abandon",{}))
 	for button: Button in [%CloseInventory, %CloseGuide, %CloseBestiary]:
 		button.pressed.connect(menu_input)
 	_deposit_button.pressed.connect(_request_deposit)
@@ -133,7 +135,7 @@ func _ready() -> void:
 	_overlay.bind_inventory_panel(_pack_menu)
 	_panels.merge({"session":_session_menu,"pack":_pack_menu,"guide":_field_guide,
 		"bestiary":_bestiary_menu,
-		"deposit":_deposit_menu,"checkpoint":_checkpoint_menu})
+		"deposit":_deposit_menu,"checkpoint":_checkpoint_menu,"exit":_exit_sheet})
 	configure_arena_menu(false)
 	close_panels()
 
@@ -351,6 +353,7 @@ func present_feedback(message: String, pending: bool) -> void:
 	var fresh_notice := not _feedback.text.is_empty()
 	_toast_panel.z_index = 1 if pending else 0
 	_toast_panel.visible = fresh_notice and (not _overlay.visible or (pending and not _session_menu.visible))
+	if panel_is_open("exit"): _exit_sheet.notice(_feedback.text)
 	_menu_notice.text = _feedback.text
 	_menu_notice.visible = not message.is_empty()
 
@@ -383,6 +386,9 @@ func _open_session_page(kind: String, origin: Button) -> void:
 		button.text = "Back to Game Menu"
 
 func menu_input() -> void:
+	if panel_is_open("exit"):
+		_exit_sheet.back()
+		return
 	if is_instance_valid(_session_return):
 		var origin := _session_return
 		toggle_panel("session")
@@ -517,7 +523,7 @@ func toggle_summary() -> void:
 	if panel_is_open("summary"): _features.summary.opened()
 
 func close_run_flow() -> void:
-	for kind in ["checkpoint","loadout","session","graft","altar"]:
+	for kind in ["checkpoint","loadout","session","exit","graft","altar"]:
 		if panel_is_open(kind):
 			close_panels()
 			return
@@ -530,14 +536,18 @@ func choose_checkpoint(choice: String) -> void:
 func checkpoint_revision() -> int:
 	return _checkpoint_offer_revision
 
+func _open_exit_sheet(view: int) -> void:
+	ensure_panel("exit")
+	_exit_sheet.show_view(view)
+
+
 func show_abandon_confirmation() -> void:
-	_abandon_confirmation.popup_centered()
+	_open_exit_sheet(ExitSheet.View.ABANDON)
 
 func show_title_confirmation(only_absent_explorers := false) -> void:
 	if only_absent_explorers:
-		_title_confirmation.dialog_text = "End the expedition for the disconnected explorers? Their protected cargo will return to the Garden. They can no longer rejoin this run."
-	else:
-		_title_confirmation.dialog_text = _title_exit_warning
+		_open_exit_sheet(ExitSheet.View.END)
+		return
 	_title_confirmation.popup_centered(Vector2i(540,220))
 
 func build_connection_progress() -> void:
@@ -633,17 +643,17 @@ func _refresh_prompt() -> void:
 func present_menu(state: Dictionary) -> void:
 	_session_label.text = state.session_text
 	%SessionHeading.text = "Expedition" if state.wild else "Garden & Co-op" if state.role == "Solo" else "Co-op Session"
-	%SaveQuitButton.visible = state.get("can_resume_exit",false)
-	%SaveQuitButton.text = "Disconnect & Rejoin Later" if state.role=="Guest" else "Save & Quit"
-	%TitleButton.visible = not %SaveQuitButton.visible or state.get("only_absent_explorers",false)
-	%TitleButton.text = "End Expedition & Return to Title" if state.get("only_absent_explorers",false) else "Return to Main Menu"
+	_exit_sheet.present(state)
+	var show_exit: bool = not _in_arena and (state.wild or state.get("can_resume_exit",false))
+	%ExitSheetButton.visible = show_exit
+	%TitleButton.visible = not show_exit or (state.wild and not state.get("can_resume_exit",false))
+	_leave_button.visible = not show_exit and not _in_arena
 	_host_button.text = "Share Join Address" if state.role == "Host" else "Host Co-op"
 	_host_button.disabled = not state.can_host
 	_join_button.disabled = not state.can_join
 	_leave_button.disabled = not state.can_leave
 	_save_button.disabled = not state.can_save
 	_deposit_button.disabled = not state.can_bank or _deposit_remaining <= 0 or _deposit_pick.get_selected_items().is_empty()
-	_abandon_button.disabled = not state.wild
 
 
 func present_bestiary(entries: Array) -> void:
@@ -689,5 +699,6 @@ func present_progression(data: Dictionary) -> void:
 func configure_arena_menu(available: bool, in_arena: bool = false) -> void:
 	_arena_button.visible = available and not in_arena
 	_arena_setup_button.visible = in_arena
-	for button in [_save_button,_host_button,_join_button,_leave_button,_abandon_button]:
+	_in_arena = in_arena
+	for button in [_save_button,_host_button,_join_button,_leave_button]:
 		button.visible = not in_arena

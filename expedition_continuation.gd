@@ -1,6 +1,7 @@
 extends RefCounted
 ## Suspensions live in the existing Garden transaction. A disconnected guest
 ## is detached from simulation; the host retains their single authoritative actor.
+const Classes = preload("res://class_catalog.gd")
 const Codec = preload("res://expedition_suspend_codec.gd")
 const ProfileProjection = preload("res://guest_profile_projection.gd")
 const Clock = preload("res://combat_clock.gd")
@@ -25,7 +26,9 @@ static func detached(actor: Dictionary) -> Dictionary:
 
 static func seat(game, peer: int) -> Dictionary:
 	var actor: Dictionary = game.players[peer]
-	return {"peer":peer,"actor":detached(actor),"run":game.participation.run_id(),"floor":game.participation.epoch(),
+	var snapshot := detached(actor)
+	snapshot[Classes.EXPEDITION_BUILD_PROFILE] = Classes.combat_profile(Classes.expedition_profile(actor), int(actor.frame))
+	return {"peer":peer,"actor":snapshot,"run":game.participation.run_id(),"floor":game.participation.epoch(),
 		"ready":game.checkpoint_ready.get(peer,0),"offline_at":Time.get_ticks_msec()}
 
 static func park(game, peer: int) -> bool:
@@ -42,21 +45,15 @@ static func authorized(game, identity: String, ticket: String) -> bool:
 	var saved: Dictionary = game.parked_explorers.get(identity,{})
 	return not saved.is_empty() and saved.run == game.participation.run_id() and ticket.length()==64 and ticket.is_valid_hex_number(false) and saved.actor.rejoin_digest==ticket.sha256_text()
 
-## A saved seat can be newer than the last projection the guest received. Accept
-## known versions, but never replace a profile subsequently played elsewhere.
-static func profile_matches(saved_actor: Dictionary, incoming: Dictionary, record: Dictionary, receipt: Dictionary) -> bool:
-	var digest := ProfileProjection.digest(incoming)
-	return digest in [ProfileProjection.digest(saved_actor.character),saved_actor.get("admitted_profile_digest",""),
-		saved_actor.get("projection_base",{}).get("digest",""),receipt.get("digest",""),
-		record.get("projection",{}).get("digest","")] or (record.has("profile") and digest==ProfileProjection.digest(record.profile))
-
 static func rejoin(game, peer: int, identity: String) -> void:
 	var saved: Dictionary = game.parked_explorers[identity]
 	var registration: Dictionary = game.players[peer]
 	var actor: Dictionary = saved.actor
 	for key in [Session.STATE,Participation.STATE,"projection_base","projection_delivery"]:
 		if registration.has(key): actor[key] = registration[key]
-	# The host retained the expedition profile, including any deferred combat XP.
+	# Old suspensions stored only the character and the active equipment.
+	actor[Classes.EXPEDITION_BUILD_PROFILE] = Classes.combat_profile(Classes.expedition_profile(actor), int(actor.frame))
+	game.monster_rewards.rebase_expedition(identity, int(saved.run), actor.character, registration.character)
 	actor.character = registration.character
 	game.players[peer] = actor
 	game.participation.enter(peer)

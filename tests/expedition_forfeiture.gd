@@ -51,6 +51,16 @@ func run() -> void:
   quit(1)
   return
  var actor: Dictionary=world.players[1]
+ actor.pos = Vector3(0,0,1.5)
+ world.act(1,false)
+ var growth := preload("res://garden_growth_service.gd")
+ var opening: Array = growth.projection(world,1).pending
+ if not world.heart_awakened() or opening.is_empty() or not growth.acknowledge(world,1,str(opening[0].sequence)):
+  check(false,"awaken the disposable Garden before using its expedition gate")
+  quit(1)
+  return
+ actor.pos = world.Stage.HEART
+ world.handle_loadout_action(1,actor,"learn_0_64")
  actor.character.xp=[50,60,70,80,90]
  actor.character.monsters.fill(2)
  actor.character.plants[0]=7

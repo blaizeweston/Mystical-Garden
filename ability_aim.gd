@@ -6,6 +6,7 @@ const Cooldowns = preload("res://player_cooldowns.gd")
 const Core = preload("res://core_combat.gd")
 const Targeting = preload("res://class_ability_targeting.gd")
 const Contact = preload("res://weapon_contact.gd")
+const Classes = preload("res://class_catalog.gd")
 const ACTIONS := [&"class_skill", &"class_skill_two", &"core_skill"]
 const PREFIX := "class_cast:"
 const META := &"ability_aim"
@@ -195,7 +196,7 @@ static func footprint(game_node: Node, local: Dictionary, field: RefCounted, ski
 	var stats: Dictionary = game_node.weapon_stats(local) if game_node.multiplayer.is_server() else local.get("weapon_stats", {})
 	if stats.is_empty():
 		return {}
-	var profile: Dictionary = local.get("character", game_node.guest_character.data)
+	var profile: Dictionary = Classes.expedition_profile(local, game_node.guest_character.data)
 	var skill: Dictionary = game_node.Skills.resolve(int(local.frame),skill_slot,profile)
 	var cast := Targeting.plan(game_node, local, field, skill, stats, forward, distance)
 	var is_ready: bool

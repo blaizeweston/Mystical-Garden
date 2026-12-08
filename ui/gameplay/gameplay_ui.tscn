@@ -257,20 +257,16 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Leave Session"
 
-[node name="SaveQuitButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
+[node name="ExitSheetButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-text = "Save & Quit"
+text = "Leave expedition"
 
 [node name="TitleButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Return to Main Menu"
-
-[node name="AbandonButton" type="Button" parent="Surface/Overlay/SessionMenu/Menu/ExitActions"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Abandon Expedition"
 
 [node name="MenuNotice" type="Label" parent="Surface/Overlay/SessionMenu/Menu"]
 unique_name_in_owner = true
@@ -654,10 +650,3 @@ unique_name_in_owner = true
 title = "End this expedition?"
 dialog_text = "Leaving ends the expedition. Your run's Class XP, monster familiarity and carried items (including the safe pouch) will be forfeited. Returning Root deliveries and progression from earlier expeditions remain."
 ok_button_text = "Return to Main Menu"
-
-[node name="AbandonConfirmation" type="ConfirmationDialog" parent="."]
-unique_name_in_owner = true
-title = "Abandon this expedition?"
-dialog_text = "Return to the Garden now? All carried seeds, materials, monster cargo and safe-pouch contents will be lost.\nNo expedition milestone, research or guardian-memory rewards will be granted.\nAll Class XP and monster familiarity earned this run, including earlier cleared floors, will be revoked. Returning Root deliveries and progression from earlier expeditions remain."
-ok_button_text = "Abandon & return"
-cancel_button_text = "Keep exploring"

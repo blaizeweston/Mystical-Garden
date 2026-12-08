@@ -6,6 +6,7 @@ const Protection = preload("res://player_protection.gd")
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
 const PlayerVitals = preload("res://player_vitals.gd")
 const Cooldowns = preload("res://player_cooldowns.gd")
+const Classes = preload("res://class_catalog.gd")
 const Progression = preload("res://oracle_connected_tree.gd")
 const Omens = preload("res://oracle_omens.gd")
 const Balance = preload("res://class_skill_balance.gd")
@@ -167,7 +168,8 @@ static func ordinary_contact(game: Node, player: Dictionary, target: int, at: Ve
 	var target_token := "leader" if target == -1 else str(game.encounter.token(target))
 	if not action.take_response("oracle_contact/"+target_token):
 		return
+	var profile := Classes.expedition_profile(player)
 	if int(player.frame) == Progression.CLASS_ID and player.pos.distance_to(at) <= Progression.RITUAL_RADIUS \
-			and Progression.TREE.eligible(player.character) and Progression.TREE.path(player.character).has("ritual_verdict"):
+			and Progression.TREE.eligible(profile) and Progression.TREE.path(profile).has("ritual_verdict"):
 		player[RITUAL] = stamp(game,player,now+Progression.RITUAL_MS)
 	Omens.guide_contact(game,player,target,now)

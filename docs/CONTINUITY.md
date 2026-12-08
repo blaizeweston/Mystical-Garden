@@ -4,6 +4,14 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Expedition Exit Sheet and returning guest builds
+
+The Game Menu opens one Leave expedition sheet. Solo players and hosts can Save & Quit, and guests can disconnect and rejoin the same host with the same traveler while the expedition remains available. Abandonment opens a review showing the rewards and cargo it forfeits. Ending a party expedition with only disconnected travelers remains a separate choice.
+
+A ticketed guest resumes with the expedition’s class, equipment, skill tree, Upgrade Cards and grafts. The host reconciles the traveler’s current profile using the existing save receipts and sends the active combat build privately. Back in the Garden, the current class, equipment and tree take effect. Abandonment only forfeits the resumed expedition’s earnings. If a saved pending projection cannot be reconciled through its receipt, both the profile and reserved seat remain available for recovery. Portable inventory stays with its owning Garden while the guest seat is reserved. That custody lock continues to gate ordinary play in a different Garden with the same traveler.
+
+Native rendering checked the Exit Sheet at 1080 × 720 and 490 × 360. Loopback checks restarted a host and rejoined with newer durable guest progression, verified the separate Wilds and Garden builds, and restored reserved seats for a full party. Suspension, guarded profile delivery and forfeiture checks also passed.
+
 ### Field Guide Quick Reference
 
 Field Guide opens to Controls with Garden and Wilds tabs. It shows both installed key or mouse bindings and marks actions explicitly left Unbound. The Garden page lists Interact at the Heart. A reachable growing crop shows the Water plant shortcut when it can use a filled vessel. The shortcut defaults to H and uses the existing host-validated crop command without opening Tending.

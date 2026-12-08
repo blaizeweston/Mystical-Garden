@@ -18,6 +18,7 @@ const PlayerVitals = preload("res://player_vitals.gd")
 const Progress = preload("res://progress.gd")
 const ReturningRoot = preload("res://returning_root.gd")
 const ResolvedBuild = preload("res://resolved_combat_build.gd")
+const Classes = preload("res://class_catalog.gd")
 const Skills = preload("res://skill_catalog.gd")
 const Stage = preload("res://stage.gd")
 const WeaponActions = preload("res://player_weapon_actions.gd")
@@ -175,8 +176,9 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 	var skills: Array=resolved.class_skills()
 	var has_resolved_skills: bool=skills.size()==2 and not skills.any(func(skill): return skill.is_empty())
 	if not has_resolved_skills:
-		skills=[Skills.resolve_in_world(world,int(actor.get("frame",0)),0,actor.get("character",world.guest_character.data)),
-			Skills.resolve_in_world(world,int(actor.get("frame",0)),1,actor.get("character",world.guest_character.data))]
+		var profile := Classes.expedition_profile(actor, world.guest_character.data)
+		skills=[Skills.resolve_in_world(world,int(actor.get("frame",0)),0,profile),
+			Skills.resolve_in_world(world,int(actor.get("frame",0)),1,profile)]
 	var cooldowns: Array = local_timers.skill_seconds(cooldown_now) if host_side and local_timers != null else actor.get("skill_cooldowns", [0.0, 0.0])
 	var skill_tips: Array=resolved.tooltips() if wild and has_resolved_skills else [skills[0].name+"\n"+skills[0].description,skills[1].name+"\n"+skills[1].description]
 	var quake_prepared:=false

@@ -131,21 +131,15 @@ func register(id: int, identity: String, profile: Dictionary,catalog: Dictionary
 		reason="This Garden requires guarded profile saves."
 	if not reason.is_empty(): reject(id,reason,binding);return
 	var incoming: Dictionary=Character.normalize(profile)
-	var original_digest := preload("res://guest_profile_projection.gd").digest(incoming)
 	var recorded=game.progress.character_records.get(identity,{})
 	var admission = {}
 	var parked: Dictionary = game.parked_explorers.get(identity,{}) if returning else {}
-	if returning:
-		var origin: String = game.progress.projection_origin
-		var receipt: Dictionary = receipts.get(origin,{}) if guarded else {}
-		if not game.Continuation.profile_matches(parked.actor,incoming,recorded,receipt):
-			reject(id,"This character changed while disconnected. Your character and expedition seat have been preserved.",binding)
-			return
 	if guarded:
 		var projection = load("res://guest_profile_projection.gd")
 		var origin: String = game.progress.projection_origin
 		if origin.is_empty(): origin = game.progress.archive.origin
-		admission = projection.admit(origin, incoming, receipts, recorded)
+		var reward_base: Dictionary = parked.get("actor",{}).get("projection_reward_base",{})
+		admission = projection.admit(origin, incoming, receipts, recorded, reward_base)
 		if admission.is_empty():
 			reject(id,"The saved guest projection conflicts with this character. Review the saves before joining.",binding)
 			return
@@ -162,7 +156,7 @@ func register(id: int, identity: String, profile: Dictionary,catalog: Dictionary
 				envelope.recovery_projection={"origin":origin,"projection":recorded.projection,"profile":recorded.profile}
 			game.connection_accepted.rpc_id(id,envelope)
 			return
-		incoming = parked.actor.character.duplicate(true) if returning else admission.profile.duplicate(true)
+		incoming = admission.profile.duplicate(true)
 		game.Progress.Archive.set_slice(incoming,game.progress.archive,identity)
 		# Preserve the verified guest base even if its previous Garden sent a slice.
 		if projection.digest(incoming) != admission.projection.digest:
@@ -188,11 +182,11 @@ func register(id: int, identity: String, profile: Dictionary,catalog: Dictionary
 			return
 		var recovered: Dictionary=Character.normalize(game.progress.ContentIDs.profile(recorded.profile,recorded.get("manifest",game.progress.ContentIDs.legacy())))
 		preload("res://guest_profile_projection.gd").merge_progress(incoming,recovered)
-	if not guarded: game.Progress.Archive.set_slice(incoming,game.progress.archive,identity)
+	if not guarded:
+		if returning: preload("res://guest_profile_projection.gd").merge_progress(incoming, parked.actor.character)
+		game.Progress.Archive.set_slice(incoming,game.progress.archive,identity)
 	if not game.players.has(id) or not game.network_session.bind_character(id,identity,binding): return
-	if returning and not guarded: incoming = parked.actor.character.duplicate(true)
 	game.players[id].character = incoming
-	game.players[id].admitted_profile_digest = original_digest
 	if not ticket.is_empty(): game.players[id].rejoin_digest = ticket.sha256_text()
 	PartyTravel.cancel(game,"Party changed. Confirm readiness again.")
 	game.restore_class_loadout(game.players[id])

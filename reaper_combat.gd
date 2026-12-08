@@ -7,6 +7,7 @@ const PlayerLifecycle = preload("res://player_lifecycle.gd")
 const PlayerVitals = preload("res://player_vitals.gd")
 const Cooldowns = preload("res://player_cooldowns.gd")
 const Balance = preload("res://class_skill_balance.gd")
+const Classes = preload("res://class_catalog.gd")
 const Progression = preload("res://reaper_connected_tree.gd")
 const Journal = preload("res://diagnostic_journal.gd")
 const Spirit = preload("res://spirit_affinity.gd")
@@ -42,7 +43,7 @@ static func tag_hit(hit: Dictionary, nodes: Array) -> void:
 static func spends_class_charge(player: Dictionary, hit: Dictionary) -> bool:
 	if hit.get(DIRECT,false) or int(player.get("frame",-1)) != Progression.TREE.class_id:
 		return true
-	return not Progression.TREE.eligible(player.get("character",{}))
+	return not Progression.TREE.eligible(Classes.expedition_profile(player))
 
 
 static func commit_melee(game: Node, player: Dictionary, skill: Dictionary, stats: Dictionary, now: int) -> void:

@@ -197,7 +197,7 @@ func run() -> void:
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
 		game.return_to_main_menu()
-		if not check(current_scene!=game and current_scene.continue_button.text=="Continue","ended run cannot be replayed"): return
+		if not check(current_scene!=game and current_scene.continue_button.text=="Continue Garden","ended run cannot be replayed"): return
 	print("verified ",phase)
 	quit()
 

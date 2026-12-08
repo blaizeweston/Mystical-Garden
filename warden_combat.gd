@@ -6,6 +6,7 @@ const Protection = preload("res://player_protection.gd")
 ## Host-owned effects from a confirmed Warden block or a committed Root Quake.
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
 const Cooldowns = preload("res://player_cooldowns.gd")
+const Classes = preload("res://class_catalog.gd")
 const Progression = preload("res://warden_tree.gd")
 const Connected = Progression.Connected
 const Feedback = preload("res://enemy_move_feedback.gd")
@@ -23,7 +24,8 @@ static func live_state(game: Node, player: Dictionary, state: Dictionary) -> boo
 
 
 static func learned(player: Dictionary, id: String) -> bool:
-	return Connected.eligible(player.character) and Connected.path(player.character).has(id)
+	var profile := Classes.expedition_profile(player)
+	return Connected.eligible(profile) and Connected.path(profile).has(id)
 
 
 static func on_cast(game: Node, player: Dictionary, skill: Dictionary, expires: int, now: int, event: RefCounted = null) -> void:

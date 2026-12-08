@@ -10,8 +10,8 @@ enum Result { COMMITTED, CLEANUP_PENDING, UNCERTAIN }
 
 var _receipts: Dictionary = {}
 var _legacy_notices: Array[Dictionary] = []
-# Immutable entry-time counters, not a second current-XP balance. They survive
-# floor receipt retirement and revival, and share this owner's savepoint.
+# Forfeiture baselines with any additional progress earned outside this run.
+# They survive floor receipt retirement and revival and share this owner's savepoint.
 var _expeditions: Dictionary = {}
 
 func begin_expedition(identity: String, run_id: int, class_xp: Array, familiarity: Array) -> bool:
@@ -21,6 +21,16 @@ func begin_expedition(identity: String, run_id: int, class_xp: Array, familiarit
 	if pending_profile_ids().has(identity): return false
 	_expeditions[identity] = {"run_id":run_id,"xp":class_xp.duplicate(true),"monsters":familiarity.duplicate(true),"closed":false}
 	return true
+
+## Move the forfeiture baseline forward by the progression the returning
+## character brought in. The original run awards remain subject to forfeiture.
+func rebase_expedition(identity: String, run_id: int, parked: Dictionary, current: Dictionary) -> void:
+	var entry: Dictionary = _expeditions.get(identity, {})
+	if entry.is_empty() or entry.closed or int(entry.run_id) != run_id: return
+	for field in ["xp", "monsters"]:
+		for index in entry[field].size():
+			entry[field][index] += maxi(0, int(current[field][index]) - int(parked[field][index]))
+
 
 ## Claims one voluntary forfeiture. Remove only this character's unbanked
 ## awards; other party members retain their frozen awards and progression.

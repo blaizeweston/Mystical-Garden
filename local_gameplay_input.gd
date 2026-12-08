@@ -135,7 +135,6 @@ static func ui_request(world: Node, command: String, data: Dictionary) -> void:
 			elif not world.expedition_transitions.request_guest_exit(Session.Exit.SESSION):
 				world.session_world.leave("Back in your own Garden.")
 		"save_quit": world.save_and_quit(false)
-		"abandon": world.request_abandon_run()
 		"arena_open":
 			if FileAccess.file_exists("res://neural_arena/arena_entry.gd"): load("res://neural_arena/arena_entry.gd").open_from(world)
 		"title": world.request_main_menu()

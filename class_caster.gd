@@ -69,7 +69,7 @@ func resolved_stats() -> Dictionary:
 
 
 func native_skill(slot: int) -> Dictionary:
-	return Skills.resolve(int(_actor.frame), slot, _actor.character).duplicate(true)
+	return Skills.resolve(int(_actor.frame), slot, Classes.expedition_profile(_actor)).duplicate(true)
 
 
 func resolved_class_skill(slot: int) -> Dictionary:

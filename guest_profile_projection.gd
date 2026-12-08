@@ -36,13 +36,38 @@ static func merge_progress(incoming: Dictionary, recovered: Dictionary) -> void:
  for c in incoming.xp.size():
   incoming.xp[c] = maxi(int(incoming.xp[c]), int(recovered.xp[c]))
 
+## For a ticketed rejoin, the last acknowledged counters let the host carry
+## forward undelivered run rewards without replacing the newer local tree.
+static func reward_base(profile: Dictionary, base: Dictionary) -> Dictionary:
+ return {"receipt":base.duplicate(),"xp":profile.xp.duplicate(),"monsters":profile.monsters.duplicate()}
+
+static func _reconcile_run_rewards(incoming: Dictionary, recovered: Dictionary, pending: Dictionary, receipt: Dictionary, anchor: Dictionary) -> bool:
+ if receipt.revision <= 0 or receipt != anchor.get("receipt") \
+   or receipt.revision != pending.base_revision or receipt.digest != pending.base_digest: return false
+ var combined := {}
+ for field in ["xp","monsters"]:
+  var acknowledged: Array = anchor.get(field,[])
+  if acknowledged.size() != incoming[field].size(): return false
+  var limit := Profile.Experience.MAX_XP if field == "xp" else 9999
+  var counters: Array = []
+  for index in acknowledged.size():
+   var previous := int(acknowledged[index])
+   var local := int(incoming[field][index])
+   var saved := int(recovered[field][index])
+   if saved < previous or local < previous: return false
+   counters.append(mini(limit, local + saved - previous))
+  combined[field] = counters
+ merge_progress(incoming,recovered)
+ incoming.merge(combined,true)
+ return true
+
 static func build(profile: Dictionary, revision: int, base: Dictionary) -> Dictionary:
  if revision > MAX_REVISION: return {}
  return {"revision": revision, "digest": digest(profile), "base_revision": base.revision, "base_digest": base.digest}
 
 ## Either retransmit the committed pending profile or admit the guest's current
 ## local profile as the base for future projections. Never replay Garden actions.
-static func admit(origin: String, incoming: Dictionary, receipts: Dictionary, record: Variant) -> Dictionary:
+static func admit(origin: String, incoming: Dictionary, receipts: Dictionary, record: Variant, reward_base: Dictionary = {}) -> Dictionary:
  if not valid_receipts(receipts) or (not receipts.has(origin) and receipts.size() == MAX_RECEIPTS): return {}
  var local_digest := digest(incoming)
  var receipt: Dictionary = receipts.get(origin, {"revision": 0, "digest": ""})
@@ -59,8 +84,11 @@ static func admit(origin: String, incoming: Dictionary, receipts: Dictionary, re
    if receipt.revision < latest:
     var same_base: bool = receipt.revision == effect_descriptor.base_revision and local_digest == effect_descriptor.base_digest
     var applied_intermediate: bool = receipt.revision > effect_descriptor.base_revision and local_digest == receipt.digest
-    if not same_base and not applied_intermediate: return {}
-    return {"profile": recovered, "projection": effect_descriptor, "base": base}
+    if same_base or applied_intermediate:
+     return {"profile": recovered, "projection": effect_descriptor, "base": base}
+    if not _reconcile_run_rewards(incoming, recovered, effect_descriptor, receipt, reward_base): return {}
+    var resumed := build(incoming, latest + 1, base)
+    return {} if resumed.is_empty() else {"profile": incoming, "projection": resumed, "base": base}
    if local_digest == effect_descriptor.digest:
     return {"profile": recovered, "projection": effect_descriptor, "base": base}
   merge_progress(incoming, recovered)

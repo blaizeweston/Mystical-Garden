@@ -204,12 +204,34 @@ func run() -> void:
 	ui.show_deposit([],1)
 	check(control(ui,"DepositButton").disabled and not control(ui,"RootCarried").visible and control(ui,"KeepExploring").has_focus(),"an empty bag directs focus back to exploration")
 	ui.close_panels()
-	ui.show_abandon_confirmation()
+	var session := {"session_text":"Co-op","role":"Guest","can_host":false,"can_join":false,
+		"can_leave":true,"can_save":false,"can_bank":false,"wild":true,"can_resume_exit":true}
+	ui.present_menu(session)
+	ui.toggle_panel("session")
+	check(control(ui,"ExitSheetButton").visible and not control(ui,"LeaveButton").visible,"one exit entry point in the Wilds")
+	control(ui,"ExitSheetButton").pressed.emit()
+	check(ui.panel_is_open("exit") and control(ui,"SuspendExpedition").text=="Disconnect & rejoin later","guest safe exit is available")
 	var count := requests.size()
-	control(ui,"AbandonConfirmation").hide()
-	check(requests.size()==count,"cancelling abandonment has no gameplay side effects")
-	control(ui,"AbandonConfirmation").confirmed.emit()
-	check(requests.back().command=="confirm_abandon","confirmed voluntary exit is delegated to existing transaction integration")
+	control(ui,"ReviewAbandonExpedition").pressed.emit()
+	check(control(ui,"ExitHeading").text=="Abandon this expedition?" and control(ui,"ConfirmExpeditionExit").visible,"abandonment requires a review")
+	ui.menu_input()
+	check(ui.panel_is_open("exit") and not control(ui,"ConfirmExpeditionExit").visible and requests.size()==count,"Escape backs out of review without leaving the run")
+	control(ui,"ExitSheetBack").pressed.emit()
+	check(not ui.is_overlay_open() and requests.size()==count,"Keep exploring returns to gameplay")
+	ui.show_abandon_confirmation()
+	control(ui,"ConfirmExpeditionExit").pressed.emit()
+	check(requests.back().command=="confirm_abandon","confirmed voluntary exit delegates to the existing transaction")
+	session.role="Host"
+	session.wild=false
+	session.only_absent_explorers=true
+	ui.present_menu(session)
+	ui.toggle_panel("session")
+	control(ui,"ExitSheetButton").pressed.emit()
+	check(control(ui,"SuspendExpedition").text=="Save & Quit" and control(ui,"ReviewEndExpedition").visible
+		and not control(ui,"ReviewAbandonExpedition").visible,"host can separately close an expedition with only parked seats")
+	control(ui,"ReviewEndExpedition").pressed.emit()
+	control(ui,"ConfirmExpeditionExit").pressed.emit()
+	check(requests.back().command=="confirm_title","ending only parked seats retains the title action")
 	ui.free()
 	await process_frame
 	if not failed: print("PASS: standalone gameplay UI ownership, exclusive overlays, detached HUD/travel, revision-bound cards, details, exhaustion and confirmed action requests")
