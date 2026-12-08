@@ -64,14 +64,14 @@ func _ready() -> void:
 	get_parent().resized.connect(_place)
 
 
-func present(layout: String, seed_count: int, available_knowledge: int) -> void:
+func present(layout: String, seed_count: int, available_knowledge: int, storage_hint: String = "") -> void:
 	if _layout != layout:
 		_layout = layout
 		resources.visible = layout == Settings.DEFAULT_GARDEN_HUD
 		add_theme_stylebox_override("panel", _ledger_frame if resources.visible else _quiet_frame)
 	seeds.text = str(seed_count)
 	knowledge.text = str(available_knowledge)
-	var key := Settings.hint("pack_menu")
+	var key := Settings.hint("pack_menu") if storage_hint.is_empty() else storage_hint
 	storage.text = "Storage" if key == "Unbound" else "%s   Storage" % key
 	show()
 	reset_size()

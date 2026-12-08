@@ -7382,6 +7382,8 @@
     "root_ui.gd": {
       "newline": "crlf",
       "regions": {
+        "settings_preview_hud_mount": {"systems": ["garden_hud"]},
+        "settings_preview_hud_style": {"systems": ["garden_hud", "settings"]},
         "satchel_geometry":{"systems":["collection_feedback"]},
         "collection_anchor":{"systems":["collection_feedback"]},
         "garden_hud_preloads":{"systems":["garden_hud"]},
@@ -7789,6 +7791,20 @@
     "settings_panel.gd": {
       "newline": "crlf",
       "regions": {
+        "settings_preview_footer": {"systems": ["menu_layout", "settings"]},
+        "settings_preview_fields": {"systems": ["settings", "menu_layout", "garden_hud"]},
+        "settings_preview_window_mode": {"systems": ["settings", "menu_layout"]},
+        "settings_preview_chrome": {"systems": ["settings", "menu_layout"]},
+        "settings_preview_display": {"systems": ["settings", "menu_layout", "garden_hud"]},
+        "settings_preview_controls_fit": {"systems": ["settings", "menu_layout"]},
+        "settings_preview_sidebar": {"systems": ["settings", "menu_layout"]},
+        "settings_preview_sections": {"systems": ["settings", "menu_layout", "garden_hud"]},
+        "settings_preview_readability": {"systems": ["settings", "menu_layout"]},
+        "settings_preview_dialog_size": {"systems": ["settings", "menu_layout"]},
+        "settings_preview_draft_mode": {"systems": ["settings", "menu_layout"]},
+        "settings_preview_hint": {"systems": ["settings", "menu_layout"]},
+        "settings_preview_draft_shortcut": {"systems": ["settings", "garden_hud"]},
+        "settings_preview_save_mode": {"systems": ["settings", "menu_layout"]},
         "garden_hud_dropdown":{"systems":["garden_hud"]},
         "garden_hud_create":{"systems":["garden_hud"]},
         "garden_hud_refresh":{"systems":["garden_hud"]},

@@ -171,6 +171,16 @@ func _notification(what: int) -> void:
 			if is_instance_valid(prepared) and prepared.get_parent() == null:
 				prepared.free()
 
+static func configure_garden_hud(hud: GardenHud) -> void:
+	var ledger_frame := root_style(true)
+	ledger_frame.content_margin_left = 12
+	ledger_frame.content_margin_right = 12
+	ledger_frame.content_margin_top = 9
+	ledger_frame.content_margin_bottom = 7
+	var shortcut_frame := flat_style(Color("#1b120e"), Color("#76513b"), 1, 5, 4)
+	var storage_hover := flat_style(Color("#39251a"), Color("#9d7050"), 1, 4, 2)
+	hud.configure(ledger_frame, shortcut_frame, storage_hover)
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -179,14 +189,7 @@ func _ready() -> void:
 	add_child(boss_panel)
 	add_child(wilds_skills)
 	wilds_skills.hide()
-	var ledger_frame := root_style(true)
-	ledger_frame.content_margin_left = 12
-	ledger_frame.content_margin_right = 12
-	ledger_frame.content_margin_top = 9
-	ledger_frame.content_margin_bottom = 7
-	var shortcut_frame := flat_style(Color("#1b120e"), Color("#76513b"), 1, 5, 4)
-	var storage_hover := flat_style(Color("#39251a"), Color("#9d7050"), 1, 4, 2)
-	garden_hud.configure(ledger_frame, shortcut_frame, storage_hover)
+	configure_garden_hud(garden_hud)
 	add_child(garden_hud)
 	frame_style = root_style()
 	setup_health_pool()

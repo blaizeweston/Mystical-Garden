@@ -12,11 +12,24 @@ func run():
   check(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(bus)),linear_to_db(.5)),"first launch applies 50% to "+bus)
  check(model.values.fullscreen,"a fresh settings profile starts fullscreen")
  var window=load("res://settings_panel.gd").new();root.add_child(window);window.begin(model)
- check(window.fullscreen.button_pressed,"Display shows the fullscreen default")
+ check(window.window_mode.get_item_text(window.window_mode.selected)=="Fullscreen","Display shows the fullscreen default")
  check(window.garden_hud.item_count==2 and window.garden_hud.get_selected_metadata()=="ledger",
   "Display defaults to Garden Ledger and offers Quiet Garden")
  var pages: TabContainer=window.find_child("SettingsCategories",true,false)
  check(pages!=null and pages.get_tab_count()==5 and pages.get_tab_title(0)=="Gameplay" and pages.get_tab_title(3)=="Controls","settings groups gameplay, display, audio, controls and diagnostics")
+ check(pages.current_tab==1 and window.category_buttons[1].button_pressed,"Settings opens with Display selected in the sidebar")
+ check(window.preview_hud.resources.visible,"the default preview shows the Garden Ledger")
+ window.garden_hud.select(1)
+ window.garden_hud.item_selected.emit(1)
+ check(not window.preview_hud.resources.visible and window.preview_hud.storage.text.ends_with("Storage")
+  and model.values.garden_hud=="ledger", "the Quiet Garden preview updates before Apply")
+ window.category_buttons[3].pressed.emit()
+ window.capture_binding("pack_menu",0)
+ check(window.assign_binding({"kind":"key","code":KEY_J}) and window.preview_hud.storage.text.begins_with("J"),
+  "the preview shows the draft Storage binding without applying it")
+ window.cancel()
+ window.begin(model)
+ check(window.preview_hud.resources.visible and window.preview_hud.storage.text.begins_with("I"),"Cancel restores the saved layout and binding")
  window.quality.item_selected.emit(0)
  check(window.draft.graphics.level=="Low" and window.draft.graphics.air==0.0,"quality preset fills local display controls")
  window.graphics_controls.air[0].value=35
@@ -32,14 +45,14 @@ func run():
  window.garden_hud.select(1)
  window.cancel();check(Settings.hint("attack")=="Space" and model.values.garden_hud=="ledger" and not FileAccess.file_exists(model.path),
   "Cancel discards the HUD choice and control edits")
- window.begin(model);window.garden_hud.select(1);window.capture_binding("attack",0);window.assign_binding({"kind":"key","code":KEY_J});window.master.value=37;window.effects.value=100;window.music.value=21;window.ambience.value=0;window.indicator.button_pressed=false;window.fullscreen.button_pressed=false;window.save()
+ window.begin(model);window.garden_hud.select(1);window.capture_binding("attack",0);window.assign_binding({"kind":"key","code":KEY_J});window.master.value=37;window.effects.value=100;window.music.value=21;window.ambience.value=0;window.indicator.button_pressed=false;window.window_mode.select(1);window.save()
  var saved=Settings.new();saved.path=model.path;check(saved.load_settings()==OK and saved.values.master==.37 and saved.values.effects==1.0 and saved.values.music==.21 and saved.values.ambience==0.0 and not saved.values.aim_indicator,"saved audio levels and gameplay preferences persist")
  check(not saved.values.fullscreen and saved.values.garden_hud=="quiet","the saved window mode and Garden HUD survive reload")
  check(Settings.hint("attack")=="J" and InputMap.action_get_events("attack")[1] is InputEventMouseButton,"key and alternate mouse binding applied")
  window.begin(saved)
  var restore: Button=window.find_child("SettingsActions",true,false).get_child(0)
  restore.pressed.emit()
- check(window.fullscreen.button_pressed and window.garden_hud.get_selected_metadata()=="ledger",
+ check(window.window_mode.get_item_text(window.window_mode.selected)=="Fullscreen" and window.garden_hud.get_selected_metadata()=="ledger",
   "Restore Defaults selects fullscreen and Garden Ledger")
  check([window.master.value,window.effects.value,window.music.value,window.ambience.value]==[50.0,50.0,50.0,50.0],"Restore Defaults sets all audio sliders to 50%")
  window.cancel()

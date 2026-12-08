@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Settings Preview Panel
+
+Settings opens on Display, with a category sidebar and a single section picker in narrow windows. Its Garden HUD preview uses the gameplay component at scale 1, follows the draft layout and Storage binding, and leaves saved preferences to Apply. Advanced graphics and combat readability have separate disclosures. Audio, Controls, Gameplay and Diagnostics retain their existing actions.
+
+Rendered Godot checks opened Settings from the title and the Garden, matched the live HUD and kept Apply reachable at 460 x 280. Focused menu, HUD and title checks and solo/loopback Diagnostics passed. The Developer Garden fixture reproduced the same existing failures on the pre-change local main.
+
 ### Title landing and named Gardens
 
 The title starts on its navigation landing. Play opens a dedicated page with a Garden scene and the current traveler side by side. Back to Main Menu and Escape return focus to Play on the landing. The traveler preview uses warm lighting and a floor shadow. Drag to turn the model or use the Left and Right arrows while the portrait is focused. Vacant saves read Empty, and existing saves show the player’s chosen Garden name and the current world or recovery status. Naming is optional on creation and replacement. The name uses an optional display field in the existing legacy and guarded Garden saves. Older unnamed saves use their status as the label.

@@ -1228,6 +1228,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `network_movement.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
 | `diagnostics_boot.gd` | experimental_coop_1 | hex_terrain, terrain, connection_flow, garden |
 | `diagnostics_boot.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
+| `root_ui.gd` | settings_preview_hud_mount | garden_hud |
+| `root_ui.gd` | settings_preview_hud_style | garden_hud, settings |
 | `root_ui.gd` | satchel_geometry | collection_feedback |
 | `root_ui.gd` | collection_anchor | collection_feedback |
 | `root_ui.gd` | garden_hud_preloads | garden_hud |
@@ -1373,6 +1375,20 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `app_settings.gd` | developer_preference_default | developer_garden |
 | `app_settings.gd` | defaults_growth | garden_cinematics |
 | `app_settings.gd` | garden_motion_default | garden_life |
+| `settings_panel.gd` | settings_preview_footer | menu_layout, settings |
+| `settings_panel.gd` | settings_preview_fields | settings, menu_layout, garden_hud |
+| `settings_panel.gd` | settings_preview_window_mode | settings, menu_layout |
+| `settings_panel.gd` | settings_preview_chrome | settings, menu_layout |
+| `settings_panel.gd` | settings_preview_display | settings, menu_layout, garden_hud |
+| `settings_panel.gd` | settings_preview_controls_fit | settings, menu_layout |
+| `settings_panel.gd` | settings_preview_sidebar | settings, menu_layout |
+| `settings_panel.gd` | settings_preview_sections | settings, menu_layout, garden_hud |
+| `settings_panel.gd` | settings_preview_readability | settings, menu_layout |
+| `settings_panel.gd` | settings_preview_dialog_size | settings, menu_layout |
+| `settings_panel.gd` | settings_preview_draft_mode | settings, menu_layout |
+| `settings_panel.gd` | settings_preview_hint | settings, menu_layout |
+| `settings_panel.gd` | settings_preview_draft_shortcut | settings, garden_hud |
+| `settings_panel.gd` | settings_preview_save_mode | settings, menu_layout |
 | `settings_panel.gd` | garden_hud_dropdown | garden_hud |
 | `settings_panel.gd` | garden_hud_create | garden_hud |
 | `settings_panel.gd` | garden_hud_refresh | garden_hud |
