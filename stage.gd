@@ -10,6 +10,7 @@ const PACK_STRIDE := EncounterConfig.PACK_STRIDE
 
 const WILD_OFFSET := Vector3(80, 0, 0)
 const Enemies = preload("res://enemy_catalog.gd")
+const EnemyDisplay = preload("res://enemy_display_models.gd")
 var enemy_scenes := {}
 const ROCK = preload("res://assets/root_stone.glb")
 const PINE = preload("res://assets/root_tree.glb")
@@ -979,29 +980,13 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 			actor.model.free()
 		var definition := Enemies.get_kind(data.kind)
 		var replacement: Dictionary
-		if orchard_presentation:
-			var model:Node3D=preload("res://orchard_model.gd").make() if data.kind==20 else preload("res://orchard_model.gd").make_wall()
-			parent.add_child(model)
-			replacement={"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
-		elif bloom_presentation:
-			var model:Node3D=preload("res://bloom_model.gd").make(data.kind!=23)
-			parent.add_child(model)
-			replacement={"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
-		elif matriarch_presentation:
-			var model:Node3D=preload("res://matriarch_model.gd").make(data.kind!=22)
-			parent.add_child(model)
-			replacement={"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
-		elif drowned_presentation:
-			var model:Node3D=preload("res://drowned_model.gd").make(data.kind!=21)
-			parent.add_child(model)
-			replacement={"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
-		elif botanical:
-			var model := preload("res://enemy_redesign_prototype_models.gd").make_model(definition.id)
+		var model := EnemyDisplay.authored(data.kind, code)
+		if model != null:
 			parent.add_child(model)
 			replacement = {"model":model,"legs":[],"arms":[],"phase":0.0,"pace":0.0,"last":Vector3.INF,"windup":0.0}
 		else:
 			if not enemy_scenes.has(data.kind):
-				enemy_scenes[data.kind] = load("res://assets/enemies/%s.glb" % definition.id)
+				enemy_scenes[data.kind] = EnemyDisplay.legacy(str(definition.id))
 			replacement = build_actor(parent, enemy_scenes[data.kind], "Root", 8)
 		_mark_wilds_actor(replacement.model)
 		actor.clear()
@@ -1037,7 +1022,7 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 		actor.model.get_node("TwistedTree/WiltCrown/OriginalBloom").visible=not actor.wilt_copy
 	actor.mask = data.mask
 	actor.growth = data.tier
-	for group in ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]:
+	for group in EnemyDisplay.VARIANT_PARTS:
 		var node := actor.model.find_child(group, true, false) as Node3D
 		if node == null:
 			continue

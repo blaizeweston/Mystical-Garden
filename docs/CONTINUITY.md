@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Wilds Bestiary Encounter List
+
+The Bestiary uses a list of the active traveler’s encountered enemy names and a live 3D model. It uses the existing enemy presentation factories, including the shared boss models. The viewer measures the visible mesh bounds in the pivot’s local space, offsets the model to the center, and frames every rotation from the same camera. Drag, touch, arrow buttons and focused Left and Right keys rotate the selected model. New sightings preserve the current selection and orientation.
+
+The catalog fixture confirms every model is centered across a full turn. Native rendering checked rigged, floating and boss bodies at 1100 × 720 and 550 × 370. The shared enemy models and Orchard co-op were also checked.
+
 ### Expedition Exit Sheet and returning guest builds
 
 The Game Menu opens one Leave expedition sheet. Solo players and hosts can Save & Quit, and guests can disconnect and rejoin the same host with the same traveler while the expedition remains available. Abandonment opens a review showing the rewards and cargo it forfeits. Ending a party expedition with only disconnected travelers remains a separate choice.

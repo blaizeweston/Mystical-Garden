@@ -25,8 +25,7 @@ var _session_return: Button
 var _exit_sheet: ExitSheet
 var _in_arena := false
 @onready var _inventory_mount: VBoxContainer = %InventoryMount
-@onready var _bestiary_entries: VBoxContainer = %BestiaryEntries
-var _bestiary_records: Array = []
+@onready var _bestiary_view: VBoxContainer = %BestiaryView
 @onready var _travel_panel: PanelContainer = %TravelPanel
 @onready var _travel_label: Label = %TravelLabel
 @onready var _ready_button: Button = %ReadyButton
@@ -657,19 +656,7 @@ func present_menu(state: Dictionary) -> void:
 
 
 func present_bestiary(entries: Array) -> void:
-	if entries == _bestiary_records: return
-	_bestiary_records = entries.duplicate(true)
-	%BestiaryEmpty.visible = entries.is_empty()
-	_bestiary_entries.get_parent().visible = not entries.is_empty()
-	for row in _bestiary_entries.get_children():
-		_bestiary_entries.remove_child(row)
-		row.queue_free()
-	for entry in _bestiary_records:
-		Style.label(_bestiary_entries,16,Color("#e6ddbd")).text = entry.name
-		var description := Style.label(_bestiary_entries,13,Color("#bdbda9"))
-		description.custom_minimum_size.x = 520
-		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.text = entry.description
+	_bestiary_view.present(entries)
 
 func _feature_request(command: String, data: Dictionary) -> void:
 	match command:

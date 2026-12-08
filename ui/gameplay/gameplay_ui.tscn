@@ -1,10 +1,12 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 [ext_resource type="Script" path="res://ui/gameplay/gameplay_ui.gd" id="1"]
 [ext_resource type="Script" path="res://root_ui.gd" id="2"]
 [ext_resource type="Script" path="res://inventory_drop_surface.gd" id="3"]
 [ext_resource type="Script" path="res://ui/gameplay/rooted_frame.gd" id="4"]
 [ext_resource type="Script" path="res://ui/gameplay/proximity_cue.gd" id="5"]
 [ext_resource type="Script" path="res://ui/gameplay/field_guide.gd" id="6"]
+[ext_resource type="Script" path="res://ui/gameplay/bestiary_encounter_list.gd" id="7"]
+[ext_resource type="Script" path="res://ui/gameplay/bestiary_model_view.gd" id="8"]
 
 [node name="GameplayUI" type="CanvasLayer"]
 script = ExtResource("1")
@@ -333,39 +335,101 @@ script = ExtResource("4")
 content_padding = Vector2(22, 18)
 visible = false
 
-[node name="Bestiary" type="VBoxContainer" parent="Surface/Overlay/BestiaryMenu"]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8666666666666667, 0.8235294117647058, 0.6666666666666666, 1)
-theme_override_font_sizes/font_size = 22
-text = "Wilds Bestiary"
-
-[node name="BestiaryEmpty" type="Label" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
+[node name="BestiaryView" type="VBoxContainer" parent="Surface/Overlay/BestiaryMenu"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6666666666666666, 0.7490196078431373, 0.5686274509803921, 1)
-theme_override_font_sizes/font_size = 13
-text = "No encounters recorded yet. Explore the Wilds to discover enemies."
-custom_minimum_size = Vector2(540, 0)
-autowrap_mode = 3
+theme_override_constants/separation = 10
+script = ExtResource("7")
 
-[node name="Scroll" type="ScrollContainer" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
+[node name="Title" type="Label" parent="Surface/Overlay/BestiaryMenu/BestiaryView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.89, 0.79, 1)
+theme_override_font_sizes/font_size = 26
+text = "Wilds Bestiary"
+
+[node name="BestiaryEmpty" type="Label" parent="Surface/Overlay/BestiaryMenu/BestiaryView"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.81, 0.76, 0.66, 1)
+theme_override_font_sizes/font_size = 15
+text = "No encounters recorded yet."
+custom_minimum_size = Vector2(330, 0)
+
+[node name="BestiaryContent" type="HBoxContainer" parent="Surface/Overlay/BestiaryMenu/BestiaryView"]
+unique_name_in_owner = true
 visible = false
 layout_mode = 2
-custom_minimum_size = Vector2(550, 390)
+theme_override_constants/separation = 11
+
+[node name="EncounterScroll" type="ScrollContainer" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(217, 306)
 horizontal_scroll_mode = 0
 follow_focus = true
 
-[node name="BestiaryEntries" type="VBoxContainer" parent="Surface/Overlay/BestiaryMenu/Bestiary/Scroll"]
+[node name="BestiaryEntries" type="VBoxContainer" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent/EncounterScroll"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
 
-[node name="CloseBestiary" type="Button" parent="Surface/Overlay/BestiaryMenu/Bestiary"]
+[node name="BestiaryDisplay" type="PanelContainer" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(405, 0)
+size_flags_horizontal = 3
+
+[node name="Body" type="VBoxContainer" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent/BestiaryDisplay"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="BestiaryModel" type="Control" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent/BestiaryDisplay/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+focus_mode = 2
+mouse_default_cursor_shape = 6
+tooltip_text = "Drag to rotate. Use Left and Right when focused."
+script = ExtResource("8")
+
+[node name="Controls" type="HBoxContainer" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent/BestiaryDisplay/Body"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="BestiaryName" type="Label" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent/BestiaryDisplay/Body/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.94, 0.89, 0.79, 1)
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+
+[node name="BestiaryLeft" type="Button" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent/BestiaryDisplay/Body/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 37)
+layout_mode = 2
+tooltip_text = "Rotate left"
+text = "←"
+
+[node name="BestiaryRotateHint" type="Label" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent/BestiaryDisplay/Body/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.81, 0.76, 0.66, 1)
+theme_override_font_sizes/font_size = 13
+text = "Drag to rotate"
+
+[node name="BestiaryRight" type="Button" parent="Surface/Overlay/BestiaryMenu/BestiaryView/BestiaryContent/BestiaryDisplay/Body/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 37)
+layout_mode = 2
+tooltip_text = "Rotate right"
+text = "→"
+
+[node name="CloseBestiary" type="Button" parent="Surface/Overlay/BestiaryMenu/BestiaryView"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(140, 0)
 text = "Close"
 
 [node name="DepositMenu" type="PanelContainer" parent="Surface/Overlay"]

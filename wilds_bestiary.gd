@@ -1,5 +1,5 @@
 extends RefCounted
-## The journal uses the same stable IDs and descriptions as live enemy bodies.
+## The journal uses the same stable IDs and catalog as live enemy bodies.
 const Drowned = preload("res://drowned_moves.gd")
 const Enemies = preload("res://enemy_catalog.gd")
 const Journal = preload("res://diagnostic_journal.gd")
@@ -16,9 +16,11 @@ static func normalize_seen(value: Variant) -> Array[String]:
 
 static func entries(seen: Array[String]) -> Array:
 	var result := []
-	for definition in Enemies.combat_all():
+	var catalog := Enemies.combat_all()
+	for kind in catalog.size():
+		var definition: Dictionary = catalog[kind]
 		if seen.has(definition.id):
-			result.append({"name":definition.name,"description":definition.description})
+			result.append({"id":definition.id,"kind":kind,"name":definition.name})
 	return result
 
 
