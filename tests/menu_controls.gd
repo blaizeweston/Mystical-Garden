@@ -38,7 +38,11 @@ func run():
  window.quality.item_selected.emit(2)
  check(window.draft.graphics.flash==0.4 and window.draft.graphics.air==1.0,"quality switch preserves independent comfort settings")
  pages.current_tab=3
- check(window.binding_buttons.attack[0].is_visible_in_tree(),"controls tab exposes key bindings")
+ check(window.binding_buttons.attack[0].is_visible_in_tree() and window.binding_buttons.water_plant[0].text=="H","controls expose the watering shortcut")
+ window.capture_binding("card_active_one",1)
+ check(window.assign_binding({"kind":"key","code":KEY_3}),"a card skill may share a checkpoint offer key")
+ window.capture_binding("attack",0)
+ check(not window.assign_binding({"kind":"key","code":KEY_1}),"an attack cannot share an active card skill key")
  window.capture_binding("attack",0)
  check(not window.assign_binding({"kind":"key","code":KEY_W}),"duplicate controls rejected")
  check(window.assign_binding({"kind":"key","code":KEY_J}),"new binding accepted")
@@ -61,13 +65,22 @@ func run():
  var graphics=Settings.Visuals.normalize({"level":"Custom","air":NAN,"mist":12.0,"shadows":-4,"spectral":0.0,"damage_numbers":"no"})
  check(graphics.air==1.0 and graphics.mist==1.5 and graphics.shadows==0 and graphics.spectral==0.4 and graphics.damage_numbers,"invalid local graphics normalize safely")
  var old_core=Settings.normalize({"bindings":{"attack":[{"kind":"key","code":KEY_B}]}})
- check(old_core.bindings.core_skill==[{"kind":"key","code":KEY_X}] and old_core.bindings.card_active_two.is_empty(),"new card defaults cannot displace migrated Core control")
+ check(old_core.bindings.core_skill==[{"kind":"key","code":KEY_X}] and old_core.bindings.card_active_two==[{"kind":"key","code":KEY_2}],"numeric card controls allow the migrated Core key")
  var customized_cards=Settings.normalize({"bindings":{"attack":[{"kind":"key","code":KEY_B}],"card_active_two":[{"kind":"key","code":KEY_X}]}})
- check(customized_cards.bindings.core_skill==[{"kind":"key","code":KEY_Z}] and customized_cards.bindings.card_active_one.is_empty(),"explicit card controls retain priority during Core migration")
+ check(customized_cards.bindings.core_skill==[{"kind":"key","code":KEY_Z}] and customized_cards.bindings.card_active_one==[{"kind":"key","code":KEY_1}] and customized_cards.bindings.card_active_two[0].code==KEY_X,"explicit card controls retain priority during Core migration")
  var fresh=Settings.normalize({})
  check(fresh.garden_hud=="ledger" and Settings.normalize({"garden_hud":"unknown"}).garden_hud=="ledger"
   and Settings.normalize({"garden_hud":5}).garden_hud=="ledger","old or invalid settings keep the Garden Ledger default")
- check(fresh.bindings.core_skill==[{"kind":"key","code":KEY_B}] and fresh.bindings.card_active_one==[{"kind":"key","code":KEY_Z}] and fresh.bindings.card_active_two==[{"kind":"key","code":KEY_X}],"fresh controls retain B, Z and X defaults")
+ check(fresh.bindings.core_skill[0].code==KEY_B and fresh.bindings.card_active_one[0].code==KEY_1
+  and fresh.bindings.card_active_two[0].code==KEY_2 and fresh.bindings.upgrade_power[0].code==KEY_1
+  and fresh.bindings.upgrade_technique[0].code==KEY_2 and fresh.bindings.water_plant[0].code==KEY_H,"fresh controls use H for watering and share 1 and 2 between distinct contexts")
+ var legacy=Settings.normalize({"bindings":{"card_active_one":[{"kind":"key","code":KEY_Z}],"card_active_two":[],
+  "pack_menu":[{"kind":"key","code":KEY_H}]}})
+ check(legacy.bindings.card_active_one[0].code==KEY_Z and legacy.bindings.card_active_two.is_empty()
+  and legacy.bindings.pack_menu[0].code==KEY_H and legacy.bindings.water_plant.is_empty(),"old custom and cleared bindings survive and take priority over a new shortcut")
+ var occupied:=Settings.normalize({"bindings":{"attack":[{"kind":"key","code":KEY_1}],"core_skill":[{"kind":"key","code":KEY_B}]}})
+ check(occupied.bindings.card_active_one.is_empty() and occupied.bindings.attack[0].code==KEY_1,
+  "a newly introduced card binding does not take an existing attack key")
  var legacy_summary=Settings.normalize({"bindings":{"floor_map":[{"kind":"key","code":KEY_TAB}]}})
  check(legacy_summary.bindings.run_summary.is_empty() and legacy_summary.bindings.floor_map[0].code==KEY_TAB,"legacy Tab bindings are preserved")
  check(Settings.defaults().bindings.run_summary[0].code==KEY_TAB,"Tab opens the expedition summary by default")

@@ -381,17 +381,22 @@ func nearby_crop(data: Dictionary) -> Dictionary:
  for bed in data.get("beds",[]):
   if int(bed.slot)==nearby and int(bed.stage)<3:return bed
  return {}
+func waterable_crop() -> Dictionary:
+ var data: Dictionary=_facts.get("data",{})
+ if not data.get("spring_water",false):return {}
+ var bed:=nearby_crop(data)
+ return bed if bed.get("water_available",false) else {}
+
 func water_nearby() -> void:
  refresh_requested.emit()
- var data: Dictionary=_facts.get("data",{})
- var bed:=nearby_crop(data)
- if not data.get("spring_water",false) or not bed.get("water_available",false):return
- requested.emit("garden_action",{"action":"garden:"+JSON.stringify(request(bed,"water_crop"))})
+ var bed:=waterable_crop()
+ if not bed.is_empty():
+  requested.emit("garden_action",{"action":"garden:"+JSON.stringify(request(bed,"water_crop"))})
+
 func refresh_quick_water() -> void:
  refresh_requested.emit()
- var data: Dictionary=_facts.get("data",{})
- var bed:=nearby_crop(data)
- quick_water.visible=data.get("spring_water",false) and bed.get("water_available",false)
+ quick_water.visible=not waterable_crop().is_empty()
+
 func update_water(bed: Dictionary) -> void:
  var index:=int(bed.slot)
  var wet: bool=not _facts.get("wild",false) and (bed.get("watered",false) or bed.get("sprinkler",false))

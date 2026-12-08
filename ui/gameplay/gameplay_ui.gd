@@ -141,24 +141,7 @@ func refresh_shortcuts() -> void:
 	%MenuButton.text = _shortcut("Menu", "session_menu")
 	%InventoryButton.text = _shortcut("Inventory", "pack_menu")
 	%GuideButton.text = _shortcut("Field Guide", "field_guide")
-	var sections := [
-		"CONTROLS",
-		_shortcut("Move", "up") + " / " + Settings.hint("left") + " / " + Settings.hint("down") + " / " + Settings.hint("right"),
-		_shortcut("Attack", "attack") + "    " + _shortcut("Dodge", "dodge"),
-		_shortcut("Class skills", "class_skill") + " / " + Settings.hint("class_skill_two") + "    " + _shortcut("Core skill", "core_skill"),
-		"Hold the attack button to charge certain weapons. Release to attack.",
-		"",
-		"IN THE GARDEN",
-		_shortcut("Interact", "interact") + " at the Heart to research, the Altar to combine items, or the Wilds Gate to craft and depart.",
-		"Interact at beds to plant or harvest, and at water to fill your vessel.",
-		_shortcut("Harvest seeds", "flower") + "    " + _shortcut("Inventory", "pack_menu") + "    " + _shortcut("Progression", "progression"),
-		"",
-		"IN THE WILDS",
-		"Interact to collect loot, use grafting altars or continue at the gate.",
-		_shortcut("Extract", "extract") + " at every sixth cleared gate.",
-		_shortcut("Run summary", "run_summary") + "    " + _shortcut("Floor map", "floor_map"),
-	]
-	%GuideControls.text = "\n".join(sections)
+	%GuideReference.refresh_bindings()
 
 func _shortcut(caption: String, action: String) -> String:
 	return "%s  ·  %s" % [caption, Settings.hint(action)]
@@ -428,6 +411,7 @@ func toggle_external(panel: PanelContainer) -> void:
 	for child in _overlay.get_children():
 		if child is Control: child.visible = open and child == panel
 	if open:
+		if panel==_field_guide:%GuideReference.refresh_bindings()
 		_interaction_cue.hide()
 		overlay_opened.emit()
 		_focus_panel.call_deferred(panel)
@@ -436,6 +420,9 @@ func _focus_panel(panel: PanelContainer) -> void:
 	if not is_instance_valid(panel) or not panel.is_visible_in_tree():return
 	var focused:=get_viewport().gui_get_focus_owner()
 	if focused!=null and panel.is_ancestor_of(focused):return
+	if panel==_field_guide:
+		%GuideReference.get_tab_bar().grab_focus()
+		return
 	# Opening inventory must not initially focus its policy-mutation control.
 	if panel==_pack_menu and _features.has("inventory"):
 		_features.inventory.storage_pick.grab_focus()

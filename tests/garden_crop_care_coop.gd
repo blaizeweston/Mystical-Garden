@@ -151,8 +151,20 @@ func guest_run() -> void:
  if not await until(func():return marked("uncovered") and bed().get("water_available",false) and not bed().get("sprinkler",true)):check(false,"manual watering becomes available again");return
  check(await until(func():return not Art.is_wet(game.stage.rendered_beds[0].node)),"guest dry soil follows removal of coverage")
  water_request=View.request(bed(),"water_crop")
+ game.app_settings.values.bindings.water_plant=[{"kind":"key","code":KEY_J}]
+ game.app_settings.apply()
  crops.refresh_quick_water()
- crops.quick_water.pressed.emit();send(water_request);mark("water_sent")
+ check(await until(func():
+  return (cue._actions[1].is_visible_in_tree() and cue._actions[1].get_child(0).text=="J"
+   and cue._actions[1].get_child(1).text=="Water plant")),"the actual crop cue displays the guest's remapped watering key")
+ var watering:=InputEventKey.new()
+ watering.physical_keycode=KEY_J
+ watering.pressed=true
+ game._unhandled_key_input(watering)
+ check(not game.ui.is_overlay_open(),"guest watering hotkey uses the crop directly")
+ mark("water_sent")
+ if not await until(func():return bed().get("watered",false)):check(false,"remapped hotkey reaches the host without a click");return
+ send(water_request)
  if not await until(func():return marked("seed_ready") and bed().get("stage",-1)==3 and bed().get("flower_enabled",false)):check(false,"seed harvest choice arrives");return
  check(bed().watered,"committed watering is shared")
  check(await until(func():return not hud.garden_hud.vessel.visible),"the replicated debit clears the guest marker")

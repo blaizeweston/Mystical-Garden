@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 [ext_resource type="Script" path="res://ui/gameplay/gameplay_ui.gd" id="1"]
 [ext_resource type="Script" path="res://root_ui.gd" id="2"]
 [ext_resource type="Script" path="res://inventory_drop_surface.gd" id="3"]
 [ext_resource type="Script" path="res://ui/gameplay/rooted_frame.gd" id="4"]
 [ext_resource type="Script" path="res://ui/gameplay/proximity_cue.gd" id="5"]
+[ext_resource type="Script" path="res://ui/gameplay/field_guide.gd" id="6"]
 
 [node name="GameplayUI" type="CanvasLayer"]
 script = ExtResource("1")
@@ -307,24 +308,25 @@ visible = false
 
 [node name="Notes" type="VBoxContainer" parent="Surface/Overlay/FieldGuide"]
 layout_mode = 2
+theme_override_constants/separation = 11
 
 [node name="Title" type="Label" parent="Surface/Overlay/FieldGuide/Notes"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.788235294117647, 0.9607843137254902, 0.8666666666666667, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.97, 0.9, 0.78, 1)
+theme_override_font_sizes/font_size = 30
 text = "Field Guide"
 
-[node name="GuideControls" type="Label" parent="Surface/Overlay/FieldGuide/Notes"]
+[node name="GuideReference" type="TabContainer" parent="Surface/Overlay/FieldGuide/Notes"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8980392156862745, 0.9294117647058824, 0.9176470588235294, 1)
-theme_override_font_sizes/font_size = 16
-custom_minimum_size = Vector2(560, 0)
-autowrap_mode = 3
+custom_minimum_size = Vector2(620, 440)
+script = ExtResource("6")
 
 [node name="CloseGuide" type="Button" parent="Surface/Overlay/FieldGuide/Notes"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 8
+custom_minimum_size = Vector2(140, 0)
 text = "Close"
 
 [node name="BestiaryMenu" type="PanelContainer" parent="Surface/Overlay"]

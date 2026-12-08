@@ -70,6 +70,7 @@ func run():
  Fire.tick(g,c.Clock.advance(g,.5),now)
  check(Fire.count(Effects.read(g,-1)[Fire.BURNING])==12,"four Epic retention copies preserve more intensity without removing decay")
  check_manual_fire(now)
+ check_numeric_card_actions(now)
  c.reset()
  for peer in [1,2,3,4]:
   c.equip(peer,"fire");c.own(peer,["feeding_the_flames","kindled_roots","kindled_roots","kindled_roots"],3)
@@ -103,6 +104,28 @@ func run():
 func cast_action(peer:int,id:String,serial:int) -> void:
  var g:Node=c.game
  Active.command(g,peer,g.players[peer],Active.request(g,g.players[peer],id,Vector2.UP,serial))
+
+func check_numeric_card_actions(now: int) -> void:
+ var g: Node=c.game
+ c.reset();g.combat_events.clear()
+ c.equip(1,"fire",["form"]);c.own(1,["wildfire","flashover"])
+ c.scout(Vector3(1,0,-2))
+ add_burning(1,-1,100,now)
+ var one := InputEventKey.new();one.physical_keycode=KEY_1;one.pressed=true
+ var two := InputEventKey.new();two.physical_keycode=KEY_2;two.pressed=true
+ var selection := []
+ var observe := func(command: String,data: Dictionary):
+  if command=="checkpoint":selection.append(data.choice)
+ g.ui.requested.connect(observe)
+ g.ui.show_checkpoint_offer({"revision":1,"choices":[],"closed":false,"exhausted":false,"acquired":0,"limit":30,
+  "reroll_cost":0,"reroll_enabled":false,"reroll_reason":""},0,3,false)
+ g._unhandled_key_input(one);g._unhandled_key_input(two)
+ check(selection==["0","1"] and not g.players[1].has(Active.STATE),"both numeric keys route exclusively to the open checkpoint")
+ g.ui.requested.disconnect(observe)
+ g.ui.close_panels()
+ g._unhandled_key_input(one);g._unhandled_key_input(two)
+ var actions: Dictionary=g.players[1].get(Active.STATE,{}).get("actions",{})
+ check(actions.has("wildfire") and actions.has("flashover"),"1 and 2 activate both acquired skills during combat")
 
 func row(peer:int,target:int) -> Dictionary:
  return Fire.owned_row(c.game,Effects.read(c.game,target).get(Fire.BURNING,{}),peer)

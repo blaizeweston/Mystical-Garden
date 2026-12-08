@@ -59,7 +59,10 @@ static func _interaction(facts: Dictionary) -> Dictionary:
 		return cue("Garden Bed","Plant",garden.bed_position,.74,.87)
 	var name_text: String=Seeds.NAMES[int(bed.species)]
 	if int(bed.stage)<3:
-		return cue(name_text,"Inspect",garden.bed_position,1.12,.75)
+		var crop := cue(name_text,"Inspect",garden.bed_position,1.12,.75)
+		if garden.get("water_shortcut",false):
+			crop.actions.append({"binding":"water_plant","text":"Water plant"})
+		return crop
 	var harvest := cue(name_text,"Harvest seeds" if bed.flowering else "Harvest parts",garden.bed_position,1.36,.87)
 	if not bed.flowering:
 		harvest.actions.append({"binding":"flower","text":"Harvest seeds"})

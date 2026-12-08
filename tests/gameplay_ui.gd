@@ -1,5 +1,6 @@
 extends SceneTree
 const UI = preload("res://ui/gameplay/gameplay_ui.tscn")
+const Settings = preload("res://app_settings.gd")
 var failed := false
 var requests: Array = []
 
@@ -13,6 +14,9 @@ func _initialize() -> void:
 
 func control(ui: Node, name: String) -> Variant:
 	return ui.find_child(name,true,false)
+
+func keycaps(guide: Node, node_name: String) -> Array:
+	return guide.find_child(node_name,true,false).get_children().map(func(label: Label):return label.text)
 
 func offer(revision: int) -> Dictionary:
 	var choices: Array = []
@@ -29,6 +33,7 @@ func run() -> void:
 	check(ui.get_node("Surface/Overlay/SessionMenu/Menu/Title").text == "Game Menu"
 		and ui.get_node("Surface/Overlay/CheckpointMenu/Checkpoint/Header/Heading/Title").text == "Roots of Strength",
 		"a designer can locate and change menu and checkpoint headings directly in the scene")
+	Settings.new().apply()
 	root.add_child(ui)
 	ui.requested.connect(func(command: String, data: Dictionary): requests.append({"command":command,"data":data.duplicate(true)}))
 	await process_frame
@@ -84,21 +89,34 @@ func run() -> void:
 	check(control(ui,"CloseGuide").text == "Close", "shortcut opens the guide directly")
 	ui.menu_input()
 	check(not ui.is_overlay_open(), "closing a shortcut page resumes play")
-	var action: StringName = &"pack_menu"
-	var had_action := InputMap.has_action(action)
-	if not had_action: InputMap.add_action(action)
-	var original_bindings := InputMap.action_get_events(action)
-	InputMap.action_erase_events(action)
-	var remap := InputEventKey.new()
-	remap.physical_keycode = KEY_J
-	InputMap.action_add_event(action, remap)
+	var guide: TabContainer = control(ui,"GuideReference")
+	check(guide.get_tab_count()==3 and guide.get_tab_title(0)=="Controls" and guide.get_tab_title(1)=="Garden"
+		and guide.get_tab_title(2)=="Wilds","Quick Reference opens with the three authored sections")
+	check(keycaps(guide,"CardActiveOneKeys")==["1"] and keycaps(guide,"CardActiveTwoKeys")==["2"],
+		"Additional Skills shows both default numeric bindings")
+	check(keycaps(guide,"AttackKeys")==["Space","Left mouse"],"the guide shows primary and alternate inputs")
+	ui.toggle_panel("guide")
+	await process_frame
+	check(guide.get_tab_bar().has_focus(),"the open guide gives keyboard focus to its tabs")
+	guide.current_tab=1
+	var garden_copy := PackedStringArray()
+	for entry: Label in guide.get_node("Garden").find_children("*","Label",true,false):
+		garden_copy.append(entry.text)
+	var copy: String = "\n".join(garden_copy)
+	check(copy.contains("Interact with the Heart") and not copy.to_lower().contains("awaken") and keycaps(guide,"WaterPlantKeys")==["H"],
+		"the Garden page lists Interact and direct watering without revealing the Heart event")
+	var model := Settings.new()
+	model.values.bindings.pack_menu=[{"kind":"key","code":KEY_J}]
+	model.values.bindings.water_plant=[{"kind":"mouse","code":MOUSE_BUTTON_XBUTTON1}]
+	model.values.bindings.card_active_one=[]
+	model.values.bindings.card_active_two=[{"kind":"key","code":KEY_7}]
+	model.apply()
 	ui.refresh_shortcuts()
-	check(control(ui,"GuideControls").text.contains("Inventory  ·  J") and control(ui,"InventoryButton").text.ends_with("J"), "guide and menu reflect a remapped key")
-	if had_action:
-		InputMap.action_erase_events(action)
-		for binding in original_bindings: InputMap.action_add_event(action, binding)
-	else:
-		InputMap.erase_action(action)
+	check(keycaps(guide,"PackMenuKeys")==["J"] and control(ui,"InventoryButton").text.ends_with("J")
+		and keycaps(guide,"WaterPlantKeys")==["Mouse 4"] and keycaps(guide,"CardActiveOneKeys")==["Unbound"]
+		and keycaps(guide,"CardActiveTwoKeys")==["7"],"applied keys, alternate device and cleared bindings refresh all tabs")
+	Settings.new().apply();ui.refresh_shortcuts()
+	ui.close_panels()
 	var external: PanelContainer = ui.create_overlay_panel(Color.WHITE,Vector2.ZERO)
 	external.custom_minimum_size = Vector2(1800,1200)
 	ui.toggle_external(external)

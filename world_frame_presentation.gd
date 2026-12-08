@@ -115,7 +115,8 @@ func present(delta: float) -> void:
 func _context(world: Node, actor: Dictionary, wild: bool, visual_field: RefCounted, rendered_pack: PackedFloat32Array,
 		campaign_state: PackedInt32Array, warnings: Array, actionable_flora: Dictionary, returning: Dictionary, ground_items: Array) -> Dictionary:
 	var at: Vector3=actor.get("pos",Vector3.INF)
-	var garden_interaction: Dictionary=world.get_node("GardenInteractions").nearby_interaction()
+	var garden_view: Node=world.get_node("GardenInteractions")
+	var garden_interaction: Dictionary=garden_view.nearby_interaction()
 	var garden_facts := {}
 	if not wild:
 		var garden: Array=world.garden_snapshot() if world.multiplayer.is_server() else world.guest_replication.garden_progress()
@@ -124,6 +125,7 @@ func _context(world: Node, actor: Dictionary, wild: bool, visual_field: RefCount
 		var has_bed := slot>=0 and slot<beds.size()
 		var development=world.stage.experimental_garden
 		garden_facts={"bed":beds[slot].duplicate(true) if has_bed else {},
+			"water_shortcut":has_bed and garden_view.water_shortcut_visible(),
 			"bed_position":world.stage.bed_position(slot) if has_bed else Vector3.INF,
 			"altar":world.stage.altar_position(),"gate":world.stage.gate_position(),"heart":Stage.HEART,
 			"near_altar":world.at_garden_altar(actor),"near_gate":world.at_weapon_gate(actor),"near_heart":world.at_heart(actor),

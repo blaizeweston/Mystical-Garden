@@ -405,6 +405,7 @@ func assign_binding(item: Dictionary) -> bool:
  if not item.is_empty():
   if item.kind=="key" and int(item.code)==KEY_ESCAPE and pending_action!="session_menu":notice.text="Escape is reserved for closing menus.";return false
   for action in draft.bindings:
+   if Settings.can_share_binding(pending_action,action):continue
    for slot in draft.bindings[action].size():
     if action==pending_action and slot==pending_slot:continue
     if draft.bindings[action][slot]==item:notice.text="Already used by "+Settings.ACTIONS[action]+". Clear that binding first.";return false

@@ -1,9 +1,10 @@
 extends RefCounted
 const Visuals = preload("res://visual_preferences.gd")
 const Preferences=preload("res://preference_file.gd")
-const ACTIONS: Dictionary={"up":"Move up","down":"Move down","left":"Move left","right":"Move right","attack":"Basic attack (hold varies by weapon)","interact":"Interact / collect","dodge":"Dodge","class_skill":"Class skill 1","class_skill_two":"Class skill 2","core_skill":"Core skill","card_active_one":"Card action 1","card_active_two":"Card action 2","extract":"Extract","pouch":"Safe pouch","flower":"Harvest seeds","graft":"Grafting altar","pack_menu":"Inventory","progression":"Progression trees","developer_workbench":"Developer Testing Arena","workbench":"Weapon workbench","field_guide":"Field guide","floor_map":"Expand floor map","run_summary":"Expedition summary","session_menu":"Pause / menu","upgrade_power":"Upgrade card 1","upgrade_technique":"Upgrade card 2","upgrade_synergy":"Upgrade card 3","upgrade_fourth":"Upgrade card 4"}
+const ACTIONS: Dictionary={"up":"Move up","down":"Move down","left":"Move left","right":"Move right","attack":"Basic attack (hold varies by weapon)","interact":"Interact / collect","dodge":"Dodge","class_skill":"Class skill 1","class_skill_two":"Class skill 2","core_skill":"Core skill","card_active_one":"Additional skill 1","card_active_two":"Additional skill 2","extract":"Extract","pouch":"Safe pouch","flower":"Harvest seeds","water_plant":"Water plant","graft":"Grafting altar","pack_menu":"Inventory","progression":"Progression trees","developer_workbench":"Developer Testing Arena","workbench":"Weapon workbench","field_guide":"Field guide","floor_map":"Expand floor map","run_summary":"Expedition summary","session_menu":"Pause / menu","upgrade_power":"Upgrade card 1","upgrade_technique":"Upgrade card 2","upgrade_synergy":"Upgrade card 3","upgrade_fourth":"Upgrade card 4"}
 const CHECKPOINT_INPUTS := [&"upgrade_power", &"upgrade_technique", &"upgrade_synergy", &"upgrade_fourth"]
-const KEYS: Dictionary={"up":[KEY_W,KEY_UP],"down":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"attack":[KEY_SPACE],"interact":[KEY_E],"dodge":[KEY_SHIFT],"class_skill":[KEY_Q],"class_skill_two":[KEY_R],"core_skill":[KEY_B],"card_active_one":[KEY_Z],"card_active_two":[KEY_X],"extract":[KEY_T],"pouch":[KEY_P],"flower":[KEY_F],"graft":[KEY_G],"pack_menu":[KEY_I],"progression":[KEY_O],"developer_workbench":[KEY_F4],"workbench":[KEY_F2],"field_guide":[KEY_F1],"floor_map":[KEY_M],"run_summary":[KEY_TAB],"session_menu":[KEY_ESCAPE],"upgrade_power":[KEY_1],"upgrade_technique":[KEY_2],"upgrade_synergy":[KEY_3],"upgrade_fourth":[KEY_4]}
+const ADDITIONAL_SKILL_INPUTS := ["card_active_one","card_active_two"]
+const KEYS: Dictionary={"up":[KEY_W,KEY_UP],"down":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"attack":[KEY_SPACE],"interact":[KEY_E],"dodge":[KEY_SHIFT],"class_skill":[KEY_Q],"class_skill_two":[KEY_R],"core_skill":[KEY_B],"card_active_one":[KEY_1],"card_active_two":[KEY_2],"extract":[KEY_T],"pouch":[KEY_P],"flower":[KEY_F],"water_plant":[KEY_H],"graft":[KEY_G],"pack_menu":[KEY_I],"progression":[KEY_O],"developer_workbench":[KEY_F4],"workbench":[KEY_F2],"field_guide":[KEY_F1],"floor_map":[KEY_M],"run_summary":[KEY_TAB],"session_menu":[KEY_ESCAPE],"upgrade_power":[KEY_1],"upgrade_technique":[KEY_2],"upgrade_synergy":[KEY_3],"upgrade_fourth":[KEY_4]}
 const LEGACY: Dictionary={"expand_plot":[],"research":[],"craft":[KEY_C],"experiment":[],"select_graft":[KEY_V],"frame":[],"trait":[],"donate":[],"select_donation":[],"destination":[],"catalyst":[]}
 const FPS: Array=[0,60,120,144,165,240]
 const DEFAULT_GARDEN_HUD := "ledger"
@@ -63,15 +64,21 @@ static func normalize(value) -> Dictionary:
    if action!="run_summary" and result.bindings[action].has(tab):
     result.bindings.run_summary=[]
     break
- # Newly available card bindings never take over an existing customized key.
- for action in ["card_active_one","card_active_two"]:
+ # New shortcuts never take over an existing customized key.
+ for action in ["card_active_one","card_active_two","water_plant"]:
   if source is Dictionary and not source.has(action):
    for other in result.bindings:
-    if other!=action and result.bindings[other].any(func(item):return result.bindings[action].has(item)):
+    if other==action or can_share_binding(action,other):continue
+    if result.bindings[other].any(func(item):return result.bindings[action].has(item)):
      result.bindings[action]=[];break
  # Escape is an immutable recovery route, even if the pause shortcut is customized.
  if not result.bindings.session_menu.has({"kind":"key","code":KEY_ESCAPE}):result.bindings.session_menu.append({"kind":"key","code":KEY_ESCAPE})
  return result
+# Checkpoint offers consume their shortcuts before expedition actions can run.
+static func can_share_binding(action: String, other: String) -> bool:
+ return (action in ADDITIONAL_SKILL_INPUTS and StringName(other) in CHECKPOINT_INPUTS
+  or other in ADDITIONAL_SKILL_INPUTS and StringName(action) in CHECKPOINT_INPUTS)
+
 func load_settings() -> Error:
  var file=ConfigFile.new();var error=file.load(path)
  values=normalize(file.get_value("settings","values",{})) if error==OK else defaults()
@@ -93,8 +100,22 @@ static func hint(action: String) -> String:
  if not InputMap.has_action(action):return "Unbound"
  var events=InputMap.action_get_events(action)
  if events.is_empty():return "Unbound"
- var event=events[0]
- return binding_text({"kind":"mouse","code":int(event.button_index)}) if event is InputEventMouseButton else OS.get_keycode_string(event.physical_keycode if event.physical_keycode else event.keycode)
+ return _event_hint(events[0])
+
+static func binding_hints(action: String) -> PackedStringArray:
+ var options := PackedStringArray()
+ if InputMap.has_action(action):
+  for event in InputMap.action_get_events(action):
+   var caption := _event_hint(event)
+   if caption!="Unbound" and not options.has(caption):options.append(caption)
+ if options.is_empty():options.append("Unbound")
+ return options
+
+static func _event_hint(event: InputEvent) -> String:
+ if event is InputEventMouseButton:return binding_text({"kind":"mouse","code":int(event.button_index)})
+ if event is InputEventKey:return OS.get_keycode_string(event.physical_keycode if event.physical_keycode else event.keycode)
+ return "Unbound"
+
 func apply() -> void:
  for action in LEGACY:
   if not InputMap.has_action(action):InputMap.add_action(action)

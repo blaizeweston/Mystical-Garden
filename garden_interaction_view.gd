@@ -23,6 +23,14 @@ func capture_interfaces(layers: Array) -> void:
  get_node("GrowthScenes").capture_interfaces(layers)
 func flower_shortcut() -> void:
  get_node("Crops").flower_shortcut()
+
+func water_shortcut() -> void:
+ get_node("Crops").water_nearby()
+
+func water_shortcut_visible() -> bool:
+ return InputMap.has_action("water_plant") and not InputMap.action_get_events("water_plant").is_empty() \
+  and not get_node("Crops").waterable_crop().is_empty()
+
 var station_panel: PanelContainer
 var station_controls: Control
 var focus_serial := -1

@@ -33,7 +33,11 @@ func run() -> void:
 	check(result.interaction.name==Seeds.NAMES[0] and result.interaction.position==f.garden.bed_position and result.interaction.actions[1].binding=="flower",
 		"mature plant name, target point, and alternate seed harvest")
 	f.garden.bed={"species":0,"stage":1,"flowering":true}
-	check(Guidance.project(f).interaction.actions[0].text=="Inspect","growing crop opens its inspector")
+	check(Guidance.project(f).interaction.actions.size()==1 and Guidance.project(f).interaction.actions[0].text=="Inspect","growing crop opens its inspector")
+	f.garden.water_shortcut=true
+	result=Guidance.project(f)
+	check(result.interaction.position==f.garden.bed_position and result.interaction.actions[1].binding=="water_plant",
+		"direct watering is a second action on the same reachable crop")
 	f.garden.bed={"species":-1}
 	check(Guidance.project(f).interaction.actions[0].text=="Plant","empty bed invites planting")
 	f.garden.bed={};f.garden.near_heart=true;f.garden.development=true

@@ -4,6 +4,14 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Field Guide Quick Reference
+
+Field Guide opens to Controls with Garden and Wilds tabs. It shows both installed key or mouse bindings and marks actions explicitly left Unbound. The Garden page lists Interact at the Heart. A reachable growing crop shows the Water plant shortcut when it can use a filled vessel. The shortcut defaults to H and uses the existing host-validated crop command without opening Tending.
+
+Additional Skills shows the two Upgrade Card slots. Defaults and Reset Controls use 1 and 2, which select checkpoint upgrades while the checkpoint menu is open. Existing saved bindings retain their keys. A newly introduced shortcut leaves a player’s existing conflicting binding in place.
+
+Native rendering checked Controls at 1080 × 720 and the remapped watering key on the Garden tab at 490 × 360. Focused checks covered rebinding, both numeric input contexts, local watering and host-confirmed guest watering. The older Fire co-op fixture reproduced its Garden Gate and focus setup failures on the pre-change baseline.
+
 ### Garden observations retired
 
 The four observation spots, interaction panels, recording feedback, and plant relationship clues are gone. Garden banks still fill the vessel, and the Altar still discovers Lantern Moss and Whispervine refinements from their normal ingredients. Former markers no longer reserve construction space. The generated rock and plant clearings are retained for compatible Garden layouts.

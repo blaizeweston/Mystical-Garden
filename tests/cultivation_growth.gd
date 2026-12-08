@@ -53,12 +53,26 @@ func run() -> void:
  var crop_view=game.get_node("GardenInteractions/Crops")
  crop_view.refresh_quick_water()
  check(crop_view.quick_water.visible and not game.ui.is_overlay_open(),"a filled vessel exposes the Water plant button at the growing bed")
+ var watering := InputEventKey.new()
+ watering.physical_keycode=KEY_H
+ watering.pressed=true
  p.pos=game.Stage.HEART
  crop_view.refresh_quick_water()
- check(not crop_view.quick_water.visible,"the button disappears away from the bed")
+ game._unhandled_key_input(watering)
+ check(not crop_view.quick_water.visible and not Growth.watered(bed) and p.spring_water,"the shortcut cannot water a distant crop")
  p.pos=game.Stage.PLOTS[0]
- crop_view.refresh_quick_water();crop_view.quick_water.pressed.emit()
- check(Growth.watered(bed) and bed.age==before_age and not p.spring_water,"watering commits a rate, not free instant progress")
+ game.ui.toggle_panel("guide")
+ game._unhandled_key_input(watering)
+ check(not Growth.watered(bed) and p.spring_water,"the shortcut yields to an open menu")
+ game.ui.close_panels()
+ crop_view.refresh_quick_water()
+ game._process(.016)
+ var cue: Control=preload("res://tests/support/gameplay_ui_case.gd").control(game,"interaction_cue")
+ check(cue._actions[1].is_visible_in_tree() and cue._actions[1].get_child(0).text=="H"
+  and cue._actions[1].get_child(1).text=="Water plant","the actual crop cue shows the current watering key")
+ game._unhandled_key_input(watering)
+ check(Growth.watered(bed) and bed.age==before_age and not p.spring_water and not game.ui.is_overlay_open(),
+  "the default watering key commits the existing growth benefit without opening Tending")
  game._process(.016)
  check(not hud.garden_hud.vessel.visible,"an accepted watering clears the marker")
  crop_view.refresh_quick_water()

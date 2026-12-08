@@ -86,6 +86,9 @@ static func unhandled_key_input(world: Node, event: InputEvent) -> void:
 		world.send_garden_action("research")
 	elif event.is_action_pressed("flower"):
 		world.get_node("GardenInteractions").flower_shortcut()
+	elif event.is_action_pressed("water_plant") and not Participation.is_wild(local_player):
+		world.get_node("GardenInteractions").water_shortcut()
+		world.get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("catalyst"):
 		world.send_garden_action("catalyst")
 	elif event.is_action_pressed("craft"):
