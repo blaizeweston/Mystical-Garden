@@ -16,7 +16,9 @@ var production_route := false
 var production_backend_ready := true
 var garden_recovery_button: Button
 var character_recovery_button: Button
-var recovery_confirmation: ConfirmationDialog
+const SaveRecoveryCard = preload("res://ui/menus/save_recovery_card.gd")
+var recovery_confirmation: SaveRecoveryCard
+var reviewed_backup: Dictionary = {}
 var recovery_owner_picker: OptionButton
 var recovery_options := []
 var recovery_selection := PackedStringArray()
@@ -417,14 +419,14 @@ void fragment() {
 			if production_route and not production_backend_ready:
 				notice.text = "The Windows persistence library is unavailable or incompatible. Save actions are disabled."
 		if production_route:
-			recovery_confirmation = ConfirmationDialog.new()
+			recovery_confirmation = SaveRecoveryCard.new()
 			add_child(recovery_confirmation)
-			recovery_confirmation.dialog_hide_on_ok = false
 			recovery_confirmation.confirmed.connect(apply_recovery)
-			recovery_confirmation.canceled.connect(func(): reviewed_recovery.clear())
-			recovery_owner_picker = OptionButton.new()
+			recovery_confirmation.canceled.connect(func():
+				reviewed_recovery.clear()
+				reviewed_backup.clear())
+			recovery_owner_picker = recovery_confirmation.recovery_picker
 			recovery_owner_picker.item_selected.connect(select_recovery_owner)
-			recovery_confirmation.add_child(recovery_owner_picker)
 	elif error!=OK:
 		notice.text="Could not prepare save slots. Your existing files were left in place."
 	if restore_last_selection:
@@ -632,36 +634,74 @@ func review_recovery_paths(paths: PackedStringArray) -> void:
 	recovery_selection = paths
 	recovery_observation = review.selection
 	recovery_options = review.options
+	reviewed_backup = {}
+	if recovery_options.is_empty():
+		for path in paths:
+			var backup: Dictionary = ops.review_save_backup(path)
+			if not backup.is_empty():
+				recovery_options.append({"anchor": path, "backup": backup})
 	recovery_owner_picker.clear()
 	for option in recovery_options:
-		recovery_owner_picker.add_item(option.anchor.trim_prefix("user://"))
+		recovery_owner_picker.add_item(_recovery_save_label(option.anchor))
 	recovery_owner_picker.visible = recovery_options.size() > 1
-	recovery_confirmation.title = "Review save recovery"
-	recovery_confirmation.ok_button_text = "Recover"
 	if recovery_options.is_empty():
 		reviewed_recovery = review.selection
-		recovery_confirmation.get_ok_button().disabled = true
-		recovery_confirmation.dialog_text = "Review needed. Save and archive files are preserved.\n\n" + review.selection.reason
+		var message := "Recovery is on hold. Your files have been kept."
+		if review.selection.state in ["healthy", "empty"]:
+			message = "No verified backup is available for this save. Your files have been kept."
+		recovery_confirmation.present("Save needs attention", "Recovery unavailable", message,
+			_recovery_save_labels(paths), "\n".join(paths), "", false)
 	else:
 		recovery_owner_picker.select(0)
 		select_recovery_owner(0)
-	recovery_confirmation.popup_centered(Vector2i(650, 280))
+	recovery_confirmation.open()
+
+func _recovery_save_label(path: String) -> String:
+	var slot := path.get_base_dir().get_file()
+	var kind := "Garden" if path.get_file() == "garden.cfg" else "Traveler"
+	if path.contains("/developer-garden/"):
+		return "Developer " + kind
+	if slot.begins_with("slot_"):
+		return "%s %s" % [kind, slot.trim_prefix("slot_")]
+	return "Older " + kind
+
+func _recovery_save_labels(paths: PackedStringArray) -> PackedStringArray:
+	var result := PackedStringArray()
+	for path in paths:
+		if GuardedSession.Ops.Layout.is_canonical(path, GuardedSession.Ops.Layout.directories()):
+			result.append(_recovery_save_label(path))
+	return result
 
 func select_recovery_owner(index: int) -> void:
 	if index < 0 or index >= recovery_options.size(): return
 	var choice: Dictionary = recovery_options[index]
+	reviewed_backup = choice.get("backup", {})
+	if not reviewed_backup.is_empty():
+		reviewed_recovery = {}
+		var caption := _recovery_save_label(choice.anchor)
+		if not reviewed_backup.name.is_empty():
+			caption += " · " + reviewed_backup.name
+		recovery_confirmation.present("Restore your save", "Verified backup available",
+			"Restore the most recent committed save. The backup and any damaged original will be kept.",
+			PackedStringArray([caption]), "%s\n%s" % [choice.anchor, choice.anchor + GuardedSession.Ops.Planner.Backup.SUFFIX],
+			"Restore backup", production_backend_ready)
+		return
 	reviewed_recovery = choice.plan
 	var authorizable: bool = production_backend_ready and choice.can_recover
-	recovery_confirmation.get_ok_button().disabled = not authorizable
-	var detail := "Review needed. Save and archive files are preserved."
-	if authorizable:
-		detail = "Verify this transaction and complete cleanup or restore its original saves."
-	var record: Dictionary = {}
+	var members := PackedStringArray()
 	for item in choice.plan.journals:
-		if item.anchor == choice.anchor: record = item; break
-	var members := PackedStringArray(record.get("entries", {}).keys())
+		if item.anchor == choice.anchor:
+			members = PackedStringArray(item.entries.keys())
+			break
+	if members.is_empty():
+		members.append(choice.anchor)
 	members.sort()
-	recovery_confirmation.dialog_text = detail + "\n\nJournal owner: " + choice.anchor + "\nParticipants\n" + "\n".join(members)
+	var message := "The last save was interrupted. Verify the affected files to finish recovery."
+	if not authorizable:
+		message = "The save records could not be verified together. Your saves and recovery files have been kept."
+	recovery_confirmation.present("Recover your saves", "Interrupted save" if authorizable else "Review needed",
+		message, _recovery_save_labels(members), "Recovery record\n%s\n\nAffected files\n%s" % [choice.anchor, "\n".join(members)],
+		"Verify and recover" if authorizable else "", authorizable)
 
 func review_legacy_recovery() -> void:
 	if not production_route or not import_legacy: return
@@ -676,24 +716,32 @@ func review_legacy_recovery() -> void:
 
 func apply_recovery() -> void:
 	if not production_route or transitioning or not recovery_confirmation.visible or recovery_confirmation.get_ok_button().disabled: return
-	var result := GuardedSession.Ops.recover_selected(reviewed_recovery, recovery_selection, recovery_observation)
+	var from_backup := not reviewed_backup.is_empty()
+	var result := GuardedSession.Ops.restore_save_backup(reviewed_backup) if from_backup else GuardedSession.Ops.recover_selected(reviewed_recovery, recovery_selection, recovery_observation)
 	var recovery: Dictionary = result.get("value", {}) if result.get("ran",false) else {}
 	var message := "Recovery could not be verified. Save and archive evidence is preserved."
-	if result.error == OK and recovery.get("verified",false) and not recovery.get("write_blocked",true):
-		var restored: bool = recovery.records.any(func(record): return record.disposition == "restore_originals")
-		var committed: bool = recovery.records.any(func(record): return record.disposition == "committed_cleanup")
-		message = "Original saves restored and committed saves cleaned up." if restored and committed else "Original saves restored." if restored else "Committed saves verified and recovery cleanup completed."
+	var applied: bool = result.error == OK and (from_backup or (recovery.get("verified",false) and not recovery.get("write_blocked",true)))
+	if applied:
+		var participants: PackedStringArray = reviewed_backup.plan.participants if from_backup else reviewed_recovery.participants
+		if from_backup:
+			message = "Verified backup restored."
+		else:
+			var restored: bool = recovery.records.any(func(record): return record.disposition == "restore_originals")
+			var committed: bool = recovery.records.any(func(record): return record.disposition == "committed_cleanup")
+			message = "Original saves restored and committed saves cleaned up." if restored and committed else "Original saves restored." if restored else "Committed saves verified and recovery cleanup completed."
 		recovery_confirmation.hide()
 		var return_paths: PackedStringArray = _persistence_return.get("recovery_paths", PackedStringArray())
-		if is_instance_valid(recovery_notice) and not return_paths.is_empty() and Array(return_paths).any(func(path): return reviewed_recovery.participants.has(path)):
+		if is_instance_valid(recovery_notice) and not return_paths.is_empty() and Array(return_paths).any(func(path): return participants.has(path)):
 			var fresh := GuardedSession.Ops.review_recovery(return_paths)
 			if fresh.selection.state in ["healthy","empty"] and GuardedSession.Ops.recovery_scratch(fresh.selection.participants).is_empty():
 				recovery_notice.hide()
 				_persistence_return.erase("recovery_paths")
 	else:
-		recovery_confirmation.dialog_text = message
+		recovery_confirmation.status.text = "Review needed"
+		recovery_confirmation.description.text = message
 		recovery_confirmation.get_ok_button().disabled = true
 	reviewed_recovery.clear()
+	reviewed_backup.clear()
 	notice.text = message
 	refresh_characters()
 	select_slot(selected)

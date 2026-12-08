@@ -48,7 +48,7 @@ static func archive_folder(path: String, source: String, supported: Dictionary) 
  if deletion_metadata(source, supported).is_empty() or path.get_base_dir() != source.get_base_dir().path_join("backups"):
   return false
  var leaf := path.get_file()
- var pattern := RegEx.create_from_string("\\A(?:[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]+|deleted-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{12}|(?:world|deleted-world|deleted-character)-[0-9a-f]{16})\\z")
+ var pattern := RegEx.create_from_string("\\A(?:[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]+|deleted-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{12}|(?:world|deleted-world|deleted-character|recovery)-[0-9a-f]{16})\\z")
  return path == path.get_base_dir().path_join(leaf) and pattern.search(leaf) != null
 
 static func archive_source(path: String, supported: Dictionary) -> String:
@@ -60,7 +60,7 @@ static func archive_source(path: String, supported: Dictionary) -> String:
  var name := folder.get_file()
  if (name.begins_with("world-") or name.begins_with("deleted-world-")) and leaf != "garden.cfg":
   return ""
- if name.begins_with("deleted-character-") != (source.get_base_dir().get_base_dir().get_file() == "characters"):
+ if not name.begins_with("recovery-") and name.begins_with("deleted-character-") != (source.get_base_dir().get_base_dir().get_file() == "characters"):
   return ""
  return source
 

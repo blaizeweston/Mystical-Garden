@@ -467,6 +467,77 @@ static func review_recovery(paths: PackedStringArray) -> Dictionary:
   options.append({"anchor":anchor, "plan":owner, "can_recover":can_recover})
  return {"selection":selected, "options":options}
 
+## A mirror is eligible only after pending transactions have been resolved.
+## It represents the latest committed version, so restoring it cannot rewind
+## a single member of a Garden/character transaction.
+static func review_save_backup(path: String) -> Dictionary:
+ var scope := Inspection.recovery_seeds(PackedStringArray([path]))
+ var plan := Planner.discover(scope)
+ if plan.state not in ["healthy", "empty"] or not plan.journals.is_empty() or plan.active_leases.values().has(true) \
+  or Array(plan.participants).any(func(member): return Batch.guarded_write_pending(member)) or not recovery_scratch(plan.participants).is_empty():
+  return {}
+ var inspection := inspect(path)
+ if inspection.reason not in ["invalid_save_content", "unsafe_save_content", "invalid_inventory_custody", "unsupported_class_xp_version", "primary_missing_with_backup"]:
+  return {}
+ # An intentional Garden deletion remains authoritative on older installs.
+ var metadata := Layout.deletion_metadata(path, Layout.directories())
+ if inspection.reason == "primary_missing_with_backup" and metadata.get_file() == "deleted.cfg" and plan.observed.get(metadata, "absent") != "absent":
+  return {}
+ var saved := Planner.Backup.read(path)
+ if saved.is_empty():
+  return {}
+ var garden := path.get_file() == "garden.cfg"
+ var file := Inspection.decode_save(saved.bytes, "garden" if garden else "character")
+ if file == null:
+  return {}
+ var display_name := ""
+ if garden:
+  display_name = str(preload("res://garden_save_details.gd").read(file).get("garden_name", ""))
+ else:
+  var profile = Inspection.Profile
+  var progress: Variant = file.get_value("character", "progress", {})
+  var identity: Variant = file.get_value("character", "identity", "")
+  if not progress is Dictionary or not profile.Experience.supported(progress) \
+   or not profile.Custody.valid_profile(file.get_value("character", "inventory_custody", {})) \
+   or not (identity is String and profile.valid_identity(identity)):
+   return {}
+  display_name = profile.normalize(progress).name
+ return {"path": path, "plan": plan, "primary": plan.observed.get(path, "absent"),
+  "digest": saved.digest, "name": display_name}
+
+static func restore_save_backup(reviewed: Dictionary) -> Dictionary:
+ var path: String = reviewed.get("path", "")
+ var current := review_save_backup(path)
+ if not _same_backup_review(reviewed, current):
+  return management_result(ERR_BUSY, "recovery_review_changed")
+ var targets := {}
+ var auxiliary := PackedStringArray()
+ if current.primary != "absent":
+  var id := Crypto.new().generate_random_bytes(8).hex_encode()
+  var folder := path.get_base_dir().path_join("backups/recovery-" + id)
+  var archive := Authorization.bootstrap_archive(folder, path)
+  if archive.error != OK or not archive.ran or archive.value.error != OK:
+   return management_result(ERR_CANT_CREATE, "recovery_archive_unavailable")
+  var target := folder.path_join(path.get_file())
+  targets[path] = target
+  auxiliary.append_array(PackedStringArray([target, target + ".tmp"]))
+ var boundary := run_management(PackedStringArray([path]), auxiliary, func(context):
+  var fresh := review_save_backup(path)
+  if not _same_backup_review(reviewed, fresh):
+   return management_result(ERR_BUSY, "recovery_review_changed")
+  var saved := Planner.Backup.read(path)
+  if saved.get("digest", "") != fresh.digest:
+   return management_result(ERR_BUSY, "recovery_review_changed")
+  if not targets.is_empty():
+   var archived := archive_copies(context, targets)
+   if archived.error != OK:
+    return archived
+  return transaction_result(commit_bytes(context, {path: saved.bytes}, path)))
+ return boundary.value if boundary.ran and boundary.error == OK else boundary
+
+static func _same_backup_review(previous: Dictionary, current: Dictionary) -> bool:
+ return not current.is_empty() and previous.get("digest") == current.digest and _same_recovery_selection(previous.get("plan", {}), current.plan)
+
 static func recovery_scratch(paths: PackedStringArray) -> String:
  var layout := Layout.directories()
  for path: String in paths:

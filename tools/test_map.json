@@ -287,6 +287,8 @@
       "files": [
         "persistence_recovery_plan.gd",
         "persistence_recovery_plan.gd.uid",
+        "persistence_save_backup.gd",
+        "persistence_save_backup.gd.uid",
         "persistence_evidence.gd",
         "persistence_evidence.gd.uid"
       ]
@@ -571,6 +573,8 @@
       "label": "Title navigation, categorized settings and in-game menu layout",
       "files": [
         "main_menu.gd",
+        "ui/menus/save_recovery_card.gd",
+        "ui/menus/save_recovery_card.gd.uid",
         "settings_panel.gd",
         "character_creator.gd",
         "network_panel.gd",
@@ -2449,6 +2453,11 @@
         "persistence_recovery_plan",
         "persistence_authorization"
       ],
+      "package": true
+    },
+    "save_recovery_card": {
+      "kind": "unit",
+      "systems": ["title_play", "menu_layout", "persistence_operations", "persistence_recovery_plan", "persistence_authorization", "persistence_save_access"],
       "package": true
     },
     "persistence_restart_recovery": {

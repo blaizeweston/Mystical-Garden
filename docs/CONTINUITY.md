@@ -4,6 +4,14 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Save Recovery Card
+
+The title lists affected Gardens and travelers before a recovery action. Save details opens the relevant file paths. Existing interrupted transactions still use their verified journal or receipt.
+
+Each guarded slot commit keeps a checksum-bound copy of the exact committed Garden or character bytes. The journal remains in place until the copies match. Recovery can finish that work after an interruption, and an intentional deletion retires its copy. For a missing or invalid primary, the card can restore its verified copy after checking the selected files again under the save lock. Readable damaged originals are archived first. Existing saves acquire a copy on their next committed write.
+
+Focused fixtures covered a damaged Garden, a missing traveler, a damaged backup, an interrupted backup update, and intentional deletion. Native checks rendered the card with file details at 1080 × 720 and 550 × 370. Legacy recovery and two-player readiness passed. The production Developer Garden and four-player candidate failures reproduced on the pre-change baseline.
+
 ### Extraction Vote Card
 
 Extraction shows a live roster of votes in a non-modal card beside the lower-right satchel. Pickups and movement stay available throughout the vote. The card moves clear of the expanded Corner Chart and gives pickup receipts space above it. Standing players agree at the gate, and fallen players retain their existing remote vote. The final unanimous vote still settles the party together.

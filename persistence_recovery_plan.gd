@@ -4,6 +4,7 @@ extends RefCounted
 const Authorization = preload("res://persistence_authorization.gd")
 const Layout = preload("res://persistence_save_layout.gd")
 const Evidence = preload("res://persistence_evidence.gd")
+const Backup = preload("res://persistence_save_backup.gd")
 const ARTIFACTS = [".transaction", ".txn_link", ".txn_stage", ".recovery"] + Evidence.SUFFIXES
 const MAX_DIRECTORY_ENTRIES = 4096
 const MAX_RECORD_BYTES = 8 * 1024 * 1024
@@ -388,7 +389,7 @@ static func _check_artifacts(plan: Dictionary, index: Dictionary, owners: Dictio
      var file := _read(entry.path, index)
      if not file.ok or not Evidence.matches(entry, true, file.bytes):
       return _refuse(plan, "pending_recovery", "committed_state_mismatch", entry.path)
- plan.authorization_paths = _sorted(PackedStringArray(authorization.keys()))
+ plan.authorization_paths = _sorted(PackedStringArray(authorization.keys()) + Backup.scope(plan.participants))
  if not plan.journals.is_empty():
   plan.state = "pending_recovery"
   plan.reason = "journal_found"
@@ -419,8 +420,8 @@ static func check_footprint(plan: Dictionary, paths: PackedStringArray, anchor: 
  var additions := {}
  for path in paths:
   var parent := path.get_base_dir()
-  # Canonical file, link, stage and restore scratch (even if already present).
-  additions[parent] = int(additions.get(parent, 0)) + 4
+  # Canonical file, link, stage, restore scratch and verified copy siblings.
+  additions[parent] = int(additions.get(parent, 0)) + 4 + Backup.scope(PackedStringArray([path])).size()
  var journal_parent := anchor.get_base_dir()
  additions[journal_parent] = int(additions.get(journal_parent, 0)) + 1 + Evidence.SUFFIXES.size()
  for parent in additions:

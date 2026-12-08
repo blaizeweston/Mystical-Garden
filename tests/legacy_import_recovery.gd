@@ -168,7 +168,7 @@ func exercise(menu: Node) -> void:
  menu.select_character(1)
  menu.character_recovery_button.pressed.emit()
  check(menu.reviewed_recovery.journal_anchors==PackedStringArray([R]) and not menu.reviewed_recovery.participants.has(R2),"review shows actual catalog owner")
- check(menu.recovery_confirmation.dialog_text.contains(R) and not menu.recovery_confirmation.dialog_text.contains(R2),"dialog names owner and linked members only")
+ check(menu.recovery_confirmation.file_details.text.contains(R) and not menu.recovery_confirmation.file_details.text.contains(R2),"dialog names owner and linked members only")
  check(snap()==before,"review read only")
  var scratch := R.get_base_dir().path_join("session.cfg.tmp")
  raw(scratch,"Unresolved session publication")

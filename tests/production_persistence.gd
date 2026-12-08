@@ -22,8 +22,8 @@ class FaultedSlots extends "res://save_slots.gd":
  var last := {}
  func inject(step: String, _path: String) -> Error:
   return ERR_CANT_CREATE if step==phase or (step=="restore" and fail_restore) else OK
- func new_world_guarded(slot: int, confirmed := false, digest := "") -> Dictionary:
-  last = _initialize_guarded(slot,false,confirmed,false,inject,"",{} if digest.is_empty() else {paths(slot).garden:digest})
+ func new_world_guarded(slot: int, confirmed := false, digest := "", garden_name := "") -> Dictionary:
+  last = _initialize_guarded(slot,false,confirmed,false,inject,"",{} if digest.is_empty() else {paths(slot).garden:digest},garden_name)
   return last
  func delete_world_guarded(slot: int, confirmed := false, digest := "") -> Dictionary:
   last = _delete_guarded(slot,false,confirmed,{} if digest.is_empty() else {paths(slot).garden:digest},inject)

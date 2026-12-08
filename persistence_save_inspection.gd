@@ -74,6 +74,8 @@ static func _inspect(path: String, section: String, owned_session := false) -> D
   result.exists = plan.observed[path] != "absent"
  if result.active and not owned_session and plan.state in ["healthy", "empty"]:
   return _refuse(result, "busy", "active_session_lease")
+ if plan.state in ["healthy", "empty"] and result.exists == false and Planner.Backup.has_copy(path):
+  return _refuse(result, "invalid", "primary_missing_with_backup")
  if plan.state != "healthy":
   return {"result": result, "file": null}
  if result.exists == false:

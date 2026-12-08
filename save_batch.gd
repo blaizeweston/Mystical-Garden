@@ -318,6 +318,7 @@ static func _run_guarded(token: RefCounted, paths: PackedStringArray, anchor: St
    return {"error": ERR_BUSY, "ran": false, "reason": "unresolved_transaction"}
   for suffix: String in [""] + Planner.ARTIFACTS:
    scope.append(path + suffix)
+ scope.append_array(Planner.Backup.scope(ordered))
  var boundary := Authorization.run_nested(token, scope, func(_token):
   var plan := Planner.discover(ordered)
   if not plan.state in ["healthy", "empty"] or plan.participants != ordered:
@@ -620,6 +621,10 @@ class GuardedAttempt extends RefCounted:
   if result.original_error == OK:
    result.phase = "committed"
   if not prepared.is_empty():
+   var backup := _sync_save_copies(requested)
+   result.cleanup_error = backup.error
+   result.cleanup_path = backup.path
+  if not prepared.is_empty() and result.cleanup_error == OK:
    var receipt := result.journal_anchor + Evidence.RECEIPT
    var error := _verify_bytes(prepared, proof)
    if error == OK:
@@ -690,7 +695,56 @@ class GuardedAttempt extends RefCounted:
    _fail(error, phase, target)
   return error == OK
 
- func _write_checked(path: String, bytes: PackedByteArray) -> Error:
+ # The commit marker or receipt stays durable until every copy matches the
+ # committed state. Recovery can resume this operation after any interruption.
+ func _sync_save_copies(states: Dictionary, from_proof := false) -> Dictionary:
+  var layout := Evidence.Layout.directories()
+  for path: String in states:
+   if Evidence.Layout.deletion_metadata(path, layout).is_empty():
+    continue
+   var target := path + Planner.Backup.SUFFIX
+   var scratch := path + Planner.Backup.STAGING
+   var scope := Authorization.run_nested(token, PackedStringArray([target, scratch]), func(_token):
+    return _sync_save_copy(path, target, scratch, states[path], from_proof))
+   var error: Error = scope.value if scope.ran else scope.error
+   if error != OK:
+    return {"error": error, "path": target}
+  return {"error": OK, "path": ""}
+
+ func _sync_save_copy(path: String, target: String, scratch: String, expected_state: Dictionary, from_proof: bool) -> Error:
+  var state := _read_state(path, Planner.MAX_RECORD_BYTES)
+  if state.error != OK:
+   return state.error
+  var matches := Evidence.matches(expected_state, state.exists, state.bytes) if from_proof else _state(state) == expected_state
+  if not matches:
+   return ERR_FILE_CORRUPT
+  var limit := Planner.Backup.MAX_IMAGE_BYTES
+  var previous := _read_state(target, limit)
+  var staged := _read_state(scratch, limit)
+  if previous.error != OK or staged.error != OK:
+   return ERR_FILE_CANT_READ
+  if staged.exists:
+   var removed := DirAccess.remove_absolute(scratch)
+   if removed != OK:
+    return removed
+  if not state.exists:
+   if not previous.exists:
+    return OK
+   var removed := DirAccess.remove_absolute(target)
+   return _verify_state(target, {"exists": false, "bytes": PackedByteArray()}, limit) if removed == OK else removed
+  var image := Planner.Backup.encode(path, state.bytes)
+  if previous.exists and previous.bytes == image:
+   return OK
+  var error := _fault("save_backup", target)
+  if error == OK:
+   error = _write_checked(scratch, image, limit)
+  if error == OK:
+   error = Authorization.replace_authorized(token, scratch, target).error
+  if error != OK:
+   return error
+  return _verify_state(target, {"exists": true, "bytes": image}, limit)
+
+ func _write_checked(path: String, bytes: PackedByteArray, limit := Planner.MAX_RECORD_BYTES) -> Error:
   var file := FileAccess.open(path, FileAccess.WRITE)
   if file == null:
    return FileAccess.get_open_error()
@@ -700,7 +754,7 @@ class GuardedAttempt extends RefCounted:
   file.close()
   if error != OK:
    return error
-  return _verify_bytes(path, bytes) if stored else ERR_FILE_CANT_WRITE
+  return _verify_state(path, {"exists": true, "bytes": bytes}, limit) if stored else ERR_FILE_CANT_WRITE
 
  func _verify_all(states: Dictionary) -> Dictionary:
   for path: String in states:
@@ -715,8 +769,8 @@ class GuardedAttempt extends RefCounted:
  func _has_state(path: String, expected: Dictionary) -> bool:
   return _verify_state(path, expected) == OK
 
- func _verify_state(path: String, expected: Dictionary) -> Error:
-  var actual := _read_state(path, Planner.MAX_RECORD_BYTES)
+ func _verify_state(path: String, expected: Dictionary, limit := Planner.MAX_RECORD_BYTES) -> Error:
+  var actual := _read_state(path, limit)
   if actual.error != OK:
    return actual.error
   return OK if _state(actual) == expected else ERR_INVALID_DATA
@@ -995,6 +1049,11 @@ class RestartRecovery extends GuardedAttempt:
   if not verify_participants():
    return false
   verified_state = true
+  if committed_state:
+   var backup := _sync_save_copies(expected, true)
+   if backup.error != OK:
+    result.cleanup_error = backup.error
+    return refuse("save_backup_pending", backup.path)
   if committed_state and not record.get("receipt", false):
    if not promote_receipt():
     return false
