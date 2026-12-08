@@ -78,9 +78,12 @@ func run():
 		"watered":false,"spring_ready":true,"water_available":true,"flower_enabled":true}
 	frames.crop.position=stage.bed_position(0);frames.crop.nearby_plot=0;frames.crop.data.beds=[bed];frames.crop.data.spring_water=true;frames.crop.data.focus={"serial":1,"slot":0}
 	var crop=view.get_node("Crops");crop._process(0)
-	check(crop.panel.visible and crop.title.text.contains("BED 1") and crop.outcome.text.contains("30s"),"crop inspector resolves its content labels and supplied growth times")
-	crop.preserve.pressed.emit();crop.preserve.pressed.emit()
-	check(requests.size()==3 and payload(2).cycle=="crop-a" and payload(2).revision==3 and payload(2).action=="preserve_bud","crop choice captures its cycle, stage and revision and refuses a repeated pending click")
+	check(crop.panel.visible and crop.bed_caption.text=="Cultivation Bed 1" and crop.outcome.text.contains("30s"),"crop inspector resolves its content labels and supplied growth times")
+	crop.preserve.pressed.emit()
+	check(requests.size()==2 and not crop.confirm.disabled,"selecting a crop card is a local preview")
+	crop.confirm.pressed.emit();crop.confirm.pressed.emit()
+	check(requests.size()==3 and payload(2).cycle=="crop-a" and payload(2).stage==2 and payload(2).revision==3
+		and payload(2).action=="preserve_bud","confirmed crop choice captures its cycle, stage and revision and refuses a repeated pending click")
 	ui.close_panels();crop.refresh_quick_water()
 	check(crop.quick_water.visible,"watering control follows the nearby eligible crop and carried water facts")
 	crop.quick_water.pressed.emit()

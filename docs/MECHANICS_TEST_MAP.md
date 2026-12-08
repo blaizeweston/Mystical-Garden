@@ -877,6 +877,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::tell` | collection_feedback | collection_feedback |
 | `game.gd::harvest_wild_flora` | collection_feedback | collection_feedback |
 | `game.gd::_act` | collection_feedback | collection_feedback |
+| `game.gd::_act` | crop_card_harvest | garden_care, garden_observations |
 | `game.gd::attack_hints_snapshot` | cinder_pose_hints | cinderbole_presentation, world_snapshot, guest_replication, world_presentation |
 | `game.gd::attack_hints_snapshot` | nightbloom_aim_hints | nightbloom_presentation, world_snapshot, guest_replication, world_presentation |
 | `game.gd::attack_hints_snapshot` | botanical_mantle_hints | directional_cover, world_snapshot, guest_replication, world_presentation |

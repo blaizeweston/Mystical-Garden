@@ -104,8 +104,17 @@ func guest_run() -> void:
  check(game.progress.plots[0].species<0,"host care is not written into the guest's own Garden")
  mark("rejoined")
  if not await until(func():return marked("mature") and bed().get("stage",-1)==3):check(false,"mature projection arrives");return
- var harvest_request:=View.request(bed(),"harvest_crop");send(harvest_request);mark("harvest_submitted")
+ var harvest_request:=View.request(bed(),"harvest_crop")
+ game.send_action(false)
+ var crop_card: Node = game.get_node("GardenInteractions/Crops")
+ if not await until(func():return crop_card.panel.visible and crop_card.harvest.visible and crop_card.flower.visible):
+  check(false,"guest interaction opens the mature Crop Card");return
+ check(crop_card.confirm.disabled and bed().cycle==old_cycle,"guest opens harvest choices without consuming the crop")
+ crop_card.harvest.pressed.emit()
+ crop_card.confirm.pressed.emit()
+ mark("harvest_submitted")
  if not await until(func():return marked("replanted") and not bed().is_empty() and bed().cycle!=old_cycle):check(false,"new cycle arrives");return
+ game.ui.close_panels()
  send(request);send(harvest_request)
  if not await until(func():return game.status.contains("different crop")):check(false,"stale intent rejection arrives");return
  check(bed().choice=="" and bed().stage==0,"new crop remains untouched")

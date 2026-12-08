@@ -5413,7 +5413,8 @@
       "collection_feedback":{"additive":true,"systems":["collection_feedback"]}
     },
     "_act": {
-      "collection_feedback":{"additive":true,"systems":["collection_feedback"]}
+      "collection_feedback":{"additive":true,"systems":["collection_feedback"]},
+      "crop_card_harvest":{"additive":true,"systems":["garden_care","garden_observations"]}
     },
     "attack_hints_snapshot": {"cinder_pose_hints":{"systems":["cinderbole_presentation","world_snapshot","guest_replication","world_presentation"],"additive":true},"nightbloom_aim_hints":{"systems":["nightbloom_presentation","world_snapshot","guest_replication","world_presentation"],"additive":true},"botanical_mantle_hints":{"systems":["directional_cover","world_snapshot","guest_replication","world_presentation"],"additive":true},"botanical_wicker_hints":{"systems":["stationary_opening","world_snapshot","guest_replication","world_presentation"],"additive":true}},
     "campaign_snapshot": {

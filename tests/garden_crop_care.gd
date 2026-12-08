@@ -34,7 +34,10 @@ func run() -> void:
  g.advance_growth(168.75);p.pos=game.Stage.PLOTS[0]
  check(g.plots[0].stage==2 and shown(game,0).available,"young crop exposes one opportunity")
  game.send_action(false);crop_view._process(0)
- check(crop_view.panel.visible and crop_view.preserve.visible and crop_view.outcome.text.contains("20%") and crop_view.outcome.text.contains("1m 00s"),"interacting opens the live choice with exact time/chance previews")
+ var preserve_card: Dictionary = crop_view.cards["preserve_bud"]
+ check(crop_view.panel.visible and crop_view.preserve.visible and preserve_card.reward.text.contains("20%")
+  and preserve_card.timing.text.contains("1m 00s") and crop_view.confirm.disabled,
+  "interacting opens the live choices with exact time and chance previews")
  var request:=View.request(shown(game,0),"preserve_bud")
  var invalid: Dictionary=request.duplicate();invalid.stage=1
  check(act(game,invalid).has("error"),"old stage intent is rejected")
@@ -43,8 +46,11 @@ func run() -> void:
  # Fix a roll that misses the ordinary 5% but succeeds with preservation's 20%.
  g.plots[0].care.harvest_draw = 150000
  var rng_before: int=game.rng.state;var parts: Array=g.parts.duplicate();var familiarity: Array=p.character.plants.duplicate();var xp: Array=p.character.xp.duplicate()
- var result:=act(game,request)
- check(result.get("changed",false) and State.preserved(g.plots[0]) and game.rng.state==rng_before,"preserving commits once without advancing gameplay RNG")
+ crop_view.preserve.pressed.emit()
+ check(not State.preserved(g.plots[0]) and not crop_view.confirm.disabled, "selecting a card does not change the crop")
+ crop_view.confirm.pressed.emit()
+ check(State.preserved(g.plots[0]) and game.rng.state==rng_before and crop_view.confirm.disabled,
+  "confirming preserves once without advancing gameplay RNG")
  check(g.parts==parts and p.character.plants==familiarity and p.character.xp==xp,"care gives no items, familiarity or combat XP")
  check(not act(game,request).changed and g.plots[0].care.revision==request.revision+1,"duplicate/simultaneous same-choice request cannot stack care")
  invalid=View.request(shown(game,0),"leave_bud")
@@ -83,7 +89,12 @@ func run() -> void:
  var before_age: float=g.plots[0].age
  check(act(game,View.request(shown(game,0),"flower_crop")).has("error") and g.plots[0].age==before_age,"immature seed harvesting does not reset growth")
  g.advance_growth(360);var seeds_before: int=g.reserve("__shared_garden_inventory__").stock[0];before=g.parts[0];rare_before=g.part_count(rare);fam_before=p.character.plants[0]
- check(act(game,View.request(shown(game,0),"flower_crop")).get("changed",false),"mature flowering harvest uses the existing payout atomically")
+ game.send_action(false);crop_view._process(0)
+ check(crop_view.panel.visible and crop_view.harvest.visible and crop_view.flower.visible
+  and crop_view.confirm.disabled and g.plots[0].species==0,
+  "interacting with a mature crop opens two choices without automatically harvesting")
+ crop_view.flower.pressed.emit()
+ crop_view.confirm.pressed.emit()
  check(g.plots[0].species<0 and act(game,phase_request).has("error"),"seed harvesting consumes the crop and invalidates old intents")
  check(g.reserve("__shared_garden_inventory__").stock[0]==seeds_before+2 and g.parts[0]==before and g.part_count(rare)==rare_before and p.character.plants[0]==fam_before+1,"seed choice yields two shared seeds and normal harvest familiarity")
  plant(game,2);g.advance_growth(168.75);var leave:=View.request(shown(game,2),"leave_bud")
@@ -101,6 +112,9 @@ func run() -> void:
  var future: Dictionary={"version":9,"future":{"keep":true}}
  g.plots[0].care=future.duplicate(true);g.save_garden();saved.load_garden()
  check(saved.plots[0].care==future and act(game,View.request(shown(game,0),"preserve_bud")).has("error"),"future care data is preserved without executing unsupported choices")
+ g.advance_growth(360);game.ui.close_panels()
+ game.send_action(false)
+ check(g.plots[0].species<0,"mature crops with unsupported care data retain the existing harvest path")
  # A legacy crop receives a cycle while retaining its age/yield mode.
  var legacy:=ConfigFile.new();legacy.set_value("garden","plots_v2",[{"species":1,"stage":2,"age":45.0,"flowering":false}]);legacy.save(base+"-old.cfg")
  var old=game.Progress.new();old.path=base+"-old.cfg"

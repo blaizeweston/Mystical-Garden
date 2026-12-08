@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Crop Card
+
+Interacting with a live crop opens its current care or harvest choices. The Crop Card shows growth time, rare-part chance and watering next to the choice cards. Selecting a bud treatment or a parts or seeds harvest previews it before submitting the existing host-validated request. Small windows stack the status and choices with a fixed confirmation footer. Mature crops with unsupported care data retain the original harvest route.
+
+Rendered checks opened the live young crop at 1080 × 720 and the mature crop at 490 × 360. Watering, preserving the bud, and harvesting shared seeds and crafting parts all completed through the existing commands.
+
 ### Seed Shelf
 
 Empty beds open a scrollable shelf of available seed species with separate shared and personal quantities. The selected seed shows its rarity, base growth and Wilds growth time. The player can confirm a source directly from its stock button. Small windows stack the shelf and details while preserving the action row. Planting continues through the existing host-authorized transaction and save holds.

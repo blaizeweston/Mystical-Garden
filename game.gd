@@ -1677,11 +1677,13 @@ func _act(id: int, strike: bool) -> void:
 	else:
 		var kind := nearby_plot(pos)
 		if kind >= 0:
-			if progress.plots[kind].species >= 0:
-				if int(progress.plots[kind].stage)<3:cultivation.focus(id,kind)
-				else:cultivation.harvest(id, kind)
+			var bed: Dictionary = progress.plots[kind]
+			if int(bed.species) < 0:
+				show_planting_picker(id, kind)
+			elif int(bed.stage) >= 3 and not preload("res://garden_crop_state.gd").compatible(bed):
+				cultivation.harvest(id, kind)
 			else:
-				show_planting_picker(id,kind)
+				cultivation.focus(id, kind)
 		else:
 			tell(id, "Move closer to the altar, a plot, or the gate.")
 
