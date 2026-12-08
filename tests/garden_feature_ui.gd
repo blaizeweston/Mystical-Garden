@@ -37,7 +37,7 @@ func run() -> void:
 	graft.selected="strike"
 	graft.trophy="monster_0"
 	graft.show_selection()
-	check(not graft.confirm.disabled and "Trophy" in graft.confirm.text,"graft choices render an explicit payable trophy")
+	check(not graft.confirm.disabled and graft.cost.text=="1 × Trophy" and "1 after graft" in graft.stock.text,"graft choices render an explicit payable trophy")
 	graft.confirm.pressed.emit()
 	var action: String = requests.back().data.action
 	var decoded := Grafts.decode_request(action)
@@ -95,8 +95,12 @@ func run() -> void:
 	shared[0]=9
 	check(planting.grid.get_child_count()==2 and planting.counts[0]==2 and planting.communal[0]==1,"planting has one choice per available species and detached personal/shared counts")
 	planting.grid.get_child(0).pressed.emit()
-	check(not planting.confirm.disabled and "Base growth " in planting.details.text and "Personal 2 · Shared 1" in planting.details.text,"a selected seed shows current authored cultivation details and both source quantities")
-	check(planting.source_pick.item_count==2 and planting.source_pick.get_selected_metadata()=="shared","shared and personal seeds can be selected explicitly")
+	check(not planting.confirm.disabled and "Base growth  5m 00s" in planting.details.text
+		and "While in the Wilds  2m 30s" in planting.details.text
+		and "1 available" in planting.shared_button.text and "2 available" in planting.personal_button.text,
+		"a selected seed shows the authored growth rates and both source quantities")
+	check(planting.shared_button.button_pressed and not planting.personal_button.disabled,
+		"shared stock is selected by default and personal stock is available explicitly")
 	ui.present_planting_access(false)
 	count=requests.size()
 	planting.confirm.pressed.emit()
@@ -104,11 +108,15 @@ func run() -> void:
 	ui.present_planting_access(true)
 	planting.confirm.pressed.emit()
 	check(requests.back()=={"command":"garden_action","data":{"action":"plant_at_2_0_shared"}},"planting submits the chosen bed, species and shared source without granting a crop")
-	planting.source_pick.select(1)
+	planting.personal_button.pressed.emit()
 	planting.confirm.pressed.emit()
 	check(requests.back()=={"command":"garden_action","data":{"action":"plant_at_2_0_stash"}},"personal planting submits the explicit personal source")
 	check(planting.counts[0]==2 and planting.communal[0]==1,"a planting intent cannot spend a seed")
-	var cancel: Button = planting.find_children("*","Button",true,false).filter(func(button): return button.text=="Cancel · Esc")[0]
+	planting.grid.get_child(1).pressed.emit()
+	planting.shared_button.pressed.emit()
+	check(planting.shared_button.disabled and planting.personal_button.button_pressed and planting.source=="stash",
+		"an unavailable source cannot replace the valid personal source")
+	var cancel: Button = planting.close
 	count=requests.size()
 	cancel.pressed.emit()
 	check(not ui.is_overlay_open() and requests.size()==count,"Cancel closes the shell without sending a domain command")

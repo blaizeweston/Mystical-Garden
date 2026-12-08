@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Seed Shelf
+
+Empty beds open a scrollable shelf of available seed species with separate shared and personal quantities. The selected seed shows its rarity, base growth and Wilds growth time. The player can confirm a source directly from its stock button. Small windows stack the shelf and details while preserving the action row. Planting continues through the existing host-authorized transaction and save holds.
+
+The live Garden fixture opened both sizes from an empty bed at 1080 × 720 and 490 × 360. It confirmed that shared and personal planting each debit one seed from the chosen stock. The Garden feature, seed inventory, crop care and loopback crop care fixtures passed.
+
 ### Heart Offerings
 
 The Offering Tray organizes shared plant and monster parts into tabs. It retains quantities across tabs and lists the parts and both rewards before confirmation. Reserved inventory stays protected. The existing host transaction commits the materials, Growth Energy and Knowledge together.
