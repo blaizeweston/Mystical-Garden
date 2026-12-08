@@ -1,113 +1,58 @@
 extends RefCounted
 ## Host Garden command integration. Progress remains the only saved-state owner.
-## Public requests use peer IDs; pure observation rules receive facts.
 const Returns=preload("res://garden_return_service.gd")
-const Rules=preload("res://garden_interaction_service.gd")
 const Session=preload("res://network_session.gd")
 const Participation=preload("res://expedition_participation.gd")
 const PlayerLifecycle=preload("res://player_lifecycle.gd")
-const Tx=preload("res://game_transaction.gd")
-const Catalog=preload("res://garden_interaction_catalog.gd")
-const State=preload("res://garden_interaction_state.gd")
 const Water=preload("res://garden_water.gd")
 const Seeds=preload("res://seed_catalog.gd")
 const Parts=preload("res://weapon_parts.gd")
-const HeartCatalog=preload("res://heart_catalog.gd")
 var _world: WeakRef
 func _init(world: Node) -> void:_world=weakref(world)
 func _current() -> Node:
  var world: Node=_world.get_ref()
  return world if is_instance_valid(world) and world.is_inside_tree() and not world.is_queued_for_deletion() else null
 
-func allowed(definition: Dictionary) -> bool:
- var world:=_current()
- if world==null:return false
- var beds: Array=world.progress.plots.map(func(b):return {"species":b.species,"stage":b.stage})
- return Rules.allowed(definition,world.progress.heart.unlocked.duplicate(),{"observations":world.progress.garden_interactions.get("observations",{}).duplicate()},beds,world.stage.experimental_garden!=null,Water.available(world.stage))
-
 func eligible(id: int) -> bool:
  var world:=_current()
  if world==null:return false
  return world.multiplayer.is_server() and world.players.has(id) and Session.ready_for(world.players[id],false) and not Participation.is_wild(world.players[id]) and not PlayerLifecycle.fallen(world.players[id])
 
-func nearest(id: int, view_projection: Dictionary) -> String:
+## Use the same bank priority for the local cue and the authoritative interaction.
+func water_bank(id: int) -> Vector3:
  var world:=_current()
- if world==null or not world.players.has(id):return ""
+ if world==null or not world.players.has(id):return Vector3.INF
  var player: Dictionary=world.players[id]
- if Participation.is_wild(player) or view_projection.get("version",0)!=State.VERSION:return ""
- var available: Array = view_projection.get("available",[])
- if not available.has("spring_water") and not world.cultivation.water_carried(id):
-  available = available.duplicate()
-  available.append("spring_water")
- var positions: Dictionary={}
- for point in Catalog.POINTS:
-  if not available.has(point.id):continue
-  if point.id=="spring_water":
-   var source:=Water.nearby(world.stage,player.pos)
-   if not source.is_empty():positions[point.id]=source.position
-  else:positions[point.id]=point_position(point)
- return Rules.nearest(player.pos,available,positions,[world.Stage.HEART,world.stage.altar_position(),world.stage.gate_position()]+world.stage.bed_positions())
-
-func point_position(point: Dictionary,viewer: Vector3=Vector3.INF) -> Vector3:
- var world:=_current()
- if world==null:return Vector3.INF
- if point.id=="spring_water":
-  if viewer.is_finite():
-   var source:=Water.nearby(world.stage,viewer)
-   if not source.is_empty():return source.position
-  return Water.anchor(world.stage)
- return point.position
+ if Participation.is_wild(player) or PlayerLifecycle.fallen(player) or world.cultivation.water_carried(id):
+  return Vector3.INF
+ var source:=Water.nearby(world.stage,player.pos)
+ if source.is_empty():return Vector3.INF
+ var distance: float=player.pos.distance_to(source.position)
+ var occupied: Array=[world.Stage.HEART,world.stage.altar_position(),world.stage.gate_position()]+world.stage.bed_positions()
+ for at: Vector3 in occupied:
+  if player.pos.distance_to(at)<distance:return Vector3.INF
+ return source.position
 
 func projection(id: int) -> Dictionary:
  var world:=_current()
  if world==null:return {}
  if not world.multiplayer.is_server():
-  var received: Dictionary=world.players.get(id,{}).get("garden_interactions",{})
-  return received.duplicate(true) if Rules.compatible_projection(received) else {}
- var result:=_observation_data()
- result.merge({"cultivation":world.cultivation.projection(id),"growth":preload("res://garden_growth_service.gd").projection(world,id),"focus":world.players.get(id,{}).get("garden_focus",{}).duplicate(true)})
- return result
-## One observation selector serves networking and the lightweight local view.
-## The latter never needs to construct every crop, and growth scene.
-
-func _observation_data() -> Dictionary:
- var world:=_current()
- if world==null:return {}
- var state:=State.normalize(world.progress.garden_interactions);var available: Array=[];var observations: Array=[];var clues: Dictionary={}
- var beds: Array=world.progress.plots.map(func(b):return {"species":b.species,"stage":b.stage})
- var unlocked: Array=world.progress.heart.unlocked.duplicate()
- var developed: bool=world.stage.experimental_garden!=null
- var water_available:=Water.available(world.stage)
- for point in Catalog.POINTS:
-  if Rules.allowed(point,unlocked,state,beds,developed,water_available):available.append(point.id)
-  if State.observed(state,point.observation):
-   observations.append(point.observation)
-   var clue:=preload("res://garden_relationships.gd").clue(world.progress.altar_recipes,point)
-   if not clue.is_empty():clues[point.observation]=clue
- return {"version":state.version,"catalog":Catalog.signature,"epoch":str(world.get_instance_id()),"revision":state.revision,"available":available,"observations":observations,"clues":clues,"latest":state.latest.duplicate(true)}
-
-func observation_projection(id: int) -> Dictionary:
- var world:=_current()
- if world==null:return {}
- if not world.multiplayer.is_server():
-  var received:=projection(id);var command_result: Dictionary={}
-  for key in ["version","catalog","epoch","revision","available","observations","clues","latest","focus"]:
-   if received.has(key):command_result[key]=received[key]
-  return command_result.duplicate(true)
- var result:=_observation_data()
- result.focus=world.players.get(id,{}).get("garden_focus",{}).duplicate(true)
- return result
+  return world.players.get(id,{}).get("garden_interactions",{}).duplicate(true)
+ return {"epoch":str(world.get_instance_id()),"focus":station_focus(id),
+  "cultivation":world.cultivation.projection(id),"growth":preload("res://garden_growth_service.gd").projection(world,id)}
 
 func projection_epoch(id: int) -> String:
  var world:=_current()
  if world==null:return ""
- return str(world.get_instance_id()) if world.multiplayer.is_server() else str(projection(id).get("epoch",""))
+ if world.multiplayer.is_server():return str(world.get_instance_id())
+ return str(world.players.get(id,{}).get("garden_interactions",{}).get("epoch",""))
 
-func focus(id: int,point_id: String) -> void:
+func station_focus(id: int) -> Dictionary:
  var world:=_current()
- if world==null or not world.players.has(id):return
- var previous: Dictionary=world.players[id].get("garden_focus",{})
- world.players[id].garden_focus={"point":point_id,"serial":int(previous.get("serial",0))+1}
+ if world==null:return {}
+ var player: Dictionary=world.players.get(id,{})
+ if world.multiplayer.is_server():return player.get("garden_focus",{}).duplicate(true)
+ return player.get("garden_interactions",{}).get("focus",{}).duplicate(true)
 
 func station_near(id: int) -> String:
  var world:=_current()
@@ -122,14 +67,14 @@ func station_near(id: int) -> String:
 
 func interact(id: int) -> bool:
  var world:=_current()
- if world==null:return false
- if not eligible(id):return false
- var point_id:=station_near(id)
- if point_id.is_empty():point_id=nearest(id,projection(id))
- if point_id.is_empty():return false
- if point_id=="spring_water" and not world.players[id].get("spring_water",false):
-  return world.cultivation.fill_water(id)
- focus(id,point_id);return true
+ if world==null or not eligible(id):return false
+ var station:=station_near(id)
+ if not station.is_empty():
+  var previous: Dictionary=world.players[id].get("garden_focus",{})
+  world.players[id].garden_focus={"point":station,"serial":int(previous.get("serial",0))+1}
+  return true
+ if not water_bank(id).is_finite():return false
+ return world.cultivation.fill_water(id)
 
 func reject(id: int,reason: String) -> Dictionary:
  var world:=_current()
@@ -138,34 +83,25 @@ func reject(id: int,reason: String) -> Dictionary:
  preload("res://diagnostic_journal.gd").event("garden","interaction_rejected",{"actor":id,"reason":reason})
  return {"changed":false,"error":reason}
 
+static func parse_request(payload: String) -> Dictionary:
+ var json:=JSON.new()
+ if payload.length()>400 or json.parse(payload)!=OK:return {"error":"Invalid Garden request."}
+ var request=json.data
+ if not request is Dictionary:return {"error":"Invalid Garden request."}
+ for field in ["point","action","request"]:
+  if not request.get(field) is String or request[field].is_empty() or request[field].length()>64:return {"error":"Invalid Garden request."}
+ if not request.get("revision") is float and not request.get("revision") is int:return {"error":"Invalid Garden revision."}
+ if float(request.revision)!=int(request.revision):return {"error":"Invalid Garden revision."}
+ return {"request":request}
+
 func command(id: int,payload: String) -> Dictionary:
  var world:=_current()
  if world==null or not eligible(id):return {"changed":false,"error":"Garden interaction unavailable."}
- var parsed:=Rules.parse(payload)
+ var parsed:=parse_request(payload)
  if parsed.has("error"):return reject(id,parsed.error)
  var request: Dictionary=parsed.request
  if request.point.begins_with("bed_"):return world.cultivation.command(id,request)
- var definition:=Catalog.point(request.point)
- var player: Dictionary=world.players[id]
- var in_reach: bool=not definition.is_empty() and player.pos.distance_to(point_position(definition,player.pos))<=float(definition.range)
- if definition.get("id","")=="spring_water":in_reach=in_reach and not Water.nearby(world.stage,player.pos).is_empty()
- var state:=State.normalize(world.progress.garden_interactions)
- var identity: String=world.local_character.identity if id==world.HOST else str(Session.inventory_owner(player))
- var decision:=Rules.observation(request,definition,state,identity,not definition.is_empty() and allowed(definition),in_reach)
- if decision.has("error"):return reject(id,decision.error)
- if decision.operation=="unchanged":
-  world.tell(id,decision.message);return {"changed":false,"revision":decision.revision}
- if decision.operation=="focus":focus(id,definition.id);return {"changed":false,"revision":decision.revision}
- var result=Tx.run_gameplay(world,Tx.Scope.PAIR,func():return State.record(world.progress.garden_interactions,definition,decision.key))
- if not result.completed or not result.value is Dictionary:
-  var notice:=Tx.feedback(result,"Could not save this observation. Please retry.")
-  if world.persistence_session.is_guarded():world.tell(id,notice)
-  return {"changed":false,"error":notice}
- var saved: Dictionary=result.value
- if saved.get("changed",false):
-  world.tell(id,"Garden observation recorded: "+definition.name)
-  preload("res://diagnostic_journal.gd").event("garden","observation_recorded",{"actor":id,"point_id":definition.id,"observation_id":definition.observation,"revision":saved.revision})
- return saved
+ return reject(id,"Unknown Garden interaction.")
 
 func begin_returns() -> void:
  var world:=_current()

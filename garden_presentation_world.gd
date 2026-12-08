@@ -2,7 +2,8 @@ extends RefCounted
 ## Integration port only. Garden services retain authorization and state.
 ## Views receive detached facts; no actor or mutable owner crosses this API.
 const Growth = preload("res://garden_growth_service.gd")
-const Catalog = preload("res://garden_interaction_catalog.gd")
+const Layout = preload("res://garden_layout.gd")
+const Water = preload("res://garden_water.gd")
 const Participation = preload("res://expedition_participation.gd")
 var _world: WeakRef
 
@@ -33,24 +34,15 @@ func frame(kind: String, selection: Dictionary={}) -> Dictionary:
 	return {}
 
 func _interaction_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
-	var data = world.garden_commands.observation_projection(peer)
-	data.cultivation={"spring_water":world.cultivation.water_carried(peer)}
 	var near_stations: Array[String]=[]
 	if not actor.is_empty():
 		for station in world.Stage.HEART_STATIONS:
 			if world.at_garden_station(actor,station):near_stations.append(station)
-	var garden=world.stage.experimental_garden
-	var point: String=world.garden_commands.nearest(peer,data)
-	var point_at: Vector3=world.garden_commands.point_position(Catalog.point(point),actor.pos) if not point.is_empty() else Vector3.INF
-	return {"data":data.duplicate(true),"present":not actor.is_empty(),
-		"structure_revision":maxi(garden.layout_revision,garden.remote_revision) if garden!=null else -1,
-		"position":actor.get("pos",Vector3.INF),"wild":Participation.is_wild(actor),
-		"context":str([world.network_session.role(),peer,data.get("epoch","")]),
-		"nearest":point,"nearest_position":point_at,
+	return {"present":not actor.is_empty(),"wild":Participation.is_wild(actor),
+		"context":str([world.network_session.role(),peer,world.garden_commands.projection_epoch(peer)]),
+		"focus":world.garden_commands.station_focus(peer),"water_bank":world.garden_commands.water_bank(peer),
 		"nearest_station":world.garden_commands.station_near(peer) if not actor.is_empty() else "",
-		"near_stations":near_stations,
-		"development":world.stage.experimental_garden!=null,
-		"motion":world.app_settings.values.get("ambient_motion",true)}
+		"near_stations":near_stations}
 
 func _crop_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
 	var data:Dictionary=world.cultivation.projection(peer)
@@ -102,12 +94,10 @@ func _station_frame(world: Node, actor: Dictionary, station: String) -> Dictiona
 	result.reclamation_costs=costs
 	return result
 
-func _ambience_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
-	var data = world.garden_commands.observation_projection(peer)
-	return {"data":data.duplicate(true),
-		"water_position":preload("res://garden_water.gd").anchor(world.stage),"position":actor.get("pos",Vector3.INF),
-		"wild":Participation.is_wild(actor),"development":world.stage.experimental_garden!=null,
-		"motion":world.app_settings.values.get("ambient_motion",true)}
+func _ambience_frame(world: Node, _peer: int, actor: Dictionary) -> Dictionary:
+	return {"water_life":Layout.enabled(Layout.zone("sheltered_spring"),world.stage.heart_unlocked),
+		"water_position":Water.anchor(world.stage),"position":actor.get("pos",Vector3.INF),
+		"wild":Participation.is_wild(actor),"motion":world.app_settings.values.get("ambient_motion",true)}
 
 func _cinematic_frame(world: Node, peer: int, actor: Dictionary) -> Dictionary:
 	var data:=Growth.projection(world,peer)

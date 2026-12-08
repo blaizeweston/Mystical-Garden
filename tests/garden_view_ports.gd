@@ -1,7 +1,6 @@
 extends SceneTree
 const View=preload("res://garden_interaction_view.gd")
 const Shell=preload("res://ui/gameplay/gameplay_ui.tscn")
-const Catalog=preload("res://garden_interaction_catalog.gd")
 const Crops=preload("res://garden_crop_catalog.gd")
 const Parts=preload("res://weapon_parts.gd")
 var failed:=false
@@ -39,29 +38,18 @@ func run():
 	view.requested.connect(func(command:String,data:Dictionary):requests.append({"command":command,"data":data.duplicate(true)}))
 	root.add_child(view);view.set_process(false)
 	for child in view.get_children():child.set_process(false)
-	var point:Dictionary=Catalog.point("heart_root_scar")
-	frames.interaction={"context":"solo:1:a","present":true,"position":point.position,"wild":false,"nearest":point.id,
-		"near_stations":[],"nearest_station":"","development":false,"motion":true,
-		"data":{"version":1,"catalog":Catalog.signature,"revision":7,"available":[point.id],"observations":[],"clues":{},"focus":{"serial":1,"point":point.id}}}
-	frames.crop={"context":"solo:1:a","present":true,"wild":false,"nearby_plot":-1,"position":point.position,"development":false,"motion":true,"data":{"version":2,"catalog":Crops.signature,"beds":[],"focus":{}}}
+	var bank:=Vector3(6.6,0,-.15)
+	frames.interaction={"context":"solo:1:a","present":true,"wild":false,"water_bank":bank,
+		"near_stations":[],"nearest_station":"","focus":{}}
+	frames.crop={"context":"solo:1:a","present":true,"wild":false,"nearby_plot":-1,"position":bank,"development":false,"motion":true,"data":{"version":2,"catalog":Crops.signature,"beds":[],"focus":{}}}
 	var untouched:=frames.duplicate(true)
 	view._process(0)
-	check(view.panel.visible and view.title.text==point.name and view.cue_until==0,"first display opens the requested inspection without replaying an old cue")
-	view.observe.pressed.emit();view.observe.pressed.emit()
-	check(requests.size()==1 and payload(0).revision==7 and payload(0).point==point.id and payload(0).action=="observe","one pending observation emits only its current revision-bound request")
-	check(frames==untouched,"views cannot mutate the supplied world facts")
-	var relationship:Dictionary=Catalog.POINTS.filter(func(entry):return entry.get("visual","")=="relationship")[0]
-	var old_roots:Mesh=view.points[relationship.id].get_node("Roots").mesh
-	stage.bed_locations[0]+=Vector3(1,0,0)
-	frames.interaction.structure_revision=1
-	view._process(0)
-	check(view.points[relationship.id].get_node("Roots").mesh!=old_roots,"a detached placement revision refreshes relationship art using current bed positions")
-	frames.interaction.data.revision=8;frames.interaction.data.observations=[point.observation]
-	view._process(0)
-	check(view.cue_until>0 and view.observe.disabled and view.observe.text=="Recorded in this Garden","a new revision shows its cue and recorded state without granting anything")
-	ui.close_panels();frames.interaction.context="guest:2:b";frames.interaction.data.focus={}
-	view._process(0)
-	check(view.cue_until==0 and not view.pending and not view.panel.visible,"a new session establishes a baseline without reopening or replaying the old observation")
+	var cue:=view.nearby_interaction()
+	check(cue.position==bank and cue.actions[0].text=="Fill watering vessel" and not ui.is_overlay_open(),
+		"a dry traveler sees a prompt at the actual bank without opening a panel")
+	check(frames==untouched and requests.is_empty(),"water presentation leaves world facts and input alone")
+	frames.interaction.water_bank=Vector3.INF
+	check(view.nearby_interaction().is_empty(),"no water cue is rendered without a bank")
 	var known:Array=[];known.resize(24);known.fill(false);known[0]=true
 	var counts:Array=Parts.empty_counts();counts[Parts.HOOK]=1
 	var costs:Array=[];costs.resize(24);costs.fill(2)
@@ -75,7 +63,7 @@ func run():
 	frames.station={"present":true,"status":"Ready","counts":counts,"knowledge":12,
 		"available":{"stash":free_stash,"shared":free_shared},"discoveries":known,"reclamation_costs":costs}
 	frames.interaction.near_stations=["monster_studies"];frames.interaction.nearest_station="monster_studies"
-	frames.interaction.data.focus={"serial":2,"point":"monster_studies"}
+	frames.interaction.focus={"serial":2,"point":"monster_studies"}
 	view._process(0)
 	var ledger = view.station_controls
 	check(view.station_panel.visible and not ledger.apply.disabled,"a stored trophy enables the Offering Altar view")
@@ -89,7 +77,7 @@ func run():
 	check(ledger.source_pick.get_selected_metadata()=="stash" and ledger.offering_reward.text=="+4 Knowledge"
 		and "1 → 0" in ledger.offering_balance.text,"a first offering previews the sole available source and its cost")
 	ledger.apply.pressed.emit()
-	check(requests.size()==2 and requests[1].data.action=="care_offer_"+str(Parts.HOOK)+"_stash" and frames.station.available.stash[Parts.HOOK]==1 and frames.station.counts[Parts.HOOK]==1,"station UI requests an offering from its explicit source without spending its displayed inventory")
+	check(requests.size()==1 and requests[0].data.action=="care_offer_"+str(Parts.HOOK)+"_stash" and frames.station.available.stash[Parts.HOOK]==1 and frames.station.counts[Parts.HOOK]==1,"station UI requests an offering from its explicit source without spending its displayed inventory")
 	free_stash[Parts.HOOK]=0
 	frames.station.studied=[shared_trophy]
 	ledger.refresh()
@@ -101,6 +89,10 @@ func run():
 	check(ledger.trophy_list.get_child_count()==0 and ledger.trophy_empty.visible
 		and not ledger.trophy_offer.visible and ledger.apply.disabled,
 		"empty stock leaves no rows or payable offering")
+	frames.interaction.context="guest:2:b";view._process(0)
+	check(not view.station_panel.visible,"a new session closes the previous station without replaying its focus")
+	frames.interaction.focus.serial=3;view._process(0)
+	check(view.station_panel.visible,"a fresh station focus opens in the new session")
 	ui.close_panels()
 	var bed:Dictionary={"slot":0,"species":0,"cycle":"crop-a","revision":3,"stage":2,"opportunity":"patient_bud","compatible":true,"available":true,"preserved":false,
 		"remaining":30.0,"growth_rate":1.0,"garden_remaining":30.0,"wild_remaining":15.0,"chance":.1,"base_chance":.1,"preserve_chance":.25,"extra_seconds":15.0,
@@ -109,25 +101,25 @@ func run():
 	var crop=view.get_node("Crops");crop._process(0)
 	check(crop.panel.visible and crop.bed_caption.text=="Cultivation Bed 1" and crop.outcome.text.contains("30s"),"crop inspector resolves its content labels and supplied growth times")
 	crop.preserve.pressed.emit()
-	check(requests.size()==2 and not crop.confirm.disabled,"selecting a crop card is a local preview")
+	check(requests.size()==1 and not crop.confirm.disabled,"selecting a crop card is a local preview")
 	crop.confirm.pressed.emit();crop.confirm.pressed.emit()
-	check(requests.size()==3 and payload(2).cycle=="crop-a" and payload(2).stage==2 and payload(2).revision==3
-		and payload(2).action=="preserve_bud","confirmed crop choice captures its cycle, stage and revision and refuses a repeated pending click")
+	check(requests.size()==2 and payload(1).cycle=="crop-a" and payload(1).stage==2 and payload(1).revision==3
+		and payload(1).action=="preserve_bud","confirmed crop choice captures its cycle, stage and revision and refuses a repeated pending click")
 	ui.close_panels();crop.refresh_quick_water()
 	check(crop.quick_water.visible,"watering control follows the nearby eligible crop and carried water facts")
 	crop.quick_water.pressed.emit()
-	check(payload(3).action=="water_crop" and payload(3).revision==3,"quick watering emits an ordinary Garden request")
+	check(payload(2).action=="water_crop" and payload(2).revision==3,"quick watering emits an ordinary Garden request")
 	bed.sprinkler=true;bed.water_available=false;crop._process(0);crop.refresh_quick_water()
 	check(stage.wet_slots[0] and not crop.quick_water.visible,"sprinkler coverage darkens soil and removes the quick watering action")
 	crop.water_nearby()
-	check(requests.size()==4,"sprinkler coverage suppresses a stale quick water action")
+	check(requests.size()==3,"sprinkler coverage suppresses a stale quick water action")
 	bed.sprinkler=false;bed.water_available=true;crop._process(0)
 	check(not stage.wet_slots[0],"the soil dries when automatic coverage ends")
 	bed.stage=3;bed.revision=4;crop.flower_shortcut()
-	check(requests.size()==5 and payload(4).action=="flower_crop" and payload(4).stage==3 and payload(4).revision==4 and frames.crop.data.beds[0].stage==3,"the seed harvest shortcut requests the mature crop without changing its displayed maturity")
+	check(requests.size()==4 and payload(3).action=="flower_crop" and payload(3).stage==3 and payload(3).revision==4 and frames.crop.data.beds[0].stage==3,"the seed harvest shortcut requests the mature crop without changing its displayed maturity")
 	frames.crop.context="guest:2:new";frames.crop.data.focus={};crop._process(0)
 	check(crop.waiting_until==0 and crop.last_bed.is_empty() and not crop.panel.visible,"a new crop context retires pending inspector state")
-	frames.ambience={"wild":false,"motion":true,"water_position":Vector3(6.6,0,-.15),"position":Vector3(6.6,0,-.15),"development":false,"data":{"available":["spring_water"]}}
+	frames.ambience={"wild":false,"motion":true,"water_position":Vector3(6.6,0,-.15),"position":Vector3(6.6,0,-.15),"water_life":true}
 	var ambience=view.get_node("Ambience");ambience._process(.2)
 	check(ambience.colonies.sheltered_spring.visible and ambience.colonies.sheltered_spring.multimesh.instance_count==8,"ambience uses the bounded authored local colony")
 	frames.ambience.motion=false;ambience._process(.2)
@@ -181,5 +173,5 @@ func run():
 	check(cabinet.cabinet_grid.get_child_count()==0 and cabinet.cabinet_empty.visible and cabinet.reclaim_button.disabled,
 		"depleted stock displays an empty cabinet and disables reclamation")
 	view.free();stage.free();ui.free()
-	if not failed:print("PASS: standalone Garden views, detached frames, observation and crop identities, station intentions, context cleanup and ambient motion")
+	if not failed:print("PASS: standalone Garden views, detached frames, water prompts and crop identities, station intentions, context cleanup and ambient motion")
 	quit(1 if failed else 0)

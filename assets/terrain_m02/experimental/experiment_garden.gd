@@ -139,20 +139,16 @@ func _generate_habitat(inventory: Dictionary) -> void:
 		var point: Vector3 = stage.PLOTS[index]
 		protections.append(Shapes.disk("bed_%d" % index, "plot", planar(point), 1.06))
 	protections.append(Shapes.disk("altar", "station", Vector2(-3.5, -2), 0.88))
-	# Keep authored interaction landmarks usable on the generated Garden floor.
-	# This reserves geometry only; research and construction still authorize services.
-	for point: Dictionary in preload("res://garden_interaction_catalog.gd").POINTS:
-		var reserved_point := Shapes.disk("interaction_"+point.id,"interaction",planar(point.position),0.65)
-		reserved_point.requires_access=false # Reserve scenery, without an invisible actor collider.
-		reserved_point.blocks_movement=false
-		reserved_point.blocks_construction=point.get("blocks_construction",true)
-		protections.append(reserved_point)
 	for id: String in stage.HEART_STATIONS:
 		var reserved_station := Shapes.disk("native_station_"+id,"station",planar(stage.HEART_STATIONS[id]),0.65)
 		reserved_station.requires_access=false
 		reserved_station.blocks_movement=(id=="living_archive")
 		protections.append(reserved_station)
 	var cleared_beds: Array=protections.duplicate()
+	# Retain the generated terrain clearings on saved Gardens. These bare areas
+	# have no interaction, destination, or placement reservation.
+	for center in [Vector2(-1.8,4.8),Vector2(6.0,1.5),Vector2(4.1,.45),Vector2(-7,-5.5)]:
+		cleared_beds.append({"center":center,"radius":.65})
 	for index in range(3,habitat_beds):
 		var owned_bed := Shapes.disk("owned_bed_%d"%index,"plot",planar(stage.PLOTS[index]),1.3)
 		owned_bed.blocks_movement=false # The construction record supplies its actual footprint.

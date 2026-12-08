@@ -2,7 +2,6 @@ extends SceneTree
 const ExpeditionCase = preload("res://tests/support/expedition_case.gd")
 const Growth=preload("res://cultivation_growth.gd")
 const Care=preload("res://garden_crop_state.gd")
-const Garden=preload("res://garden_interaction_service.gd")
 const View=preload("res://garden_crop_view.gd")
 var failed:=false
 func check(ok: bool,message: String) -> void:
@@ -42,10 +41,7 @@ func run() -> void:
  game._process(.016)
  check(hud.garden_hud.vessel.is_visible_in_tree(),"the normal Garden frame shows a confirmed fill")
  check(game.combat_events.filter(func(e):return e.kind=="audio" and e.shape=="vessel_filled").size()==1,"a real spring fill emits one cue")
- check(garden_view.nearby_interaction().actions[0].text=="Inspect","the full vessel exposes spring inspection")
- game.act(1,false);garden_view._process(0.0)
- check(garden_view.panel.visible and garden_view.selected=="spring_water","the observation remains accessible")
- game.ui.close_panels()
+ check(garden_view.nearby_interaction().is_empty() and not game.garden_commands.interact(1),"a filled vessel leaves no secondary water interaction")
  p.pos=game.Stage.PLOTS[0]
  var before_age: float=bed.age;var rng_before: int=game.rng.state;var xp: Array=p.character.xp.duplicate();var fam: Array=p.character.plants.duplicate();var stock: Array=g.stock.duplicate()
  var path: String=g.path;var old: Dictionary=bed.duplicate(true);g.path=base+"-missing/save"

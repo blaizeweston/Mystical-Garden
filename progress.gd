@@ -33,7 +33,7 @@ var needs_altar_backup:=false
 const GardenDevelopment = preload("res://garden_development_state.gd")
 var garden_development: Dictionary = {}
 var garden_development_error := ""
-var garden_interactions: Dictionary=preload("res://garden_interaction_state.gd").blank()
+var garden_interactions: Dictionary={"version":1}
 
 const Seeds = preload("res://seed_catalog.gd")
 const Parts = preload("res://weapon_parts.gd")
@@ -260,7 +260,13 @@ func _read_garden() -> Error:
 	for owner: String in personal_custody:
 		if personal_custody[owner].state!="active" and Custody.capture(self,owner)!=Custody.blank_payload():return ERR_INVALID_DATA
 	if not legacy_personal_owner.is_empty() and Custody.capture(self,"")!=Custody.blank_payload():return ERR_INVALID_DATA
-	garden_interactions=preload("res://garden_interaction_state.gd").normalize(file.get_value("garden_interactions","state",{}))
+	var saved_interactions: Variant=file.get_value("garden_interactions","state",{})
+	garden_interactions=saved_interactions.duplicate(true) if saved_interactions is Dictionary else {}
+	var interaction_version: Variant=garden_interactions.get("version",1)
+	garden_interactions.version=maxi(1,interaction_version) if interaction_version is int else 1
+	if garden_interactions.version==1:
+		for key in ["revision","observations","receipts","latest"]:
+			garden_interactions.erase(key)
 	altar_recipes={}
 	var recorded=file.get_value("altar","recipes",{})
 	if recorded is Dictionary:

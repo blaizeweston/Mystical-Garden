@@ -107,7 +107,7 @@
     "garden_canopy": {"label":"Foliage-only Garden canopy, spatial visibility and rounded reclamation joins", "files":["garden_canopy.gd", "garden_canopy.gd.uid", "garden_canopy_catalog.gd", "garden_canopy_catalog.gd.uid", "garden_boundary.gd", "garden_boundary.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd"]},
     "combat_effects": {"label":"Owned Core/native effect timelines, lifecycle, bounded execution and rollback", "files":["combat_effect_timeline.gd", "combat_effect_timeline.gd.uid", "native_effects_world.gd", "native_effects_world.gd.uid"]},
     "actor_presentation": {"label":"Detached avatar, spectator and dropped-item presentation", "files":["actor_presentation_world.gd", "actor_presentation_world.gd.uid", "spectator_view.gd", "spectator_view.gd.uid", "inventory_drop_visuals.gd", "inventory_drop_visuals.gd.uid", "stage.gd"]},
-    "garden_view_ports": {"label":"Detached Garden observation, crop, station, return and ambience presentation ports", "files":[
+    "garden_view_ports": {"label":"Detached Garden water, crop, station and ambience presentation ports", "files":[
         "garden_presentation_world.gd",
         "assets/terrain_m02/experimental/experiment_garden.gd"
       ]},
@@ -470,9 +470,9 @@
         "gate_interaction.gd.uid"
       ]
     },
-    "garden_observations": {
-      "label": "Garden location hierarchy, observation commands, receipts and presentation",
-      "files": ["garden_interaction_catalog.gd", "garden_interaction_catalog.gd.uid", "garden_interaction_state.gd", "garden_interaction_state.gd.uid", "garden_interaction_service.gd", "garden_interaction_service.gd.uid", "garden_interaction_view.gd", "garden_interaction_view.gd.uid", "garden_commands_world.gd", "garden_commands_world.gd.uid"]
+    "garden_interactions": {
+      "label": "Garden shoreline interaction, station focus and crop request routing",
+      "files": ["garden_interaction_catalog.gd", "garden_interaction_catalog.gd.uid", "garden_interaction_view.gd", "garden_interaction_view.gd.uid", "garden_commands_world.gd", "garden_commands_world.gd.uid"]
     },
     "garden_costs": {
       "label": "Garden offering previews and existing party material claims",
@@ -482,15 +482,8 @@
       ]
     },
     "garden_zones": {
-      "label": "Garden footprints, water placement and stable bed membership",
+      "label": "Garden footprints, Shoreline access and paths",
       "files": ["garden_layout.gd", "garden_layout.gd.uid", "garden_water.gd", "garden_water.gd.uid"]
-    },
-    "garden_relationships": {
-      "label": "Authored plant conditions and existing Altar refinement clues",
-      "files": [
-        "garden_relationships.gd",
-        "garden_relationships.gd.uid"
-      ]
     },
     "garden_life": {
       "label": "Cosmetic Garden wind, water, bounded moths and motion control",
@@ -1076,7 +1069,7 @@
     "run_summary_ui_data": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_grafts", "life"],
     "loadout_ui_data": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_grafts", "life"],
     "request_host_session": ["gameplay_ui", "network_session", "menus"],
-    "configure_gameplay_ui": ["gameplay_ui", "wilds_bestiary", "menu_layout", "settings", "menus", "classes", "garden_observations", "garden_view_ports", "actor_presentation"],
+    "configure_gameplay_ui": ["gameplay_ui", "wilds_bestiary", "menu_layout", "settings", "menus", "classes", "garden_interactions", "garden_view_ports", "actor_presentation"],
     "_handle_ui_request": ["gameplay_ui", "garden_feature_ui", "seeds", "expedition_grafts", "affinity_cards", "network_session", "party_ui", "life"],
     "enemy_health": ["encounter_roster", "combat", "world_snapshot"],
     "mark_checkpoint_ready": ["expeditions", "affinity_cards"],
@@ -1901,12 +1894,12 @@
     "affinity_scaling": {"kind":"unit", "profile":"affinity", "systems":["combat_affinity_contracts","combat_builds","affinity_cards","expedition_grafts","core_combat","thorn_affinity","frost_affinity","fire_affinity","water_affinity","wood_affinity","vital_affinity","player_lifecycle","player_vitals","player_build_ui"], "package":false},
     "shared_affinity_status": {"kind": "unit", "profile": "affinity", "systems": ["expedition_statistics", "classes", "combat", "combat_affinity_contracts", "core_combat", "enemy_tactics", "fire_affinity", "frost_affinity", "incoming_player_hit", "plant_affinities", "player_hit_conditions", "player_protection", "thorn_affinity", "water_affinity", "weapons"], "package": false},
     "combat_effects": {"kind":"unit", "systems":["combat_effects","core_combat","classes","player_lifecycle"], "profile":"terrain", "package":false},
-    "garden_commands": {"kind":"unit", "systems":["garden_observations","garden_cultivation_structures","garden_relationships"], "profile":"terrain", "package":false},
+    "garden_commands": {"kind":"unit", "systems":["garden_interactions","garden_returns"], "profile":"terrain", "package":false},
     "garden_cultivation": {"kind":"unit", "systems":["garden_care","cultivation_growth","seeds","items"], "profile":"terrain", "package":false},
     "enemy_redesign_models": {"kind":"unit", "systems":["huskwhorl_presentation","brambleknot_motion","wickerthorn_presentation","enemy_redesign_models","nightbloom_presentation","cinderbole_presentation","thornweft_motion"], "package":false},
     "actor_presentation": {"kind":"unit", "systems":["actor_presentation","presentation","avatar_motion_view","player_weapon_actions","player_lifecycle","player_vitals","expedition_participation","life","items"], "profile":"terrain", "package":false},
-    "garden_view_ports_coop": {"kind":"pair", "systems":["garden_view_ports","garden_observations","garden_care","garden_stations","garden_cinematics","garden_returns","garden_life","garden_cultivation_structures","connection_flow","world_snapshot","garden","items","characters","seeds","knowledge","gameplay_ui"], "profile":"terrain", "package":true},
-    "garden_view_ports": {"kind":"unit", "systems":["garden_view_ports","garden_observations","garden_care","garden_stations","garden_cultivation_structures","garden_returns","garden_life","garden_cinematics","gameplay_ui","items","inventory_custody"], "package":false},
+    "garden_view_ports_coop": {"kind":"pair", "systems":["garden_view_ports","garden_interactions","garden_care","garden_stations","garden_cinematics","garden_returns","garden_life","garden_cultivation_structures","connection_flow","world_snapshot","garden","items","characters","seeds","knowledge","gameplay_ui"], "profile":"terrain", "package":true},
+    "garden_view_ports": {"kind":"unit", "systems":["garden_view_ports","garden_interactions","garden_care","garden_stations","garden_cultivation_structures","garden_returns","garden_life","garden_cinematics","gameplay_ui","items","inventory_custody"], "package":false},
     "world_presentation": {"kind":"unit", "systems":["world_presentation","presentation","terrain","event_audio","soundscape"], "package":false},
     "world_guidance": {"kind":"unit", "systems":["wild_flora", "world_guidance","gameplay_ui","presentation","party_ui","life","garden"], "package":false},
     "guest_replication": {"kind":"unit", "systems":["guest_replication","world_snapshot","presentation","connection_flow","network_session","life"], "package":false},
@@ -3099,7 +3092,7 @@
         "seeds",
         "items",
         "expeditions",
-        "garden_observations",
+        "garden_interactions",
         "garden_returns",
         "heart_growth_visual",
         "garden_stations",
@@ -3127,7 +3120,7 @@
       "systems": ["living_archive","garden_development",
         "garden_cultivation_structures",
         "garden_zones",
-        "garden_observations",
+        "garden_interactions",
         "garden_care",
         "knowledge",
         "items",
@@ -3141,7 +3134,7 @@
       "systems": ["living_archive","garden_development",
         "garden_cultivation_structures",
         "garden_zones",
-        "garden_observations",
+        "garden_interactions",
         "garden_care",
         "knowledge",
         "cultivation_growth",
@@ -3153,7 +3146,7 @@
       "kind": "unit",
       "systems": ["collection_feedback", "garden_development",
         "garden_care",
-        "garden_observations",
+        "garden_interactions",
         "seeds",
         "items",
         "characters",
@@ -3169,7 +3162,7 @@
       "systems": ["garden_development",
         "garden_hud",
         "garden_care",
-        "garden_observations",
+        "garden_interactions",
         "seeds",
         "items",
         "characters",
@@ -3187,7 +3180,7 @@
         "garden_cinematics",
         "knowledge",
         "garden_zones",
-        "garden_observations",
+        "garden_interactions",
         "settings",
         "expeditions",
         "garden_care",
@@ -3208,7 +3201,7 @@
         "garden_cinematics",
         "knowledge",
         "garden_zones",
-        "garden_observations",
+        "garden_interactions",
         "settings",
         "expeditions",
         "garden_care",
@@ -3222,32 +3215,13 @@
     "garden_interactions": {
       "kind": "unit",
       "systems": ["garden_development",
-        "garden_observations",
+        "garden_interactions",
         "garden_costs",
         "garden",
         "items",
         "weapons",
         "garden_zones",
         "garden_life",
-        "garden_relationships",
-        "garden_cinematics",
-        "garden_care",
-        "cultivation_growth",
-        "garden_returns"
-      ],
-      "package": true
-    },
-    "garden_interactions_coop": {
-      "kind": "pair",
-      "systems": ["garden_development",
-        "garden_observations",
-        "garden_costs",
-        "garden",
-        "items",
-        "weapons",
-        "garden_zones",
-        "garden_life",
-        "garden_relationships",
         "garden_cinematics",
         "garden_care",
         "cultivation_growth",
@@ -3261,10 +3235,9 @@
         "garden",
         "terrain",
         "presentation",
-        "garden_observations",
+        "garden_interactions",
         "garden_zones",
         "garden_life",
-        "garden_relationships",
         "garden_cinematics",
         "garden_cultivation_structures",
         "characters",
@@ -3279,7 +3252,7 @@
         "garden_returns",
         "garden_cinematics",
         "garden_life",
-        "garden_observations",
+        "garden_interactions",
         "expeditions",
         "items",
         "seeds",
@@ -3294,7 +3267,7 @@
         "garden_returns",
         "garden_cinematics",
         "garden_life",
-        "garden_observations",
+        "garden_interactions",
         "expeditions",
         "items",
         "seeds",
@@ -3308,8 +3281,7 @@
       "systems": ["garden_development",
         "garden_zones",
         "garden_life",
-        "garden_relationships",
-        "garden_observations",
+        "garden_interactions",
         "knowledge",
         "seeds",
         "items",
@@ -3329,8 +3301,7 @@
       "systems": ["garden_development",
         "garden_zones",
         "garden_life",
-        "garden_relationships",
-        "garden_observations",
+        "garden_interactions",
         "knowledge",
         "seeds",
         "items",
@@ -3350,10 +3321,9 @@
         "inventory_custody",
         "seeds",
         "knowledge",
-        "garden_observations",
+        "garden_interactions",
         "garden_zones",
         "garden_life",
-        "garden_relationships",
         "garden_care",
         "cultivation_growth"
       ],
@@ -3423,10 +3393,9 @@
         "menus",
         "weapons",
         "gate_access",
-        "garden_observations",
+        "garden_interactions",
         "garden_zones",
         "garden_life",
-        "garden_relationships",
         "garden_cinematics",
         "garden_stations",
         "menu_layout",
@@ -3475,7 +3444,6 @@
         "expeditions",
         "garden_zones",
         "garden_life",
-        "garden_relationships",
         "garden_cinematics",
         "garden_cultivation_structures",
         "heart_growth_visual",
@@ -3577,10 +3545,9 @@
         "characters",
         "settings",
         "terrain",
-        "garden_observations",
+        "garden_interactions",
         "garden_zones",
         "garden_life",
-        "garden_relationships",
         "garden_cinematics",
         "menu_layout",
         "ui_copy",
@@ -4626,18 +4593,18 @@
     ],
     [
       "foundation",
-      "garden_observations",
-      "Existing save transactions own observation commits and rollback"
+      "garden_interactions",
+      "Existing transactions own Garden changes and load old saves"
     ],
     [
       "knowledge",
-      "garden_observations",
-      "Technology capabilities unlock authored location descendants"
+      "garden_interactions",
+      "Technology capabilities unlock physical Garden stations"
     ],
     [
-      "garden_observations",
+      "garden_interactions",
       "presentation",
-      "Read-only state drives local inspection and post-commit cues"
+      "Read-only state drives prompts, station focus and crop care"
     ],
     [
       "weapons",
@@ -4656,18 +4623,8 @@
     ],
     [
       "garden_zones",
-      "garden_observations",
-      "Layout anchors and parent zones use the existing inspection route"
-    ],
-    [
-      "seeds",
-      "garden_relationships",
-      "Mature crops in registered beds enable authored observations"
-    ],
-    [
-      "garden_relationships",
-      "garden_observations",
-      "Journal clues reference existing Altar recipes without granting outputs"
+      "garden_interactions",
+      "Shoreline reach and terrain clearance govern vessel fills"
     ],
     [
       "garden_zones",
@@ -4716,7 +4673,7 @@
     ],
     [
       "garden_care",
-      "garden_observations",
+      "garden_interactions",
       "Existing Garden route and private cultivation projection"
     ],
     [
@@ -5416,7 +5373,7 @@
     },
     "_act": {
       "collection_feedback":{"additive":true,"systems":["collection_feedback"]},
-      "crop_card_harvest":{"additive":true,"systems":["garden_care","garden_observations"]}
+      "crop_card_harvest":{"additive":true,"systems":["garden_care","garden_interactions"]}
     },
     "attack_hints_snapshot": {"cinder_pose_hints":{"systems":["cinderbole_presentation","world_snapshot","guest_replication","world_presentation"],"additive":true},"nightbloom_aim_hints":{"systems":["nightbloom_presentation","world_snapshot","guest_replication","world_presentation"],"additive":true},"botanical_mantle_hints":{"systems":["directional_cover","world_snapshot","guest_replication","world_presentation"],"additive":true},"botanical_wicker_hints":{"systems":["stationary_opening","world_snapshot","guest_replication","world_presentation"],"additive":true}},
     "campaign_snapshot": {
@@ -5911,7 +5868,7 @@
       "begin": ["characters", "menu_layout", "title_play"]
     },
     "garden_commands_world.gd": {
-      "handle": ["garden_observations","garden_care","cultivation_growth","seeds","items","knowledge","garden","garden_feature_ui","gate_access","weapons","persistence_operations"]
+      "handle": ["garden_interactions","garden_care","cultivation_growth","seeds","items","knowledge","garden","garden_feature_ui","gate_access","weapons","persistence_operations"]
     },
     "local_gameplay_input.gd": {
       "input": ["local_gameplay_input","gameplay_ui","menu_layout","menus","developer_garden","developer_testing_arena","garden_development","ability_aim","player_build_ui","expedition_summary","core_combat"],
@@ -6462,7 +6419,7 @@
         "cultivation_growth",
         "garden_care",
         "garden_cinematics",
-        "garden_observations",
+        "garden_interactions",
         "inventory_custody",
         "persistence_operations",
         "living_archive"
@@ -6472,7 +6429,7 @@
         "persistence_operations",
         "cultivation_growth",
         "garden_cinematics",
-        "garden_observations",
+        "garden_interactions",
         "inventory_custody",
         "living_archive"
       ]
@@ -7002,7 +6959,7 @@
       }
     },
     "world_snapshot.gd":{"newline":"crlf","regions":{"boss_reveal_decode":{"systems":["boss_health_hud","world_snapshot","guest_replication","network_session"]}}},
-    "network_contract.gd":{"newline":"crlf","regions":{"boss_reveal_capability":{"systems":["boss_health_hud","world_snapshot","connection_flow","network_session"]}}},
+    "network_contract.gd":{"newline":"crlf","regions":{"boss_reveal_capability":{"systems":["boss_health_hud","world_snapshot","connection_flow","network_session"]},"garden_interaction_projection":{"systems":["garden_interactions","garden_view_ports","world_snapshot","connection_flow","network_session"]}}},
     "encounter_config.gd":{"newline":"crlf","regions":{"boss_reveal_word":{"systems":["boss_health_hud","world_snapshot"]}}},
     "enemy_tactics.gd":{"newline":"crlf","regions":{"boss_reveal_reset":{"systems":["boss_health_hud","enemy_tactics","expedition_continuation"]}}},
     "encounter_roster.gd": {
@@ -7185,18 +7142,6 @@
         }
       }
     },
-      "garden_presentation_world.gd": {
-        "newline": "lf",
-        "regions": {
-          "saved_garden_structure_revision": {
-            "systems": [
-              "garden_development",
-              "garden_view_ports",
-              "world_guidance"
-            ]
-          }
-        }
-      },
       "garden_water.gd": {
         "newline": "lf",
         "regions": {
@@ -7206,31 +7151,6 @@
             ]
           },
           "saved_garden_layout_2": {
-            "systems": [
-              "garden_development"
-            ]
-          }
-        }
-      },
-      "garden_interaction_view.gd": {
-        "newline": "lf",
-        "regions": {
-          "saved_garden_layout_1": {
-            "systems": [
-              "garden_development"
-            ]
-          },
-          "saved_garden_layout_2": {
-            "systems": [
-              "garden_development"
-            ]
-          },
-          "saved_garden_layout_3": {
-            "systems": [
-              "garden_development"
-            ]
-          },
-          "saved_garden_layout_4": {
             "systems": [
               "garden_development"
             ]
@@ -7661,12 +7581,17 @@
         },
         "interaction_state": {
           "systems": [
-            "garden_observations"
+            "garden_interactions",
+            "garden_cinematics",
+            "garden_returns"
           ]
         },
         "interaction_load": {
           "systems": [
-            "garden_observations"
+            "garden_interactions",
+            "garden_cinematics",
+            "garden_returns",
+            "inventory_custody"
           ]
         }
       }
@@ -7743,7 +7668,7 @@
         },
         "garden_catalog": {
           "systems": [
-            "garden_observations"
+            "garden_interactions"
           ]
         }
       }

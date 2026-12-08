@@ -15,7 +15,6 @@ signal refresh_requested
 signal interfaces_requested
 signal requested(command: String, data: Dictionary)
 var _stage: Node3D
-var _points: Dictionary={}
 var _facts: Dictionary={}
 var _interface_layers: Array[CanvasLayer]=[]
 var force_playback:=false
@@ -46,8 +45,8 @@ var _source_context:=""
 var _expansion_route: Curve3D
 const EXPANSION_DURATION:=5.0
 ## Only presentation nodes cross this boundary; never Game or mutable actors.
-func configure(stage: Node3D, points: Dictionary) -> void:
- _stage=stage;_points=points.duplicate()
+func configure(stage: Node3D) -> void:
+ _stage=stage
 func present(facts: Dictionary) -> void:
  _facts=facts.duplicate(true)
  if _facts.get("pending") is Array:
@@ -138,9 +137,6 @@ func conceal(pending: Array,forming: float=0.0) -> void:
    var station: Node3D=_stage.heart_stations[value.station];remember(station);station.visible=amount>.001;station.scale=Vector3.ONE*maxf(.001,amount)
   if value.get("kind") in ["spring","zone"]:
    if amount<.6:hidden_zones.append(value.zone)
-   for point in Layout.Catalog.POINTS:
-    if point.parent!=value.zone:continue
-    var model: Node3D=_points[point.id];remember(model);model.visible=model.visible and amount>.6
  _stage.set_meta("garden_growth_hidden_zones",hidden_zones)
 func begin(value: Dictionary) -> void:
  if value.get("kind","")=="return":return

@@ -3,7 +3,6 @@ extends SceneTree
 const ExpeditionCase = preload("res://tests/support/expedition_case.gd")
 const State=preload("res://garden_crop_state.gd")
 const Catalog=preload("res://garden_crop_catalog.gd")
-const Garden=preload("res://garden_interaction_service.gd")
 const View=preload("res://garden_crop_view.gd")
 var failed:=false
 func check(ok: bool,message: String) -> void:

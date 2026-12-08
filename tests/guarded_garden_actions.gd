@@ -506,7 +506,7 @@ func caller_effect_fault(phase: String, _path: String, outcome: String, attempts
 
 func caller_effects() -> void:
  var fresh := true
- for action in ["irrigation_grant","water","observation","purchase","contribution","construct","refund","sprinkler_purchase","sprinkler_refund","grove_purchase","grove_refund"]:
+ for action in ["irrigation_grant","water","purchase","contribution","construct","refund","sprinkler_purchase","sprinkler_refund","grove_purchase","grove_refund"]:
   for outcome in ["ABORTED_RESTORED","UNCERTAIN","COMMITTED_CLEANUP_PENDING"]:
    if not open_world(fresh): return
    fresh=false
@@ -578,11 +578,6 @@ func caller_effects() -> void:
      player.pos=world.Stage.PLOTS[0]
      command="garden:"+JSON.stringify({"point":"bed_1","action":"water_crop","request":"f6-water",
       "revision":bed.care.revision,"stage":1,"cycle":bed.care.cycle})
-    "observation":
-     var point := preload("res://garden_interaction_catalog.gd").point("heart_root_scar")
-     player.pos=point.position
-     command="garden:"+JSON.stringify({"point":point.id,"action":"observe","request":"f6-observation",
-      "revision":world.progress.garden_interactions.get("revision",0)})
    if not invoke.is_valid(): invoke=world.send_garden_action.bind(command)
    var recorded_energy: int = world.progress.archive.garden.get("energy",0)
    var recorded_builds: int = world.progress.archive.garden.get("built",0)
@@ -637,13 +632,6 @@ func caller_effects() -> void:
       and status.begins_with("Garden water nourishes")==committed,"water cost, crop, and cue match "+outcome)
      facts.merge({"watered":watered,"vessel_filled":player.spring_water,"cues":cues,
       "revision":world.progress.plots[0].care.revision})
-    "observation":
-     var state: Dictionary=world.progress.garden_interactions
-     var recorded := preload("res://garden_interaction_state.gd").observed(state,"old_root_scar")
-     var receipt := preload("res://garden_interaction_state.gd").receipt(state,world.local_character.identity+":f6-observation")
-     check(recorded==not aborted and receipt.is_empty()==aborted
-      and status.begins_with("Garden observation recorded")==committed,"observation discovery and notification match "+outcome)
-     facts.merge({"recorded":recorded,"receipt":receipt,"revision":state.get("revision",0)})
    if not aborted:
     invoke.call()
     world.refresh_feedback()

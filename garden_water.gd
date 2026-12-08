@@ -2,7 +2,7 @@ extends RefCounted
 ## Reachable banks of the water actually drawn in the current Garden.
 ## Terrain keeps its movement authority; these read-only queries never move actors.
 const Shape=preload("res://assets/terrain_m02/terrain_feature_geometry.gd")
-const Catalog=preload("res://garden_interaction_catalog.gd")
+const FILL_REACH:=1.45
 const BANK_CLEARANCE:=0.40 # metres; leaves room for the existing 0.34 m actor
 const ACTOR_RADIUS:=0.34
 const CONTRACT:="garden-terrain-water-banks-2"
@@ -86,7 +86,7 @@ static func nearby(stage: Node3D, position: Vector3) -> Dictionary:
 	var features:=_features(stage)
 	if features.is_empty():return {}
 	var at:=Vector2(position.x,position.z)
-	var reach:=float(Catalog.point("spring_water").range)
+	var reach:=FILL_REACH
 	var candidates := _candidates(features,at,reach)
 	if candidates.is_empty() or not _valid_bank(stage,features,at):return {}
 	for candidate in candidates:

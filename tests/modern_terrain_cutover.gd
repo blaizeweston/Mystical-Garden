@@ -2,7 +2,7 @@ extends SceneTree
 const Field = preload("res://battlefield.gd")
 const Surface = preload("res://assets/terrain_m02/wilds_play_surface.gd")
 const NavWorld = preload("res://mob_sim/mob_nav_world.gd")
-const Catalog = preload("res://garden_interaction_catalog.gd")
+const Water = preload("res://garden_water.gd")
 var failures := 0
 
 func check(ok: bool, message: String) -> void:
@@ -69,12 +69,8 @@ func run() -> void:
 			var near := Vector2(at.x,at.z)+Vector2.from_angle(TAU*i/16)*1.4
 			reachable=reachable or garden.barrier.walkable(near)
 		check(reachable,"owned bed %d retains a walkable interaction approach"%index)
-	for point: Dictionary in Catalog.POINTS:
-		var reachable := false
-		for i in 16:
-			var candidate: Vector2=Field.planar(point.position)+Vector2.from_angle(TAU*i/16)*minf(float(point.range)-.1,1.0)
-			reachable=reachable or garden.barrier.walkable(candidate)
-		check(reachable,"the generated Garden preserves access to "+str(point.id))
+	var bank:=Water.anchor(world.stage)
+	check(bank.is_finite() and garden.barrier.walkable(Field.planar(bank)),"the generated Garden preserves access to shoreline watering")
 	var original: PackedVector2Array=garden.state.outline.duplicate()
 	var cost: float=garden.funds.energy
 	world.stage.update_garden(400,3)

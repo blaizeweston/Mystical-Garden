@@ -4,6 +4,14 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Garden observations retired
+
+The four observation spots, interaction panels, recording feedback, and plant relationship clues are gone. Garden banks still fill the vessel, and the Altar still discovers Lantern Moss and Whispervine refinements from their normal ingredients. Former markers no longer reserve construction space. The generated rock and plant clearings are retained for compatible Garden layouts.
+
+Existing v1 saves discard just the retired observation fields when loaded and subsequently saved. First Awakening, growth recaps and their acknowledgements, expedition returns, and Living Archive records keep their existing owners.
+
+Focused solo and loopback fixtures cover shoreline fills, crop and station actions, legacy request rejection, save migration, growth, and returns. The co-op compatibility check requires builds that support the current Garden projection. The older Garden appearance fixture fails the same two assertions on baseline c58e64a because it exercises the previous in-Garden appearance controls.
+
 ### Garden water indicator
 
 Garden Ledger and Quiet Garden show Vessel full directly above Storage when the local traveler has water. Both bordered rows have the same dimensions. An accepted fill briefly highlights the marker and plays the water cue. Reduced motion skips the pulse. The marker follows host-confirmed state in co-op, remains visible after a rejected or failed watering, and disappears when watering uses the vessel.

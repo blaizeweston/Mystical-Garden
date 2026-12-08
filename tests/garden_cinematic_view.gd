@@ -41,7 +41,7 @@ func run() -> void:
 	hidden.visible=false
 	root.add_child(hidden)
 	var view := View.new()
-	view.configure(stage,{})
+	view.configure(stage)
 	view.refresh_requested.connect(func():refreshes+=1)
 	view.interfaces_requested.connect(func():view.capture_interfaces([ui,hidden]))
 	view.requested.connect(func(command: String,data: Dictionary):requests.append({"command":command,"data":data.duplicate(true)}))
@@ -126,5 +126,5 @@ func run() -> void:
 	hidden.free()
 	stage.free()
 	await process_frame
-	if not failed:print("PASS: standalone cinematic ownership, detached observations, root camera, formation, interface restoration, cancellation and bounded acknowledgement retry")
+	if not failed:print("PASS: standalone cinematic ownership, detached frames, root camera, formation, interface restoration, cancellation and bounded acknowledgement retry")
 	quit(1 if failed else 0)

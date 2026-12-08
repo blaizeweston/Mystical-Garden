@@ -11,6 +11,7 @@ const VERSION := 1
 const RPC_NODE := "MysticalGarden"
 const CAPABILITIES := {
 	"living_archive": 1,
+	"garden_interaction_projection": 1,
 	"garden_growth_events": preload("res://garden_growth_state.gd").NETWORK_VERSION,
 	"character_appearance": preload("res://character_appearance.gd").VERSION,
 	"terrain_actor_motion": ActorMotion.VERSION,

@@ -1,7 +1,6 @@
 extends SceneTree
 const Sessions=preload("res://tests/support/session_case.gd")
 const Construction=preload("res://tests/support/garden_case.gd")
-const Interactions=preload("res://garden_interaction_service.gd")
 const Care=preload("res://garden_crop_state.gd")
 const Gate=preload("res://persistence_writer_integration.gd")
 var game:Node
@@ -23,14 +22,14 @@ func until(predicate:Callable)->bool:
 func check_read_models():
 	var peer:int=game.local_player_id()
 	var complete:Dictionary=game.garden_commands.projection(peer)
-	var observation:Dictionary=game.garden_commands.observation_projection(peer)
-	for field in observation:
-		check(observation[field]==complete[field],"lightweight observation agrees with the published "+str(field))
 	check(game.garden_commands.projection_epoch(peer)==str(complete.get("epoch","")),"scalar context agrees with the published epoch")
 	check(game.cultivation.water_carried(peer)==bool(game.cultivation.projection(peer).get("spring_water",false)),"scalar water status agrees with the complete crop projection")
-	var expected_available:Array=complete.get("available",[]).duplicate()
-	observation.available.clear()
-	check(game.garden_commands.projection(peer).get("available",[])==expected_available,"lightweight observation inspection is detached")
+	for field in ["catalog","version","available","observations","receipts","clues","latest"]:
+		check(not complete.has(field),"the private frame omits retired observation field "+field)
+	var expected_focus: Dictionary=complete.get("focus",{}).duplicate(true)
+	var focus: Dictionary=game.garden_commands.station_focus(peer)
+	focus.clear()
+	check(game.garden_commands.station_focus(peer)==expected_focus,"station focus facts are detached")
 func run():
 	role=OS.get_cmdline_user_args()[0]
 	var signals:=OS.get_environment("MYSTICAL_TERRAIN_TEST_SIGNALS")
@@ -60,7 +59,7 @@ func run():
 	check(await until(func():return current_scene.get_instance_id()!=prior),"guarded return finishes before world removal")
 	await process_frame
 	check(port.frame("crop").is_empty(),"a retained presentation port rejects a removed world")
-	if not failed:print("PASS: Garden view ports co-op ",role," real observation/crop/station requests, detached guest facts, physical construction, exactly-once spending and Garden rejoin")
+	if not failed:print("PASS: Garden view ports co-op ",role," real crop and station requests, detached guest facts, physical construction, exactly-once spending and Garden rejoin")
 	quit(1 if failed else 0)
 
 func join_title(menu:Node)->Node:
@@ -79,18 +78,13 @@ func host_run():
 	if not check(await until(func():return game.players.size()==2 and game.players.values().all(func(actor):return Sessions.Session.ready_for(actor))),"guest registers"):return
 	var guest:int=game.players.keys().filter(func(peer):return peer!=1)[0]
 	var garden=game.progress
+	game.app_settings.values.garden_cinematics=false
+	game.players[1].pos=Vector3(0,0,1.5)
+	game.act(1,false)
+	if not check(garden.heart.awakened and garden.plots.size()==3,"the fresh Garden awakens and grants starter beds"):return
 	garden.heart.unlock_direct("clearing_1")
 	check_read_models()
-	var point:Dictionary=Interactions.Catalog.point("heart_root_scar")
-	game.players[1].pos=point.position;game.players[guest].pos=point.position
-	if not check(game.garden_commands.allowed(point) and game.garden_commands.nearest(guest,game.garden_commands.projection(guest))==point.id,"researched root scar is reachable"):return
 	var parts:Array=garden.parts.duplicate();var experience:Array=game.players[guest].character.xp.duplicate()
-	game.act(guest,false);mark("observe_ready")
-	if not check(await until(func():return marked("observed")),"guest records through the real panel"):return
-	check(garden.garden_interactions.revision==1 and garden.garden_interactions.receipts.size()==1,"repeated UI click commits exactly one observation")
-	check(garden.parts==parts and game.players[guest].character.xp==experience,"an observation supplies no items or Class XP")
-	var disk=game.Progress.new();disk.path=game.progress.path
-	check(disk.load_garden()==OK and disk.garden_interactions.revision==1,"committed observation is saved only in the disposable world")
 	game.players[1].pos=game.stage.bed_position(0);game.players[guest].pos=game.stage.bed_position(0)
 	game.seed_reserve(game.players[1]).stock[0]+=1;game.players[1].seed_choice=0;game.cultivation.plant_seed(1,0);garden.advance_growth(168.75)
 	if not check(int(garden.plots[0].stage)==2 and game.cultivation.focus(guest,0),"a real planted crop is ready for inspection"):return
@@ -126,24 +120,21 @@ func host_run():
 	if not check(await until(func():return game.players.size()==1 and not game.departure_settlement.blocks_admission(identity) and not game.network_session.has_character(identity)),"host releases the prior binding and settlement before readmission"):return
 	mark("readmission_ready")
 	if not check(await until(func():return marked("rejoined")),"guest reconnects to the Garden"):return
-	check(garden.garden_interactions.receipts.size()==1 and garden.knowledge==knowledge+4 and Care.preserved(garden.plots[0]),"rejoin cannot replay the observation, crop choice or offering")
+	check(garden.knowledge==knowledge+4 and Care.preserved(garden.plots[0]),"rejoin cannot replay the crop choice or offering")
 	mark("done")
 	check(await until(func():return marked("guest_done")),"guest finishes its received-state checks")
 	await create_timer(.3).timeout
 
 func guest_run():
-	if not check(await until(func():return marked("observe_ready") and game.network_session.role()=="Guest" and game.guest_replication.has_details()),"Garden projection arrives"):return
+	if not check(await until(func():return marked("crop_ready") and game.garden_commands.projection_epoch(game.local_player_id())!=""),"host prepares a crop and publishes the current Garden"):return
 	check_read_models()
 	var view=game.get_node("GardenInteractions")
-	if not check(await until(func():return view.panel.visible and view.selected=="heart_root_scar"),"host-authorized focus opens the real local observation panel"):return
-	view.observe.pressed.emit();view.observe.pressed.emit()
-	if not check(await until(func():return game.garden_commands.projection(game.local_player_id()).get("revision",0)==1 and view.observe.disabled),"committed observation reaches its source view"):return
-	game.ui.close_panels();mark("observed")
-	if not check(await until(func():return marked("crop_ready")),"host prepares a crop"):return
 	var crop=view.get_node("Crops")
 	if not check(await until(func():return crop.panel.visible and crop.preserve.visible and not crop.last_bed.is_empty()),"real crop focus opens its inspector"):return
 	var expected_revision:int=int(crop.last_bed.revision)+1
-	crop.preserve.pressed.emit();crop.preserve.pressed.emit()
+	crop.preserve.pressed.emit()
+	if not check(not crop.confirm.disabled,"preserving a bud shows the real confirmation step"):return
+	crop.confirm.pressed.emit();crop.confirm.pressed.emit()
 	if not check(await until(func():return game.cultivation.projection(game.local_player_id()).get("beds",[]).any(func(bed):return bed.get("preserved",false))),"one authoritative crop choice arrives"):return
 	game.ui.close_panels();mark("preserved")
 	if not check(await until(func():return marked("harvest_ready") and int(game.guest_character.data.plants[1])==1 and game.cultivation.projection(game.local_player_id()).get("beds",[]).any(func(bed):return bed.slot==0 and bed.stage==3)),"guest receives native harvest familiarity and matured crop state"):return
@@ -163,10 +154,10 @@ func guest_run():
 	if not check(await until(func():return marked("readmission_ready")),"host confirms safe Garden readmission"):return
 	game=await join_title(current_scene)
 	if game==null:return
-	if not check(await until(func():return game.network_session.role()=="Guest" and game.garden_commands.projection(game.local_player_id()).get("revision",0)==1),"current Garden state is recovered"):return
+	if not check(await until(func():return game.network_session.role()=="Guest" and game.garden_commands.projection_epoch(game.local_player_id())!=""),"current Garden state is recovered"):return
 	await process_frame
 	view=game.get_node("GardenInteractions")
-	check(view.cue_until==0 and not view.panel.visible and not view.station_panel.visible,"rejoin restores state without replaying a cue or old focus")
+	check(not view.station_panel.visible,"rejoin restores state without replaying old station focus")
 	var copy:Dictionary=game.garden_presentation.frame("crop")
 	if check(not copy.data.beds.is_empty(),"received crop is available for detached inspection"):
 		copy.data.beds[0].revision=-999

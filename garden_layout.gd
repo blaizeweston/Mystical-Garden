@@ -9,20 +9,13 @@ static func zone(id: String) -> Dictionary:
  for entry in Catalog.ZONES:
   if entry.id==id:return entry
  return {}
-static func zone_beds(id: String,count: int) -> Array[int]:
- var result: Array[int]=[]
- for bed_id in zone(id).get("beds",[]):
-  var index:=int(str(bed_id).trim_prefix("bed_"))-1
-  if index>=0 and index<count:result.append(index)
- return result
 static func destinations(stage: Node3D) -> Array:
  var result: Array=[stage.gate_position(),stage.altar_position()].filter(func(at):return at.is_finite())+stage.bed_positions().filter(func(at):return at.is_finite())
  for id in stage.HEART_STATIONS:
   if (id=="living_archive" or stage.heart_unlocked.has(id)) and stage.station_position(id).is_finite():result.append(stage.station_position(id))
- for point in Catalog.POINTS:
-  if enabled(point,stage.heart_unlocked):
-   var at: Vector3=preload("res://garden_water.gd").anchor(stage) if point.id=="spring_water" else point.position
-   if at.is_finite():result.append(at)
+ if enabled(zone("sheltered_spring"),stage.heart_unlocked):
+  var bank:=preload("res://garden_water.gd").anchor(stage)
+  if bank.is_finite():result.append(bank)
  return result
 static func reserved(stage: Node3D,point: Vector3,_radius: float,padding: float=0.0) -> bool:
  if point.length()<1.75+padding:return true

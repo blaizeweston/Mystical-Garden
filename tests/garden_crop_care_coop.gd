@@ -1,7 +1,6 @@
 extends SceneTree
 
 const SessionCase = preload("res://tests/support/session_case.gd")
-const Garden=preload("res://garden_interaction_service.gd")
 const View=preload("res://garden_crop_view.gd")
 const Placement=preload("res://tests/support/garden_placement_case.gd")
 const Art=preload("res://assets/structures/structure_art.gd")

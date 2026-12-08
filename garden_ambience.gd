@@ -1,7 +1,6 @@
 extends Node
 
 # Cosmetic only: local transforms/shaders, no gameplay RNG, saves or network events.
-const Layout=preload("res://garden_layout.gd")
 const Catalog=preload("res://garden_interaction_catalog.gd")
 const MOTH_LIMIT:=8
 signal refresh_requested
@@ -40,12 +39,11 @@ func _process(delta: float) -> void:
  elapsed=0
  refresh_requested.emit()
  var motion: bool=_facts.get("motion",true)
- var projection: Dictionary=_facts.get("data",{});var available: Array=projection.get("available",[])
  for colony in colonies.values():colony.hide()
  for zone in Catalog.ZONES:
   if not zone.has("ambience"):continue
   var at: Vector3=_facts.get("water_position",Vector3.INF) if zone.get("water_access",false) else zone.get("position",Vector3.INF)
-  var visible: bool=not _stage.get_meta("garden_growth_hidden_zones",[]).has(zone.id) and motion and not _facts.get("wild",false) and available.has(zone.ambience.requires_point) and at.is_finite() and _stage.get_meta("garden_growth_camera",{}).get("target",_facts.get("position",Vector3.INF)).distance_to(at)<float(zone.ambience.range)
+  var visible: bool=not _stage.get_meta("garden_growth_hidden_zones",[]).has(zone.id) and motion and not _facts.get("wild",false) and _facts.get("water_life",false) and at.is_finite() and _stage.get_meta("garden_growth_camera",{}).get("target",_facts.get("position",Vector3.INF)).distance_to(at)<float(zone.ambience.range)
   if visible and not colonies.has(zone.id):colonies[zone.id]=build_colony(zone,at)
   if colonies.has(zone.id):
    colonies[zone.id].visible=visible

@@ -20,7 +20,6 @@ const Parts = preload("res://weapon_parts.gd")
 const Items = preload("res://item_catalog.gd")
 const Menu = preload("res://main_menu.tscn")
 const Appearance = preload("res://character_appearance.gd")
-const GardenInteractions = preload("res://garden_interaction_service.gd")
 const MATURE := 10000.0
 
 var errors := 0
@@ -93,12 +92,8 @@ func run() -> void:
 		"complete forest trees replace the flat rendered barrier without replacing movement rules")
 	check(garden.barrier.walkable(garden.planar(player.pos)), "production avatar starts on clear ground")
 	var view := game.get_node("GardenInteractions")
-	var scar := GardenInteractions.Catalog.point("heart_root_scar")
-	var spring := GardenInteractions.Catalog.point("spring_water")
 	view._process(0.0)
-	check(not view.points[scar.id].visible and not game.garden_commands.allowed(scar),
-		"the experimental Root Scar is hidden and unavailable before Reaching Roots")
-	check(not view.points[spring.id].visible and not garden.structure_nodes.has("spring")
+	check(not garden.structure_nodes.has("spring")
 		and not garden.state.landmarks.has("spring") and not game.stage.station_position("spring").is_finite(),
 		"there is no starter watering basin or reserved invisible footprint")
 	var start: Vector3 = player.pos
@@ -179,8 +174,6 @@ func run() -> void:
 		return game.progress.heart.purchase(game.progress, "clearing_1"))
 	check(game.progress.heart.has("clearing_1") and garden.state.reclaimed_cells == 0, "research grants permission without paid reclamation")
 	view._process(0.0)
-	check(view.points[scar.id].visible and game.garden_commands.allowed(scar),
-		"Reaching Roots reveals the original journal observation")
 	var place := Placement.find(garden.construction, "bed", Vector2(2.34, -4.58), PI/12., garden.planar(game.players[1].pos))
 	check(place.is_finite(), "new bed fits beyond the fully grown Heart")
 	for cancel_with_mouse: bool in [false, true]:
@@ -579,7 +572,7 @@ func run() -> void:
 	var bank:=preload("res://garden_water.gd").anchor(game.stage)
 	player.pos=bank;view._process(0.0)
 	check(game.progress.heart.has("irrigation") and bank.is_finite() and garden.barrier.walkable(garden.planar(bank))
-		and game.garden_commands.allowed(spring) and game.cultivation.spring_ready()
+		and game.garden_commands.water_bank(game.HOST).is_finite() and game.cultivation.spring_ready()
 		and game.cultivation.fill_water(game.HOST) and player.get("spring_water",false),
 		"Root Irrigation unlocks a dry bank of existing Garden water without basin construction")
 	check(not garden.Build.CATALOG.has("spring") and not garden._placement_refusal("spring",0).is_empty()
