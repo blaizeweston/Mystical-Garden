@@ -42,13 +42,15 @@ func run() -> void:
  game.Altar.combine(game,p,refine)
  check(g.part_count(game.Parts.rare_part(i))==rare_before+1 and reserve.parts[game.Parts.rare_part(i)]==0,"shared altar refinement returns its result to shared storage")
  game.show_garden_altar(1)
- check(UIFixture.control(game,"altar_view").recipe_pick.item_count>1,"altar offers remembered recipes")
- for index in range(1,UIFixture.control(game,"altar_view").recipe_pick.item_count):
-  var recorded: Dictionary=UIFixture.control(game,"altar_view").recipe_pick.get_item_metadata(index)
-  if recorded.output==game.Items.seed_id(i):
-   UIFixture.control(game,"altar_view").recipe_pick.item_selected.emit(index)
-   check(UIFixture.control(game,"altar_view").draft[0].item==game.Items.seed_id(a) and UIFixture.control(game,"altar_view").draft[1].item==game.Items.seed_id(b),"recorded recipe selector populates both real sacrifice slots")
-   break
+ var altar: Control = UIFixture.control(game,"altar_view")
+ check(altar.recipe_list.get_child_count()>0,"altar offers remembered recipes")
+ altar.recipe_search.text="FROST"
+ altar.recipe_search.text_changed.emit(altar.recipe_search.text)
+ var filtered: Array = altar.recipe_list.get_children().filter(func(button):return button.get_meta("recipe").output==game.Items.seed_id(i))
+ check(filtered.size()==1 and not filtered[0].disabled,"search by result finds the recorded Frostbell recipe")
+ if filtered.size()==1:
+  filtered[0].pressed.emit()
+  check(altar.draft[0].item==game.Items.seed_id(a) and altar.draft[1].item==game.Items.seed_id(b),"loading the recorded recipe fills both live sacrifice slots")
  game.ui.close_panels()
  UIFixture.control(game,"progression_view").present(game.progression_ui_data({"tab":0}))
  var nodes: Array=UIFixture.control(game,"progression_view").seed_nodes(g.discoveries,g.stock)

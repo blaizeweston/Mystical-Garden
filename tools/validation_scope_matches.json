@@ -2198,18 +2198,6 @@
       }
     },
 
-    "garden_altar_panel.gd": {
-      "ui_copy_1": {
-        "match": "   var plus:=Label.new();plus.text=\" + \";plus.add_theme_font_size_override(\"font_size\",28);offerings.add_child(plus)\n var result_title:=Label.new();result_title.text=\"Result\";result_title.add_theme_font_size_override(\"font_size\",14);left.add_child(result_title)\n var result_row:=HBoxContainer.new();left.add_child(result_row)\n",
-        "baseline": "   var plus:=Label.new();plus.text=\" + \";plus.add_theme_font_size_override(\"font_size\",28);offerings.add_child(plus)\n var result_title:=Label.new();result_title.text=\"Result \u00b7 ? until discovered\";result_title.add_theme_font_size_override(\"font_size\",14);left.add_child(result_title)\n var result_row:=HBoxContainer.new();left.add_child(result_row)\n"
-      },
-      "ui_copy_0": {
-        "match": "func _ready() -> void:\n var title:=Label.new();title.text=\"ALTAR\";title.add_theme_font_size_override(\"font_size\",23);add_child(title)\n var navigation:=HBoxContainer.new();add_child(navigation)\n",
-        "baseline": "func _ready() -> void:\n var title:=Label.new();title.text=\"GARDEN SACRIFICE ALTAR\";title.add_theme_font_size_override(\"font_size\",23);add_child(title)\n var navigation:=HBoxContainer.new();add_child(navigation)\n"
-      }
-    },
-
-
     "class_catalog.gd": {
       "wr_lyre_name": {"match":"    \"id\": \"4_2\",\n    \"name\": \"Chorus Lyre\",\n","baseline":"    \"id\": \"4_2\",\n    \"name\": \"Petal Fan\",\n"},
       "wr_omen_name": {"match":"    \"id\": \"4_1\",\n    \"name\": \"Omen Lantern\",\n","baseline":"    \"id\": \"4_1\",\n    \"name\": \"Spore Censer\",\n"},

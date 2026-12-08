@@ -8428,23 +8428,6 @@
       }
     },
 
-    "garden_altar_panel.gd": {
-      "newline": "crlf",
-      "regions": {
-        "ui_copy_1": {
-          "systems": [
-            "ui_copy"
-          ]
-        },
-        "ui_copy_0": {
-          "systems": [
-            "ui_copy"
-          ]
-        }
-      }
-    },
-
-
     "class_catalog.gd": {
       "newline": "crlf",
       "regions": {

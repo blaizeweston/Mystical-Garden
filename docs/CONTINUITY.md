@@ -1,8 +1,14 @@
 # Current development handoff
 
-Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
+Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
 
 ## Establish the actual baseline
+
+### Identification Altar
+
+The Recipe Shelf lists recorded seeds and plant-part recipes by their current tab. Search matches the result and both ingredient names while retaining the draft. Recipes with missing ingredients stay visible with their state labeled. Selecting an available recipe fills both slots from the selected storage. The ingredient grid retains drag and drop, the storage and rarity pickers, and name or rarity sorting. Small windows stack the shelf and ingredient grid in the scrolling area and keep the offering preview and confirmation in view.
+
+The live Garden rendered the Altar at 1080 × 720 and 490 × 360 and verified keyboard search and a shared refinement. Focused fixtures passed for detached search and requests, recorded recipes, seed identification, host and guest combinations, and guarded save rollback.
 
 ### Living Archive
 

@@ -55,11 +55,39 @@ func run() -> void:
 	check(not ui.is_overlay_open(),"world eligibility closes a graft screen after leaving its Altar")
 
 	var seed := Items.seed_id(0)
-	var facts := {"revision":0,"draft":[{},{}],"recipes":[],"unknown":1,
+	var moss := Items.seed_id(1)
+	var veil := Items.seed_id(2)
+	var facts := {"revision":0,"draft":[{},{}],"recipes":[
+		{"mode":"seeds","inputs":[seed,moss],"output":veil,"name":"Veilcap seed"},
+		{"mode":"parts","inputs":[Items.part_id(1),Items.part_id(1)],"output":Items.part_id(5),"name":"Heartwood Barb"}
+	],"unknown":1,
 		"species_known":1,"species_total":24,"stash":[{"item":seed,"quantity":2}],"shared":[],
 		"preview":{"known":false,"can_combine":false,"text":"Choose ingredients."},"message":"Ready"}
+	facts.shared.append_array([{"item":seed,"quantity":1},{"item":moss,"quantity":1}])
 	ui.show_altar(facts)
-	check(altar.grid.get_child_count()==28,"Altar renders its inventory without a world reference")
+	check(altar.grid.get_child_count()==1 and altar.grid.get_child(0).entry.item==seed,"Altar renders its available inventory without empty slots or a world reference")
+	count=requests.size()
+	altar.recipe_search.text="  LANTERN veil "
+	altar.recipe_search.text_changed.emit(altar.recipe_search.text)
+	check(altar.recipe_list.get_child_count()==1 and altar.recipe_list.get_child(0).disabled
+		and "Missing ingredients" in altar.recipe_list.get_child(0).text,"search matches ingredient and result, and shows unavailable recipes")
+	altar.storage_pick.select(1)
+	altar.storage_pick.item_selected.emit(1)
+	var recipe_button: Button = altar.recipe_list.get_child(0)
+	check(not recipe_button.disabled,"switching storage updates recipe availability without clearing the query")
+	ui.update_altar(facts)
+	check(altar.recipe_list.get_child(0)==recipe_button and requests.size()==count,"refresh and searching keep stable recipe buttons and send no request")
+	recipe_button.pressed.emit()
+	check(requests.back().data.draft==[{"item":seed,"source":"shared"},{"item":moss,"source":"shared"}],
+		"loading a recipe proposes both ingredients from the selected source")
+	count=requests.size()
+	altar.recipe_search.text="heartwood"
+	altar.recipe_search.text_changed.emit(altar.recipe_search.text)
+	check(altar.recipe_list.get_child_count()==0 and "No recorded recipes match" in altar.recipe_status.text
+		and requests.size()==count and altar.draft[1].item==moss,"search affects only the active tab and preserves the current draft")
+	altar.storage_pick.select(0)
+	ui.show_altar(facts)
+	check(altar.recipe_search.text.is_empty(),"a newly opened Altar resets the search")
 	facts.stash[0].quantity=9
 	check(altar.available(seed,"stash")==2,"Altar inventory projection is detached")
 	altar.move_stack("offering_0",{"type":"garden_item_stack","source":"stash","item":seed})

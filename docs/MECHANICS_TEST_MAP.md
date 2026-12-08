@@ -1543,8 +1543,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `exploration.gd` | fog_extent_input | terrain |
 | `exploration.gd` | chart_extent | terrain |
 | `cultivation_growth.gd` | watering_compatibility | garden_stations |
-| `garden_altar_panel.gd` | ui_copy_1 | ui_copy |
-| `garden_altar_panel.gd` | ui_copy_0 | ui_copy |
 | `class_catalog.gd` | wr_lyre_name | weapons, oracle_progression, presentation |
 | `class_catalog.gd` | wr_omen_name | weapons, oracle_progression, presentation |
 | `class_catalog.gd` | wr_grave_name | weapons, reaper_progression, presentation |
