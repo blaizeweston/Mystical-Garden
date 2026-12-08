@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Heart Offerings
+
+The Offering Tray organizes shared plant and monster parts into tabs. It retains quantities across tabs and lists the parts and both rewards before confirmation. Reserved inventory stays protected. The existing host transaction commits the materials, Growth Energy and Knowledge together.
+
+The terrain lab and normal Garden fixtures exercised single and mixed offerings and stale quote rejection. The rendered game verified a mixed contribution and both balances at 1000 × 700, then opened the stacked tray with both footer actions at 490 × 360.
+
 ### Garden construct and place
 
 The Construct tab offers Construct and place alongside Construct and store. Direct placement spends only after a valid site is confirmed. The existing host construction transaction saves the payment and the new, placed record together, with the actual cost retained for deconstruction. Escape returns to Construct without creating an inventory item.

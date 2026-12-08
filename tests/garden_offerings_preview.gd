@@ -49,6 +49,7 @@ func run() -> void:
 	view.open_offerings()
 	var panel = view.offering_dialog
 	_pick(panel, plant)
+	check(int(panel.quantity.max_value) == funds.available(plant), "quantity cannot reach reserved parts")
 	panel.quantity.value = 1
 	var original: int = funds.inventory[plant]
 	var started := Time.get_ticks_usec()
@@ -68,6 +69,13 @@ func run() -> void:
 	_pick(panel, monster)
 	panel.quantity.value = 45
 	var quote: Dictionary = panel.review.duplicate(true)
+	check(quote.items == {plant: 40, monster: 45}
+		and funds.items[plant].name in panel.selected_parts.text
+		and funds.items[monster].name in panel.selected_parts.text
+		and panel.confirm_offer.text == "Offer 85 parts"
+		and panel.growth_gain.text == "+%d Growth Energy" % quote.energy
+		and panel.knowledge_gain.text == "+%d Knowledge" % quote.knowledge,
+		"tray preserves selections across categories and previews both rewards")
 	var forged := quote.duplicate(true)
 	forged.energy += 1
 	check(not funds.offer(forged) and funds.energy == old_energy + funds.unit_energy(monster),
@@ -153,6 +161,7 @@ func run() -> void:
 	quit(int(errors > 0))
 
 func _pick(panel, item: String) -> void:
+	panel.categories.current_tab = 1 if panel.model.items[item].category == "monster_part" else 0
 	for index in panel.list.item_count:
 		if panel.list.get_item_metadata(index) == item:
 			panel.list.select(index)

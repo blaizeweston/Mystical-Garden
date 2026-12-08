@@ -128,7 +128,7 @@ func run() -> void:
 	check(garden.funds.quote({plant: initial_parts + 1}).is_empty(), "insufficient inventory cannot be confirmed")
 	var initial_quote: Dictionary = garden.funds.quote({plant: 8})
 	select_offering(panel, plant, 8)
-	check(panel.status.text.contains("+8 Knowledge"), "panel quotes immediate Knowledge")
+	check(panel.knowledge_gain.text == "+8 Knowledge", "panel quotes immediate Knowledge")
 	panel.confirm_offer.pressed.emit()
 	check(game.progress.part_count(Parts.THORN) == initial_parts - 8 and garden.funds.energy == initial_quote.energy
 		and game.progress.knowledge == initial_knowledge + 8,
@@ -628,6 +628,7 @@ func step_progress(game: Node, seconds: float) -> void:
 	game._physics_process(0.0)
 
 func select_offering(panel: Window, id: String, amount: int) -> void:
+	panel.categories.current_tab = 1 if panel.model.items[id].category == "monster_part" else 0
 	for index in panel.list.item_count:
 		if panel.list.get_item_metadata(index) == id:
 			panel.list.select(index)

@@ -448,7 +448,7 @@ func open_offerings() -> void:
 		game.tell(game.HOST, "Visit the Heart to offer shared parts.")
 		return
 	_refresh_parts()
-	offering_dialog.present(funds)
+	offering_dialog.present(funds, func() -> int: return game.progress.knowledge)
 
 func _refresh_parts() -> void:
 	for id: String in funds.items:

@@ -274,7 +274,7 @@ func _growth_cost(proposal: Dictionary) -> int:
 
 func open_offerings() -> void:
 	if state != null and not growing and visible:
-		offering_dialog.present(offerings)
+		offering_dialog.present(offerings, knowledge.available_knowledge)
 
 func _refresh_offerings() -> void:
 	if active and not preview.is_empty():
