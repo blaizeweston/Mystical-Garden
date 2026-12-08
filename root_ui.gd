@@ -203,7 +203,8 @@ func update_state(new_state: Dictionary) -> void:
 		update_health_pool()
 	else:
 		health_pool.hide()
-		garden_hud.present(state.get("garden_hud",Settings.DEFAULT_GARDEN_HUD),int(state.get("carried",0)),int(state.get("insight",0)))
+		garden_hud.present(state.get("garden_hud", Settings.DEFAULT_GARDEN_HUD), int(state.get("carried", 0)),
+			int(state.get("insight", 0)), "", bool(state.get("water_carried", false)), bool(state.get("reduced_motion", false)))
 	floor_track.update_track(int(state.get("floor",1)),bool(state.get("wild",false)))
 	boss_panel.update_view(state.get("boss",{}))
 	party_panel.update_party(state.get("party",[]),bool(state.get("wild",false)))

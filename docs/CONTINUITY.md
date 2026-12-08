@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Garden water indicator
+
+Garden Ledger and Quiet Garden show Vessel full directly above Storage when the local traveler has water. Both bordered rows have the same dimensions. An accepted fill briefly highlights the marker and plays the water cue. Reduced motion skips the pulse. The marker follows host-confirmed state in co-op, remains visible after a rejected or failed watering, and disappears when watering uses the vessel.
+
+Native checks filled and used the vessel, and measured matching rows at 1080 × 720 and 490 × 360. Focused checks covered both HUD layouts, Settings, solo watering rollback, and the guest's fill, rejection and committed use.
+
 ### Offering Altar
 
 The Offering Ledger lists only monster trophies with at least one free unit in the current traveler's personal stash or shared Garden storage. Each row shows the available count from each source and the current Knowledge reward. The selected trophy shows its first or repeat reward, the stock after offering from the chosen source, and the reward for donating the same shared trophy at the Heart. An exhausted trophy disappears and the ledger selects another available trophy or shows the empty state.

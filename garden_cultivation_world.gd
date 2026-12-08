@@ -50,7 +50,6 @@ func fill_water(id: int) -> bool:
 	if player.get("spring_water",false):return true
 	player.spring_water=true
 	preload("res://event_audio.gd").emit(world,"vessel_filled",player.pos)
-	world.tell(id,"Watering vessel filled. Use it on a growing crop.")
 	preload("res://diagnostic_journal.gd").event("garden","spring_water_collected",{"actor":id,"point":"spring_water","source":source.source,"position":[source.position.x,source.position.y,source.position.z]})
 	return true
 func spring_ready() -> bool:

@@ -123,13 +123,17 @@ func guest_run() -> void:
  var id: int=game.local_player_id()
  var spring: Vector3=preload("res://garden_water.gd").anchor(game.stage)
  if not await until(func():return game.players[id].pos.distance_to(spring)<1.0):check(false,"guest reaches spring");return
- var cue: Control=preload("res://tests/support/gameplay_ui_case.gd").control(game,"interaction_cue")
+ var ui=preload("res://tests/support/gameplay_ui_case.gd")
+ var hud: Control=ui.control(game,"player_hud")
+ var cue: Control=ui.control(game,"interaction_cue")
+ check(not hud.garden_hud.vessel.visible,"the guest starts without a full-vessel marker")
  check(await until(func():return cue.visible and cue._actions[0].get_child(1).text=="Fill watering vessel"),
   "guest sees the cue at their reachable Garden spring")
  game.send_action(false)
  var view=game.get_node("GardenInteractions")
  if not await until(func():return game.cultivation.projection(id).get("spring_water",false) and game.players[id].pos.distance_to(game.Stage.PLOTS[0])<1.0):check(false,"water carried to crop");return
  check(not game.ui.is_overlay_open(),"guest fills without opening a menu")
+ check(await until(func():return hud.garden_hud.vessel.is_visible_in_tree()),"the guest sees the host-confirmed vessel even away from the bank")
  var water_request:=View.request(bed(),"water_crop")
  var crops=view.get_node("Crops")
  crops.refresh_quick_water()
@@ -143,6 +147,7 @@ func guest_run() -> void:
  send(water_request)
  if not await until(func():return game.status.contains("already watered")):check(false,"host rejects the previously valid water request after coverage changes");return
  check(game.cultivation.projection(id).spring_water and not bed().watered,"guest retains the vessel and receives no manual care flag")
+ check(hud.garden_hud.vessel.is_visible_in_tree(),"rejected guest watering keeps the marker")
  mark("water_refused")
  if not await until(func():return marked("uncovered") and bed().get("water_available",false) and not bed().get("sprinkler",true)):check(false,"manual watering becomes available again");return
  check(await until(func():return not Art.is_wet(game.stage.rendered_beds[0].node)),"guest dry soil follows removal of coverage")
@@ -151,6 +156,7 @@ func guest_run() -> void:
  crops.quick_water.pressed.emit();send(water_request);mark("water_sent")
  if not await until(func():return marked("seed_ready") and bed().get("stage",-1)==3 and bed().get("flower_enabled",false)):check(false,"seed harvest choice arrives");return
  check(bed().watered,"committed watering is shared")
+ check(await until(func():return not hud.garden_hud.vessel.visible),"the replicated debit clears the guest marker")
  check(await until(func():return game.get_node("EventAudio").last_played.has("crop_watered")),"nearby guest receives the watering cue")
  send(View.request(bed(),"flower_crop"));mark("seed_sent")
  check(await until(func():return marked("done") and bed().is_empty()),"seed harvest empties the crop without another growth cycle")

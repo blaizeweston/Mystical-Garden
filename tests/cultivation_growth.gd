@@ -38,6 +38,9 @@ func run() -> void:
  check(garden_view.nearby_interaction().actions[0].text=="Fill watering vessel","the spring advertises its direct interaction")
  game.act(1,false);garden_view._process(0.0)
  check(p.get("spring_water",false) and not game.ui.is_overlay_open(),"spring interaction fills the vessel directly")
+ var hud: Control=preload("res://tests/support/gameplay_ui_case.gd").control(game,"player_hud")
+ game._process(.016)
+ check(hud.garden_hud.vessel.is_visible_in_tree(),"the normal Garden frame shows a confirmed fill")
  check(game.combat_events.filter(func(e):return e.kind=="audio" and e.shape=="vessel_filled").size()==1,"a real spring fill emits one cue")
  check(garden_view.nearby_interaction().actions[0].text=="Inspect","the full vessel exposes spring inspection")
  game.act(1,false);garden_view._process(0.0)
@@ -47,6 +50,8 @@ func run() -> void:
  var before_age: float=bed.age;var rng_before: int=game.rng.state;var xp: Array=p.character.xp.duplicate();var fam: Array=p.character.plants.duplicate();var stock: Array=g.stock.duplicate()
  var path: String=g.path;var old: Dictionary=bed.duplicate(true);g.path=base+"-missing/save"
  check(act(game,"water_crop").has("error") and g.plots[0]==old and p.spring_water,"failed watering restores the crop and retains water")
+ game._process(.016)
+ check(hud.garden_hud.vessel.is_visible_in_tree(),"a failed watering save keeps the marker away from the bank")
  check(not game.combat_events.any(func(e):return e.kind=="audio" and e.shape=="crop_watered"),"save failure emits no watering cue")
  g.path=path;bed=g.plots[0];request=View.request(shown(game),"water_crop")
  var crop_view=game.get_node("GardenInteractions/Crops")
@@ -58,6 +63,8 @@ func run() -> void:
  p.pos=game.Stage.PLOTS[0]
  crop_view.refresh_quick_water();crop_view.quick_water.pressed.emit()
  check(Growth.watered(bed) and bed.age==before_age and not p.spring_water,"watering commits a rate, not free instant progress")
+ game._process(.016)
+ check(not hud.garden_hud.vessel.visible,"an accepted watering clears the marker")
  crop_view.refresh_quick_water()
  check(not crop_view.quick_water.visible,"the button disappears after watering")
  check(not game.garden_commands.command(1,JSON.stringify(request)).changed and is_equal_approx(Growth.rate(g,bed),1.25),"co-op retries cannot stack watering")

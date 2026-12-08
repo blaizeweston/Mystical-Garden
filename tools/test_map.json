@@ -2819,6 +2819,7 @@
     "cultivation_growth": {
       "kind": "unit",
       "systems": [
+        "garden_hud",
         "cultivation_growth",
         "garden_care",
         "seeds",
@@ -3166,6 +3167,7 @@
     "garden_crop_care_coop": {
       "kind": "pair",
       "systems": ["garden_development",
+        "garden_hud",
         "garden_care",
         "garden_observations",
         "seeds",

@@ -44,11 +44,24 @@ func run() -> void:
 		and not control(ui,"ToastPanel").visible,"repeat pickups merge into one compact receipt")
 	check(is_equal_approx(collection.get_rect().end.x,hud.garden_hud.get_rect().end.x)
 		and collection.get_rect().end.y<hud.garden_hud.position.y,"Garden receipt docks above the Storage shortcut")
-	ui.present_hud({"wild":true,"location":"The Wilds","encounter":"0 foes","carried":0,"pouch":0,"wallet":0},false)
+	var garden: Control = hud.garden_hud
+	check(not garden.vessel.visible, "an empty vessel leaves only the Storage shortcut")
+	for layout in ["quiet", "ledger"]:
+		ui.present_hud({"wild":false,"garden_hud":layout,"water_carried":true,"reduced_motion":true},false)
+		await process_frame
+		await process_frame
+		check(garden.vessel.is_visible_in_tree() and garden.vessel.size.is_equal_approx(garden.storage.size)
+			and garden.vessel.get_rect().end.y < garden.storage.position.y,
+			"the full-vessel box matches Storage in " + layout)
+		check(garden._fill_pulse==null and collection.get_rect().end.y<garden.position.y,
+			"reduced motion skips the fill pulse and receipts stay above the complete Garden HUD")
+	ui.present_hud({"wild":true,"location":"The Wilds","encounter":"0 foes","carried":0,"pouch":0,"wallet":0,"water_carried":true},false)
+	check(not garden.vessel.is_visible_in_tree(), "the Garden vessel marker stays out of the Wilds HUD")
 	check(collection.get_rect().end.is_equal_approx(hud.collection_anchor()),"Wilds receipt docks above the satchel")
 	collection.present(hud.collection_anchor(),true,true,Time.get_ticks_msec()+3000)
 	check(not collection.visible and collection._entries.is_empty(),"old receipts expire without a new message")
 	ui.present_hud({"wild":false},false)
+	check(not garden.vessel.visible, "a later empty-vessel frame clears the marker")
 	var rooted: PanelContainer = control(ui,"SessionMenu")
 	var old_padding: Vector2 = rooted.content_padding
 	rooted.content_padding = Vector2(30,18)
