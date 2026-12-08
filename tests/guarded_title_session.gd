@@ -310,9 +310,9 @@ func run() -> void:
  menu.network_port = 0
  menu.request_ip_join()
  menu.launch(true)
- check(current_scene == menu and not menu.transitioning and menu.network_dialog.visible and Slots._save_digest(proof) == proof_hash
+ check(current_scene == menu and not menu.transitioning and menu.coop_setup.is_visible_in_tree() and Slots._save_digest(proof) == proof_hash
   and not FileAccess.file_exists(empty_garden), "Title Join failure does not load or recover unclaimed Garden")
- menu.network_dialog.dismiss()
+ menu.show_page(-1)
  await process_frame
  check(DirAccess.remove_absolute(proof) == OK, "dispose Garden journal fixture")
  var scratch := empty_garden.get_base_dir().path_join("deleted.cfg.tmp")

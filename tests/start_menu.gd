@@ -90,9 +90,10 @@ func run():
 		"Back returns to the title landing and restores Play focus")
 	menu.app_settings.values.ambient_motion=false
 	menu.navigation[2].pressed.emit()
-	check(menu.navigation[2].get_node("ReachingRoots").growth==1.0,"reduced motion keeps the static roots on the highlighted button")
 	check(menu.pages[2].visible and menu.join_button.is_visible_in_tree() and not menu.continue_button.is_visible_in_tree(),"Co-op owns Join while hiding Garden save actions")
+	check(not menu.title_sidebar.visible and menu.coop_setup.traveler.is_visible_in_tree(), "Co-op opens a dedicated page with the traveler card")
 	menu.navigation[1].pressed.emit()
+	check(menu.navigation[1].get_node("ReachingRoots").growth==1.0,"reduced motion keeps the static roots on the highlighted button")
 	check(menu.pages[1].visible and menu.create_character_button.is_visible_in_tree(),"Characters has its own roster and management actions")
 	var escape:=InputEventKey.new();escape.keycode=KEY_ESCAPE;escape.pressed=true
 	menu._unhandled_key_input(escape)
@@ -164,8 +165,8 @@ func run():
 	await process_frame
 	menu=current_scene
 	check(menu.notice.text.contains("Could not connect") and not slots.summary(1).exists,"failed Join returns to title without creating or replacing a Garden")
-	check(menu.pages[2].visible and menu.network_dialog.visible and menu.network_dialog.feedback.text==menu.notice.text,"failure brings the user back to the filled join dialog")
-	menu.network_dialog.dismiss()
+	check(menu.pages[2].visible and menu.coop_setup.feedback.visible and menu.coop_setup.feedback.text==menu.notice.text,"failure brings the user back to the filled join form")
+	menu.show_page(-1)
 	menu.navigation[0].pressed.emit()
 	menu.garden_name_field.text="  Fern Hollow  "
 	menu.new_button.pressed.emit()

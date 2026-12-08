@@ -353,11 +353,11 @@ func host_run(menu: Node) -> void:
 func join(menu: Node) -> Node:
 	var title_id := menu.get_instance_id()
 	menu.show_page(2)
-	menu.join_button.pressed.emit()
-	if not check(menu.network_dialog.visible, "real title opens Join by IP"):
+	menu.request_ip_join()
+	if not check(menu.coop_setup.is_visible_in_tree(), "real title opens Join by IP"):
 		return null
-	menu.network_dialog.address_field.text = "127.0.0.1:" + str(port)
-	menu.network_dialog.submit.pressed.emit()
+	menu.coop_setup.address_field.text = "127.0.0.1:" + str(port)
+	menu.join_button.pressed.emit()
 	if not check(await until(func(): return current_scene.get_instance_id() != title_id and SessionCase.role(current_scene) == "Guest" and current_scene.stage.experimental_garden.remote_revision >= 0), "title admits guest and supplies Garden"):
 		print("JOIN STATE ", [SessionCase.role(current_scene), current_scene.get("status"), current_scene.get("return_message")])
 		return null

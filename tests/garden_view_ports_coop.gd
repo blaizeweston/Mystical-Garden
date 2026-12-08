@@ -65,10 +65,10 @@ func run():
 
 func join_title(menu:Node)->Node:
 	var prior:int=menu.get_instance_id()
+	menu.request_ip_join()
+	if not check(menu.coop_setup.is_visible_in_tree(),"title opens Join by IP"):return null
+	menu.coop_setup.address_field.text="127.0.0.1:"+OS.get_environment("MYSTICAL_GARDEN_TEST_PORT")
 	menu.join_button.pressed.emit()
-	if not check(menu.network_dialog.visible,"title opens Join by IP"):return null
-	menu.network_dialog.address_field.text="127.0.0.1:"+OS.get_environment("MYSTICAL_GARDEN_TEST_PORT")
-	menu.network_dialog.submit.pressed.emit()
 	if not check(await until(func():return current_scene.get_instance_id()!=prior and Sessions.role(current_scene)=="Guest" and current_scene.guest_replication.has_details()),"title admits guest and recovers owner details"):
 		var notice=current_scene.get("notice")
 		print("CASE_GARDEN_JOIN ",JSON.stringify({"role":Sessions.role(current_scene),"script":current_scene.get_script().resource_path,"notice":notice.text if notice is Label else "","return_message":str(current_scene.get("return_message"))}))

@@ -2,6 +2,7 @@ extends Control
 const Slots = preload("res://save_slots.gd")
 const GardenDetails = preload("res://garden_save_details.gd")
 const TravelerPreview = preload("res://title_traveler_preview.gd")
+const CoopSetup = preload("res://title_coop_setup.gd")
 const GuardedSession = preload("res://guarded_title_session.gd")
 const InventoryCustody=preload("res://inventory_custody.gd")
 var reviewed_inventory_assignment: Dictionary={}
@@ -26,7 +27,7 @@ const Network=preload("res://network_settings.gd")
 var network_address:="127.0.0.1"
 var network_port:=Network.DEFAULT_PORT
 var host_port:=Network.DEFAULT_PORT
-var network_dialog: Window
+var coop_setup: CoopSetup
 const Characters=preload("res://character_slots.gd")
 var characters:=Characters.new()
 var app_settings:=preload("res://app_settings.gd").new()
@@ -83,7 +84,6 @@ var _traveler_names: Dictionary = {}
 var pages: Array[VBoxContainer]=[]
 var navigation: Array[Button]=[]
 var play_traveler: TravelerPreview
-var coop_character: Label
 var character_return_page:=-1
 
 func _ready() -> void:
@@ -255,7 +255,7 @@ void fragment() {
 	content.custom_minimum_size=Vector2(700,480)
 	content.add_theme_constant_override("separation",12)
 	content_panel.add_child(content)
-	for name_text in ["", "Choose a Character", "Play Co-op"]:
+	for name_text in ["", "Choose a Character", ""]:
 		var page:=VBoxContainer.new()
 		page.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("separation",12)
@@ -358,20 +358,19 @@ void fragment() {
 	add_child(creator)
 	creator.submitted.connect(create_character)
 
-	var coop:=pages[2]
-	coop_character=character_row(coop,2)
-	join_button=button(coop,"Join by IP",request_ip_join)
-	join_button.theme_type_variation = &"PrimaryButton"
-	label(coop,"Paste the address your friend shared to join their Garden.",15,RootUI.MUTED)
-	var host_row:=HBoxContainer.new()
-	coop.add_child(host_row)
-	button(host_row,"Choose Garden to Host",func():host_choice.button_pressed=true;show_page(0))
-	button(host_row,"Hosting Port",func():network_dialog.begin("",host_port,false))
-	label(coop,"To host, choose a Garden and enable co-op before starting or continuing.",15,RootUI.MUTED)
-	network_dialog=preload("res://network_panel.gd").new()
-	network_dialog.close_on_apply = not guarded_persistence
-	add_child(network_dialog)
-	network_dialog.applied.connect(apply_network_settings)
+	coop_setup = CoopSetup.new()
+	pages[2].add_child(coop_setup)
+	coop_setup.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coop_setup.configure(network_address, network_port, host_port)
+	coop_setup.traveler.selected.connect(select_character)
+	coop_setup.traveler.create_requested.connect(request_create_character)
+	coop_setup.back_requested.connect(func(): show_page(-1))
+	coop_setup.join_requested.connect(func(address, port): apply_network_settings(address, port, true))
+	coop_setup.host_requested.connect(func(port):
+		apply_network_settings("", port, false)
+		host_choice.button_pressed = true
+		show_page(0))
+	join_button = coop_setup.connect_button
 
 	var save_notice := str(_persistence_return.get("notice", ""))
 	if guarded_persistence and not save_notice.is_empty():
@@ -450,34 +449,28 @@ void fragment() {
 	if not retry.is_empty():
 		show_page(2)
 		if retry.open:
-			network_dialog.begin(network_address,network_port,true,character_summary(selected_character).name,return_message)
+			coop_setup.show_failure(return_message)
 
 func show_page(index: int) -> void:
 	if index!=1:character_return_page=index
-	title_sidebar.visible=index!=0
-	title_content.custom_minimum_size.x=840 if index==0 else 700
+	title_sidebar.visible=index!=0 and index!=2
+	title_content.custom_minimum_size.x=840 if index==0 or index==2 else 700
 	content_panel.visible=index>=0
 	for i in pages.size():
 		pages[i].visible=i==index
 		navigation[i].set_pressed_no_signal(i==index)
 	if index==0: slot_buttons[selected].grab_focus()
+	elif index==2: coop_setup.focus_section()
 	else: navigation[maxi(0,index)].grab_focus()
-
-func character_row(page: VBoxContainer,return_page: int) -> Label:
-	var row:=HBoxContainer.new()
-	page.add_child(row)
-	var summary:=label(row,"",16,RootUI.INK)
-	summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	summary.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	button(row,"Choose Character",func():character_return_page=return_page;show_page(1))
-	return summary
 
 func back_from_characters() -> void:
 	show_page(character_return_page)
 
 func _input(event: InputEvent) -> void:
-	# The LineEdit consumes Escape before the title’s unhandled shortcut.
-	if event.is_action_pressed("ui_cancel") and garden_name_field.is_visible_in_tree() and garden_name_field.has_focus():
+	# Editable fields can consume Escape before the title’s unhandled shortcut.
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if (garden_name_field.is_visible_in_tree() and garden_name_field.has_focus()) or (is_instance_valid(coop_setup) and coop_setup.is_visible_in_tree()):
 		show_page(-1)
 		get_viewport().set_input_as_handled()
 
@@ -768,9 +761,8 @@ func refresh_characters() -> void:
 			character_buttons[i].text+="\nInventory held by Garden"
 			character_buttons[i].tooltip_text="Reconnect to "+str(data.get("inventory_endpoint","")) if not str(data.get("inventory_endpoint","")).is_empty() else "Open the original local Garden to recover personal inventory."
 	var chosen:=summaries[selected_character]
-	var summary: String="Playing as %s · %s · Level %d"%[chosen.name,chosen.class_name,chosen.level] if character_ready() else "Choose an available character to play."
 	play_traveler.present(summaries,selected_character)
-	coop_character.text=summary
+	coop_setup.traveler.present(summaries, selected_character)
 	if production_route and not production_backend_ready:
 		create_character_button.disabled=true
 		delete_character_button.disabled=true
@@ -911,8 +903,6 @@ func launch(join: bool) -> void:
 		select_slot(selected)
 		return
 	transitioning=true
-	if network_dialog.visible:
-		network_dialog.dismiss()
 	storage.remember_slot(selected);characters.remember(selected_character)
 	var game=load("res://world.tscn").instantiate()
 	game.settings_path=settings_path
@@ -976,7 +966,11 @@ func validate_build() -> void:
 	new_button.disabled=true;continue_button.disabled=true;join_button.disabled=true
 
 func request_ip_join() -> void:
-	if not transitioning and not join_button.disabled: network_dialog.begin(network_address,network_port,true,character_summary(selected_character).name)
+	if transitioning:
+		return
+	show_page(2)
+	coop_setup.show_join()
+	coop_setup.address_field.grab_focus()
 
 func apply_network_settings(address: String,port: int,join: bool) -> void:
 	var error:=Network.save_settings(storage.root_path,address,port,join)
@@ -986,6 +980,7 @@ func apply_network_settings(address: String,port: int,join: bool) -> void:
 		join_game()
 	else:
 		host_port=port
+		coop_setup.host_port.set_value_no_signal(port)
 		notice.text="Hosting port set to UDP %d."%port if error==OK else "The hosting port could only be set for this session."
 
 func request_delete_character() -> void:
@@ -1076,7 +1071,7 @@ func _launch_guarded(join: bool) -> void:
 	if not GuardedSession.completed(result):
 		game.free()
 		notice.text = GuardedSession.notice(result)
-		if join and network_dialog.visible: network_dialog.feedback.text = notice.text
+		if join: coop_setup.show_failure(notice.text)
 		refresh_characters()
 		select_slot(selected)
 		return
@@ -1119,20 +1114,15 @@ func _launch_guarded(join: bool) -> void:
 	transitioning = true
 	game.character_slot_claimed = true
 	game.slot_claimed = not join
-	var join_dialog_open: bool = join and network_dialog.visible
-	if join_dialog_open: network_dialog.exclusive = false
 	get_tree().root.add_child(game)
 	if join and game.session_world.join() != OK:
 		notice.text = game.status
-		if join_dialog_open:
-			network_dialog.feedback.text = notice.text
-			network_dialog.exclusive = true
+		coop_setup.show_failure(notice.text)
 		game.release_slot()
 		game.queue_free()
 		get_tree().auto_accept_quit = true
 		transitioning = false
 		return
-	if network_dialog.visible: network_dialog.dismiss()
 	get_tree().current_scene = game
 	preload("res://title_music.gd").set_playing(get_tree(),false)
 	if not join and host_choice.button_pressed and not game.expedition_open_failed and game.network_session.role()=="Solo" and not game.participation.active(): game.request_host_session()

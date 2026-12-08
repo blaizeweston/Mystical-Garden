@@ -247,7 +247,9 @@ class Workflow:
   # compiler artifacts, loaded DLL copies or training outputs.
   files += [p for p in (self.project/'mob_sim/native').glob('*') if p.is_file() and p.suffix in {'.c','.h','.ps1'}]
   files += [p for p in (self.project/'mob_sim/mob_nav.gdextension',self.project/'mob_sim/bin/mob_nav.dll') if p.is_file()]
-  return sorted(files)
+  # A declared file scope can also own part of a nested resource.
+  files += [self.project/path for path in self.map.get('file_regions',{}) if (self.project/path).is_file()]
+  return sorted(set(files))
 
  def scoped_game(self,text):
   # Extract exact, declared wiring fragments from legacy dispatchers. The remainder

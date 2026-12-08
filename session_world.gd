@@ -491,9 +491,9 @@ func update(now: int = -1) -> void:
 	if not is_instance_valid(game.ui): return
 	var instant := Time.get_ticks_msec() if now < 0 else now
 	var waiting: bool=game.network_session.role()=="Connecting" or (game.network_session.role()=="Guest" and not game.guest_replication.has_details())
-	game.ui.present_connection(waiting,Network.join_progress(game.network_session.join_phase(),game.network_session.address(),game.network_session.port()) if waiting else "")
+	var phase: String = game.network_session.join_phase() if waiting else ""
+	game.ui.present_connection(waiting, Network.join_progress(phase, game.network_session.address(), game.network_session.port()) if waiting else "", phase)
 	if waiting:
-		var phase: String = game.network_session.join_phase()
 		if game.network_session.deadline()>0 and instant>game.network_session.deadline():
 			rejected(Network.join_failure(phase,game.network_session.address(),game.network_session.port(),true))
 	elif game.network_session.role()=="Guest":

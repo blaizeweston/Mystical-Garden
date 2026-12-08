@@ -218,9 +218,9 @@ func guest(menu: Node, mismatch: bool) -> void:
 	if not check(await until(func(): return read("host")=="ok"),"host ready"):
 		return
 	menu.show_page(2)
+	menu.request_ip_join()
+	menu.coop_setup.address_field.text = "127.0.0.1:"+str(port)
 	menu.join_button.pressed.emit()
-	menu.network_dialog.address_field.text = "127.0.0.1:"+str(port)
-	menu.network_dialog.submit.pressed.emit()
 	if mismatch:
 		if check(await until(func(): return tree.current_scene.get("return_message")==Rules.MISMATCH),
 			"normal title displays specific incompatible gameplay refusal"):

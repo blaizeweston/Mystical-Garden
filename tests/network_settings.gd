@@ -20,13 +20,13 @@ func run():
  menu.storage.root_path="res://.godot/net_settings_"+Crypto.new().generate_random_bytes(8).hex_encode();menu.import_legacy=false;menu.restore_last_selection=false
  root.add_child(menu);current_scene=menu
  menu.characters.create(0,"Fern",1,[]);menu.select_character(0)
- check(not menu.creator.visible and not menu.network_dialog.visible,"creation and connection windows start closed")
- menu.request_ip_join();menu.network_dialog.address_field.text="invalid";menu.network_dialog.confirm()
- check(menu.network_dialog.visible and not menu.network_dialog.feedback.text.is_empty() and current_scene==menu,"invalid join remains reviewable without claiming character")
- menu.network_dialog.dismiss();menu.apply_network_settings("",Settings.DEFAULT_PORT+2,false)
+ check(not menu.creator.visible and not menu.coop_setup.is_visible_in_tree(),"creation and connection pages start closed")
+ menu.request_ip_join();menu.coop_setup.address_field.text="invalid";menu.join_button.pressed.emit()
+ check(menu.coop_setup.is_visible_in_tree() and not menu.coop_setup.feedback.text.is_empty() and current_scene==menu,"invalid join remains reviewable without claiming character")
+ menu.show_page(-1);menu.apply_network_settings("",Settings.DEFAULT_PORT+2,false)
  menu.request_ip_join()
- menu.network_dialog.address_field.text=Settings.format_endpoint("127.0.0.1",Settings.DEFAULT_PORT+5)
- menu.network_dialog.confirm()
+ menu.coop_setup.address_field.text=Settings.format_endpoint("127.0.0.1",Settings.DEFAULT_PORT+5)
+ menu.join_button.pressed.emit()
  var game=current_scene
  check(game.network_session.role()=="Connecting" and game.network_session.port()==Settings.DEFAULT_PORT+5 and not game.slot_claimed,"pasting host endpoint joins its port without claiming a world")
  var saved := Settings.load_settings(game.slot_storage_root)
@@ -36,16 +36,19 @@ func run():
  game.network_session.compatibility_started()
  game.session_world.update()
  check(UIFixture.control(game,"connection_label").text.contains("2 of 4"),"compatibility check has its own phase")
+ var steps: VBoxContainer=UIFixture.control(game,"connection_steps")
+ check(steps.visible and steps.get_child(0).text.begins_with("✓") and steps.get_child(1).text.begins_with("●"),"connection status marks the completed and active phases")
  var cancel: Button=UIFixture.control(game,"connection_panel").find_children("*","Button",true,false)[0]
  cancel.pressed.emit()
  await process_frame
  menu=current_scene
- check(not menu.characters.is_active(0) and menu.notice.text.contains("cancelled") and not menu.network_dialog.visible,"cancel returns to co-op and releases the selected character")
+ check(not menu.characters.is_active(0) and menu.notice.text.contains("cancelled") and menu.pages[2].visible and not menu.coop_setup.feedback.visible,"cancel returns to co-op and releases the selected character")
  menu.join_game();game=current_scene;game.session_world.update(game.network_session.deadline()+1);await process_frame;menu=current_scene
  check(not menu.characters.is_active(0) and menu.notice.text.contains("timed out"),"connection timeout preserves selected profile and releases character")
- check(menu.network_dialog.visible and menu.network_dialog.feedback.text.contains("timed out") and int(menu.network_dialog.port_field.value)==Settings.DEFAULT_PORT+5,"failure reopens the join form with the attempted endpoint and reason")
+ check(menu.coop_setup.is_visible_in_tree() and menu.coop_setup.feedback.text.contains("timed out") and int(menu.coop_setup.join_port.value)==Settings.DEFAULT_PORT+5 and menu.join_button.text=="Retry","failure reopens the join form with the attempted endpoint and retry action")
+ check(menu.coop_setup.traveler.title.text=="Fern" and menu.coop_setup.traveler.picker.selected==0,"retry retains the selected traveler")
  check(not FileAccess.file_exists(menu.storage.paths(0).garden),"join attempts never create a local Garden")
- menu.network_dialog.dismiss()
+ menu.show_page(-1)
  menu.free()
  game=load("res://world.tscn").instantiate();game.progress.path="res://.godot/network_policy_"+Crypto.new().generate_random_bytes(8).hex_encode()+".cfg";game.local_character.path=game.progress.path+".character";root.add_child(game)
  game.network_session.configure_endpoint(game.network_session.address(),Settings.DEFAULT_PORT+4)

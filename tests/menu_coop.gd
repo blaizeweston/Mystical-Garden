@@ -126,8 +126,8 @@ func run():
 	else:
 		menu.select_slot(0) # Join with character 2 even while world 1 is active.
 		menu.request_ip_join()
-		menu.network_dialog.address_field.text="127.0.0.1:%d"%menu.network_port
-		menu.network_dialog.confirm()
+		menu.coop_setup.address_field.text="127.0.0.1:%d"%menu.network_port
+		menu.join_button.pressed.emit()
 		check(current_scene.active_character_slot==1 and not current_scene.slot_claimed,"guest character selection is independent of the active world")
 		game=current_scene
 		if not await until(func(): return game.network_session.role()=="Guest" and game.participation.floor()==game.GRAFT_ROOM and game.players.has(game.multiplayer.get_unique_id()) and game.stage.graft_altar.visible):

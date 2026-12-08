@@ -38,9 +38,9 @@ func joined(game: Node) -> bool:
 
 func join(menu: Node) -> void:
 	menu.show_page(2)
+	menu.request_ip_join()
+	menu.coop_setup.address_field.text="127.0.0.1:"+str(port)
 	menu.join_button.pressed.emit()
-	menu.network_dialog.address_field.text="127.0.0.1:"+str(port)
-	menu.network_dialog.submit.pressed.emit()
 
 func run(scene_tree: SceneTree, four_players: bool) -> bool:
 	tree=scene_tree

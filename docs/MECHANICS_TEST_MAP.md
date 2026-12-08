@@ -588,7 +588,7 @@ flowchart LR
 | weaver_progression | `weaver_connected_tree.gd`, `weaver_connected_tree.gd.uid`, `weaver_combat.gd`, `weaver_combat.gd.uid` | `ct02_weaver`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger_party`, `ct04_reaper_party` |
 | ranger_progression | `ranger_connected_tree.gd`, `ranger_connected_tree.gd.uid`, `ranger_combat.gd`, `ranger_combat.gd.uid`, `weapon_contact.gd`, `combat_effects.gd` | `vine_bow_attacks`, `briar_disc_attacks`, `ct03_ranger`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper` |
 | reaper_progression | `reaper_connected_tree.gd`, `reaper_connected_tree.gd.uid`, `reaper_combat.gd`, `reaper_combat.gd.uid`, `weapon_contact.gd`, `combat_effects.gd` | `graft_talon_attacks`, `scythe_echo_attacks`, `grave_grasp_attacks`, `ct04_reaper`, `ct04_reaper_coop`, `ct04_reaper_party` |
-| connection_flow |  | `inventory_custody_coop`, `inventory_custody_party`, `character_customization_coop`, `ce02_thorn`, `shared_affinity_party`, `garden_view_ports_coop`, `guest_replication`, `world_replication`, `neural_arena_reconcile_coop`, `modern_terrain_cutover`, `ec01_affinity_cards_party`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden_coop`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04c_void_coop`, `cr04c_mixed_party`, `cr04c_spirit_coop`, `cr04c_storm_coop`, `world_snapshot_codec`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn_coop`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `candidate_release_party`, `production_persistence`, `guest_projection_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `guarded_title_session`, `direct_ip_coop`, `four_players_coop`, `garden_returns_coop`, `menu_coop`, `network_movement_coop`, `network_settings`, `start_menu`, `supplied_network_smoke`, `network_session`, `network_contract`, `network_contract_coop` |
+| connection_flow | `title_coop_setup.gd`, `title_coop_setup.gd.uid` | `inventory_custody_coop`, `inventory_custody_party`, `character_customization_coop`, `ce02_thorn`, `shared_affinity_party`, `garden_view_ports_coop`, `guest_replication`, `world_replication`, `neural_arena_reconcile_coop`, `modern_terrain_cutover`, `ec01_affinity_cards_party`, `ct05_oracle_coop`, `ct05_oracle_party`, `ct01_warden_coop`, `ct02_weaver_coop`, `ct02_weaver_party`, `ct03_ranger_coop`, `ct03_ranger_party`, `ct04_reaper_coop`, `ct04_reaper_party`, `cr05_native_grafts_coop`, `cr05_native_grafts_party`, `cr04c_void_coop`, `cr04c_mixed_party`, `cr04c_spirit_coop`, `cr04c_storm_coop`, `world_snapshot_codec`, `cr04b_wood_coop`, `cr04b_mixed_party`, `cr04b_thorn_coop`, `cr04a_vital_coop`, `cr04a_mixed_party`, `cr04a_water_coop`, `cr04a_fire_coop`, `cr03_frost_coop`, `cr03_frost_party`, `cr02_mode_coop`, `cr02_definitions_mismatch`, `experimental_terrain_coop`, `candidate_release_party`, `production_persistence`, `guest_projection_coop`, `guarded_lifecycle`, `guarded_lifecycle_coop`, `expedition_forfeiture`, `expedition_forfeiture_coop`, `guarded_expedition`, `guarded_expedition_coop`, `guarded_garden_actions_coop`, `guarded_gameplay_transactions`, `guarded_title_session`, `direct_ip_coop`, `four_players_coop`, `garden_returns_coop`, `menu_coop`, `network_movement_coop`, `network_settings`, `start_menu`, `supplied_network_smoke`, `network_session`, `network_contract`, `network_contract_coop` |
 | developer_garden | `developer_mode.gd`, `developer_mode.gd.uid`, `developer_settings.gd`, `developer_settings.gd.uid` | `dev02_lifecycle`, `legacy_import_recovery`, `production_persistence`, `guarded_title_session`, `direct_ip_coop`, `garden_growth`, `heart_growth_visual`, `heart_progression`, `menu_controls`, `menu_coop`, `start_menu`, `heart_foundation`, `developer_garden` |
 | thief_escape | `thief_escape.gd`, `thief_escape.gd.uid`, `thief_escape_view.gd`, `thief_escape_view.gd.uid`, `ui/gameplay/floor_map_chart.gd`, `tests/support/hookthief_cutoff_case.gd` | `hookthief_suspend`, `hookthief_live`, `enemy_depth`, `enemy_support`, `exploration_ui`, `gate_elites`, `gate_elites_coop`, `monster_rewards`, `party_hud_gates`, `regular_enemy_responses`, `regular_enemy_responses_coop`, `thief_escape`, `thief_escape_coop`, `event_audio` |
 | soundscape | `soundscape.gd`, `soundscape.gd.uid`, `title_music.gd`, `title_music.gd.uid` | `world_presentation`, `four_players_coop`, `garden_growth`, `menu_controls`, `start_menu`, `soundscape`, `event_audio` |
@@ -974,6 +974,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::_ready` | developer_game_settings | developer_garden |
 | `game.gd::restore_class_loadout` | ar07_vitals_1 | player_vitals |
 | `game.gd::_init` | preview_guest_storage | combat_balance_preview |
+| `session_world.gd` | coop_connection_phase | connection_flow |
+| `ui/gameplay/gameplay_ui.gd` | coop_connection_fields | connection_flow |
+| `ui/gameplay/gameplay_ui.gd` | coop_connection_mount | connection_flow |
+| `ui/gameplay/gameplay_ui.gd` | coop_connection_progress | connection_flow |
 | `character_slots.gd` | title_play_summary | title_play |
 | `persistence_save_inspection.gd` | title_play_garden | title_play |
 | `persistence_save_inspection.gd` | title_play_character | title_play |
@@ -1945,6 +1949,22 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `ability_aim.gd` | core_curved_and_link_guides | core_combat |
 | `ability_aim.gd` | subclass_aim_preview | warden_progression |
 | `ability_aim.gd` | subclass_commit_aim | warden_progression |
+| `main_menu.gd` | coop_setup_script | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_owner | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_fields | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_heading | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_mount | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_retry | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_navigation | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_focus | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_escape | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_traveler | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_launch | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_request | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_saved_port | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_guarded_refusal | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_guarded_launch | connection_flow, menu_layout, menus, characters |
+| `main_menu.gd` | coop_setup_guarded_dismiss | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | play_layout_fields | title_play |
 | `main_menu.gd` | play_layout_ready | title_play |
 | `main_menu.gd` | play_layout_ready_2 | title_play |

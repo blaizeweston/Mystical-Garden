@@ -125,9 +125,9 @@ func run(scene_tree: SceneTree, four := false) -> bool:
 
 func begin_join(menu: Node) -> void:
 	menu.show_page(2)
+	menu.request_ip_join()
+	menu.coop_setup.address_field.text="127.0.0.1:"+str(port)
 	menu.join_button.pressed.emit()
-	menu.network_dialog.address_field.text="127.0.0.1:"+str(port)
-	menu.network_dialog.submit.pressed.emit()
 
 
 func host(menu: Node) -> void:

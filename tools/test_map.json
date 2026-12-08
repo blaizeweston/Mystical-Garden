@@ -747,7 +747,7 @@
     },
     "connection_flow": {
       "label": "Direct co-op endpoint sharing, connection progress and retry",
-      "files": []
+      "files": ["title_coop_setup.gd", "title_coop_setup.gd.uid"]
     },
     "developer_garden": {
       "label": "Single-player developer settings, isolated test Garden, material stock and research tools",
@@ -6907,6 +6907,36 @@
     }
   },
   "file_regions": {
+    "session_world.gd": {
+      "newline": "crlf",
+      "regions": {
+        "coop_connection_phase": {
+          "systems": [
+            "connection_flow"
+          ]
+        }
+      }
+    },
+    "ui/gameplay/gameplay_ui.gd": {
+      "newline": "crlf",
+      "regions": {
+        "coop_connection_fields": {
+          "systems": [
+            "connection_flow"
+          ]
+        },
+        "coop_connection_mount": {
+          "systems": [
+            "connection_flow"
+          ]
+        },
+        "coop_connection_progress": {
+          "systems": [
+            "connection_flow"
+          ]
+        }
+      }
+    },
     "character_slots.gd": {
       "regions": {
         "title_play_summary":{"systems":["title_play"]}
@@ -9924,6 +9954,22 @@
     "main_menu.gd": {
       "newline": "crlf",
       "regions": {
+        "coop_setup_script": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_owner": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_fields": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_heading": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_mount": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_retry": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_navigation": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_focus": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_escape": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_traveler": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_launch": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_request": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_saved_port": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_guarded_refusal": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_guarded_launch": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
+        "coop_setup_guarded_dismiss": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "play_layout_fields":{"systems":["title_play"]},
         "play_layout_ready":{"systems":["title_play"]},
         "play_layout_ready_2":{"systems":["title_play"]},

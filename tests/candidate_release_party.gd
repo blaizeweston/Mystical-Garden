@@ -564,10 +564,10 @@ func create_character(menu: Node, name: String) -> void:
 
 
 func connect_to_host(menu: Node) -> Node:
- if not menu.network_dialog.visible:menu.join_button.pressed.emit()
- check(menu.network_dialog.visible,"Join by IP opens real title dialog")
- menu.network_dialog.address_field.text = "127.0.0.1:" + read("port")
- menu.network_dialog.submit.pressed.emit()
+ menu.request_ip_join()
+ check(menu.coop_setup.is_visible_in_tree(),"Join opens the real co-op setup")
+ menu.coop_setup.address_field.text = "127.0.0.1:" + read("port")
+ menu.join_button.pressed.emit()
  if current_scene==menu:
   check(false,"title Join starts: "+menu.notice.text)
   return null

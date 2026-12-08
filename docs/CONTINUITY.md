@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Co-op Traveler Card
+
+Co-op now opens a dedicated page with inline Join and Host forms beside the shared Traveler Card. Failed connections return to the same traveler and endpoint with Retry. Connection progress reflects the existing four phases. Host selects the Garden from Play with co-op enabled, and the running host shares its real endpoint.
+
+Rendered checks covered the Join and Host layouts at 1280 x 800 and 800 x 600. The title, connection, gameplay UI and host/guest checks passed. Roster and guarded title assertions passed with the same renderer diagnostics reproduced on pre-change main. The Garden viewport co-op fixture reached a guest connection and reproduced a pre-change crop setup failure.
+
 ### Settings Preview Panel
 
 Settings opens on Display, with a category sidebar and a single section picker in narrow windows. Its Garden HUD preview uses the gameplay component at scale 1, follows the draft layout and Storage binding, and leaves saved preferences to Apply. Advanced graphics and combat readability have separate disclosures. Audio, Controls, Gameplay and Diagnostics retain their existing actions.

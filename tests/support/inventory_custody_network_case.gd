@@ -36,9 +36,9 @@ func is_world() -> bool:return is_instance_valid(tree.current_scene) and tree.cu
 func is_title() -> bool:return is_instance_valid(tree.current_scene) and tree.current_scene.has_method("continue_game")
 func join(menu: Node) -> void:
  menu.show_page(2)
+ menu.request_ip_join()
+ menu.coop_setup.address_field.text="127.0.0.1:"+str(port)
  menu.join_button.pressed.emit()
- menu.network_dialog.address_field.text="127.0.0.1:"+str(port)
- menu.network_dialog.submit.pressed.emit()
 func bag_count(game: Node,bucket: String,item: String) -> int:
  var total:=0
  for stack: Dictionary in game.inventory_ui_data().get(bucket,[]):
