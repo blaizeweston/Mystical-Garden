@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Offering Altar
+
+The Offering Ledger lists only monster trophies with at least one free unit in the current traveler's personal stash or shared Garden storage. Each row shows the available count from each source and the current Knowledge reward. The selected trophy shows its first or repeat reward, the stock after offering from the chosen source, and the reward for donating the same shared trophy at the Heart. An exhausted trophy disappears and the ledger selects another available trophy or shows the empty state.
+
+The detached station, Garden gate services and loopback Garden fixtures passed. The live Garden rendered the ledger at 1080 × 720 and 490 × 360 and verified one personal first offering and one shared repeat.
+
 ### Identification Altar
 
 The Recipe Shelf lists recorded seeds and plant-part recipes by their current tab. Search matches the result and both ingredient names while retaining the draft. Recipes with missing ingredients stay visible with their state labeled. Selecting an available recipe fills both slots from the selected storage. The ingredient grid retains drag and drop, the storage and rarity pickers, and name or rarity sorting. Small windows stack the shelf and ingredient grid in the scrolling area and keep the offering preview and confirmation in view.

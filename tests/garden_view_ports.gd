@@ -65,13 +65,42 @@ func run():
 	var known:Array=[];known.resize(24);known.fill(false);known[0]=true
 	var counts:Array=Parts.empty_counts();counts[Parts.HOOK]=1
 	var costs:Array=[];costs.resize(24);costs.fill(2)
-	frames.station={"present":true,"status":"Ready","counts":counts,"available":{"stash":counts.duplicate(),"shared":Parts.empty_counts()},"discoveries":known,"reclamation_costs":costs}
+	var shared_trophy := Parts.index_of("monster:root_shepherd")
+	var reserved_trophy := Parts.index_of("monster:lantern_lure")
+	var free_stash := counts.duplicate()
+	var free_shared := Parts.empty_counts()
+	free_shared[shared_trophy]=2
+	counts[shared_trophy]=2
+	counts[reserved_trophy]=3
+	frames.station={"present":true,"status":"Ready","counts":counts,"knowledge":12,
+		"available":{"stash":free_stash,"shared":free_shared},"discoveries":known,"reclamation_costs":costs}
 	frames.interaction.near_stations=["monster_studies"];frames.interaction.nearest_station="monster_studies"
 	frames.interaction.data.focus={"serial":2,"point":"monster_studies"}
 	view._process(0)
-	check(view.station_panel.visible and not view.station_controls.apply.disabled,"a stored trophy enables the Offering Altar view")
-	view.station_controls.apply.pressed.emit()
+	var ledger = view.station_controls
+	check(view.station_panel.visible and not ledger.apply.disabled,"a stored trophy enables the Offering Altar view")
+	check(ledger.trophy_list.get_child_count()==2 and ledger.trophies.has(Parts.HOOK)
+		and ledger.trophies.has(shared_trophy) and not ledger.trophies.has(reserved_trophy),
+		"the ledger lists positive free stock from either source and hides reserved-only or absent trophies")
+	check(ledger.offering_knowledge.text.ends_with("12"),"the player sees current available Knowledge")
+	for row in ledger.trophy_list.get_children():
+		if row.get_meta("trophy_part")==Parts.HOOK:
+			row.pressed.emit()
+	check(ledger.source_pick.get_selected_metadata()=="stash" and ledger.offering_reward.text=="+4 Knowledge"
+		and "1 → 0" in ledger.offering_balance.text,"a first offering previews the sole available source and its cost")
+	ledger.apply.pressed.emit()
 	check(requests.size()==2 and requests[1].data.action=="care_offer_"+str(Parts.HOOK)+"_stash" and frames.station.available.stash[Parts.HOOK]==1 and frames.station.counts[Parts.HOOK]==1,"station UI requests an offering from its explicit source without spending its displayed inventory")
+	free_stash[Parts.HOOK]=0
+	frames.station.studied=[shared_trophy]
+	ledger.refresh()
+	check(ledger.trophy_list.get_child_count()==1 and ledger.selected_trophy==shared_trophy
+		and ledger.source_pick.get_selected_metadata()=="shared" and ledger.offering_reward.text=="+1 Knowledge",
+		"depleted selections disappear and the replacement uses its current repeat reward")
+	free_shared[shared_trophy]=0
+	ledger.refresh()
+	check(ledger.trophy_list.get_child_count()==0 and ledger.trophy_empty.visible
+		and not ledger.trophy_offer.visible and ledger.apply.disabled,
+		"empty stock leaves no rows or payable offering")
 	ui.close_panels()
 	var bed:Dictionary={"slot":0,"species":0,"cycle":"crop-a","revision":3,"stage":2,"opportunity":"patient_bud","compatible":true,"available":true,"preserved":false,
 		"remaining":30.0,"growth_rate":1.0,"garden_remaining":30.0,"wild_remaining":15.0,"chance":.1,"base_chance":.1,"preserve_chance":.25,"extra_seconds":15.0,

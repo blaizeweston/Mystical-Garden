@@ -11,6 +11,8 @@ const CABINET_LILAC := Color("#debce2")
 const CABINET_BORDER := Color("#655062")
 const CABINET_CARD_HEIGHT := 102.0
 const CABINET_CARD_GAP := 7.0
+const OFFERING_ACCENT := Color("#e6b391")
+const OFFERING_ROW_HEIGHT := 42
 
 enum CabinetSort { RARITY, NAME }
 signal refresh_requested(station: String)
@@ -25,7 +27,21 @@ var station: String=""
 var title: Label
 var info: Label
 var status: Label
-var items: OptionButton
+var ledger: VBoxContainer
+var trophy_scroll: ScrollContainer
+var trophy_list: VBoxContainer
+var trophy_empty: Label
+var offering_knowledge: Label
+var trophy_offer: PanelContainer
+var trophy_name: Label
+var trophy_study: Label
+var offering_reward: Label
+var offering_only_source: Label
+var offering_balance: Label
+var offering_heart: Label
+var trophies := {}
+var selected_trophy := -1
+var trophies_drawn := false
 var source_pick: OptionButton
 var apply: Button
 var signature: String=""
@@ -55,11 +71,7 @@ func _ready() -> void:
  title=Label.new();title.add_theme_font_size_override("font_size",23);add_child(title)
  info=Label.new();info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;add_child(info)
  add_child(archive_view);archive_view.hide()
- items=OptionButton.new();add_child(items)
- items.item_selected.connect(func(_index):update_button())
- source_pick=OptionButton.new();source_pick.fit_to_longest_item=false;add_child(source_pick)
- apply=Button.new();add_child(apply)
- apply.pressed.connect(submit)
+ _build_offering_ledger()
  _build_cabinet()
  status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;add_child(status)
  var close:=Button.new();close.text="Close · Esc";add_child(close)
@@ -68,7 +80,8 @@ func open(id: String) -> void:
  station=id;signature=""
  title.text=label(id)
  var archive:=id=="living_archive"
- archive_view.visible=archive;info.visible=not archive
+ archive_view.visible=archive
+ info.visible=id=="seed_archive"
  archive_refresh_at=0
  if archive:archive_view.open()
  var reclamation := id == "seed_archive"
@@ -78,11 +91,13 @@ func open(id: String) -> void:
   reclaim_initial_status = ""
   info.text = "Trade matching plant parts for a discovered seed."
   _refresh_cabinet([], [], {})
- items.visible = id == "monster_studies"
- source_pick.visible = items.visible
- apply.visible = items.visible
- apply.text = "Offer trophy"
- _fit_cabinet()
+ ledger.visible = id == "monster_studies"
+ if ledger.visible:
+  offering_knowledge.hide()
+  selected_trophy = -1
+  trophies_drawn = false
+  _refresh_trophies({}, [])
+ _fit_station()
  refresh()
 func refresh() -> void:
  if station=="living_archive":
@@ -96,60 +111,210 @@ func refresh() -> void:
  if station=="living_archive":
   archive_view.present(_facts.get("records",{}))
   return
+ var available: Dictionary = _facts.get("available", {})
+ if station == "monster_studies":
+  offering_knowledge.visible = _facts.has("knowledge")
+  offering_knowledge.text = "Available Knowledge  %d" % int(_facts.get("knowledge", 0))
+  _refresh_trophies(available, _facts.get("studied", []))
+  return
  if not _facts.has("discoveries"):return
  var known: Array=_facts.discoveries
- var counts: Array=_facts.counts
- var studied: Array=_facts.get("studied",[])
- var available: Dictionary = _facts.get("available", {})
  var costs: Array = _facts.get("reclamation_costs", [])
- var next:=str([station,counts,known,studied,available,costs])
+ var next:=str([known,available,costs])
  if next==signature:return
  signature=next
- if station == "seed_archive":
-  _refresh_cabinet(known, costs, available)
+ _refresh_cabinet(known, costs, available)
+
+func _build_offering_ledger() -> void:
+ ledger = VBoxContainer.new()
+ ledger.add_theme_constant_override("separation", 8)
+ var theme := Style.make_theme()
+ var base := Style.flat_style(Color("#2b201a"), Color("#62473a"), 1, 6, 6)
+ var selected := Style.flat_style(Color("#473028"), OFFERING_ACCENT, 1, 6, 6)
+ for state in ["normal", "disabled"]:
+  theme.set_stylebox(state, "Button", base)
+ for state in ["hover", "pressed", "hover_pressed"]:
+  theme.set_stylebox(state, "Button", selected)
+ theme.set_stylebox("panel", "PopupMenu", base)
+ theme.set_stylebox("hover", "PopupMenu", selected)
+ ledger.theme = theme
+ add_child(ledger)
+ ledger.hide()
+
+ var header := HBoxContainer.new()
+ ledger.add_child(header)
+ var heading := Style.label(header, 19, CABINET_INK)
+ heading.text = "Stored trophies"
+ heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ offering_knowledge = Style.label(header, 15, OFFERING_ACCENT)
+ offering_knowledge.hide()
+ trophy_empty = Style.label(ledger, 15, CABINET_INK)
+ trophy_empty.text = "No trophies are available to offer."
+ trophy_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ trophy_scroll = ScrollContainer.new()
+ trophy_scroll.follow_focus = true
+ trophy_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ ledger.add_child(trophy_scroll)
+ trophy_list = VBoxContainer.new()
+ trophy_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ trophy_list.add_theme_constant_override("separation", 4)
+ trophy_scroll.add_child(trophy_list)
+
+ trophy_offer = PanelContainer.new()
+ trophy_offer.add_theme_stylebox_override("panel", Style.flat_style(Color("#382720"), Color("#996c54"), 1, 7, 8))
+ ledger.add_child(trophy_offer)
+ var details := VBoxContainer.new()
+ details.add_theme_constant_override("separation", 6)
+ trophy_offer.add_child(details)
+ var quote := HBoxContainer.new()
+ details.add_child(quote)
+ var titles := VBoxContainer.new()
+ titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ quote.add_child(titles)
+ trophy_name = Style.label(titles, 19, CABINET_INK)
+ trophy_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ trophy_study = Style.label(titles, 13, CABINET_INK)
+ offering_reward = Style.label(quote, 21, OFFERING_ACCENT)
+ offering_reward.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ var source_label := Style.label(details, 13, CABINET_INK)
+ source_label.text = "Take one from"
+ source_pick = OptionButton.new()
+ source_pick.fit_to_longest_item = false
+ source_pick.accessibility_name = "Trophy storage source"
+ source_pick.item_selected.connect(func(_index: int): _show_offering_balance())
+ details.add_child(source_pick)
+ offering_only_source = Style.label(details, 15, CABINET_INK)
+ offering_balance = Style.label(details, 14, CABINET_INK)
+ offering_heart = Style.label(details, 13, Color("#cdb5a2"))
+ offering_heart.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ apply = Style.button(details, "Offer trophy", submit)
+ var confirmation := Style.flat_style(OFFERING_ACCENT, OFFERING_ACCENT, 1, 6, 6)
+ apply.add_theme_stylebox_override("normal", confirmation)
+ apply.add_theme_stylebox_override("hover", Style.flat_style(OFFERING_ACCENT.lightened(0.12), OFFERING_ACCENT, 1, 6, 6))
+ apply.add_theme_stylebox_override("pressed", Style.flat_style(OFFERING_ACCENT.darkened(0.1), OFFERING_ACCENT, 1, 6, 6))
+ for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+  apply.add_theme_color_override(state, Color("#261912"))
+
+func _refresh_trophies(available: Dictionary, studied: Array) -> void:
+ var personal: Array = available.get("stash", [])
+ var shared: Array = available.get("shared", [])
+ var next := {}
+ for part in range(1, maxi(personal.size(), shared.size())):
+  if not Parts.is_monster(part):
+   continue
+  var own := _free_parts(personal, part)
+  var garden := _free_parts(shared, part)
+  if own + garden > 0:
+   next[part] = {"stash": own, "shared": garden, "reward": 1 if studied.has(part) else 4}
+ if trophies_drawn and next == trophies:
   return
- var selected:=items.get_selected_id() if items.selected>=0 else -1
- items.clear()
- info.text="Offer one stored monster trophy. A first offering grants 4 Knowledge. Repeat offerings grant 1. At the Heart, shared trophies instead pay Knowledge and Growth Energy by rarity."
- for part in range(1,counts.size()):
-  if counts[part]>0 and Parts.is_monster(part):
-   var rarity: String=Items.get_item(Items.part_id(part)).rarity
-   items.add_item("%s ×%d · Study %d K · Heart %d K + %d Energy"%[Parts.part_name(part),counts[part],
-    1 if studied.has(part) else 4,Offerings.KNOWLEDGE_BY_RARITY[rarity],Offerings.GROWTH_BY_RARITY[rarity]],part)
- items.select(-1)
- items.disabled=items.item_count==0
- if items.item_count==0:
-  info.text+="\nNo applicable stored materials."
- for index in items.item_count:
-  if items.is_item_disabled(index):continue
-  if items.selected<0 or items.get_item_id(index)==selected:items.select(index)
- update_button()
-func update_button() -> void:
- var previous: Variant=source_pick.get_selected_metadata() if source_pick.selected>=0 else null
+ trophies_drawn = true
+ trophies = next
+ var ordered := trophies.keys()
+ ordered.sort_custom(func(a: int, b: int): return Parts.part_name(a).naturalnocasecmp_to(Parts.part_name(b)) < 0)
+ var focus := get_viewport().gui_get_focus_owner()
+ var restore_focus := is_instance_valid(focus) and trophy_list.is_ancestor_of(focus)
+ for child in trophy_list.get_children():
+  trophy_list.remove_child(child)
+  child.queue_free()
+ var previous := selected_trophy
+ if not trophies.has(selected_trophy):
+  selected_trophy = int(ordered[0]) if not ordered.is_empty() else -1
+  trophy_scroll.scroll_vertical = 0
+ var group := ButtonGroup.new()
+ for part: int in ordered:
+  var button := _trophy_row(part, group, trophies[part])
+  if part == selected_trophy:
+   button.set_pressed_no_signal(true)
+   if restore_focus:
+    button.grab_focus.call_deferred()
+ trophy_empty.visible = trophies.is_empty()
+ trophy_scroll.visible = not trophy_empty.visible
+ _fit_station()
+ _show_offering(previous == selected_trophy)
+
+func _trophy_row(part: int, group: ButtonGroup, quote: Dictionary) -> Button:
+ var button := Button.new()
+ button.toggle_mode = true
+ button.button_group = group
+ button.custom_minimum_size.y = OFFERING_ROW_HEIGHT
+ button.set_meta("trophy_part", part)
+ button.accessibility_name = "%s, %d personal, %d shared, %d Knowledge" % [
+  Parts.part_name(part), quote.stash, quote.shared, quote.reward]
+ trophy_list.add_child(button)
+ var row := HBoxContainer.new()
+ row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ row.add_theme_constant_override("separation", 8)
+ button.add_child(row)
+ row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ row.offset_left = 10
+ row.offset_right = -10
+ var art := _material_art(row, 31)
+ art.custom_minimum_size.x = 32
+ art.texture = _item_art(Items.part_id(part))
+ var name_label := Style.label(row, 15, CABINET_INK)
+ name_label.text = Parts.part_name(part)
+ name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+ name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var held := Style.label(row, 13, Color("#cdb5a2"))
+ held.text = "%d personal · %d shared" % [quote.stash, quote.shared]
+ held.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ held.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var gain := Style.label(row, 14, OFFERING_ACCENT)
+ gain.text = "+%d Knowledge" % quote.reward
+ gain.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ gain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ button.tooltip_text = button.accessibility_name
+ button.pressed.connect(func():
+  var keep_source := selected_trophy == part
+  selected_trophy = part
+  _show_offering(keep_source))
+ return button
+
+func _show_offering(keep_source: bool) -> void:
+ var previous: Variant = source_pick.get_selected_metadata() if keep_source and source_pick.selected >= 0 else null
  source_pick.clear()
- if items.selected>=0 and not items.is_item_disabled(items.selected):
-  var part := items.get_selected_id()
-  var costs: Dictionary=_facts.get("available",{})
-  var personal: int=costs.get("stash",Parts.empty_counts())[part]
-  var shared: int=costs.get("shared",Parts.empty_counts())[part]
-  var cost := 1
-  for personal_used in range(cost+1):
-   var shared_used:=cost-personal_used
-   if personal_used>personal or shared_used>shared:continue
-   var text: String="Shared: %d/%d available"%[shared_used,shared] if personal_used==0 else "Personal: %d/%d available"%[personal_used,personal] if shared_used==0 else "%d personal + %d shared"%[personal_used,shared_used]
-   source_pick.add_item(text)
-   source_pick.set_item_metadata(source_pick.item_count-1,personal_used)
-  for index in source_pick.item_count:
-   if source_pick.get_item_metadata(index)==previous:source_pick.select(index)
-  if source_pick.item_count>0 and source_pick.selected<0:source_pick.select(0)
- source_pick.disabled=source_pick.item_count==0
- apply.disabled=source_pick.item_count==0
+ var quote: Dictionary = trophies.get(selected_trophy, {})
+ trophy_offer.visible = not quote.is_empty()
+ apply.disabled = quote.is_empty()
+ if quote.is_empty():
+  return
+ trophy_name.text = Parts.part_name(selected_trophy)
+ trophy_study.text = "First offering" if quote.reward == 4 else "Repeat offering"
+ offering_reward.text = "+%d Knowledge" % quote.reward
+ for source in ["shared", "stash"]:
+  if quote[source] <= 0:
+   continue
+  source_pick.add_item("%s · %d available" % ["Personal stash" if source == "stash" else "Shared Garden", quote[source]])
+  source_pick.set_item_metadata(source_pick.item_count - 1, source)
+  if source == previous:
+   source_pick.select(source_pick.item_count - 1)
+ if source_pick.selected < 0:
+  source_pick.select(0)
+ source_pick.visible = source_pick.item_count > 1
+ offering_only_source.visible = not source_pick.visible
+ offering_only_source.text = source_pick.get_item_text(0)
+ var rarity: String = Items.get_item(Items.part_id(selected_trophy)).rarity
+ offering_heart.text = "At the Heart, a shared trophy gives %d Knowledge and %d Growth Energy." % [
+  Offerings.KNOWLEDGE_BY_RARITY[rarity], Offerings.GROWTH_BY_RARITY[rarity]]
+ _show_offering_balance()
+
+func _show_offering_balance() -> void:
+ if source_pick.selected < 0 or not trophies.has(selected_trophy):
+  return
+ var source: String = source_pick.get_selected_metadata()
+ var stock: int = trophies[selected_trophy][source]
+ offering_balance.text = "%d → %d available after offering" % [stock, stock - 1]
+
 func submit() -> void:
- if station != "monster_studies" or apply.disabled:return
- var personal_used:=int(source_pick.get_selected_metadata())
- var source := "stash" if personal_used > 0 else "shared"
- requested.emit("garden_action", {"action": "care_offer_%d_%s" % [items.get_selected_id(), source]})
+ if station != "monster_studies" or apply.disabled or source_pick.selected < 0:
+  return
+ var source: String = source_pick.get_selected_metadata()
+ requested.emit("garden_action", {"action": "care_offer_%d_%s" % [selected_trophy, source]})
  refresh()
+
 
 func _build_cabinet() -> void:
  cabinet = BoxContainer.new()
@@ -227,7 +392,7 @@ func _build_cabinet() -> void:
  reclaim_button.theme_type_variation = &"ReclamationConfirm"
  reclaim_button.disabled = true
  exchange.hide()
- get_tree().root.size_changed.connect(_fit_cabinet)
+ get_tree().root.size_changed.connect(_fit_station)
 
 func _material_art(parent: Control, pixels: int) -> TextureRect:
  var art := TextureRect.new()
@@ -245,13 +410,18 @@ func _material_caption(parent: Control) -> Label:
  caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
  return caption
 
-func _fit_cabinet() -> void:
- if station != "seed_archive":
-  custom_minimum_size.x = 500
-  return
+func _fit_station() -> void:
  var root := get_tree().root
  var width := root.get_visible_rect().size.x
  var compact := root.size.x < 650 or width < 790
+ if station == "monster_studies":
+  custom_minimum_size.x = maxf(0, minf(680.0 if compact else 770.0, width - 58.0))
+  var rows := trophy_list.get_child_count()
+  trophy_scroll.custom_minimum_size.y = minf(133.0 if compact else 225.0, maxi(0, rows * 46 - 4))
+  return
+ if station != "seed_archive":
+  custom_minimum_size.x = 500
+  return
  custom_minimum_size.x = maxf(0, minf(700.0 if compact else 810.0, width - 58.0))
  cabinet.vertical = compact
  cabinet_grid.columns = 3 if compact else 2
@@ -301,7 +471,7 @@ func _draw_cabinet() -> void:
  cabinet_empty.visible = reclaimable.is_empty()
  cabinet_sort.visible = not cabinet_empty.visible
  cabinet_scroll.visible = not cabinet_empty.visible
- _fit_cabinet()
+ _fit_station()
  _show_exchange(previous == selected_seed)
 
 func _seed_comes_before(left: int, right: int) -> bool:

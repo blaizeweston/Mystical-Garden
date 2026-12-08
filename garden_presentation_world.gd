@@ -80,7 +80,11 @@ func _station_frame(world: Node, actor: Dictionary, station: String) -> Dictiona
 			records.personal = world.Progress.Archive.personal(profile.archive_visits,records.origin,records.personal)
 			result.records = records
 		return result
-	if station=="monster_studies": result.studied=world.heart_state().get("offered",[]).duplicate()
+	if station=="monster_studies":
+		var heart: Dictionary = world.heart_state()
+		result.studied = heart.get("offered", []).duplicate()
+		if heart.has("knowledge_available"):
+			result.knowledge = heart.knowledge_available
 	var garden: Array=world.garden_snapshot() if world.multiplayer.is_server() else world.guest_replication.garden_progress()
 	if garden.size()<=13:return result
 	var bag: Dictionary=world.InventoryModel.snapshot(world,actor) if world.multiplayer.is_server() else actor.get("bag",{})
