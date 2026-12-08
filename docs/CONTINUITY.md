@@ -4,6 +4,12 @@ Updated 2026-12-07 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Character Creation
+
+Create and Customize share a live traveler preview, class-colored choices and Details, Appearance and Proportions sections. The window labels the starting class on creation and the current class when editing. Narrow windows use a compact section picker. All existing appearance fields and save paths remain available.
+
+Rendered validation exercised normal Create and Customize, Escape, and the portrait and Save action at 490 x 360. The focused customization, rig, title, menu controls and co-op appearance checks passed. Roster and guarded title assertions passed with renderer diagnostics also present on pre-change main.
+
 ### Co-op Traveler Card
 
 Co-op now opens a dedicated page with inline Join and Host forms beside the shared Traveler Card. Failed connections return to the same traveler and endpoint with Retry. Connection progress reflects the existing four phases. Host selects the Garden from Play with co-op enabled, and the running host shares its real endpoint.

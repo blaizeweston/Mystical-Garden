@@ -31,7 +31,7 @@ func run():
  check(not menu.new_button.disabled and menu.continue_button.disabled and menu.join_button.disabled,"an empty character can start setup from New Garden")
  menu.request_create_character();check(menu.creator.visible and menu.creator.class_label.text=="Starting class"
   and menu.creator.description.text.contains("freely switch classes in the Garden"),"the creator explains the starting class and free in-game switching")
- menu.creator.name_field.text="Thistle";menu.creator.class_choice.select(3);menu.creator.options[0].select(1)
+ menu.creator.name_field.text="Thistle";menu.creator.class_buttons[3].pressed.emit();menu.creator.options[0].select(1)
  menu.creator.confirmed.emit();menu.creator.hide()
  check(menu.characters.summary(2).name=="Thistle" and menu.characters.summary(2).class_name==Profile.Classes.DEFINITIONS[3].name,"creator submits the captured empty slot and class")
  menu.select_character(0)

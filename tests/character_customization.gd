@@ -55,6 +55,13 @@ func run() -> void:
 	form_look[5]=1; form_look[3]=2; form_look[6]=83; form_look[7]=37; form_look[Appearance.HOOD]=0; form_look[Appearance.BELTS]=0
 	creator.begin({"name":"Custom fixture","appearance":form_look,"active_class":2})
 	check(creator.options.size()==9 and creator.sliders.size()==7 and creator.appearance()==form_look, "creator restores independent options without shifting any proportion slider")
+	var tabs := creator.find_child("CharacterCreationTabs", true, false) as TabContainer
+	var portrait := creator.find_child("CharacterPortrait", true, false) as Control
+	check(tabs.get_tab_title(0)=="Details" and portrait.is_visible_in_tree(), "Details opens with the traveler portrait")
+	tabs.current_tab = 1
+	check(creator.options[0].is_visible_in_tree() and not creator.sliders[0].is_visible_in_tree() and portrait.is_visible_in_tree(), "Appearance keeps the live portrait beside its fields")
+	tabs.current_tab = 2
+	check(creator.sliders[0].is_visible_in_tree() and not creator.options[0].is_visible_in_tree() and creator.appearance()==form_look, "Proportions preserves the complete saved draft across tabs")
 	creator.options[5].select(1); creator.update_preview()
 	check(creator.appearance()[Appearance.HOOD]==1 and creator.appearance()[3]==2 and creator.appearance().slice(5,13)==form_look.slice(5,13), "hood editing preserves hairstyle, body and proportions")
 	creator.dismiss(); creator.free()

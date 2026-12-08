@@ -2128,12 +2128,12 @@
       }
     },
     "character_creator.gd": {
-      "title_play_fields":{"match":"var name_field: LineEdit\nvar class_choice: OptionButton\nvar class_label: Label\nvar options: Array[OptionButton]=[]\nvar actor: Dictionary={}\n","baseline":"var name_field: LineEdit\nvar class_choice: OptionButton\nvar options: Array[OptionButton]=[]\nvar actor: Dictionary={}\n"},
-      "title_play_ready":{"match":" var name_label:=Label.new();fields.add_child(name_label);name_label.text=\"Character name\"\n name_field=LineEdit.new();fields.add_child(name_field);name_field.max_length=24;name_field.placeholder_text=\"Name your traveller\"\n class_label=Label.new();fields.add_child(class_label);class_label.text=\"Starting class\"\n class_choice=OptionButton.new();fields.add_child(class_choice)\n for definition in Classes.DEFINITIONS: class_choice.add_item(definition.name)\n","baseline":" var name_label:=Label.new();fields.add_child(name_label);name_label.text=\"Character name\"\n name_field=LineEdit.new();fields.add_child(name_field);name_field.max_length=24;name_field.placeholder_text=\"Name your traveller\"\n var class_label:=Label.new();fields.add_child(class_label);class_label.text=\"Class\"\n class_choice=OptionButton.new();fields.add_child(class_choice)\n for definition in Classes.DEFINITIONS: class_choice.add_item(definition.name)\n"},
-      "title_play_update_preview":{"match":"func update_preview() -> void:\n if not actor.is_empty() and model_choice!=null and sliders.size()==7: Appearance.apply(actor,appearance())\n description.text=Classes.DEFINITIONS[class_choice.selected].description+\"\\nYou can freely switch classes in the Garden at the Heart or Wilds Gate.\"\nfunc _process(delta: float) -> void:\n if visible and not actor.is_empty():\n","baseline":"func update_preview() -> void:\n if not actor.is_empty() and model_choice!=null and sliders.size()==7: Appearance.apply(actor,appearance())\n description.text=Classes.DEFINITIONS[class_choice.selected].description+\"\\nClass choices can also be changed at the Heart.\"\nfunc _process(delta: float) -> void:\n if visible and not actor.is_empty():\n"},
-      "title_play_begin":{"match":"  preload(\"res://traveller_avatar.gd\").animate(actor,false,0.0,\"\",{},delta)\nfunc begin(profile: Dictionary={}) -> void:\n class_label.text=\"Starting class\" if profile.is_empty() else \"Current class\"\n var look=Appearance.normalize(profile.get(\"appearance\",[]))\n name_field.text=profile.get(\"name\",\"\");class_choice.select(profile.get(\"active_class\",0))\n","baseline":"  preload(\"res://traveller_avatar.gd\").animate(actor,false,0.0,\"\",{},delta)\nfunc begin(profile: Dictionary={}) -> void:\n var look=Appearance.normalize(profile.get(\"appearance\",[]))\n name_field.text=profile.get(\"name\",\"\");class_choice.select(profile.get(\"active_class\",0))\n"},
+
+
+
+
       "portrait_framing": {
-        "match": "camera.size=2.15",
+        "match": "camera.size = 2.15",
         "baseline": "camera.size=2.8"
       }
     },

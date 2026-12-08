@@ -5899,6 +5899,14 @@
       }
     }},
   "script_functions": {
+    "character_creator.gd": {
+      "build_portrait": ["characters", "menu_layout", "presentation"],
+      "build_details": ["characters", "menu_layout", "title_play"],
+      "build_appearance": ["characters", "menu_layout"],
+      "build_proportions": ["characters", "menu_layout"],
+      "select_class": ["characters", "menu_layout", "title_play"],
+      "begin": ["characters", "menu_layout", "title_play"]
+    },
     "garden_commands_world.gd": {
       "handle": ["garden_observations","garden_care","cultivation_growth","seeds","items","knowledge","garden","garden_feature_ui","gate_access","weapons","persistence_operations"]
     },
@@ -8320,10 +8328,10 @@
     "character_creator.gd": {
       "newline": "crlf",
       "regions": {
-        "title_play_fields":{"systems":["title_play"]},
-        "title_play_ready":{"systems":["title_play"]},
-        "title_play_update_preview":{"systems":["title_play"]},
-        "title_play_begin":{"systems":["title_play"]},
+
+
+
+
         "portrait_framing": {
           "systems": [
             "characters",

@@ -1526,10 +1526,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `weapon_visuals.gd` | field_weapon_imports | avatar_motion_view |
 | `weapon_visuals.gd` | crafted_ready_transition | avatar_motion_view |
 | `weapon_visuals.gd` | character_overhaul | characters, presentation, avatar_motion_view |
-| `character_creator.gd` | title_play_fields | title_play |
-| `character_creator.gd` | title_play_ready | title_play |
-| `character_creator.gd` | title_play_update_preview | title_play |
-| `character_creator.gd` | title_play_begin | title_play |
 | `character_creator.gd` | portrait_framing | characters, menus, presentation |
 | `exploration.gd` | experimental_seed_rewards_1 | hex_terrain, loot, terrain |
 | `exploration.gd` | health_pool_3 | health_pool_hud |
@@ -2275,6 +2271,12 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/enemies/catalog.json` | botanical_wilt_identity (glasscap.name, description) | manifestations, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/enemies/catalog.json` | botanical_lantern_identity (lantern_lure.name, description) | lantern_bait, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/data/weapon_template.json` | cb03_template_roll_spread (roll_spread_hp) | weapon_balance |
+| `character_creator.gd` | build_portrait (method body) | characters, menu_layout, presentation |
+| `character_creator.gd` | build_details (method body) | characters, menu_layout, title_play |
+| `character_creator.gd` | build_appearance (method body) | characters, menu_layout |
+| `character_creator.gd` | build_proportions (method body) | characters, menu_layout |
+| `character_creator.gd` | select_class (method body) | characters, menu_layout, title_play |
+| `character_creator.gd` | begin (method body) | characters, menu_layout, title_play |
 | `garden_commands_world.gd` | handle (method body) | garden_observations, garden_care, cultivation_growth, seeds, items, knowledge, garden, garden_feature_ui, gate_access, weapons, persistence_operations |
 | `local_gameplay_input.gd` | input (method body) | local_gameplay_input, gameplay_ui, menu_layout, menus, developer_garden, developer_testing_arena, garden_development, ability_aim, player_build_ui, expedition_summary, core_combat |
 | `local_gameplay_input.gd` | unhandled_key_input (method body) | local_gameplay_input, ability_aim, affinity_cards, core_combat, gameplay_ui, developer_garden, developer_testing_arena, garden_development, garden_view_ports, garden_care, connection_flow, network_session |
