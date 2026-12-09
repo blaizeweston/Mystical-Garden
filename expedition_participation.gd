@@ -35,7 +35,7 @@ class Link extends RefCounted:
 		return _peer if _owner._binding_matches(_peer, _binding) else 0
 
 var _members: Dictionary[int, Member] = {}
-var _destination := 0
+var _destination := Campaign.GROVE
 var _depth := 1
 var _floor := 1
 var _cycle := 0
@@ -151,16 +151,12 @@ func epoch() -> int:
 func run_id() -> int:
 	return _run_id
 
-func select_route(destination: int) -> bool:
-	if destination < 0 or destination >= Campaign.BIOME_COUNT: return false
-	_destination = destination
-	return true
-
 func reset_run() -> bool:
 	if active():
 		return false
 	_last_run_id += 1
 	_run_id = _last_run_id
+	_destination = Campaign.GROVE
 	_depth = 1
 	_floor = 1
 	_cycle = 0
@@ -211,7 +207,10 @@ func project_participants(facts: Dictionary) -> Dictionary:
 
 ## Only the receiving world invokes this for protocol-41 guest projections.
 func project_world(value: Dictionary) -> void:
-	if not select_route(int(value.get("destination", _destination))): return
+	var destination := int(value.get("destination", _destination))
+	if destination < 0 or destination >= Campaign.BIOME_COUNT:
+		return
+	_destination = destination
 	_depth = int(value.get("depth", _depth))
 	_floor = int(value.get("encounter_number", _floor))
 	_cycle = int(value.get("difficulty_cycle", _cycle))

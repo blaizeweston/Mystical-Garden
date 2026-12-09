@@ -10,17 +10,15 @@ func run() -> void:
 
  var materials = preload("res://loadout_materials.gd")
  var parts = preload("res://weapon_parts.gd")
- var available = parts.empty_counts(); var personal = parts.empty_counts(); var cargo = parts.empty_counts()
- available[1] = 2; personal[1] = 1
- var plan: Dictionary = materials.departure_plan([1,1,0],cargo,available,personal)
- check(plan.error.is_empty() and plan.needed[1] == 2 and plan.reserved[parts.plant_source(1)] == 1,"departure reserves only shared items after personal supply")
- plan.needed[1] = 99
- check(available[1] == 2 and personal[1] == 1 and cargo[1] == 0,"departure plan is detached and consumes nothing")
- check(not materials.departure_plan([1,1,1],cargo,available,personal).error.is_empty(),"three slot requests cannot reuse two available items")
+ var available = parts.empty_counts(); var cargo = parts.empty_counts()
+ available[1] = 2
+ check(materials.departure_refusal([1,1,0],cargo,available).is_empty(),"two slots can use two available parts")
+ check(available[1] == 2 and cargo[1] == 0,"departure validation consumes nothing")
+ check(not materials.departure_refusal([1,1,1],cargo,available).is_empty(),"three slot requests cannot reuse two available items")
  var trophy := 0
  for part in range(1,parts.DEFINITIONS.size()):
   if parts.is_monster(part): trophy = part; break
- check(not materials.departure_plan([trophy,0,0],cargo,available,personal).error.is_empty(),"monster material cannot occupy an affinity slot")
+ check(not materials.departure_refusal([trophy,0,0],cargo,available).is_empty(),"monster material cannot occupy an affinity slot")
  var game=load("res://world.tscn").instantiate();game.progress.path="res://.godot/gate-crafting-"+str(Time.get_ticks_usec())+".cfg";game.local_character.path=game.progress.path+".character";var viewport:=SubViewport.new();viewport.size=Vector2i(1100,720);root.add_child(viewport);viewport.add_child(game);game.set_process(false);game.set_physics_process(false)
  var p: Dictionary=game.players[1];ExpeditionCase.set_membership(game, p, true);ExpeditionCase.set_world(game, {"destination": 0});game.encounter.set_hp(-1, 0);game.encounter.clear_scouts()
  for floor_number in range(1,37):
@@ -33,11 +31,13 @@ func run() -> void:
  game.expedition_transitions.checkpoint(1,false);check(ExpeditionCase.is_wild(p),"third gate cannot bank carried loot")
  ExpeditionCase.set_world(game, {"encounter_number": 6});game._process(.016);check(UIFixture.control(game,"guide").text.contains("T  Extract"),"sixth gate advertises extraction")
  var previous_route: int=game.participation.route()
- game.participation.select_route(3)
+ game.participation.project_world({"destination":3})
  check(game.participation.route()==previous_route and game.extraction_checkpoint_open(),"unknown route cannot replace the current checkpoint")
  ExpeditionCase.set_world(game, {"destination": 0});game.encounter.set_hp(-1, 100);ExpeditionCase.set_membership(game, p, false);p.pos=game.stage.gate_position();p.prepared=0;p.prepared_secondary=0;p.prepared_catalyst=0
  game.progress.parts.fill(0);game.seed_reserve(p).parts.fill(0);game.progress.discoveries.fill(true);game.progress.parts[0]=1
  var view=UIFixture.control(game,"loadout_view");view.refresh()
+ check(not view.find_children("*","Button",true,false).any(func(button):return button.text=="Change destination")
+  and not InputMap.has_action("destination"),"the Wilds Gate has no destination control or key action")
  for slot in 3:
   check(view.slots[slot].get_item_index(1)>=0 and view.slots[slot].get_item_index(2)<0,"only owned material appears despite discovered species")
  var core_choice: int=view.slots[0].get_item_index(1)

@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Expedition entry
+
+New expeditions begin on Floor 1 of the Outer Grove. The Wilds Gate handles class, equipment and cargo preparation. The party reaches the Sable Mire and Hollow Below as it clears each biome. Biome clears and records remain in Garden saves, and Continue Expedition restores the biome and floor from a suspended run.
+
+Expedition participation, party readiness and release-party fixtures covered progression and departure. A disposable expedition saved through the previous Sable Mire shortcut restored its biome, floor and combat state in the updated build, with the prior biome clear retained.
+
 ### Ready Roster
 
 Garden departures and Wilds floor advances show the destination and each traveler’s class and readiness in a compact card. Confirm at the gate or withdraw an existing confirmation from the same button. The guest uses the displayed floor’s gate to offer the action, and the host remains authoritative for all votes, upgrade choices and travel. Extraction uses its dedicated Vote Card.

@@ -586,9 +586,6 @@ func _garden_action(id: int, action: String) -> void:
 	match action:
 		"extract":
 			expedition_transitions.checkpoint(id,false)
-		"destination":
-			if id == HOST and not Participation.is_wild(player) and not participation.active() and stage.gate_position().distance_to(player.pos) <= preload("res://gate_interaction.gd").RANGE:
-				cycle_destination()
 		"trait":
 			return # Retired class affinity; class tree choices are authoritative.
 		"graft":
@@ -617,17 +614,6 @@ func _garden_action(id: int, action: String) -> void:
 		"craft":
 			if at_weapon_gate(player):
 				cycle_slot(id, player, "prepared", player.prepared_secondary)
-
-
-func cycle_destination() -> void:
-	for offset in range(1, Campaign.BIOME_COUNT + 1):
-		var site := (participation.route() + offset) % Campaign.BIOME_COUNT
-		if progress.campaign.available(site):
-			participation.select_route(site)
-			break
-	for id in players:
-		tell(id, "Selected %s. Entry costs %d shared plant parts." % [
-			Campaign.NAMES[participation.route()], Campaign.SHORTCUT_COST[participation.route()]])
 
 
 func enemy_name() -> String:

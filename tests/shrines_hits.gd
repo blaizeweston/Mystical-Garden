@@ -45,7 +45,7 @@ func run():
 	check(not game.graft_altar_open(),"ordinary floors do not claim to contain a shrine")
 	ExpeditionCase.set_world(game, {"encounter_number": game.GRAFT_ROOM})
 	var previous_route: int=game.participation.route()
-	game.participation.select_route(3)
+	game.participation.project_world({"destination":3})
 	check(game.participation.route()==previous_route and game.graft_altar_open(),"unknown route cannot replace an earned shrine floor")
 	ExpeditionCase.set_world(game, {"destination": 0})
 	ExpeditionCase.set_world(game, {"depth": 1})

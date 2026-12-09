@@ -1266,9 +1266,6 @@
     ],
     "garden_action": ["characters", "ability_aim", "core_combat", "cultivation_growth", "foundation", "persistence_operations"],
     "_garden_action": ["foundation", "affinity_cards"],
-    "cycle_destination": [
-      "expeditions"
-    ],
     "enemy_name": [
       "enemies"
     ],
@@ -5452,20 +5449,6 @@
           "player_lifecycle"
         ],
         "additive": true
-      },
-      "experimental_terrain_5": {
-        "systems": [
-          "hex_terrain",
-          "terrain",
-          "garden",
-          "persistence_operations"
-        ],
-        "additive": true
-      },
-      "gate_range": {
-        "systems": [
-          "gate_access"
-        ]
       }
     },
     "_process": {
@@ -7586,13 +7569,6 @@
           ]
         },
         "profile_origin_field": {"systems": ["persistence_operations", "connection_flow", "characters", "expeditions", "garden"]}, "profile_origin_read": {"systems": ["persistence_operations", "connection_flow", "characters", "expeditions", "garden"]}, "ordinary_save_lease": {"systems": ["persistence_operations", "connection_flow", "characters", "expeditions", "garden"]}, "profile_origin_write": {"systems": ["persistence_operations", "connection_flow", "characters", "expeditions", "garden"]},
-        "guarded_expedition_1": {
-          "systems": [
-            "persistence_operations",
-            "expeditions",
-            "garden"
-          ]
-        },
         "growth_backup_flag": {
           "systems": [
             "cultivation_growth"

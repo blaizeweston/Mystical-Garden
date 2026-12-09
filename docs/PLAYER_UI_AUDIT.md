@@ -22,7 +22,7 @@ The Core, Form and Catalyst plant-part dropdowns use a shared 22-pixel icon slot
 
 ## Wilds Gate redesign
 
-The expedition class sets the palette. Warden uses Bark & brass, Ranger uses Fern green, Weaver uses Moonlit stone, Reaper uses Bramble dusk, and Oracle uses Sunlit ivory. The selected weapon and its silhouette sit at the center. Core, Form and Catalyst flank the weapon with a centered seed, paired leaves and spark. Each card opens its corresponding plant picker and effects preview. Equip reserves a part and Unequip releases it. Monster cargo and full build details use separate tabs.
+The expedition class sets the palette. Warden uses Bark & brass, Ranger uses Fern green, Weaver uses Moonlit stone, Reaper uses Bramble dusk, and Oracle uses Sunlit ivory. The selected weapon and its silhouette sit at the center. Core, Form and Catalyst flank the weapon with a centered seed, paired leaves and spark. Each card opens its corresponding plant picker and effects preview. Equip reserves a part and Unequip releases it. Monster cargo and full build details use separate tabs. Departing starts Floor 1 of the Outer Grove. Players reach the later biomes through the expedition.
 
 The silhouette atlas uses orthographic alpha captures of the fifteen ordinary equipment models built by `weapon_visuals.gd`. It contains both Graft Talons and frames the resting Vine Bow with its string straight between the two limb tips. The UI maps each image to the existing weapon visual ID and tints the silhouette with the class palette. Rerender the corresponding atlas cell when approved weapon geometry changes.
 

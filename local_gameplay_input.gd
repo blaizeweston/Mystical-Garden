@@ -82,7 +82,7 @@ static func unhandled_key_input(world: Node, event: InputEvent) -> void:
 		return
 	var local_player: Dictionary=world.players.get(world.HOST if world.multiplayer.is_server() else world.multiplayer.get_unique_id(),{})
 	if not Participation.is_wild(local_player):
-		for old_action in ["research","experiment","catalyst","graft","donate","select_donation","destination","trait","frame","expand_plot"]:
+		for old_action in ["research","experiment","catalyst","graft","donate","select_donation","trait","frame","expand_plot"]:
 			if event.is_action_pressed(old_action): return
 		if event.is_action_pressed("craft") and world.nearby_plot(local_player.get("pos",Vector3.INF))<0: return
 	if event.is_action_pressed("interact"):
@@ -110,8 +110,6 @@ static func unhandled_key_input(world: Node, event: InputEvent) -> void:
 		world.open_deposit_menu()
 	elif event.is_action_pressed("select_donation"):
 		world.send_garden_action("select_donation")
-	elif event.is_action_pressed("destination"):
-		world.send_garden_action("destination")
 	elif event.is_action_pressed("trait"):
 		world.send_garden_action("trait")
 	elif event.is_action_pressed("frame"):

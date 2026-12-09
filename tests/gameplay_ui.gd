@@ -173,15 +173,15 @@ func run() -> void:
 	check(control(ui,"CheckpointCards").get_child_count()==0 and not control(ui,"CheckpointReroll").visible
 		and control(ui,"CheckpointSkip").text=="Continue at the Gate","exhausted growth preserves the continue flow")
 	ui.close_panels()
-	var ready_check := {"kind":"depart","goal":"The Sable Mire (2 shared parts)","local_id":2,"ready":false,"can_ready":false,
+	var ready_check := {"kind":"depart","goal":"The Outer Grove","local_id":2,"ready":false,"can_ready":false,
 		"members":[{"id":1,"name":"Briar","class_id":"warden","class_name":"Warden","ready":true},
 			{"id":2,"name":"Fern","class_id":"ranger","class_name":"Ranger","ready":false}]}
 	ui.present_travel(ready_check)
 	var roster: Control = control(ui,"TravelPanel")
 	var rows: VBoxContainer = control(ui,"ReadyRosterRows")
 	var ready_action: Button = control(ui,"ReadyRosterAction")
-	check(roster.visible and control(ui,"ReadyRosterDestination").text=="The Sable Mire (2 shared parts)"
-		and control(ui,"ReadyRosterCount").text=="1 / 2 ready","departure shows the route, the cost and the tally")
+	check(roster.visible and control(ui,"ReadyRosterDestination").text=="The Outer Grove"
+		and control(ui,"ReadyRosterCount").text=="1 / 2 ready","departure shows the first biome and the tally")
 	var local_row := rows.get_child(1).get_child(0)
 	check(local_row.get_child(0).text=="Fern" and local_row.get_child(1).text=="You"
 		and local_row.get_child(2).text=="Ranger" and local_row.get_child(3).text=="Waiting",

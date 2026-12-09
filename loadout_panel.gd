@@ -111,7 +111,6 @@ func _ready() -> void:
 	var footer := HBoxContainer.new()
 	content.add_child(footer)
 	button(footer, "Class tree", func(): requested.emit("build_class_tree", {}))
-	button(footer, "Change destination", func(): _garden_request("destination"))
 	var space := Control.new()
 	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL

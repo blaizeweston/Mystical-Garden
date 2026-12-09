@@ -193,9 +193,9 @@ func verify_next_expedition() -> bool:
   game.handle_loadout_action(id,actor,"loadpart_0_0")
   var focus=Builds.starting_tree(int(actor.frame),actor.character)
   if focus!=null:game.handle_loadout_action(id,actor,"learn_%d_%d"%[actor.frame,focus.REQUEST_OFFSET])
- var cost: Dictionary=game.PartyTravel.departure_cost(game,game.players.keys())
- if not str(cost.error).is_empty():
-  check(false,"second expedition loadouts: "+str(cost.error));return false
+ var refusal: String=game.PartyTravel.departure_refusal(game,game.players.keys())
+ if not refusal.is_empty():
+  check(false,"second expedition loadouts: "+refusal);return false
  game.expedition_transitions.enter(1)
  mark("second-depart")
  if not await until(func():return game.participation.participants().size()==4):

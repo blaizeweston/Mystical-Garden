@@ -118,14 +118,14 @@ static func request(game: Node,id: int,kind: String) -> void:
   var close_after: bool = kind!="advance" or not game.upgrade_checkpoint_open()
   var result: Dictionary=game.run_guarded_action(committer,game.Transactions.Scope.PAIR,func(effects):
    if kind=="depart":
-    var cost:=departure_cost(game,ids)
-    if not cost.error.is_empty():
-     for peer_id in ids: game.action_feedback(effects,peer_id,cost.error)
+    var refusal := departure_refusal(game,ids)
+    if not refusal.is_empty():
+     for peer_id in ids: game.action_feedback(effects,peer_id,refusal)
      clear(game)
      return false
     game.settle_expedition_rewards(effects)
     for peer_id in ids:
-     if not game.expedition_transitions.admit(peer_id,cost.reserved,effects,int(bindings[peer_id])):
+     if not game.expedition_transitions.admit(peer_id,effects,int(bindings[peer_id])):
       game.SaveBatch.reject_guarded_serializer(ERR_UNAVAILABLE,game.progress.path)
       return false
    elif not game.expedition_transitions.commit_checkpoint(committer,kind=="advance",effects,int(bindings[committer])):
@@ -139,17 +139,15 @@ static func request(game: Node,id: int,kind: String) -> void:
   if not game.Transactions.committed(result.persistence) and game.persistence_session.can_write():
    cancel(game)
   return
- var reservation: Array=[]
  if kind=="depart":
-  var cost:=departure_cost(game,ids)
-  if not cost.error.is_empty():
-   for peer_id in ids: game.tell(peer_id,cost.error)
+  var refusal := departure_refusal(game,ids)
+  if not refusal.is_empty():
+   for peer_id in ids: game.tell(peer_id,refusal)
    clear(game);return
-  reservation=cost.reserved
  var success=game.Transactions.run(game,func():
   if kind=="depart":
    for peer_id in ids:
-    game.expedition_transitions.admit(peer_id,reservation,null,int(bindings[peer_id]))
+    game.expedition_transitions.admit(peer_id,null,int(bindings[peer_id]))
     if not Participation.is_wild(game.players[peer_id]):
      game.SaveBatch.failure=ERR_UNAVAILABLE;return false
   else: return game.expedition_transitions.commit_checkpoint(committer,kind=="advance",null,int(bindings[committer]))
@@ -163,27 +161,25 @@ static func request(game: Node,id: int,kind: String) -> void:
   if peer_id==game.HOST: game.close_run_flow_panel()
   elif game.network_session.transport()!=null: game.close_run_flow_panel.rpc_id(peer_id)
 
-static func departure_cost(game: Node,ids: Array) -> Dictionary:
- var available: bool=game.progress.campaign.available(game.participation.route())
- if not available: return {"error":"This route is still sealed."}
- var shared: Array=game.Parts.empty_counts();var reserved: Array=game.Seeds.counts()
+## Check the combined demand before admitting any member.
+static func departure_refusal(game: Node,ids: Array) -> String:
+ var shared: Array=game.Parts.empty_counts()
  for id in ids:
   var p: Dictionary=game.players[id];var needed: Array=game.Parts.empty_counts()
   var refusal := preload("res://affinity_build.gd").departure_refusal(p)
-  if not refusal.is_empty(): return {"error":refusal}
+  if not refusal.is_empty(): return refusal
   refusal=preload("res://loadout_materials.gd").cargo_refusal(game,p)
-  if not refusal.is_empty():return {"error":refusal}
+  if not refusal.is_empty():return refusal
   for part in [p.prepared,p.prepared_secondary,p.prepared_catalyst]:
    if part==0: continue
-   if not game.Parts.is_plant(part): return {"error":"Choose valid plant parts before readying."}
+   if not game.Parts.is_plant(part): return "Choose valid plant parts before readying."
    needed[part]+=1
   for part in range(1,needed.size()):
    needed[part]+=int(p.cargo_plan[part])
    shared[part]+=maxi(0,int(needed[part])-int(game.seed_reserve(p).parts[part]))
  for part in range(1,shared.size()):
-  if shared[part]>game.progress.part_count(part): return {"error":"The party needs more %s for these loadouts. No materials were consumed."%game.Parts.part_name(part)}
-  if game.Parts.is_plant(part) and part!=game.Parts.HEARTWOOD: reserved[game.Parts.plant_source(part)]+=shared[part]
- return {"error":"","reserved":reserved}
+  if shared[part]>game.progress.part_count(part): return "The party needs more %s for these loadouts. No materials were consumed."%game.Parts.part_name(part)
+ return ""
 
 static func snapshot(game: Node,id: int) -> Dictionary:
  var kind: String=game.participation.travel_kind()
@@ -191,6 +187,6 @@ static func snapshot(game: Node,id: int) -> Dictionary:
  var voters: Array=[]
  for peer in game.participation.travel_members():
   if game.players.has(peer): voters.append({"id":peer,"name":game.players[peer].character.get("name","Wanderer"),"ready":game.participation.has_vote(peer)})
- var goal: String=game.Campaign.NAMES[game.participation.route()]
- if game.participation.travel_kind()=="depart" and game.Campaign.SHORTCUT_COST[game.participation.route()]>0: goal+=" (%d shared parts)"%game.Campaign.SHORTCUT_COST[game.participation.route()]
+ var site: int=game.Campaign.GROVE if kind=="depart" else game.participation.route()
+ var goal: String=game.Campaign.NAMES[site]
  return {"goal":goal,"kind":kind,"epoch":game.participation.travel_epoch(),"ready":game.participation.has_vote(id),"members":voters}

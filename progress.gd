@@ -540,25 +540,6 @@ func remember_expedition(ranged_clears: int, burst_clears: int = 0, choke_clears
 			quiet_expeditions = 0
 
 
-func pay_shortcut(cost: int, reserved: Array = []) -> Error:
-	var total := 0
-	for i in parts.size():
-		total += maxi(0,int(parts[i])-(int(reserved[i]) if i<reserved.size() else 0))
-	if total < cost:
-		return ERR_UNAVAILABLE
-	var before := parts.duplicate()
-	var remaining := cost
-	for i in parts.size():
-		var spent := mini(maxi(0,int(parts[i])-(int(reserved[i]) if i<reserved.size() else 0)), remaining)
-		parts[i] -= spent
-		remaining -= spent
-	if SaveBatch.guarded_active(): return OK
-	var result := save_garden()
-	if result != OK:
-		parts.assign(before)
-	return result
-
-
 func part_count(part: int) -> int:
 	if part<=0 or part>=Parts.DEFINITIONS.size() or Parts.DEFINITIONS[part].get("retired",false): return 0
 	if Parts.DEFINITIONS[part].get("rare",false): return int(shared_components.get(Parts.DEFINITIONS[part].id,0))

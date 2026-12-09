@@ -84,12 +84,19 @@ func run():
  host.prepared=0;guest.prepared=0;game.expedition_transitions.enter(1)
  game.session_world.remove(2)
  check(not ExpeditionCase.is_wild(host) and game.participation.travel_kind().is_empty(),"disconnect clears ready check without automatic departure")
- # A shared shortcut payment must reserve both players' components, not only the initiator's.
- setup_guest();guest=game.players[2];game.progress.campaign.cleared[0]=true;ExpeditionCase.set_world(game, {"destination": game.Campaign.MIRE})
+ # Old destination commands and prior biome clears cannot skip the Outer Grove.
+ setup_guest();guest=game.players[2];game.progress.campaign.cleared.fill(true)
+ ExpeditionCase.set_world(game, {"destination": game.Campaign.MIRE})
  game.progress.parts.fill(0);game.progress.parts[0]=3;game.progress.parts[1]=1
  for p in game.players.values(): p.prepared=1
- game.expedition_transitions.enter(1);game.expedition_transitions.enter(2)
- check(ExpeditionCase.is_wild(host) and ExpeditionCase.is_wild(guest) and game.progress.parts[0]==0 and game.progress.parts[1]==0,"shortcut pays once while preserving the complete party reservation")
+ game.garden_action(1,"destination")
+ check(game.participation.route()==game.Campaign.MIRE,"the obsolete command cannot change the route")
+ game.expedition_transitions.enter(1)
+ check(game.party_travel_state().get("goal")=="The Outer Grove","the departure roster shows the first biome regardless of the previous route")
+ game.expedition_transitions.enter(2)
+ check(ExpeditionCase.is_wild(host) and ExpeditionCase.is_wild(guest) and game.participation.route()==game.Campaign.GROVE
+  and game.participation.floor()==1 and game.participation.depth()==1,"the whole party enters the first floor of the Outer Grove")
+ check(game.progress.parts[0]==1 and game.progress.parts[1]==1,"departure consumes only the selected weapon parts")
  game.expedition_transitions.abandon(1);game.expedition_transitions.abandon(2)
  setup_guest();guest=game.players[2]
 
@@ -99,7 +106,7 @@ func run():
  var replacement = game.network_session.admit_peer(2,Time.get_ticks_msec())
  check(replacement != null and game.network_session.bind_character(2,"replacement",game.network_session.binding(2)),"reused peer has a new character binding")
  guest[preload("res://network_session.gd").STATE] = replacement
- check(not game.expedition_transitions.admit(2,[],null,stale_binding),"old departure intent cannot admit a replacement character")
+ check(not game.expedition_transitions.admit(2,null,stale_binding),"old departure intent cannot admit a replacement character")
  check(not game.expedition_transitions.commit_checkpoint(2,true,null,stale_binding),"old checkpoint intent cannot advance for a replacement character")
  game.queue_free();await process_frame
  if not failed: print("PASS: party consent, invalidation, stale votes, atomic costs/rollback, upgrades, extraction and disconnect safety")

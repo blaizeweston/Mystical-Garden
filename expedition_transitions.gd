@@ -41,17 +41,17 @@ func enter(id: int) -> void:
 		if not game.at_weapon_gate(p) or Participation.is_wild(p) or game.participation.active(): return
 		game.run_guarded_action(id, game.Transactions.Scope.PAIR, func(effects):
 			game.settle_expedition_rewards(effects)
-			if not _admit(id,binding,[],effects): return false
+			if not _admit(id,binding,effects): return false
 			effects.append(game.close_flow_for.bind(id))
 			return true)
 	else: game.Transactions.run(game,func(): _admit(id,binding))
 
 
-func admit(id: int, reserved_override: Array = [], effects = null, expected_binding := 0) -> bool:
+func admit(id: int, effects = null, expected_binding := 0) -> bool:
 	var game = _world.get_ref()
-	return _admit(id, game.network_session.binding(id) if expected_binding == 0 else expected_binding, reserved_override, effects)
+	return _admit(id, game.network_session.binding(id) if expected_binding == 0 else expected_binding, effects)
 
-func _admit(id: int, binding: int, reserved_override: Array = [], effects = null) -> bool:
+func _admit(id: int, binding: int, effects = null) -> bool:
 	var game = _world.get_ref()
 	var p := _actor(id, binding)
 	if binding == 0 or p.is_empty() or game.participation.contains(id) or not game.heart_awakened(): return false
@@ -63,10 +63,6 @@ func _admit(id: int, binding: int, reserved_override: Array = [], effects = null
 		game.action_feedback(effects,id,"An expedition member can still reconnect to this run.")
 		return false
 	var starting: bool = not game.participation.active()
-	var available: bool = game.progress.campaign.available(game.participation.route())
-	if starting and not available:
-		game.action_feedback(effects,id, "This path is still sealed.")
-		return false
 	if game.participation.active() and game.PlayerLifecycle.fallen(p):
 		game.action_feedback(effects,id, "Wait for your party to finish the expedition.")
 		return false
@@ -77,26 +73,14 @@ func _admit(id: int, binding: int, reserved_override: Array = [], effects = null
 		return false
 	var available_parts: Array = game.Parts.empty_counts()
 	for part in range(1, available_parts.size()): available_parts[part] = game.available_parts(p, part)
-	var plan: Dictionary = preload("res://loadout_materials.gd").departure_plan(
-		selected, p.cargo_plan, available_parts, game.seed_reserve(p).parts)
-	if not plan.error.is_empty():
-		game.action_feedback(effects, id, plan.error)
+	var material_error := preload("res://loadout_materials.gd").departure_refusal(selected, p.cargo_plan, available_parts)
+	if not material_error.is_empty():
+		game.action_feedback(effects,id,material_error)
 		return false
-	var reserved: Array = plan.reserved
 	if starting:
-		var cost: int = game.Campaign.SHORTCUT_COST[game.participation.route()]
-		if cost > 0:
-			if id != game.HOST:
-				game.action_feedback(effects,id, "The host must open this paid route first.")
-				return false
-			var paid: int = game.progress.pay_shortcut(cost,reserved_override if not reserved_override.is_empty() else reserved)
-			if paid != OK:
-				game.action_feedback(effects,id, "Need %d shared plant parts to open this route." % cost if paid == ERR_UNAVAILABLE
-					else "Could not save the route payment. Your parts were returned.")
-				return false
 		reset()
 		game.start_encounter()
-	if starting:game.garden_commands.begin_returns()
+		game.garden_commands.begin_returns()
 	if not game.participation.enter(id): return false
 	var profile_owner: String = game._kill_reward_identity(id, p)
 	if not game.monster_rewards.begin_expedition(profile_owner, game.participation.run_id(), p.character.xp, p.character.monsters):
@@ -321,7 +305,6 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 	message = game.milestone_message(message,true)
 	for peer_id in recipients:
 		if peer_id != id: game.action_feedback(effects,peer_id,message)
-	game.participation.select_route(game.Campaign.GROVE)
 	reset()
 	if effects == null and (banked > 0 or banked_parts > 0 or milestone > 0):
 		game.save_progress(id, message)
@@ -398,7 +381,6 @@ func commit_failed(effects = null, outcome := "Party wipe") -> void:
 			_return_member(player,outcome)
 	var milestone: int = game.deepest_milestone
 	var message: String = game.milestone_message("Expedition ended. Only safe-pouch contents are kept.", false)
-	game.participation.select_route(game.Campaign.GROVE)
 	reset()
 	if milestone > 0 and effects == null:
 		game.save_progress(game.HOST, message)
@@ -453,7 +435,6 @@ func abandon(id: int, exit_nonce := "") -> void:
 			if game.participation.active() and game.Life.living_ids(game).is_empty():
 				commit_failed(effects)
 			elif not game.participation.active():
-				game.participation.select_route(game.Campaign.GROVE)
 				reset()
 			effects.append(game.close_flow_for.bind(id)))
 		return
@@ -467,7 +448,6 @@ func abandon(id: int, exit_nonce := "") -> void:
 		if game.participation.active() and game.Life.living_ids(game).is_empty():
 			finish_failed()
 		elif not game.participation.active():
-			game.participation.select_route(game.Campaign.GROVE)
 			reset()
 		else:
 			game.resume_checkpoint_if_ready()

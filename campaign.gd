@@ -4,7 +4,6 @@ enum { GROVE, MIRE, HOLLOW }
 const BIOME_COUNT := HOLLOW + 1
 
 const NAMES := ["The Outer Grove", "The Sable Mire", "The Hollow Below"]
-const SHORTCUT_COST := [0, 2, 4]
 const MEMORY_REQUIREMENTS := [12, 16, 20]
 const FULL_KNOWLEDGE := 120
 
@@ -12,12 +11,6 @@ var cleared: Array = [false, false, false]
 var best_clear := 0
 var best_extraction := 0
 var memories: Array = [0, 0, 0]
-
-
-func available(site: int) -> bool:
-	if site == GROVE:
-		return true
-	return site > GROVE and site < BIOME_COUNT and cleared[site - 1]
 
 
 func record_guardian_memories(guardians: int,counts: Array=[]) -> void:

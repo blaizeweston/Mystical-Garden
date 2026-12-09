@@ -698,7 +698,6 @@ flowchart LR
 | `connection_accepted` | foundation |
 | `connection_rejected` | foundation |
 | `current_mutations` | enemies |
-| `cycle_destination` | expeditions |
 | `cycle_slot` | weapons |
 | `death_events_snapshot` | corpse_reanimation, presentation |
 | `dodge_player` | combat, affinity_cards, player_cooldowns, combat_builds |
@@ -900,8 +899,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `game.gd::move_player` | cr04c_spirit_1 | spirit_affinity, combat_affinity_contracts, world_snapshot |
 | `game.gd::_garden_action` | extraction_vote_reply | knowledge, departure_settlement, expedition_participation, party_ui |
 | `game.gd::_garden_action` | ar08_lifecycle_1 | player_lifecycle |
-| `game.gd::_garden_action` | experimental_terrain_5 | hex_terrain, terrain, garden, persistence_operations |
-| `game.gd::_garden_action` | gate_range | gate_access |
 | `game.gd::_process` | boss_reveal_binding | boss_health_hud, guest_replication |
 | `game.gd::_process` | guarded_session_heartbeat | persistence_operations, menus, connection_flow |
 | `game.gd::_process` | guarded_legacy_heartbeat | persistence_operations, menus, connection_flow |
@@ -1341,7 +1338,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `progress.gd` | profile_origin_read | persistence_operations, connection_flow, characters, expeditions, garden |
 | `progress.gd` | ordinary_save_lease | persistence_operations, connection_flow, characters, expeditions, garden |
 | `progress.gd` | profile_origin_write | persistence_operations, connection_flow, characters, expeditions, garden |
-| `progress.gd` | guarded_expedition_1 | persistence_operations, expeditions, garden |
 | `progress.gd` | growth_backup_flag | cultivation_growth |
 | `progress.gd` | advance_growth_growth_balance | cultivation_growth |
 | `progress.gd` | advance_growth_crop_care | garden_care |

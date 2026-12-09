@@ -100,14 +100,6 @@
       "ar08_lifecycle_1": {
         "match": "\tif PlayerLifecycle.fallen(player) and Participation.is_wild(player) and action!=\"abandon_run\" and not action.begins_with(\"abandon_run:\"): return\n",
         "baseline": "\tif player.get(\"fallen\",false) and Participation.is_wild(player) and action!=\"abandon_run\": return\n"
-      },
-      "experimental_terrain_5": {
-        "match": "\t\t\tif id == HOST and not Participation.is_wild(player) and not participation.active() and stage.gate_position().distance_to(player.pos) <= preload(\"res://gate_interaction.gd\").RANGE:\n",
-        "baseline": "\t\t\tif id == HOST and not Participation.is_wild(player) and not participation.active() and Stage.GATE.distance_to(player.pos) <= preload(\"res://gate_interaction.gd\").RANGE:\n"
-      },
-      "gate_range": {
-        "match": "preload(\"res://gate_interaction.gd\").RANGE",
-        "baseline": "1.65"
       }
     },
     "_process": {
@@ -1563,10 +1555,6 @@
         "baseline": ""
       },
       "profile_origin_field": {"match": "var projection_origin := \"\"\n", "baseline": ""}, "profile_origin_read": {"match": "\tvar origin: Variant = file.get_value(\"characters\", \"projection_origin\", \"\")\n\tif not origin is String or (not origin.is_empty() and not load(\"res://guest_profile_projection.gd\").valid_origin(origin)):\n\t\treturn ERR_INVALID_DATA\n\tprojection_origin = origin\n", "baseline": ""}, "ordinary_save_lease": {"match": "\tif SaveBatch.active and not SaveBatch.Legacy.held() and not SaveBatch.Legacy.fixture_path(path):\n\t\treturn SaveBatch.record_serializer_error(ERR_UNAUTHORIZED, path)\n\tvar error := SaveBatch.Legacy.run(PackedStringArray([path]), func(_plan): return _serialize_save(), migration_backup_paths())\n\terror = SaveBatch.record_serializer_error(error, path)\n", "baseline": "\tvar error := SaveBatch.record_serializer_error(_serialize_save(), path)\n"}, "profile_origin_write": {"match": "\tif not projection_origin.is_empty():\n\t\tfile.set_value(\"characters\", \"projection_origin\", projection_origin)\n", "baseline": ""},
-      "guarded_expedition_1": {
-        "match": "\tif SaveBatch.guarded_active(): return OK\n",
-        "baseline": ""
-      },
       "growth_backup_flag": {
         "match": "var needs_plot_backup := false\nvar needs_growth_backup:=false\n",
         "baseline": "var needs_plot_backup := false\n"

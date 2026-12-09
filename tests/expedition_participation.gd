@@ -26,7 +26,10 @@ func run() -> void:
 	check(Participation.is_wild({"wild": true}) and not Participation.is_wild({}), "wire and frozen projections retain their explicit membership")
 	var world := owner.world()
 	check(world.is_read_only() and int(world.run_id) == run_id, "world projection is detached and read-only")
-	check(owner.select_route(1) and not owner.select_route(3) and not owner.select_route(-1), "only playable biomes can be selected")
+	owner.project_world({"destination":1})
+	check(owner.route() == 1, "a valid world projection can restore the current biome")
+	owner.project_world({"destination":-1,"encounter_number":98})
+	check(owner.route() == 1 and owner.floor() == 1, "negative route cannot replace live world state")
 	owner.project_world({"destination":3,"encounter_number":99})
 	check(owner.route() == 1 and owner.floor() == 1, "retired route cannot replace a live world projection")
 	check(int(world.destination) == 0 and owner.route() == 1, "published world does not alias current state")
@@ -72,9 +75,16 @@ func run() -> void:
 	var replacement := {Participation.STATE: owner.attach(8)}
 	check(previous_link.peer_id() == 0 and not previous_link.active() and Participation.peer_for(replacement) == 8,
 		"reused peer cannot inherit previous actor membership")
-	check(owner.reset_run() and owner.run_id() > run_id and owner.floor() == 1 and owner.depth() == 1,
-		"completed expedition starts a distinct run")
+	check(owner.reset_run() and owner.run_id() > run_id and owner.floor() == 1 and owner.depth() == 1 and owner.route() == 0,
+		"every new expedition starts on the first floor of the Outer Grove")
 	check(owner.enter(1) and owner.enter(8), "completed return releases per-run admission hold")
+	for floor_number in range(1, 19):
+		owner.begin_floor()
+		check(owner.advance(owner.epoch(), 6), "the current floor advances during biome progression")
+		if floor_number % 6 == 0:
+			check(owner.floor() == floor_number + 1 and owner.depth() == 1 and owner.route() == int(floor_number / 6.0) % 3,
+				"biomes advance in order and wrap after the Hollow Below")
+	check(owner.cycle() == 1, "the difficulty cycle increases after completing all biomes")
 	owner.detach_all()
 	check(not owner.active() and owner.participants().is_empty() and not Participation.is_wild(first), "session teardown invalidates all links")
 	var guest := Participation.new()
