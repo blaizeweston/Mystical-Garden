@@ -19,6 +19,7 @@ const Stations = preload("res://assets/terrain_m02/garden_station_art.gd")
 const StructureArt=preload("res://assets/structures/structure_art.gd")
 const Offerings = preload("res://assets/terrain_m02/garden_offerings.gd")
 const OfferView = preload("res://assets/terrain_m02/garden_offerings_view.gd")
+const SalvageCard = preload("res://ui/gameplay/salvage_card.gd")
 const Journal = preload("res://diagnostic_journal.gd")
 const Tx = preload("res://game_transaction.gd")
 const Catalog = preload("res://heart_catalog.gd")
@@ -105,7 +106,7 @@ var inventory_refund_button: Button
 var management_tabs: TabContainer
 var store_button: Button
 var dismantle_button: Button
-var refund_dialog: ConfirmationDialog
+var refund_dialog: SalvageCard
 var refund_request := {}
 var preview_viewport: SubViewport
 var preview_model: Node3D
@@ -756,7 +757,7 @@ func retire_structure(id: int, expected: int, deconstruct: bool) -> bool:
 	if not available_here(): return false
 	var entry: Dictionary = game.progress.structures.instances.get(id,{})
 	if entry.is_empty() or (not entry.placed and not deconstruct): return false
-	if entry.slot>=0 and game.progress.plots[entry.slot].species>=0:
+	if _structure_contains_crop(entry):
 		game.tell(game.HOST,"Harvest this crop before storing or deconstructing its bed.")
 		return false
 	if deconstruct and entry.paid.is_empty(): return false
@@ -768,6 +769,9 @@ func retire_structure(id: int, expected: int, deconstruct: bool) -> bool:
 		game.progress.structures.revision += 1
 		return true)
 
+func _structure_contains_crop(entry: Dictionary) -> bool:
+	return entry.slot >= 0 and game.progress.plots[entry.slot].species >= 0
+
 func _initialize_controls() -> void:
 	offering_dialog = OfferView.new()
 	offering_dialog.experimental_commit = contribute
@@ -778,8 +782,6 @@ func _initialize_controls() -> void:
 	development_dialog.ok_button_text = "Back to Garden"
 	development_dialog.exclusive = true
 	add_child(development_dialog)
-	development_dialog.visibility_changed.connect(func():
-		if not development_dialog.visible: growth_preview.mesh = null)
 	development_controls = ScrollContainer.new()
 	development_controls.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	development_controls.follow_focus = true
@@ -861,14 +863,15 @@ func _initialize_controls() -> void:
 	store_button = _button(placed_tab,"Store for free",func():
 		if retire_structure(building_picker.get_selected_id(),menu_revision,false): _refresh_build_choices())
 	dismantle_button = _button(placed_tab,"Deconstruct purchased structure…",func(): _confirm_refund(building_picker))
-	refund_dialog = ConfirmationDialog.new()
-	refund_dialog.title = "Permanently deconstruct"
-	refund_dialog.confirmed.connect(func():
-		if not refund_request.is_empty():
-			retire_structure(refund_request.id,refund_request.revision,true)
-			refund_request.clear()
-			_refresh_build_choices())
+	refund_dialog = SalvageCard.new()
 	development_dialog.add_child(refund_dialog)
+	refund_dialog.confirmed.connect(_commit_refund_request)
+	refund_dialog.canceled.connect(func(): refund_request.clear())
+	development_dialog.visibility_changed.connect(func():
+		if not development_dialog.visible:
+			growth_preview.mesh = null
+			refund_request.clear()
+			refund_dialog.hide())
 
 func _add_recipe_preview(row: Control) -> void:
 	# Draw the catalogue mesh once per selection, in its own tiny world.
@@ -944,9 +947,18 @@ func _confirm_refund(picker: OptionButton) -> void:
 	if entry.paid.is_empty():
 		game.tell(game.HOST,"This free structure can be stored and redeployed.")
 		return
-	refund_request={"id":id,"revision":menu_revision}
-	refund_dialog.dialog_text="Permanently remove one %s? Refund: %s." % [_building_name(id),_price(entry.paid)]
-	refund_dialog.popup_centered()
+	refund_request = {"id": id, "revision": menu_revision}
+	refund_dialog.open(_building_name(id), _price(entry.paid), _structure_contains_crop(entry))
+
+func _commit_refund_request() -> void:
+	if refund_request.is_empty() or refund_dialog.get_ok_button().disabled: return
+	var request := refund_request
+	refund_request = {}
+	if int(request.revision) != game.progress.structures.revision:
+		game.tell(game.HOST, "Garden structures changed. Review the refund again.")
+	else:
+		retire_structure(request.id, request.revision, true)
+	_refresh_build_choices()
 
 func _show_cost(buy: Button) -> void:
 	buy.disabled = construction_kind.selected < 0

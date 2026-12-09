@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Salvage Card
+
+Garden Development confirms deconstruction in the Salvage Card from either Inventory or Placed. It identifies the selected structure and shows its original Growth Energy and material receipt. A planted bed shows the harvest requirement with confirmation disabled. Cancel closes the review and a changed inventory revision requires a fresh quote.
+
+The Garden construction fixture passed for placed and stored receipts, planted beds, cancel, and a stale quote. The cultivation structures co-op fixture and gameplay UI checks passed. Native checks confirmed long receipts, initial Cancel focus and Escape at 1100 by 720, 800 by 600 and 520 by 390.
+
 ### Disconnected party row
 
 The Wilds party HUD keeps a disconnected traveler's name and expedition class visible in their party order. The row reads Disconnected while the expedition retains their place. Rejoining restores live health. Settling the expedition removes the row. The host shares only the party fields required to display it.

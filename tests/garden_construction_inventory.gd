@@ -42,6 +42,17 @@ func run() -> void:
 	g.advance_growth(0.0)
 	var crop: Dictionary=g.plots[slot].duplicate(true)
 	check(not garden.retire_structure(paid,g.structures.revision,false) and not garden.retire_structure(paid,g.structures.revision,true),"live crop cannot be stored or lost")
+	garden.open_development()
+	garden.management_tabs.current_tab = 2
+	garden.building_picker.select(garden.building_picker.get_item_index(paid))
+	garden.dismantle_button.pressed.emit()
+	var card = garden.refund_dialog
+	check(card.visible and card.get_ok_button().disabled and card.find_child("SalvageEffect",true,false).text.contains("Harvest the crop")
+		and not card.find_child("SalvageRefund",true,false).is_visible_in_tree(),"a planted bed shows the harvest requirement instead of an actionable refund")
+	card.get_cancel_button().pressed.emit()
+	await process_frame
+	check(not card.visible and garden.refund_request.is_empty() and g.plots[slot]==crop,"cancel clears the pending review without affecting the crop")
+	garden.development_dialog.hide()
 	at=relocation(garden,"bed",paid)
 	check(garden.place("bed",at,0.2,paid) and g.plots[slot]==crop,"crop configuration survives relocation")
 	g.plots[slot]=g.empty_plot()
@@ -55,8 +66,9 @@ func run() -> void:
 	garden.building_picker.select(garden.building_picker.get_item_index(paid))
 	garden.dismantle_button.pressed.emit()
 	check(garden.refund_dialog.visible and garden.refund_dialog.dialog_text.contains("12 Growth Energy") and g.structures.instances.has(paid),"review the actual payment before permanent removal")
-	garden.refund_dialog.confirmed.emit()
-	garden.refund_dialog.hide()
+	check(card.find_child("SalvageRefund",true,false).text=="12 Growth Energy" and card.get_cancel_button().has_focus(),
+		"the placed receipt is visible and starts on Cancel")
+	card.get_ok_button().pressed.emit()
 	garden.development_dialog.hide()
 	check(not g.structures.instances.has(paid) and not garden.retire_structure(paid,g.structures.revision,true) and garden.funds.energy==10000,"refund once")
 	check(g.archive.garden.get("built")==1 and g.archive.garden.get("energy",0)==0,"redeployment and actual-payment refunds never count as paid construction or contributed Energy")
@@ -69,7 +81,15 @@ func run() -> void:
 	check(garden.inventory_picker.item_count==1 and garden.inventory_picker.get_item_text(0)=="Cultivation bed ×2","free and paid beds display as a single stored stack")
 	garden.inventory_refund_button.pressed.emit()
 	check(garden.refund_dialog.visible and garden.refund_request.id==historical and garden.refund_request.revision==old_price_revision and garden.refund_dialog.dialog_text.contains("17 Growth Energy"),"stack refund selects a genuinely paid receipt and shows its actual cost")
-	garden.refund_dialog.confirmed.emit();garden.refund_dialog.hide();garden.development_dialog.hide()
+	check(card.find_child("SalvageRefund",true,false).text.contains("2 "+game.Items.get_item(original_item).name),
+		"the receipt line includes historical materials")
+	g.structures.revision += 1
+	card.get_ok_button().pressed.emit()
+	check(g.structures.instances.has(historical) and garden.refund_request.is_empty() and garden.funds.energy==10000,
+		"a changed revision invalidates the old receipt without applying a refund")
+	garden.inventory_refund_button.pressed.emit()
+	card.get_ok_button().pressed.emit()
+	garden.development_dialog.hide()
 	check(g.structures.instances.has(granted) and not g.structures.instances.has(historical) and garden.funds.energy==10017 and g.part_count(game.Parts.THORN)==prior_parts+2,"refund the recorded payment including historical materials without removing the free member")
 	check(not garden.retire_structure(historical,old_price_revision,true) and g.part_count(game.Parts.THORN)==prior_parts+2,"retired identity cannot reclaim its receipt")
 	game.garden_action(1,"heart_start_irrigation")
