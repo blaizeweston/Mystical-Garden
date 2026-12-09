@@ -12,6 +12,11 @@ func run()->void:
 	var stage=game.stage
 	var garden=stage.experimental_garden
 	check(garden.heart.stage==0 and game.progress.structures.instances.is_empty(),"Dormant Heart precedes facilities")
+	var weathered: Node3D=garden.gate_art.get_node_or_null("Weathered")
+	var restored: Node3D=garden.gate_art.get_node_or_null("Restored")
+	check(weathered!=null and weathered.scene_file_path==Art.asset_path("wilds_gate","model.glb") and weathered.visible
+		and restored!=null and restored.scene_file_path==Art.asset_path("garden_gate","model.glb") and not restored.visible,
+		"the dormant Garden shows the weathered Wilds Gate model and retains the restored version")
 	check(garden.heart.sculpt_models[0].get_node("Fissure").material_override.shader==Scar.CORE,"dormant scar is persistent")
 	game.act(1,false)
 	var growth=preload("res://garden_growth_service.gd")
@@ -54,11 +59,14 @@ func run()->void:
 		elif kind=="bed":model=stage.rendered_beds[game.progress.structures.instances[id].slot].node
 		else:model=garden.structure_nodes[str(id)]
 		kinds[kind]=true
-		check(model.has_node("StructureArt"),kind+" uses the production prepared model")
+		var art: Node3D=model.get_node_or_null("Restored" if id==-2 else "StructureArt")
+		check(art!=null and art.scene_file_path==Art.asset_path(kind,"model.glb"),kind+" uses the production prepared model")
+		if art==null: continue
+		if id==-2: check(art.visible and not weathered.visible,"the established Garden shows the restored Gate")
 		var state:Dictionary=garden.infrastructure.receivers[id]
 		check(state.socket.is_equal_approx(Art.socket(kind,record.at,record.yaw)),kind+" reaches transformed attachment")
 		var matched:=false
-		for body in model.get_node("StructureArt").find_children("*","MeshInstance3D",true,false):
+		for body in art.find_children("*","MeshInstance3D",true,false):
 			for i in body.mesh.get_surface_count():
 				var mat=body.get_active_material(i)
 				if mat!=null and mat.next_pass is ShaderMaterial and mat.next_pass.shader==Art.Receiver:matched=true
