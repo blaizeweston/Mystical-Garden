@@ -25,29 +25,46 @@ func until(predicate: Callable,seconds: float=20.0) -> bool:
 		await process_frame
 	return predicate.call()
 func run():
-	var mode: String=OS.get_cmdline_user_args()[0]
+	var arguments := OS.get_cmdline_user_args()
+	if arguments.size()<2:
+		check(false,"the co-op fixture requires a role and a shared run identifier")
+		quit(1)
+		return
+	var mode: String=arguments[0]
 	var storage:=Slots.new()
-	storage.root_path="res://.godot/menu_coop_shared_"+OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size()>1 else "res://.godot/menu_coop_"+mode+"_"+Crypto.new().generate_random_bytes(8).hex_encode()
-	storage.prepare(false)
+	storage.root_path="res://.godot/menu_coop_shared_"+arguments[1]
+	var host_ready := storage.root_path.path_join("menu-host.ready")
 	var slot:=0 if mode=="host" else 1
 	if mode=="host":
-		storage.new_game(slot)
-	else:
-		storage.ensure_character(slot)
+		# Complete both source profiles before the title imports the roster.
+		if storage.prepare(false)!=OK or storage.new_game(0)!=OK or storage.ensure_character(1)!=OK:
+			check(false,"prepare the isolated host Garden and two source profiles")
+			quit(1)
+			return
 		var profile:=Character.new()
-		profile.path=storage.paths(slot).character
-		profile.load_profile()
+		profile.path=storage.paths(1).character
+		if profile.load_profile()!=OK:
+			check(false,"load the isolated guest source profile")
+			quit(1)
+			return
 		profile.data.name="Willow"
 		profile.data.xp[0]=3
 		profile.data.appearance=LEGACY_LOOK.duplicate()
-		profile.save_profile()
+		if profile.save_profile()!=OK:
+			check(false,"save the complete legacy appearance before the title imports it")
+			quit(1)
+			return
+	elif not await until(func():return FileAccess.file_exists(host_ready)):
+		check(false,"the host has opened the Garden after importing both characters")
+		quit(1)
+		return
 	var menu=load("res://main_menu.tscn").instantiate()
 	menu.storage.root_path=storage.root_path
 	menu.import_legacy=false
 	menu.restore_last_selection=false
 	root.add_child(menu)
 	current_scene=menu
-	if mode=="guest" and OS.get_cmdline_user_args().size()>1:
+	if mode=="guest":
 		menu.select_slot(0)
 		check(menu.continue_button.disabled and menu.new_button.disabled and not menu.join_button.disabled,"another window cannot open the active Garden but can join with another character")
 	menu.select_slot(slot)
@@ -58,6 +75,12 @@ func run():
 		game=current_scene
 		check(game.network_session.role()=="Host" and game.active_slot==0,"host launches from the selected Garden slot")
 		check(game.network_dialog.visible and game.network_dialog.lan_choices.get_item_text(0).ends_with(":"+str(game.network_session.port())),"host sees a shareable endpoint immediately")
+		var ready_file := FileAccess.open(host_ready,FileAccess.WRITE)
+		if ready_file==null:
+			check(false,"publish the completed host launch")
+			finish(mode)
+			return
+		ready_file.close()
 		print("MENU HOST READY")
 		if not await until(func(): return game.players.size()==2):
 			check(false,"menu guest connected");finish(mode);return
