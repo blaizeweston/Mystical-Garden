@@ -3,6 +3,7 @@ extends SceneTree
 const Art = preload("res://assets/terrain_m02/terrain_art_direction.gd")
 const RootMeshes = preload("res://assets/terrain_m02/terrain_root_mesh.gd")
 const Layout = preload("res://assets/terrain_m02/terrain_feature_layout.gd")
+const Scenery = preload("res://assets/terrain_m02/revised/scenery_art.gd")
 const Preview = preload("res://assets/terrain_m02/terrain_preview.tscn")
 var failed := false
 
@@ -44,11 +45,8 @@ func run() -> void:
 			modes.item_selected.emit(mode)
 			var canopy: Array = scene.enclosure_view.trees if mode == 1 else scene.enclosure_view.botanical_canopies[biome]
 			_check(scene.enclosure_view.get_child(0).multimesh.mesh in canopy, "mode binds the expected canopy kit")
-			for node in scene.feature_view.vegetation.get_children():
-				var key := str(node.get_meta("asset_key"))
-				_check(key.begins_with("botanical_") == (mode == 0), "M06 replaces visible legacy vegetation")
-			for node in scene.feature_view.rocks.get_children():
-				_check(str(node.get_meta("asset_key")).begins_with("rock_botanical_") == (mode == 0), "M06 replaces the preview rocks")
+			var layout: Dictionary = scene.botanical_layout if mode == 0 else scene.enclosed_layout
+			_check_scenery(scene.feature_view, layout, mode == 0)
 			_check(scene.legacy_heart.visible == (mode == 1) and scene.botanical_heart.visible == (mode == 0), "Heart comparison swaps the exact model")
 			_check(Layout.digest(scene.enclosed_layout) == initial and Layout.digest(scene.botanical_layout) == digest,
 				"mode selection does not change placement or M05 layout")
@@ -59,5 +57,36 @@ func run() -> void:
 		print("M06_BOTANICAL_DIGEST ", biome, " ", digest)
 	scene.free()
 	if not failed:
-		print("PASS: preview-only botanical assets, four art profiles, distinct silhouettes and historical comparisons")
+		print("PASS: authored scenery, preview botanical comparisons, four art profiles and distinct silhouettes")
 	quit(1 if failed else 0)
+
+func _check_scenery(view: Node3D, layout: Dictionary, botanical: bool) -> void:
+	var plants := 0
+	var grass := 0
+	for node: MultiMeshInstance3D in view.vegetation.get_children():
+		plants += node.multimesh.instance_count
+		var key := str(node.get_meta("asset_key"))
+		if key.begins_with("grass_") or key.begins_with("botanical_grass_"):
+			grass += node.multimesh.instance_count
+			var expected: String = "botanical_grass_" if botanical else "grass_"
+			_check(key.begins_with(expected), "M06 switches the procedural grass kit")
+		else:
+			_check(_uses_authored_mesh(view.scenery, node), "vegetation uses the integrated scenery mesh: " + key)
+	_check(plants == layout.plants.size() and grass > 0, "vegetation batches cover the selected layout and include grass")
+	var stones := 0
+	for node: MultiMeshInstance3D in view.rocks.get_children():
+		stones += node.multimesh.instance_count
+		_check(_uses_authored_mesh(view.scenery, node, "scenery_rock_"), "rocks use the integrated scenery mesh")
+	_check(stones == layout.rocks.size() and stones > 0, "rock batches cover the selected layout")
+
+func _uses_authored_mesh(scenery: Scenery, node: MultiMeshInstance3D, prefix := "scenery_") -> bool:
+	var key := str(node.get_meta("asset_key"))
+	if not key.begins_with(prefix):
+		return false
+	var material := node.material_override as ShaderMaterial
+	if material == null or material.shader != Scenery.SURFACE:
+		return false
+	for model: String in Scenery.MODELS:
+		if key.ends_with("_%s_false" % model) and node.multimesh.mesh == scenery.asset(model).mesh:
+			return true
+	return false
