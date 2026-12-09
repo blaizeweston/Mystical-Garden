@@ -1,0 +1,24 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Stillwater",
+  "shader": "collaborator:minimalist",
+  "lighting": "shader:bundled",
+  "settings": {
+    "surface": {
+      "texture_detail": 0.17,
+      "key_colour": [0.49,0.68,0.59,1],
+      "harmony": 0.51,
+      "pastel": 0.15,
+      "saturation": 0.77,
+      "value_steps": 8,
+      "faceted": true,
+      "tones": 3,
+      "light_offset": 0.1,
+      "light_strength": 0.88,
+      "scene_ambient": 0.71,
+      "shadow_strength": 0.82,
+      "glow": 0.92
+    }
+  }
+}

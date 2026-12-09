@@ -1,0 +1,44 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Silverwater",
+  "shader": "collaborator:heavy_post",
+  "lighting": "collaborator:moonlight",
+  "settings": {
+    "surface": {
+      "texture_smoothing": 0.35,
+      "speckle_fill": 0.1,
+      "roughness": 0.77,
+      "specular": 0.38,
+      "sheen": 0.32,
+      "glow_boost": 1.35
+    },
+    "scene": {
+      "depth_of_field": false,
+      "haze": true,
+      "haze_colour": [0.46,0.58,0.66,1],
+      "haze_start": 2.4,
+      "haze_density": 0.055,
+      "haze_max": 0.21
+    },
+    "post": {
+      "bloom": true,
+      "bloom_threshold": 0.64,
+      "bloom_intensity": 0.42,
+      "bloom_radius": 13,
+      "bloom_tint": [0.73,0.87,1,1],
+      "exposure": 0.36,
+      "contrast": 1.02,
+      "saturation": 0.87,
+      "shadow_tint": [0.43,0.58,0.71,1],
+      "highlight_tint": [0.75,0.82,0.79,1],
+      "split_toning": 0.34,
+      "black_lift": 0.081,
+      "chromatic_aberration": 0,
+      "lens_distortion": 0,
+      "vignette": 0.14,
+      "grain": 0,
+      "letterbox": false
+    }
+  }
+}

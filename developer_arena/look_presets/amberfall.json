@@ -1,0 +1,16 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Amberfall",
+  "shader": "collaborator:painted_dusk",
+  "lighting": "collaborator:golden_16bit",
+  "settings": {
+    "post": {
+      "enable_banding": true,
+      "levels": 16,
+      "shadow_tint": [0.62,0.56,0.58,1],
+      "light_tint": [1,0.93,0.78,1],
+      "vignette": 0.17
+    }
+  }
+}

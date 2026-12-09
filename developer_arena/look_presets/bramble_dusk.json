@@ -1,0 +1,53 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Bramble Dusk",
+  "shader": "collaborator:gloomy",
+  "lighting": "shader:bundled",
+  "settings": {
+    "surface": {
+      "colour_drain": 0.23,
+      "chill": [0.78,0.7,0.86,1],
+      "chill_strength": 0.47,
+      "grime": 0.14,
+      "light_falloff": 1.3,
+      "light_strength": 1.45,
+      "shadow_depth": 0.78,
+      "scene_ambient": 0.75,
+      "edge_light": 0.28,
+      "glow_boost": 1.7
+    },
+    "scene": {
+      "ground_fog": true,
+      "fog_colour": [0.38,0.24,0.45,1],
+      "fog_height": 0.84,
+      "fog_density": 0.31,
+      "distance_fog": 0.024,
+      "fog_start": 14,
+      "wisp_strength": 0.34,
+      "wisp_size": 5.1,
+      "wind": [0.23,0.1]
+    },
+    "eyes": {
+      "eye_colour": [0.93,0.58,0.26,1],
+      "eye_glow": 1.17,
+      "pulse": 0.13,
+      "pulse_speed": 0.53
+    },
+    "post": {
+      "saturation": 0.91,
+      "contrast": 1.08,
+      "crush_blacks": 0.01,
+      "shadow_tint": [0.51,0.33,0.6,1],
+      "highlight_tint": [0.73,0.55,0.52,1],
+      "tint_strength": 0.42,
+      "exposure": 0.35,
+      "glow_intensity": 0.5,
+      "glow_radius": 9,
+      "vignette": 0.29,
+      "vignette_size": 0.5,
+      "grain": 0,
+      "lightning": false
+    }
+  }
+}

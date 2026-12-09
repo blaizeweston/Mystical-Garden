@@ -112,6 +112,23 @@ A preset is a small JSON file holding a shader, a lighting and shader settings, 
 
 Presets record the settings the panel shows; textures and matrices stay in the style file. To make a preset's values a style's defaults, use **Copy shader settings** and paste the lines into the style file.
 
+### Ten shader packs
+
+In Look Lab, choose a pack in the **Preset** dropdown and select **Load**. Press **1** for the gameplay camera, **2** for the close view, or hold **Tab** to compare with the production Garden. Each pack uses the collaborator's existing shader and pairs it with a lighting choice and editable settings.
+
+| Pack | Shader | Look |
+|---|---|---|
+| Hearthlight | Rim glow | Production Garden materials with a narrow honey-coloured rim on characters and props. |
+| Amberfall | Painted dusk | Amber canopy light, long soft shadows and restrained colour bands. |
+| Silverwater | Heavy post-processing | Cool moonlight, raised shadows, a light silver haze and no depth blur. |
+| Bramble Dusk | Gloomy | Plum ground mist and muted amber eyes for corrupted areas. Lightning is off. |
+| Heartbloom | Soft glow and burn | Gentle rose bloom on bright growth and spell highlights under Garden lighting. |
+| Fern & Ink | Drawn artwork | Warm paper, green washes and fine umber hatching. |
+| Bark & Brass | Cel shaded | Warm wood tones, three bands of light and slim dark outlines. |
+| Stillwater | Minimalist | Muted sage flats, cool water and simplified shapes. |
+| Dewdrop Grove | Tilt-shift miniature | A sharp centre band with soft scenery at the edges. |
+| Moss Mosaic | Retro 16-bit | Mossy shadows and dithered 3× pixels with colour retained on the spell effects. |
+
 ## Making shaders tweakable
 
 The settings panel reads the uniforms of the shader materials in use (surfaces, outline, overlay, ground, scene pass, eyes, post-process; uniforms named `material_*` are filled per original material and hidden) and builds controls automatically; a style with `pixel_size` above 1 also gets a Pixel size control:

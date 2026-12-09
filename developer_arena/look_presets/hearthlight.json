@@ -1,0 +1,14 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Hearthlight",
+  "shader": "collaborator:rim_glow",
+  "lighting": "production:garden",
+  "settings": {
+    "overlay": {
+      "rim_color": [0.89,0.68,0.39,1],
+      "rim_power": 4.5,
+      "rim_strength": 0.43
+    }
+  }
+}
