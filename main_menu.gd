@@ -17,6 +17,7 @@ var production_backend_ready := true
 var garden_recovery_button: Button
 var character_recovery_button: Button
 const SaveRecoveryCard = preload("res://ui/menus/save_recovery_card.gd")
+const SaveLedger = preload("res://ui/menus/save_ledger.gd")
 var recovery_confirmation: SaveRecoveryCard
 var reviewed_backup: Dictionary = {}
 var recovery_owner_picker: OptionButton
@@ -36,7 +37,7 @@ var app_settings:=preload("res://app_settings.gd").new()
 var settings_path: String="user://settings.cfg"
 var settings_dialog: Window
 var delete_character_button: Button
-var character_deletion: ConfirmationDialog
+var character_deletion: SaveLedger
 var pending_character_delete: int=-1
 var pending_character_digest: String=""
 var selected_character:=0
@@ -63,21 +64,20 @@ var restore_last_selection := true
 var return_message := ""
 var slot_buttons: Array[Button] = []
 var delete_button: Button
-var deletion_confirmation: ConfirmationDialog
+var deletion_confirmation: SaveLedger
 var pending_delete: int=-1
 var continue_button: Button
 var new_button: Button
 var join_button: Button
 var host_choice: CheckBox
 var notice: Label
-var confirmation: ConfirmationDialog
+var confirmation: SaveLedger
 var content_panel: PanelContainer
 var title_sidebar: VBoxContainer
 var title_content: VBoxContainer
 var play_back_button: Button
 var garden_name_field: LineEdit
 var replacement_name_field: LineEdit
-var replacement_details: RichTextLabel
 var garden_details: Label
 var garden_banner_art: TextureRect
 var garden_banner_title: Label
@@ -382,35 +382,21 @@ void fragment() {
 	notice.custom_minimum_size.y=34
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	show_page(-1)
-	character_deletion=ConfirmationDialog.new();add_child(character_deletion);character_deletion.title="Delete this character?";character_deletion.ok_button_text="Delete Character";character_deletion.cancel_button_text="Keep Character"
+	character_deletion = SaveLedger.new(SaveLedger.Action.DELETE_CHARACTER)
+	add_child(character_deletion)
 	character_deletion.confirmed.connect(confirm_delete_character)
 	character_deletion.canceled.connect(func():pending_character_delete=-1;pending_character_digest="")
-	confirmation=ConfirmationDialog.new()
+	replacement_name_field = _garden_name_input()
+	confirmation = SaveLedger.new(SaveLedger.Action.REPLACE_GARDEN, replacement_name_field)
 	add_child(confirmation)
-	confirmation.title="Start a new Garden?"
-	confirmation.ok_button_text="Replace Garden"
-	var replacement_body := VBoxContainer.new()
-	replacement_body.add_theme_constant_override("separation",10)
-	confirmation.add_child(replacement_body)
-	replacement_details=RichTextLabel.new()
-	replacement_details.custom_minimum_size=Vector2(0,64)
-	replacement_details.scroll_active=false
-	replacement_details.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	replacement_details.add_theme_color_override("default_color",RootUI.INK)
-	replacement_details.add_theme_font_size_override("normal_font_size",14)
-	replacement_body.add_child(replacement_details)
-	replacement_name_field=_garden_name_input()
-	replacement_body.add_child(replacement_name_field)
-	confirmation.register_text_enter(replacement_name_field)
 	confirmation.confirmed.connect(func(): create_and_launch(true))
 	confirmation.canceled.connect(func(): pending_new_world = -1; pending_world_digest = "")
-	deletion_confirmation=ConfirmationDialog.new()
+	deletion_confirmation = SaveLedger.new(SaveLedger.Action.DELETE_GARDEN)
 	add_child(deletion_confirmation)
-	deletion_confirmation.title="Delete this Garden?"
-	deletion_confirmation.ok_button_text="Delete Garden"
-	deletion_confirmation.cancel_button_text="Keep Save"
 	deletion_confirmation.confirmed.connect(confirm_delete_save)
-	deletion_confirmation.canceled.connect(func(): pending_delete=-1)
+	deletion_confirmation.canceled.connect(func():
+		pending_delete = -1
+		pending_delete_digest = "")
 	if guarded_persistence:
 		for dialog in [confirmation, deletion_confirmation, character_deletion]:
 			dialog.dialog_hide_on_ok = false
@@ -881,13 +867,9 @@ func new_game() -> void:
 		pending_new_world=selected
 		if guarded_persistence:
 			pending_world_digest = data.digest
-			confirmation.get_ok_button().disabled = false
-		var name_text: String = data.get("garden_name", "")
-		var target_name := "this Garden" if name_text.is_empty() else name_text
-		replacement_details.text="Replace %s? The old Garden will be backed up. Your travelers keep their progression." % target_name
-		replacement_name_field.clear()
-		confirmation.popup_centered(Vector2i(520,200))
-		replacement_name_field.grab_focus()
+		var target_name: String = data.get("garden_name", "")
+		if target_name.is_empty(): target_name = "Garden Slot %d" % (selected + 1)
+		confirmation.open(target_name, _garden_status(data))
 	else: create_and_launch(false)
 
 func create_and_launch(confirmed: bool) -> void:
@@ -898,9 +880,8 @@ func create_and_launch(confirmed: bool) -> void:
 		if target < 0 or (confirmed and pending_world_digest.is_empty()): return
 		var result := GuardedSession.outcome(storage.new_world_guarded(target, confirmed, pending_world_digest if confirmed else "", garden_name))
 		if not GuardedSession.completed(result):
-			replacement_details.text = GuardedSession.notice(result)
-			notice.text = replacement_details.text
-			confirmation.get_ok_button().disabled = true
+			notice.text = GuardedSession.notice(result)
+			if confirmed: confirmation.show_failure(notice.text)
 			pending_new_world = -1
 			pending_world_digest = ""
 			select_slot(selected)
@@ -982,11 +963,9 @@ func request_delete_save() -> void:
 	pending_delete=selected
 	if guarded_persistence:
 		pending_delete_digest = data.digest
-		deletion_confirmation.get_ok_button().disabled = false
-	var name_text: String = data.get("garden_name", "")
-	var target_name := "this Garden" if name_text.is_empty() else name_text
-	deletion_confirmation.dialog_text="Delete %s? A recovery copy will be kept. Your travelers keep their progression." % target_name
-	deletion_confirmation.popup_centered(Vector2i(560,200))
+	var target_name: String = data.get("garden_name", "")
+	if target_name.is_empty(): target_name = "Garden Slot %d" % (pending_delete + 1)
+	deletion_confirmation.open(target_name, _garden_status(data))
 
 func confirm_delete_save() -> void:
 	var target:=pending_delete
@@ -1037,9 +1016,9 @@ func request_delete_character() -> void:
 	if data.active or not data.exists:return
 	pending_character_delete=selected_character
 	pending_character_digest=data.digest if guarded_persistence else FileAccess.get_sha256(characters.paths(selected_character).character)
-	if guarded_persistence: character_deletion.get_ok_button().disabled = false
-	character_deletion.dialog_text="Delete %s in Character Slot %d? Their class progression and familiarity will be removed. Gardens remain unchanged. A recovery copy will be kept."%[data.name,selected_character+1]
-	character_deletion.popup_centered(Vector2i(570,210))
+	var target_name: String = data.name if data.error == OK else "Character Slot %d" % (selected_character + 1)
+	var status := "%s · Level %d" % [data.class_name, data.level] if data.error == OK else "Profile needs attention"
+	character_deletion.open(target_name, status)
 func confirm_delete_character() -> void:
 	if guarded_persistence:
 		if transitioning or pending_character_delete < 0 or pending_character_digest.is_empty(): return
@@ -1054,14 +1033,13 @@ func confirm_delete_character() -> void:
 	notice.text="Character Slot %d deleted. Your Gardens are preserved."%(target+1) if error==OK else "That character changed or is in use. Reopen the confirmation." if error==ERR_BUSY else "Could not delete this character. Existing files are preserved (error %d)."%error
 	refresh_characters();select_slot(selected)
 
-func _finish_guarded_deletion(result: Dictionary, dialog: ConfirmationDialog, success: String) -> void:
+func _finish_guarded_deletion(result: Dictionary, dialog: SaveLedger, success: String) -> void:
 	if GuardedSession.completed(result):
 		dialog.hide()
 		notice.text = success
 	else:
 		notice.text = GuardedSession.notice(result)
-		dialog.dialog_text = notice.text
-		dialog.get_ok_button().disabled = true
+		dialog.show_failure(notice.text)
 	refresh_characters()
 	select_slot(selected)
 

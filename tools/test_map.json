@@ -572,11 +572,13 @@
       ]
     },
     "menu_layout": {
-      "label": "Title navigation, categorized settings and in-game menu layout",
+      "label": "Title navigation, Save Ledger, categorized settings and in-game menu layout",
       "files": [
         "main_menu.gd",
         "ui/menus/save_recovery_card.gd",
         "ui/menus/save_recovery_card.gd.uid",
+        "ui/menus/save_ledger.gd",
+        "ui/menus/save_ledger.gd.uid",
         "settings_panel.gd",
         "character_creator.gd",
         "network_panel.gd",
@@ -2840,6 +2842,7 @@
     "delete_saves": {
       "kind": "unit",
       "systems": [
+        "title_play",
         "menus",
         "characters",
         "garden_cinematics",

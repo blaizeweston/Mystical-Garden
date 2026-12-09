@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Save Ledger
+
+Garden deletion, character deletion and Garden replacement show the selected save’s name and status, the effect of the action and the recovery copy. Replacement keeps the optional new Garden name. Cancel and Escape clear the pending action. Guarded save failures remain visible in the ledger and disable confirmation until the player opens a fresh review.
+
+The delete, roster, menu controls, production persistence, legacy mutation and Save Recovery Card fixtures passed. Native renders verified the three confirmations and Escape at 1100 by 720, 800 by 600 and 420 by 375. The guarded title fixture passed its assertions and reproduced the same shutdown resource leaks on the previous local main.
+
 ### Inventory Quick Tags
 
 Hovering over an inventory stack shows its rarity, storage location and quantity. Seeds, parts and trophies also get a short use hint. Garden stacks show available and reserved counts. Plant parts and trophies show their attributes from the item catalog, and trophies list their monster tags separately. Equipped parts show the slot name. Selecting an item still opens its detailed description.
