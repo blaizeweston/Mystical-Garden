@@ -27,6 +27,7 @@ static func detached(actor: Dictionary) -> Dictionary:
 static func seat(game, peer: int) -> Dictionary:
 	var actor: Dictionary = game.players[peer]
 	var snapshot := detached(actor)
+	snapshot.party_slot = Session.slot_for(actor, Session.Settings.MAX_PLAYERS)
 	snapshot[Classes.EXPEDITION_BUILD_PROFILE] = Classes.combat_profile(Classes.expedition_profile(actor), int(actor.frame))
 	return {"peer":peer,"actor":snapshot,"run":game.participation.run_id(),"floor":game.participation.epoch(),
 		"ready":game.checkpoint_ready.get(peer,0),"offline_at":Time.get_ticks_msec()}

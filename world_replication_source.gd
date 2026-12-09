@@ -94,8 +94,11 @@ func owner_binding(peer: int) -> Dictionary:
 func common_details() -> Dictionary:
 	# These bounded presentation queues prune expired entries when inspected.
 	# Inspect once for the whole details burst, not once for every recipient.
-	return {"combat_events":_world.combat_events_snapshot(),"attack_hints":_world.attack_hints_snapshot(),
-		"death_events":_world.death_events_snapshot()}.duplicate(true)
+	var details := {"combat_events":_world.combat_events_snapshot(),"attack_hints":_world.attack_hints_snapshot(),
+		"death_events":_world.death_events_snapshot()}
+	if not _world.parked_explorers.is_empty():
+		details.disconnected_party = preload("res://party_hud.gd").disconnected_seats(_world.parked_explorers,_world.participation.run_id())
+	return details.duplicate(true)
 
 func owner_details(peer: int, common: Dictionary) -> Dictionary:
 	if not _world.players.has(peer): return {}

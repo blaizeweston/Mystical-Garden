@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Disconnected party row
+
+The Wilds party HUD keeps a disconnected traveler's name and expedition class visible in their party order. The row reads Disconnected while the expedition retains their place. Rejoining restores live health. Settling the expedition removes the row. The host shares only the party fields required to display it.
+
+The two-peer fixture passed in guarded and legacy save modes. It exercised real transport loss, return to the same expedition through the Rejoin Card, and clearing the row at settlement. Party readiness, guest replication, world replication, gameplay UI and expedition suspension checks also passed.
+
 ### Rejoin Card
 
 Losing an established host connection opens a Rejoin Card with the original traveler and endpoint. The card uses the normal Crossing Card and admission checks, including save authorization and inventory custody. It checks the saved traveler before opening a connection and keeps the offer through a failed or canceled attempt. After admission completes, a later voluntary exit returns through the usual title flow.

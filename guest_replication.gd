@@ -60,6 +60,16 @@ func has_details() -> bool: return not _details.is_empty()
 func details_key() -> String: return _details_key
 func details() -> Dictionary: return _details.duplicate(true)
 func received_events() -> Array: return _events.duplicate(true)
+
+func disconnected_party(key: String, players: Dictionary) -> Array:
+	if key!=_details_key: return []
+	# The fast actor frame can arrive before the reliable details that remove
+	# a returning seat. Avoid mixing a newer live roster with absent rows.
+	for peer in players:
+		if not _names.has(peer): return []
+	var rows: Variant = _details.get("disconnected_party",[])
+	return rows.duplicate(true) if rows is Array else []
+
 func details_age_ms(now: int) -> int: return now-_details_at if _details_at>=0 else 0
 func scouts() -> PackedFloat32Array: return _scouts.duplicate()
 func campaign() -> PackedInt32Array: return _campaign.duplicate()

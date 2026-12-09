@@ -229,8 +229,13 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 	var ready_dodge := (local_timers == null or local_timers.configure_dodge(world.combat_build(actor).dodge_capacity(),cooldown_now).ready(Cooldowns.DODGE,cooldown_now)) if host_side else bool(actor.get("dodge_ready", false))
 	var dodge_state: Dictionary = local_timers.configure_dodge(world.combat_build(actor).dodge_capacity(),cooldown_now).dodge_projection(cooldown_now) if host_side and local_timers!=null else actor.get("dodge_state",{}).duplicate()
 	var attack_recovery: Dictionary = actor[WeaponActions.STATE].recovery(cooldown_now) if host_side and actor.has(WeaponActions.STATE) else actor.get("attack_recovery",{}).duplicate()
+	var party_hud = preload("res://party_hud.gd")
+	var disconnected: Array = []
+	if wild and host_side:
+		disconnected = party_hud.disconnected_seats(world.parked_explorers, world.participation.run_id())
 	if not host_side:
 		var floor_key := str([world.participation.route(),world.participation.floor(),world.participation.seed()])
+		if wild: disconnected = world.guest_replication.disconnected_party(floor_key,world.players)
 		var age: int = world.guest_replication.details_age_ms(cooldown_now)
 		for recovery in [attack_recovery,dodge_state]:
 			var remaining := int(recovery.get("remaining_ms",0))
@@ -242,7 +247,7 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 		"can_resume_exit":world._continuable() or world.network_session.role()=="Guest" and wild,"can_leave":world.network_session.role()!="Solo","can_save":world.multiplayer.is_server(),"can_bank":frame.root_access,"wild":wild})
 	world.ui.present_context(frame.context.prompt,frame.context.details)
 	var gate_members: Array = [] if frame.travel.get("kind","") == "extract" else frame.travel.get("members",[])
-	world.ui.present_hud({"party":preload("res://party_hud.gd").members(world.players,local_id,gate_members),
+	world.ui.present_hud({"party":party_hud.members(world.players,local_id,gate_members,disconnected),
 		"boss":preload("res://boss_discovery.gd").view(world,frame.campaign_state,wild),
 		"location": Campaign.NAMES[world.participation.route()] if wild else "Mystical Garden",
 		"floor":world.participation.floor(),

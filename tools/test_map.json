@@ -460,7 +460,7 @@
       ]
     },
     "party_ui": {
-      "label": "Party portraits, health, the Ready Roster and the extraction Vote Card",
+      "label": "Party portraits, health, disconnected travelers, the Ready Roster and the extraction Vote Card",
       "files": [
         "party_hud.gd",
         "party_hud.gd.uid",
@@ -1913,7 +1913,7 @@
     "garden_view_ports": {"kind":"unit", "systems":["garden_view_ports","garden_interactions","garden_care","garden_stations","garden_cultivation_structures","garden_returns","garden_life","garden_cinematics","gameplay_ui","items","inventory_custody"], "package":false},
     "world_presentation": {"kind":"unit", "systems":["world_presentation","presentation","terrain","event_audio","soundscape"], "package":false},
     "world_guidance": {"kind":"unit", "systems":["wild_flora", "world_guidance","gameplay_ui","presentation","party_ui","life","garden"], "package":false},
-    "guest_replication": {"kind":"unit", "systems":["guest_replication","world_snapshot","presentation","connection_flow","network_session","life"], "package":false},
+    "guest_replication": {"kind":"unit", "systems":["guest_replication","world_snapshot","presentation","connection_flow","network_session","party_ui","life"], "package":false},
     "world_replication": {"kind":"unit", "systems":["world_snapshot","connection_flow","presentation","network_session","affinity_cards","expedition_grafts","player_vitals","classes","items","life"], "package":false},
     "resolved_combat_build": {"kind":"unit", "systems":["combat_builds","classes","weapons","affinity_cards","expedition_grafts","player_build_ui","player_cooldowns","life","core_combat","ability_aim"], "package":false},
     "weapon_attack_queue": {"kind":"unit", "systems":["weapon_attacks","weapons","combat","combat_affinity_contracts","classes","player_weapon_actions","player_lifecycle","ranged_release","hex_terrain"], "package":false},
@@ -3773,6 +3773,7 @@
       ],
       "package": true
     },
+    "disconnected_party_coop": {"kind":"pair","systems":["party_ui","expedition_continuation","guest_replication","connection_flow"],"package":false},
     "party_ready_coop": {
       "kind": "pair",
       "systems": ["knowledge", "departure_settlement", "items", "world_guidance", "collection_feedback",
