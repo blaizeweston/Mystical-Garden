@@ -72,6 +72,19 @@ func run() -> void:
 	SessionCase.set_role(game, "Solo")
 	await test_wilds_settings(game)
 
+	game.players[1].pos = game.Stage.HEART
+	game.act(1,false)
+	var reveals: Array = Growth.projection(game,1).pending
+	if not game.heart_awakened() or reveals.is_empty() or reveals[0].kind!="awakening":
+		check(false,"ordinary First Awakening queues the starter layout")
+		quit(1)
+		return
+	game.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+	if Growth.awakening_active(game,1) or not game.stage.altar_position().is_finite() or progress.plots.size()!=3:
+		check(false,"the acknowledged starter layout has a usable Altar and three beds")
+		quit(1)
+		return
+
 	var start_knowledge: int = progress.knowledge
 	var parts_before: int = progress.parts[0]
 	var seeds_before: int = progress.stock[0]
