@@ -633,10 +633,12 @@ func verify_presentation() -> void:
 	var seeds: Array = game.Seeds.counts()
 	var dewcap: int = game.Seeds.index_of("dewcap")
 	seeds[dewcap] = 2
-	UIFixture.control(game,"planting_view").begin(0,seeds)
-	UIFixture.control(game,"planting_view").grid.get_child(0).pressed.emit()
-	check("Water primary affinity · Dewfall" in UIFixture.control(game,"planting_view").details.text
-		and "Base growth" in UIFixture.control(game,"planting_view").details.text,"the actual planting panel explains affinity while preserving cultivation details")
+	var planting: Control=UIFixture.control(game,"planting_view")
+	planting.begin(0,seeds)
+	planting.grid.get_child(0).pressed.emit()
+	check(planting.selected==dewcap and "Water primary affinity · Dewfall" in planting.details.tooltip_text
+		and "Base growth" in planting.details.text and "While in the Wilds" in planting.details.text,
+		"the Seed Shelf keeps cultivation timing visible and explains affinity on demand")
 
 	var thorn := material("thorn")
 	var weaver_catalyst := Build.slot_preview(Build.for_player(player),"catalyst",thorn)
