@@ -127,8 +127,8 @@ try {
   $text=[regex]::Replace($text,$developerPattern,'custom_features="developer_tools"')
  }
  [IO.File]::WriteAllText($preset,$text,[Text.UTF8Encoding]::new($false))
+ $configuration=[IO.File]::ReadAllText($settings)
  if($PlaytestVersion){
-  $configuration=[IO.File]::ReadAllText($settings)
   $pattern='(?m)^config/custom_user_dir_name="Mystical Garden Prototype"\r?$'
   if([regex]::Matches($configuration,$pattern).Count -ne 1){throw 'Unexpected committed user-data configuration.'}
   $configuration=[regex]::Replace($configuration,$pattern,('config/custom_user_dir_name="'+$metadata.save_root+"`"`nconfig/mystical_playtest=true"))
@@ -137,17 +137,17 @@ try {
   $configuration=[regex]::Replace($configuration,$releaseRoot,('config/custom_user_dir_name.template_release="'+$metadata.save_root+'"'))
   if($configuration -notmatch '(?m)^\[debug\]'){throw 'Missing Godot debug settings section.'}
   $configuration=[regex]::Replace($configuration,'(?m)^\[debug\]\r?$',"[debug]`nfile_logging/enable_file_logging=false`nfile_logging/enable_file_logging.pc=false")
-  if($configuration -match '(?m)^\[editor\]'){throw 'Unexpected existing editor settings section.'}
-  # Serialize Godot's export-time import pass. Embedded GLTF textures can
-  # otherwise race the texture importer and rewrite committed metadata.
-  $configuration+="`n[editor]`nimport/use_multiple_threads=false`n"
-  [IO.File]::WriteAllText($settings,$configuration,[Text.UTF8Encoding]::new($false))
-  Copy-Item -LiteralPath $settings -Destination (Join-Path $stageDirectory 'export-project.godot')
  }
+ # Serialize Godot's export-time import pass. Embedded GLTF textures can
+ # otherwise race the texture importer and rewrite committed metadata.
+ if($configuration -match '(?m)^\[editor\]'){throw 'Unexpected existing editor settings section.'}
+ $configuration+="`n[editor]`nimport/use_multiple_threads=false`n"
+ [IO.File]::WriteAllText($settings,$configuration,[Text.UTF8Encoding]::new($false))
+ if($PlaytestVersion){Copy-Item -LiteralPath $settings -Destination (Join-Path $stageDirectory 'export-project.godot')}
  & $Engine --headless --path $project --export-release 'Windows Desktop' $staged *> $log
  $exportExit=$LASTEXITCODE
 }finally {
- if($PlaytestVersion){[IO.File]::WriteAllBytes($settings,$originalSettings)}
+ [IO.File]::WriteAllBytes($settings,$originalSettings)
  [IO.File]::WriteAllBytes($preset,$originalPreset)
  [IO.File]::WriteAllBytes($manifest,$originalManifest)
  if($VerifyOnly){
