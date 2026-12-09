@@ -137,14 +137,16 @@ func host(menu: Node) -> void:
 	menu.create_character("Frost Host",0,Appearance.DEFAULT)
 	if not check(await until(func():return SessionCase.role(tree.current_scene)=="Host"),"host through guarded title"): return
 	var game:=tree.current_scene
-	if native_graft_case:
-		game.app_settings.values.garden_cinematics = false
-		game.players[1].pos = Vector3(0,0,1.5)
-		game.act(1,false)
-		if not check(game.heart_awakened(),"ordinary First Awakening opens the Gate"): return
-		var growth := preload("res://garden_growth_service.gd")
-		for event: Dictionary in growth.projection(game,1).get("pending",[]):
-			if not check(growth.acknowledge(game,1,str(event.sequence)),"acknowledge the First Awakening presentation"): return
+	game.app_settings.values.garden_cinematics = false
+	game.players[1].pos = game.Stage.HEART
+	game.act(1,false)
+	var growth := preload("res://garden_growth_service.gd")
+	var reveals: Array = growth.projection(game,1).pending
+	if not check(game.heart_awakened() and not reveals.is_empty() and reveals[0].kind=="awakening",
+			"ordinary First Awakening queues the presentation"): return
+	game.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+	if not check(not growth.awakening_active(game,1) and game.stage.gate_position().is_finite(),
+			"acknowledging First Awakening opens the real Gate"): return
 	check(game.weapon_stats(game.players[1]).affinity_build.ruleset==Mode.ID and "stocked" in preload("res://developer_settings.gd").stock_test_garden(game),"guarded test supplies")
 	var ordinary: int=game.Items.get_item("plant_part_plant_frostbell").legacy_part
 	var refined: int=game.Items.get_item("plant_part_rare_frostbell").legacy_part
