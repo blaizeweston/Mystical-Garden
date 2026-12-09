@@ -1,5 +1,13 @@
 # Continuity evidence index — 2026-12-01
 
+## Agent skills and baseline recovery — December 9, 2026
+
+The owner authorized a local fast-forward from `2a0f7dbb1113531c698349c40bef6d65d086884e` to `f5b971a78fcaa9eea2d1dfc579269625a05a4104`. The complete history includes the skills implementation `d44ecc9`, the scope reconciliation `7a51caa`, the baseline recovery commits, and the Windows export corrections `b26ad49` and `f5b971a`. All 15 pending main edits remained unstaged and byte-identical. `Mystical Garden v0.5.4.1.exe` retained SHA-256 `6287da86bb6dd1b5e9ea550cfe054316fe6417863571e3d8d4b987d4f7b945e2`.
+
+The accepted evidence lives in the clean `feature/mg-agent-skills` worktree. Connected run `20261209-144544-0ad7bbad` verified 413 source suites on Godot 4.7.2, with one fresh execution and 412 retained results verified by fingerprint. The planner reported zero unmatched scope anchors, and all 121 tooling self-tests passed. Windows VerifyOnly run `b12763c329b04d16bf493d3cc7e7fb43` passed all 129 package checks, the independent catalog and startup checks, and fresh solo, party, and four-peer network evidence. The staged EXE also passed standalone startup. The package excludes development tools, skills, and the generated API cache. The existing verifier rechecked both retained runs immediately before promotion.
+
+The original failure logs are under `.godot/validation/runs/20261209-103617-17e47dd3/`. The final source report is `.godot/validation/runs/20261209-144544-0ad7bbad/report.json`, and `.godot/validation/last-package.json` contains the staged executable and native-library hashes and the package evidence path. These results cover the exact committed implementation in the isolated worktree. The main checkout retains 15 independent edits. The asset checks were structural and headless.
+
 **2026-12-06 Huskwhorl, Cinderbole and Thornweft:** [joint local integration](#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026), with [Huskwhorl's original feature evidence](HUSKWHORL_PRESENTATION.md), [Cinderbole's original feature evidence](CINDERBOLE_PRESENTATION.md) and [Thornweft's original feature evidence](THORNWEFT_PRESENTATION.md). Original raw logs and normal-camera captures remain under the respective `Evidence/Validation/*-motion-20261206/` directories. Joint checks and prior isolated visual review are not packaged or release certification.
 
 ## Huskwhorl, Cinderbole and Thornweft local integration — December 6, 2026

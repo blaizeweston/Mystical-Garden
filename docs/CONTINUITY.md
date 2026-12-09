@@ -10,7 +10,9 @@ The [repository instructions](../AGENTS.md#repository-local-codex-skills) route 
 
 Codex discovery and invocation, offline API lookup, focused fixtures, and Windows resource-pack exclusions passed. The [scope reconciliation](VALIDATION_SCOPE_RECONCILIATION.md#2026-12-09-title-settings-party-hud-shader-and-field-guide-scopes) cleared all 22 unmatched anchors. The canonical planner and 13 ownership probes passed. The tooling implementation remains at `d44ecc9`.
 
-Promotion remains blocked. Connected recorded 25 passes and 12 failures before the run was stopped, leaving 376 suites without a verdict. The mandatory `candidate_release_solo` fixture failed the same plot-index assignment on the exact local-main revision. `bloom_suspend` reproduced its old Continue label assertion, and the focused `terrain_botanical_art` fixture matched the baseline vegetation and rock failures. VerifyOnly refused incomplete evidence before export. The fixture failures are outside the scope-only repair.
+The owner authorized local promotion of the recovered baseline. Main fast-forwarded from `2a0f7db` to the verified implementation at `f5b971a`. The tooling and scope commits remain separate. All 15 pending main edits and the installed executable retained their original hashes.
+
+The [baseline recovery evidence](CONTINUITY_EVIDENCE.md#agent-skills-and-baseline-recovery--december-9-2026) records complete Connected and VerifyOnly acceptance on Godot 4.7.2, including fresh packaged solo and party results and the four-peer network smoke. The evidence covers the committed baseline. The pending main edits remain separate from this verification.
 
 ### Garden Vista
 
