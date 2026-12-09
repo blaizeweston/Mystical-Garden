@@ -2237,8 +2237,10 @@ func _finish_title_return(message: String) -> void:
 	menu.accept_persistence_return(persistence_session.title_return_view(
 		network_session.role(), message, str(get_meta(&"guest_projection_notice", "")), recovery_paths))
 	var returned_inventory: bool=portable_inventory and not custody_return_origin.is_empty() and guest_character.inventory_custody.get("state")=="home"
-	if not returned_inventory and (network_session.joined_from_title() or network_session.role()=="Connecting" or network_session.join_phase()=="garden"):
-		menu.set_meta("join_return",{"address":network_session.address(),"port":network_session.port(),"open":not network_session.join_cancelled()})
+	var rejoin: Dictionary = session_world.rejoin_offer()
+	if not returned_inventory and (network_session.joined_from_title() or network_session.role()=="Connecting" or network_session.join_phase()=="garden" or not rejoin.is_empty()):
+		menu.set_meta("join_return", {"address":network_session.address(), "port":network_session.port(),
+			"open":not network_session.join_cancelled(), "rejoin":rejoin})
 	set_process(false)
 	set_physics_process(false)
 	get_tree().root.add_child(menu)

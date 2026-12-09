@@ -16,6 +16,7 @@ const CustodyWorld = preload("res://inventory_custody_world.gd")
 
 var _world: WeakRef
 var _ticket := ""
+var _rejoin: Dictionary = {}
 
 func _init(world: Node) -> void:
 	_world = weakref(world)
@@ -209,7 +210,7 @@ func register(id: int, identity: String, profile: Dictionary,catalog: Dictionary
 	if not report.is_empty(): game.send_expedition_result(id,identity,report.run,report)
 
 
-func join(address: String="",port: int=0) -> Error:
+func join(address: String="",port: int=0,rejoin: Dictionary={}) -> Error:
 	var game = _world.get_ref()
 	if game.portable_inventory and not game.network_session.joined_from_title():
 		game.status="Return to the title to visit another Garden with personal inventory."
@@ -224,6 +225,8 @@ func join(address: String="",port: int=0) -> Error:
 	Journal.event("network","join_requested",{"port":game.network_session.port() if port==0 else port})
 	if game.network_session.role()!="Solo" or game.participation.active() or not game.persistence_session.pending_notice().is_empty():
 		return ERR_BUSY
+	_rejoin = rejoin.duplicate()
+	if not _rejoin.is_empty(): _rejoin["attempted"] = true
 	var host_result =Network.address(game.network_session.address() if address.is_empty() else address)
 	var selected_port =game.network_session.port() if port==0 else port
 	var problem =Network.error(host_result,selected_port)
@@ -237,6 +240,9 @@ func join(address: String="",port: int=0) -> Error:
 		game.status = "Could not read the selected character."
 		return loaded
 	if loaded!=OK and loaded!=ERR_FILE_NOT_FOUND: game.status="Could not read the selected character.";return loaded
+	if not _rejoin.is_empty() and (loaded!=OK or game.guest_character.identity!=_rejoin.identity or host_result!=_rejoin.address or selected_port!=_rejoin.port):
+		game.status = "The original traveler or host address changed. Review the connection before rejoining."
+		return ERR_UNAUTHORIZED
 	if game.slot_claimed:
 		if guarded != null:
 			if not game.save_session_garden(): return ERR_CANT_CREATE
@@ -352,7 +358,18 @@ func server_disconnected() -> void:
 	if game.network_session.role()=="Connecting" or (game.network_session.role()=="Guest" and game.network_session.join_phase()=="garden"):
 		rejected(Network.join_failure(game.network_session.join_phase(),game.network_session.address(),game.network_session.port(),false))
 	elif game.network_session.role()=="Guest":
+		if game.active_character_slot>=0 and Character.valid_identity(game.guest_character.identity):
+			_rejoin = {
+				"slot": game.active_character_slot, "identity": game.guest_character.identity,
+				"traveler": str(game.guest_character.data.get("name", "Traveler")),
+				"address": game.network_session.address(), "port": game.network_session.port(),
+				"held": game.portable_inventory and Custody.locked(game.guest_character.inventory_custody)
+			}
 		leave("Host disconnected. Personal inventory remains held by the original Garden. Reconnect with this character to recover it." if game.portable_inventory and Custody.locked(game.guest_character.inventory_custody) else "Host disconnected. Rejoin the same host and character when the expedition is available.")
+
+
+func rejoin_offer() -> Dictionary:
+	return _rejoin.duplicate()
 
 
 func connection_failed() -> void:
@@ -506,6 +523,7 @@ func update(now: int = -1) -> void:
 		if game.network_session.deadline()>0 and instant>game.network_session.deadline():
 			rejected(Network.join_failure(phase,game.network_session.address(),game.network_session.port(),true))
 	elif game.network_session.role()=="Guest":
+		if game.network_session.join_phase()=="garden": _rejoin.clear()
 		game.network_session.finish_recovery()
 	if game.network_session.role()=="Host":
 		for id in game.network_session.timed_out(instant,Network.REGISTER_TIMEOUT_MS):

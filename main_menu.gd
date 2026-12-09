@@ -6,6 +6,11 @@ const CoopSetup = preload("res://title_coop_setup.gd")
 const GuardedSession = preload("res://guarded_title_session.gd")
 const InventoryCustody=preload("res://inventory_custody.gd")
 var reviewed_inventory_assignment: Dictionary={}
+const RejoinCard = preload("res://ui/menus/rejoin_card.gd")
+const REJOIN_PAGE := 3
+var rejoin_card: RejoinCard
+var _rejoin_offer: Dictionary = {}
+var _rejoin_feedback := ""
 const Persistence = preload("res://persistence_writer_integration.gd")
 # Earlier fixtures can still exercise the guarded handlers directly.
 # Default-route selection is owned by Persistence.
@@ -258,7 +263,7 @@ void fragment() {
 	content.custom_minimum_size=Vector2(700,480)
 	content.add_theme_constant_override("separation",12)
 	content_panel.add_child(content)
-	for _index in 3:
+	for _index in REJOIN_PAGE + 1:
 		var page:=VBoxContainer.new()
 		page.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("separation",12)
@@ -369,6 +374,12 @@ void fragment() {
 		show_page(0))
 	join_button = coop_setup.connect_button
 
+	rejoin_card = RejoinCard.new()
+	rejoin_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pages[REJOIN_PAGE].add_child(rejoin_card)
+	rejoin_card.rejoin_requested.connect(_request_rejoin)
+	rejoin_card.menu_requested.connect(func(): show_page(-1))
+
 	var save_notice := str(_persistence_return.get("notice", ""))
 	if guarded_persistence and not save_notice.is_empty():
 		recovery_notice = label(shell,save_notice,14,Color("#e6c689"))
@@ -429,22 +440,33 @@ void fragment() {
 	navigation[0].grab_focus()
 	call_deferred("validate_build")
 	preload("res://menu_button_roots.gd").watch(self,func():return app_settings.values.get("ambient_motion",true))
-	if not retry.is_empty():
+	_rejoin_offer = retry.get("rejoin", {})
+	if not _rejoin_offer.is_empty():
+		_rejoin_feedback = str(_persistence_return.get("notice", ""))
+		if _rejoin_feedback.is_empty() and _rejoin_offer.get("attempted", false):
+			_rejoin_feedback = return_message
+		show_page(REJOIN_PAGE)
+	elif not retry.is_empty():
 		show_page(2)
 		if retry.open:
 			coop_setup.show_failure(return_message)
 
 func show_page(index: int) -> void:
 	if index!=1:character_return_page=index
-	title_sidebar.visible=index!=0 and index!=2
-	title_content.custom_minimum_size.x=840 if index==0 or index==2 else 700
+	title_sidebar.visible=index==-1 or index==1
+	title_content.custom_minimum_size = Vector2(526, 0) if index==REJOIN_PAGE else Vector2(840 if index==0 or index==2 else 700, 480)
 	content_panel.visible=index>=0
+	notice.visible=index!=REJOIN_PAGE
 	for i in pages.size():
 		pages[i].visible=i==index
+	for i in navigation.size():
 		navigation[i].button_pressed=i==index
 	if index==0: slot_buttons[selected].grab_focus()
 	elif index==1: traveler_list.focus_selected(selected_character)
 	elif index==2: coop_setup.focus_section()
+	elif index==REJOIN_PAGE:
+		_refresh_rejoin_card()
+		rejoin_card.focus_action()
 	else: navigation[0].grab_focus()
 
 func back_from_characters() -> void:
@@ -471,6 +493,7 @@ func _process(delta: float) -> void:
 		refresh_clock = 0.0
 		refresh_characters()
 		select_slot(selected)
+		if rejoin_card.is_visible_in_tree(): _refresh_rejoin_card()
 
 
 func label(parent: Node,value: String,font_size: int,color: Color) -> Label:
@@ -899,13 +922,47 @@ func continue_game() -> void:
 func join_game() -> void:
 	if not transitioning and not join_button.disabled: launch(true)
 
-func launch(join: bool) -> void:
+func _rejoin_profile() -> Dictionary:
+	var slot := int(_rejoin_offer.slot)
+	if slot < 0 or slot >= characters.count(): return {}
+	var profile := character_summary(slot)
+	if not profile.exists or profile.active or profile.error != OK or profile.identity != _rejoin_offer.identity:
+		return {}
+	return profile
+
+func _refresh_rejoin_card() -> void:
+	var profile := _rejoin_profile()
+	var available := not profile.is_empty() and content_valid and production_backend_ready
+	var feedback := _rejoin_feedback
+	if not production_backend_ready:
+		feedback = "The persistence library is unavailable. Rejoin requires a compatible game build."
+	elif not content_valid:
+		feedback = "This build has invalid content. Use a verified game copy to rejoin."
+	elif profile.is_empty() and str(_persistence_return.get("notice", "")).is_empty():
+		feedback = "This traveler’s save is unavailable. Open Characters to review it."
+	rejoin_card.present(_rejoin_offer, profile, available, feedback)
+
+func _request_rejoin() -> void:
+	if transitioning: return
+	if _rejoin_profile().is_empty() or not content_valid or not production_backend_ready:
+		_refresh_rejoin_card()
+		return
+	selected_character = int(_rejoin_offer.slot)
+	network_address = str(_rejoin_offer.address)
+	network_port = int(_rejoin_offer.port)
+	notice.text = ""
+	launch(true, _rejoin_offer)
+	if not transitioning:
+		_rejoin_feedback = notice.text
+		_refresh_rejoin_card()
+
+func launch(join: bool, rejoin: Dictionary = {}) -> void:
 	preload("res://diagnostic_journal.gd").event("menu","world_launch",{"join":join,"world_slot":selected,"character_slot":selected_character})
 	if transitioning:
 		return
 	if not character_ready(): notice.text="Choose an available character first.";return
 	if guarded_persistence:
-		_launch_guarded(join)
+		_launch_guarded(join, rejoin)
 		return
 	var location := storage.paths(selected)
 	var traveller := characters.paths(selected_character)
@@ -944,7 +1001,7 @@ func launch(join: bool) -> void:
 	get_tree().current_scene=game
 	preload("res://title_music.gd").set_playing(get_tree(),false)
 	if join:
-		var error: int=game.session_world.join()
+		var error: int=game.session_world.join("", 0, rejoin)
 		if error!=OK:
 			game.return_to_main_menu(game.status)
 	elif host_choice.button_pressed and not game.expedition_open_failed and game.network_session.role()=="Solo" and not game.participation.active():
@@ -1062,7 +1119,7 @@ func _create_character_guarded(character_name: String, class_id: int, appearance
 	select_slot(selected)
 	if start_garden: new_game.call_deferred()
 
-func _launch_guarded(join: bool) -> void:
+func _launch_guarded(join: bool, rejoin: Dictionary = {}) -> void:
 	if production_route and not production_backend_ready: return
 	var profile := character_summary(selected_character)
 	var garden := {} if join else garden_summary(selected)
@@ -1137,7 +1194,7 @@ func _launch_guarded(join: bool) -> void:
 	game.character_slot_claimed = true
 	game.slot_claimed = not join
 	get_tree().root.add_child(game)
-	if join and game.session_world.join() != OK:
+	if join and game.session_world.join("", 0, rejoin) != OK:
 		notice.text = game.status
 		coop_setup.show_failure(notice.text)
 		game.release_slot()

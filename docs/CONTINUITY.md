@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Rejoin Card
+
+Losing an established host connection opens a Rejoin Card with the original traveler and endpoint. The card uses the normal Crossing Card and admission checks, including save authorization and inventory custody. It checks the saved traveler before opening a connection and keeps the offer through a failed or canceled attempt. After admission completes, a later voluntary exit returns through the usual title flow.
+
+The two-peer fixture passed after an ordinary host restart and a guarded disconnect with personal inventory held. It covers cancel, replacement of the selected profile, and the original traveler and endpoint on admission. Native captures verified the card and Escape at 1100 by 720, 800 by 600 and 520 by 390. The older expedition outcomes fixture stopped before the guest entered the Wilds on both the prior local main and this branch.
+
 ### Traveler List
 
 Characters opens a scrollable list with a class-colored row for each traveler and one live portrait for the selected profile. The portrait shows the traveler’s actual appearance, current class and level. Selection carries into Play and Co-op. Create Character and Customize open the character editor. Delete uses the Save Ledger, and a profile that needs recovery retains its review action. Back and Escape return to the page that opened Characters.

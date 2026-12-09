@@ -750,8 +750,8 @@
       ]
     },
     "connection_flow": {
-      "label": "Direct co-op endpoint sharing, connection progress and retry",
-      "files": ["title_coop_setup.gd", "title_coop_setup.gd.uid", "network_panel.gd", "ui/gameplay/crossing_card.gd", "ui/gameplay/crossing_card.gd.uid"]
+      "label": "Direct co-op endpoint sharing, Crossing Card and Rejoin Card",
+      "files": ["ui/menus/rejoin_card.gd", "ui/menus/rejoin_card.gd.uid", "title_coop_setup.gd", "title_coop_setup.gd.uid", "network_panel.gd", "ui/gameplay/crossing_card.gd", "ui/gameplay/crossing_card.gd.uid"]
     },
     "developer_garden": {
       "label": "Single-player developer settings, isolated test Garden, material stock and research tools",
@@ -1792,6 +1792,7 @@
     "wild_flora_party": {"kind":"party","systems":["expedition_continuation","living_archive","wild_flora", "seeds", "network_session", "expeditions", "items", "world_snapshot", "guest_replication", "expedition_participation", "departure_settlement", "knowledge", "garden_development"],"profile":"terrain","package":false},
     "wild_flora_generation": {"kind":"unit","systems":["wild_flora","seeds","hex_terrain","terrain"],"profile":"terrain","package":false},
     "wild_flora_harvest": {"kind":"unit","systems":["collection_feedback", "living_archive","wild_flora","seeds","items","expeditions","persistence_operations","expedition_participation","player_lifecycle"],"profile":"terrain","package":false},
+    "rejoin_card_coop": {"kind":"pair","systems":["connection_flow","network_session","characters","menus","title_play","local_gameplay_input","persistence_operations"],"package":false},
     "legacy_departure_rejoin": {"kind":"pair","systems":["expedition_statistics","expedition_participation","departure_settlement","network_session","persistence_operations"],"package":false},
     "legacy_departure_outcomes": {"kind":"unit","systems":["living_archive","knowledge", "garden_returns", "expedition_statistics","expedition_participation","departure_settlement","loot","persistence_operations"],"package":false},
     "expedition_results_rejoin": {"kind":"pair","systems":["living_archive","expedition_statistics","expedition_participation","departure_settlement","network_session","persistence_operations"],"package":false},

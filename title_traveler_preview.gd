@@ -13,6 +13,7 @@ signal selected(slot: int)
 signal create_requested
 
 var roster_mode := false
+var thumbnail_only := false
 var picker: OptionButton
 var title: Label
 var status: Label
@@ -35,9 +36,9 @@ var _current_class := ""
 
 
 func _ready() -> void:
-	name = "RosterTraveler" if roster_mode else "PlayTraveler"
-	custom_minimum_size.x = 240
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name = "RejoinPortrait" if thumbnail_only else "RosterTraveler" if roster_mode else "PlayTraveler"
+	custom_minimum_size.x = 68 if thumbnail_only else 240
+	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if thumbnail_only else Control.SIZE_EXPAND_FILL
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
@@ -48,6 +49,9 @@ func _ready() -> void:
 	title = Style.label(column,20,Style.INK)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	status = Style.label(column,14,Style.MUTED)
+	if thumbnail_only:
+		title.hide()
+		status.hide()
 	if roster_mode:
 		var serif := SystemFont.new()
 		serif.font_names = PackedStringArray(["Georgia", "Liberation Serif", "Noto Serif"])
@@ -71,7 +75,7 @@ func _ready() -> void:
 func _build_portrait_stage(parent: Control) -> void:
 	_stage = Control.new()
 	_stage.name = "TravelerPortrait"
-	_stage.custom_minimum_size.y = 199
+	_stage.custom_minimum_size.y = 76 if thumbnail_only else 199
 	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.clip_contents = true
@@ -101,9 +105,10 @@ func _build_portrait_stage(parent: Control) -> void:
 	_rotation_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rotation_input = Control.new()
 	_rotation_input.name = "RotateTraveler"
-	_rotation_input.focus_mode = Control.FOCUS_ALL
-	_rotation_input.mouse_default_cursor_shape = Control.CURSOR_DRAG
-	_rotation_input.tooltip_text = "Drag to rotate. Use Left and Right when focused."
+	_rotation_input.focus_mode = Control.FOCUS_NONE if thumbnail_only else Control.FOCUS_ALL
+	_rotation_input.mouse_filter = Control.MOUSE_FILTER_IGNORE if thumbnail_only else Control.MOUSE_FILTER_STOP
+	_rotation_input.mouse_default_cursor_shape = Control.CURSOR_ARROW if thumbnail_only else Control.CURSOR_DRAG
+	if not thumbnail_only: _rotation_input.tooltip_text = "Drag to rotate. Use Left and Right when focused."
 	_stage.add_child(_rotation_input)
 	_rotation_input.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rotation_input.gui_input.connect(_portrait_input)
@@ -177,7 +182,7 @@ func present(summaries: Array[Dictionary], index: int, roster_status := "") -> v
 	var current: Dictionary = summaries[index]
 	var available: bool = current.exists and current.error == OK and not current.active
 	_stage.visible = available and DisplayServer.get_name() != "headless"
-	_rotation_hint.visible = _stage.visible
+	_rotation_hint.visible = _stage.visible and not thumbnail_only
 	if index != _selected_slot:
 		_selected_slot = index
 		_yaw = REST_YAW
@@ -187,7 +192,7 @@ func present(summaries: Array[Dictionary], index: int, roster_status := "") -> v
 		title.text = str(current.name) if available else "Empty" if empty else "Traveler unavailable"
 		status.text = roster_status
 		_selection_caption.text = "Inventory held by Garden" if current.get("inventory_held", false) else "Selected for Play and Co-op" if available else ""
-		_selection_caption.visible = not _selection_caption.text.is_empty()
+		_selection_caption.visible = not thumbnail_only and not _selection_caption.text.is_empty()
 	else:
 		_create.visible = not current.exists and current.error == OK and not current.active
 		title.text = str(current.name) if available else "Choose a traveler"
@@ -267,7 +272,7 @@ func _apply_palette(class_name_text: String) -> void:
 	_current_class = class_name_text
 	var palette: Dictionary = GateArt.PALETTES.get(class_name_text,GateArt.PALETTES.warden)
 	var border: Color = palette.line if roster_mode and not class_name_text.is_empty() else Color("#785b40")
-	add_theme_stylebox_override("panel", Style.flat_style(Color("#251b13"), border, 1, 5, 11))
+	add_theme_stylebox_override("panel", Style.flat_style(Color("#251b13"), border, 1, 5, 0 if thumbnail_only else 11))
 	if roster_mode:
 		var stage_color: Color = palette.surface if not class_name_text.is_empty() else Color("#322218")
 		_light_pool.gradient.set_color(0, stage_color.lightened(.09))
