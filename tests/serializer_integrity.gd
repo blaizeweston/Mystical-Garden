@@ -1,4 +1,5 @@
 extends SceneTree
+const OlderSaveReview = preload("res://ui/menus/older_save_review.gd")
 const SessionCase = preload("res://tests/support/session_case.gd")
 
 const Batch = preload("res://save_batch.gd")
@@ -84,15 +85,16 @@ func launch() -> Node:
  menu.select_slot(0)
  menu.continue_button.pressed.emit()
  if current_scene==menu:
-  var prompt: ConfirmationDialog
+  var prompt: OlderSaveReview
   for child in menu.get_children():
-   if child is ConfirmationDialog and child.title=="Assign legacy personal resources" and child.visible:prompt=child
+   if child is OlderSaveReview and child.visible and child.ok_button_text=="Assign inventory":prompt=child
+  check(is_instance_valid(prompt), "older personal inventory opens the assignment review")
   if is_instance_valid(prompt):
    var reviewed_before:=state()
    prompt.confirmed.emit()
    var repeated:=false
    for child in menu.get_children():
-    if child is ConfirmationDialog and child!=prompt and child.title=="Assign legacy personal resources" and child.visible:repeated=true
+    if child is OlderSaveReview and child!=prompt and child.visible and child.ok_button_text=="Assign inventory":repeated=true
    print("LEGACY ASSIGNMENT ",JSON.stringify({"repeated_prompt":repeated,"opened":current_scene!=menu,"source_bytes_unchanged":state()[G]==reviewed_before[G] and state()[P]==reviewed_before[P]}))
    check(not repeated,"one approval binds the same raw legacy save, even before Archive origin is persisted")
  check(current_scene != menu and SessionCase.has_guarded_session(current_scene), "guarded legacy save opened through title: "+menu.notice.text if current_scene==menu else "guarded legacy save opened through title")

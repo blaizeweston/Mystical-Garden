@@ -9,6 +9,8 @@ const Slots = preload("res://save_slots.gd")
 const Profile = preload("res://character_profile.gd")
 const Garden = preload("res://progress.gd")
 const Developer = preload("res://developer_mode.gd")
+const Growth = preload("res://garden_growth_service.gd")
+const OlderSaveReview = preload("res://ui/menus/older_save_review.gd")
 const G = "user://saves/slot_1/garden.cfg"
 const P = "user://saves/characters/slot_1/character.cfg"
 const Other = "user://saves/slot_3/garden.cfg"
@@ -252,8 +254,10 @@ func run() -> void:
  var menu := launch_title()
  check(menu.production_route and menu.guarded_persistence and not FileAccess.file_exists(G),"title selects guarded passive route with no automatic import")
  menu.review_legacy_import()
- var prompt := menu.get_children().filter(func(child):return child is ConfirmationDialog and child.title=="Import older saves")[0] as ConfirmationDialog
- prompt.confirmed.emit()
+ var prompts := menu.get_children().filter(func(child):return child is OlderSaveReview and child.visible and child.ok_button_text=="Import older saves")
+ check(prompts.size()==1,"explicit import opens one older-save review")
+ if prompts.size()!=1: quit(1); return
+ (prompts[0] as OlderSaveReview).confirmed.emit()
  check(menu.garden_summary(0).knowledge==23 and menu.character_summary(0).name=="Legacy traveller" and Slots._save_digest(legacy.path)==legacy_hash,"explicit import preserves original")
  menu.select_character(1)
  menu.request_create_character()
@@ -356,6 +360,13 @@ func run() -> void:
  check(world!=menu and world.progress.knowledge==0 and SessionCase.has_guarded_session(world),"Developer reset preserves guarded session")
  if world==menu: quit(1); return
  world.app_settings.values.developer_mode=true
+ world.players[1].pos=world.Stage.HEART
+ world.act(1,false)
+ var reveals: Array=Growth.projection(world,1).pending
+ check(world.heart_awakened() and not reveals.is_empty() and reveals[0].kind=="awakening","Developer Garden starts through First Awakening")
+ if reveals.is_empty() or reveals[0].kind!="awakening": quit(1); return
+ world.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+ check(not Growth.awakening_active(world,1),"the starter layout is available for Developer research")
  var dev_before := Slots._save_digest(world.progress.path)
  var dev_profile := Slots._save_digest(world.local_character.path)
  var dev_stock: Array = world.progress.stock.duplicate()
