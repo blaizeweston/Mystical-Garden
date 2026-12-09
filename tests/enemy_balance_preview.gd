@@ -158,11 +158,16 @@ func contact_and_hazards() -> void:
 
 func bosses() -> void:
 	var expected := [600,550,570,590]
+	var bloom := preload("res://bloom_moves.gd")
+	var late_phases := [preload("res://orchard_moves.gd").CAGED_PHASE,
+		preload("res://drowned_moves.gd").FINAL, preload("res://matriarch_moves.gd").FINAL, bloom.FINAL]
 	for kind in range(20,24):
 		var definition: Dictionary=game.Enemies.get_kind(kind)
 		floor_state(10,1,kind)
 		var ceiling: int=game.enemy_health()
-		check(ceiling==expected[kind-20] and game.encounter.scout_count()<4,"solo boss starts at its authored HP with a smaller escort")
+		var guards: int=bloom.ANCHOR_COUNT if kind==bloom.KIND else 0
+		check(ceiling==expected[kind-20] and game.encounter.scout_count()==guards,
+			"solo boss starts at its authored HP with exactly its authored guardians")
 		game.encounter.set_hp(-1, floori(.65*ceiling)+1)
 		check(game.Bosses.phase(game)==0,"just above first phase threshold")
 		game.encounter.set_hp(-1, floori(.65*ceiling))
@@ -170,11 +175,13 @@ func bosses() -> void:
 		game.encounter.set_hp(-1, floori(.30*ceiling))
 		check(game.Bosses.phase(game)==2,"second phase threshold follows the new health pool")
 		floor_state(48,4,kind)
-		check(game.enemy_health()>ceiling*3 and game.encounter.scout_count()<=4,"deep four-player boss increases HP with finite escorts")
+		check(game.enemy_health()>ceiling*3 and game.encounter.scout_count()==guards,
+			"deep four-player boss increases HP without adding unintended escort slots")
 		var next_move: String=definition.moves.back()
 		var phase_zero := Preview.effect_hp(Balance.boss_hit(game,definition,next_move))
-		game.tactics.boss_phase=2
-		check(Preview.effect_hp(Balance.boss_hit(game,definition,next_move))==phase_zero+4,"late phases add four HP to a landed attack")
+		game.tactics.boss_phase=late_phases[kind-20]
+		check(Preview.effect_hp(Balance.boss_hit(game,definition,next_move))==phase_zero+4,
+			"the current late phase adds four HP to a landed attack: " + definition.id)
 		var now := 9000
 		game.tactics.position=game.battlefield.leader
 		player.pos=game.battlefield.entry
