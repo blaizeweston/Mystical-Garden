@@ -20,6 +20,7 @@ const StructureArt=preload("res://assets/structures/structure_art.gd")
 const Offerings = preload("res://assets/terrain_m02/garden_offerings.gd")
 const OfferView = preload("res://assets/terrain_m02/garden_offerings_view.gd")
 const SalvageCard = preload("res://ui/gameplay/salvage_card.gd")
+const FrontierMap = preload("res://ui/gameplay/garden_frontier_map.gd")
 const Journal = preload("res://diagnostic_journal.gd")
 const Tx = preload("res://game_transaction.gd")
 const Catalog = preload("res://heart_catalog.gd")
@@ -64,7 +65,7 @@ var funds := Offerings.new()
 var reclaim_glow := 0.0
 var offering_dialog: OfferView
 var development_dialog: AcceptDialog
-var frontier: OptionButton
+var frontier_map: FrontierMap
 var grow: Button
 var review: Label
 var plans := {}
@@ -803,18 +804,6 @@ func _initialize_controls() -> void:
 		development_dialog.hide()
 		open_offerings())
 	controls.add_child(offering_button)
-	frontier = OptionButton.new()
-	frontier.item_selected.connect(func(_index): _preview_growth())
-	controls.add_child(frontier)
-	grow = Button.new()
-	grow.text = "Confirm growth"
-	grow.pressed.connect(func():
-		if expand(int(frontier.get_selected_metadata())):
-			development_dialog.hide()
-			game.tell(game.HOST, "%d clearings reclaimed · %d energy held." % [state.revision, funds.energy]))
-	controls.add_child(grow)
-	review = Label.new()
-	controls.add_child(review)
 	management_tabs = TabContainer.new()
 	controls.add_child(management_tabs)
 	var inventory_tab := _tab("Inventory")
@@ -863,6 +852,25 @@ func _initialize_controls() -> void:
 	store_button = _button(placed_tab,"Store for free",func():
 		if retire_structure(building_picker.get_selected_id(),menu_revision,false): _refresh_build_choices())
 	dismantle_button = _button(placed_tab,"Deconstruct purchased structure…",func(): _confirm_refund(building_picker))
+	var expansion_tab := _tab("Expansion")
+	frontier_map = FrontierMap.new()
+	expansion_tab.add_child(frontier_map)
+	frontier_map.frontier_selected.connect(_preview_growth)
+	review = Label.new()
+	review.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	expansion_tab.add_child(review)
+	grow = _button(expansion_tab, "Reclaim frontier", func():
+		if expand(frontier_map.selected_sector):
+			development_dialog.hide()
+			game.tell(game.HOST, "%d clearings reclaimed · %d energy held." % [state.revision, funds.energy]))
+	grow.theme_type_variation = &"PrimaryButton"
+	grow.size_flags_horizontal = Control.SIZE_SHRINK_END
+	management_tabs.tab_changed.connect(func(index: int):
+		if not development_dialog.visible: return
+		if management_tabs.get_tab_control(index) == expansion_tab:
+			_preview_growth(frontier_map.selected_sector)
+		else:
+			growth_preview.mesh = null)
 	refund_dialog = SalvageCard.new()
 	development_dialog.add_child(refund_dialog)
 	refund_dialog.confirmed.connect(_commit_refund_request)
@@ -1086,43 +1094,54 @@ func open_development() -> void:
 		game.tell(game.HOST, "Visit the Heart to manage Garden growth and construction.")
 		return
 	_cancel_placement()
-	plans.clear()
-	frontier.clear()
-	frontier.add_item("Choose a frontier", -1)
-	frontier.set_item_metadata(0, -1)
-	grow.disabled = true
-	for proposal: Dictionary in state.frontier_options():
-		var cost := funds.expansion_cost(proposal, state.reclaimed_cells, clearing_tier())
-		plans[proposal.sector] = proposal
-		frontier.add_item("%s · %d energy" % [Garden.DIRECTIONS[proposal.sector], cost])
-		frontier.set_item_metadata(frontier.item_count - 1, proposal.sector)
-	frontier.select(0)
-	review.text = "Research Reaching Roots to expand." if clearing_tier() <= 0 else "%d growth energy held." % funds.energy
-	if plans.is_empty() and clearing_tier() > 0:
-		review.text = "No frontier fits inside this generated Garden."
+	_refresh_frontier_map()
 	guest_scroll.hide()
 	development_controls.show()
 	_refresh_build_choices()
 	development_dialog.popup_centered(Vector2i(570, 480))
 	management_tabs.get_tab_bar().grab_focus()
 
-func _preview_growth() -> void:
-	var sector: int = frontier.get_selected_metadata()
+func _refresh_frontier_map() -> void:
+	plans.clear()
+	if clearing_tier() > 0:
+		for proposal: Dictionary in state.frontier_options():
+			plans[proposal.sector] = proposal
+	var water: Array[PackedVector2Array] = []
+	for feature: Dictionary in state.layout.water:
+		water.append(Shapes.boundary(feature))
+	var paths: Array[PackedVector2Array] = []
+	for path: Dictionary in state.layout.paths:
+		paths.append(path.spine)
+	frontier_map.present(state.outline, plans, water, paths, state.landmarks.heart.center)
+	_preview_growth(-1)
+
+func _preview_growth(sector: int) -> void:
 	var plan: Dictionary = plans.get(sector, {})
+	var tier := clearing_tier()
 	grow.disabled = true
 	growth_preview.mesh = null
-	if not plan.is_empty():
-		var cost := funds.expansion_cost(plan, state.reclaimed_cells, clearing_tier())
-		review.text = "%d usable hexes · %d energy needed / %d held" % [plan.cells.size(), cost, funds.energy]
-		grow.disabled = clearing_tier() <= 0 or funds.energy < cost
-		var points: PackedVector2Array = plan.new_area
-		var tris := Geometry2D.triangulate_polygon(points)
-		if not tris.is_empty():
-			var mesh_builder := SurfaceTool.new()
-			mesh_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
-			for index in tris:
-				mesh_builder.add_vertex(world(points[index]) + Vector3.UP * 0.065)
-			growth_preview.mesh = mesh_builder.commit()
+	if tier <= 0:
+		review.text = "Research Reaching Roots to expand."
+		return
+	if plans.is_empty():
+		review.text = "No more frontiers fit in this Garden."
+		return
+	if plan.is_empty():
+		review.text = "Select a frontier on the map. %d Growth Energy held." % funds.energy
+		return
+	var cost := funds.expansion_cost(plan, state.reclaimed_cells, tier)
+	var balance: int = funds.energy - cost
+	var after := "%d Growth Energy left after reclaiming" % balance if balance >= 0 else "%d more Growth Energy needed" % -balance
+	review.text = "%s frontier · %d usable hexes\n%d Growth Energy · %s" % [Garden.DIRECTIONS[sector], plan.cells.size(), cost, after]
+	grow.disabled = balance < 0
+	var points: PackedVector2Array = plan.new_area
+	var triangles := Geometry2D.triangulate_polygon(points)
+	if triangles.is_empty(): return
+	var mesh_builder := SurfaceTool.new()
+	mesh_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in triangles:
+		mesh_builder.add_vertex(world(points[index]) + Vector3.UP * 0.065)
+	growth_preview.mesh = mesh_builder.commit()
 
 func begin_placement(kind: String, moving: int = 0) -> void:
 	var refusal := _placement_refusal(kind, moving)

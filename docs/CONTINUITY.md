@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Garden Frontier Map
+
+Garden Development's Expansion tab shows the owned boundary and exact reclaimable areas. Select a frontier by clicking or tapping inside its shape, or use the arrow keys after focusing the map. The selected area also highlights in the Garden. The quote shows usable ground, the Growth Energy cost, and the remaining balance or shortfall before confirmation.
+
+Garden layout persistence, construction inventory and experimental terrain co-op checks passed. Native Garden checks covered real clicks, keyboard navigation and affordability at 1100 by 720, 800 by 600 and 520 by 390.
+
 ### Salvage Card
 
 Garden Development confirms deconstruction in the Salvage Card from either Inventory or Placed. It identifies the selected structure and shows its original Growth Energy and material receipt. A planted bed shows the harvest requirement with confirmation disabled. Cancel closes the review and a changed inventory revision requires a fresh quote.

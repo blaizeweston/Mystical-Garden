@@ -110,6 +110,8 @@ func run() -> void:
 	garden.open_development()
 	check(garden.building_picker.item_count == 4 and garden.building_picker.get_item_text(0) == "Starting bed 1",
 		"building menu names all starting structures")
+	check(garden.frontier_map.focus_mode==Control.FOCUS_NONE and garden.grow.disabled
+		and garden.review.text.contains("Reaching Roots"), "a Garden without research cannot choose or purchase a frontier")
 	garden.development_dialog.hide()
 	# Real guarded/native failure injection: no successful-save assumption.
 	var before: Dictionary = garden._capture_development()
@@ -133,15 +135,54 @@ func run() -> void:
 	check(not garden.contribute(quote) and game.progress.archive.garden.energy==quote.energy and game.progress.archive.characters[game.local_character.identity].energy==quote.energy,"a rejected repeat cannot increase lifetime contribution Energy")
 	garden.offering_dialog.hide()
 	garden.open_development()
-	check(not garden.plans.is_empty(), "an expansion is available")
+	garden.management_tabs.current_tab = garden.management_tabs.get_tab_count() - 1
+	await process_frame
+	check(not garden.plans.is_empty() and garden.frontier_map.is_visible_in_tree(), "the Expansion tab presents available frontiers")
 	if not garden.plans.is_empty():
+		var map = garden.frontier_map
 		var sector: int = garden.plans.keys()[0]
+		var plan: Dictionary = garden.plans[sector]
+		var energy: int = garden.funds.energy
+		var cost: int = garden.funds.expansion_cost(plan, garden.state.reclaimed_cells, garden.clearing_tier())
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = map._map_to_control * garden.state.landmarks.heart.center
+		map._gui_input(click)
+		check(map.selected_sector == -1 and garden.grow.disabled, "clicking owned ground does not choose a frontier")
+		var polygon: PackedVector2Array = plan.new_area
+		var triangles := Geometry2D.triangulate_polygon(polygon)
+		var largest := 0.0
+		for i in range(0, triangles.size(), 3):
+			var a := polygon[triangles[i]]
+			var b := polygon[triangles[i+1]]
+			var c := polygon[triangles[i+2]]
+			var area := absf((b-a).cross(c-a))
+			if area > largest:
+				largest = area
+				click.position = map._map_to_control * ((a+b+c)/3.0)
+		var right := InputEventKey.new()
+		right.keycode = KEY_RIGHT
+		right.pressed = true
+		map.grab_focus()
+		map._gui_input(right)
+		check(map.selected_sector == sector and garden.state.revision == 0, "arrow input selects a frontier without reclaiming it")
+		garden.open_development()
+		await process_frame
+		map._gui_input(click)
+		check(map.selected_sector == sector and map.has_focus() and garden.growth_preview.mesh != null,
+			"clicking inside the drawn frontier selects the same real ground preview")
+		check(not garden.grow.disabled and garden.review.text.contains("%d usable hexes" % plan.cells.size())
+			and garden.review.text.contains("%d Growth Energy" % cost) and garden.funds.energy == energy,
+			"selection quotes the exact cost and grants no land or refund before confirmation")
 		var receipts: Dictionary = game.progress.garden_interactions.duplicate(true)
 		game.progress.path = base + "-missing/failed-expansion.cfg"
 		check(not garden.expand(sector) and garden.state.revision == 0 and garden.reveal == null
 			and game.progress.garden_interactions == receipts, "failed expansion publishes neither land nor a scene")
 		game.progress.path = path
-		check(garden.expand(sector) and not garden.expand(sector), "one expansion consumes its energy once")
+		garden.grow.pressed.emit()
+		check(garden.state.revision == 1 and garden.state.expansion_history[0] == sector
+			and garden.funds.energy == energy - cost and not garden.expand(sector), "one confirmed map expansion consumes its energy once")
 		if garden.reveal != null: garden.reveal.custom_step(3.0)
 	garden.development_dialog.hide()
 	await process_frame

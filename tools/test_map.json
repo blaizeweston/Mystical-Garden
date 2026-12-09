@@ -77,6 +77,8 @@
       "garden_development": {
         "label": "Terrain-only Garden water, movable owned structures and transactional saved development",
         "files": [
+          "ui/gameplay/garden_frontier_map.gd",
+          "ui/gameplay/garden_frontier_map.gd.uid",
           "ui/gameplay/salvage_card.gd",
           "ui/gameplay/salvage_card.gd.uid",
           "garden_development_state.gd",
