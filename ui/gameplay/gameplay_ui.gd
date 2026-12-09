@@ -7,6 +7,7 @@ signal overlay_opened
 const Style = preload("res://root_ui.gd")
 const ExitSheet = preload("res://ui/gameplay/expedition_exit_sheet.gd")
 const Settings = preload("res://app_settings.gd")
+const ReadyRoster = preload("res://ui/gameplay/ready_roster.gd")
 const ExtractionCard = preload("res://ui/gameplay/extraction_vote_card.gd")
 const Exploration = preload("res://exploration.gd")
 const WildsStyle = preload("res://ui/gameplay/wilds_upgrade_style.gd")
@@ -28,11 +29,8 @@ var _exit_sheet: ExitSheet
 var _in_arena := false
 @onready var _inventory_mount: VBoxContainer = %InventoryMount
 @onready var _bestiary_view: VBoxContainer = %BestiaryView
-@onready var _travel_panel: PanelContainer = %TravelPanel
+@onready var _travel_panel: ReadyRoster = %TravelPanel
 @onready var _extraction_vote: ExtractionCard = %ExtractionVoteCard
-@onready var _travel_label: Label = %TravelLabel
-@onready var _ready_button: Button = %ReadyButton
-@onready var _unready_button: Button = %UnreadyButton
 const CrossingCard = preload("res://ui/gameplay/crossing_card.gd")
 @onready var _connection_panel: CrossingCard = %ConnectionPanel
 @onready var _deposit_menu: PanelContainer = %DepositMenu
@@ -80,7 +78,9 @@ func _ready() -> void:
 	_player_hud.add_child(_collection)
 	_overlay.visibility_changed.connect(_collection.hide)
 	_overlay.visibility_changed.connect(func():
-		if _overlay.visible: _extraction_vote.hide())
+		if _overlay.visible:
+			_travel_panel.hide()
+			_extraction_vote.hide())
 	_player_hud.garden_hud.storage_requested.connect(func():
 		if not is_overlay_open() and not cinematic_active(): toggle_panel("pack"))
 	refresh_shortcuts()
@@ -106,8 +106,7 @@ func _ready() -> void:
 	%TitleButton.pressed.connect(func(): requested.emit("title",{}))
 	_arena_button.pressed.connect(func(): requested.emit("arena_open",{}))
 	_arena_setup_button.pressed.connect(func(): requested.emit("arena_setup",{}))
-	_ready_button.pressed.connect(func(): requested.emit("ready",{"unready":false}))
-	_unready_button.pressed.connect(func(): requested.emit("ready",{"unready":true}))
+	_travel_panel.voted.connect(func(unready: bool): requested.emit("ready",{"unready":unready}))
 	_extraction_vote.voted.connect(func(unready: bool): requested.emit("ready",{"unready":unready}))
 	_connection_panel.cancelled.connect(func(): requested.emit("cancel_connection",{}))
 	_title_confirmation.confirmed.connect(func(): requested.emit("confirm_title",{}))
@@ -308,21 +307,15 @@ func visible_expedition_result() -> Dictionary:
 	return _visible_report.duplicate(true) if panel_is_open("expedition_results") else {}
 
 func present_travel(state: Dictionary) -> void:
-	var extraction: bool = state.get("kind","") == "extract"
-	var visible_travel := not state.is_empty() and not _overlay.visible
-	_travel_panel.visible = visible_travel and not extraction
-	_extraction_vote.visible = visible_travel and extraction and not state.get("hide_card",false) and not cinematic_active()
-	if extraction:
+	var kind := str(state.get("kind", ""))
+	var visible_travel: bool = not _overlay.visible and not state.get("hide_card", false) and not cinematic_active()
+	_travel_panel.visible = visible_travel and kind in ["depart", "advance"]
+	_extraction_vote.visible = visible_travel and kind == "extract"
+	if _travel_panel.visible:
+		_travel_panel.present(state)
+	if kind == "extract":
 		_extraction_vote.present(state)
-		return
-	if state.is_empty(): return
-	var count := 0
-	for member: Dictionary in state.members:
-		count += int(member.ready)
-	var title := "Enter "+str(state.get("goal","the Wilds")) if state.kind=="depart" else "Next stage"
-	_travel_label.text = "%s - %d/%d ready" % [title,count,state.members.size()]
-	_ready_button.disabled = bool(state.ready)
-	_unready_button.disabled = not bool(state.ready)
+
 
 ## Receipt lines extend the current human-readable message over the existing RPC.
 func accept_collection(message: String) -> String:

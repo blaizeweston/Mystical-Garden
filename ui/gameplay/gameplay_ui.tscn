@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 [ext_resource type="Script" path="res://ui/gameplay/gameplay_ui.gd" id="1"]
 [ext_resource type="Script" path="res://root_ui.gd" id="2"]
 [ext_resource type="Script" path="res://inventory_drop_surface.gd" id="3"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://ui/gameplay/bestiary_model_view.gd" id="8"]
 [ext_resource type="Script" path="res://ui/gameplay/extraction_vote_card.gd" id="9"]
 [ext_resource type="Script" path="res://ui/gameplay/crossing_card.gd" id="10"]
+[ext_resource type="Script" path="res://ui/gameplay/ready_roster.gd" id="11"]
 
 [node name="GameplayUI" type="CanvasLayer"]
 script = ExtResource("1")
@@ -634,45 +635,9 @@ text = "Continue without another upgrade"
 [node name="TravelPanel" type="PanelContainer" parent="Surface"]
 unique_name_in_owner = true
 layout_mode = 0
-mouse_filter = 2
-script = ExtResource("4")
-content_padding = Vector2(16, 10)
 visible = false
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -240.0
-offset_right = 240.0
-offset_top = 48.0
-offset_bottom = 194.0
-grow_horizontal = 2
-
-[node name="Readiness" type="VBoxContainer" parent="Surface/TravelPanel"]
-layout_mode = 2
-
-[node name="TravelLabel" type="Label" parent="Surface/TravelPanel/Readiness"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8705882352941177, 0.8509803921568627, 0.7176470588235294, 1)
-theme_override_font_sizes/font_size = 16
-text = ""
-custom_minimum_size = Vector2(440, 60)
-autowrap_mode = 3
-
-[node name="Actions" type="HBoxContainer" parent="Surface/TravelPanel/Readiness"]
-layout_mode = 2
-
-[node name="ReadyButton" type="Button" parent="Surface/TravelPanel/Readiness/Actions"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Ready at Gate"
-focus_mode = 0
-
-[node name="UnreadyButton" type="Button" parent="Surface/TravelPanel/Readiness/Actions"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Not Ready"
-focus_mode = 0
+mouse_filter = 2
+script = ExtResource("11")
 
 [node name="ExtractionVoteCard" type="PanelContainer" parent="Surface"]
 unique_name_in_owner = true

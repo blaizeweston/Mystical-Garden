@@ -74,19 +74,7 @@ func present(delta: float) -> void:
 		_resonance_floor = flora.identity
 		_resonance_until = Time.get_ticks_msec() + 5000
 	var travel: Dictionary = world.party_travel_state()
-	var extraction: bool = travel.get("kind","") == "extract"
-	if extraction:
-		var vote := travel.duplicate(true)
-		vote.local_id = local_id
-		vote.hide_card = modal_open
-		vote.can_agree = current_floor and (PlayerLifecycle.fallen(actor) or Vector3(actor.get("pos",Vector3.INF)).distance_to(visual_field.advance) <= Gate.RANGE)
-		for member: Dictionary in vote.members:
-			var player: Dictionary = world.players.get(int(member.id),{})
-			var class_id := clampi(int(player.get("frame",0)),0,Classes.DEFINITIONS.size()-1)
-			member.class_id = Classes.DEFINITIONS[class_id].id
-		world.ui.present_travel(vote)
-	else:
-		world.ui.present_travel(travel)
+	_present_travel(world, travel, local_id, actor, visual_field, current_floor, modal_open)
 	var ground_items: Array=world.inventory_floor_snapshot(actor) if world.multiplayer.is_server() else actor.get("ground_items",[])
 	world.world_view.present_effects({"site":world.participation.route(),"floor":world.participation.floor(),"seed":world.participation.seed(),
 		"wild":wild,"local_id":local_id,"observer":observer,"advance":visual_field.advance,
@@ -123,6 +111,39 @@ func present(delta: float) -> void:
 		"health": health, "seed_stock": data[0], "carried": carried, "heart": heart, "knowledge": shared[6],
 		"local_timers": local_timers, "cooldown_now": cooldown_now, "campaign_state": campaign_state,
 	})
+
+
+func _present_travel(world: Node, travel: Dictionary, local_id: int, actor: Dictionary,
+		visual_field: RefCounted, current_floor: bool, modal_open: bool) -> void:
+	if travel.is_empty():
+		world.ui.present_travel(travel)
+		return
+	var vote := travel.duplicate(true)
+	vote.local_id = local_id
+	vote.hide_card = modal_open
+	var at: Vector3 = actor.get("pos", Vector3.INF)
+	var at_wilds_gate: bool = current_floor and at.distance_to(visual_field.advance) <= Gate.RANGE
+	var local_member := false
+	for member: Dictionary in vote.members:
+		var id := int(member.id)
+		local_member = local_member or id == local_id
+		var player: Dictionary = world.players.get(id, {})
+		var frame := clampi(int(player.get("frame", 0)), 0, Classes.DEFINITIONS.size() - 1)
+		member.class_id = Classes.DEFINITIONS[frame].id
+		member.class_name = Classes.DEFINITIONS[frame].name
+	match vote.kind:
+		"extract":
+			vote.can_agree = current_floor and (PlayerLifecycle.fallen(actor) or at_wilds_gate)
+		"depart":
+			vote.can_ready = local_member and world.at_weapon_gate(actor)
+		"advance":
+			vote.hide_card = modal_open or not current_floor
+			vote.can_ready = local_member and at_wilds_gate and Life.alive(actor)
+			var route: int = world.participation.route()
+			if world.participation.depth() == world.ROUTE_ROOMS:
+				route = (route + 1) % Campaign.BIOME_COUNT
+			vote.goal = "%s · Floor %d" % [Campaign.NAMES[route], world.participation.floor() + 1]
+	world.ui.present_travel(vote)
 
 
 func _context(world: Node, actor: Dictionary, wild: bool, visual_field: RefCounted, rendered_pack: PackedFloat32Array,

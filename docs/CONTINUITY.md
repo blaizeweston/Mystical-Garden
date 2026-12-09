@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Ready Roster
+
+Garden departures and Wilds floor advances show the destination and each traveler’s class and readiness in a compact card. Confirm at the gate or withdraw an existing confirmation from the same button. The guest uses the displayed floor’s gate to offer the action, and the host remains authoritative for all votes, upgrade choices and travel. Extraction uses its dedicated Vote Card.
+
+The gameplay UI, party readiness and two-player co-op fixtures passed. The four-player release fixture passed during integration. Native renders checked both contexts with four travelers and verified clearance under the floor trail on the standard canvas.
+
 ### Crossing Card
 
 Joining shows the selected traveler, class color and attempted host endpoint. The Crossing Card marks each completed step and highlights the network session's current step, through connection, compatibility, character registration and Garden loading. Cancel join and Escape follow the same cancellation path. A timeout returns to the existing Co-op retry form with the endpoint and traveler retained.

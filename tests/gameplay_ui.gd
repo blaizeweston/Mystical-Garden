@@ -173,12 +173,48 @@ func run() -> void:
 	check(control(ui,"CheckpointCards").get_child_count()==0 and not control(ui,"CheckpointReroll").visible
 		and control(ui,"CheckpointSkip").text=="Continue at the Gate","exhausted growth preserves the continue flow")
 	ui.close_panels()
-	ui.present_travel({"kind":"depart","goal":"the Wilds","members":[{"name":"Ally","ready":true}],"ready":true})
-	check(control(ui,"TravelPanel").visible and control(ui,"ReadyButton").disabled
-		and control(ui,"ReadyButton").text=="Ready at Gate" and control(ui,"TravelLabel").text=="Enter the Wilds - 1/1 ready",
-		"ready controls show the travel goal and count without a second list of players")
-	control(ui,"UnreadyButton").pressed.emit()
-	check(requests.back()=={"command":"ready","data":{"unready":true}},"travel display emits an intention, not a membership mutation")
+	var ready_check := {"kind":"depart","goal":"The Sable Mire (2 shared parts)","local_id":2,"ready":false,"can_ready":false,
+		"members":[{"id":1,"name":"Briar","class_id":"warden","class_name":"Warden","ready":true},
+			{"id":2,"name":"Fern","class_id":"ranger","class_name":"Ranger","ready":false}]}
+	ui.present_travel(ready_check)
+	var roster: Control = control(ui,"TravelPanel")
+	var rows: VBoxContainer = control(ui,"ReadyRosterRows")
+	var ready_action: Button = control(ui,"ReadyRosterAction")
+	check(roster.visible and control(ui,"ReadyRosterDestination").text=="The Sable Mire (2 shared parts)"
+		and control(ui,"ReadyRosterCount").text=="1 / 2 ready","departure shows the route, the cost and the tally")
+	var local_row := rows.get_child(1).get_child(0)
+	check(local_row.get_child(0).text=="Fern" and local_row.get_child(1).text=="You"
+		and local_row.get_child(2).text=="Ranger" and local_row.get_child(3).text=="Waiting",
+		"roster identifies the local traveler, their class and their host-confirmed readiness")
+	check(ready_action.disabled and ready_action.focus_mode==Control.FOCUS_NONE
+		and "Return to the gate" in control(ui,"ReadyRosterHint").text,"travel readiness requires gate access and keeps gameplay input")
+	ready_check.can_ready = true
+	ui.present_travel(ready_check)
+	check(not ready_action.disabled and ready_action.text=="Ready at gate","gate access enables the ready action")
+	ready_action.pressed.emit()
+	check(requests.back()=={"command":"ready","data":{"unready":false}}
+		and control(ui,"ReadyRosterCount").text=="1 / 2 ready","the tally waits for the host after the player confirms")
+	ready_check.ready = true
+	ready_check.members[1].ready = true
+	ready_check.can_ready = false
+	ready_check.kind = "advance"
+	ready_check.goal = "The Hollow Below · Floor 25"
+	ui.present_travel(ready_check)
+	check(control(ui,"ReadyRosterDestination").text=="The Hollow Below · Floor 25"
+		and control(ui,"ReadyRosterCount").text=="2 / 2 ready" and not ready_action.disabled
+		and ready_action.text=="Withdraw readiness","advance shows the next floor and allows withdrawal from the current proposal")
+	ready_action.pressed.emit()
+	check(requests.back()=={"command":"ready","data":{"unready":true}},"withdraw uses the existing readiness request")
+	ready_check.hide_card = true
+	ui.present_travel(ready_check)
+	check(not roster.visible,"a modal hides the readiness controls")
+	ready_check.hide_card = false
+	ui.present_travel(ready_check)
+	ui.toggle_panel("session")
+	check(not roster.visible,"opening the game menu hides the roster immediately")
+	ui.close_panels()
+	ui.present_travel({})
+	check(not roster.visible,"an ended ready check stays hidden")
 	check_vote_card(ui)
 	ui.present_menu({"session_text":"Solo","role":"Solo","can_host":true,"can_join":true,
 		"can_leave":false,"can_save":true,"can_bank":false,"wild":false})

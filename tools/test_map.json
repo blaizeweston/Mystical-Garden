@@ -460,12 +460,14 @@
       ]
     },
     "party_ui": {
-      "label": "Party portraits, health, travel readiness and the extraction Vote Card",
+      "label": "Party portraits, health, the Ready Roster and the extraction Vote Card",
       "files": [
         "party_hud.gd",
         "party_hud.gd.uid",
         "ui/gameplay/extraction_vote_card.gd",
-        "ui/gameplay/extraction_vote_card.gd.uid"
+        "ui/gameplay/extraction_vote_card.gd.uid",
+        "ui/gameplay/ready_roster.gd",
+        "ui/gameplay/ready_roster.gd.uid"
       ]
     },
     "gate_access": {
@@ -5899,6 +5901,7 @@
     },
     "world_frame_presentation.gd": {
       "present": ["party_ui","world_guidance","spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
+      "_present_travel": ["party_ui","gameplay_ui","gate_access","classes"],
       "_context": ["spectator_layout","world_guidance","garden_view_ports","garden_care","garden_stations","gate_access","party_ui","life","wild_flora","lantern_bait","items"],
       "_present_hud": ["garden_hud","gameplay_ui","expedition_continuation","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
     },
@@ -6912,7 +6915,7 @@
         }
       }
     },
-    "ui/gameplay/gameplay_ui.tscn":{"newline":"crlf","regions":{"field_guide_resource":{"systems":["field_guide","gameplay_ui"]},"field_guide_panel":{"systems":["field_guide","gameplay_ui"]},"crossing_card_resource":{"systems":["connection_flow"]},"crossing_card_panel":{"systems":["connection_flow"]}}},
+    "ui/gameplay/gameplay_ui.tscn":{"newline":"crlf","regions":{"field_guide_resource":{"systems":["field_guide","gameplay_ui"]},"field_guide_panel":{"systems":["field_guide","gameplay_ui"]},"crossing_card_resource":{"systems":["connection_flow"]},"crossing_card_panel":{"systems":["connection_flow"]},"ready_roster_resource":{"systems":["party_ui","gameplay_ui"]},"ready_roster_panel":{"systems":["party_ui","gameplay_ui"]}}},
     "ui/gameplay/gameplay_ui.gd": {
       "newline": "crlf",
       "regions": {
