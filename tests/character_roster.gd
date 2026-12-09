@@ -27,6 +27,10 @@ func run():
  var menu=load("res://main_menu.tscn").instantiate();menu.storage=worlds;menu.import_legacy=false;menu.restore_last_selection=false
  root.add_child(menu);current_scene=menu
  check(menu.character_buttons.size()==5 and menu.slot_buttons.size()==3,"roster UI expands independently from world slots")
+ menu.navigation[1].pressed.emit()
+ menu.character_buttons[4].pressed.emit()
+ check(menu.traveler_list.portrait.title.text=="Future" and menu.play_traveler.title.text=="Future"
+  and menu.coop_setup.traveler.title.text=="Future","an expanded roster row selects the same traveler in Characters, Play and Co-op")
  menu.select_character(2);menu.select_slot(0)
  check(not menu.new_button.disabled and menu.continue_button.disabled and menu.join_button.disabled,"an empty character can start setup from New Garden")
  menu.request_create_character();check(menu.creator.visible and menu.creator.class_label.text=="Starting class"
@@ -56,7 +60,8 @@ func run():
  check(actor.frame==3,"ordinary Heart interaction can switch the starting Ranger to Reaper")
  world.progress.knowledge=18;world.return_to_main_menu();await process_frame;menu=current_scene
  menu.select_character(0);menu.navigation[0].pressed.emit()
- check(menu.play_traveler.status.text=="Reaper · Level 1" and menu.character_summary(0).class_name=="Reaper",
+ check(menu.play_traveler.status.text=="Reaper · Level 1" and menu.traveler_list.portrait.status.text=="Reaper · Level 1"
+  and menu.character_summary(0).class_name=="Reaper",
   "Play and the roster reflect the actual class changed in the Garden")
  check(not roster.is_active(0) and not worlds.is_active(0),"return releases both leases")
  menu.select_character(1);menu.select_slot(0);menu.continue_game();world=current_scene;await process_frame

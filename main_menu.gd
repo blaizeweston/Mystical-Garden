@@ -43,7 +43,8 @@ var pending_character_digest: String=""
 var selected_character:=0
 var restore_last_character:=true
 var character_buttons: Array[Button]=[]
-var character_grid: GridContainer
+const TravelerList = preload("res://ui/menus/traveler_list.gd")
+var traveler_list: TravelerList
 var create_character_button: Button
 var creator: Window
 var creating_slot:=-1
@@ -257,13 +258,12 @@ void fragment() {
 	content.custom_minimum_size=Vector2(700,480)
 	content.add_theme_constant_override("separation",12)
 	content_panel.add_child(content)
-	for name_text in ["", "Choose a Character", ""]:
+	for _index in 3:
 		var page:=VBoxContainer.new()
 		page.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("separation",12)
 		content.add_child(page)
 		pages.append(page)
-		if not name_text.is_empty(): RootUI.style_title(label(page,name_text,27,RootUI.INK))
 
 	var play:=pages[0]
 	var play_header := HBoxContainer.new()
@@ -329,32 +329,27 @@ void fragment() {
 			button(recovery_row,"Review Older Save Recovery…",review_legacy_recovery)
 
 	var roster:=pages[1]
-	var character_scroll:=ScrollContainer.new()
-	roster.add_child(character_scroll)
-	character_scroll.custom_minimum_size.y=132
-	character_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	character_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	character_scroll.follow_focus=true
-	var roster_margin:=MarginContainer.new()
-	roster_margin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	for side in ["left","top","right","bottom"]:
-		roster_margin.add_theme_constant_override("margin_"+side,8)
-	character_scroll.add_child(roster_margin)
-	character_grid=GridContainer.new()
-	roster_margin.add_child(character_grid)
-	character_grid.columns=3
-	character_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	character_grid.add_theme_constant_override("h_separation",10)
-	character_grid.add_theme_constant_override("v_separation",15)
+	var roster_header := HBoxContainer.new()
+	roster_header.add_theme_constant_override("separation", 14)
+	roster.add_child(roster_header)
+	var roster_back := button(roster_header, "‹ Back", back_from_characters)
+	roster_back.tooltip_text = "Esc"
+	var roster_title := label(roster_header, "Characters", 32, Color("#f5dfbe"))
+	RootUI.style_title(roster_title)
+	traveler_list = TravelerList.new()
+	roster.add_child(traveler_list)
+	traveler_list.selected.connect(select_character)
+	character_buttons = traveler_list.rows
 	var character_actions:=HBoxContainer.new()
+	character_actions.alignment = BoxContainer.ALIGNMENT_END
 	roster.add_child(character_actions)
-	create_character_button=button(character_actions,"Create Character",request_create_character)
-	create_character_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	create_character_button.theme_type_variation = &"PrimaryButton"
 	delete_character_button=button(character_actions,"Delete Character…",request_delete_character)
+	delete_character_button.add_theme_stylebox_override("normal", RootUI.flat_style(Color("#2d2219"), Color("#895544"), 1, 6, 7))
+	create_character_button=button(character_actions,"Create Character",request_create_character)
+	create_character_button.custom_minimum_size.x = 140
+	create_character_button.theme_type_variation = &"PrimaryButton"
 	if production_route:
 		character_recovery_button = button(roster,"Review Character Recovery…",func(): review_recovery(characters.paths(selected_character).get("character","")))
-	button(roster,"Back",back_from_characters).size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	creator=preload("res://character_creator.gd").new()
 	creator.close_on_submit = not guarded_persistence
 	add_child(creator)
@@ -446,10 +441,11 @@ func show_page(index: int) -> void:
 	content_panel.visible=index>=0
 	for i in pages.size():
 		pages[i].visible=i==index
-		navigation[i].set_pressed_no_signal(i==index)
+		navigation[i].button_pressed=i==index
 	if index==0: slot_buttons[selected].grab_focus()
+	elif index==1: traveler_list.focus_selected(selected_character)
 	elif index==2: coop_setup.focus_section()
-	else: navigation[maxi(0,index)].grab_focus()
+	else: navigation[0].grab_focus()
 
 func back_from_characters() -> void:
 	show_page(character_return_page)
@@ -774,26 +770,25 @@ func character_ready() -> bool:
 	return data.exists and data.error==OK and not data.active
 
 func refresh_characters() -> void:
-	if character_buttons.size()!=characters.count():
-		for child in character_grid.get_children(): child.free()
-		character_buttons.clear()
-		for i in characters.count():
-			var option:=Button.new();character_grid.add_child(option)
-			option.toggle_mode=true;option.clip_text=true;option.custom_minimum_size=Vector2(210,84);option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			option.pressed.connect(func():select_character(i));character_buttons.append(option)
 	var summaries: Array[Dictionary] = []
+	var statuses: Array[String] = []
 	_traveler_names.clear()
-	for i in character_buttons.size():
+	for i in characters.count():
 		var data:=character_summary(i)
 		summaries.append(data)
 		var identity: String = data.get("identity", "")
 		if data.exists and not identity.is_empty(): _traveler_names[identity] = data.name
-		character_buttons[i].button_pressed=i==selected_character
-		character_buttons[i].tooltip_text=data.name
-		character_buttons[i].text="CHARACTER %d\n%s\n%s"%[i+1,data.name,GuardedSession.label(data.state) if guarded_persistence and data.state not in ["healthy", "empty"] else "In use in another window" if data.active else "Profile needs attention" if data.error!=OK else "%s · Level %d"%[data.class_name,data.level] if data.exists else "Create your traveller"]
-		if data.get("inventory_held",false):
-			character_buttons[i].text+="\nInventory held by Garden"
-			character_buttons[i].tooltip_text="Reconnect to "+str(data.get("inventory_endpoint","")) if not str(data.get("inventory_endpoint","")).is_empty() else "Open the original local Garden to recover personal inventory."
+		var status := ""
+		if guarded_persistence and data.state not in ["healthy", "empty"]:
+			status = GuardedSession.label(data.state)
+		elif data.active:
+			status = "In use in another window"
+		elif data.error!=OK:
+			status = "Profile needs attention"
+		elif data.exists:
+			status = "%s · Level %d" % [data.class_name, data.level]
+		statuses.append(status)
+	traveler_list.present(summaries, selected_character, statuses)
 	var chosen:=summaries[selected_character]
 	play_traveler.present(summaries,selected_character)
 	coop_setup.traveler.present(summaries, selected_character)
@@ -802,8 +797,9 @@ func refresh_characters() -> void:
 		delete_character_button.disabled=true
 		return
 	delete_character_button.disabled=chosen.active or not chosen.exists or transitioning or chosen.get("inventory_held",false)
+	delete_character_button.visible = chosen.exists or chosen.active or chosen.error != OK
 	create_character_button.disabled=chosen.active or chosen.error!=OK or transitioning or chosen.get("inventory_held",false)
-	create_character_button.text=GuardedSession.label(chosen.state) if guarded_persistence and chosen.state not in ["healthy", "empty"] else "Create Character" if not chosen.exists else "Customize: %s · %s"%[chosen.name,chosen.class_name]
+	create_character_button.text=GuardedSession.label(chosen.state) if guarded_persistence and chosen.state not in ["healthy", "empty"] else "Create Character" if not chosen.exists else "Customize"
 
 func select_character(slot: int) -> void:
 	if slot<0 or slot>=characters.count(): return

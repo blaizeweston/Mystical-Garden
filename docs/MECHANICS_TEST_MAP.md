@@ -6,7 +6,7 @@ Edges describe gameplay/data relationships. Selection uses explicit suite covera
 
 ```mermaid
 flowchart LR
-  title_play["Title landing<br/> named Garden saves and the current traveler selection"]
+  title_play["Title landing<br/> named Gardens<br/> and Traveler List selection"]
   collection_feedback["Confirmed pickup and harvest receipts above the local inventory HUD"]
   wilds_upgrade_ui["Roots of Strength presentation and graft offer comparison"]
   wilds_bestiary["Encounter-only enemy and boss discovery and centered model inspection"]
@@ -442,7 +442,7 @@ flowchart LR
 
 | System | Source files | Covering suites |
 |---|---|---|
-| title_play | `garden_save_details.gd`, `garden_save_details.gd.uid`, `title_traveler_preview.gd`, `title_traveler_preview.gd.uid`, `assets/ui/title_garden_awakened.webp`, `assets/ui/title_garden_awakened.webp.import`, `assets/ui/title_garden_dormant.webp`, `assets/ui/title_garden_dormant.webp.import` | `garden_layout_persistence`, `production_persistence`, `guarded_title_session`, `save_recovery_card`, `persistence_save_access`, `character_roster`, `delete_saves`, `menu_controls`, `start_menu` |
+| title_play | `ui/menus/traveler_list.gd`, `ui/menus/traveler_list.gd.uid`, `garden_save_details.gd`, `garden_save_details.gd.uid`, `title_traveler_preview.gd`, `title_traveler_preview.gd.uid`, `assets/ui/title_garden_awakened.webp`, `assets/ui/title_garden_awakened.webp.import`, `assets/ui/title_garden_dormant.webp`, `assets/ui/title_garden_dormant.webp.import` | `garden_layout_persistence`, `production_persistence`, `guarded_title_session`, `save_recovery_card`, `persistence_save_access`, `character_roster`, `delete_saves`, `menu_controls`, `start_menu` |
 | collection_feedback | `ui/gameplay/collection_feedback.gd`, `ui/gameplay/collection_feedback.gd.uid` | `wild_flora_harvest`, `gameplay_ui`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `garden_crop_care`, `loot_revival_coop`, `party_ready_coop` |
 | wilds_upgrade_ui | `ui/gameplay/wilds_upgrade_style.gd`, `ui/gameplay/wilds_upgrade_style.gd.uid`, `ui/gameplay/checkpoint_corruption.gdshader`, `ui/gameplay/checkpoint_corruption.gdshader.uid` | `ce02_fire`, `gameplay_ui`, `cr05_native_grafts` |
 | wilds_bestiary | `wilds_bestiary.gd`, `wilds_bestiary.gd.uid`, `ui/gameplay/bestiary_model_view.gd`, `ui/gameplay/bestiary_model_view.gd.uid`, `ui/gameplay/bestiary_encounter_list.gd`, `ui/gameplay/bestiary_encounter_list.gd.uid`, `enemy_display_models.gd`, `enemy_display_models.gd.uid` | `orchard_coop`, `wilds_bestiary`, `gameplay_ui`, `character_roster` |

@@ -8,7 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
-    "title_play": {"label":"Title landing, named Garden saves and the current traveler selection","files":["garden_save_details.gd","garden_save_details.gd.uid","title_traveler_preview.gd","title_traveler_preview.gd.uid","assets/ui/title_garden_awakened.webp","assets/ui/title_garden_awakened.webp.import","assets/ui/title_garden_dormant.webp","assets/ui/title_garden_dormant.webp.import"]},
+    "title_play": {"label":"Title landing, named Gardens, and Traveler List selection","files":["ui/menus/traveler_list.gd","ui/menus/traveler_list.gd.uid","garden_save_details.gd","garden_save_details.gd.uid","title_traveler_preview.gd","title_traveler_preview.gd.uid","assets/ui/title_garden_awakened.webp","assets/ui/title_garden_awakened.webp.import","assets/ui/title_garden_dormant.webp","assets/ui/title_garden_dormant.webp.import"]},
     "collection_feedback": {"label":"Confirmed pickup and harvest receipts above the local inventory HUD","files":["ui/gameplay/collection_feedback.gd","ui/gameplay/collection_feedback.gd.uid"]},
     "wilds_upgrade_ui": {"label":"Roots of Strength presentation and graft offer comparison","files":["ui/gameplay/wilds_upgrade_style.gd","ui/gameplay/wilds_upgrade_style.gd.uid","ui/gameplay/checkpoint_corruption.gdshader","ui/gameplay/checkpoint_corruption.gdshader.uid"]},
     "wilds_bestiary": {"label": "Encounter-only enemy and boss discovery and centered model inspection", "files": ["wilds_bestiary.gd", "wilds_bestiary.gd.uid", "ui/gameplay/bestiary_model_view.gd", "ui/gameplay/bestiary_model_view.gd.uid", "ui/gameplay/bestiary_encounter_list.gd", "ui/gameplay/bestiary_encounter_list.gd.uid", "enemy_display_models.gd", "enemy_display_models.gd.uid"]},

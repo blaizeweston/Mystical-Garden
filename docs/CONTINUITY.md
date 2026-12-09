@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Traveler List
+
+Characters opens a scrollable list with a class-colored row for each traveler and one live portrait for the selected profile. The portrait shows the traveler’s actual appearance, current class and level. Selection carries into Play and Co-op. Create Character and Customize open the character editor. Delete uses the Save Ledger, and a profile that needs recovery retains its review action. Back and Escape return to the page that opened Characters.
+
+Title navigation, roster, menu controls, guarded persistence, backend refusal and save recovery checks passed. A native fixture exercised eight slots, selection, rotation, character actions and Escape at 1100 by 720, 800 by 600 and 580 by 420.
+
 ### Save Ledger
 
 Garden deletion, character deletion and Garden replacement show the selected save’s name and status, the effect of the action and the recovery copy. Replacement keeps the optional new Garden name. Cancel and Escape clear the pending action. Guarded save failures remain visible in the ledger and disable confirmation until the player opens a fresh review.
