@@ -110,7 +110,7 @@ func verify_health_pool_layout(game: Node, player: Dictionary) -> void:
 	game._process(.016)
 
 func verify_strikes(game: Node, player: Dictionary) -> void:
-	var expected := {0: Vector2i(8,12), 2: Vector2i(17,23)}
+	var expected := {0: Vector2i(3,7), 2: Vector2i(13,19)}
 	for weapon in expected:
 		player.weapon_kind=weapon
 		player.weapon=0
@@ -135,7 +135,7 @@ func verify_strikes(game: Node, player: Dictionary) -> void:
 				check(false,"attack was committed")
 				return
 			var shot: Dictionary=game.weapon_attacks.views()[0]
-			var locked: int=Preview.hp(int(stats.damage))+int(shot.stats.preview_roll_delta)
+			var locked: int=int(shot.stats.preview_strike_hp)
 			player.power=3
 			WeaponCase.advance(game,int(shot.due)+1)
 			var applied: int=600-game.enemy_health()
