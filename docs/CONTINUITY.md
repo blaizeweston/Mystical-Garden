@@ -12,7 +12,11 @@ Codex discovery and invocation, offline API lookup, focused fixtures, and Window
 
 The owner authorized local promotion of the recovered baseline. Main fast-forwarded from `2a0f7db` to the verified implementation at `f5b971a`. The tooling and scope commits remain separate. All 15 pending main edits and the installed executable retained their original hashes.
 
-The [baseline recovery evidence](CONTINUITY_EVIDENCE.md#agent-skills-and-baseline-recovery--december-9-2026) records complete Connected and VerifyOnly acceptance on Godot 4.7.2, including fresh packaged solo and party results and the four-peer network smoke. The evidence covers the committed baseline. The pending main edits remain separate from this verification.
+The [baseline recovery evidence](CONTINUITY_EVIDENCE.md#agent-skills-and-baseline-recovery--december-9-2026) records complete Connected and VerifyOnly acceptance on Godot 4.7.2, including fresh packaged solo and party results and the four-peer network smoke. That evidence covers the recovered implementation.
+
+### Walking Orchard texture imports
+
+The [Orchard texture checkpoint](CONTINUITY_EVIDENCE.md#walking-orchard-texture-imports--december-9-2026) integrates the 12 pending Walking Orchard texture settings. The pinned Godot build preserved the approved import files and generated all 12 desktop VRAM textures. Connected source verification and the normal gameplay camera comparison passed.
 
 ### Garden Vista
 

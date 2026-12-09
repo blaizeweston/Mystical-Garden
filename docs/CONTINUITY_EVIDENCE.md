@@ -1,5 +1,11 @@
 # Continuity evidence index — 2026-12-01
 
+## Walking Orchard texture imports — December 9, 2026
+
+The owner approved the 12 existing Walking Orchard sidecar edits for local integration. Godot 4.7.2 performed a fresh import from the exact sidecars, generated all 12 S3TC/BPTC texture resources, and left the 12 settings byte-identical. The four normal maps use detected normal and roughness processing. Source pixels, GLB, UIDs and gameplay code retain their previous values.
+
+Connected run `20261209-183140-b1d1339b` passed with 1 fresh and 412 fingerprint-verified retained source results. The first run `20261209-180307-c9918840` retained the failure in `maul_attacks_coop`. The unchanged candidate passed its fresh retry. The report and strict fixture logs are in `.godot/validation/runs/20261209-183140-b1d1339b/` in the Orchard integration worktree. `tests/support/orchard_render.gd` rendered 179 frames for each of the lossless reference and compressed candidate at 1100 × 720 with GL Compatibility. Comparison at the ordinary gameplay camera showed no visible loss of canopy detail, root relief or attack readability in the reviewed close, slam, spin and cage frames. The candidate frames and log are in `.godot/orchard-compressed-capture/`. This is source evidence for the texture change. No new Windows package was built.
+
 ## Agent skills and baseline recovery — December 9, 2026
 
 The owner authorized a local fast-forward from `2a0f7dbb1113531c698349c40bef6d65d086884e` to `f5b971a78fcaa9eea2d1dfc579269625a05a4104`. The complete history includes the skills implementation `d44ecc9`, the scope reconciliation `7a51caa`, the baseline recovery commits, and the Windows export corrections `b26ad49` and `f5b971a`. All 15 pending main edits remained unstaged and byte-identical. `Mystical Garden v0.5.4.1.exe` retained SHA-256 `6287da86bb6dd1b5e9ea550cfe054316fe6417863571e3d8d4b987d4f7b945e2`.
