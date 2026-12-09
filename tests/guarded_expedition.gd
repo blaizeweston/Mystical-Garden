@@ -71,6 +71,18 @@ func open_world(fresh := false) -> bool:
  world.set_process(false)
  world.set_physics_process(false)
  var actor: Dictionary=world.players[1]
+ if not world.heart_awakened():
+  actor.pos=world.Stage.HEART
+  world.act(1,false)
+  var growth := preload("res://garden_growth_service.gd")
+  var reveals: Array=growth.projection(world,1).pending
+  if not world.heart_awakened() or reveals.is_empty() or reveals[0].kind!="awakening":
+   check(false,"the guarded title launch starts the First Awakening")
+   return false
+  world.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+  if growth.awakening_active(world,1) or not world.stage.gate_position().is_finite():
+   check(false,"acknowledging the reveal enables guarded departure")
+   return false
  var tree=world.Classes.connected_tree(int(actor.frame))
  if tree.focus(actor.character).is_empty():
   var prior_position: Vector3=actor.pos
