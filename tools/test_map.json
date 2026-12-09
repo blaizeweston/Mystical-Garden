@@ -8,7 +8,7 @@
   },
   "full_after_days": 7,
   "systems": {
-    "title_play": {"label":"Garden Vista title landing, named Gardens, and Traveler List selection","files":["ui/menus/title_garden_vista.gd","ui/menus/title_garden_vista.gd.uid","ui/menus/title_garden_scene.gd","ui/menus/title_garden_scene.gd.uid","ui/menus/traveler_list.gd","ui/menus/traveler_list.gd.uid","garden_save_details.gd","garden_save_details.gd.uid","title_traveler_preview.gd","title_traveler_preview.gd.uid","assets/ui/title_garden_awakened.webp","assets/ui/title_garden_awakened.webp.import","assets/ui/title_garden_dormant.webp","assets/ui/title_garden_dormant.webp.import"]},
+    "title_play": {"label":"Garden Vista title landing, named Gardens, and Traveler List selection","files":["main_menu.gd", "ui/menus/title_garden_vista.gd", "ui/menus/title_garden_vista.gd.uid", "ui/menus/title_garden_scene.gd", "ui/menus/title_garden_scene.gd.uid", "ui/menus/traveler_list.gd", "ui/menus/traveler_list.gd.uid", "garden_save_details.gd", "garden_save_details.gd.uid", "title_traveler_preview.gd", "title_traveler_preview.gd.uid", "assets/ui/title_garden_awakened.webp", "assets/ui/title_garden_awakened.webp.import", "assets/ui/title_garden_dormant.webp", "assets/ui/title_garden_dormant.webp.import"]},
     "collection_feedback": {"label":"Confirmed pickup and harvest receipts above the local inventory HUD","files":["ui/gameplay/collection_feedback.gd","ui/gameplay/collection_feedback.gd.uid"]},
     "wilds_upgrade_ui": {"label":"Roots of Strength presentation and graft offer comparison","files":["ui/gameplay/wilds_upgrade_style.gd","ui/gameplay/wilds_upgrade_style.gd.uid","ui/gameplay/checkpoint_corruption.gdshader","ui/gameplay/checkpoint_corruption.gdshader.uid"]},
     "wilds_bestiary": {"label": "Encounter-only enemy and boss discovery and centered model inspection", "files": ["wilds_bestiary.gd", "wilds_bestiary.gd.uid", "ui/gameplay/bestiary_model_view.gd", "ui/gameplay/bestiary_model_view.gd.uid", "ui/gameplay/bestiary_encounter_list.gd", "ui/gameplay/bestiary_encounter_list.gd.uid", "enemy_display_models.gd", "enemy_display_models.gd.uid"]},
@@ -5874,6 +5874,44 @@
       }
     }},
   "script_functions": {
+    "main_menu.gd": {
+      "_ready": ["connection_flow", "garden", "hex_terrain", "menu_layout", "persistence_operations", "settings", "terrain", "title_play"],
+      "show_page": ["title_play", "menu_layout", "connection_flow", "characters"],
+      "_set_title_landing": ["title_play", "menu_layout"],
+      "_style_title_action": ["title_play", "menu_layout"],
+      "_refresh_title_motion": ["title_play", "menu_layout", "settings"],
+      "_title_motion_enabled": ["title_play", "menu_layout", "settings", "garden_life"],
+      "select_slot": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access", "title_play"],
+      "review_recovery": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "review_developer_recovery": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "review_recovery_paths": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "_recovery_save_label": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "_recovery_save_labels": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "select_recovery_owner": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "review_legacy_recovery": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "apply_recovery": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "review_legacy_import": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "import_legacy_saves": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access"],
+      "_older_save_review": ["characters", "connection_flow", "developer_garden", "menus", "persistence_authorization", "persistence_operations", "persistence_recovery_plan", "persistence_save_access", "title_play"]
+    },
+    "settings_panel.gd": {
+      "_ready": ["garden_cinematics", "garden_life", "menu_layout", "settings"],
+      "build_display": ["garden_hud", "menu_layout", "settings"],
+      "add_page": ["menu_layout", "settings"],
+      "adapt_layout": ["garden_hud", "menu_layout", "settings"],
+      "make_settings_theme": ["garden_hud", "menu_layout", "settings"],
+      "graphics_rows": ["garden_hud", "menu_layout", "settings"],
+      "edit_graphics": ["settings"],
+      "refresh_graphics": ["settings"],
+      "heading": ["garden_hud", "menu_layout", "settings"],
+      "sync_category": ["garden_hud", "menu_layout", "settings"],
+      "build_hud_preview": ["garden_hud", "menu_layout", "settings"],
+      "refresh_hud_preview": ["garden_hud", "menu_layout", "settings"],
+      "collapsible": ["garden_hud", "menu_layout", "settings"]
+    },
+    "party_hud.gd": {
+      "members": ["player_lifecycle", "party_ui", "player_vitals"]
+    },
     "character_creator.gd": {
       "build_portrait": ["characters", "menu_layout", "presentation"],
       "build_details": ["characters", "menu_layout", "title_play"],
@@ -7186,7 +7224,7 @@
         "regions": {
           "drowned_recessed_water_uniform":{"systems":["drowned_encounter","world_presentation"]},
           "drowned_recessed_water_mask":{"systems":["drowned_encounter","world_presentation"]},
-          "wilds_habitat_336": {"systems":["hex_terrain"]},
+          "wilds_habitat_336": {"systems":["hex_terrain", "title_play"]},
           "wilds_surface_334": {"systems":["hex_terrain"]},
           "wilds_surface_322": {"systems":["hex_terrain"]},
           "saved_garden_layout_1": {
@@ -7788,8 +7826,6 @@
         "settings_preview_display": {"systems": ["settings", "menu_layout", "garden_hud"]},
         "settings_preview_controls_fit": {"systems": ["settings", "menu_layout"]},
         "settings_preview_sidebar": {"systems": ["settings", "menu_layout"]},
-        "settings_preview_sections": {"systems": ["settings", "menu_layout", "garden_hud"]},
-        "settings_preview_readability": {"systems": ["settings", "menu_layout"]},
         "settings_preview_dialog_size": {"systems": ["settings", "menu_layout"]},
         "settings_preview_draft_mode": {"systems": ["settings", "menu_layout"]},
         "settings_preview_hint": {"systems": ["settings", "menu_layout"]},
@@ -7809,7 +7845,6 @@
         "heart_awake_refresh_3": {"systems": ["settings", "garden_heart_view"]},
         "heart_awake_save_4": {"systems": ["settings", "garden_heart_view"]},
           "local_graphics_189": {"systems":["settings"]},
-          "local_graphics_106": {"systems":["settings"]},
           "local_graphics_60": {"systems":["settings"]},
         "display_hint_field": {
           "systems": [
@@ -7827,11 +7862,6 @@
           "systems": [
             "menu_layout",
             "menus"
-          ]
-        },
-        "scrollable_settings_pages": {
-          "systems": [
-            "menu_layout"
           ]
         },
         "settings_fit_viewport": {
@@ -7889,11 +7919,6 @@
             "developer_garden"
           ]
         },
-        "settings_layout": {
-          "systems": [
-            "menu_layout"
-          ]
-        },
         "settings_button_roots": {
           "systems": [
             "menu_layout"
@@ -7909,22 +7934,12 @@
             "garden_cinematics"
           ]
         },
-        "_ready_growth": {
-          "systems": [
-            "garden_cinematics"
-          ]
-        },
         "garden_motion_save": {
           "systems": [
             "garden_life"
           ]
         },
         "garden_motion_refresh": {
-          "systems": [
-            "garden_life"
-          ]
-        },
-        "garden_motion_create": {
           "systems": [
             "garden_life"
           ]
@@ -9913,26 +9928,20 @@
         "coop_setup_guarded_refusal": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_guarded_launch": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_guarded_dismiss": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
-        "play_layout_fields":{"systems":["title_play"]},
         "play_layout_ready":{"systems":["title_play"]},
         "play_layout_ready_2":{"systems":["title_play"]},
         "play_layout_ready_3":{"systems":["title_play"]},
         "play_layout_ready_4":{"systems":["title_play"]},
         "play_layout_ready_5":{"systems":["title_play"]},
         "play_layout_ready_6":{"systems":["title_play"]},
-        "play_layout_show_page":{"systems":["title_play"]},
         "play_layout_back_from_characters":{"systems":["title_play"]},
         "play_layout_build_garden_banner":{"systems":["title_play"]},
         "play_layout_select_slot":{"systems":["title_play"]},
         "title_play_fields":{"systems":["title_play"]},
-        "title_play_fields_2":{"systems":["title_play"]},
-        "title_play_ready":{"systems":["title_play"]},
-        "title_play_ready_2":{"systems":["title_play"]},
         "title_play_ready_3":{"systems":["title_play"]},
         "title_play_ready_4":{"systems":["title_play"]},
         "title_play_ready_5":{"systems":["title_play"]},
         "title_play_ready_6":{"systems":["title_play"]},
-        "title_play_show_page":{"systems":["title_play"]},
         "title_play_unhandled_key_input":{"systems":["title_play"]},
         "title_play_garden_name_input":{"systems":["title_play"]},
         "title_play_select_slot":{"systems":["title_play"]},
@@ -9992,14 +10001,6 @@
             "garden"
           ]
         },
-        "experimental_coop_6": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "connection_flow",
-            "garden"
-          ]
-        },
         "experimental_coop_7": {
           "systems": [
             "hex_terrain",
@@ -10017,14 +10018,6 @@
           ]
         },
         "experimental_terrain_3": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "garden",
-            "persistence_operations"
-          ]
-        },
-        "experimental_terrain_5": {
           "systems": [
             "hex_terrain",
             "terrain",
@@ -10101,16 +10094,7 @@
           ]
         },
         "production_route_2": {
-          "systems": [
-            "persistence_operations",
-            "persistence_authorization",
-            "persistence_recovery_plan",
-            "persistence_save_access",
-            "menus",
-            "characters",
-            "developer_garden",
-            "connection_flow"
-          ]
+          "systems": ["persistence_operations", "persistence_authorization", "persistence_recovery_plan", "persistence_save_access", "menus", "characters", "developer_garden", "connection_flow", "title_play"]
         },
         "production_route_3": {
           "systems": [
@@ -10232,18 +10216,6 @@
             "connection_flow"
           ]
         },
-        "production_route_13": {
-          "systems": [
-            "persistence_operations",
-            "persistence_authorization",
-            "persistence_recovery_plan",
-            "persistence_save_access",
-            "menus",
-            "characters",
-            "developer_garden",
-            "connection_flow"
-          ]
-        },
         "production_route_14": {
           "systems": [
             "persistence_operations",
@@ -10324,11 +10296,6 @@
             "soundscape"
           ]
         },
-        "shared_button_roots": {
-          "systems": [
-            "menu_layout"
-          ]
-        },
         "character_roots": {
           "systems": [
             "menu_layout"
@@ -10365,11 +10332,6 @@
           ]
         },
         "launch_network_port": {
-          "systems": [
-            "connection_flow"
-          ]
-        },
-        "join_return_panel": {
           "systems": [
             "connection_flow"
           ]
@@ -10713,7 +10675,7 @@
     },
     "party_hud.gd": {
       "newline": "crlf",
-      "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle", "party_ui"]}, "ar08_lifecycle_2": {"systems": ["player_lifecycle", "party_ui"]}, "ar07_vitals_1": {"systems": ["player_vitals", "party_ui"]}}
+      "regions": {"ar08_lifecycle_1": {"systems": ["player_lifecycle", "party_ui"]},  "ar07_vitals_1": {"systems": ["player_vitals", "party_ui"]}}
     },
     "diagnostic_watch.gd": {
       "newline": "crlf",

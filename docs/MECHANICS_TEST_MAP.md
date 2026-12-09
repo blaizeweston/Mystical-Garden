@@ -442,7 +442,7 @@ flowchart LR
 
 | System | Source files | Covering suites |
 |---|---|---|
-| title_play | `ui/menus/title_garden_vista.gd`, `ui/menus/title_garden_vista.gd.uid`, `ui/menus/title_garden_scene.gd`, `ui/menus/title_garden_scene.gd.uid`, `ui/menus/traveler_list.gd`, `ui/menus/traveler_list.gd.uid`, `garden_save_details.gd`, `garden_save_details.gd.uid`, `title_traveler_preview.gd`, `title_traveler_preview.gd.uid`, `assets/ui/title_garden_awakened.webp`, `assets/ui/title_garden_awakened.webp.import`, `assets/ui/title_garden_dormant.webp`, `assets/ui/title_garden_dormant.webp.import` | `rejoin_card_coop`, `garden_layout_persistence`, `production_persistence`, `guarded_title_session`, `save_recovery_card`, `persistence_save_access`, `character_roster`, `delete_saves`, `menu_controls`, `start_menu` |
+| title_play | `main_menu.gd`, `ui/menus/title_garden_vista.gd`, `ui/menus/title_garden_vista.gd.uid`, `ui/menus/title_garden_scene.gd`, `ui/menus/title_garden_scene.gd.uid`, `ui/menus/traveler_list.gd`, `ui/menus/traveler_list.gd.uid`, `garden_save_details.gd`, `garden_save_details.gd.uid`, `title_traveler_preview.gd`, `title_traveler_preview.gd.uid`, `assets/ui/title_garden_awakened.webp`, `assets/ui/title_garden_awakened.webp.import`, `assets/ui/title_garden_dormant.webp`, `assets/ui/title_garden_dormant.webp.import` | `rejoin_card_coop`, `garden_layout_persistence`, `production_persistence`, `guarded_title_session`, `save_recovery_card`, `persistence_save_access`, `character_roster`, `delete_saves`, `menu_controls`, `start_menu` |
 | collection_feedback | `ui/gameplay/collection_feedback.gd`, `ui/gameplay/collection_feedback.gd.uid` | `wild_flora_harvest`, `gameplay_ui`, `guarded_garden_actions`, `guarded_garden_actions_coop`, `garden_crop_care`, `loot_revival_coop`, `party_ready_coop` |
 | wilds_upgrade_ui | `ui/gameplay/wilds_upgrade_style.gd`, `ui/gameplay/wilds_upgrade_style.gd.uid`, `ui/gameplay/checkpoint_corruption.gdshader`, `ui/gameplay/checkpoint_corruption.gdshader.uid` | `ce02_fire`, `gameplay_ui`, `cr05_native_grafts` |
 | wilds_bestiary | `wilds_bestiary.gd`, `wilds_bestiary.gd.uid`, `ui/gameplay/bestiary_model_view.gd`, `ui/gameplay/bestiary_model_view.gd.uid`, `ui/gameplay/bestiary_encounter_list.gd`, `ui/gameplay/bestiary_encounter_list.gd.uid`, `enemy_display_models.gd`, `enemy_display_models.gd.uid` | `orchard_coop`, `wilds_bestiary`, `gameplay_ui`, `character_roster` |
@@ -1085,7 +1085,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `garden_water.gd` | saved_garden_layout_2 | garden_development |
 | `assets/terrain_m02/terrain_natural.gdshader` | drowned_recessed_water_uniform | drowned_encounter, world_presentation |
 | `assets/terrain_m02/terrain_natural.gdshader` | drowned_recessed_water_mask | drowned_encounter, world_presentation |
-| `assets/terrain_m02/terrain_natural.gdshader` | wilds_habitat_336 | hex_terrain |
+| `assets/terrain_m02/terrain_natural.gdshader` | wilds_habitat_336 | hex_terrain, title_play |
 | `assets/terrain_m02/terrain_natural.gdshader` | wilds_surface_334 | hex_terrain |
 | `assets/terrain_m02/terrain_natural.gdshader` | wilds_surface_322 | hex_terrain |
 | `assets/terrain_m02/terrain_natural.gdshader` | saved_garden_layout_1 | garden_development |
@@ -1389,8 +1389,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `settings_panel.gd` | settings_preview_display | settings, menu_layout, garden_hud |
 | `settings_panel.gd` | settings_preview_controls_fit | settings, menu_layout |
 | `settings_panel.gd` | settings_preview_sidebar | settings, menu_layout |
-| `settings_panel.gd` | settings_preview_sections | settings, menu_layout, garden_hud |
-| `settings_panel.gd` | settings_preview_readability | settings, menu_layout |
 | `settings_panel.gd` | settings_preview_dialog_size | settings, menu_layout |
 | `settings_panel.gd` | settings_preview_draft_mode | settings, menu_layout |
 | `settings_panel.gd` | settings_preview_hint | settings, menu_layout |
@@ -1410,12 +1408,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `settings_panel.gd` | heart_awake_refresh_3 | settings, garden_heart_view |
 | `settings_panel.gd` | heart_awake_save_4 | settings, garden_heart_view |
 | `settings_panel.gd` | local_graphics_189 | settings |
-| `settings_panel.gd` | local_graphics_106 | settings |
 | `settings_panel.gd` | local_graphics_60 | settings |
 | `settings_panel.gd` | display_hint_field | menu_layout, menus |
 | `settings_panel.gd` | display_hint_label | menu_layout, menus |
 | `settings_panel.gd` | display_hint_refresh | menu_layout, menus |
-| `settings_panel.gd` | scrollable_settings_pages | menu_layout |
 | `settings_panel.gd` | settings_fit_viewport | menu_layout |
 | `settings_panel.gd` | responsive_slider_width | menu_layout |
 | `settings_panel.gd` | sound_effects_label | event_audio |
@@ -1427,14 +1423,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `settings_panel.gd` | developer_panel_refresh | developer_garden |
 | `settings_panel.gd` | developer_panel_mount | developer_garden |
 | `settings_panel.gd` | developer_context | developer_garden |
-| `settings_panel.gd` | settings_layout | menu_layout |
 | `settings_panel.gd` | settings_button_roots | menu_layout |
 | `settings_panel.gd` | save_growth | garden_cinematics |
 | `settings_panel.gd` | refresh_growth | garden_cinematics |
-| `settings_panel.gd` | _ready_growth | garden_cinematics |
 | `settings_panel.gd` | garden_motion_save | garden_life |
 | `settings_panel.gd` | garden_motion_refresh | garden_life |
-| `settings_panel.gd` | garden_motion_create | garden_life |
 | `seed_catalog.gd` | ui_copy_0 | ui_copy |
 | `seed_catalog.gd` | tier_growth_values | cultivation_growth |
 | `network_compatibility.gd` | heart_awake_begin_check_1 | network_session, knowledge |
@@ -1962,26 +1955,20 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | coop_setup_guarded_refusal | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_guarded_launch | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_guarded_dismiss | connection_flow, menu_layout, menus, characters |
-| `main_menu.gd` | play_layout_fields | title_play |
 | `main_menu.gd` | play_layout_ready | title_play |
 | `main_menu.gd` | play_layout_ready_2 | title_play |
 | `main_menu.gd` | play_layout_ready_3 | title_play |
 | `main_menu.gd` | play_layout_ready_4 | title_play |
 | `main_menu.gd` | play_layout_ready_5 | title_play |
 | `main_menu.gd` | play_layout_ready_6 | title_play |
-| `main_menu.gd` | play_layout_show_page | title_play |
 | `main_menu.gd` | play_layout_back_from_characters | title_play |
 | `main_menu.gd` | play_layout_build_garden_banner | title_play |
 | `main_menu.gd` | play_layout_select_slot | title_play |
 | `main_menu.gd` | title_play_fields | title_play |
-| `main_menu.gd` | title_play_fields_2 | title_play |
-| `main_menu.gd` | title_play_ready | title_play |
-| `main_menu.gd` | title_play_ready_2 | title_play |
 | `main_menu.gd` | title_play_ready_3 | title_play |
 | `main_menu.gd` | title_play_ready_4 | title_play |
 | `main_menu.gd` | title_play_ready_5 | title_play |
 | `main_menu.gd` | title_play_ready_6 | title_play |
-| `main_menu.gd` | title_play_show_page | title_play |
 | `main_menu.gd` | title_play_unhandled_key_input | title_play |
 | `main_menu.gd` | title_play_garden_name_input | title_play |
 | `main_menu.gd` | title_play_select_slot | title_play |
@@ -2006,11 +1993,9 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | experimental_coop_3 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_4 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_5 | hex_terrain, terrain, connection_flow, garden |
-| `main_menu.gd` | experimental_coop_6 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_7 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_9 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_terrain_3 | hex_terrain, terrain, garden, persistence_operations |
-| `main_menu.gd` | experimental_terrain_5 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | experimental_terrain_7 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | experimental_terrain_9 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | experimental_terrain_11 | hex_terrain, terrain, garden, persistence_operations |
@@ -2019,7 +2004,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | experimental_terrain_17 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | experimental_terrain_19 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | production_route_1 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
-| `main_menu.gd` | production_route_2 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
+| `main_menu.gd` | production_route_2 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow, title_play |
 | `main_menu.gd` | production_route_3 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
 | `main_menu.gd` | production_route_4 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
 | `main_menu.gd` | production_route_5 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
@@ -2030,7 +2015,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | production_route_10 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
 | `main_menu.gd` | production_route_11 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
 | `main_menu.gd` | production_route_12 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
-| `main_menu.gd` | production_route_13 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
 | `main_menu.gd` | production_route_14 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
 | `main_menu.gd` | production_route_15 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
 | `main_menu.gd` | production_route_16 | persistence_operations, persistence_authorization, persistence_recovery_plan, persistence_save_access, menus, characters, developer_garden, connection_flow |
@@ -2041,7 +2025,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | cb02_main_menu_1_16 | combat_balance_preview |
 | `main_menu.gd` | title_music_depart | soundscape |
 | `main_menu.gd` | title_music_enter | soundscape |
-| `main_menu.gd` | shared_button_roots | menu_layout |
 | `main_menu.gd` | character_roots | menu_layout |
 | `main_menu.gd` | action_roots | menu_layout |
 | `main_menu.gd` | slot_roots | menu_layout |
@@ -2050,7 +2033,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | remember_connection_roles | connection_flow |
 | `main_menu.gd` | launch_connection_feedback | connection_flow |
 | `main_menu.gd` | launch_network_port | connection_flow |
-| `main_menu.gd` | join_return_panel | connection_flow |
 | `main_menu.gd` | hosting_settings_button | connection_flow |
 | `main_menu.gd` | coop_join_copy | connection_flow |
 | `main_menu.gd` | separate_host_port | connection_flow |
@@ -2177,7 +2159,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `expedition_life.gd` | vitals_player_maximum | combat_vitals |
 | `expedition_life.gd` | vitals_revive_constants | combat_vitals |
 | `party_hud.gd` | ar08_lifecycle_1 | player_lifecycle, party_ui |
-| `party_hud.gd` | ar08_lifecycle_2 | player_lifecycle, party_ui |
 | `party_hud.gd` | ar07_vitals_1 | player_vitals, party_ui |
 | `diagnostic_watch.gd` | ar08_lifecycle_1 | player_lifecycle, diagnostics |
 | `diagnostic_watch.gd` | ar08_lifecycle_2 | player_lifecycle, diagnostics |
@@ -2272,6 +2253,38 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/enemies/catalog.json` | botanical_wilt_identity (glasscap.name, description) | manifestations, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/enemies/catalog.json` | botanical_lantern_identity (lantern_lure.name, description) | lantern_bait, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/data/weapon_template.json` | cb03_template_roll_spread (roll_spread_hp) | weapon_balance |
+| `main_menu.gd` | _ready (method body) | connection_flow, garden, hex_terrain, menu_layout, persistence_operations, settings, terrain, title_play |
+| `main_menu.gd` | show_page (method body) | title_play, menu_layout, connection_flow, characters |
+| `main_menu.gd` | _set_title_landing (method body) | title_play, menu_layout |
+| `main_menu.gd` | _style_title_action (method body) | title_play, menu_layout |
+| `main_menu.gd` | _refresh_title_motion (method body) | title_play, menu_layout, settings |
+| `main_menu.gd` | _title_motion_enabled (method body) | title_play, menu_layout, settings, garden_life |
+| `main_menu.gd` | select_slot (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access, title_play |
+| `main_menu.gd` | review_recovery (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | review_developer_recovery (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | review_recovery_paths (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | _recovery_save_label (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | _recovery_save_labels (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | select_recovery_owner (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | review_legacy_recovery (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | apply_recovery (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | review_legacy_import (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | import_legacy_saves (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access |
+| `main_menu.gd` | _older_save_review (method body) | characters, connection_flow, developer_garden, menus, persistence_authorization, persistence_operations, persistence_recovery_plan, persistence_save_access, title_play |
+| `settings_panel.gd` | _ready (method body) | garden_cinematics, garden_life, menu_layout, settings |
+| `settings_panel.gd` | build_display (method body) | garden_hud, menu_layout, settings |
+| `settings_panel.gd` | add_page (method body) | menu_layout, settings |
+| `settings_panel.gd` | adapt_layout (method body) | garden_hud, menu_layout, settings |
+| `settings_panel.gd` | make_settings_theme (method body) | garden_hud, menu_layout, settings |
+| `settings_panel.gd` | graphics_rows (method body) | garden_hud, menu_layout, settings |
+| `settings_panel.gd` | edit_graphics (method body) | settings |
+| `settings_panel.gd` | refresh_graphics (method body) | settings |
+| `settings_panel.gd` | heading (method body) | garden_hud, menu_layout, settings |
+| `settings_panel.gd` | sync_category (method body) | garden_hud, menu_layout, settings |
+| `settings_panel.gd` | build_hud_preview (method body) | garden_hud, menu_layout, settings |
+| `settings_panel.gd` | refresh_hud_preview (method body) | garden_hud, menu_layout, settings |
+| `settings_panel.gd` | collapsible (method body) | garden_hud, menu_layout, settings |
+| `party_hud.gd` | members (method body) | player_lifecycle, party_ui, player_vitals |
 | `character_creator.gd` | build_portrait (method body) | characters, menu_layout, presentation |
 | `character_creator.gd` | build_details (method body) | characters, menu_layout, title_play |
 | `character_creator.gd` | build_appearance (method body) | characters, menu_layout |

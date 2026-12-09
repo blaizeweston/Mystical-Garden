@@ -6,6 +6,23 @@ All rows transfer the declared consumer set to the listed live methods and the s
 
 The old labels combat_readability and mouse_combat were no longer systems. The named readability suites remain registered and declare presentation; mouse input suites declare ability_aim and combat. The retained class_catalog.gd/censer_attack_pattern and ability_aim.gd/vital_aim_2–4 records now name those live systems; no fixture is retired.
 
+### 2026-12-09: Title, Settings, party HUD, shader, and Field Guide scopes
+
+The scoped snapshot on local main at `2a0f7db` produced 22 unmatched anchors after the UI and Garden Vista changes. Large text captures still described earlier layouts, connection dialogs, and save review code. The older Wilds ambient block failed when Garden Vista added a local clock, which also interrupted the normalization expected by the subsequent Garden surface capture. The planner correctly blocked on those missing matches. Gameplay, fixture behavior, and verdict handling stayed the same during this repair.
+
+| Previous scope | Current owner and retained coverage |
+|---|---|
+| `main_menu.gd` `play_layout_fields`, `title_play_fields_2` | The shared menu file owns the live title, sidebar, and page declarations under `title_play`. |
+| `main_menu.gd` `title_play_ready`, `title_play_ready_2`, `play_layout_show_page`, `title_play_show_page`, `shared_button_roots` | `_ready` and `show_page` own composition and routing. `_set_title_landing`, `_style_title_action`, `_refresh_title_motion`, and `_title_motion_enabled` own the landing style, focus, and motion preference wiring. |
+| `main_menu.gd` `experimental_coop_6`, `experimental_terrain_5`, `join_return_panel` | `_ready` preserves terrain, Garden, persistence, and connection consumers through inline Co-op setup and retry/rejoin routing. `show_page` and the existing `title_coop_setup.gd` ownership cover the live page and return behavior. |
+| `main_menu.gd` `production_route_2`, `production_route_13` | The live declarations for guarded recovery remain scoped. `select_slot`, the guarded review/apply methods, and `_older_save_review` carry the original persistence, authorization, menu, character, Developer Garden, and connection consumers. |
+| `settings_panel.gd` `settings_preview_readability`, `local_graphics_106`, `scrollable_settings_pages`, `settings_layout`, `_ready_growth`, `garden_motion_create` | `_ready` owns composition and the Garden toggles. `graphics_rows`, `edit_graphics`, and `refresh_graphics` cover graphics settings. The related `settings_preview_sections` capture also moved to the named display, layout, and HUD preview helpers so a legacy replacement cannot mask their signatures. |
+| `party_hud.gd` `ar08_lifecycle_2` | `members` owns the combined party projection, health readout, and fallen and disconnected rows under `player_lifecycle`, `party_ui`, and `player_vitals`. |
+| `terrain_natural.gdshader` `wilds_habitat_336`, `saved_garden_layout_2` | The first capture follows the live Wilds ambient block and adds its title consumer. Normalizing that block restores the unchanged later Garden layout match. |
+| `gameplay_ui.tscn` `field_guide_resource` | The exact Field Guide script binding keeps the existing Field Guide and gameplay UI coverage. The unrelated scene resource count stays in the shared scene fingerprint. |
+
+The existing resolver selects the adjacent Godot 4.7.2 console binary by default and honors an explicit binary for worktrees. No test, execution policy, or acceptance requirement was retired.
+
 ### 2026-12-04: Orchard compatibility scopes
 
 The new Orchard dispatcher initially broke ten existing normalized matches in `boss_encounters.gd` (Oracle release, recovery, legacy lair and phase boss routes), `boss_lair_visuals.gd` (seeded lair layout), `enemy_attack.gd` (scout warning projection) and `outgoing_hit_context.gd` (Wiltshade anchored copy). The additive `orchard_*` regions are applied before the historical normalizations. They identify the current new branch, restoring the original normalized text for the existing scopes without changing those scopes' consumers. New region ownership includes the Orchard-specific system and the shared combat, terrain, presentation, Oracle, wave, snapshot and continuation owners. No older fixture or scope was retired. See [Orchard evidence](ORCHARD_IMPLEMENTATION_STATUS.md) for the focused planner recheck.
