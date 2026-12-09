@@ -63,13 +63,18 @@ func run():
 	WeaponCase.advance(game,Time.get_ticks_msec()+1000)
 	check(game.enemy_health()>0 and game.enemy_health()<100 and game.tactics.position.distance_to(p.pos)>before.distance_to(p.pos)+.2,"successful monster hit applies a small knockback")
 	check(game.tactics.position.distance_to(before)<=.36 and game.tactics.stagger_until>Time.get_ticks_msec(),"push remains small and grants a short reaction beat")
-	game.tactics.winding_up=true
-	game.tactics.strike_at=Time.get_ticks_msec()+500
+	var strike_at := Time.get_ticks_msec()+500
+	game.tactics.begin_attack("strike",strike_at,1.4)
+	var leader: Dictionary=game.encounter.leader_tactics()
+	if leader.has("framework_kit"): leader.windup=strike_at
+	var windup_hp: float=game.enemy_health()
 	p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0)
 	WeaponCase.start(game,1,p.pos)
 	WeaponCase.advance(game,Time.get_ticks_msec()+1000)
-	check(game.tactics.winding_up,"hit reaction does not cancel committed attacks")
-	game.tactics.winding_up=false
+	check(game.enemy_health()<windup_hp and game.tactics.winding_up and game.tactics.strike_at==strike_at,
+		"the light hit damages the leader and leaves its committed attack intact")
+	game.tactics.stop_attack()
+	if leader.has("framework_kit"): leader.windup=0
 	game.tactics.position=Vector3(-6.5,0,-3.58)
 	p.pos=Vector3(-6.5,0,-4.58)
 	p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0)
@@ -86,17 +91,23 @@ func run():
 	game.encounter.set_hp(-1, 0)
 	game.encounter_rewarded=true
 	game.wild_item_drops.clear()
+	game.ui.close_panels()
+	p.cache_claimed=true
 	game.battlefield.graft=game.battlefield.advance.move_toward(game.battlefield.leader,1.0)
 	p.pos=game.battlefield.graft
-	game._process(.016)
-	check(UIFixture.control(game,"guide").text=="E  Grafting Altar","standing at the shrine shows its prompt")
+	game._process(.5)
+	var cue: Control=UIFixture.control(game,"interaction_cue")
+	check(cue.visible and cue._title.text=="Grafting Altar"
+		and cue._actions[0].get_child(0).text==preload("res://app_settings.gd").hint("interact"),
+		"standing at the shrine shows its object-local prompt with the current interact binding (visible %s, title %s, key %s)"
+		% [cue.visible,cue._title.text,cue._actions[0].get_child(0).text])
 	game._act(1,false)
 	check(UIFixture.control(game,"graft_menu").visible,"standing at the shrine still opens grafting")
 	game.ui.close_panels()
 	p.pos=game.battlefield.advance
 	check(game.at_graft_altar(p),"the generated fixture reproduces overlapping interaction ranges")
-	game._process(.016)
-	check(UIFixture.control(game,"guide").text!="E  Grafting Altar","the shrine prompt yields to the closer gate")
+	game._process(.5)
+	check(cue.visible and cue._title.text=="Onward Gate","the shrine prompt yields to the closer gate")
 	game._act(1,false)
 	check(game.participation.floor()==game.GRAFT_ROOM+1 and not UIFixture.control(game,"graft_menu").visible,"the gate advances when it is the closer interaction")
 	await process_frame
