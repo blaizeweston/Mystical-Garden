@@ -29,6 +29,7 @@ uniform float relief;
 uniform float mist;
 uniform float light_patches;
 uniform float water_motion;
+uniform float scenic_water_clock = -1.0;
 uniform float water_tint;
 uniform float wilds_moisture = 0.0;
 uniform vec3 wilds_floor : source_color;
@@ -313,7 +314,7 @@ void fragment() {
 	dry *= mix(vec3(1.0), vec3(0.69, 0.77, 0.73), max(bank, damp * 0.46));
 
 	vec2 flow = vec2(p.x + p.y * 0.29, p.y - p.x * 0.36);
-	float water_clock = TIME * (wilds_mode ? water_motion : 1.0);
+	float water_clock = scenic_water_clock >= 0.0 ? scenic_water_clock : TIME * (wilds_mode ? water_motion : 1.0);
 	float eddy = noise2(flow * vec2(1.27, 0.59) + vec2(0.0, -water_clock * 0.12));
 	float curl = noise2(flow * 1.9 + vec2(-water_clock * 0.10, water_clock * 0.06));
 	float wave_a = sin(2.3 * flow.x + 12.8 * flow.y + 6.0 * eddy - water_clock * 1.3);
@@ -411,7 +412,7 @@ void fragment() {
 		dry *= 1.0 - biome_mix.x*0.13*(1.0-canopy)*light_patches;
 		dry += vec3(0.057,0.039,0.014)*canopy*light_patches*biome_mix.x;
 		if (biome_mix.y > 0.0) {
-			vec2 drift = vec2(grain.x*0.085+TIME*0.035, grain.y*0.31 + 0.18*patches);
+			vec2 drift = vec2(grain.x*0.085+(scenic_water_clock >= 0.0 ? scenic_water_clock : TIME)*0.035, grain.y*0.31 + 0.18*patches);
 			float wisp = smoothstep(0.42,0.68,texture(wilds_relief_tile,drift).r);
 			float veil = wisp*(0.04+0.12*max(damp, bank))*biome_mix.y*mist;
 			dry = mix(dry, vec3(0.42,0.48,0.433), veil);

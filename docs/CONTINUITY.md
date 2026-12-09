@@ -4,11 +4,17 @@ Updated 2026-12-09 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Garden Vista
+
+The standalone title uses the starting Garden terrain and dormant Heart in a live scene. Fireflies drift through the clearing, the pond ripples, and the camera moves slowly. The title scene runs independently of the selected save. It pauses when another page opens and holds still with Reduced Motion enabled or Ambient Motion off. Play opens the dedicated Garden and traveler page.
+
+The start menu, settings controls, co-op rejoin, and Drowned terrain fixtures passed. Native checks covered animation, the motion preferences, Play, Characters, Co-op, Settings, Back, Escape, and layout at 1100 by 720, 800 by 600, and 520 by 390. This closes the player-facing UI audit.
+
 ### Return Card
 
 The expedition Return to Title fallback opens the Return Card. Keep exploring returns to play. The card and the ordinary abandonment review only mention Returning Root deliveries after the current Garden has unlocked the research. The guest reads the host Garden’s shared research.
 
-Gameplay UI, expedition forfeiture and guarded co-op checks passed. The co-op fixture verified that shared research updates the open guest card. Native checks confirmed the full card, initial Keep exploring focus and Escape with research locked and unlocked at 1100 by 720, 800 by 600 and 520 by 390. This closes the remaining player-facing UI review.
+Gameplay UI, expedition forfeiture and guarded co-op checks passed. The co-op fixture verified that shared research updates the open guest card. Native checks confirmed the full card, initial Keep exploring focus and Escape with research locked and unlocked at 1100 by 720, 800 by 600 and 520 by 390. This closed the expedition exit review.
 
 ### Older-save Review Card
 

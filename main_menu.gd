@@ -80,6 +80,15 @@ var notice: Label
 var confirmation: SaveLedger
 var content_panel: PanelContainer
 var title_sidebar: VBoxContainer
+var _title_vista: Control
+var _title_page_layout: HBoxContainer
+var _title_heading: Label
+var _title_space: Control
+var _title_actions: BoxContainer
+var _title_primary: BoxContainer
+var _title_utility: BoxContainer
+var _title_action_gap: Control
+var _title_font: SystemFont
 var title_content: VBoxContainer
 var play_back_button: Button
 var garden_name_field: LineEdit
@@ -215,12 +224,19 @@ void fragment() {
 	effect_material.shader = shader
 	backdrop.material = effect_material
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_title_vista = preload("res://ui/menus/title_garden_vista.gd").new()
+	add_child(_title_vista)
+	_title_vista.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_dialog.applied.connect(_refresh_title_motion)
+	_refresh_title_motion()
 	var center:=CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shell := VBoxContainer.new()
 	center.add_child(shell)
 	var layout:=HBoxContainer.new()
+	_title_page_layout = layout
 	layout.add_theme_constant_override("separation",28)
 	shell.add_child(layout)
 	var sidebar:=VBoxContainer.new()
@@ -230,6 +246,9 @@ void fragment() {
 	layout.add_child(sidebar)
 	var title:=label(sidebar,"MYSTICAL\nGARDEN",38,Color("#ece0ad"))
 	RootUI.style_title(title)
+	_title_heading = title
+	_title_font = SystemFont.new()
+	_title_font.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "Times New Roman"])
 	if Playtest.retail():
 		var version: String = Playtest.build().playtest_version
 		var build_label := label(sidebar,version,14,Color("#bfc594"))
@@ -241,19 +260,25 @@ void fragment() {
 		print("PLAYTEST DEVELOPER TOOLS: " + ("enabled" if developer_build else "disabled"))
 		if developer_build:
 			label(sidebar,"Developer-enabled playtest",13,Color("#bfc594"))
-	var title_space:=Control.new()
-	title_space.custom_minimum_size.y=16
-	sidebar.add_child(title_space)
+	_title_space = Control.new()
+	sidebar.add_child(_title_space)
+	_title_actions = BoxContainer.new()
+	_title_primary = BoxContainer.new()
+	_title_utility = BoxContainer.new()
+	_title_action_gap = Control.new()
+	for group: BoxContainer in [_title_actions, _title_primary, _title_utility]:
+		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		group.add_theme_constant_override("separation", 10)
+	sidebar.add_child(_title_actions)
+	_title_actions.add_child(_title_primary)
+	_title_actions.add_child(_title_action_gap)
+	_title_actions.add_child(_title_utility)
 	for index in 3:
-		var entry:=button(sidebar,["Play","Characters","Co-op"][index],func():show_page(index))
-		entry.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		var entry:=button(_title_primary,["Play","Characters","Co-op"][index],func():show_page(index))
 		entry.toggle_mode=true
 		navigation.append(entry)
-	var sidebar_space:=Control.new()
-	sidebar_space.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	sidebar.add_child(sidebar_space)
-	button(sidebar,"Settings",func():settings_dialog.begin(app_settings)).alignment=HORIZONTAL_ALIGNMENT_LEFT
-	button(sidebar,"Quit to Desktop",func():get_tree().quit()).alignment=HORIZONTAL_ALIGNMENT_LEFT
+	button(_title_utility,"Settings",func():settings_dialog.begin(app_settings))
+	button(_title_utility,"Quit to Desktop",func():get_tree().quit())
 
 	content_panel=PanelContainer.new()
 	content_panel.add_theme_stylebox_override("panel",RootUI.root_style())
@@ -439,7 +464,7 @@ void fragment() {
 
 	navigation[0].grab_focus()
 	call_deferred("validate_build")
-	preload("res://menu_button_roots.gd").watch(self,func():return app_settings.values.get("ambient_motion",true))
+	preload("res://menu_button_roots.gd").watch(self, _title_motion_enabled)
 	_rejoin_offer = retry.get("rejoin", {})
 	if not _rejoin_offer.is_empty():
 		_rejoin_feedback = str(_persistence_return.get("notice", ""))
@@ -453,6 +478,7 @@ void fragment() {
 
 func show_page(index: int) -> void:
 	if index!=1:character_return_page=index
+	_set_title_landing(index == -1)
 	title_sidebar.visible=index==-1 or index==1
 	title_content.custom_minimum_size = Vector2(526, 0) if index==REJOIN_PAGE else Vector2(840 if index==0 or index==2 else 700, 480)
 	content_panel.visible=index>=0
@@ -468,6 +494,63 @@ func show_page(index: int) -> void:
 		_refresh_rejoin_card()
 		rejoin_card.focus_action()
 	else: navigation[0].grab_focus()
+
+func _refresh_title_motion() -> void:
+	_title_vista.set_motion(_title_motion_enabled())
+
+
+func _title_motion_enabled() -> bool:
+	return app_settings.values.get("ambient_motion", true) \
+		and not app_settings.values.get("graphics", {}).get("reduced_motion", false)
+
+
+func _set_title_landing(active: bool) -> void:
+	var target: Control = _title_vista.chrome if active else _title_page_layout
+	if title_sidebar.get_parent() != target:
+		title_sidebar.reparent(target, false)
+		if not active:
+			_title_page_layout.move_child(title_sidebar, 0)
+		_title_heading.text = "Mystical\nGarden" if active else "MYSTICAL\nGARDEN"
+		_title_heading.add_theme_font_size_override("font_size", 78 if active else 38)
+		_title_heading.add_theme_constant_override("line_spacing", -10 if active else 3)
+		RootUI.style_title(_title_heading, Color("#f8e1b0") if active else Color("#ece0ad"))
+		if active:
+			_title_heading.add_theme_font_override("font", _title_font)
+			_title_heading.add_theme_constant_override("outline_size", 2)
+			_title_heading.add_theme_constant_override("shadow_outline_size", 4)
+		else:
+			_title_heading.remove_theme_font_override("font")
+		_title_space.custom_minimum_size.y = 0 if active else 16
+		_title_space.size_flags_vertical = Control.SIZE_EXPAND_FILL if active else Control.SIZE_FILL
+		_title_actions.size_flags_vertical = Control.SIZE_FILL if active else Control.SIZE_EXPAND_FILL
+		_title_action_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL if active else Control.SIZE_FILL
+		_title_action_gap.size_flags_vertical = Control.SIZE_FILL if active else Control.SIZE_EXPAND_FILL
+		for group: BoxContainer in [_title_actions, _title_primary, _title_utility]:
+			group.vertical = not active
+		for entry: Button in _title_primary.get_children() + _title_utility.get_children():
+			_style_title_action(entry, active)
+	_title_vista.show_scene(active)
+
+
+func _style_title_action(entry: Button, landing: bool) -> void:
+	entry.alignment = HORIZONTAL_ALIGNMENT_CENTER if landing else HORIZONTAL_ALIGNMENT_LEFT
+	var primary := entry == navigation[0]
+	var utility := entry.get_parent() == _title_utility
+	entry.custom_minimum_size = Vector2(145 if primary else (0 if utility else 119), 50) if landing else Vector2(0, 44)
+	var base := Color("#dfb879") if primary else (Color.TRANSPARENT if utility else Color("#202319ed"))
+	var edge := Color("#f6d496") if primary else (Color.TRANSPARENT if utility else Color("#a48556"))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		if landing:
+			var fill := base if state == "normal" else (Color("#302b21") if utility else base.lightened(0.18))
+			entry.add_theme_stylebox_override(state, RootUI.flat_style(fill, edge, 1, 5, 10))
+		else:
+			entry.remove_theme_stylebox_override(state)
+	for color: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		if landing:
+			entry.add_theme_color_override(color, Color("#211a0f") if primary else Color("#f4e0ba"))
+		else:
+			entry.remove_theme_color_override(color)
+
 
 func back_from_characters() -> void:
 	show_page(character_return_page)

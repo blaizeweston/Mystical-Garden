@@ -68,6 +68,8 @@ func run():
 	check(title.playing,"the title menu starts its own Music voice")
 	check(menu.slot_buttons.size()==3 and not menu.continue_button.disabled,"startup menu shows three slots and Continue")
 	check(not menu.content_panel.visible and not menu.pages.any(func(page):return page.visible),"the title lands before any activity page")
+	check(menu._title_vista.visible and menu.title_sidebar.get_parent() == menu._title_vista.chrome,
+		"the Garden Vista owns the landing navigation")
 	var roots=menu.navigation[0].get_node("ReachingRoots")
 	check(roots.mouse_filter==Control.MOUSE_FILTER_IGNORE and roots.highlighted,"the focused button starts growing noninteractive roots")
 	roots.animation.custom_step(0.12)
@@ -83,6 +85,8 @@ func run():
 	menu.navigation[0].pressed.emit()
 	check(menu.pages[0].is_visible_in_tree() and menu.play_traveler.is_visible_in_tree() and not menu.title_sidebar.visible,
 		"Play opens a dedicated Garden and traveler page")
+	check(not menu._title_vista.visible and not menu._title_vista.is_processing(),
+		"the Garden Vista stops while viewing Play")
 	check(menu.garden_banner_art.texture!=null and menu.play_back_button.is_visible_in_tree(),
 		"the Play screen shows the Garden artwork and a visible way back")
 	menu.play_back_button.pressed.emit()

@@ -317,7 +317,7 @@ func graphics_rows(page: Control, readability: Control) -> void:
   group.add_child(bar)
   graphics_controls[key] = [bar, setting_label, spec[1]]
   bar.value_changed.connect(func(value): edit_graphics(key, value / 100.0, atmosphere))
- for spec in [["damage_numbers","Show damage numbers"],["captions","Show routine combat captions"],["reduced_motion","Reduce Wilds motion (foliage, water, and airborne motes)"]]:
+ for spec in [["damage_numbers","Show damage numbers"],["captions","Show routine combat captions"],["reduced_motion","Reduce motion in the Wilds and on the title screen"]]:
   var key: String=spec[0]
   var toggle:=check(readability,spec[1])
   graphics_controls[key]=[toggle]
