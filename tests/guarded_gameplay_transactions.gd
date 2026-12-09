@@ -99,24 +99,52 @@ func run() -> void:
   return
 
  var stores := seed_save_set()
+ var before := disk()
+ var title: Node = load("res://main_menu.tscn").instantiate()
+ root.add_child(title)
+ title.select_character(0)
+ title.request_create_character()
+ title.creator.options[0].select(1)
+ title.creator.confirmed.emit()
+ var appearance: Array = title.character_summary(0).appearance
+ check(disk()[G] == before[G] and disk()[C] != before[C] and appearance[0]==1,
+  "title appearance edit writes only the selected character profile")
+ record("appearance_profile_only", before, {"appearance": appearance})
+ title.free()
  var world := start(stores.slots, stores.roster, true)
  if world == null: return
  check(SessionCase.has_guarded_session(world) and world.progress.require_guarded_access, "real session and raw save refusal enabled")
- var before := disk()
+ before = disk()
  var garden := Tx.run_gameplay(world, Tx.Scope.GARDEN, func(): world.progress.knowledge = 21; return false)
  verify("garden_false_business_commit", garden.persistence, Batch.Outcome.COMMITTED, before)
  check(garden.completed and garden.value == false and disk()[G] != before[G] and disk()[C] == before[C], "false callback value independent of Garden-only commit")
  before = disk()
  world.garden_action(world.HOST, "look_0")
- check(disk()[G] == before[G] and disk()[C] != before[C], "actual appearance action writes only local profile")
- record("appearance_profile_only", before, {"appearance": world.local_character.data.appearance})
+ check(disk()==before and world.local_character.data.appearance==appearance,"the world loads the edited profile and rejects the former look action")
+ var host: Dictionary = world.players[world.HOST]
+ host.pos=world.Stage.HEART
+ world.act(world.HOST,false)
+ var reveals: Array=Growth.projection(world,world.HOST).pending
+ if not world.heart_awakened() or reveals.is_empty() or reveals[0].kind!="awakening":
+  check(false,"guarded First Awakening queues the initial reveal")
+  quit(1)
+  return
+ world.garden_action(world.HOST,"growth_ack:%s" % reveals[0].sequence)
+ if Growth.awakening_active(world,world.HOST) or not world.stage.bed_position(0).is_finite():
+  check(false,"the acknowledged reveal provides a guarded starter bed")
+  quit(1)
+  return
  before = disk()
- world.progress.garden_interactions.growth.seen.erase(world.local_character.identity)
- check(Growth.register(world, world.HOST) and disk()[G] != before[G], "actual growth receipt transaction commits")
+ var missing_receipt := Tx.run_gameplay(world, Tx.Scope.GARDEN, func():
+  return world.progress.garden_interactions.growth.seen.erase(world.local_character.identity))
+ check(missing_receipt.completed and missing_receipt.value==true and disk()[G]!=before[G],
+  "fixture writes a Garden with its growth receipt missing")
+ before = disk()
+ check(Growth.register(world, world.HOST) and disk()[G] != before[G] and disk()[C]==before[C],
+  "actual growth registration commits a previously missing receipt")
  record("growth_registration", before)
  before = disk()
- var host: Dictionary = world.players[world.HOST]
- host.pos = world.Stage.PLOTS[0]
+ host.pos = world.stage.bed_position(0)
  world.seed_reserve(host).stock[0] = 1
  world.show_planting_picker(world.HOST,0)
  check(UIFixture.control(world,"planting_menu").visible,"ordinary planting starts with an open picker")
