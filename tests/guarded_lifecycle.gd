@@ -142,6 +142,19 @@ func run() -> void:
  world=launch(menu)
  if world==null: quit(1);return
  var actor: Dictionary=world.players[1]
+ actor.pos=world.Stage.HEART
+ world.act(1,false)
+ var growth := preload("res://garden_growth_service.gd")
+ var reveals: Array=growth.projection(world,1).pending
+ if not world.heart_awakened() or reveals.is_empty() or reveals[0].kind!="awakening":
+  check(false,"the recovered Garden starts the First Awakening")
+  quit(1)
+  return
+ world.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+ if growth.awakening_active(world,1) or not world.stage.gate_position().is_finite():
+  check(false,"the acknowledged reveal opens the Gate before the window-close case")
+  quit(1)
+  return
  var tree: RefCounted = world.Classes.connected_tree(int(actor.frame))
  if tree.focus(actor.character).is_empty():
   actor.pos=world.Stage.HEART
