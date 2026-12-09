@@ -11,6 +11,7 @@ func run()->void:
 	quit(1 if failed else 0)
 
 func host_run()->void:
+	if not require(not game.multiplayer.server_relay,"ordinary host publishes its own party roster"):return
 	if not require(game.session_world.host()==OK,"ordinary host listening"):return
 	if not require(await until(func():return game.players.size()==count and game.players.values().all(func(p):return Session.ready_for(p))),"registered ordinary participants"):return
 	if count==4:
@@ -48,6 +49,8 @@ func guest_run()->void:
 	game.guest_character.data.name="Orchard "+role;game.guest_character.save_profile()
 	if not require(game.session_world.join()==OK,"ordinary guest connects"):return
 	if not require(await until(func():return game.network_session.role()=="Guest" and game.guest_replication.has_details()),"guest registered"):return
+	if not require(not game.multiplayer.server_relay and game.multiplayer.get_peers()==PackedInt32Array([game.HOST]),
+		"ordinary guest receives the roster only from the host"):return
 	if not require(await until(func():return marked("elite") and game.enemy_kind==0 and game.stage.foe_model.get("botanical",false) and hints().any(func(h):return h.get("actor",h.id)==-1)),"botanical leader and committed warning arrive"):return
 	if not require(game.stage.foe_model.model.get_meta("prototype_enemy_id","")==Catalog.get_kind(0).id,"correct new model"):return
 	if not require(game.stage.foe_model.model.get_node("BrambleknotPresentation").loaded and game.stage.foe.scale.x>1.0,"actual scaled imported elite model"):return

@@ -1845,7 +1845,7 @@
         "baseline": ""
       },
       "experimental_coop_3": {
-        "match": " # The host publishes the party roster. Engine peer-to-peer roster relays\n # can target a transport already disconnected during a simultaneous leave.\n if Experiment.active(get_parent()): multiplayer.server_relay=false\n",
+        "match": " # The host publishes the party roster. Engine peer-to-peer roster relays\n # can target a transport already disconnected during a simultaneous leave.\n multiplayer.server_relay=false\n",
         "baseline": ""
       },
       "experimental_coop_4": {

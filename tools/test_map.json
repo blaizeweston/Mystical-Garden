@@ -7992,7 +7992,10 @@
             "hex_terrain",
             "terrain",
             "connection_flow",
-            "garden"
+            "garden",
+            "network_session",
+            "world_snapshot",
+            "guest_replication"
           ]
         },
         "experimental_coop_4": {
