@@ -1,7 +1,7 @@
 MYSTICAL GARDEN PLAYTEST @VERSION@
 
 Extract the entire ZIP to a normal local folder and run Mystical Garden.exe.
-Keep b0_native_lock.dll beside the EXE. Windows 10 or 11 x64 and a fixed local
+Keep b0_native_lock.dll and mob_nav.dll beside the EXE. Windows 10 or 11 x64 and a fixed local
 NTFS volume with ordinary, nonredirected AppData are required. You do not need
 Godot or any development tools.
 

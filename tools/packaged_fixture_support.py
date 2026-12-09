@@ -5,19 +5,31 @@ import shutil
 
 LOCK_LIBRARY = "b0_native_lock.dll"
 LOCK_RESOURCE = Path("assets/native/persistence_lock") / LOCK_LIBRARY
+MOB_NAV_RESOURCE = Path("mob_sim/bin/mob_nav.dll")
+
+
+def mob_nav_exported(project):
+    return (project / "enemy_framework_bridge.gd").is_file() and (project / "mob_sim/mob_nav.gdextension").is_file()
+
+
+def packaged_companions(project, pack):
+    resources = [LOCK_RESOURCE] if (project / LOCK_RESOURCE).is_file() else []
+    if mob_nav_exported(project):
+        resources.append(MOB_NAV_RESOURCE)
+    for resource in resources:
+        source = project / resource
+        companion = pack.with_name(resource.name)
+        if not source.is_file() or not companion.is_file() or companion.read_bytes() != source.read_bytes():
+            raise ValueError(f"Missing or mismatched packaged native library: {companion}")
+        yield resource, companion
 
 
 def stage_packaged_lock(project, pack, runtime):
-    """Expose the exported companion at its res:// path for editor --main-pack."""
-    source = project / LOCK_RESOURCE
-    if not source.is_file():
-        return
-    companion = pack.with_name(LOCK_LIBRARY)
-    if not companion.is_file() or companion.read_bytes() != source.read_bytes():
-        raise ValueError(f"Missing or mismatched packaged persistence lock: {companion}")
-    destination = runtime / LOCK_RESOURCE
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(companion, destination)
+    """Expose the exported companions at their res:// paths for editor --main-pack."""
+    for resource, companion in packaged_companions(project, pack):
+        destination = runtime / resource
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(companion, destination)
 
 
 def stage_packaged_fixture_helpers(project, runtime, source):

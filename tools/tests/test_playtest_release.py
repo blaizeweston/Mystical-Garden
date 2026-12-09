@@ -45,17 +45,21 @@ if sys.argv[1] == 'package-plan':
             (project / ".godot/validation/package-runs/test").mkdir(parents=True)
             template = put("template.exe", "fixture template, never executed")
             put("assets/native/persistence_lock/b0_native_lock.dll", "fixture")
+            put("mob_sim/bin/mob_nav.dll", "existing navigation fixture")
             put("combat_ruleset.gd", 'const ID := "modern-gameplay-1"\n')
             originals = [
                 put("export_presets.cfg", 'export_path="./custom.exe"\r\ncustom_template/release=""\r\ncustom_features=""\r\n'),
                 put("assets/content/build_manifest.json", ' { "local": true }\r\n'),
                 put("project.godot", '[application]\r\nconfig/custom_user_dir_name="Mystical Garden Prototype"\r\n'
                     'config/custom_user_dir_name.template_release="Mystical Garden Guarded 1"\r\n[debug]\r\n'),
-                put("assets/sprite.png.import", '[importer]\r\na=1\r\n')]
+                put("assets/sprite.png.import", '[importer]\r\na=1\r\n'),
+                put("mob_sim/.gdignore", "")]
             before = [f.read_bytes() for f in originals]
             engine = put("fake-export.ps1", r"""
 $staged=$args[-1]
 if((Get-Content -Raw export_presets.cfg) -notmatch 'template\.exe'){throw 'template not installed'}
+if((Get-Content -Raw project.godot) -notmatch 'import/use_multiple_threads=false'){throw 'serial importer not enabled'}
+if(Test-Path -LiteralPath mob_sim/.gdignore){throw 'the export still ignores the live mob simulation'}
 $manifest=Get-Content -Raw assets/content/build_manifest.json | ConvertFrom-Json
 if($manifest.combat_ruleset -ne 'modern-gameplay-1'){throw 'metadata not installed'}
 $marked=$env:FAKE_DEVELOPER_TOOLS -eq 'yes'
@@ -65,6 +69,7 @@ if(((Get-Content -Raw export_presets.cfg) -match 'custom_features="developer_too
 if($env:FAKE_EXPORT_FAILURE){exit 37}
 [IO.File]::WriteAllText($staged,'fixture')
 Copy-Item assets/native/persistence_lock/b0_native_lock.dll (Split-Path -Parent $staged)
+Copy-Item mob_sim/bin/mob_nav.dll (Split-Path -Parent $staged)
 exit 0
 """)
             arguments = [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),

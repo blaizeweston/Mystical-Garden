@@ -84,14 +84,16 @@ try {
  }
  $env:APPDATA=Join-Path $profilePath 'userdata';$env:LOCALAPPDATA=Join-Path $profilePath 'localdata';$env:TEMP=Join-Path $profilePath 'temp';$env:TMP=$env:TEMP;$env:XDG_DATA_HOME=$env:APPDATA;$env:MYSTICAL_GARDEN_TEST_PORT=[string]$Port;$env:MYSTICAL_VALIDATION_RUN=$RunId
  if($Pack){
-  $lockResource='assets/native/persistence_lock/b0_native_lock.dll'
-  $sourceLock=Join-Path $project $lockResource
-  if(Test-Path -LiteralPath $sourceLock -PathType Leaf){
-   $packLock=Join-Path (Split-Path -Parent $Pack) 'b0_native_lock.dll'
-   if(-not (Test-Path -LiteralPath $packLock -PathType Leaf) -or (Get-FileHash -LiteralPath $packLock).Hash -ne (Get-FileHash -LiteralPath $sourceLock).Hash){throw 'Missing or mismatched packaged persistence lock.'}
-   $runtimeLock=Join-Path $runPath $lockResource
-   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $runtimeLock) | Out-Null
-   Copy-Item -LiteralPath $packLock -Destination $runtimeLock
+  $libraries=@()
+  if(Test-Path -LiteralPath (Join-Path $project 'assets/native/persistence_lock/b0_native_lock.dll') -PathType Leaf){$libraries+='assets/native/persistence_lock/b0_native_lock.dll'}
+  if((Test-Path -LiteralPath (Join-Path $project 'mob_sim/mob_nav.gdextension') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $project 'enemy_framework_bridge.gd') -PathType Leaf)){$libraries+='mob_sim/bin/mob_nav.dll'}
+  foreach($resource in $libraries){
+   $source=Join-Path $project $resource
+   $companion=Join-Path (Split-Path -Parent $Pack) (Split-Path -Leaf $resource)
+   if(-not (Test-Path -LiteralPath $source -PathType Leaf) -or -not (Test-Path -LiteralPath $companion -PathType Leaf) -or (Get-FileHash -LiteralPath $companion).Hash -ne (Get-FileHash -LiteralPath $source).Hash){throw "Missing or mismatched packaged native library: $companion"}
+   $runtimeLibrary=Join-Path $runPath $resource
+   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $runtimeLibrary) | Out-Null
+   Copy-Item -LiteralPath $companion -Destination $runtimeLibrary
   }
  }
  Write-Host "Network smoke: $Role, $Clients guests, UDP $Port, host ${HostFps}fps / guests ${GuestFps}fps"

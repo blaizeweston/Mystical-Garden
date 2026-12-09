@@ -704,10 +704,8 @@ class Workflow:
   if plan.get('template')!=self.template_signature() or plan.get('source')!=hashed(self.tokens) or plan.get('infrastructure')!=self.infrastructure or plan.get('engine')!=self.engine_hash:raise ValueError('Inputs changed during export; package evidence cannot be committed')
   pack=Path(pack).resolve()
   if not pack.is_file():raise ValueError('Packaged executable missing')
-  companion=pack.with_name(execution.LOCK_LIBRARY)
-  source_companion=self.project/execution.LOCK_RESOURCE
-  if source_companion.is_file() and (not companion.is_file() or digest(companion.read_bytes())!=digest(source_companion.read_bytes())):
-   raise ValueError('Packaged native DLL does not match the tested source input')
+  from packaged_fixture_support import packaged_companions
+  companions={resource.name:digest(companion.read_bytes()) for resource,companion in packaged_companions(self.project,pack)}
   for name,suite in self.suites.items():
    if suite.get('candidate_release') and (name not in plan.get('selected',{}).get(suite['kind'],[]) or name in plan.get('reused',[])):
     raise ValueError('Missing fresh candidate release evidence: '+name)
@@ -730,7 +728,8 @@ class Workflow:
   if set(results)!=set(plan['keys']):raise ValueError('Incomplete packaged suite evidence')
   write_json(self.root/'package-cache.json',{'schema':SCHEMA,'template':plan['template'],'keys':plan['keys'],'results':results})
   write_json(self.root/'last-package.json',{'at':utc(),'path':str(pack),'sha256':digest(pack.read_bytes()),
-             'native_dll_sha256':digest(pack.with_name(execution.LOCK_LIBRARY).read_bytes()) if pack.with_name(execution.LOCK_LIBRARY).is_file() else None,
+             'native_dll_sha256':companions.get(execution.LOCK_LIBRARY),
+             'mob_nav_sha256':companions.get('mob_nav.dll'),
              'plan':plan,'evidence':str(folder),'startup_logs':self.evidence_hashes(preflight+startup)})
 
  def document(self):

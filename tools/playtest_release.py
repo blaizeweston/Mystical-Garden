@@ -19,6 +19,7 @@ import uuid
 import zipfile
 
 import validation_execution as evidence
+from packaged_fixture_support import MOB_NAV_RESOURCE, mob_nav_exported
 
 VERSION = re.compile(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})(?:-playtest\.([1-9][0-9]{0,5}))?")
 REPO = Path(__file__).resolve().parent.parent
@@ -434,6 +435,9 @@ def _retail_probes(stage, pack, metadata, env, desktop_profile):
                 companion.write_bytes(b"Not a Windows DLL\n")
             else:
                 shutil.copyfile(pack.with_name(evidence.LOCK_LIBRARY), companion)
+        mob_nav = pack.with_name(MOB_NAV_RESOURCE.name)
+        if mob_nav.is_file():
+            shutil.copyfile(mob_nav, home / mob_nav.name)
         args = ["--headless", "--quit-after", "30", "--max-fps", "120"]
         if probe == "desktop":
             args = ["--position", "-32000,-32000", "--quit-after", "90", "--max-fps", "120"]
@@ -520,6 +524,8 @@ def bundle(stage, pack, project, metadata, checks, retail):
     payload = stage / "game"
     payload.mkdir()
     names = [GAME, evidence.LOCK_LIBRARY]
+    if mob_nav_exported(project):
+        names.append(MOB_NAV_RESOURCE.name)
     pck = pack.with_suffix(".pck")
     if pck.is_file():
         names.append(pck.name)
@@ -569,6 +575,8 @@ def bundle(stage, pack, project, metadata, checks, retail):
         "distribution": "Awaiting manual acceptance and local release approval.",
         "pck": pck.name if pck.is_file() else "embedded", "extension_descriptor": "embedded; reference copy in licenses/",
     }
+    if MOB_NAV_RESOURCE.name in names:
+        info["mob_nav_sha256"] = sha(payload / MOB_NAV_RESOURCE.name)
     (payload / "BUILD_INFO.txt").write_text("Mystical Garden playtest\n\n" + "\n".join(
         f"{key.replace('_', ' ').title()}: {value if value is not None else 'pending approval'}" for key, value in info.items()
     ) + "\n\nThe archive's SHA256SUMS.txt contains the ZIP checksum.\n", encoding="utf-8")
@@ -693,6 +701,14 @@ def build(args):
         git("fetch", "--quiet", "--no-tags", "--", str(REPO), revision, repo=project)
         git("-c", "core.autocrlf=true", "checkout", "--quiet", "--detach", revision, repo=project)
         names = tracked(project)
+        if mob_nav_exported(project):
+            source_mob_nav = REPO / MOB_NAV_RESOURCE
+            validate_archive(source_mob_nav.parent)
+            if not source_mob_nav.is_file() or source_mob_nav.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                raise ValueError(f"Missing or redirected existing native build dependency: {MOB_NAV_RESOURCE}")
+            destination = project / MOB_NAV_RESOURCE
+            shutil.copyfile(source_mob_nav, destination)
+            names.append(MOB_NAV_RESOURCE)
         if not (project / evidence.LOCK_RESOURCE).is_file() or not (project / LOCK_DESCRIPTOR).is_file():
             raise ValueError("Required native DLL or GDExtension descriptor is missing.")
         manifest = input_manifest(project, names)
@@ -750,6 +766,10 @@ def build(args):
                 or pack.parent.parent != export_root or sha(pack) != package["sha256"]
                 or sha(source_dll) != package["native_dll_sha256"] or sha(pack.with_name(evidence.LOCK_LIBRARY)) != sha(source_dll)):
             raise ValueError("Staged build identity or native dependency does not match VerifyOnly.")
+        if mob_nav_exported(project):
+            staged_mob_sha = sha(pack.with_name(MOB_NAV_RESOURCE.name))
+            if staged_mob_sha != package.get("mob_nav_sha256") or staged_mob_sha != sha(project / MOB_NAV_RESOURCE):
+                raise ValueError("Staged enemy navigation library does not match VerifyOnly.")
         metadata["godot_version"] = version_info
         metadata["protocol"] = int(re.search(r"(?m)^const PROTOCOL\s*:?=\s*(\d+)", (project / "network_settings.gd").read_text())[1])
         gate = (project / "persistence_writer_integration.gd").read_text()
@@ -769,7 +789,7 @@ def build(args):
 
         retail = retail_probes(retail_stage, pack, metadata, env, profile_parent, record_profile)
         evidence.write_json(output / "package-verification.json", {key: package[key] for key in
-                            ("at", "sha256", "native_dll_sha256", "plan", "startup_logs")})
+                            ("at", "sha256", "native_dll_sha256", "mob_nav_sha256", "plan", "startup_logs") if key in package})
         if roots.configured:
             (stage / "evidence").mkdir()
         bundle(stage, pack, project, metadata, checks, retail)

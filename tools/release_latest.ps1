@@ -105,8 +105,14 @@ $staged=Join-Path $stageDirectory $(if($PlaytestVersion){'Mystical Garden.exe'}e
 $sourceLock=Join-Path $project 'assets/native/persistence_lock/b0_native_lock.dll'
 $stagedLock=Join-Path $stageDirectory 'b0_native_lock.dll'
 $installedLock=Join-Path $targetDirectory 'b0_native_lock.dll'
+$sourceMob=Join-Path $project 'mob_sim/bin/mob_nav.dll'
+$stagedMob=Join-Path $stageDirectory 'mob_nav.dll'
+$installedMob=Join-Path $targetDirectory 'mob_nav.dll'
+if(-not (Test-Path -LiteralPath $sourceMob -PathType Leaf)){throw 'The existing mob_sim navigation library must be built before exporting.'}
 $log=Join-Path $build 'export.log'
 $settings=Join-Path $project 'project.godot'
+$mobIgnore=Join-Path $project 'mob_sim/.gdignore'
+$originalMobIgnore=[IO.File]::ReadAllBytes($mobIgnore)
 $originalSettings=[IO.File]::ReadAllBytes($settings)
 $originalPreset=[IO.File]::ReadAllBytes($preset)
 $originalManifest=[IO.File]::ReadAllBytes($manifest)
@@ -144,9 +150,13 @@ try {
  $configuration+="`n[editor]`nimport/use_multiple_threads=false`n"
  [IO.File]::WriteAllText($settings,$configuration,[Text.UTF8Encoding]::new($false))
  if($PlaytestVersion){Copy-Item -LiteralPath $settings -Destination (Join-Path $stageDirectory 'export-project.godot')}
+ # The source checkout loads the optional native extension explicitly.
+ # Only the release scan needs to see its runtime resources by default.
+ [IO.File]::Delete($mobIgnore)
  & $Engine --headless --path $project --export-release 'Windows Desktop' $staged *> $log
  $exportExit=$LASTEXITCODE
 }finally {
+ [IO.File]::WriteAllBytes($mobIgnore,$originalMobIgnore)
  [IO.File]::WriteAllBytes($settings,$originalSettings)
  [IO.File]::WriteAllBytes($preset,$originalPreset)
  [IO.File]::WriteAllBytes($manifest,$originalManifest)
@@ -182,6 +192,8 @@ if($PlaytestVersion){
 }
 if(-not (Test-Path -LiteralPath $stagedLock -PathType Leaf) -or (Get-FileHash -LiteralPath $stagedLock).Hash -ne (Get-FileHash -LiteralPath $sourceLock).Hash){throw 'Missing or mismatched exported persistence lock.'}
 $verifiedLockHash=(Get-FileHash -LiteralPath $stagedLock).Hash
+if(-not (Test-Path -LiteralPath $stagedMob -PathType Leaf) -or (Get-FileHash -LiteralPath $stagedMob).Hash -ne (Get-FileHash -LiteralPath $sourceMob).Hash){throw 'Missing or mismatched exported enemy navigation library.'}
+$verifiedMobHash=(Get-FileHash -LiteralPath $stagedMob).Hash
 if(Select-String -LiteralPath $log -Pattern 'res://(?:docs|tests|tools|assets/source)/' -Quiet){throw 'Export included excluded source or archives.'}
 $smoke=Join-Path $packageRun 'package_smoke.gd'
 @'
@@ -190,7 +202,10 @@ func _initialize(): call_deferred("run")
 func run():
  var errors: Array=load("res://content_validator.gd").validate()
  for error in errors: printerr(error)
- for forbidden in ["res://test/net_test.gd","res://test/net_test.tscn","res://tests/playable.gd","res://tests/candidate_release_solo.gd","res://tests/candidate_release_party.gd","res://tools/make_natural_world.py","res://docs/SYSTEMS_REVIEW_2026-11-08.md","res://assets/source/natural_world.blend"]:
+ if not preload("res://mob_sim/mob_nav_world.gd").ensure_loaded() or not FileAccess.file_exists("res://mob_sim/data/abilities.json"):
+  errors.append("The packaged enemy simulation runtime is incomplete.")
+  printerr(errors.back())
+ for forbidden in ["res://test/net_test.gd","res://test/net_test.tscn","res://tests/playable.gd","res://tests/candidate_release_solo.gd","res://tests/candidate_release_party.gd","res://tools/make_natural_world.py","res://docs/SYSTEMS_REVIEW_2026-11-08.md","res://assets/source/natural_world.blend","res://mob_sim/tests/mob_nav_verify.gd","res://mob_sim/native/mob_nav.c"]:
   if FileAccess.file_exists(forbidden): errors.append("Excluded resource present: "+forbidden);printerr("Excluded resource present: "+forbidden)
  if errors.is_empty(): print("PASS: packaged runtime catalogs and exclusions")
  quit(0 if errors.is_empty() else 1)
@@ -210,8 +225,10 @@ if(-not $networkSmoke.passed -or $networkSmoke.run_id -ne $packagePlan.run_id -o
 & $python (Join-Path $PSScriptRoot 'test_workflow.py') package-commit --project $project --engine $Engine --pack $staged
 if($LASTEXITCODE -ne 0){throw 'Source or test evidence changed during packaging; current EXE remains intact.'}
 if((Get-FileHash -LiteralPath $stagedLock).Hash -ne $verifiedLockHash){throw 'Exported persistence lock changed during validation.'}
-if($VerifyOnly){Write-Output ('VERIFIED ONLY: '+$staged);Write-Output ('COMPANION: '+$stagedLock);return}
+if((Get-FileHash -LiteralPath $stagedMob).Hash -ne $verifiedMobHash){throw 'Exported enemy navigation library changed during validation.'}
+if($VerifyOnly){Write-Output ('VERIFIED ONLY: '+$staged);Write-Output ('COMPANION: '+$stagedLock);Write-Output ('COMPANION: '+$stagedMob);return}
 if((Latest).FullName -ne $target.FullName){throw 'Milestone name changed during build; rerun to select it.'}
+if((Test-Path -LiteralPath $installedMob -PathType Leaf) -and (Get-FileHash -LiteralPath $installedMob).Hash -ne $verifiedMobHash){throw 'The target directory contains a different enemy navigation DLL. Install this build in its own directory to preserve earlier builds.'}
 $backup=Join-Path $build ('backup-'+[DateTime]::Now.ToString('yyyyMMdd-HHmmss')+'-'+$target.Name)
 Copy-Item -LiteralPath $target.FullName -Destination $backup
 if(Test-Path -LiteralPath $installedLock -PathType Leaf){
@@ -220,9 +237,12 @@ if(Test-Path -LiteralPath $installedLock -PathType Leaf){
  Copy-Item -LiteralPath $stagedLock -Destination $installedLock
 }
 if((Get-FileHash -LiteralPath $installedLock).Hash -ne $verifiedLockHash){throw 'Installed persistence-lock hash mismatch.'}
+if(-not (Test-Path -LiteralPath $installedMob -PathType Leaf)){Copy-Item -LiteralPath $stagedMob -Destination $installedMob}
+if((Get-FileHash -LiteralPath $installedMob).Hash -ne $verifiedMobHash){throw 'Installed enemy navigation library hash mismatch.'}
 Copy-Item -LiteralPath $staged -Destination $target.FullName -Force
 if((Get-FileHash -LiteralPath $target.FullName).Hash -ne (Get-FileHash -LiteralPath $staged).Hash){throw 'Installed build hash mismatch.'}
 Write-Output ('UPDATED: '+$target.FullName)
 Write-Output ('COMPANION: '+$installedLock)
+Write-Output ('COMPANION: '+$installedMob)
 Write-Output ('BACKUP: '+$backup)
 Write-Output ('SOURCE: '+$fingerprint)
