@@ -221,25 +221,32 @@ func host(menu: Node) -> void:
 	check(floor_entry.distance_to(target)>.8,"usable Frost fixture area on generated floor")
 	game.tactics.position=target
 	game.encounter.set_hp(-1, 150)
-	game.tactics.stagger_until=Time.get_ticks_msec()+18000
+	# Keep the live floor's recipients for later settlement checks. This
+	# opening measures party attacks before the explicit incoming-hit cases.
+	var held_until := Time.get_ticks_msec()+30000
+	game.tactics.stagger_until=held_until
+	game.tactics.ready_at=held_until
+	if game.tactics.winding_up: game.tactics.strike_at=held_until
+	for scout: Dictionary in game.encounter.scout_tactics():
+		scout.stagger_until=held_until
+		scout.ready=held_until
+		if int(scout.windup)>0: scout.windup=held_until
 	var rows: Array=[]
 	var ruptures: Array=[]
 	game.set_meta(Events.RECORD,func(event):rows.append(event))
 	game.set_meta(&"frost_rupture_witness",func(spent,hp):ruptures.append([spent,hp]))
 	local.pos=floor_entry
 	local.facing=(target-floor_entry).normalized()
-	if shared_status_case:
-		# Different native delivery times must still contribute inside the live
-		# 3.6-second idle window. Start the three real attacks together.
-		for id in ids:
-			game.players[id].pos=floor_entry
-			game.players[id].facing=local.facing
-			mark("strike-"+str(id))
 	for id in ids:
-		var remote: Dictionary=game.players[id]
-		remote.pos=floor_entry
-		remote.facing=local.facing
-		mark("strike-"+str(id))
+		game.players[id].pos=floor_entry
+		game.players[id].facing=local.facing
+	if not check(await until(func():return ids.all(func(id):return read("strike-ready-"+str(id))=="ok")),
+			"every guest sees the authoritative expedition entry before attacking"):return
+	if shared_status_case:
+		# Keep all three native deliveries within the live 3.6-second idle window.
+		for id in ids: mark("strike-"+str(id))
+	for id in ids:
+		if not shared_status_case: mark("strike-"+str(id))
 		if not check(await until(func():return rows.any(func(e):return e.kind=="weapon_contact" and e.target=="leader" and e.source_actor==id)),
 			"guest direct hit applies refined Frost from "+str(id)):return
 	if party:
@@ -249,10 +256,12 @@ func host(menu: Node) -> void:
 	local.core_ready_at=0
 	local.core_cast_until=0
 	local.cast_until=0
-	var direction:=Vector2(local.facing.x,local.facing.z)
-	game.garden_action(1,Core.request(game,local,direction,1.1))
+	var offset: Vector3 = game.enemy_position(-1)-local.pos
+	var direction := Vector2(offset.x,offset.z)
+	game.garden_action(1,Core.request(game,local,direction.normalized(),direction.length()))
 	var wanted:=2 if party else 1
-	if not check(await until(func():return ruptures.size()>=wanted),"actual Rime Bloom ruptures on generated floor"):return
+	if not check(await until(func():return ruptures.size()>=wanted),
+			"actual Rime Bloom ruptures on generated floor (aim offset %s, leader %s, status %s)" % [offset, game.enemy_position(-1), game.status]):return
 	var burst: Array=ruptures[wanted-1]
 	check(burst[1]==21 and burst[0].any(func(stack):return stack.actor==1),
 		"Core stacks capture the strongest actually equipped matching maximum, including refined Catalyst")
@@ -400,7 +409,9 @@ func host(menu: Node) -> void:
 	local.cast_until=0
 	var thorn_kill := "part_5" in extra_cores
 	if not thorn_kill:
-		game.garden_action(1,Core.request(game,local,direction,1.1))
+		var final_offset: Vector3 = target-local.pos
+		var final_aim := Vector2(final_offset.x,final_offset.z)
+		game.garden_action(1,Core.request(game,local,final_aim.normalized(),final_aim.length()))
 	if not check(await until(func():return game.encounter_cleared() and game.encounter_rewarded),"a family kill activates Gate through guarded settlement"):return
 	if thorn_kill:
 		check(game.enemy_health()==0,"the maintained Thorn wound kills without an extra attack")
@@ -1032,7 +1043,12 @@ func guest(menu: Node, role: String) -> void:
 			"guest receives duplicate refusal"):return
 		game.ui.close_panels()
 		mark("graft-seen-"+str(id))
-	if not check(await until(func():return read("strike-"+str(id))=="ok" and game.stage.has_floor()),"guest sees generated Frost floor"):return
+	if not check(await until(func():
+		return game.stage.has_floor() and ExpeditionCase.is_wild(game.players[id]) \
+			and game.players[id].pos.distance_to(game.stage.visual_field.entry)<.3),
+		"guest sees its replicated position at the generated Frost floor entry"):return
+	mark("strike-ready-"+str(id))
+	if not check(await until(func():return read("strike-"+str(id))=="ok"),"host cues the guest strike"):return
 	game.send_action(true)
 	if inspect_contact_vfx:
 		var renderer=WorldViewCase.component(game,"combat")
