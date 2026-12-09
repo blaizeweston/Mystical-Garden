@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Older-save Review Card
+
+The title menu uses the Review Card for older-save imports and one-time personal inventory assignment. Import explains where eligible copies go and keeps the originals. Inventory assignment identifies the Garden and the receiving traveler, explains the permanent personal transfer and keeps shared resources in the Garden. Inventory assignment applies to the save paths and versions reviewed on the card.
+
+The focused import, stale assignment, menu, world guidance and guarded co-op rejoin fixtures passed. The assignment check confirmed the exact recipient, shared stock and recovery bytes. Native rendering and Escape passed at 1100 by 720, 800 by 600 and 520 by 390. The broader inventory custody suite repeated the same six assertions on the previous local main. Deferring proximity cue allocation until the world enters the scene tree cleared the preflight teardown leaks.
+
 ### Garden Frontier Map
 
 Garden Development's Expansion tab shows the owned boundary and exact reclaimable areas. Select a frontier by clicking or tapping inside its shape, or use the arrow keys after focusing the map. The selected area also highlights in the Garden. The quote shows usable ground, the Growth Energy cost, and the remaining balance or shortfall before confirmation.

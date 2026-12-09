@@ -148,7 +148,7 @@ func run() -> void:
  check(p!=null and p.inventory_custody.get("state")=="home" and p.inventory_custody.payload.seeds.eclipse_root==1,"cleanup-pending committed inventory returns exactly once")
  # Exercise the actual explicit legacy-assignment prompt on a third Garden.
  menu=current_scene
- check(menu.storage.new_world_guarded(2).get("ran",false),"create third disposable legacy-shaped Garden")
+ check(menu.storage.new_world_guarded(2,false,"","Willowrest").get("ran",false),"create third disposable legacy-shaped Garden")
  var legacy:=Progress.new();legacy.path=menu.storage.paths(2).garden
  check(legacy.load_garden()==OK,"load legacy-shaped Garden")
  legacy.stock[0]=4;legacy.unknown.append(1);legacy.personal_parts[1]=3
@@ -156,11 +156,18 @@ func run() -> void:
  check(Tx.committed(legacy.save_garden_guarded()),"commit historical host and keyed reserve")
  var legacy_bytes:=FileAccess.get_file_as_bytes(legacy.path)
  menu.select_slot(2);menu.launch(false)
- var prompt: ConfirmationDialog
- for child in menu.get_children():
-  if child is ConfirmationDialog and child.title=="Assign legacy personal resources":prompt=child
+ var prompt := menu.find_child("OlderSaveReview",false,false) as ConfirmationDialog
  if not check(is_title() and is_instance_valid(prompt),"historical unkeyed reserve requires explicit confirmation"):quit(1);return
- prompt.confirmed.emit()
+ check(prompt.get_cancel_button().has_focus() and prompt.find_child("OlderSaveSource",true,false).text=="Willowrest"
+  and prompt.find_child("OlderSaveDestination",true,false).text.begins_with(menu.character_summary(menu.selected_character).name)
+  and prompt.find_child("OlderSaveEffect",true,false).text.contains("Shared resources stay"), "the card shows the Garden and the selected traveler")
+ prompt.get_cancel_button().pressed.emit()
+ await process_frame
+ check(is_title() and not is_instance_valid(prompt) and FileAccess.get_file_as_bytes(legacy.path)==legacy_bytes,
+  "cancel leaves the unassigned Garden save intact")
+ menu.launch(false)
+ prompt = menu.find_child("OlderSaveReview",false,false) as ConfirmationDialog
+ prompt.get_ok_button().pressed.emit()
  if not await until(is_world):check(false,"confirmed historical assignment opens Garden");quit(1);return
  game=current_scene
  check(game.progress.legacy_personal_owner==owner and game.progress.stock[0]==0 and game.seed_reserve(game.players[1]).stock[0]==6 and game.seed_reserve(game.players[1]).parts[1]==6,"historical host and guest reserve imported once, profile inventory preserved")

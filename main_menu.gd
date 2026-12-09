@@ -5,7 +5,6 @@ const TravelerPreview = preload("res://title_traveler_preview.gd")
 const CoopSetup = preload("res://title_coop_setup.gd")
 const GuardedSession = preload("res://guarded_title_session.gd")
 const InventoryCustody=preload("res://inventory_custody.gd")
-var reviewed_inventory_assignment: Dictionary={}
 const RejoinCard = preload("res://ui/menus/rejoin_card.gd")
 const REJOIN_PAGE := 3
 var rejoin_card: RejoinCard
@@ -23,6 +22,7 @@ var garden_recovery_button: Button
 var character_recovery_button: Button
 const SaveRecoveryCard = preload("res://ui/menus/save_recovery_card.gd")
 const SaveLedger = preload("res://ui/menus/save_ledger.gd")
+const OlderSaveReview = preload("res://ui/menus/older_save_review.gd")
 var recovery_confirmation: SaveRecoveryCard
 var reviewed_backup: Dictionary = {}
 var recovery_owner_picker: OptionButton
@@ -753,17 +753,19 @@ func apply_recovery() -> void:
 
 func review_legacy_import() -> void:
 	if not production_route or not production_backend_ready or transitioning or not import_legacy: return
-	var prompt := ConfirmationDialog.new()
+	var prompt := _older_save_review(import_legacy_saves)
+	prompt.open_import()
+
+func _older_save_review(on_confirm: Callable) -> OlderSaveReview:
+	var prompt := OlderSaveReview.new()
 	add_child(prompt)
-	prompt.title = "Import older saves"
-	prompt.ok_button_text = "Import"
-	prompt.dialog_text = "Copy eligible older saves into available slots? The originals will be kept."
 	prompt.confirmed.connect(func():
 		prompt.hide()
-		import_legacy_saves()
-		prompt.queue_free())
+		remove_child(prompt)
+		prompt.queue_free()
+		on_confirm.call(), CONNECT_ONE_SHOT)
 	prompt.canceled.connect(prompt.queue_free)
-	prompt.popup_centered(Vector2i(520,180))
+	return prompt
 
 func import_legacy_saves() -> void:
 	if not production_route or not production_backend_ready or transitioning or not import_legacy: return
@@ -1119,7 +1121,7 @@ func _create_character_guarded(character_name: String, class_id: int, appearance
 	select_slot(selected)
 	if start_garden: new_game.call_deferred()
 
-func _launch_guarded(join: bool, rejoin: Dictionary = {}) -> void:
+func _launch_guarded(join: bool, rejoin: Dictionary = {}, accepted_assignment: Dictionary = {}) -> void:
 	if production_route and not production_backend_ready: return
 	var profile := character_summary(selected_character)
 	var garden := {} if join else garden_summary(selected)
@@ -1165,24 +1167,16 @@ func _launch_guarded(join: bool, rejoin: Dictionary = {}) -> void:
 		# Authorize the exact reviewed save paths and durable bytes, not that
 		# transient value. Persist the new origin only in the guarded checkout.
 		var reviewed: Dictionary={"character":game.local_character.identity,"character_path":game.local_character.path,"garden_path":game.progress.path,"profile":profile.digest,"garden":garden.digest}
-		if reviewed_inventory_assignment!=reviewed:
-			var traveller: String=game.local_character.data.name
-			session_owner.release();game.free()
-			var prompt:=ConfirmationDialog.new()
-			prompt.title="Assign legacy personal resources"
-			prompt.dialog_text="This Garden's historical personal stash was not assigned to a character. Permanently assign those resources to %s? Shared resources remain in this Garden."%traveller
-			prompt.ok_button_text="Assign to "+traveller
-			prompt.confirmed.connect(func():
-				reviewed_inventory_assignment=reviewed
-				prompt.hide()
-				prompt.queue_free()
-				_launch_guarded(false))
-			prompt.canceled.connect(prompt.queue_free)
-			add_child(prompt)
-			prompt.popup_centered(Vector2i(570,200))
+		if accepted_assignment != reviewed:
+			var traveler: String = game.local_character.data.name
+			var garden_name: String = garden.get("garden_name", "")
+			if garden_name.is_empty(): garden_name = "Garden Slot %d" % (selected + 1)
+			session_owner.release()
+			game.free()
+			var prompt := _older_save_review(_launch_guarded.bind(false, {}, reviewed))
+			prompt.open_assignment(garden_name, traveler, profile.get("class_name", ""))
 			return
 		game.legacy_inventory_assignment=true
-	reviewed_inventory_assignment={}
 	if not join:
 		var preference := GuardedSession.outcome(storage.remember_slot_guarded(selected))
 		if not GuardedSession.completed(preference):

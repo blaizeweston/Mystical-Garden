@@ -581,6 +581,8 @@
         "main_menu.gd",
         "ui/menus/save_recovery_card.gd",
         "ui/menus/save_recovery_card.gd.uid",
+        "ui/menus/older_save_review.gd",
+        "ui/menus/older_save_review.gd.uid",
         "ui/menus/save_ledger.gd",
         "ui/menus/save_ledger.gd.uid",
         "settings_panel.gd",
@@ -2218,6 +2220,7 @@
       "systems": ["hex_terrain"],
       "package": false
     },
+    "older_save_assignment": {"kind":"unit","systems":["menus","inventory_custody","characters","persistence_operations","persistence_save_access"],"package":false},
     "legacy_import_recovery": {
       "candidate_release": true,
       "kind": "unit",

@@ -142,8 +142,19 @@ func exercise(menu: Node) -> void:
  raw(G,FileAccess.get_file_as_string(LG))
  raw(P,FileAccess.get_file_as_string(LP))
  before=snap()
+ menu.review_legacy_import()
+ var prompt := menu.find_child("OlderSaveReview",false,false) as ConfirmationDialog
+ check(prompt != null and prompt.visible and prompt.get_cancel_button().has_focus()
+  and prompt.find_child("OlderSaveDestination",true,false).text.contains("Available Garden and traveler slots")
+  and prompt.find_child("OlderSaveEffect",true,false).text.contains("original saves stay"), "the review names the import destination and preserves originals")
+ if prompt == null: return
+ prompt.get_cancel_button().pressed.emit()
+ await process_frame
+ check(snap()==before and not is_instance_valid(prompt), "Cancel closes the import review without changing saves")
  menu.set_meta(&"legacy_import_test_fault",func(phase,_path): return ERR_CANT_CREATE if phase=="publish_receipt" else OK)
- menu.import_legacy_saves()
+ menu.review_legacy_import()
+ prompt = menu.find_child("OlderSaveReview",false,false) as ConfirmationDialog
+ prompt.get_ok_button().pressed.emit()
  check(menu.notice.text.contains("cleanup") and FileAccess.file_exists(R) and FileAccess.file_exists(C),"cleanup pending keeps all committed data")
  check(Slots._save_digest(LG)==before[LG] and Slots._save_digest(LP)==before[LP] and not FileAccess.file_exists(conflict),"immutable originals replace the need for a backup of a fresh destination")
  record("committed_cleanup_pending",before,menu.notice.text)

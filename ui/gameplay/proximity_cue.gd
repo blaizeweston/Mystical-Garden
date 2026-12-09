@@ -7,19 +7,21 @@ const WORLD_TEXT_HEIGHT := 0.288 # Existing seed pod's 36px Label3D at .008 worl
 const REVIVAL_RADIUS := .88
 const REVIVAL_AMBER := Color("#e5c18b")
 const REVIVAL_BLOCKED := Color("#b08461")
-var _title := Label.new()
-var _rows := VBoxContainer.new()
+var _title: Label
+var _rows: VBoxContainer
 var _actions: Array[HBoxContainer] = []
-var _revival_cost := Label.new()
-var _ground_ring := MeshInstance3D.new()
+var _revival_cost: Label
+var _ground_ring: MeshInstance3D
 var _ring_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title = Label.new()
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_title)
+	_rows = VBoxContainer.new()
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation",2)
 	add_child(_rows)
@@ -35,6 +37,7 @@ func _ready() -> void:
 		row.add_child(key)
 		row.add_child(Label.new())
 		_actions.append(row)
+	_revival_cost = Label.new()
 	_revival_cost.name = "RevivalCost"
 	_revival_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_revival_cost.add_theme_color_override("font_color", Color("#e7d0a5"))
@@ -47,6 +50,7 @@ func _ready() -> void:
 	ring_mesh.rings = 48
 	ring_mesh.ring_segments = 8
 	_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ground_ring = MeshInstance3D.new()
 	_ground_ring.name = "RevivalGroundRing"
 	_ground_ring.mesh = ring_mesh
 	_ground_ring.material_override = _ring_material
