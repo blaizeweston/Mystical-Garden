@@ -90,6 +90,18 @@ func start() -> bool:
  # the runner's disposable root, so unrelated heartbeats would add contention.
  world.set_process(false)
  world.set_physics_process(false)
+ if host:
+  world.players[1].pos=world.Stage.HEART
+  world.act(1,false)
+  var growth := preload("res://garden_growth_service.gd")
+  var reveals: Array=growth.projection(world,1).pending
+  if not world.heart_awakened() or reveals.is_empty() or reveals[0].kind!="awakening":
+   check(false,"guarded host starts the First Awakening")
+   return false
+  world.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+  if growth.awakening_active(world,1) or not world.stage.gate_position().is_finite():
+   check(false,"confirming First Awakening activates the real host Gate")
+   return false
  return true
 
 func run() -> void:
