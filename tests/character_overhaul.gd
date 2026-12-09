@@ -5,6 +5,9 @@ const Motion=preload("res://weapon_motion.gd")
 const Weapons=preload("res://weapon_visuals.gd")
 const Field=preload("res://field_traveller.gd")
 const Polearms=preload("res://plant_polearms.gd")
+const Bulwark=preload("res://living_bulwark_visuals.gd")
+const Talons=preload("res://graft_talon_visuals.gd")
+const HOVER_CLOCK := 1.0
 var failed:=false
 func check(ok: bool,message: String) -> void:
  if not ok:failed=true;printerr("FAIL character overhaul: ",message)
@@ -31,15 +34,30 @@ func run():
     for w in 3:
      var form: String=game.Classes.DEFINITIONS[c].weapons[w].visual;var profile:=Motion.profile(form)
      actor.visual_weapon=Weapons.build(game.stage,c,w);actor.visual_weapon.reparent(actor.model,false)
-     var previous: Array=[]
+     if form=="knives":
+      actor.secondary_weapon=Weapons.build(game.stage,c,w,true)
+      actor.secondary_weapon.reparent(actor.model,false)
      for phase in [0.0,.1,.25,float(profile.release),.7,.95,1.0]:
-      Avatar.animate(actor,true,phase,form,{"equipped":true},1.0/60.0);Weapons.animate(actor,form,phase,true,0,2)
+      Avatar.animate(actor,true,phase,form,{"equipped":true},1.0/60.0)
+      Weapons.animate(actor,form,phase,true,0,2,{"preview_clock":HOVER_CLOCK})
       var left:=Field.hand(actor,true)
       var right:=Field.hand(actor,false)
       var expected:=left if form=="bow" else preload("res://seed_focus_animation.gd").held_center(actor.field_rig) if form=="orb" else right
       var handle: Vector3=actor.visual_weapon.global_transform*Vector3(actor.visual_weapon.get_meta("handle",Vector3.ZERO))
-      if form!="ring" or phase<float(profile.release)*.55:
-       check(handle.distance_to(expected)<(.022 if form in ["knives","ring"] else .001),"weapon handle stays in actual palm across body/slider/phase extremes: "+form)
+      match form:
+       "bulwark":
+        check(actor.visual_weapon.has_node("LivingBulwarkModel") and actor.visual_weapon.global_transform.is_equal_approx(Bulwark.forearm_transform(actor)),"Living Bulwark follows the posed forearm across body and slider extremes")
+       "knives":
+        check(actor.visual_weapon.has_node("GraftTalonModel") and actor.secondary_weapon.has_node("GraftTalonModel")
+         and actor.visual_weapon.global_transform.is_equal_approx(Talons.mount(actor,false))
+         and actor.secondary_weapon.global_transform.is_equal_approx(Talons.mount(actor,true)),"both Graft Talons follow their forearms across body and slider extremes")
+       "whip":
+        var focus: Node3D=actor.visual_weapon.find_child("HoverCenter",true,false)
+        check(focus!=null and focus.global_position.distance_to(Weapons.grave_mount(actor,phase,true,HOVER_CLOCK).origin)<.002,
+         "Grave Grasp's authored center follows the hovering cast across body and slider extremes")
+       _:
+        if form!="ring" or phase<float(profile.release)*.55:
+         check(handle.distance_to(expected)<(.022 if form=="ring" else .001),"weapon handle stays in actual palm across body/slider/phase extremes: "+form)
       for joint in actor.field_rig.skeleton.get_bone_count():check(actor.field_rig.skeleton.get_bone_pose_rotation(joint).is_normalized(),"finite normalized animation rotations")
       if form=="blade":
        check(actor.visual_weapon.has_node("RootbladeModel"),"Rootblade mesh is attached on the normal weapon path")
@@ -53,6 +71,8 @@ func run():
         var nock: Vector3=actor.visual_weapon.get_node("NockedArrow").to_global(Vector3(0,.2,-.2))
         check(nock.distance_to(right)<.035,"draw palm meets the moving nock through release: "+str([sex,extreme,phase,nock.distance_to(right)]))
        check(actor.visual_weapon.get_node("NockedArrow").visible==(phase<float(profile.release)),"nocked arrow vanishes at the committed release")
+     if form=="knives":
+      actor.secondary_weapon.free();actor.erase("secondary_weapon")
      actor.visual_weapon.free();actor.erase("visual_weapon")
   Appearance.apply(actor,look);actor.pace=0
   for form in Motion.PROFILES:
