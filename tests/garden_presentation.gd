@@ -25,17 +25,28 @@ func run():
 	check(old_profile.appearance.slice(0,5) == [0,0,0,0,0] and old_profile.xp[0] == 20, "old profiles gain default appearance without losing progress")
 	var malformed := Character.normalize({"appearance": [999,-1,999,999,999]})
 	check(malformed.appearance.slice(0,5) == [3,0,2,2,2], "incoming appearance options are bounded")
-	var game = load("res://world.tscn").instantiate()
-	var token := Crypto.new().generate_random_bytes(8).hex_encode()
-	game.progress.path = "res://.godot/garden_test_" + token + ".cfg"
-	game.local_character.path = game.progress.path + ".character"
-	root.add_child(game)
+	var menu: Node = load("res://main_menu.tscn").instantiate()
+	root.add_child(menu)
+	current_scene=menu
+	menu.request_create_character()
+	menu.creator.name_field.text="Appearance Traveler"
+	menu.creator.options[0].select(1)
+	menu.creator.options[3].select(1)
+	menu.creator.confirmed.emit()
+	menu.new_game()
+	await process_frame
+	var game: Node = current_scene
+	if not is_instance_valid(game) or not game.has_method("garden_action"):
+		check(false,"the title opens the Garden with the newly created traveler")
+		quit(1)
+		return
 	game.set_process(false)
 	game.set_physics_process(false)
 	var p: Dictionary = game.players[1]
-	game.garden_action(1, "look_0")
-	game.garden_action(1, "look_3")
-	check(p.character.appearance.slice(0,5) == [1,0,0,1,0], "Garden appearance controls change only selected options")
+	check(p.character.appearance.slice(0,5) == [1,0,0,1,0], "the character creator commits exactly the chosen tint and hairstyle")
+	var garden_look: Array = p.character.appearance.duplicate()
+	game.garden_action(1,"look_0")
+	check(p.character.appearance==garden_look,"Garden interaction does not edit appearance")
 	var reload := Character.new()
 	reload.path = game.local_character.path
 	check(reload.load_profile() == OK and reload.data.appearance == p.character.appearance, "appearance survives saving and reloading")
@@ -51,7 +62,27 @@ func run():
 	check(game.stage.experimental_garden != null, "modern Garden owns the visible sanctuary")
 	var actor: Dictionary = game.stage.avatar_models[1]
 	check(p.character.appearance[Appearance.HOOD]==1 and not actor.field_rig.scene.find_child("FieldHair1",true,false).visible, "hood conceals the retained hairstyle")
-	game.garden_action(1,"look_5")
+	game.return_to_main_menu()
+	await process_frame
+	menu=current_scene
+	if not is_instance_valid(menu) or not menu.has_method("request_create_character"):
+		check(false,"leaving the Garden returns to the appearance editor on the title")
+		quit(1)
+		return
+	menu.request_create_character()
+	var hood_option: int = Appearance.OPTION_FIELDS.find(Appearance.HOOD)
+	check(menu.creator.options[3].selected==1 and menu.creator.options[hood_option].selected==1,"editing reloads the selected hair and hood")
+	menu.creator.options[hood_option].select(0)
+	menu.creator.confirmed.emit()
+	menu.continue_button.pressed.emit()
+	await process_frame
+	game=current_scene
+	if not is_instance_valid(game) or not game.has_method("garden_action"):
+		check(false,"Continue loads the updated traveler into the same Garden")
+		quit(1)
+		return
+	game.set_process(false)
+	game.set_physics_process(false)
 	game._process(.016)
 	actor=game.stage.avatar_models[1]
 	check(actor.field_rig.scene.find_child("FieldHair1",true,false).visible and not actor.field_rig.scene.find_child("FieldHair0",true,false).visible, "selected field hair is visible without overlapping other styles")
