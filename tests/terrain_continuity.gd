@@ -9,6 +9,7 @@ const Catalog = preload("res://assets/terrain_m02/terrain_catalog.tres")
 const Garden = preload("res://assets/terrain_m02/garden_clearing.tres")
 const Wilds = preload("res://assets/terrain_m02/wilds_riverwood.tres")
 const Bark = preload("res://assets/terrain_m02/heart_bark.gdshader")
+const Scar = preload("res://assets/heart/scar/scar_art.gd")
 const Preview = preload("res://assets/terrain_m02/terrain_preview.tscn")
 
 var failed := false
@@ -199,7 +200,10 @@ func _sculpt(scene: Node3D) -> void:
 		if canopy!=null: bounds=bounds.merge(canopy.get_aabb())
 		_check(model.is_visible_in_tree() and bounds.size.y>height,"progressively taller imported stage")
 		height=bounds.size.y
-		_check(model.mesh.get_surface_count()>0 and model.has_node("Fissure") and model.get_node("Fissure").material_override.emission_enabled,"textured bark and fitted emissive core")
+		var fissure := model.get_node_or_null("Fissure") as MeshInstance3D
+		var core := fissure.material_override as ShaderMaterial if fissure!=null else null
+		_check(model.mesh.get_surface_count()>0 and core!=null and core.shader==Scar.CORE
+			and core.get_shader_parameter("resting_energy")>0.0,"textured bark and fitted emissive scar core")
 		_check((canopy!=null)==(i==7),"only Worldheart separates the overhead crown")
 		_check(model.scale==Vector3.ONE and model.position==Vector3.ZERO,"common grounded origin with uniform import scale")
 	stages.select(4)
