@@ -299,14 +299,24 @@ func host(menu: Node) -> void:
 		var visitor: Dictionary=game.players[ids[index]]
 		var source: int=ids[index]
 		var primary: String=preload("res://plant_affinities.gd").for_part(visitor.weapon).primary_affinity
-		if primary=="water": local[Conditions.STATE] = local[Conditions.STATE].with_slow_until(Time.get_ticks_msec()+4000)
 		var native_max: int=game.Life.native_maximum(game,local)
 		if not check(await until(func():
 			return Time.get_ticks_msec()>=maxi(int(visitor.get("cast_until",0)),int(visitor.get("core_cast_until",0)))),
 			"next remote B waits for the native cast window"):return
 		var aim: Vector3=visitor.facing
 		var departure: Vector3=visitor.pos
-		if primary=="spirit":
+		var distance := 1.1
+		if primary in ["water","thorn","fire"]:
+			var leader: Vector3=game.enemy_position(-1)
+			var skill: Dictionary=game.combat_build(visitor).core_skill()
+			distance=departure.distance_to(leader)
+			if not check(distance>.22 and distance<=skill.range and game.battlefield.clear_line(departure,leader),
+					"guest %s Core has a clear lane to the real leader" % primary):return
+			aim=departure.direction_to(leader)
+			if primary=="water":
+				local.pos=departure.lerp(leader,.45)
+				local[Conditions.STATE] = local[Conditions.STATE].with_slow_until(Time.get_ticks_msec()+4000)
+		elif primary=="spirit":
 			var spirit=preload("res://spirit_affinity.gd")
 			var best:=0.0
 			for lane in 8:
@@ -316,7 +326,7 @@ func host(menu: Node) -> void:
 					best=extent
 					aim=candidate
 			if not check(best>=spirit.MIN_STEP,"generated floor offers a clear direction for Phantom Step"): return
-		mark("cast-"+str(source),str(Vector2(aim.x,aim.z)))
+		mark("cast-"+str(source),JSON.stringify([aim.x,aim.z,distance]))
 		if not check(await until(func():return rows.any(func(e):return e.kind=="core_action" and e.primary_affinity==primary and e.source_actor==source)),
 			"native "+primary+" Core RPC resolves by the host"):return
 		match primary:
@@ -326,13 +336,13 @@ func host(menu: Node) -> void:
 			"fire":
 				check(Effects.read(game,-1).get("affinity_burning",{}).get("contributors",{}).values().any(func(row):return row.actor==source),"guest trail actually ignites leader")
 			"water":
-				check(await until(func():return local[Conditions.STATE].slow_until_ms()==0 and Effects.read(game,-1).get("affinity_drenched",{}).get("sources",{}).values().any(func(row):return row.actor==source and row.slot=="core")),
-					"guest Dewfall cleanses host and actually Drenches leader")
+				if not check(await until(func():return local[Conditions.STATE].slow_until_ms()==0 and Effects.read(game,-1).get("affinity_drenched",{}).get("sources",{}).values().any(func(row):return row.actor==source and row.slot=="core")),
+					"guest Dewfall cleanses host and actually Drenches leader"):return
 			"thorn":
-				check(await until(func():return Effects.read(game,-1).get("affinity_bleed",{}).get("contributors",{}).values().any(func(row):return row.actor==source)),
-					"stationary guest Thorn Line slows and wounds a real enemy on the host")
+				if not check(await until(func():return Effects.read(game,-1).get("affinity_bleed",{}).get("contributors",{}).values().any(func(row):return row.actor==source)),
+					"stationary guest Thorn Line slows and wounds a real enemy on the host"):return
 				mark("thorn-"+str(source))
-				check(await until(func():return read("thorn-seen-"+str(source))=="ok"),"guest receives the authoritative field geometry")
+				if not check(await until(func():return read("thorn-seen-"+str(source))=="ok"),"guest receives the authoritative field geometry"):return
 			"wood":
 				check(local.get("affinity_bark_grants",[]).any(func(grant):return grant.actor==source and grant.quality=="refined"),"Ironbark applies the refined guest grant on the host")
 				if mixed_wood_ward:
@@ -1095,8 +1105,8 @@ func guest(menu: Node, role: String) -> void:
 		game.send_garden_action("class_skill")
 	if int(picks[1])>0:
 		if not check(await until(func():return not read("cast-"+str(id)).is_empty()),"host asks guest to cast at actual enemy"):return
-		var raw := read("cast-"+str(id)).trim_prefix("(").trim_suffix(")").split(",")
-		game.send_garden_action(Core.request(game,game.players[id],Vector2(float(raw[0]),float(raw[1])),1.1))
+		var raw: Array = JSON.parse_string(read("cast-"+str(id)))
+		game.send_garden_action(Core.request(game,game.players[id],Vector2(float(raw[0]),float(raw[1])),float(raw[2])))
 		var material := preload("res://plant_affinities.gd").for_part(int(picks[1]))
 		if material.get("primary_affinity")=="thorn":
 			if check(await until(func():
