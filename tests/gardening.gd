@@ -33,6 +33,13 @@ func run():
 	check(game.progress.parts[2] == before, "immature plants cannot be harvested")
 	game.progress.advance_growth(float(game.Seeds.DEFINITIONS[2].grow_seconds)*.4375)
 	interact(game,p)
+	game._process(.016)
+	var crop: Node=game.get_node("GardenInteractions/Crops")
+	crop._process(0.0)
+	check(crop.panel.visible and crop.harvest.visible and game.progress.plots[0].species==2,"the mature crop opens its choice without harvesting")
+	crop.harvest.pressed.emit()
+	crop.confirm.pressed.emit()
+	game.ui.close_panels()
 	check(game.progress.parts[2] == before + 1 and game.progress.plots[0].species == -1, "harvest grants the species part and empties the bed")
 	p.seed_choice = 1
 	interact(game,p)
