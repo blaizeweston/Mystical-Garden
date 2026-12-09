@@ -26,10 +26,15 @@ func run() -> void:
   check(game.upgrade_checkpoint_open()==(floor_number%3==0),"cards every third gate "+str(floor_number))
   check(game.extraction_checkpoint_open()==(floor_number%6==0),"extraction every sixth gate "+str(floor_number))
   game.encounter.set_hp(-1, 1);check(not game.upgrade_checkpoint_open() and not game.extraction_checkpoint_open(),"clearing required");game.encounter.set_hp(-1, 0)
- ExpeditionCase.set_world(game, {"encounter_number": 3});p.pos=game.battlefield.advance;game._process(.016)
- check(not UIFixture.control(game,"guide").text.contains("T  Extract"),"third gate does not advertise extraction")
+ ExpeditionCase.set_world(game, {"encounter_number": 3});p.pos=game.battlefield.advance;game._process(.5)
+ var cue: Control=UIFixture.control(game,"interaction_cue")
+ var extract_row: HBoxContainer=cue._actions[1]
+ check(cue.visible and cue._title.text=="Onward Gate" and not extract_row.is_visible_in_tree(),"third gate shows an onward cue without extraction")
  game.expedition_transitions.checkpoint(1,false);check(ExpeditionCase.is_wild(p),"third gate cannot bank carried loot")
- ExpeditionCase.set_world(game, {"encounter_number": 6});game._process(.016);check(UIFixture.control(game,"guide").text.contains("T  Extract"),"sixth gate advertises extraction")
+ ExpeditionCase.set_world(game, {"encounter_number": 6});game._process(.5)
+ check(cue.visible and cue._title.text=="Onward Gate" and extract_row.is_visible_in_tree()
+  and extract_row.get_child(0).text==preload("res://app_settings.gd").hint("extract") and extract_row.get_child(1).text=="Extract",
+  "sixth gate advertises the current extraction binding beside the gate")
  var previous_route: int=game.participation.route()
  game.participation.project_world({"destination":3})
  check(game.participation.route()==previous_route and game.extraction_checkpoint_open(),"unknown route cannot replace the current checkpoint")
