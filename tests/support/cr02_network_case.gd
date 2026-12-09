@@ -258,7 +258,7 @@ func guest(menu: Node, mismatch: bool) -> void:
 	check(not UIFixture.control(world,"checkpoint_menu").visible,"guest picker stays closed until the guest interacts")
 	world.send_action(false)
 	var offer_received := func() -> bool:
-		return read("cards")=="ok" and world.ui.checkpoint_revision()>0 and UIFixture.control(world,"checkpoint_cards").get_child_count()==3 and "12 Essence" in UIFixture.control(world,"checkpoint_notice").text
+		return read("cards")=="ok" and world.ui.checkpoint_revision()>0 and UIFixture.control(world,"checkpoint_cards").get_child_count()==3 and "12 Essence" in UIFixture.control(world,"checkpoint_budget").text
 	if not check(await until(offer_received),
 		"guest receives three actual options and an authoritative starting wallet"):return
 	for balance in [10,6,0]:
@@ -267,7 +267,7 @@ func guest(menu: Node, mismatch: bool) -> void:
 		world.send_garden_action(world.affinity_checkpoint_action(revision,"0"))
 		world.send_garden_action(world.affinity_checkpoint_action(revision,"reroll"))
 		var reroll_received := func() -> bool:
-			return world.ui.checkpoint_revision()>revision and "%d Essence" % balance in UIFixture.control(world,"checkpoint_notice").text
+			return world.ui.checkpoint_revision()>revision and "%d Essence" % balance in UIFixture.control(world,"checkpoint_budget").text
 		if not check(await until(reroll_received),
 			"new offer revision and exact balance after reroll; stale requests do nothing"):return
 	var chosen: String = world.affinity_checkpoint_action(world.ui.checkpoint_revision(),"0")
