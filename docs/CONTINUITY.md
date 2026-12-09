@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Ally revival Ground Ring
+
+A thin amber Ground Ring marks the fallen traveler within a standing teammate’s reach. The nearby prompt uses the configured Interact binding and shows that the ally loses maximum HP. A muted ring identifies a blocked revival with its reason. The ring clears when the target leaves reach, revives, or an overlay interrupts interaction. Guests use the visible floor’s geometry to find the target, and the host still authorizes revival.
+
+World guidance, gameplay UI and revival fixtures passed. Native windowed renders checked body alignment at 1100 × 720 and 520 × 370. Loopback co-op verified cue placement and clearing for each peer and host-authorized revival.
+
 ### Expedition entry
 
 New expeditions begin on Floor 1 of the Outer Grove. The Wilds Gate handles class, equipment and cargo preparation. The party reaches the Sable Mire and Hollow Below as it clears each biome. Biome clears and records remain in Garden saves, and Continue Expedition restores the biome and floor from a suspended run.

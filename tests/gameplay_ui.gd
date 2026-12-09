@@ -216,6 +216,7 @@ func run() -> void:
 	ui.present_travel({})
 	check(not roster.visible,"an ended ready check stays hidden")
 	check_vote_card(ui)
+	check_revival_cue(ui)
 	ui.present_menu({"session_text":"Solo","role":"Solo","can_host":true,"can_join":true,
 		"can_leave":false,"can_save":true,"can_bank":false,"wild":false})
 	check(control(ui,"AppearanceMenu")==null and control(ui,"AppearanceButton")==null,"appearance is absent from the Game Menu")
@@ -283,6 +284,43 @@ func run() -> void:
 	await process_frame
 	if not failed: print("PASS: standalone gameplay UI ownership, exclusive overlays, detached HUD/travel, revision-bound cards, details, exhaustion and confirmed action requests")
 	quit(1 if failed else 0)
+
+func check_revival_cue(ui: Node) -> void:
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.position = Vector3(4, 7, 8)
+	camera.look_at(Vector3.ZERO)
+	camera.make_current()
+	var cue: Control = control(ui,"InteractionCue")
+	var ring: MeshInstance3D = control(ui,"RevivalGroundRing")
+	var cost: Label = control(ui,"RevivalCost")
+	var target := {"name":"Fern","position":Vector3.ZERO,"height":.9,"width":1.02,"show_name":false,
+		"actions":[{"binding":"interact","text":"Revive"}],"revival":{"cost":20,"allowed":true}}
+	ui.present_interaction(target,camera,Vector3.ZERO,Vector3.INF)
+	check(cue.visible and ring.visible and ring.global_position.is_equal_approx(Vector3.UP * .055)
+		and cost.text=="Ally loses 20 max HP" and cost.visible,"revival renders one depth-tested ring and explains who pays")
+	var settings = Settings.new()
+	settings.values.bindings.interact = [{"kind":"key","code":KEY_F}]
+	settings.apply()
+	ui.present_interaction(target,camera,Vector3.ZERO,Vector3.INF)
+	check(cue._actions[0].get_child(0).text=="F","revival reads the active Interact binding")
+	Settings.new().apply()
+	ui.toggle_panel("session")
+	check(not cue.visible and not ring.visible,"opening a menu hides both parts of the revival cue")
+	ui.close_panels()
+	target.revival.allowed = false
+	target.actions = [{"binding":"","text":"Ally’s max HP is too low"}]
+	ui.present_interaction(target,camera,Vector3.ZERO,Vector3.INF)
+	check(ring.visible and not cost.visible and not cue._actions[0].get_child(0).visible,"blocked revival marks only the ally and reason")
+	ui.present_interaction({},camera,Vector3.ZERO,Vector3.INF)
+	check(not cue.visible and not ring.visible,"losing the target hides the ring")
+	target.erase("revival")
+	target.actions = [{"binding":"interact","text":"Pick up"}]
+	ui.present_interaction(target,camera,Vector3.ZERO,Vector3.INF)
+	check(cue.visible and not ring.visible and not cost.visible,"unrelated proximity cues never use the revival ring")
+	ui.present_interaction({},camera,Vector3.ZERO,Vector3.INF)
+	camera.free()
+
 
 func check_vote_card(ui: Node) -> void:
 	var vote := {"kind":"extract","ready":false,"local_id":12,"can_agree":false,

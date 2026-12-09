@@ -34,9 +34,10 @@ static func _interaction(facts: Dictionary) -> Dictionary:
 		return cue("Dormant Heart","Awaken",garden.heart,2.0,1.54)
 	if not facts.rescue.is_empty():
 		var rescue: Dictionary=facts.rescue
-		var command := "Revive · %d max HP"%int(rescue.cost) if rescue.allowed else "Too little max HP"
+		var command := "Revive" if rescue.allowed else "Ally’s max HP is too low"
 		var revive := cue(str(rescue.name),command,rescue.position,.9,1.02,"interact" if rescue.allowed else "")
 		revive.show_name=false # The fallen traveler already has a party nameplate.
+		revive.revival = {"cost":int(rescue.cost), "allowed":bool(rescue.allowed)}
 		return revive
 	if not facts.pickup.is_empty():
 		return facts.pickup.duplicate(true)

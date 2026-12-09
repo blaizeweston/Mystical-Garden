@@ -4,9 +4,15 @@ extends Control
 const Settings = preload("res://app_settings.gd")
 const Style = preload("res://root_ui.gd")
 const WORLD_TEXT_HEIGHT := 0.288 # Existing seed pod's 36px Label3D at .008 world units per pixel.
+const REVIVAL_RADIUS := .88
+const REVIVAL_AMBER := Color("#e5c18b")
+const REVIVAL_BLOCKED := Color("#b08461")
 var _title := Label.new()
 var _rows := VBoxContainer.new()
 var _actions: Array[HBoxContainer] = []
+var _revival_cost := Label.new()
+var _ground_ring := MeshInstance3D.new()
+var _ring_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -29,6 +35,26 @@ func _ready() -> void:
 		row.add_child(key)
 		row.add_child(Label.new())
 		_actions.append(row)
+	_revival_cost.name = "RevivalCost"
+	_revival_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_revival_cost.add_theme_color_override("font_color", Color("#e7d0a5"))
+	_revival_cost.hide()
+	_rows.add_child(_revival_cost)
+
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = REVIVAL_RADIUS - .048
+	ring_mesh.outer_radius = REVIVAL_RADIUS
+	ring_mesh.rings = 48
+	ring_mesh.ring_segments = 8
+	_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ground_ring.name = "RevivalGroundRing"
+	_ground_ring.mesh = ring_mesh
+	_ground_ring.material_override = _ring_material
+	_ground_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ground_ring.hide()
+	add_child(_ground_ring)
+	visibility_changed.connect(func():
+		if not is_visible_in_tree(): _ground_ring.hide())
 	hide()
 
 
@@ -64,11 +90,13 @@ func present(target: Dictionary, camera: Camera3D, offset: Vector3, player_marke
 		var player_label := Rect2(player_at-Vector2(1.46 * font_size,.78 * font_size),Vector2(2.92,1.56)*font_size)
 		if _title.get_rect().intersects(player_label):
 			_title.position.y=maxf(4.0,player_label.position.y-_title.size.y-2.0)
+	var revival: Dictionary = target.get("revival", {})
 	var commands: Array=target.actions
 	for index in _actions.size():
 		var row := _actions[index]
 		row.visible=index<commands.size()
 		if not row.visible: continue
+		row.alignment = BoxContainer.ALIGNMENT_CENTER if not revival.is_empty() else BoxContainer.ALIGNMENT_BEGIN
 		var command: Dictionary=commands[index]
 		var key: Label=row.get_child(0)
 		var action: Label=row.get_child(1)
@@ -77,6 +105,10 @@ func present(target: Dictionary, camera: Camera3D, offset: Vector3, player_marke
 		_size_text(key,font_size)
 		action.text=command.text
 		_size_text(action,font_size)
+	_revival_cost.visible = revival.get("allowed", false)
+	if _revival_cost.visible:
+		_revival_cost.text = "Ally loses %d max HP" % int(revival.cost)
+		_size_text(_revival_cost, maxi(1, roundi(font_size * .9)))
 	_rows.reset_size()
 	var right_edge := camera.unproject_position(action_point+right*float(target.width)).x
 	var left_edge := camera.unproject_position(action_point-right*float(target.width)).x
@@ -87,7 +119,18 @@ func present(target: Dictionary, camera: Camera3D, offset: Vector3, player_marke
 	var x := left_x if (prefer_left and left_x>=6.0) or right_x+row_width>=view.end.x-6.0 else right_x
 	_rows.position=Vector2(clampf(x,6.0,maxf(6.0,view.end.x-row_width-6.0)),
 		clampf(at.y-_rows.size.y*.5,4.0,maxf(4.0,view.end.y-_rows.size.y-4.0)))
+	if not revival.is_empty():
+		var ground := point + Vector3.UP * .055
+		_ground_ring.global_position = ground
+		_ring_material.albedo_color = REVIVAL_AMBER if revival.allowed else REVIVAL_BLOCKED
+		# Place the prompt just past the screen-facing edge of the ring.
+		var toward_bottom := -camera.global_basis.y
+		toward_bottom.y = 0.0
+		var edge := camera.unproject_position(ground + toward_bottom.normalized() * REVIVAL_RADIUS)
+		if edge.y + _rows.size.y + 7.0 <= view.end.y:
+			_rows.position = Vector2(clampf(edge.x - row_width * .5, 6.0, maxf(6.0, view.end.x - row_width - 6.0)), edge.y + 3.0)
 	show()
+	_ground_ring.visible = not revival.is_empty() and is_visible_in_tree()
 
 
 func _size_text(label: Label, font_size: int) -> void:

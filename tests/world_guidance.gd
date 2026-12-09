@@ -67,9 +67,14 @@ func run() -> void:
 	check(Guidance.project(f).interaction.name=="Grafting Altar","native grafting uses its own position")
 	f.rescue={"name":"Ally","allowed":true,"cost":20,"position":Vector3(1,0,2)}
 	f.pickup=Guidance.cue("Root Fiber","Pick up",Vector3.ZERO,.7,.4)
-	check(Guidance.project(f).interaction.actions[0].text=="Revive · 20 max HP","revival takes priority and shows its cost")
+	var rescue: Dictionary = Guidance.project(f).interaction
+	check(rescue.actions[0].text=="Revive" and rescue.actions[0].binding=="interact"
+		and rescue.revival=={"cost":20,"allowed":true} and not rescue.show_name
+		and rescue.position==f.rescue.position,"revival takes priority and provides the ground anchor and cost")
 	f.rescue.allowed=false
-	check(Guidance.project(f).interaction.actions[0].binding.is_empty(),"unavailable revival carries no key")
+	rescue = Guidance.project(f).interaction
+	check(rescue.actions[0].binding.is_empty() and not rescue.revival.allowed
+		and rescue.actions[0].text=="Ally’s max HP is too low","unavailable revival explains the limit without a key")
 	f.fallen=true
 	check(Guidance.project(f).interaction.is_empty() and Guidance.project(f).prompt=="Fallen · awaiting revival","fallen guidance prevents interaction cues")
 	f.spectator_visible=true

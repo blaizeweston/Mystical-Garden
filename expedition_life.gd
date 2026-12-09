@@ -46,14 +46,15 @@ static func down(game: Node,id: int,p: Dictionary,effects = null) -> void:
  if living_ids(game).is_empty() and not game.is_practice_world():
   if effects == null: game.expedition_transitions.finish_failed()
   else: game.expedition_transitions.commit_failed(effects)
-static func nearest(game: Node,p: Dictionary) -> int:
+static func nearest(game: Node,p: Dictionary,field: RefCounted = null) -> int:
  if not alive(p): return 0
+ var geometry: RefCounted=field if field!=null else game.battlefield
  var result:=0;var distance:=REVIVE_REACH
  for id in game.players:
   var other: Dictionary=game.players[id]
   if not Participation.is_wild(other) or not PlayerLifecycle.fallen(other): continue
   var length: float=p.pos.distance_to(other.pos)
-  if length<distance and game.battlefield.clear_line(p.pos,other.pos): distance=length;result=int(id)
+  if length<distance and geometry.clear_line(p.pos,other.pos): distance=length;result=int(id)
  return result
 static func revive(game: Node,helper_id: int,target_id: int,effects = null) -> bool:
  if not game.players.has(helper_id) or not game.players.has(target_id) or helper_id==target_id: return false

@@ -121,7 +121,7 @@
         "combat_effects.gd"
       ]},
     "garden_hud": {"label":"Local Garden HUD layouts and Storage shortcut","files":["ui/gameplay/garden_hud.gd","ui/gameplay/garden_hud.gd.uid"]},
-    "world_guidance": {"label":"Proximity interaction cues, warnings and session labels", "files":["ui/gameplay/world_guidance.gd","ui/gameplay/proximity_cue.gd","ui/gameplay/proximity_cue.gd.uid"]},
+    "world_guidance": {"label":"Proximity interaction cues, revival Ground Ring, warnings and session labels", "files":["ui/gameplay/world_guidance.gd","ui/gameplay/proximity_cue.gd","ui/gameplay/proximity_cue.gd.uid"]},
     "guest_replication": {"label":"Accepted guest state, health reconciliation, owner details and transient events", "files":[
         "guest_replication.gd",
         "guest_replication_world.gd",
@@ -1970,7 +1970,7 @@
     "player_build_ui": {"kind": "unit", "systems": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_summary", "progression_ui"], "package": false},
     "garden_cinematic_view": {"kind": "unit", "systems": ["garden_development", "garden_heart_view", "garden_cinematics", "gameplay_ui", "heart_growth_visual", "presentation"], "package": false},
     "garden_feature_ui": {"kind": "unit", "systems": ["garden_development", "garden_feature_ui", "gameplay_ui", "seeds", "items", "expedition_grafts", "persistence_operations", "inventory_custody"], "package": false},
-    "gameplay_ui": {"kind": "unit", "systems": ["connection_flow","wilds_bestiary", "collection_feedback", "garden_hud", "wilds_upgrade_ui", "wild_flora", "gameplay_ui", "field_guide", "settings", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
+    "gameplay_ui": {"kind": "unit", "systems": ["connection_flow","world_guidance","wilds_bestiary", "collection_feedback", "garden_hud", "wilds_upgrade_ui", "wild_flora", "gameplay_ui", "field_guide", "settings", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
     "player_hit_conditions": {"kind": "unit", "systems": ["player_hit_conditions", "combat", "life"], "package": true},
     "player_protection": {"kind": "unit", "systems": ["player_protection", "class_balance", "combat"], "package": true},
     "player_weapon_actions": {"kind": "unit", "systems": ["player_weapon_actions", "weapons", "combat"], "package": true},

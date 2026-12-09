@@ -54,12 +54,20 @@ func host_run() -> void:
  check(PlayerLifecycle.fallen(p) and ExpeditionCase.is_wild(p) and PlayerVitals.current_hp(p)==0,"guest down remains in expedition")
  check(await until(func(): return marked("guest-spectates")),"guest follows host camera/fog")
  var corpse: Vector3=p.pos
+ var ring: MeshInstance3D=UIFixture.control(game,"revival_ground_ring")
+ check(follows_fallen_body(ring,id),"host ring marks the rendered fallen guest")
+ var helper_position: Vector3=host.pos
+ host.pos=corpse+Vector3(0,0,3)
+ game._process(.016)
+ check(not ring.visible,"leaving revival range hides the host ring")
+ host.pos=helper_position
  # Forged down-state action must be rejected by host too.
  check(await until(func(): return marked("blocked")),"guest sends down-state requests")
  check(p.pos==corpse and p[Cooldowns.STATE].deadline(Cooldowns.Q)==0,"down-state movement and skills blocked on authority")
  game.act(1,false)
  check(PlayerVitals.current_hp(p)==80 and PlayerVitals.maximum_hp(p)==80 and p.lost_health==20,"host revives guest through interact")
  check(await until(func(): return marked("guest-revived")),"guest receives lost-capacity state")
+ check(not ring.visible,"the host ring disappears after revival")
  IncomingPlayerHit.apply_health_loss(game, 1, PlayerLifecycle.generation(host), 100)
  check(ExpeditionCase.is_wild(host) and PlayerLifecycle.fallen(host) and game.spectator_view.focus_id(1)==id,"fallen host watches guest")
  mark("revive-host")
@@ -70,6 +78,13 @@ func host_run() -> void:
  check(not ExpeditionCase.is_wild(host) and not ExpeditionCase.is_wild(p) and host.lost_health==0 and p.lost_health==0,"party wipe resets lost capacity")
  check(await until(func(): return marked("wipe")),"guest sees wipe and restored capacity")
  mark("done");check(await until(func(): return game.players.size()==1),"guest leaves normally");game.session_world.leave("Revival fixture complete")
+func follows_fallen_body(ring: MeshInstance3D, peer: int) -> bool:
+ var model: Node3D=game.stage.avatar_models[peer].model
+ var center:=model.to_global(Vector3.UP*.85)
+ var at:=ring.global_position
+ return ring.visible and Vector2(at.x,at.z).distance_to(Vector2(center.x,center.z))<.1 \
+  and is_equal_approx(at.y,game.players[peer].pos.y+.055)
+
 func capture(name: String) -> void:
  if DisplayServer.get_name()=="headless": return
  await create_timer(.3).timeout
@@ -105,9 +120,12 @@ func guest_run() -> void:
  check(UIFixture.control(game,"player_hud").state.lost_health==20 and game.spectator_view.target_peer()==0 and Orb.fractions(80,80,20).is_equal_approx(Vector2(.8,.8)),"guest restored camera and lost-capacity HUD")
  await capture("revived");mark("guest-revived")
  check(await until(func(): return marked("revive-host") and game.players[1].get("fallen",false)),"host fallen state arrives")
- check(await until(func(): return cue.visible and cue._actions[0].get_child(1).text.begins_with("Revive")),"guest sees a local revival action")
+ var ring: MeshInstance3D=UIFixture.control(game,"revival_ground_ring")
+ check(await until(func(): return ring.visible and cue.visible and cue._actions[0].get_child(1).text=="Revive"),"guest sees the Ground Ring and local revival action")
+ check(follows_fallen_body(ring,1),"the ring follows the rendered host on the guest floor")
  game.send_action(false)
  check(await until(func(): return not game.players[1].get("fallen",true) and game.players[1].max_hp==80),"guest sees host revived")
+ check(await until(func(): return not ring.visible),"guest ring clears when revival replicates")
  mark("host-revived")
  check(await until(func(): return not ExpeditionCase.is_wild(game.players[id]) and game.players[id].max_hp==100 and game.players[id].hp==100),"wipe returns guest with full health capacity")
  mark("wipe");check(await until(func(): return marked("done")),"host finishes");game.session_world.leave("Revival fixture complete")

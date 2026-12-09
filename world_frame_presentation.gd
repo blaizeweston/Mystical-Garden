@@ -166,12 +166,19 @@ func _context(world: Node, actor: Dictionary, wild: bool, visual_field: RefCount
 			"dormant_near":not world.heart_awakened() and at.distance_to(Stage.HEART)<=1.7,
 			"development":development!=null and development.can_view_development(),
 			"deepest_clear":campaign_state[12],"best_extraction":campaign_state[13]}
-	var rescue_id := Life.nearest(world,actor)
+	var rescue_id := Life.nearest(world,actor,visual_field)
 	var rescue := {}
 	if rescue_id!=0:
 		var ally: Dictionary=world.players[rescue_id]
 		var maximum := Life.native_maximum(world,ally) if world.multiplayer.is_server() else PlayerVitals.maximum_hp(ally,Life.Preview.hp(world.MAX_HEALTH))
-		rescue={"name":ally.get("display_name",ally.get("character",{}).get("name","Ally")), "position":ally.pos,
+		var display: Dictionary = world.stage.avatar_models.get(rescue_id, {})
+		var model: Node3D = display.get("model")
+		var at_ally: Vector3 = ally.pos
+		if is_instance_valid(model):
+			# The pose tips around the feet. Mark the body’s center on the ground.
+			var center := model.to_global(Vector3.UP * .85) - Stage.WILD_OFFSET
+			at_ally = Vector3(center.x, at_ally.y, center.z)
+		rescue={"name":ally.get("display_name",ally.get("character",{}).get("name","Ally")), "position":at_ally,
 			"allowed":Life.Vitals.can_revive(maximum,Life.Preview.scale()),"cost":Life.Preview.revive_cost()}
 	var pickup := {}
 	var ground_id: String=world.nearest_inventory_drop(actor) if world.multiplayer.is_server() else world.nearest_visible_inventory_drop(actor)
