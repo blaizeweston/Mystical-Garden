@@ -131,7 +131,7 @@ func run()->void:
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"ordinary abandonment still ends restored encounter once"):return
 		game.return_to_main_menu()
-		if not check(current_scene!=game and current_scene.continue_button.text=="Continue","ended run cannot be resumed again"):return
+		if not check(current_scene!=game and not current_scene.continue_button.disabled and current_scene.continue_button.text=="Continue Garden","ended run cannot be resumed again"):return
 	print("verified Orchard ",phase);quit(0)
 
 func verify(game:Node,with_front:bool)->bool:

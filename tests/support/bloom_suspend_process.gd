@@ -93,7 +93,7 @@ func run()->void:
 		Clock.end_stepped();game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"normal abandonment settles once"):return
 		game.return_to_main_menu()
-		if not check(current_scene!=game and current_scene.continue_button.text=="Continue","ended run no longer resumes"):return
+		if not check(current_scene!=game and not current_scene.continue_button.disabled and current_scene.continue_button.text=="Continue Garden","ended run no longer resumes"):return
 	print("verified Bloom ",phase);quit(0)
 
 func set_expectation(game:Node,extra:Dictionary)->void:
