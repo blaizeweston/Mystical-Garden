@@ -47,8 +47,14 @@ func run():
 			game.send_garden_action("extract")
 			check(ExpeditionCase.is_wild(p), "extraction is unavailable at the map entrance")
 			p.pos = game.battlefield.advance
-			game._process(.016)
-			check(UIFixture.control(game,"guide").text.contains("T  Extract"), "checkpoint offers extraction next to onward gate")
+			game.ui.close_panels()
+			game._process(.5)
+			var cue: Control=UIFixture.control(game,"interaction_cue")
+			var extract_row: HBoxContainer=cue._actions[1]
+			var key: String=preload("res://app_settings.gd").hint("extract")
+			check(cue.visible and cue._title.text=="Onward Gate" and extract_row.is_visible_in_tree()
+				and extract_row.get_child(0).text==key and extract_row.get_child(1).text=="Extract",
+				"checkpoint shows the current extraction binding on the local gate cue")
 			game.send_garden_action("extract")
 			check(not ExpeditionCase.is_wild(p) and game.seed_reserve(p).unknown == [0], "checkpoint banks carried loot and returns to Garden")
 	check(game.progress.knowledge == original_knowledge + 2,"one confirmed six-clear extraction adds two shared Knowledge")
