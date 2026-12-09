@@ -262,6 +262,12 @@ func run() -> void:
 	var count := requests.size()
 	control(ui,"ReviewAbandonExpedition").pressed.emit()
 	check(control(ui,"ExitHeading").text=="Abandon this expedition?" and control(ui,"ConfirmExpeditionExit").visible,"abandonment requires a review")
+	var kept_progress: Label = control(ui,"ExitKeptProgress")
+	check(not kept_progress.text.contains("Returning Root") and kept_progress.text.contains("Progress earned"),
+		"the ordinary abandonment review keeps previous progress without spoiling locked research")
+	session.returning_root_unlocked = true
+	ui.present_menu(session)
+	check(kept_progress.text.contains("Returning Root"), "research updates the open Exit Sheet without a usable root nearby")
 	ui.menu_input()
 	check(ui.panel_is_open("exit") and not control(ui,"ConfirmExpeditionExit").visible and requests.size()==count,"Escape backs out of review without leaving the run")
 	control(ui,"ExitSheetBack").pressed.emit()
@@ -280,6 +286,31 @@ func run() -> void:
 	control(ui,"ReviewEndExpedition").pressed.emit()
 	control(ui,"ConfirmExpeditionExit").pressed.emit()
 	check(requests.back().command=="confirm_title","ending only parked seats retains the title action")
+	ui.close_panels()
+	ui.toggle_panel("session")
+	session.returning_root_unlocked = false
+	session.can_bank = true
+	ui.present_menu(session)
+	var return_card: ConfirmationDialog = control(ui,"ReturnCard")
+	var root_note: Label = control(ui,"ReturnCardRootNote")
+	count = requests.size()
+	ui.show_title_confirmation()
+	check(return_card.visible and return_card.get_cancel_button().has_focus() and not root_note.is_visible_in_tree(),
+		"the Return Card starts on Keep exploring and hides the locked research note")
+	return_card.get_cancel_button().pressed.emit()
+	await process_frame
+	check(not return_card.visible and not ui.is_overlay_open() and requests.size()==count,
+		"Keep exploring closes both the card and menu without leaving")
+	session.returning_root_unlocked = true
+	session.can_bank = false
+	ui.present_menu(session)
+	ui.show_title_confirmation()
+	check(root_note.is_visible_in_tree(), "the unlocked note does not require a physical root nearby")
+	return_card.get_ok_button().pressed.emit()
+	check(requests.size()==count+1 and requests.back().command=="confirm_title","the Return Card delegates the original title action")
+	await process_frame
+	ui.show_title_confirmation(true)
+	check(not return_card.visible and ui.panel_is_open("exit"), "parked-only expeditions retain the separate end review")
 	ui.free()
 	await process_frame
 	if not failed: print("PASS: standalone gameplay UI ownership, exclusive overlays, detached HUD/travel, revision-bound cards, details, exhaustion and confirmed action requests")

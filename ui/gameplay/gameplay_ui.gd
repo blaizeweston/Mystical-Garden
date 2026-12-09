@@ -6,6 +6,7 @@ signal overlay_opened
 
 const Style = preload("res://root_ui.gd")
 const ExitSheet = preload("res://ui/gameplay/expedition_exit_sheet.gd")
+const ReturnCard = preload("res://ui/gameplay/expedition_return_card.gd")
 const Settings = preload("res://app_settings.gd")
 const ReadyRoster = preload("res://ui/gameplay/ready_roster.gd")
 const ExtractionCard = preload("res://ui/gameplay/extraction_vote_card.gd")
@@ -64,7 +65,7 @@ var checkpoint_motion_enabled: Callable
 @onready var _join_button: Button = %JoinButton
 @onready var _leave_button: Button = %LeaveButton
 @onready var _save_button: Button = %SaveButton
-@onready var _title_confirmation: ConfirmationDialog = %TitleConfirmation
+@onready var _return_card: ReturnCard = %ReturnCard
 @onready var _arena_button: Button = %ArenaButton
 @onready var _arena_setup_button: Button = %ArenaSetupButton
 
@@ -102,14 +103,14 @@ func _ready() -> void:
 	_exit_sheet.closed.connect(close_panels)
 	_exit_sheet.requested.connect(func(command: String): requested.emit(command,{}))
 	%ExitSheetButton.pressed.connect(func(): _open_exit_sheet(ExitSheet.View.CHOICES))
-	_title_confirmation.theme = $Surface.theme
 	%TitleButton.pressed.connect(func(): requested.emit("title",{}))
 	_arena_button.pressed.connect(func(): requested.emit("arena_open",{}))
 	_arena_setup_button.pressed.connect(func(): requested.emit("arena_setup",{}))
 	_travel_panel.voted.connect(func(unready: bool): requested.emit("ready",{"unready":unready}))
 	_extraction_vote.voted.connect(func(unready: bool): requested.emit("ready",{"unready":unready}))
 	_connection_panel.cancelled.connect(func(): requested.emit("cancel_connection",{}))
-	_title_confirmation.confirmed.connect(func(): requested.emit("confirm_title",{}))
+	_return_card.confirmed.connect(func(): requested.emit("confirm_title",{}))
+	_return_card.canceled.connect(close_panels)
 	for button: Button in [%CloseInventory, %CloseGuide, %CloseBestiary]:
 		button.pressed.connect(menu_input)
 	_deposit_button.pressed.connect(_request_deposit)
@@ -539,7 +540,7 @@ func show_title_confirmation(only_absent_explorers := false) -> void:
 	if only_absent_explorers:
 		_open_exit_sheet(ExitSheet.View.END)
 		return
-	_title_confirmation.popup_centered(Vector2i(540,220))
+	_return_card.open()
 
 func present_connection(waiting: bool, message: String, phase := "", context := {}) -> void:
 	if waiting != _connection_panel.visible:
@@ -617,6 +618,7 @@ func present_menu(state: Dictionary) -> void:
 	_session_label.text = state.session_text
 	%SessionHeading.text = "Expedition" if state.wild else "Garden & Co-op" if state.role == "Solo" else "Co-op Session"
 	_exit_sheet.present(state)
+	_return_card.present_returning_root(bool(state.get("returning_root_unlocked", false)))
 	var show_exit: bool = not _in_arena and (state.wild or state.get("can_resume_exit",false))
 	%ExitSheetButton.visible = show_exit
 	%TitleButton.visible = not show_exit or (state.wild and not state.get("can_resume_exit",false))

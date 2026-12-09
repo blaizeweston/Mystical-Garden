@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 [ext_resource type="Script" path="res://ui/gameplay/gameplay_ui.gd" id="1"]
 [ext_resource type="Script" path="res://root_ui.gd" id="2"]
 [ext_resource type="Script" path="res://inventory_drop_surface.gd" id="3"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://ui/gameplay/extraction_vote_card.gd" id="9"]
 [ext_resource type="Script" path="res://ui/gameplay/crossing_card.gd" id="10"]
 [ext_resource type="Script" path="res://ui/gameplay/ready_roster.gd" id="11"]
+[ext_resource type="Script" path="res://ui/gameplay/expedition_return_card.gd" id="12"]
 
 [node name="GameplayUI" type="CanvasLayer"]
 script = ExtResource("1")
@@ -652,8 +653,6 @@ layout_mode = 0
 visible = false
 script = ExtResource("10")
 
-[node name="TitleConfirmation" type="ConfirmationDialog" parent="."]
+[node name="ReturnCard" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true
-title = "End this expedition?"
-dialog_text = "Leaving ends the expedition. Your run's Class XP, monster familiarity and carried items (including the safe pouch) will be forfeited. Returning Root deliveries and progression from earlier expeditions remain."
-ok_button_text = "Return to Main Menu"
+script = ExtResource("12")

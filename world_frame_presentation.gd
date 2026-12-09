@@ -244,6 +244,7 @@ func _present_hud(world: Node, actor: Dictionary, frame: Dictionary) -> void:
 		"role":world.network_session.role(),"can_host":not world.has_meta("developer_garden") and world.network_session.role() in ["Host","Solo"] and not (world.network_session.role()=="Solo" and wild),
 		"can_join":not world.has_meta("developer_garden") and world.network_session.role()=="Solo" and not wild,
 		"only_absent_explorers":not world.parked_explorers.is_empty() and not world.participation.active(),
+		"returning_root_unlocked":frame.heart.get("unlocked",[]).has("checkpoint_deposit"),
 		"can_resume_exit":world._continuable() or world.network_session.role()=="Guest" and wild,"can_leave":world.network_session.role()!="Solo","can_save":world.multiplayer.is_server(),"can_bank":frame.root_access,"wild":wild})
 	world.ui.present_context(frame.context.prompt,frame.context.details)
 	var gate_members: Array = [] if frame.travel.get("kind","") == "extract" else frame.travel.get("members",[])

@@ -65,6 +65,8 @@ func host_case(menu: Node) -> void:
 	var absent := {"peer": 7, "run": game.participation.run_id(),
 		"actor": {"character": {"name": "Ash"}, "frame": 2, "party_slot": 2, "bag": {"private": true}}}
 	game.parked_explorers["fixture"] = absent
+	if not check(await until(func(): return seen("guest-locked-return")), "guest reviews exit before the shared unlock"): return
+	game.progress.heart.unlock_direct("checkpoint_deposit")
 	if not check(await until(func(): return seen("guest-saw-row")), "the absent row reaches a connected guest"): return
 	game.parked_explorers.erase("fixture")
 	var original_slot := Session.slot_for(game.players[peer])
@@ -102,6 +104,15 @@ func guest_case(menu: Node) -> void:
 	var party = UIFixture.control(game,"player_hud").party_panel
 	if not check(await until(func(): return party.visible and party.rows.any(func(row): return disconnected(row,"Ash"))),
 		"connected guest sees the host's disconnected row without HP or readiness"): return
+	game.request_main_menu()
+	var return_card := game.ui.find_child("ReturnCard",true,false) as ConfirmationDialog
+	var root_note := return_card.find_child("ReturnCardRootNote",true,false) as Label
+	if not check(return_card.visible and not root_note.is_visible_in_tree(), "guest Return Card hides the locked research"): return
+	mark("guest-locked-return")
+	if not check(await until(func(): return root_note.is_visible_in_tree()),
+		"host research updates the open guest Return Card using the shared Heart state"): return
+	return_card.get_cancel_button().pressed.emit()
+	if not check(await until(func(): return not return_card.visible), "guest can keep exploring"): return
 	mark("guest-saw-row")
 	var original := game.get_instance_id()
 	if not check(await until(func(): return seen("parked") and not is_instance_id_valid(original)), "losing transport closes the old session"): return

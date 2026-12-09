@@ -151,7 +151,7 @@
     "garden_feature_ui": {"label": "Detached Altar, expedition graft and seed planting views", "files": ["affinity_grafting_panel.gd", "affinity_grafting_panel.gd.uid", "garden_altar_panel.gd", "garden_altar_panel.gd.uid", "planting_panel.gd", "planting_panel.gd.uid", "altar_input_slot.gd", "altar_input_slot.gd.uid"]},
     "local_gameplay_input": {"label": "World input priority, menu shortcuts and local command routing", "files": ["local_gameplay_input.gd", "local_gameplay_input.gd.uid"]},
     "field_guide": {"label": "Tabbed Field Guide and active key labels", "files": ["ui/gameplay/field_guide.gd", "ui/gameplay/field_guide.gd.uid"]},
-    "gameplay_ui": {"label": "Owned HUD, overlay lifecycle, Exit Sheet, checkpoint offers and travel presentation", "files": ["ui/gameplay/expedition_exit_sheet.gd", "ui/gameplay/expedition_exit_sheet.gd.uid", "ui/gameplay/gameplay_ui.gd", "ui/gameplay/gameplay_ui.gd.uid", "ui/gameplay/gameplay_ui.tscn", "ui/gameplay/rooted_frame.gd", "ui/gameplay/rooted_frame.gd.uid", "inventory_drop_surface.gd", "inventory_drop_surface.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd"]},
+    "gameplay_ui": {"label": "Owned HUD, overlay lifecycle, Exit Sheet, checkpoint offers and travel presentation", "files": ["ui/gameplay/expedition_exit_sheet.gd", "ui/gameplay/expedition_exit_sheet.gd.uid", "ui/gameplay/expedition_return_card.gd", "ui/gameplay/expedition_return_card.gd.uid", "ui/gameplay/gameplay_ui.gd", "ui/gameplay/gameplay_ui.gd.uid", "ui/gameplay/gameplay_ui.tscn", "ui/gameplay/rooted_frame.gd", "ui/gameplay/rooted_frame.gd.uid", "inventory_drop_surface.gd", "inventory_drop_surface.gd.uid", "assets/terrain_m02/experimental/experiment_garden.gd"]},
     "player_hit_conditions": {"label": "Owned ordinary Slow, root-only grasp, incoming-hit grace and cleansing", "files": ["player_hit_conditions.gd", "player_hit_conditions.gd.uid"]},
     "player_protection": {"label": "Owned native Guard/Ward claims, directional windows and counters", "files": ["player_protection.gd", "player_protection.gd.uid"]},
     "player_weapon_actions": {"label": "Host weapon action recovery, sequence, aim and pose state", "files": [
@@ -3780,7 +3780,7 @@
       ],
       "package": true
     },
-    "disconnected_party_coop": {"kind":"pair","systems":["party_ui","expedition_continuation","guest_replication","connection_flow"],"package":false},
+    "disconnected_party_coop": {"kind":"pair","systems":["party_ui","expedition_continuation","guest_replication","connection_flow","gameplay_ui","wild_flora"],"package":false},
     "party_ready_coop": {
       "kind": "pair",
       "systems": ["knowledge", "departure_settlement", "items", "world_guidance", "collection_feedback",
@@ -5898,7 +5898,7 @@
       "present": ["party_ui","world_guidance","spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
       "_present_travel": ["party_ui","gameplay_ui","gate_access","classes"],
       "_context": ["spectator_layout","world_guidance","garden_view_ports","garden_care","garden_stations","gate_access","party_ui","life","wild_flora","lantern_bait","items"],
-      "_present_hud": ["garden_hud","gameplay_ui","expedition_continuation","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
+      "_present_hud": ["garden_hud","gameplay_ui","wild_flora","expedition_continuation","boss_health_hud","party_ui","player_lifecycle","player_vitals","player_cooldowns","class_balance","classes","combat_builds","combat_affinity_contracts","warden_progression","void_affinity","affinity_cards","world_snapshot","presentation"]
     },
     "world_presentation.gd": {
       "warnings_for_floor": ["world_presentation","guest_replication","brambleknot_motion","huskwhorl_presentation","thornweft_motion","cinderbole_presentation","stationary_opening","directional_cover","glasscap_feints","core_combat"]

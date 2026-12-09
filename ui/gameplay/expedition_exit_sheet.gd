@@ -19,6 +19,7 @@ var _role := "Solo"
 var _can_resume := false
 var _can_abandon := false
 var _can_end := false
+var _returning_root_unlocked := false
 var _layout: VBoxContainer
 var _heading: Label
 var _choices: VBoxContainer
@@ -68,6 +69,7 @@ func _ready() -> void:
 	_consequence_title = Style.label(details, 16, WARM_TEXT)
 	_description = _body(details)
 	_keep = _body(details)
+	_keep.name = "ExitKeptProgress"
 	_notice = _body(_layout)
 	_notice.add_theme_color_override("font_color", LOSS_TEXT)
 	_notice.hide()
@@ -108,7 +110,10 @@ func present(state: Dictionary) -> void:
 	var can_resume := bool(state.get("can_resume_exit", false))
 	var can_abandon := bool(state.wild)
 	var can_end := bool(state.get("only_absent_explorers", false))
-	if role == _role and can_resume == _can_resume and can_abandon == _can_abandon and can_end == _can_end: return
+	var returning_root_unlocked := bool(state.get("returning_root_unlocked", false))
+	if role == _role and can_resume == _can_resume and can_abandon == _can_abandon and can_end == _can_end \
+			and returning_root_unlocked == _returning_root_unlocked: return
+	_returning_root_unlocked = returning_root_unlocked
 	_role = role
 	_can_resume = can_resume
 	_can_abandon = can_abandon
@@ -167,7 +172,9 @@ func _render() -> void:
 			_heading.text = "Abandon this expedition?"
 			_consequence_title.text = "Return to the Garden"
 			_description.text = "Forfeit  ·  This run’s cargo, including the safe pouch, earned Class XP, monster familiarity, and expedition rewards."
-			_keep.text = "Keep  ·  Returning Root deliveries and progress earned outside this expedition."
+			_keep.text = "Keep  ·  Progress earned outside this expedition."
+			if _returning_root_unlocked:
+				_keep.text = "Keep  ·  Returning Root deliveries and progress earned outside this expedition."
 			_confirm.text = "Abandon & return"
 		View.END:
 			_heading.text = "End the party’s expedition?"
