@@ -102,7 +102,7 @@ static func spirit_host(test: RefCounted,game: Node,guests: Array) -> bool:
   saved[peer]={"weapon":p.weapon,"secondary":p.secondary,"catalyst":p.catalyst,"frame":p.frame,"kind":p.weapon_kind,"character":p.character.duplicate(true),"cards":p.get(Cards.STATE),"pos":p.pos,"timers":p[cooldowns.STATE],"actions":p[actions.STATE]}
   p.weapon=part;p.secondary=part;p.catalyst=part;p.frame=2;p.weapon_kind=0
   var tree=game.Classes.connected_tree(2);p.character[tree.profile_key]=tree.state(["wildstalker"])
-  p.pos=game.battlefield.dash(game.tactics.position,game.tactics.position+Vector3(0,0,1.5));p.facing=Vector3.FORWARD
+  p.pos=game.battlefield.entry;p.facing=p.pos.direction_to(game.tactics.position)
   p[cooldowns.STATE]=cooldowns.Timers.new();p[actions.STATE]=actions.State.new();p.cast_until=0;p.core_cast_until=0
   var copies: Array[Dictionary]=[]
   for id in ids:
@@ -112,12 +112,24 @@ static func spirit_host(test: RefCounted,game: Node,guests: Array) -> bool:
  game.encounter.set_hp(-1,100000)
  for peer in guests:test.mark("ce04-start-"+str(peer),"spirit")
  if not test.check(await test.until(func():return guests.all(func(peer):return test.read("ce04-seen-"+str(peer))=="ok")),"all guests receive Mirrorstep, Wraithcast and two native dash charges"):return false
- game.dodge_player(1,Vector2.RIGHT);game.dodge_player(1,Vector2.LEFT)
- for peer in guests:test.mark("ce04-dash-"+str(peer))
+ # The fixed positive-X direction can run into cover at this seeded site.
+ # Choose a round trip the live floor allows before requesting either dodge.
+ var dodge := Vector2.ZERO
+ var start: Vector3=game.players[1].pos
+ for candidate in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
+  var stride: Vector3=game.world_direction(candidate)*game.DODGE_DISTANCE
+  var landing: Vector3=game.battlefield.dash(start,game.bound_position(start+stride,true))
+  var returned: Vector3=game.battlefield.dash(landing,game.bound_position(landing-stride,true))
+  if start.distance_to(landing)>=spirit.MIN_STEP and landing.distance_to(returned)>=spirit.MIN_STEP and start.distance_to(returned)<.05:
+   dodge=candidate
+   break
+ if not test.check(not dodge.is_zero_approx(),"generated Spirit site has an unobstructed two-dodge route"):return false
+ game.dodge_player(1,dodge);game.dodge_player(1,-dodge)
+ for peer in guests:test.mark("ce04-dash-"+str(peer),"%d:%d" % [dodge.x,dodge.y])
  if not test.check(await test.until(func():return actors.all(func(peer):return game.players[peer].get(spirit.ECHOES,[]).size()==2 and game.players[peer].get(spirit.SHADOWS,[]).size()==2)),"independent real guest dashes create two echoes and two departure shadows per actor"):return false
  for peer in guests:test.mark("ce04-copy-"+str(peer))
  game.weapon_attacks.try_start(game.weapon_attack_world,1,game.players[1].pos,load("res://combat_clock.gd").now())
- load("res://native_class_actions.gd").cast_world(game,1,0)
+ game.send_garden_action(spirit_strike_request(game,1))
  if not test.check(await test.until(func():return actors.all(func(peer):return game.players[peer].get(spirit.ECHOES,[]).is_empty() and game.players[peer].get(spirit.SHADOWS,[]).is_empty() and game.players[peer][cooldowns.STATE].deadline(cooldowns.Q)>0)),"basic attacks and compatible native Q independently consume their own preparations"):return false
  if not test.check(await test.until(func():return game.enemy_health()<100000 and game.weapon_attacks.is_empty()),"host resolves all primary and phantom attacks without stranded work"):return false
  for peer in guests:test.mark("ce04-accepted-"+str(peer))
@@ -131,16 +143,26 @@ static func spirit_host(test: RefCounted,game: Node,guests: Array) -> bool:
  test.mark("ce04-done")
  return not test.failed
 
+static func spirit_strike_request(game: Node,peer: int) -> String:
+ var actor: Dictionary=game.players[peer]
+ var offset: Vector3=game.tactics.position-actor.pos
+ var aim := Vector2(offset.x,offset.z)
+ return preload("res://ability_aim.gd").request(game,actor,0,aim.normalized(),aim.length())
+
 static func spirit_guest(test: RefCounted,game: Node,peer: int) -> bool:
  if not test.check(await test.until(func():return game.players.get(peer,{}).get("affinity_run_cards",[]).any(func(row):return row.id=="wraithcast") and int(game.players.get(peer,{}).get("dodge_state",{}).get("capacity",0))==2),"guest receives authoritative two-charge capacity and both passive acquisitions"):return false
  test.mark("ce04-seen-"+str(peer))
- if not test.check(await test.until(func():return test.read("ce04-dash-"+str(peer))=="ok"),"host admits actual dash input"):return false
- game.request_dodge.rpc_id(1,Vector2.RIGHT);game.request_dodge.rpc_id(1,Vector2.LEFT)
+ var dash_marker := "ce04-dash-"+str(peer)
+ if not test.check(await test.until(func():return test.read(dash_marker).split(":",false).size()==2),"host supplies an unobstructed dash lane"):return false
+ var axis: PackedStringArray=test.read(dash_marker).split(":",false)
+ var dodge := Vector2(float(axis[0]),float(axis[1]))
+ game.request_dodge.rpc_id(1,dodge);game.request_dodge.rpc_id(1,-dodge)
  if not test.check(await test.until(func():return test.read("ce04-copy-"+str(peer))=="ok"),"host observes both departure-position preparations"):return false
  var renderer=preload("res://tests/support/world_presentation_case.gd").component(game,"combat")
  if not test.check(await test.until(func():return ["mirrorstep","wraithcast_shadow"].all(func(kind):return renderer.hints.values().any(func(h):return h.event.get("owner")==peer and h.event.get("skill")==kind and h.has("astral")))),"guest sees its two independent manifestations at the authoritative positions"):return false
  game.send_action(true)
- game.send_garden_action("class_skill");game.send_garden_action("class_skill")
+ var request := spirit_strike_request(game,peer)
+ game.send_garden_action(request);game.send_garden_action(request)
  if not test.check(await test.until(func():return test.read("ce04-accepted-"+str(peer))=="ok" and not game.players.get(peer,{}).get("skill_ready",true) and int(game.players.get(peer,{}).get("spirit_prepared",{}).get("shadows",-1))==0),"guest receives one Q cooldown and cleared shadows after duplicate class input"):return false
  test.mark("ce04-finished-"+str(peer))
  return test.check(await test.until(func():return test.read("ce04-done")=="ok"),"Spirit fixture restores before card/graft/floor/extraction checks")
