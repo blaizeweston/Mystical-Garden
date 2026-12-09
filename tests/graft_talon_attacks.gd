@@ -77,6 +77,11 @@ func inspect_visual()->void:
 					var count:int=active_prop.get_meta("talon_cards").filter(func(c):return c.node.visible).size()
 					check(count==(6 if phase==.36 else 0) and other.get_meta("talon_cards").all(func(c):return not c.node.visible),"three separate crossed-card claws appear only for the attacking arm")
 					if phase==.36:check(active_prop.get_meta("talon_cards").all(func(c):return is_equal_approx(float(c.mat.get_shader_parameter("attack_reach")),1.7)),"shader is constrained to the captured visual reach")
+			Weapons.animate(model,"knives",.36,true,0,0.0,{"equipped":true})
+			check(not model.visual_weapon.get_node("TalonWake").visible
+				and model.visual_weapon.get_meta("talon_cards").all(func(c):return not c.node.visible)
+				and model.secondary_weapon.get_meta("talon_cards").all(func(c):return not c.node.visible),
+				"a replicated zero-reach pose keeps both forearm props without a degenerate claw or wake")
 			root_node.free()
 
 func run()->void:

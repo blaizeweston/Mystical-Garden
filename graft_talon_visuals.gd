@@ -95,7 +95,7 @@ static func present(actor:Dictionary,phase:float,active:bool,reach:float,action:
 	var clip:=str(action.get("clip",Motion.basic_variant("knives",maxi(1,int(action.get("combo",1)))).clip))
 	var left_attack:=clip.ends_with("_left");var attack_prop:Node3D=left if left_attack else right
 	var extension:=smoothstep(.025,contact*.72,phase);var progress:=smoothstep(.05,contact,phase);var fade:=1.0-smoothstep(contact+.08,.88,phase)
-	var shown:bool=active and bool(action.get("equipped",true)) and not action.get("ability",false) and bool(actor.get("living_in_wilds",true)) and extension>.001 and fade>.001 and is_instance_valid(attack_prop)
+	var shown:bool=active and reach>0.0 and bool(action.get("equipped",true)) and not action.get("ability",false) and bool(actor.get("living_in_wilds",true)) and extension>.001 and fade>.001 and is_instance_valid(attack_prop)
 	var origin:Vector3=actor.model.get_parent_node_3d().global_position
 	var yaw:=float(action.get("aim_yaw",actor.model.rotation.y));var forward:=Vector3.BACK.rotated(Vector3.UP,yaw)
 	var span:=float(action.get("span",profile.span))
