@@ -3,9 +3,8 @@ const Items=preload("res://item_catalog.gd")
 const Builds=preload("res://affinity_build.gd")
 const Slot=preload("res://inventory_slot.gd")
 const Weapons = preload("res://weapon_system.gd")
-const Parts = preload("res://weapon_parts.gd")
 const Style = preload("res://root_ui.gd")
-const STORAGE_NAMES := {"stash":"Personal stash","shared":"Shared Garden","carry":"Backpack","pouch":"Safe pouch"}
+const STORAGE_NAMES := Slot.STORAGE_NAMES
 signal refresh_requested
 signal requested(command: String, data: Dictionary)
 var heading: Label
@@ -305,9 +304,7 @@ func present(fresh: Dictionary) -> void:
   if not entry.is_empty(): equipment_entries.append(entry)
   if new_equipment_key!=equipment_key:
    var slot:=add_slot(equipment,entry,"equipment",48)
-   slot.tooltip_text=Weapons.SLOT_NAMES[index]+": "+Parts.part_name(part)
-   var slot_text:=slot_description(index)
-   if not slot_text.is_empty(): slot.tooltip_text+="\n\n"+slot_text
+   slot.tooltip_text=Weapons.SLOT_NAMES[index] + (" · Empty" if entry.is_empty() else "")
  equipment_key=new_equipment_key
  pouch_row.visible=bool(state.wild)
  details.custom_minimum_size.y=106 if state.wild else 156
@@ -369,7 +366,8 @@ func show_details() -> void:
   var selected_item:=Items.get_item(str(selected.item))
   var summary: String=slot_description(slot)
   details.text="[b]%s[/b]\n%s"%[selected_item.name,Weapons.SLOT_NAMES[slot]]
-  if not selected_item.tags.is_empty(): details.text+=" · "+", ".join(selected_item.tags)
+  if not selected_item.tags.is_empty():details.text+="\nAttributes · "+Slot.display_tags(selected_item.tags)
+  if not selected_item.monster_tags.is_empty():details.text+="\nMonster tags · "+Slot.display_tags(selected_item.monster_tags)
   if not summary.is_empty(): details.text+="\n\n"+summary
   return
  if selected.is_empty():
@@ -383,9 +381,14 @@ func show_details() -> void:
  var owned:=int(selected.quantity)
  var location: String=STORAGE_NAMES.get(selected.bucket,"")
  details.text="[b]%s[/b]\n%s · %s\n%s · %d in stack"%[item.name,item.rarity,item.category.replace("_"," ").capitalize(),location,owned]
+ var is_part: bool=item.category in ["plant_part","monster_part"]
+ if is_part:
+  if not item.tags.is_empty():details.text+="\nAttributes · "+Slot.display_tags(item.tags)
+  if not item.monster_tags.is_empty():details.text+="\nMonster tags · "+Slot.display_tags(item.monster_tags)
  details.text+="\n\n"+description
- if not item.tags.is_empty():details.text+="\n\nAffinities: "+", ".join(item.tags)
- if not item.monster_tags.is_empty():details.text+="\nMonster traits: "+", ".join(item.monster_tags)
+ if not is_part:
+  if not item.tags.is_empty():details.text+="\n\nAffinities: "+", ".join(item.tags)
+  if not item.monster_tags.is_empty():details.text+="\nMonster traits: "+", ".join(item.monster_tags)
 
 func transfer_target() -> String:
  var bucket: String=selected.get("bucket","")

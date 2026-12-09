@@ -126,7 +126,15 @@ func run():
  cell.grab_focus()
  check(inventory.selected.item==Items.part_id(1) and inventory.transfer_quantity.max_value==4,"keyboard/controller focus selects the stack and caps transfer quantity")
  var tool: Control=cell._make_custom_tooltip(cell.tooltip_text)
- check(tool.get_child(0).custom_minimum_size.x<=350 and "reserved" in tool.get_child(0).text,"item tooltip wraps and describes the reservation")
+ var quick_tag_stock: Label=tool.find_child("QuickTagStock",true,false)
+ var quick_tag_source: Label=tool.find_child("QuickTagSource",true,false)
+ var quick_tag_attributes: Label=tool.find_child("QuickTagAttributes",true,false)
+ var tag_size:=tool.get_combined_minimum_size()
+ check(tool.name=="ItemQuickTag" and tag_size.x<=256 and tag_size.y<=170
+  and quick_tag_stock!=null and quick_tag_stock.text=="4 available · 1 reserved"
+  and quick_tag_source!=null and quick_tag_source.text=="Personal stash"
+  and quick_tag_attributes!=null and quick_tag_attributes.text=="Attributes · Piercing · Thorn",
+  "the plant Quick Tag stays compact and shows the actual part attributes and reservation")
  tool.free()
  var refresh_facts: Dictionary=game.inventory_ui_data()
  refresh_facts.notice="A changed notice."

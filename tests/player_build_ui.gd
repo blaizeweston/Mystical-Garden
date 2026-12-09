@@ -83,6 +83,35 @@ func run() -> void:
 	inventory.present(facts)
 	inventory.select_entry(inventory.equipment.get_child(0).entry)
 	check(not inventory.transfer_rail.visible and inventory.transfer_button.disabled,"equipped parts remain read-only in inventory")
+	var part_cell: Control=inventory.equipment.get_child(0)
+	var quick_tag: Control=part_cell._make_custom_tooltip(part_cell.tooltip_text)
+	var source: Label=quick_tag.find_child("QuickTagSource",true,false)
+	var attributes: Label=quick_tag.find_child("QuickTagAttributes",true,false)
+	check(source!=null and source.text=="Core" and attributes!=null and attributes.text=="Attributes · Piercing · Thorn"
+		and quick_tag.find_child("QuickTagStock",true,false)==null,"the equipped Quick Tag shows the slot and part attributes")
+	quick_tag.free()
+
+	facts.carry=[{"item":Items.part_id(4),"quantity":2,"bucket":"carry","key":"carry|trophy"}]
+	inventory.present(facts)
+	var carry_cell: Control=inventory.grid.get_child(0)
+	quick_tag=carry_cell._make_custom_tooltip(carry_cell.tooltip_text)
+	source=quick_tag.find_child("QuickTagSource",true,false)
+	attributes=quick_tag.find_child("QuickTagAttributes",true,false)
+	var monster_tags: Label=quick_tag.find_child("QuickTagMonsterTags",true,false)
+	check(source!=null and source.text=="Backpack" and attributes!=null and attributes.text=="Attributes · Grasp · Thorn"
+		and monster_tags!=null and monster_tags.text=="Monster tags · Rootbound","the trophy Quick Tag distinguishes attributes and monster tags")
+	quick_tag.free()
+
+	facts.carry=[{"item":"unidentified_seed","quantity":2,"bucket":"carry","key":"carry|mystery"}]
+	inventory.present(facts)
+	carry_cell=inventory.grid.get_child(0)
+	quick_tag=carry_cell._make_custom_tooltip(carry_cell.tooltip_text)
+	var kind: Label=quick_tag.find_child("QuickTagKind",true,false)
+	var use_hint: Label=quick_tag.find_child("QuickTagUse",true,false)
+	check(kind!=null and kind.text=="Unknown · Seed" and quick_tag.find_child("QuickTagAttributes",true,false)==null
+		and quick_tag.find_child("QuickTagMonsterTags",true,false)==null
+		and use_hint!=null and use_hint.text=="Identify at the Garden altar.","the Quick Tag preserves seed discovery and prompts safe identification")
+	quick_tag.free()
 
 	var loadout = load("res://loadout_panel.gd").new()
 	connect_view(loadout)

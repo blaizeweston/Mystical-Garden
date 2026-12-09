@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Inventory Quick Tags
+
+Hovering over an inventory stack shows its rarity, storage location and quantity. Seeds, parts and trophies also get a short use hint. Garden stacks show available and reserved counts. Plant parts and trophies show their attributes from the item catalog, and trophies list their monster tags separately. Equipped parts show the slot name. Selecting an item still opens its detailed description.
+
+The inventory grid, party inventory, detached build UI and gameplay UI fixtures passed. Native hover renders verified part attributes and compact sizing in the Garden and Wilds inventory views at 1100 by 720 and 800 by 600.
+
 ### Inventory Transfer Rail
 
 Selecting a stack shows its usable quantity, reservations and transfer direction beneath the compact grid. Players can enter an amount, adjust it with the step buttons, or choose All to move the usable quantity. In the Wilds the rail protects items in the safe pouch or returns them to the backpack. Storage permissions and pouch limits disable blocked actions and show the reason. Inventory counts update from the existing transfer result.

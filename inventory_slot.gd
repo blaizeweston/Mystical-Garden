@@ -1,6 +1,10 @@
 extends PanelContainer
 const Items=preload("res://item_catalog.gd")
 const UI=preload("res://root_ui.gd")
+const STORAGE_NAMES := {"stash":"Personal stash","shared":"Shared Garden","carry":"Backpack","pouch":"Safe pouch"}
+const QUICK_TAG_WIDTH := 228.0
+const QUICK_TAG_INK := Color("#f4e5ce")
+const QUICK_TAG_MUTED := Color("#d7bda6")
 var view: Control
 var entry: Dictionary={}
 var bucket: String=""
@@ -20,20 +24,67 @@ func setup(owner_view: Control,value: Dictionary,source: String,dimension: int=6
  add_theme_stylebox_override("panel",style)
  if not entry.is_empty():
   var definition:=Items.get_item(str(entry.item))
-  var lines:=PackedStringArray(["%s · %s"%[definition.name,definition.rarity]])
-  if bucket in ["stash","shared"]:
-   var free:=int(entry.get("free",entry.quantity))
-   lines.append("%s · %d available"%["Shared Garden" if bucket=="shared" else "Personal stash",free])
-   if free<int(entry.quantity):lines.append("%d reserved for equipment or cargo"%(int(entry.quantity)-free))
-  lines.append(Items.describe(definition).get_slice("\nSupporting affinities",0))
-  if not definition.tags.is_empty():lines.append("Affinities: "+", ".join(definition.tags))
-  if not definition.monster_tags.is_empty():lines.append("Monster traits: "+", ".join(definition.monster_tags))
-  tooltip_text="\n".join(lines)
+  tooltip_text=str(definition.get("name",""))
   var icon:=str(definition.get("icon",""))
   if not icon.is_empty() and ResourceLoader.exists(icon): texture=load(icon)
  queue_redraw()
 func _make_custom_tooltip(text: String) -> Control:
- return UI.item_tooltip(text,get_viewport_rect().size.x)
+ var definition:=Items.get_item(str(entry.get("item","")))
+ var width:=get_viewport_rect().size.x
+ if definition.is_empty():
+  return UI.item_tooltip(text,width)
+ var rarity_color:=Items.color(str(definition.id))
+ var box:=PanelContainer.new()
+ box.name="ItemQuickTag"
+ var wild: bool=bucket in ["carry","pouch"] or (bucket=="equipment" and bool(view.state.get("wild",false)))
+ var background:=Color("#211f18") if wild else Color("#281c17")
+ var frame:=UI.flat_style(background,rarity_color.darkened(.23),1,6,7)
+ frame.set_border_width(SIDE_TOP,2)
+ box.add_theme_stylebox_override("panel",frame)
+ var content:=VBoxContainer.new()
+ content.custom_minimum_size.x=minf(QUICK_TAG_WIDTH,maxf(1.0,width-44.0))
+ content.add_theme_constant_override("separation",4)
+ box.add_child(content)
+
+ var category:=str(definition.category)
+ var kind: String={"plant_part":"Plant part","monster_part":"Trophy"}.get(category,category.capitalize())
+ _quick_line(content,"QuickTagName",str(definition.name),18,QUICK_TAG_INK)
+ _quick_line(content,"QuickTagKind","%s · %s"%[definition.rarity,kind],12,rarity_color.lightened(.2))
+ var source: String=STORAGE_NAMES.get(bucket,text)
+ _quick_line(content,"QuickTagSource",source,12,QUICK_TAG_MUTED)
+ if bucket!="equipment":
+  var amount:=int(entry.quantity)
+  var available:=clampi(int(entry.get("free",amount)),0,amount)
+  var stock:="%d available"%available if bucket in ["stash","shared"] else "%d in stack"%amount
+  if available<amount:stock+=" · %d reserved"%(amount-available)
+  _quick_line(content,"QuickTagStock",stock,13,QUICK_TAG_INK)
+ if category in ["plant_part","monster_part"]:
+  if not definition.tags.is_empty():
+   _quick_line(content,"QuickTagAttributes","Attributes · "+display_tags(definition.tags),13,QUICK_TAG_INK)
+  if not definition.monster_tags.is_empty():
+   _quick_line(content,"QuickTagMonsterTags","Monster tags · "+display_tags(definition.monster_tags),12,QUICK_TAG_MUTED)
+ if bucket!="equipment":
+  var use_hint: String={
+   "plant_part":"Fits Core, Form or Catalyst.",
+   "monster_part":"Spend at a Wilds Grafting Altar.",
+   "seed":"Plant in an empty Garden bed."
+  }.get(category,"")
+  if category=="seed" and "unidentified" in definition.tags:
+   use_hint="Identify at the Garden altar."
+  if not use_hint.is_empty():
+   _quick_line(content,"QuickTagUse",use_hint,12,QUICK_TAG_MUTED)
+ return box
+
+func _quick_line(parent: VBoxContainer, node_name: String, text: String, font_size: int, color: Color) -> void:
+ var line:=UI.label(parent,font_size,color)
+ line.name=node_name
+ # Give the label its wrap width before Godot measures the detached tooltip.
+ line.size.x=parent.custom_minimum_size.x
+ line.text=text
+ line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+
+static func display_tags(tags: Array) -> String:
+ return " · ".join(tags.map(func(tag):return str(tag).capitalize()))
 func set_selected(value: bool) -> void:
  selected=value;queue_redraw()
 func _draw() -> void:
