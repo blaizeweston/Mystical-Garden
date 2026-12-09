@@ -70,9 +70,20 @@ func run() -> void:
  world.set_physics_process(false)
  var actor: Dictionary = world.players[1]
  actor.pos=world.Stage.HEART
+ world.act(1,false)
+ var growth = preload("res://garden_growth_service.gd")
+ var reveals: Array = growth.projection(world,1).pending
+ var starter_ready: bool = world.heart_awakened() and not reveals.is_empty() and reveals[0].kind=="awakening"
+ if starter_ready:
+  world.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+  starter_ready = not growth.awakening_active(world,1) and world.progress.plots.size()==3 and world.stage.bed_position(0).is_finite()
+ check(starter_ready,"First Awakening reveals the starter beds before harvest")
+ if not starter_ready:
+  quit(1)
+  return
  world.handle_loadout_action(1,actor,"learn_0_64")
  world.ui.close_panels()
- actor.pos = world.Stage.PLOTS[0]
+ actor.pos = world.stage.bed_position(0)
  world.progress.plots[0] = world.progress.empty_plot().merged({"species":0,"stage":3,"age":10000.0},true)
  world.progress.sync_plot_flags()
  var garden_before := Slots._save_digest(G)
