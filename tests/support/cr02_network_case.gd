@@ -104,7 +104,15 @@ func host(menu: Node, mismatch: bool) -> void:
 		return
 	var remote: Dictionary = world.players[guest_id(world)]
 	var local: Dictionary = world.players[1]
-	local.pos = world.stage.gate_position()
+	local.pos = world.Stage.HEART
+	world.act(1,false)
+	var growth := preload("res://garden_growth_service.gd")
+	var reveals: Array = growth.projection(world,1).pending
+	if not check(world.heart_awakened() and not reveals.is_empty() and reveals[0].kind=="awakening","First Awakening queues the initial Garden reveal"):return
+	world.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+	var gate: Vector3 = world.stage.gate_position()
+	if not check(not growth.awakening_active(world,1) and gate.is_finite(),"the acknowledged First Awakening opens the real Gate"):return
+	local.pos = gate
 	remote.pos = local.pos
 	world.garden_action(1,"learn_0_66")
 	mark("focus-gate")
