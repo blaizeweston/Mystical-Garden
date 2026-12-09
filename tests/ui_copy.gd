@@ -1,14 +1,7 @@
-extends SceneTree
+extends "res://tests/garden_layout_persistence.gd"
 const UIFixture = preload("res://tests/support/gameplay_ui_case.gd")
 
 const ExpeditionCase = preload("res://tests/support/expedition_case.gd")
-var failed := false
-func check(ok: bool, message: String) -> void:
- if not ok:
-  failed = true
-  printerr("FAIL UI copy: ", message)
-func _initialize() -> void:
- call_deferred("run")
 func run() -> void:
  var upgrades = preload("res://affinity_card_catalog.gd")
  var classes = preload("res://class_catalog.gd")
@@ -22,23 +15,24 @@ func run() -> void:
  check(classes.effect_text({"windup_damage": 1}).contains("during enemy wind-up"), "wind-up damage identifies the enemy's attack phase")
  var pollination: String=heart.get_node("pollination_bloom").description
  check(pollination.contains("Seed harvests within 3 m") and pollination.contains("3 seeds instead of 2"), "Pollination Bloom states its localized seed harvest benefit")
- var game = load("res://world.tscn").instantiate()
- var base := "res://.godot/ui-copy-" + Crypto.new().generate_random_bytes(8).hex_encode()
- game.progress.path = base + ".cfg"
- game.local_character.path = base + ".character"
- game.guest_character.path = base + ".guest"
- root.add_child(game)
- game.set_process(false)
- game.set_physics_process(false)
+ var game := await world()
+ if game==null: quit(1); return
  var player: Dictionary = game.players[1]
- game.progress.heart.unlock_direct("clearing_1")
- game._process(0.016)
  player.pos = game.Stage.HEART
- game._process(0.016)
- check(UIFixture.control(game,"guide").text.begins_with("E  Heart") and UIFixture.control(game,"guide").text.contains("Garden development"), "Heart prompt names the interaction and existing development shortcut")
+ check(game.heart_awakened() and game.stage.altar_position().is_finite(), "the fixture has an established Heart and Altar")
+ game.progress.heart.unlock_direct("clearing_1")
+ game._process(.5)
+ var cue: Control = UIFixture.control(game,"interaction_cue")
+ var main: HBoxContainer = cue._actions[0]
+ var shortcut: HBoxContainer = cue._actions[1]
+ var interact := preload("res://app_settings.gd").hint("interact")
+ check(cue.visible and cue._title.text=="Heart" and main.get_child(0).text==interact and main.get_child(1).text=="Open"
+  and shortcut.is_visible_in_tree() and shortcut.get_child(0).text=="B" and shortcut.get_child(1).text=="Develop",
+  "the local Heart cue names the interaction and the available development shortcut")
  player.pos = game.stage.altar_position()
- game._process(0.016)
- check(UIFixture.control(game,"guide").text == "E  Altar", "Altar prompt omits the service list")
+ game._process(.5)
+ check(cue.visible and cue._title.text=="Altar" and main.get_child(0).text==interact and main.get_child(1).text=="Use"
+  and not shortcut.is_visible_in_tree(), "the local Altar cue offers one short action without a service list")
  ExpeditionCase.set_world(game, {"encounter_number": 3})
  game.encounter.set_hp(-1, 0)
  game.encounter.clear_scouts()
