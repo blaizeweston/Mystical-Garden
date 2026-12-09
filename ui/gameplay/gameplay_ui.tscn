@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 [ext_resource type="Script" path="res://ui/gameplay/gameplay_ui.gd" id="1"]
 [ext_resource type="Script" path="res://root_ui.gd" id="2"]
 [ext_resource type="Script" path="res://inventory_drop_surface.gd" id="3"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://ui/gameplay/bestiary_encounter_list.gd" id="7"]
 [ext_resource type="Script" path="res://ui/gameplay/bestiary_model_view.gd" id="8"]
 [ext_resource type="Script" path="res://ui/gameplay/extraction_vote_card.gd" id="9"]
+[ext_resource type="Script" path="res://ui/gameplay/crossing_card.gd" id="10"]
 
 [node name="GameplayUI" type="CanvasLayer"]
 script = ExtResource("1")
@@ -683,39 +684,8 @@ script = ExtResource("9")
 [node name="ConnectionPanel" type="PanelContainer" parent="Surface"]
 unique_name_in_owner = true
 layout_mode = 0
-mouse_filter = 2
-script = ExtResource("4")
-content_padding = Vector2(16, 10)
 visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -238.0
-offset_right = 238.0
-offset_top = -80.0
-offset_bottom = 80.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Connecting" type="VBoxContainer" parent="Surface/ConnectionPanel"]
-layout_mode = 2
-
-[node name="ConnectionLabel" type="Label" parent="Surface/ConnectionPanel/Connecting"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8705882352941177, 0.8509803921568627, 0.7176470588235294, 1)
-theme_override_font_sizes/font_size = 18
-text = ""
-custom_minimum_size = Vector2(420, 65)
-autowrap_mode = 3
-
-[node name="CancelConnection" type="Button" parent="Surface/ConnectionPanel/Connecting"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Cancel Connection"
-focus_mode = 0
+script = ExtResource("10")
 
 [node name="TitleConfirmation" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true

@@ -33,15 +33,8 @@ var _in_arena := false
 @onready var _travel_label: Label = %TravelLabel
 @onready var _ready_button: Button = %ReadyButton
 @onready var _unready_button: Button = %UnreadyButton
-@onready var _connection_panel: PanelContainer = %ConnectionPanel
-@onready var _connection_label: Label = %ConnectionLabel
-var _connection_steps: VBoxContainer
-const CONNECTION_PHASES := {
-	"connect": "Connect to host",
-	"compatibility": "Check game versions",
-	"character": "Register your traveler",
-	"garden": "Load the host’s Garden",
-}
+const CrossingCard = preload("res://ui/gameplay/crossing_card.gd")
+@onready var _connection_panel: CrossingCard = %ConnectionPanel
 @onready var _deposit_menu: PanelContainer = %DepositMenu
 @onready var _deposit_pick: ItemList = %DepositPick
 var _deposit_items: Array = []
@@ -116,8 +109,7 @@ func _ready() -> void:
 	_ready_button.pressed.connect(func(): requested.emit("ready",{"unready":false}))
 	_unready_button.pressed.connect(func(): requested.emit("ready",{"unready":true}))
 	_extraction_vote.voted.connect(func(unready: bool): requested.emit("ready",{"unready":unready}))
-	build_connection_progress()
-	%CancelConnection.pressed.connect(func(): requested.emit("cancel_connection",{}))
+	_connection_panel.cancelled.connect(func(): requested.emit("cancel_connection",{}))
 	_title_confirmation.confirmed.connect(func(): requested.emit("confirm_title",{}))
 	for button: Button in [%CloseInventory, %CloseGuide, %CloseBestiary]:
 		button.pressed.connect(menu_input)
@@ -391,6 +383,7 @@ func _open_session_page(kind: String, origin: Button) -> void:
 		button.text = "Back to Game Menu"
 
 func menu_input() -> void:
+	if _connection_panel.visible: return
 	if panel_is_open("exit"):
 		_exit_sheet.back()
 		return
@@ -555,35 +548,12 @@ func show_title_confirmation(only_absent_explorers := false) -> void:
 		return
 	_title_confirmation.popup_centered(Vector2i(540,220))
 
-func build_connection_progress() -> void:
-	var content := _connection_label.get_parent() as VBoxContainer
-	content.add_theme_constant_override("separation", 8)
-	var heading := Style.label(content, 23, Style.INK)
-	heading.text = "Joining a Garden"
-	content.move_child(heading, 0)
-	_connection_label.custom_minimum_size.y = 40
-	_connection_steps = VBoxContainer.new()
-	_connection_steps.name = "ConnectionSteps"
-	content.add_child(_connection_steps)
-	content.move_child(_connection_steps, 2)
-	for caption: String in CONNECTION_PHASES.values():
-		Style.label(_connection_steps, 15, Style.MUTED).text = caption
+func present_connection(waiting: bool, message: String, phase := "", context := {}) -> void:
+	if waiting != _connection_panel.visible:
+		_player_hud.visible = not waiting
+		%MenuButton.visible = not waiting
+	_connection_panel.present(waiting, message, phase, context)
 
-
-func present_connection(waiting: bool, message: String, phase := "") -> void:
-	_connection_panel.visible = waiting
-	if not waiting:
-		return
-	_connection_label.text = message
-	var step := CONNECTION_PHASES.keys().find(phase)
-	_connection_steps.visible = step >= 0
-	if step < 0:
-		return
-	for index in _connection_steps.get_child_count():
-		var label: Label = _connection_steps.get_child(index)
-		var marker := "✓" if index < step else "●" if index == step else "○"
-		label.text = "%s   %s" % [marker, CONNECTION_PHASES.values()[index]]
-		label.add_theme_color_override("font_color", Color("#a6c088") if index < step else Color("#efd1a6") if index == step else Style.MUTED)
 
 func show_deposit(items: Array, remaining: int) -> void:
 	_deposit_items = items.duplicate(true)

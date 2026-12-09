@@ -10,6 +10,7 @@ const CardActions = preload("res://card_active_actions.gd")
 
 
 static func input(world: Node, event: InputEvent) -> void:
+	if _join_input(world, event): return
 	if DeveloperMode.workbench_input(event) and DeveloperMode.toggle_workbench(world):
 		world.get_viewport().set_input_as_handled()
 		return
@@ -43,7 +44,16 @@ static func input(world: Node, event: InputEvent) -> void:
 	world.get_viewport().set_input_as_handled()
 
 
+static func _join_input(world: Node, event: InputEvent) -> bool:
+	if not world.session_world.join_pending(): return false
+	if event.is_action_pressed("session_menu") or event.is_action_pressed("ui_cancel"):
+		world.get_viewport().set_input_as_handled()
+		ui_request(world, "cancel_connection", {})
+	return true
+
+
 static func unhandled_key_input(world: Node, event: InputEvent) -> void:
+	if _join_input(world, event): return
 	if is_instance_valid(world.developer_workbench) and world.developer_workbench.visible: return
 	if world.stage.experimental_garden != null and world.stage.experimental_garden.placement_input(event):
 		world.get_viewport().set_input_as_handled()
@@ -56,9 +66,6 @@ static func unhandled_key_input(world: Node, event: InputEvent) -> void:
 			world.get_viewport().set_input_as_handled()
 			return
 	world.mouse_controls.frame(world)
-	if world.network_session.role()=="Connecting" or (world.network_session.role()=="Guest" and not world.guest_replication.has_details()):
-		if event.is_action_pressed("session_menu"): world.connection_rejected("Connection cancelled. Your character is preserved.")
-		return
 	if world.ui.panel_is_open("checkpoint"):
 		for index in Settings.CHECKPOINT_INPUTS.size():
 			if event.is_action_pressed(Settings.CHECKPOINT_INPUTS[index]):
@@ -141,6 +148,7 @@ static func ui_request(world: Node, command: String, data: Dictionary) -> void:
 		"confirm_abandon": world.send_garden_action("abandon_run")
 		"confirm_title": world.return_to_main_menu()
 		"cancel_connection":
+			if not world.session_world.join_pending(): return
 			world.network_session.cancel_join()
 			world.connection_rejected("Connection cancelled. Your character is preserved.")
 		"refresh_bestiary": preload("res://wilds_bestiary.gd").present(world)

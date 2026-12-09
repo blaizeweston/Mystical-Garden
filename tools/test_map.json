@@ -747,7 +747,7 @@
     },
     "connection_flow": {
       "label": "Direct co-op endpoint sharing, connection progress and retry",
-      "files": ["title_coop_setup.gd", "title_coop_setup.gd.uid", "network_panel.gd"]
+      "files": ["title_coop_setup.gd", "title_coop_setup.gd.uid", "network_panel.gd", "ui/gameplay/crossing_card.gd", "ui/gameplay/crossing_card.gd.uid"]
     },
     "developer_garden": {
       "label": "Single-player developer settings, isolated test Garden, material stock and research tools",
@@ -1971,7 +1971,7 @@
     "player_build_ui": {"kind": "unit", "systems": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_summary", "progression_ui"], "package": false},
     "garden_cinematic_view": {"kind": "unit", "systems": ["garden_development", "garden_heart_view", "garden_cinematics", "gameplay_ui", "heart_growth_visual", "presentation"], "package": false},
     "garden_feature_ui": {"kind": "unit", "systems": ["garden_development", "garden_feature_ui", "gameplay_ui", "seeds", "items", "expedition_grafts", "persistence_operations", "inventory_custody"], "package": false},
-    "gameplay_ui": {"kind": "unit", "systems": ["wilds_bestiary", "collection_feedback", "garden_hud", "wilds_upgrade_ui", "wild_flora", "gameplay_ui", "field_guide", "settings", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
+    "gameplay_ui": {"kind": "unit", "systems": ["connection_flow","wilds_bestiary", "collection_feedback", "garden_hud", "wilds_upgrade_ui", "wild_flora", "gameplay_ui", "field_guide", "settings", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
     "player_hit_conditions": {"kind": "unit", "systems": ["player_hit_conditions", "combat", "life"], "package": true},
     "player_protection": {"kind": "unit", "systems": ["player_protection", "class_balance", "combat"], "package": true},
     "player_weapon_actions": {"kind": "unit", "systems": ["player_weapon_actions", "weapons", "combat"], "package": true},
@@ -5889,9 +5889,13 @@
       "handle": ["garden_interactions","garden_care","cultivation_growth","seeds","items","knowledge","garden","garden_feature_ui","gate_access","weapons","persistence_operations","garden_cinematics","garden_heart_view"]
     },
     "local_gameplay_input.gd": {
-      "input": ["local_gameplay_input","gameplay_ui","menu_layout","menus","developer_garden","developer_testing_arena","garden_development","ability_aim","player_build_ui","expedition_summary","core_combat"],
+      "_join_input": ["local_gameplay_input","connection_flow","network_session"],
+      "input": ["local_gameplay_input","connection_flow","gameplay_ui","menu_layout","menus","developer_garden","developer_testing_arena","garden_development","ability_aim","player_build_ui","expedition_summary","core_combat"],
       "unhandled_key_input": ["local_gameplay_input","ability_aim","affinity_cards","core_combat","gameplay_ui","wilds_upgrade_ui","developer_garden","developer_testing_arena","garden_development","garden_view_ports","garden_care","cultivation_growth","connection_flow","network_session"],
       "ui_request": ["local_gameplay_input","gameplay_ui","wilds_bestiary","garden_feature_ui","player_build_ui","progression_ui","menus","network_session","party_ui","life","neural_arena","persistence_operations","seeds","expedition_grafts","affinity_cards"]
+    },
+    "session_world.gd": {
+      "join_pending": ["connection_flow","network_session"]
     },
     "world_frame_presentation.gd": {
       "present": ["party_ui","world_guidance","spectator_layout","world_presentation","actor_presentation","wilds_bestiary","garden_view_ports","garden_heart_view","gate_access","lantern_bait","wild_flora","guest_replication","event_audio","soundscape","health_pool_hud"],
@@ -6908,7 +6912,7 @@
         }
       }
     },
-    "ui/gameplay/gameplay_ui.tscn":{"newline":"crlf","regions":{"field_guide_resource":{"systems":["field_guide","gameplay_ui"]},"field_guide_panel":{"systems":["field_guide","gameplay_ui"]}}},
+    "ui/gameplay/gameplay_ui.tscn":{"newline":"crlf","regions":{"field_guide_resource":{"systems":["field_guide","gameplay_ui"]},"field_guide_panel":{"systems":["field_guide","gameplay_ui"]},"crossing_card_resource":{"systems":["connection_flow"]},"crossing_card_panel":{"systems":["connection_flow"]}}},
     "ui/gameplay/gameplay_ui.gd": {
       "newline": "crlf",
       "regions": {

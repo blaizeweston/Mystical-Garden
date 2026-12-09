@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Crossing Card
+
+Joining shows the selected traveler, class color and attempted host endpoint. The Crossing Card marks each completed step and highlights the network session's current step, through connection, compatibility, character registration and Garden loading. Cancel join and Escape follow the same cancellation path. A timeout returns to the existing Co-op retry form with the endpoint and traveler retained.
+
+Native renders checked the entire checklist and cancel focus at 1100 × 720, 500 × 370 and 360 × 344, including a long bracketed IPv6 address.
+
 ### Garden Invite Card
 
 The host opens Share your Garden from the Game Menu. The Invite Card shows the saved Garden name, admitted traveler count and whether new guests can join. It starts on Same network with the host’s listening port and offers a choice when several local addresses are available. The Over the internet tab accepts a public IP with an optional external port. Both tabs use the existing endpoint parser. When no network address is available, the card identifies the loopback address as usable only on the host computer.

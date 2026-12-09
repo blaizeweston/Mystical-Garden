@@ -192,6 +192,16 @@ func run() -> void:
 	ui.close_panels()
 	ui.present_connection(true,"Checking compatibility · 2 of 4")
 	check(control(ui,"ConnectionPanel").visible and "2 of 4" in control(ui,"ConnectionLabel").text,"connection presentation needs no session access")
+	ui.present_connection(true,"Loading the host’s Garden","garden",{"traveler":"Rowan","class_name":"Ranger","class_id":"ranger","endpoint":"[2001:db8::29]:32123"})
+	var crossing_steps: VBoxContainer = control(ui,"ConnectionSteps")
+	check(crossing_steps.get_child_count()==4 and crossing_steps.get_child(2).text.begins_with("✓")
+		and crossing_steps.get_child(3).text.begins_with("●") and not control(ui,"ConnectionLabel").visible,
+		"Crossing Card shows completion and the current phase without duplicating its label")
+	check(control(ui,"CrossingEndpoint").text=="[2001:db8::29]:32123","Crossing Card preserves an IPv6 endpoint and port")
+	control(ui,"CancelConnection").pressed.emit()
+	check(requests.back().command=="cancel_connection","Crossing Card delegates cancellation to the session")
+	ui.present_connection(false,"")
+	check(not control(ui,"ConnectionPanel").visible,"completed or cancelled attempts hide the Crossing Card")
 	var cargo := [{"label":"Mysterious Seed ×1","name":"Mysterious Seed","quantity":1,"command":"first"},
 		{"label":"Thorn Bloom ×4","name":"Thorn Bloom","quantity":4,"command":"second"}]
 	ui.show_deposit(cargo,2)

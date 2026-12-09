@@ -480,13 +480,30 @@ func rejected(reason: String) -> void:
 	else: leave(reason)
 
 
+func join_pending() -> bool:
+	var game = _world.get_ref()
+	return game.network_session.role() == "Connecting" or (game.network_session.role() == "Guest" and not game.guest_replication.has_details())
+
+
 func update(now: int = -1) -> void:
 	var game = _world.get_ref()
 	if not is_instance_valid(game.ui): return
 	var instant := Time.get_ticks_msec() if now < 0 else now
-	var waiting: bool=game.network_session.role()=="Connecting" or (game.network_session.role()=="Guest" and not game.guest_replication.has_details())
+	var waiting := join_pending()
 	var phase: String = game.network_session.join_phase() if waiting else ""
-	game.ui.present_connection(waiting, Network.join_progress(phase, game.network_session.address(), game.network_session.port()) if waiting else "", phase)
+	if waiting:
+		var address: String = game.network_session.address()
+		var port: int = game.network_session.port()
+		var profile: Dictionary = game.guest_character.data
+		var definitions: Array = Character.Classes.DEFINITIONS
+		var character_class: Dictionary = definitions[clampi(int(profile.get("active_class", 0)), 0, definitions.size() - 1)]
+		game.ui.present_connection(true, Network.join_progress(phase, address, port), phase, {
+			"traveler": str(profile.get("name", "Wanderer")),
+			"class_name": character_class.name, "class_id": character_class.id,
+			"endpoint": Network.format_endpoint(address, port),
+		})
+	else:
+		game.ui.present_connection(false, "")
 	if waiting:
 		if game.network_session.deadline()>0 and instant>game.network_session.deadline():
 			rejected(Network.join_failure(phase,game.network_session.address(),game.network_session.port(),true))

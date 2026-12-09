@@ -32,6 +32,10 @@ func run():
  var saved := Settings.load_settings(game.slot_storage_root)
  check(saved.port==Settings.DEFAULT_PORT+5 and saved.host_port==Settings.DEFAULT_PORT+2,"hosting port stays separate from the last join port")
  game.session_world.update()
+ check(UIFixture.control(game,"crossing_traveler").text=="Fern" and UIFixture.control(game,"crossing_class").text=="Weaver"
+  and UIFixture.control(game,"crossing_endpoint").text==Settings.format_endpoint("127.0.0.1",Settings.DEFAULT_PORT+5),
+  "Crossing Card shows the selected traveler and the attempted endpoint")
+ check(UIFixture.control(game,"cancel_connection").has_focus(),"the Crossing Card gives Cancel join keyboard focus")
  check(UIFixture.control(game,"connection_label").text.contains("1 of 4") and UIFixture.control(game,"connection_label").text.contains(str(game.network_session.port())),"initial connection names the endpoint")
  game.network_session.compatibility_started()
  game.session_world.update()
@@ -43,6 +47,17 @@ func run():
  await process_frame
  menu=current_scene
  check(not menu.characters.is_active(0) and menu.notice.text.contains("cancelled") and menu.pages[2].visible and not menu.coop_setup.feedback.visible,"cancel returns to co-op and releases the selected character")
+ menu.join_game()
+ game=current_scene
+ game.session_world.update()
+ var escape := InputEventKey.new()
+ escape.pressed=true
+ escape.keycode=KEY_ESCAPE
+ escape.physical_keycode=KEY_ESCAPE
+ game._input(escape)
+ await process_frame
+ menu=current_scene
+ check(not menu.characters.is_active(0) and menu.notice.text.contains("cancelled") and menu.pages[2].visible and not menu.coop_setup.feedback.visible,"Escape follows the same cancellation path")
  menu.join_game();game=current_scene;game.session_world.update(game.network_session.deadline()+1);await process_frame;menu=current_scene
  check(not menu.characters.is_active(0) and menu.notice.text.contains("timed out"),"connection timeout preserves selected profile and releases character")
  check(menu.coop_setup.is_visible_in_tree() and menu.coop_setup.feedback.text.contains("timed out") and int(menu.coop_setup.join_port.value)==Settings.DEFAULT_PORT+5 and menu.join_button.text=="Retry","failure reopens the join form with the attempted endpoint and retry action")
