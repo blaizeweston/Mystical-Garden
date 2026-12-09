@@ -9,6 +9,7 @@ const Grid = preload("res://assets/terrain_m02/hex_grid.gd")
 const Mask = preload("res://assets/terrain_m02/terrain_feature_mask.gd")
 const Catalog = preload("res://assets/terrain_m02/terrain_catalog.tres")
 const Preview = preload("res://assets/terrain_m02/terrain_preview.tscn")
+const Landforms = preload("res://assets/terrain_m02/revised/landform_art.gd")
 
 var failures := 0
 
@@ -198,8 +199,20 @@ func _scene() -> void:
 		_check(scene.wilds.climate.biome == sample[1] and scene.terrain_seed == 241
 			and scene.example.selected == sample[1] + 1 and scene.floor_choice.is_visible_in_tree(),
 			"the floor control changes environment and keeps the compared seed")
+		var climate: Dictionary = scene.wilds.climate
 		_check(scene.environment.fog_enabled and not scene.tree.visible and not scene.heart_stage.visible
-			and scene.feature_view.crossings.get_child_count() == 3, "blended lighting and valid Wilds render")
+			and is_equal_approx(scene.environment.fog_density, climate.haze)
+			and is_equal_approx(scene.sun.light_energy, climate.sun_energy), "Wilds lighting follows the blended climate")
+		var crossings: Node3D = scene.feature_view.crossings
+		var natural := crossings.get_node_or_null("NaturalCrossing") as Node3D
+		_check(crossings.get_child_count()==1 and natural!=null
+			and natural.get_meta("span")==scene.wilds.layout.crossings[0].bridge,
+			"the approved natural crossing occupies the generated span")
+		var deck := natural.get_child(0) as MeshInstance3D if natural!=null and natural.get_child_count()>0 else null
+		var deck_material := deck.material_override as ShaderMaterial if deck!=null else null
+		_check(deck_material!=null and deck.mesh.get_surface_count()>0
+			and deck_material.shader==(Landforms.BANK if climate.weights.z>.5 else Landforms.CROSSING),
+			"the crossing has a continuous mesh with the selected biome's deck material")
 	scene.render_mode.select(6)
 	scene.render_mode.item_selected.emit(6)
 	_check(scene.wilds.is_empty() and not scene.floor_choice.visible and not scene.environment.fog_enabled,
