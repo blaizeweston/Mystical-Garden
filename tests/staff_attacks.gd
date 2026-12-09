@@ -11,6 +11,7 @@ const Codec=preload("res://world_snapshot.gd")
 const Case=preload("res://tests/support/weapon_attack_case.gd")
 const Expedition=preload("res://tests/support/expedition_case.gd")
 const Terrain=preload("res://tests/support/terrain_case.gd")
+const Fire=preload("res://fire_combat.gd")
 var failed:=false
 
 func check(ok: bool,message: String) -> void:
@@ -146,7 +147,10 @@ func inspect_combat() -> void:
 	var emitted:Dictionary=world.weapon_attacks.inspect(id)
 	check(emitted.origin.is_equal_approx(Vector3(0,0,.65)) and emitted.aim.is_equal_approx(Vector3(0,0,4)),"captured clear travel path")
 	var first:Array=targets.map(func(t):return world.encounter.hp(t))
-	check(first.all(func(h):return h>=995 and h<=997) and receipts.size()==6,"all six bodies hit without projectile stop or target cap")
+	var strike_hp: int=shot.stats.preview_strike_hp
+	var ignition_hp := floori(Fire.APPLICATION_STACKS.form * Fire.TICK_HP_PER_STACK)
+	check(strike_hp>0 and first.all(func(h):return h==1000-strike_hp-ignition_hp) and receipts.size()==6,
+		"each first Staff contact applies one captured strike and one immediate Burning tick (%d + %d HP; health %s; receipts %d)" % [strike_hp,ignition_hp,first,receipts.size()])
 	check(world.encounter.hp(entering)==1000,"distant body outside first pulse")
 	actor.pos=Vector3(7,0,0)
 	world.encounter.scout(targets[0]).pos=Vector3(5,0,1.1)
