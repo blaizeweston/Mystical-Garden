@@ -101,7 +101,17 @@ func run() -> void:
  var reserve: Dictionary=game.seed_reserve(game.players[1])
  check(reserve.stock[item]==2 and reserve.unknown==[0] and reserve.parts[1]==3 and game.InventoryModel.extras(game,game.players[1],"stash")["boss_mystery_seed"]=={"ember_fern":1},"personal items arrive intact in second Garden")
  check(game.progress.reserve(game.InventoryModel.SHARED_OWNER).stock[0]==0 and not game.progress.discoveries[item],"no shared inventory or arrival-only discovery")
- game.players[1].pos=game.stage.bed_position(0)
+ game.players[1].pos=game.Stage.HEART
+ game.act(1,false)
+ var growth=preload("res://garden_growth_service.gd")
+ var reveals: Array=growth.projection(game,1).pending
+ if not check(game.heart_awakened() and not reveals.is_empty() and reveals[0].kind=="awakening","second Garden starts the First Awakening"):
+  quit(1);return
+ game.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+ var bed: Vector3=game.stage.bed_position(0)
+ if not check(not growth.awakening_active(game,1) and bed.is_finite(),"second Garden has an accessible starter bed"):
+  quit(1);return
+ game.players[1].pos=bed
  var knowledge: int=game.progress.knowledge
  check(game.cultivation.plant_seed(1,0,item,"stash") and reserve.stock[item]==1 and game.progress.discoveries[item] and game.progress.knowledge==knowledge+4,"transported rare identified seed plants without identification; first Garden discovery")
  game.return_to_main_menu()

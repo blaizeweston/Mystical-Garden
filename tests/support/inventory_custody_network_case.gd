@@ -62,6 +62,16 @@ func run(scene_tree: SceneTree,four: bool) -> bool:
  else:await guest(menu)
  return not failed
 
+func awaken_home(game: Node) -> bool:
+ game.players[1].pos=game.Stage.HEART
+ game.act(1,false)
+ var growth=preload("res://garden_growth_service.gd")
+ var reveals: Array=growth.projection(game,1).pending
+ if not check(game.heart_awakened() and not reveals.is_empty() and reveals[0].kind=="awakening","ordinary First Awakening starts in this Garden"):return false
+ game.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+ return check(not growth.awakening_active(game,1) and game.stage.bed_position(0).is_finite()
+  and game.stage.gate_position().is_finite() and game.stage.altar_position().is_finite(),"acknowledging First Awakening makes the starter services available")
+
 func host(menu: Node) -> void:
  menu.host_port=port;menu.host_choice.button_pressed=true
  menu.new_game();menu.create_character("Custody host",0,Appearance.DEFAULT)
@@ -69,6 +79,7 @@ func host(menu: Node) -> void:
  var game: Node=tree.current_scene
  var expected:=4 if party else 2
  var g=game.progress
+ if not awaken_home(game):return
  mark("host")
  if not await until(func():return game.players.size()==expected and game.players.values().all(func(p):return Session.ready_for(p)),"all portable guests admitted"):return
  var peers: Array=game.players.keys();peers.erase(1);peers.sort()
@@ -212,6 +223,7 @@ func guest(menu: Node) -> void:
  var rare: int=game.Seeds.index_of(Rare)
  var reserve: Dictionary=game.seed_reserve(game.players[1])
  check(reserve.stock[rare]==2 and reserve.parts[1]==2 and not game.progress.discoveries[rare],"rare seed and personal material arrive home; no arrival-only discovery")
+ if not awaken_home(game):return
  game.players[1].pos=game.stage.bed_position(0)
  check(game.cultivation.plant_seed(1,0,rare,"stash") and reserve.stock[rare]==1 and game.progress.discoveries[rare],"actual home cultivation of an already identified rare seed")
  game.return_to_main_menu()
