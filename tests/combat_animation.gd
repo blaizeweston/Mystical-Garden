@@ -23,7 +23,7 @@ func run():
  var p: Dictionary=game.players[1]
  ExpeditionCase.set_world(game, {"destination": 0});ExpeditionCase.set_world(game, {"depth": 1});ExpeditionCase.set_world(game, {"map_seed": 0});game.battlefield.configure(0,1);preload("res://tests/support/terrain_case.gd").walls(game.battlefield,[]);game.encounter.clear_scouts()
  ExpeditionCase.set_membership(game, p, true);p.pos=Vector3(0,0,4);p.weapon=0;p.secondary=0;p.catalyst=0
- var poses: Array=[];var projectiles:=0
+ var poses: Array=[];var projectiles: Array[String]=[]
  for c in 5:
   for weapon in 3:
    p.frame=c;p.weapon_kind=weapon;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0)
@@ -32,24 +32,40 @@ func run():
    game.encounter.set_hp(-1, 20);game.tactics.position=Vector3(0,0,5);game.weapon_attacks.clear()
    var form:=Motion.form(p);var pose:=Motion.pose(form,.5,true,0)
    poses.append(str(pose))
+   p.facing=p.pos.direction_to(game.tactics.position)
+   p.mouse_aim=false
+   game.mouse_controls.states.erase(1)
+   if form=="orb":
+    var offset: Vector3=game.tactics.position-p.pos
+    var aim := Vector2(offset.x,offset.z)
+    game.mouse_controls.receive(game,1,aim.normalized()*(2.0+aim.length()),false,Time.get_ticks_msec())
    WeaponCase.start(game,1,p.pos)
    check(p[WeaponActions.STATE].pose_until_ms()>Time.get_ticks_msec() and int(p[WeaponActions.STATE].duration_ms())>0,"weapon has timed attack pose: "+form)
    if Motion.is_projectile(form):
-    projectiles+=1
+    projectiles.append(form)
     check(game.enemy_health()==20 and game.weapon_attacks.pending_count()==1,"ranged damage waits for projectile: "+form)
     var due: int=game.weapon_attacks.views()[0].due
     WeaponCase.advance(game,int(game.weapon_attacks.views()[0].release)-1);check(game.enemy_health()==20,"flight cannot hit before weapon release")
     WeaponCase.advance(game,due+1);check(game.enemy_health()<20,"projectile damages on arrival: "+form)
    else:
     check(game.enemy_health()==20,"melee waits for contact: "+form)
-    var due: int=game.weapon_attacks.views()[0].due
-    WeaponCase.advance(game,due-1);check(game.enemy_health()==20,"melee cannot hit before contact")
-    WeaponCase.advance(game,due+1);check(game.enemy_health()<20,"melee or pulse delivers at contact: "+form)
+    var shot: Dictionary=game.weapon_attacks.views()[0]
+    WeaponCase.advance(game,int(shot.due)-1);check(game.enemy_health()==20,"no damage before contact: "+form)
+    WeaponCase.advance(game,int(shot.due)+1)
+    if form in ["bell","censer","orb"]:
+     var delivery: Dictionary=game.weapon_attacks.inspect(int(shot.queue_id))
+     check(not delivery.is_empty() and game.enemy_health()==20,"release begins deferred damage: "+form)
+     if not delivery.is_empty():
+      if form=="orb":
+       WeaponCase.advance(game,int(delivery.arrival))
+       check(game.enemy_health()==20,"seed arrival begins germination without damage")
+      WeaponCase.advance(game,int(delivery.due))
+    check(game.enemy_health()<20,"authored delivery reaches its target: "+form)
    check(not game.combat_events.is_empty(),"attack emits visible effect")
  var unique: Array=[]
  for pose in poses:
   if not unique.has(pose): unique.append(pose)
- check(unique.size()==15 and projectiles==7,"fifteen distinct weapon poses and seven projectile forms")
+ check(unique.size()==15 and projectiles==["bow","crossbow","ring","fan"],"fifteen distinct poses and the four ordinary projectile forms")
  p.frame=2;p.weapon_kind=0;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0);game.encounter.set_hp(-1, 20);game.weapon_attacks.clear()
  WeaponCase.start(game,1,p.pos)
  var retired: int = PlayerLifecycle.generation(p)
