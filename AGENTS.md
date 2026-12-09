@@ -2,6 +2,15 @@
 
 Start each new session with [the continuity handoff](docs/CONTINUITY.md) and [the current roadmap](docs/ROADMAP.md). Verify the actual Git status, then consult its current owners, evidence, compatibility constraints and next approved objective before editing. Update that entry point whenever a checkpoint changes the baseline, verification status, an approved decision or the next objective. Only the roadmap defines active development; [historical milestones](docs/MILESTONE_HISTORY.md) are not a backlog.
 
+## Repository-local Codex skills
+
+Invoke the matching skill when its workflow applies. These skills use the existing project policies, ownership, and acceptance gates.
+
+- [$mg-validation](.agents/skills/mg-validation/SKILL.md) for selecting, running, or interpreting validation, co-op, and release checks.
+- [$mg-godot-qa](.agents/skills/mg-godot-qa/SKILL.md) for unfamiliar engine APIs, scene or resource edits, and rendered or interactive verification.
+- [$mg-asset-integration](.agents/skills/mg-asset-integration/SKILL.md) for asset authoring, replacement, import, and production handoff.
+- [$mg-local-git](.agents/skills/mg-local-git/SKILL.md) for local branches, worktrees, commits, promotion, and handoff.
+
 ## Validation workflow
 
 Read `docs/VALIDATION_WORKFLOW.md` and consult `docs/MECHANICS_TEST_MAP.md` when changing mechanics or planning checks.

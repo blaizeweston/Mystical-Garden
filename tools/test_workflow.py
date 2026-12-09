@@ -767,9 +767,12 @@ class Workflow:
    action='IMPACT ' if plan['preview'] else 'REUSE ' if row['cached'] else 'RUN '
    print(action+name+' : '+'; '.join(row['reasons']),flush=True)
 
+def resolve_engine(project, engine=None):
+ return engine or project.parent/'Godot_v4.7.2-stable_win64_console.exe'
+
 def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('command',choices=['plan','run','verify','document','package-plan','package-commit']);parser.add_argument('--project',type=Path,default=Path(__file__).resolve().parent.parent);parser.add_argument('--engine',type=Path);parser.add_argument('--mode',choices=['focused','connected','full'],default='connected');parser.add_argument('--changed',nargs='+');parser.add_argument('--no-cache',action='store_true');parser.add_argument('--pack');parser.add_argument('--full-package',action='store_true')
- args=parser.parse_args();engine=args.engine or args.project.parent/'Godot_v4.7.2-stable_win64_console.exe'
+ args=parser.parse_args();engine=resolve_engine(args.project,args.engine)
  try:
   workflow=Workflow(args.project,engine)
   if args.command=='plan':

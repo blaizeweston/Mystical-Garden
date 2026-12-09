@@ -4,6 +4,12 @@ Updated 2026-12-09 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Project-specific Codex skills
+
+The [repository instructions](../AGENTS.md#repository-local-codex-skills) route validation, Godot API and visual QA, asset work, and local Git integration to four repository-local skills. The Godot lookup reads the installed 4.7.2 build and caches its offline API dump under `.godot`. The existing fixture, co-op, and release gates remain authoritative. Godot and Blender MCP remain outside this milestone.
+
+Codex discovery and invocation, offline API lookup, focused fixtures, and Windows resource-pack exclusions passed. The canonical planner and VerifyOnly remain blocked by 22 unmatched scope anchors reproduced on the prior local main. The release gate also requires complete current Connected evidence.
+
 ### Garden Vista
 
 The standalone title uses the starting Garden terrain and dormant Heart in a live scene. Fireflies drift through the clearing, the pond ripples, and the camera moves slowly. The title scene runs independently of the selected save. It pauses when another page opens and holds still with Reduced Motion enabled or Ambient Motion off. Play opens the dedicated Garden and traveler page.
