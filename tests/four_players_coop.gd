@@ -150,18 +150,20 @@ func host_run():
  game.expedition_transitions.checkpoint(1,true)
  check(await until(func():return game.participation.floor()==7),"checkpoint advances with all confirmations")
  var starting_knowledge: int=game.progress.knowledge
- clear_floor(12)
+ clear_floor(24)
  for id in game.players:game.players[id].carried_seeds=[SessionCase.Session.slot_for(game.players[id])]
  game.expedition_transitions.checkpoint(1,false)
- check(await until(func():return game.participation.participants().size()==3) and game.progress.knowledge==starting_knowledge+6,"first independent extraction pays six shared Knowledge")
- game.expedition_transitions.checkpoint(1,false);mark("second-extract")
- check(await until(func():return game.participation.participants().size()==2) and game.progress.knowledge==starting_knowledge+6,"same-depth extraction pays no second award")
- clear_floor(24)
- game.expedition_transitions.checkpoint(1,false)
- check(await until(func():return not game.participation.active()) and game.progress.knowledge==starting_knowledge+14,"remaining party extracts together for the eight-point difference")
+ var waiting: bool=await until(func():return game.participation.travel_kind()=="extract" and game.participation.vote_count()==3)
+ check(waiting and game.participation.participants().size()==4 and game.progress.knowledge==starting_knowledge,
+  "three independent votes leave all four players in the Wilds without a Knowledge award")
+ if not waiting:return
+ mark("last-extraction-vote")
+ var extracted: bool=await until(func():return not game.participation.active())
+ check(extracted and game.progress.knowledge==starting_knowledge+14,"the unanimous vote extracts everyone and pays the cumulative award once")
+ if not extracted:return
  check(PlayerVitals.current_hp(game.players[thorn_guest])==100 and game.players[thorn_guest].lost_health==0,"extraction restores the sealed capacity")
  var archive: Dictionary=game.progress.archive
- check(archive.garden.runs==1 and archive.garden.extracts==1 and archive.characters.size()==4 and archive.characters.values().all(func(row):return row.runs==1 and row.extracts==1),"staggered extraction counts four participations in one Garden expedition")
+ check(archive.garden.runs==1 and archive.garden.extracts==1 and archive.characters.size()==4 and archive.characters.values().all(func(row):return row.runs==1 and row.extracts==1),"one unanimous extraction counts all four participations in the Garden ledger")
  if not await publish_vitals("restored",thorn_guest):return
  for actor in game.players.values():actor.pos=game.stage.station_position("living_archive")
  mark("archive")
@@ -316,7 +318,7 @@ func verify_vitals_marker(stage: String,index: int) -> void:
   check(report.players.size()==4 and report.players[report.personal_index].name=="Player "+str(index) and report.party.kills==1,"four bound records and one party kill")
   first_report = report.duplicate(true)
   var finished: int=report.players.filter(func(row):return row.outcome=="Extraction").size()
-  check(finished==([1,2,4][index-1]),"each recipient sees the expedition as of their own committed extraction")
+  check(finished==4,"each recipient sees all four outcomes from the same committed extraction")
   game.ui.close_panels()
   check(not game.ui.is_overlay_open(),"summary dismisses into normal play")
  mark(ack)
@@ -397,9 +399,9 @@ func guest_run(index: int):
      check(game.ui.visible_expedition_result().is_empty(),"duplicate second-run report respects dismissal")
      mark("second-result-"+str(index))
    var state=game.party_travel_state()
-   if state.get("kind","")=="extract" and game.participation.floor()==12:
-    if (index==1 or (index==2 and marked("second-extract"))) and not epochs.has(state.epoch) and not state.get("individual","").is_empty():
-     game.send_garden_action(state.individual);game.send_garden_action(state.individual);epochs[state.epoch]=true
+   if state.get("kind","")=="extract":
+    if (index!=3 or marked("last-extraction-vote")) and not epochs.has(state.epoch):
+     game.send_travel_ready(false);game.send_travel_ready(false);epochs[state.epoch]=true
    elif not state.is_empty() and not epochs.has(state.epoch) and (not marked("disconnect") or marked("second-depart")) and (state.kind=="depart" or ExpeditionCase.is_wild(game.players.get(id,{}))):
     if state.kind!="depart" or index!=3 or marked("last_ready"):
      if not UIFixture.control(game,"checkpoint_menu").visible:
