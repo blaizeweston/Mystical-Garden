@@ -44,8 +44,14 @@ func host_run():
  IncomingPlayerHit.apply_health_loss(game, 1, PlayerLifecycle.generation(p), 99);check(await until(func():return marked("skull")),"guest sees fallen host")
  check(game.Life.revive(game,guest_id,1),"guest revives host")
  check(await until(func():return marked("revived")),"guest sees restored portrait and reduced max health")
+ var guest_slot: int=SessionCase.Session.slot_for(friend)
+ var guest_name: String=friend.character.name
  mark("done");check(await until(func():return game.players.size()==1),"guest disconnects")
- game._process(.016);check(not UIFixture.control(game,"player_hud").party_panel.visible,"host panel removes disconnected teammate")
+ var party: Control=UIFixture.control(game,"player_hud").party_panel
+ check(await until(func():
+  return (party.visible and party.rows.size()==1 and party.rows[0].get("disconnected",false)
+   and party.rows[0].name==guest_name and party.rows[0].slot==guest_slot and not party.rows[0].has("hp"))),
+  "host panel keeps the disconnected traveler in the same slot without live health")
 func guest_run():
  game.guest_character.save_profile();check(game.session_world.join()==OK,"guest connects")
  var id:=game.multiplayer.get_unique_id()
