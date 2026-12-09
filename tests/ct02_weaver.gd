@@ -112,7 +112,19 @@ func title_and_depart() -> bool:
 	game=current_scene
 	player=game.players[1]
 	check(game.weapon_stats(game.players[1]).affinity_build.ruleset==Rules.ID and SessionCase.has_guarded_session(game),"guarded affinity world")
-	player.pos=game.stage.gate_position()
+	player.pos=game.Stage.HEART
+	game.act(1,false)
+	var growth := preload("res://garden_growth_service.gd")
+	var reveals: Array= growth.projection(game,1).pending
+	if not game.heart_awakened() or reveals.is_empty() or reveals[0].kind!="awakening":
+		check(false,"First Awakening queues the Guarded Garden reveal")
+		return false
+	game.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+	var gate: Vector3=game.stage.gate_position()
+	if growth.awakening_active(game,1) or not gate.is_finite():
+		check(false,"acknowledging the First Awakening makes the real class selection available at the Gate")
+		return false
+	player.pos=gate
 	choose("patient_spore")
 	check(Weaver.TREE.path(player.character).is_empty(),"host refuses a choice before the focus")
 	var panel = UIFixture.control(game,"progression_view")

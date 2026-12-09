@@ -117,7 +117,19 @@ func title_and_progression() -> bool:
 	old_catalog.levels = [0,5,15,35,70,140,260]
 	check("Different game content" in game.session_world.admission_error("a3".repeat(16),old_catalog,game.Network.PROTOCOL),
 		"existing content admission refuses older XP units")
-	player.pos=game.stage.gate_position()
+	player.pos=game.Stage.HEART
+	game.act(1,false)
+	var growth := preload("res://garden_growth_service.gd")
+	var reveals: Array= growth.projection(game,1).pending
+	if not game.heart_awakened() or reveals.is_empty() or reveals[0].kind!="awakening":
+		check(false,"First Awakening queues the Guarded Garden reveal")
+		return false
+	game.garden_action(1,"growth_ack:%s" % reveals[0].sequence)
+	var gate: Vector3=game.stage.gate_position()
+	if growth.awakening_active(game,1) or not gate.is_finite():
+		check(false,"acknowledging the First Awakening makes the real class selection available at the Gate")
+		return false
+	player.pos=gate
 	choose("briar_rebound")
 	check(Connected.path(player.character).is_empty(),"a node cannot precede the focus")
 	var panel = UIFixture.control(game,"progression_view")
