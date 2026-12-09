@@ -8,7 +8,7 @@ class NoSpecimen extends Flora:
 		pass
 
 func run() -> void:
-	if not start_save_set():
+	if not start_save_set(false):
 		quit(1)
 		return
 	var actor: Dictionary = world.players[1]

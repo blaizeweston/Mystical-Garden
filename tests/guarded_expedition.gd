@@ -47,7 +47,7 @@ func record(label: String,before: Dictionary) -> void:
   "floor":world.participation.floor(),"wild":world.participation.active(),"pending":world.persistence_session.pending_notice(),"status":world.status,
   "queued_kills":world.monster_rewards.pending_count(),"queued_departures":world.departure_settlement.count(),"event_serial":world.combat_event_serial}))
 
-func open_world(fresh := false) -> bool:
+func open_world(fresh := false, awaken_fresh_garden := true) -> bool:
  var title: Node = current_scene
  if title == null:
   var scene: String = ProjectSettings.get_setting("application/run/main_scene")
@@ -71,7 +71,7 @@ func open_world(fresh := false) -> bool:
  world.set_process(false)
  world.set_physics_process(false)
  var actor: Dictionary=world.players[1]
- if not world.heart_awakened():
+ if awaken_fresh_garden and not world.heart_awakened():
   actor.pos=world.Stage.HEART
   world.act(1,false)
   var growth := preload("res://garden_growth_service.gd")
@@ -84,7 +84,7 @@ func open_world(fresh := false) -> bool:
    check(false,"acknowledging the reveal enables guarded departure")
    return false
  var tree=world.Classes.connected_tree(int(actor.frame))
- if tree.focus(actor.character).is_empty():
+ if world.heart_awakened() and tree.focus(actor.character).is_empty():
   var prior_position: Vector3=actor.pos
   actor.pos=world.Stage.HEART
   world.handle_loadout_action(1,actor,"learn_0_64")
@@ -115,9 +115,9 @@ func clear_floor(actor: Dictionary,floor: int) -> void:
  world.encounter_rewarded=true
  actor.pos=world.battlefield.advance
 
-func start_save_set() -> bool:
+func start_save_set(awaken_fresh_garden := true) -> bool:
  set_meta(Gate.VALIDATION_ROUTE, true)
- return open_world(true)
+ return open_world(true, awaken_fresh_garden)
 
 func check_departure_lifecycle() -> void:
  var ledger := preload("res://departure_settlement.gd").new()

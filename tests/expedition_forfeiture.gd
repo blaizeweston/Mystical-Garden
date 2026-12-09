@@ -47,7 +47,7 @@ func verify_disk(expected: Array) -> void:
 
 func run() -> void:
  owner_contract()
- if not start_save_set():
+ if not start_save_set(false):
   quit(1)
   return
  var actor: Dictionary=world.players[1]
