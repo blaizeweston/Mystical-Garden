@@ -24,11 +24,13 @@ const MATERIALS := {
 }
 
 static func cast_all(test: RefCounted, game: Node, actors: Array, events: Array,
-		step: String, entry: Vector3, target: Vector3) -> bool:
+		step: String, entry: Vector3) -> bool:
 	var family: String=step.split("-")[0]
 	Core.reset(game)
 	var before := {}
+	var target: Vector3=game.tactics.position
 	var aim := (target-entry).normalized()
+	var distance := entry.distance_to(target)
 	for index in actors.size():
 		var id: int=actors[index]
 		var player: Dictionary=game.players[id]
@@ -38,13 +40,13 @@ static func cast_all(test: RefCounted, game: Node, actors: Array, events: Array,
 		player.weapon=int(material.legacy_part)
 		player.secondary=0;player.catalyst=0;player.pos=entry;player.facing=aim
 		player.core_ready_at=0;player.core_cast_until=0;player.cast_until=0
-		if id!=1: test.mark("shared-"+step+"-"+str(id),"%d|%s|%s" % [player.weapon,aim.x,aim.z])
-	game.garden_action(1,Core.request(game,game.players[1],Vector2(aim.x,aim.z),1.1))
+		if id!=1: test.mark("shared-"+step+"-"+str(id),"%d|%s|%s|%s" % [player.weapon,aim.x,aim.z,distance])
+	game.garden_action(1,Core.request(game,game.players[1],Vector2(aim.x,aim.z),distance))
 	return test.check(await test.until(func():return actors.all(func(id):
 		return events.filter(func(e):return e.kind=="core_action" and e.source_actor==id and e.primary_affinity==family).size()>before[id])),
 		"four actual "+step+" Core casts are admitted by the authoritative host")
 
-static func host(test: RefCounted, game: Node, guests: Array, events: Array, entry: Vector3, target: Vector3) -> bool:
+static func host(test: RefCounted, game: Node, guests: Array, events: Array, entry: Vector3) -> bool:
 	var actors := [1]+guests
 	var original := {}
 	for id in actors:
@@ -68,7 +70,7 @@ static func host(test: RefCounted, game: Node, guests: Array, events: Array, ent
 		for effect: Dictionary in game.effect_timeline.native_records():
 			if effect.kind=="water_tide": pulses[effect._native_record]=true
 	test.tree.process_frame.connect(observe)
-	if not await cast_all(test,game,actors,events,"thorn",entry,target):
+	if not await cast_all(test,game,actors,events,"thorn",entry):
 		test.tree.process_frame.disconnect(observe);return false
 	var four_bleeds := func() -> bool:
 		return Effects.read(game,-1).get(Thorn.BLEED,{}).get("contributors",{}).size()==4
@@ -82,7 +84,7 @@ static func host(test: RefCounted, game: Node, guests: Array, events: Array, ent
 	Core.reset(game)
 	if game.has_meta(Thorn.FIELDS): game.remove_meta(Thorn.FIELDS)
 	Effects.read(game,-1).erase(Thorn.BLEED)
-	if not await cast_all(test,game,actors,events,"fire",entry,target):
+	if not await cast_all(test,game,actors,events,"fire",entry):
 		test.tree.process_frame.disconnect(observe);return false
 	if not test.check(await test.until(func():return Effects.read(game,-1).get(Fire.BURNING,{}).get("contributors",{}).size()==4),
 		"all four clients contribute to one Burning count"):
@@ -96,7 +98,7 @@ static func host(test: RefCounted, game: Node, guests: Array, events: Array, ent
 	print("SHARED_FIRE_PEAK ",sample.peak_burning)
 	Effects.read(game,-1).erase(Fire.BURNING)
 	for step: String in ["water-a","water-b"]:
-		if not await cast_all(test,game,actors,events,step,entry,target):
+		if not await cast_all(test,game,actors,events,step,entry):
 			test.tree.process_frame.disconnect(observe);return false
 		if not test.check(await test.until(func():return game.effect_timeline.core_records().is_empty()),"Dewfall curtains finish their actual sweep"):
 			test.tree.process_frame.disconnect(observe);return false
@@ -110,7 +112,7 @@ static func host(test: RefCounted, game: Node, guests: Array, events: Array, ent
 		"each guest receives the authoritative shared Saturation meter"):
 		test.tree.process_frame.disconnect(observe);return false
 	for id in actors: Wood.clear(game.players[id])
-	if not await cast_all(test,game,actors,events,"wood",entry,target):
+	if not await cast_all(test,game,actors,events,"wood",entry):
 		test.tree.process_frame.disconnect(observe);return false
 	if not test.check(await test.until(func():return actors.all(func(id):return Wood.capacity(Wood.live_grants(game.players[id],Clock.now(game)))==140)),
 		"four native Ironbarks fill one additive 140-point Bark pool on every recipient"):
@@ -126,7 +128,7 @@ static func host(test: RefCounted, game: Node, guests: Array, events: Array, ent
 		var p: Dictionary=game.players[id]
 		Vital.clear(game,p)
 		p[Vitals.STATE]=p[Vitals.STATE].with_hp(60)
-	if not await cast_all(test,game,actors,events,"vital",entry,target):
+	if not await cast_all(test,game,actors,events,"vital",entry):
 		test.tree.process_frame.disconnect(observe);return false
 	test.check(actors.all(func(id):return (Vitals.temporary_hp(game.players[id])==18
 		and game.players[id].get(Vital.SOURCES,{}).size()==4)),
@@ -148,7 +150,7 @@ static func guest(test: RefCounted, game: Node, id: int) -> bool:
 		var part := int(request[0])
 		if not test.check(await test.until(func():return int(game.players[id].get("core_part",0))==part and not Core.cast_key(game,game.players[id]).is_empty()),
 			"guest receives current equipment and authoritative action identity for "+step):return false
-		game.send_garden_action(Core.request(game,game.players[id],Vector2(float(request[1]),float(request[2])),1.1))
+		game.send_garden_action(Core.request(game,game.players[id],Vector2(float(request[1]),float(request[2])),float(request[3])))
 		if step=="fire":
 			if not test.check(await test.until(func():return (test.read("shared-fire-present")=="ok"
 				and game.guest_combat_events(game.players[id]).any(func(e):return e.kind=="status" and e.shape=="burning" and e.combo==-1 and e.reach>0))),

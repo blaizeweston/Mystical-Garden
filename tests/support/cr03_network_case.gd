@@ -362,7 +362,7 @@ func host(menu: Node) -> void:
 	if not ce02_family.is_empty() and not await preload("res://tests/support/ce02_network_case.gd").host(self,game,ids): return
 	if not ce03_family.is_empty() and not await preload("res://tests/support/ce03_network_case.gd").host(self,game,ids): return
 	if not ce04_family.is_empty() and not await preload("res://tests/support/ce04_network_case.gd").host(self,game,ids): return
-	if shared_status_case and not await preload("res://tests/support/shared_affinity_network_case.gd").host(self,game,ids,rows,floor_entry,target): return
+	if shared_status_case and not await preload("res://tests/support/shared_affinity_network_case.gd").host(self,game,ids,rows,floor_entry): return
 	if native_graft_case:
 		check(game.effect_timeline.native_records().any(func(e):return e.get("graft_source",{}).get("component_id")=="monster:ashen_hart")
 			or game.combat_events.any(func(e):return e.shape=="cinder_zone"),"real guest strike emitted acquired Cinder")
