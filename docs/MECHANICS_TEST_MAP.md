@@ -101,7 +101,7 @@ flowchart LR
   persistence_authorization["Native persistence operation authorization and legacy mutation containment"]
   foundation["Save formats<br/> identity<br/> transactions and global contracts"]
   seeds["Seed species<br/> cultivation and crossbreeding"]
-  items["Item definitions<br/> stacks<br/> stash and safe pouch"]
+  items["Item definitions<br/> stacks<br/> stash<br/> safe pouch and Transfer Rail"]
   inventory_custody["Exclusive personal inventory custody<br/> guarded checkout<br/> return and recovery"]
   weapons["Crafting<br/> grafting<br/> part tags and weapon effects"]
   classes["Class levels<br/> choices and abilities"]

@@ -43,6 +43,7 @@ func run() -> void:
 	inventory.present(facts)
 	check(inventory.grid.get_child_count()==40 and inventory.heading.text=="Garden inventory","standalone inventory renders the real storage controls")
 	inventory.select_all.pressed.emit()
+	check(inventory.transfer_quantity.value==2 and inventory.transfer_button.text=="Move 2","All selects the movable amount")
 	inventory.transfer_button.pressed.emit()
 	check(requests.back()=={"command":"inventory_transfer","data":{"source":"stash","target":"shared","item":Items.seed_id(0),"quantity":2}},"transfer produces only a scoped request")
 	check(JSON.stringify(facts)==original and inventory.shown[0].quantity==2,"a request cannot debit the supplied inventory snapshot")
@@ -51,6 +52,37 @@ func run() -> void:
 	var before := requests.size()
 	inventory.move_stack("stash",{"type":"garden_item_stack","source":"stash","item":Items.seed_id(0),"quantity":2,"key":"stash|seed|0"})
 	check(requests.size()==before,"same-bucket visual ordering does not submit an inventory transaction")
+
+	facts.stash.clear()
+	facts.shared=[{"item":Items.seed_id(0),"quantity":5,"bucket":"shared","key":"shared|seed|0"}]
+	facts.may_withdraw=false
+	inventory.present(facts)
+	check(inventory.transfer_rail.visible and inventory.transfer_button.disabled
+		and inventory.find_child("TransferAvailable",true,false).text=="Shared withdrawals are disabled",
+		"the rail explains blocked withdrawals and disables transfer")
+	inventory.transfer_button.pressed.emit()
+	check(requests.size()==before,"blocked actions cannot emit a transfer request")
+	facts.may_withdraw=true
+	inventory.present(facts)
+	check(inventory.transfer_quantity.value==1 and not inventory.transfer_button.disabled,
+		"re-enabling withdrawals leaves the existing stack selectable")
+	facts.wild=true
+	facts.carry=[{"item":Items.seed_id(0),"quantity":5,"bucket":"carry","key":"carry|seed|0"}]
+	facts.pouch=[{"item":Items.seed_id(1),"quantity":1,"bucket":"pouch","key":"pouch|seed|1"}]
+	inventory.present(facts)
+	check(inventory.transfer_button.disabled and inventory.find_child("TransferAvailable",true,false).text=="Safe pouch has no room",
+		"an incompatible protected stack blocks the rail")
+	facts.pouch.clear()
+	inventory.present(facts)
+	inventory.find_child("TransferMore",true,false).pressed.emit()
+	check(inventory.transfer_button.text=="Protect 2","the Wilds rail shows the chosen number of protected items")
+	inventory.transfer_button.pressed.emit()
+	check(requests.back()=={"command":"inventory_transfer","data":{"source":"carry","target":"pouch","item":Items.seed_id(0),"quantity":2}},
+		"the safe-pouch rail sends the unchanged transfer request")
+	facts.equipment=[1,0,0]
+	inventory.present(facts)
+	inventory.select_entry(inventory.equipment.get_child(0).entry)
+	check(not inventory.transfer_rail.visible and inventory.transfer_button.disabled,"equipped parts remain read-only in inventory")
 
 	var loadout = load("res://loadout_panel.gd").new()
 	connect_view(loadout)

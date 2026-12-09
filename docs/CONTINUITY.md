@@ -4,6 +4,12 @@ Updated 2026-12-08 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Inventory Transfer Rail
+
+Selecting a stack shows its usable quantity, reservations and transfer direction beneath the compact grid. Players can enter an amount, adjust it with the step buttons, or choose All to move the usable quantity. In the Wilds the rail protects items in the safe pouch or returns them to the backpack. Storage permissions and pouch limits disable blocked actions and show the reason. Inventory counts update from the existing transfer result.
+
+Inventory grid, party inventory and detached build UI fixtures passed. A targeted two-player check verified guest withdrawals and the confirmed quantities. Native Garden and Wilds renders checked the compact rail at 1100 by 720 and 800 by 600. The older inventory custody co-op fixture reproduced its recipe and replication failures on the pre-change main.
+
 ### Ally revival Ground Ring
 
 A thin amber Ground Ring marks the fallen traveler within a standing teammate’s reach. The nearby prompt uses the configured Interact binding and shows that the ally loses maximum HP. A muted ring identifies a blocked revival with its reason. The ring clears when the target leaves reach, revives, or an overlay interrupts interaction. Guests use the visible floor’s geometry to find the target, and the host still authorizes revival.

@@ -4,6 +4,8 @@ const Builds=preload("res://affinity_build.gd")
 const Slot=preload("res://inventory_slot.gd")
 const Weapons = preload("res://weapon_system.gd")
 const Parts = preload("res://weapon_parts.gd")
+const Style = preload("res://root_ui.gd")
+const STORAGE_NAMES := {"stash":"Personal stash","shared":"Shared Garden","carry":"Backpack","pouch":"Safe pouch"}
 signal refresh_requested
 signal requested(command: String, data: Dictionary)
 var heading: Label
@@ -20,7 +22,13 @@ var pouch_row: VBoxContainer
 var pouch_holder: HBoxContainer
 var equipment: HBoxContainer
 var core_skill: Label
+var transfer_rail: PanelContainer
 var transfer_button: Button
+var _transfer_item: Label
+var _transfer_available: Label
+var _transfer_route: Label
+var _transfer_less: Button
+var _transfer_more: Button
 var transfer_quantity: SpinBox
 var quantity_row: HBoxContainer
 var select_all: Button
@@ -80,6 +88,7 @@ func _ready() -> void:
  empty_hint=Label.new();empty_hint.custom_minimum_size=Vector2(570,350);empty_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  empty_hint.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;empty_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  storage_area.add_child(empty_hint);empty_hint.hide()
+ _build_transfer_rail(storage_area)
  var side:=VBoxContainer.new();side.custom_minimum_size.x=240;side.add_theme_constant_override("separation",7);row.add_child(side)
  var label:=Label.new();label.text="Equipped / prepared";side.add_child(label)
  equipment=HBoxContainer.new();side.add_child(equipment)
@@ -89,20 +98,132 @@ func _ready() -> void:
  pouch_holder=HBoxContainer.new();pouch_row.add_child(pouch_holder)
  details=RichTextLabel.new();details.bbcode_enabled=true;details.custom_minimum_size=Vector2(240,156);details.scroll_active=true
  details.size_flags_vertical=Control.SIZE_EXPAND_FILL;side.add_child(details)
- quantity_row=HBoxContainer.new();side.add_child(quantity_row)
- var amount_label:=Label.new();amount_label.text="Quantity";quantity_row.add_child(amount_label)
- transfer_quantity=SpinBox.new();transfer_quantity.min_value=1;transfer_quantity.max_value=1;transfer_quantity.step=1
- transfer_quantity.custom_minimum_size.x=76;transfer_quantity.size_flags_horizontal=Control.SIZE_EXPAND_FILL;quantity_row.add_child(transfer_quantity)
- select_all=Button.new();select_all.text="All";quantity_row.add_child(select_all)
- select_all.pressed.connect(func():transfer_quantity.value=transfer_quantity.max_value)
- transfer_button=Button.new();side.add_child(transfer_button)
- transfer_button.pressed.connect(func():
-  if selected.is_empty() or transfer_button.disabled:return
-  var amount:=int(transfer_quantity.value)
-  if amount<=0 or amount>transfer_limit():return
-  requested.emit("inventory_transfer",{"source":str(selected.bucket),"target":transfer_target(),"item":str(selected.item),"quantity":amount});key="";refresh())
  notice=Label.new();notice.custom_minimum_size.x=820;notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;notice.add_theme_font_size_override("font_size",12);add_child(notice)
  refresh()
+func _build_transfer_rail(storage_area: VBoxContainer) -> void:
+ transfer_rail=PanelContainer.new()
+ transfer_rail.name="TransferRail"
+ storage_area.add_child(transfer_rail)
+ var rail:=HBoxContainer.new()
+ rail.add_theme_constant_override("separation",12)
+ transfer_rail.add_child(rail)
+ var summary:=VBoxContainer.new()
+ summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ summary.add_theme_constant_override("separation",2)
+ rail.add_child(summary)
+ _transfer_item=Style.label(summary,17,Color("#f4e5cf"))
+ _transfer_item.name="TransferStack"
+ _transfer_available=Style.label(summary,12,Color("#d9bcaa"))
+ _transfer_available.name="TransferAvailable"
+ _transfer_route=Style.label(summary,12,Color("#e1c49d"))
+ _transfer_route.name="TransferRoute"
+ for line in [_transfer_item,_transfer_available,_transfer_route]:
+  line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+
+ quantity_row=HBoxContainer.new()
+ quantity_row.alignment=BoxContainer.ALIGNMENT_END
+ quantity_row.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+ quantity_row.add_theme_constant_override("separation",5)
+ rail.add_child(quantity_row)
+ _transfer_less=Style.button(quantity_row,"−",func():transfer_quantity.value-=1)
+ _transfer_less.name="TransferLess"
+ _transfer_less.tooltip_text="Decrease quantity"
+ transfer_quantity=SpinBox.new()
+ transfer_quantity.name="TransferQuantity"
+ transfer_quantity.min_value=1
+ transfer_quantity.max_value=1
+ transfer_quantity.custom_minimum_size.x=53
+ transfer_quantity.alignment=HORIZONTAL_ALIGNMENT_CENTER
+ transfer_quantity.select_all_on_focus=true
+ transfer_quantity.tooltip_text="Quantity to move"
+ # The editable field uses the rail’s horizontal step buttons.
+ transfer_quantity.add_theme_constant_override("buttons_width",0)
+ transfer_quantity.add_theme_constant_override("set_min_buttons_width_from_icons",0)
+ transfer_quantity.add_theme_constant_override("field_and_buttons_separation",0)
+ var blank:=ImageTexture.new()
+ for icon in ["updown","up","up_hover","up_pressed","up_disabled","down","down_hover","down_pressed","down_disabled"]:
+  transfer_quantity.add_theme_icon_override(icon,blank)
+ quantity_row.add_child(transfer_quantity)
+ _transfer_more=Style.button(quantity_row,"+",func():transfer_quantity.value+=1)
+ _transfer_more.name="TransferMore"
+ _transfer_more.tooltip_text="Increase quantity"
+ select_all=Style.button(quantity_row,"All",func():transfer_quantity.value=transfer_quantity.max_value)
+ select_all.name="TransferAll"
+ transfer_button=Style.button(quantity_row,"Move",_request_transfer)
+ transfer_button.name="TransferSubmit"
+ transfer_button.custom_minimum_size.x=84
+ transfer_quantity.value_changed.connect(_update_transfer_amount)
+ _style_transfer_rail(false)
+ transfer_rail.hide()
+
+func _style_transfer_rail(wild: bool) -> void:
+ var edge:=Color("#736344") if wild else Color("#724b37")
+ var ground:=Color("#25231b") if wild else Color("#2b1d17")
+ var accent:=Color("#d0b480") if wild else Color("#d58d64")
+ transfer_rail.add_theme_stylebox_override("panel",Style.flat_style(ground,edge,1,6,8))
+ for button in [_transfer_less,_transfer_more,select_all]:
+  button.add_theme_stylebox_override("normal",Style.flat_style(ground.lightened(.07),edge,1,4,5))
+  button.add_theme_stylebox_override("hover",Style.flat_style(ground.lightened(.18),accent,1,4,5))
+  button.add_theme_stylebox_override("pressed",Style.flat_style(ground,accent,1,4,5))
+  button.add_theme_stylebox_override("disabled",Style.flat_style(ground,edge.darkened(.28),1,4,5))
+ var amount_field:=transfer_quantity.get_line_edit()
+ amount_field.add_theme_stylebox_override("normal",Style.flat_style(ground.darkened(.18),edge,1,4,5))
+ amount_field.add_theme_stylebox_override("read_only",Style.flat_style(ground,edge.darkened(.28),1,4,5))
+ transfer_button.add_theme_stylebox_override("disabled",Style.flat_style(ground,edge.darkened(.28),1,4,5))
+ for mode: String in ["normal","hover","pressed"]:
+  var fill:=accent.lightened(.12) if mode=="hover" else accent.darkened(.13) if mode=="pressed" else accent
+  transfer_button.add_theme_stylebox_override(mode,Style.flat_style(fill,accent,1,4,5))
+ for token: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+  transfer_button.add_theme_color_override(token,Color("#251810"))
+
+func _request_transfer() -> void:
+ if not transfer_rail.visible or transfer_button.disabled:return
+ var amount:=int(transfer_quantity.value)
+ if amount<=0 or amount>transfer_limit():return
+ requested.emit("inventory_transfer",{"source":str(selected.bucket),"target":transfer_target(),"item":str(selected.item),"quantity":amount})
+ key="";refresh()
+
+func _update_transfer_amount(_amount: float = 0.0) -> void:
+ var quantity:=int(transfer_quantity.value)
+ var maximum:=int(transfer_quantity.max_value)
+ var available:=maximum>0
+ _transfer_less.disabled=not available or quantity<=1
+ _transfer_more.disabled=not available or quantity>=maximum
+ select_all.disabled=not available or quantity>=maximum
+ transfer_quantity.editable=available
+ transfer_button.disabled=not available
+ var caption:="Protect" if transfer_target()=="pouch" else "Move"
+ transfer_button.text="%s %d"%[caption,quantity] if available else caption
+ transfer_button.tooltip_text=_transfer_route.text if available else ""
+
+func _present_transfer_rail() -> void:
+ var target:=transfer_target()
+ var item:=Items.get_item(str(selected.get("item","")))
+ transfer_rail.visible=not target.is_empty() and not item.is_empty()
+ if not transfer_rail.visible:
+  transfer_button.disabled=true
+  return
+ var maximum:=transfer_limit()
+ var previous:=int(transfer_quantity.value) if quantity_key==selected.key else 1
+ quantity_key=str(selected.key)
+ transfer_quantity.min_value=0 if maximum==0 else 1
+ transfer_quantity.max_value=maximum
+ transfer_quantity.set_value_no_signal(clampi(previous,int(transfer_quantity.min_value),maximum))
+ _transfer_item.text=item.name
+ _transfer_route.text="%s → %s"%[STORAGE_NAMES[selected.bucket],STORAGE_NAMES[target]]
+ var free:=int(selected.get("free",selected.quantity))
+ var reserved:=int(selected.quantity)-free
+ if selected.bucket=="shared" and not state.get("may_withdraw",true):
+  _transfer_available.text="Shared withdrawals are disabled"
+ elif maximum==0 and free>0 and target=="pouch":
+  _transfer_available.text="Safe pouch has no room" if item.get("pouch_allowed",true) else "This item cannot go in the safe pouch"
+ elif maximum==0 and free>0 and target=="shared":
+  _transfer_available.text="This item stays in personal storage"
+ else:
+  _transfer_available.text="%d available"%maximum
+  if reserved>0:_transfer_available.text+=" · %d reserved"%reserved
+ _update_transfer_amount()
+
 func _restore_focus(cell: Control) -> void:
  if is_instance_valid(cell) and cell.is_inside_tree() and cell.is_visible_in_tree():
   cell.grab_focus()
@@ -123,7 +244,9 @@ func present(fresh: Dictionary) -> void:
  if next_key==key: return
  var changed_mode: bool=state.get("wild",null)!=fresh.wild
  state=fresh
- if changed_mode: selected={};page=0
+ if changed_mode:
+  selected={};page=0
+  _style_transfer_rail(bool(state.wild))
  if changed_mode or storage_pick.item_count==0:
   storage_pick.clear()
   if state.wild: storage_pick.add_item("Backpack")
@@ -240,9 +363,8 @@ func show_details() -> void:
  for holder in [grid,equipment,pouch_holder]:
   for item in holder.get_children():
    if item is Slot:item.set_selected(not selected.is_empty() and item.entry.get("key","") == selected.get("key",""))
+ _present_transfer_rail()
  if selected.get("bucket","")=="equipment":
-  transfer_button.hide()
-  quantity_row.hide()
   var slot: int=selected.slot
   var selected_item:=Items.get_item(str(selected.item))
   var summary: String=slot_description(slot)
@@ -250,19 +372,6 @@ func show_details() -> void:
   if not selected_item.tags.is_empty(): details.text+=" · "+", ".join(selected_item.tags)
   if not summary.is_empty(): details.text+="\n\n"+summary
   return
- transfer_button.show()
- quantity_row.show()
- var target:=transfer_target()
- transfer_button.text={"stash":"Move to personal stash","shared":"Move to shared Garden","carry":"Move to backpack","pouch":"Protect in safe pouch"}.get(target,"Move item")
- var maximum:=transfer_limit()
- var previous:=int(transfer_quantity.value) if quantity_key==selected.get("key","") else 1
- quantity_key=str(selected.get("key",""))
- transfer_quantity.min_value=0 if maximum==0 else 1
- transfer_quantity.max_value=maximum
- transfer_quantity.set_value_no_signal(clampi(previous,int(transfer_quantity.min_value),maximum))
- transfer_quantity.editable=maximum>0
- select_all.disabled=maximum<=1
- transfer_button.disabled=maximum<=0
  if selected.is_empty():
   details.text="No matching items." if shown.is_empty() else "Select an item."
   return
@@ -272,10 +381,8 @@ func show_details() -> void:
  if item.category=="monster_part":
   description="A trophy that can fund an expedition improvement at a Grafting Altar."
  var owned:=int(selected.quantity)
- var free:=int(selected.get("free",owned))
- var location: String={"stash":"Personal stash","shared":"Shared Garden","carry":"Backpack","pouch":"Safe pouch"}.get(selected.bucket,"")
+ var location: String=STORAGE_NAMES.get(selected.bucket,"")
  details.text="[b]%s[/b]\n%s · %s\n%s · %d in stack"%[item.name,item.rarity,item.category.replace("_"," ").capitalize(),location,owned]
- if free<owned:details.text+="\n%d available · %d reserved"%[free,owned-free]
  details.text+="\n\n"+description
  if not item.tags.is_empty():details.text+="\n\nAffinities: "+", ".join(item.tags)
  if not item.monster_tags.is_empty():details.text+="\nMonster traits: "+", ".join(item.monster_tags)

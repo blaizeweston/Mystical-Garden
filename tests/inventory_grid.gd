@@ -132,7 +132,13 @@ func run():
  refresh_facts.notice="A changed notice."
  inventory.present(refresh_facts)
  check(inventory.grid.get_child(0)==cell,"unrelated refresh retains the item control and its focus")
- inventory.transfer_quantity.value=2
+ var rail: Control=UIFixture.control(game,"transfer_rail")
+ check(rail.visible and rail.get_parent()==inventory.grid_scroll.get_parent()
+  and rail.get_index()>inventory.grid_scroll.get_index(),"the Transfer Rail sits directly below the compact grid")
+ check(UIFixture.control(game,"transfer_available").text=="4 available · 1 reserved"
+  and UIFixture.control(game,"transfer_route").text=="Personal stash → Shared Garden","the rail identifies both stores and reserved stock")
+ UIFixture.control(game,"transfer_more").pressed.emit()
+ check(inventory.transfer_quantity.value==2 and inventory.transfer_button.text=="Move 2","the rail increments and updates the action")
  var shared_before:int=g.part_count(1)
  inventory.transfer_button.pressed.emit()
  check(reserve.parts[1]==3 and g.part_count(1)==shared_before+2,"partial transfer sends the chosen quantity through the existing operation")

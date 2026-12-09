@@ -339,7 +339,7 @@
       ]
     },
     "items": {
-      "label": "Item definitions, stacks, stash and safe pouch",
+      "label": "Item definitions, stacks, stash, safe pouch and Transfer Rail",
       "files": ["item_catalog.gd", "inventory_model.gd", "inventory_panel.gd", "inventory_slot.gd", "inventory_drop_surface.gd", "altar_service.gd"]
     },
     "inventory_custody": {
