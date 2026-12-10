@@ -40,7 +40,8 @@ func _admit(port, peer: int, origin: Vector3, now: int, charge_fraction: float, 
 			stats.timed_release=timed_release
 			stats.damage+=float(charge.get("timed_bonus_damage",0.0)) if timed_release else 0.0
 			stats.freeze_aim=true
-			stats.targets=1;stats.pattern="line"
+			stats.targets=preload("res://warden_ranger_cards.gd").bow_targets(stats,timed_release)
+			stats.pattern="line"
 	Life.Preview.lock_strike(stats, 0)
 	var duration: int = port.start_timeline(peer, stats, form, now)
 	if duration < 0: return false
@@ -177,8 +178,12 @@ func schedule(port, peer: int, origin: Vector3, stats: Dictionary, now: int, for
 		"binding":pose.binding, "sequence":pose.get("sequence",-1), "replica":not replica_pose.is_empty(),"replica_position":origin, "release":release, "due":release, "form":form, "origin":origin, "aim":end,
 		"stats":_freeze(stats.duplicate(true)), "hits":[], "remaining":int(stats.targets)}
 	if form=="fan":shot.remaining=1 # One initial note; the resolved budget is for the complete cascade.
+	if shot.replica and form == "bow" and stats.get("timed_release", false) and stats.get(preload("res://warden_ranger_cards.gd").CAPTURE, {}).has("bow_twin_barbs"):
+		shot.remaining = 1 # Twin Barbs belongs to the owner's arrow.
 	if Motion.is_autonomous(form):
 		shot.merge({"autonomous":true,"direction":direction,"emitted":false,"projectile":false},true)
+		if stats.has(preload("res://weaver_reaper_oracle_cards.gd").CAPTURE) and not shot.replica:
+			shot.area_profile = preload("res://weaver_reaper_oracle_cards.gd").area_profile(form, stats, profile.autonomous)
 		if pose.mouse:shot.aim_combo=pose.sequence
 	elif Motion.is_projectile(form):
 		var path: Dictionary = port.projectile_path(origin, direction, form, float(stats.reach))
@@ -279,18 +284,21 @@ func _resolve_spatial(port,shot:Dictionary,now:int,revision:int)->void:
 	_pending.erase(shot)
 	if str(shot.form)=="scythe" and not shot.replica:
 		var config:Dictionary=Motion.profile("scythe").echo
+		var cards=preload("res://weaver_reaper_oracle_cards.gd")
+		var wait_ms:=cards.scythe_delay(shot.stats,config)
+		if cards.value(shot.stats,"cross_reap")>0: echo_aim=echo_origin-(echo_aim-echo_origin)
 		var hit:=maxi(1,roundi(float(shot.stats.get("preview_strike_hp",Life.Preview.effect_hp(float(shot.stats.damage))))*float(config.damage_fraction)))
 		var stats:Dictionary={"damage":0.0,"affinity_hp":hit,"trait_secondary":true,"core_hit":true,"card_secondary":true,"fixed_origin":true,"pattern":shot.stats.pattern,"targets":shot.stats.targets,"reach":shot.stats.reach,"weapon_variant":shot.stats.get("weapon_variant",""),"knockback":-.35}
 		_serial+=1
-		var echo:Dictionary=shot.merged({"queue_id":_serial,"hit_group":_serial,"weapon_echo":true,"release":now+int(config.delay_ms),"due":now+int(config.delay_ms),"origin":echo_origin,"aim":echo_aim,"hits":[],"stats":_freeze(stats)},true)
-		echo.visual_event_id=port.show_scythe_echo(echo,float(config.delay_ms)/1000.0,false)
+		var echo:Dictionary=shot.merged({"queue_id":_serial,"hit_group":_serial,"weapon_echo":true,"release":now+wait_ms,"due":now+wait_ms,"origin":echo_origin,"aim":echo_aim,"hits":[],"stats":_freeze(stats)},true)
+		echo.visual_event_id=port.show_scythe_echo(echo,float(wait_ms)/1000.0,false)
 		_pending.append(echo)
 
 ## Bounded released weapon areas use the ordinary attack queue, captured
 ## action and rollback/suspension records. Presentation never drives ticks.
 func _advance_area(port,shot:Dictionary,now:int,revision:int)->void:
 	if now<int(shot.release):return
-	var profile:=Motion.autonomous_profile(str(shot.form))
+	var profile:Dictionary=shot.get("area_profile",Motion.autonomous_profile(str(shot.form)))
 	if not shot.emitted:
 		if not shot.replica:
 			var active:Array=_pending.filter(func(row):return not is_same(row,shot) and row.get("autonomous",false) and row.emitted and not row.replica and row.player==shot.player and row.form==shot.form)
@@ -354,7 +362,7 @@ func _advance_area(port,shot:Dictionary,now:int,revision:int)->void:
 	_area_contacts(port,shot,center,float(profile.radius),now,revision)
 
 func _advance_wave(port,shot:Dictionary,profile:Dictionary,now:int,revision:int)->void:
-	var front:=float(shot.stats.reach)*clampf(float(now-int(shot.began))/float(profile.lifetime_ms),0.,1.)
+	var front:=float(profile.get("reach",shot.stats.reach))*clampf(float(now-int(shot.began))/float(profile.lifetime_ms),0.,1.)
 	var contact:Dictionary=port.wave_contacts(shot.origin,float(shot.wave_front),front,float(profile.width),shot.wave_previous)
 	shot.wave_front=front;shot.wave_previous=contact.samples
 	for entry in contact.entries:
@@ -447,6 +455,7 @@ func _advance_ray(port, shot: Dictionary, now: int, revision: int) -> bool:
 			if shot.has("ranger_follow_hp"):
 				hit.native_bonus_hp = int(shot.ranger_follow_hp)
 				shot.erase("ranger_follow_hp")
+		preload("res://warden_ranger_cards.gd").ray_contact(shot, hit, returning, catch_at)
 		var receipt:Dictionary=port.hit(shot.player, target, previous if returning else shot.origin, point, previous.direction_to(at) if returning else Vector3(shot.origin).direction_to(shot.aim), hit, now)
 		if revision != _revision: return false
 		if shot.form=="fan" and not shot.replica and int(receipt.get("applied_hp",0))>0:
@@ -477,12 +486,14 @@ func _advance_ray(port, shot: Dictionary, now: int, revision: int) -> bool:
 ## scheduled native secondary receipts, never an additional Form/graft/shot.
 func _begin_resonance(shot:Dictionary,point:Vector3,now:int)->void:
 	var config:Dictionary=Motion.profile("fan").resonance
-	var budget:=clampi(int(shot.stats.targets),1,int(config.max_contacts))-1
+	var cards=preload("res://weaver_reaper_oracle_cards.gd")
+	var budget:=cards.lyre_contacts(shot.stats,config)-1
 	if budget<=0:return
 	_serial+=1
 	var amount:=maxi(1,roundi(float(shot.stats.get("preview_strike_hp",Life.Preview.effect_hp(float(shot.stats.damage))))*float(config.damage_fraction)))
 	var hop:Dictionary=shot.merged({"queue_id":_serial,"hit_group":_serial,"resonance_hop":true,"projectile":false,"due":now+int(config.hop_delay_ms),"origin":point,"hits":shot.hits.duplicate(),"remaining":budget,"hop_hp":amount},true)
 	hop.erase("visual_event_id")
+	hop.hop_range=cards.lyre_reach(shot.stats,config)
 	hop.stats=_freeze({"damage":0.0,"affinity_hp":amount,"core_hit":true,"trait_secondary":true,"card_secondary":true,"knockback":-.35})
 	_pending.append(hop)
 
@@ -490,7 +501,7 @@ func _advance_resonance(port,shot:Dictionary,now:int,revision:int)->void:
 	if now<int(shot.due):return
 	if not port.lyre_current(shot.player):_pending.erase(shot);return
 	var config:Dictionary=Motion.profile("fan").resonance
-	var next:Dictionary=port.resonance_next(shot.origin,shot.hits,float(config.hop_range))
+	var next:Dictionary=port.resonance_next(shot.origin,shot.hits,float(shot.get("hop_range",config.hop_range)))
 	if next.is_empty():_pending.erase(shot);return
 	var receipt:Dictionary=port.resonance_hit(shot.player,next,shot.origin,shot.stats,now)
 	if revision!=_revision:return
@@ -512,7 +523,7 @@ func disc_projection(peer:int)->Dictionary:
 
 ## These are action-lifecycle records only. Targets are keyed by the actual
 ## occupant identity, not a shared player stack or the reusable encounter slot.
-func talon_contact(port,peer:int,target:int,receipt:Dictionary,now:int)->int:
+func talon_contact(port,peer:int,target:int,receipt:Dictionary,now:int,stats:Dictionary={})->int:
 	if int(receipt.get("applied_hp",0))<=0 or not port.target_current(target,int(receipt.get("token",-1))):return 0
 	var identity:Dictionary=port.talon_identity(peer)
 	if identity.is_empty():return 0
@@ -524,7 +535,7 @@ func talon_contact(port,peer:int,target:int,receipt:Dictionary,now:int)->int:
 	var profile:Dictionary=Motion.profile("knives").mark
 	var count:=1+int(row.get("count",0)) if int(row.get("until",0))>now else 1
 	if count>=int(profile.threshold):owner.targets.erase(key)
-	else:owner.targets[key]={"count":count,"until":now+int(profile.duration_ms),"target":target,"token":int(receipt.token)}
+	else:owner.targets[key]={"count":count,"until":now+preload("res://weaver_reaper_oracle_cards.gd").talon_window(stats,profile),"target":target,"token":int(receipt.token)}
 	return count
 
 func _prune_talons(port,now:int)->void:

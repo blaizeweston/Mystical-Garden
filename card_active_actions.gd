@@ -92,6 +92,13 @@ static func command(game: Node, peer: int, player: Dictionary, action: String) -
   state.actions[id]={"sequence":sequence,"ready":now+int(action_tuning.cooldown_ms)}
   player[STATE]=state
   var spent: int=wood.spend_all(player,elapsed)
+  var shelter_ms := Cards.amount(player,"coppice_shelter")
+  if shelter_ms > 0 and spent >= int(Catalog.DEFINITIONS.coppice_shelter.tuning.minimum_bark):
+   var protection = preload("res://player_protection.gd")
+   for recipient in wood.nearby(game,player.pos,Catalog.DEFINITIONS.coppice_shelter.tuning.radius_m):
+    var ally: Dictionary = game.players[recipient]
+    ally[protection.STATE] = ally[protection.STATE].grant(now+shelter_ms,1,now,game.participation.epoch())
+    game.emit_combat_event("ability","ward",ally.pos,ally.pos,.4,wood.COLOR,.55,recipient,{"label":"Coppice Shelter"})
   wood.burst(game,peer,player.pos,roundi(spent*float(action_tuning.damage_per_bark)),now,definition.title,float(action_tuning.radius_m),true,"wood_spent")
   preload("res://diagnostic_journal.gd").event("combat","card_active_cast",{"actor":peer,"card":id,"spent_bark":spent,"sequence":sequence})
   if game.encounter_cleared():game.finish_combat(peer,player.pos)
@@ -123,7 +130,13 @@ static func command(game: Node, peer: int, player: Dictionary, action: String) -
  player[STATE]=state # Claim before damage/death callbacks; rollback snapshots this dictionary.
  var point: Vector3=game.enemy_position(target)
  game.emit_combat_event("ability",id,player.pos,point,.5,thorn.COLOR,0.3,peer,{"label":definition.title})
- load("res://outgoing_hits.gd").affinity_world(game,peer,target,hp,now,thorn.COLOR,true,{"stat_affinity":"Bloodletting"})
+ var hit: Dictionary = load("res://outgoing_hits.gd").affinity_world(game,peer,target,hp,now,thorn.COLOR,true,{"stat_affinity":"Bloodletting"})
+ var nectar_hp := Cards.amount(player,"red_nectar")
+ if nectar_hp > 0 and int(hit.get("applied_hp", 0)) > 0 and not game.persistence_session.is_blocked() and Core.cast_key(game,player) == stamp:
+  for ally_id in game.Life.living_ids(game):
+   var ally: Dictionary = game.players[ally_id]
+   if point.distance_to(ally.pos) <= float(Catalog.DEFINITIONS.red_nectar.tuning.radius_m) and game.battlefield.combat_sight(point,ally.pos):
+    game.Life.Sustain.restore(game,ally,nectar_hp,"red_nectar",-1,peer)
  preload("res://diagnostic_journal.gd").event("combat","card_active_cast",{"actor":peer,"card":id,"target":target,"hp":hp,"sequence":sequence})
  if game.encounter_cleared():game.finish_combat(peer,point)
 

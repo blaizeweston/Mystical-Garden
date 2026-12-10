@@ -24,7 +24,9 @@ static func describe(form: String,stats: Dictionary) -> Dictionary:
 		if p.autonomous.kind=="wave":pattern="radial"
 		elif p.autonomous.kind=="omen":pattern="sweep" # Retain the reviewed pose and legacy Core targeting geometry.
 		else:pattern=str(p.autonomous.kind)
-	return {"form":form,"pattern":pattern,"span":span,"yaw_offset":float(variant.get("yaw_offset",0.0)),"width":p.width,"reach":float(stats.reach),"contact":float(p.release),"projectile_radius":p.projectile_radius,"height":p.height,"clip":clip}
+	var width:=float(p.width)
+	if form=="whip": width+=preload("res://weaver_reaper_oracle_cards.gd").value(stats,"forked_runners")*.01
+	return {"form":form,"pattern":pattern,"span":span,"yaw_offset":float(variant.get("yaw_offset",0.0)),"width":width,"reach":float(stats.reach),"contact":float(p.release),"projectile_radius":p.projectile_radius,"height":p.height,"clip":clip}
 static func outline(shape: Dictionary,origin: Vector3,aim: Vector3) -> PackedVector3Array:
 	var path:=lash_path(shape,origin,aim)
 	if not path.is_empty():return path_outline(path,float(shape.width))
@@ -175,15 +177,22 @@ static func melee(game: Node,shot: Dictionary,now: int) -> void:
 		var reaper = preload("res://reaper_combat.gd")
 		if hit.has(reaper.STRIKE):
 			reaper.melee_contact(game,player,hit,target,now)
+		if shot.form=="whip":
+			hit.pull=float(hit.get("pull",0.0))+preload("res://weaver_reaper_oracle_cards.gd").value(hit,"graves_tow")*.01
+		preload("res://warden_ranger_cards.gd").melee_contact(shot.form, hit, hits.size())
 		var receipt:=OutgoingHits.hit_world(game, HitSession.peer_for(player), target, shot.origin, hit, now)
+		preload("res://warden_ranger_cards.gd").confirm(game, target, hit, receipt, now)
 		if shot.form=="knives" and not shot.stats.get("spirit_replica",false):
-			var count:int=game.weapon_attacks.talon_contact(game.weapon_attack_world,int(shot.player),target,receipt,now)
+			var count:int=game.weapon_attacks.talon_contact(game.weapon_attack_world,int(shot.player),target,receipt,now,hit)
 			if count>0:
 				var profile:Dictionary=Motion.profile("knives").mark
 				var payoff:bool=count>=int(profile.threshold)
 				var color:=Color("#e2b9ff") if payoff else Color("#bca1ef")
 				game.emit_combat_event("proc","talon_payoff" if payoff else "talon_mark",point,point,.32 if payoff else .20,color,.56 if payoff else .22,count)
-				if payoff:OutgoingHits.affinity_world(game,int(shot.player),target,int(profile.payoff_hp),now,color,true)
+				if payoff:
+					OutgoingHits.affinity_world(game,int(shot.player),target,int(profile.payoff_hp),now,color,true)
+					var heal:=preload("res://weaver_reaper_oracle_cards.gd").value(hit,"sap_return")
+					if heal>0: game.Life.Sustain.restore(game,player,heal,"sap_return",-1,int(shot.player))
 		if shot.stats.has("cr02_action"):
 			preload("res://combat_action_events.gd").contact(game,shot.stats,target,now,false,point,direction)
 		if shot.stats.pattern=="chain" or (shot.stats.pattern=="splash" and Motion.profile(str(shot.form)).delivery!="radial"):
@@ -201,7 +210,12 @@ static func tether_contact(game:Node,shot:Dictionary,now:int)->void:
 	var point:=Hurt.contact(game,target,origin,true)
 	if not shot.stats.get("maintained_pulse",false):
 		game.emit_combat_event("link","threadbloom",origin,center,.16,Color("#ead2f4"),0,0)
-	OutgoingHits.hit_world(game,int(shot.player),target,origin,shot.stats,now,-1,point)
+	var cards=preload("res://weaver_reaper_oracle_cards.gd")
+	var pull:float=cards.value(shot.stats,"spindle_draw")*.01
+	var hit:Dictionary=shot.stats
+	if pull>0.0: hit=shot.stats.merged({"pull":float(shot.stats.get("pull",0.0))+pull},true)
+	var receipt:=OutgoingHits.hit_world(game,int(shot.player),target,origin,hit,now,int(connection.token),point)
+	cards.tether_root(game,shot.stats,target,receipt,now)
 	if shot.stats.has("cr02_action"):
 		preload("res://combat_action_events.gd").contact(game,shot.stats,target,now,false,point,origin.direction_to(center))
 	if game.encounter_cleared():game.finish_combat(int(shot.player),origin)

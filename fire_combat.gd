@@ -230,6 +230,8 @@ static func ignite(game: Node, event: RefCounted, target: int, now: int) -> void
 	var already:=count(status)>0
 	var q: Dictionary=event.potency()
 	var bonus:=int(q.get("stack_bonus",0))+form_sequence(game,event,target,q,already,now)
+	if already and event.source == "core":
+		bonus += int(q.get("rekindled_stacks", 0))
 	if already and event.source=="catalyst":bonus+=int(q.get("burning_target_stacks",0))
 	if bonus<0 or not Sources.sum_fits(int(APPLICATION_STACKS[event.source]),bonus):return
 	var offered:=int(APPLICATION_STACKS[event.source])+bonus
@@ -280,7 +282,9 @@ static func prepare_active(game: Node, peer: int, id: String, tuning: Dictionary
 		var stacks:=maxi(1,roundi(float(eligible(best.row))*float(tuning.spread_percent)/100.0))
 		var recipients: Array=[]
 		for candidate in candidates:
-			if candidate.target!=best.target and fits(count(candidate.status),stacks):recipients.append(candidate)
+			if candidate.target!=best.target and fits(count(candidate.status),stacks):
+				candidate.unlit = count(candidate.status) == 0
+				recipients.append(candidate)
 		if recipients.is_empty():return {}
 		return {"source":identity(best.row),"origin":best.point,"stacks":stacks,"retention":{"retention_rating":best.row.get("retention_rating",0)},"recipients":recipients}
 	var explosions: Array=[]
@@ -299,11 +303,16 @@ static func prepare_active(game: Node, peer: int, id: String, tuning: Dictionary
 	return {} if explosions.is_empty() else {"explosions":explosions}
 
 static func execute_active(game: Node, peer: int, id: String, plan: Dictionary, tuning: Dictionary, now: int) -> void:
+	var cards = load("res://affinity_cards.gd")
 	if id=="wildfire":
+		var root_ms: int = cards.amount(game.players[peer], "cinder_clutch")
 		for member in plan.recipients:
 			if not Sources.current(game,plan.source) or game.persistence_session.is_blocked():break
 			if not game.encounter.alive(member.target,member.token):continue
 			if apply_stacks(game,plan.source,member.target,plan.stacks,plan.retention,now,false).is_empty():continue
+			if game.persistence_session.is_blocked() or not Sources.current(game, plan.source):break
+			if root_ms > 0 and member.unlit and game.encounter.alive(member.target, member.token):
+				load("res://combat_status.gd").root(game, member.target, now + root_ms)
 			game.emit_combat_event("ability","wildfire",plan.origin,member.point,.65,COLOR,0.55,peer,{"label":""})
 			preload("res://diagnostic_journal.gd").event("combat","wildfire",{"actor":peer,"target":member.target,"stacks":plan.stacks})
 		return
@@ -311,13 +320,19 @@ static func execute_active(game: Node, peer: int, id: String, plan: Dictionary, 
 	# player's stacks nor new stacks from callbacks can enter this activation.
 	for blast in plan.explosions:
 		remove_stacks(blast.row,blast.spent)
+	var pull_m: float = cards.amount(game.players[peer], "backdraft") / 100.0
+	var pulled := {}
 	for blast in plan.explosions:
 		if game.persistence_session.is_blocked() or not Sources.current(game,blast.row):break
 		game.emit_combat_event("ability","flashover",blast.point,blast.point,.65,COLOR,float(tuning.radius_m),peer,{"label":""})
 		for victim in blast.victims:
 			if game.persistence_session.is_blocked() or not Sources.current(game,blast.row):break
 			if game.encounter.alive(victim.target,victim.token):
-				OutgoingHits.affinity_world(game,peer,victim.target,blast.hp,now,COLOR,true,{"stat_affinity":"Flashover","damage_cue":"flashover"})
+				var hit := OutgoingHits.affinity_world(game,peer,victim.target,blast.hp,now,COLOR,true,{"stat_affinity":"Flashover","damage_cue":"flashover"})
+				if pull_m > 0.0 and int(hit.get("applied_hp",0)) > 0 and victim.target != blast.target and not pulled.has(victim.token) \
+						and Sources.current(game,blast.row) and not game.persistence_session.is_blocked() and game.encounter.alive(victim.target,victim.token):
+					pulled[victim.token] = true
+					load("res://subclass_combat.gd").pull(game, victim.target, blast.point, pull_m, now)
 		preload("res://diagnostic_journal.gd").event("combat","flashover",{"actor":peer,"target":blast.target,"spent":blast.spent,"hp":blast.hp})
 
 

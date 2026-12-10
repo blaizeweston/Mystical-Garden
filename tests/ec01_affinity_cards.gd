@@ -32,6 +32,10 @@ const Footprint = preload("res://core_footprint.gd")
 const FOCUSES := ["vanguard","bloomcaller","snarekeeper","blood_harvester","lifekeeper"]
 const CLASS_CARDS := ["quake_impact","nova_impact","snare_root_time","siphon_impact","chime_ward_time"]
 const STARTER_CARDS := ["ordinary_weapon_damage","ordinary_weapon_interval","run_health","run_dodge_recovery"]
+const STARTING_WEAPON_CARDS := [
+	["bulwark_root_fence","bulwark_thicket_teeth"], ["spore_canopy","stillspore"],
+	["bow_briar_pin","bow_snapthorn"], ["lasting_notch","sap_return"], ["far_chime","receding_chime"],
+]
 var game: Node
 var player: Dictionary
 var ally: Dictionary
@@ -178,7 +182,9 @@ func verify_offers() -> void:
 	for class_id in FOCUSES.size():
 		focus(class_id)
 		var available := card_ledger(player).eligible(game.weapon_stats(player),game.DODGE_COOLDOWN_MS)
-		check(available.size()==(6 if class_id==1 else 5) and CLASS_CARDS[class_id] in available and STARTER_CARDS.all(func(id):return id in available),
+		var expected: Array = STARTER_CARDS + [CLASS_CARDS[class_id]] + STARTING_WEAPON_CARDS[class_id]
+		if class_id == 1: expected.append("echoing_growth")
+		check(available.size()==expected.size() and expected.all(func(id):return id in available),
 			"level-one class %d with empty slots has real options: %s" % [class_id,available])
 	var curve := Catalog.rise(1)
 	check(curve==[78.0,18.0,3.0,1.0] and Catalog.rise(1_000)==Catalog.rise(90)
@@ -278,10 +284,13 @@ func verify_offers() -> void:
 	for _copy in 4:
 		grant_fixture_copy("ordinary_weapon_damage")
 		grant_fixture_copy("run_health")
+	for id in STARTING_WEAPON_CARDS[0]:
+		for _copy in int(Catalog.DEFINITIONS[id].limit): grant_fixture_copy(id)
 	var braked := checkpoint_view()
 	var braked_ledger := Cards.ledger(player)
 	var braked_offer := braked_ledger.offer()
-	check(braked.choices.size()==3,"remaining legal pool fits exactly one offer")
+	check(braked.choices.size()==3 and braked_ledger.eligible(game.weapon_stats(player),game.DODGE_COOLDOWN_MS).size()==3,
+		"remaining legal pool fits exactly one offer")
 	var new_wallet = game.wallet_for(player)
 	action(original.revision,"0")
 	check(Cards.ledger(player)==braked_ledger and braked_ledger.offer()==braked_offer

@@ -4,6 +4,14 @@ Updated 2026-12-10 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Expedition weapon cards and plant synergies
+
+The expedition catalog has 184 card identities. Each of the 15 weapons gains two starting techniques. Eight more cards build on acquired mechanics, and nine reward specific combinations of equipped parts. A timed Vine Bow shot can unlock a second pin, and a Frost Form rupture can redirect the owner's open Rime Bloom. The host resolves card purchases and combat effects through the existing expedition ledger and combat owners. See the [card authoring guide](UPGRADE_CARD_AUTHORING.md).
+
+At a fresh checkpoint with all three plant slots filled, the eligible pool ranges from 19 to 38 cards with a median of 27. The census covered all 15 weapons, three starting focuses per class and one representative per primary affinity per slot. Each checkpoint offers up to three distinct cards before rolling rarity. Parent unlocks, capped copies and the two active-card slots change the pool over time.
+
+Pinned Godot 4.7.2 passed the checkpoint catalog and lifecycle fixture (1,351 checks), new weapon, follow-up and synergy fixtures, and co-op checks for guest purchases and combat effects. Rendered checks covered Briar Pin under Reduced Motion, the rear Scythe strike, redirected Rime Bloom and the three-part offer at 800×600. All 121 validator self-tests passed. This checkpoint covers local source integration.
+
 ### Botanical trophy grafts
 
 The 19 ordinary monsters, four expedition bosses and the Stalkling each supply a distinct trophy and adaptation. Existing Shepherd Knot stock becomes Stalkling Sprouts in the same inventory slot. The retired enemy's familiarity stays in its original profile slot. The altar reveals carried or acquired adaptations and allows one purchase per traveler per altar across the expedition. The host rolls once per floor at 12.5% plus 5 percentage points per consecutive miss and resets the chance on spawn. See the [species and graft table](GRAFTING.md#current-altar) and [reward rules](MONSTER_REWARDS.md).

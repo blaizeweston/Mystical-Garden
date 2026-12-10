@@ -60,7 +60,7 @@ static func ordinary_bonus(game: Node, event: RefCounted, target: int, now: int)
 	return int(event.potency().get("precision_hp_per_stack",0))*clean(game,target,now).get("stacks",[]).size()
 
 
-static func apply(game: Node, event: RefCounted, target: int, count: int, now: int) -> void:
+static func apply(game: Node, event: RefCounted, target: int, count: int, now: int, direct_weapon := false) -> void:
 	var source:=Sources.capture(event)
 	if not game.multiplayer.is_server() or not Sources.current(game,source) or not game.encounter.alive(target): return
 	var q: Dictionary=event.potency()
@@ -75,6 +75,8 @@ static func apply(game: Node, event: RefCounted, target: int, count: int, now: i
 	var slow:=float(q.move_slow)+float(q.get("slow_bonus_percent",0))/100.0
 	var point: Vector3=game.enemy_position(target)
 	var bursts:=resolve_stacks(game,source,Sources.units(maximum),slow,q,target,count,now)
+	if bursts > 0 and direct_weapon and not event.replica and int(q.get("redirect_closing_petals",0)) > 0:
+		redirect_closing_petals(game, event, point, now)
 	if event.source!="catalyst" or not Sources.current(game,source): return
 	if bursts>0 and event.native_slot in [0,1] and int(q.get("rhythm_shatter_hp",0))>0 and event.take_response("frost_rhythm_grant"):
 		var prep:=source.duplicate(true)
@@ -155,10 +157,31 @@ static func rupture_effects(game: Node, target: int, point: Vector3, spent: Arra
 	var avalanche:=effect_owner(spent,"avalanche_unlock")
 	if not avalanche.is_empty() and Sources.current(game,avalanche):
 		var radius:=float(Catalog.DEFINITIONS.avalanche.tuning.radius_m)
-		for victim in game.skill_area_targets(point,radius,point):
-			if victim!=target and Sources.current(game,avalanche) and not game.persistence_session.is_blocked():
-				resolve_stacks(game,avalanche,int(avalanche.numerator),float(avalanche.slow),avalanche.effects,victim,1,now,true,point)
+		var neighbors: Array = game.skill_area_targets(point,radius,point)
+		neighbors.erase(target)
+		var stacks := 2 if neighbors.size() == 1 and avalanche.effects.get("twin_hail", 0) > 0 else 1
+		for victim in neighbors:
+			if Sources.current(game,avalanche) and not game.persistence_session.is_blocked():
+				resolve_stacks(game,avalanche,int(avalanche.numerator),float(avalanche.slow),avalanche.effects,victim,stacks,now,true,point)
 		preload("res://diagnostic_journal.gd").event("combat","avalanche",{"actor":avalanche.actor,"target":target,"numerator":avalanche.numerator})
+
+
+static func redirect_closing_petals(game: Node, event: RefCounted, point: Vector3, now: int) -> void:
+	if game.persistence_session.is_blocked() or not Sources.current(game, Sources.capture(event)):
+		return
+	var cast: Dictionary = game.effect_timeline.core(event.actor)
+	if cast.is_empty() or cast.skill.get("affinity_family") != "frost" or not cast.grown or cast.has("closing_center"):
+		return
+	if cast.epoch != event.epoch or cast.life != event.life_generation or cast.binding != event.connection_binding or now >= int(cast.closes_at):
+		return
+	var origin: Vector3 = cast.center
+	if origin.distance_to(point) > BLOOM_RADIUS or not game.battlefield.clear_line(origin, point):
+		return
+	cast.closing_center = point
+	game.effect_timeline.commit_cores({event.actor:cast}, {event.actor:cast})
+	var remaining := (int(cast.closes_at) - now) / 1000.0
+	game.emit_combat_event("field_end", str(cast.open_petal_event), origin, origin, remaining, COLOR, 0.0, event.actor)
+	game.emit_combat_event("ability", "frost_open", point, point, remaining, COLOR, BLOOM_RADIUS, event.actor, {"label":""})
 
 
 static func bloom(game: Node, cast: Dictionary, now: int) -> bool:
@@ -175,11 +198,13 @@ static func bloom(game: Node, cast: Dictionary, now: int) -> bool:
 
 
 static func bloom_phase(game: Node, cast: Dictionary, phase: String, count: int, now: int) -> void:
-	var center: Vector3 = cast.center
+	var center: Vector3 = cast.get("closing_center", cast.center) if phase == "close" else cast.center
 	var color := COLOR if phase == "open" else Color("#d9f6ff")
 	game.emit_combat_event("ability", "frost_" + phase, center, center,
 		float(BLOOM_DELAY_MS) / 1000.0 if phase == "open" else .42, color, BLOOM_RADIUS, cast.owner,
 		{"label":"Opening petals" if phase=="open" else "Closing petals"})
+	if phase == "open":
+		cast.open_petal_event = game.combat_event_serial
 	for target in game.skill_area_targets(center, BLOOM_RADIUS, center):
 		cast.affinity_action.publish(game, "core_action", phase, game.encounter.contact_key(target), now,
 			{"enemy": target, "stacks": count+int(cast.affinity_action.potency().get("closing_stacks",0)) if phase=="close" else count, "opening_hp": BLOOM_OPEN_HP + int(cast.affinity_action.potency().get("opening_bonus_hp",0)) if phase == "open" else 0})
@@ -203,7 +228,7 @@ static func on_event(game: Node, event: RefCounted, kind: String, details: Dicti
 				@warning_ignore("integer_division")
 				extra=units/1000
 				var next:=Sources.capture(event);next.units=units%1000;player[CREDIT]=next
-			apply(game,event,int(details.enemy),1+extra,now)
+			apply(game,event,int(details.enemy),1+extra,now,true)
 		"class_contact", "incoming_hit":
 			apply(game, event, int(details.enemy), 1, now)
 		"actual_block":

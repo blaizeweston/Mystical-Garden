@@ -71,7 +71,10 @@ static func grant(game: Node, event: RefCounted, id: int) -> void:
 	var speed: float=potency.speed+int(potency.get("stride_speed_percent",0))/100.0
 	var old: Dictionary=sources.get(key,{})
 	if int(old.get("until",0))>elapsed and float(old.speed)>speed: return
-	sources[key]={"actor":event.actor,"quality":event.quality,"speed":speed,"until":elapsed+STRIDE_MS+int(potency.get("duration_bonus_ms",0))+int(potency.get("movement_duration_ms",0))}
+	var duration := STRIDE_MS + int(potency.get("duration_bonus_ms",0)) + int(potency.get("movement_duration_ms",0))
+	if int(potency.get("relay_stride_ms", 0)) > 0 and scale(p, elapsed) > 1.0:
+		duration += int(potency.relay_stride_ms)
+	sources[key]={"actor":event.actor,"quality":event.quality,"speed":speed,"until":elapsed+duration}
 	p[STRIDES]=sources
 
 
@@ -270,7 +273,12 @@ static func voluntary(game: Node, id: int, before: Vector3, after: Vector3, now:
 		if int(passives.get(data[0],0))<=0:continue
 		var row:=source.duplicate(true)
 		var duration:=int(Catalog.DEFINITIONS[data[2]].tuning.duration_ms)+int(passives.get("echo_duration_ms",0))
-		row.merge({"point":before,"duration_ms":duration,"yaw":atan2(after.x-before.x,after.z-before.z),"until":now+duration})
+		var point := before
+		if data[1] == ECHOES and passives.get("pouncing_shade", 0) > 0:
+			var radius: float = Catalog.DEFINITIONS.pouncing_shade.tuning.radius_m
+			if not game.skill_area_targets(after, radius, after).is_empty():
+				point = after
+		row.merge({"point":point,"duration_ms":duration,"yaw":atan2(after.x-before.x,after.z-before.z),"until":now+duration})
 		if not player.has(data[1]):player[data[1]]=[]
 		player[data[1]].append(row)
 	Journal.event("combat","spirit_movement_prepared",{"actor":id,"echoes":player.get(ECHOES,[]).size(),"shadows":player.get(SHADOWS,[]).size()})

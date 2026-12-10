@@ -293,8 +293,10 @@ func verify_grants() -> void:
 
 func remaining_pool(size: int, base_stats: Dictionary) -> Ledger:
 	var records: Array[Dictionary] = []
-	# Timing floors reduce a legitimate zero-part Warden pool to exactly three.
+	# Use a real exhausted Bulwark loadout to isolate short checkpoint offers.
 	base_stats.interval = 230; base_stats.dodge_cooldown = 2200 - 350
+	for id in ["bulwark_root_fence","bulwark_thicket_teeth"]:
+		for index in int(Catalog.DEFINITIONS[id].limit): records.append(copy(id,records.size()+1))
 	for id: String in ["ordinary_weapon_damage","run_health","quake_impact"].slice(size):
 		for index in 4: records.append(copy(id,records.size()+1))
 	var ledger := Ledger.new(records)

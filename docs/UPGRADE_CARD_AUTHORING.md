@@ -2,6 +2,8 @@
 
 Use [the catalog](../affinity_card_catalog.gd) for the card ID, copy, prerequisites and values. The [expedition ledger](../affinity_card_ledger.gd) owns offers and acquisitions, and the named combat consumer owns the effect. Keep existing IDs stable for suspended expeditions.
 
+The catalog also loads the [Warden and Ranger weapon cards](../warden_ranger_cards.gd), [Weaver, Reaper and Oracle weapon cards](../weaver_reaper_oracle_cards.gd) and [equipped-part synergies](../part_synergy_cards.gd). Weapon cards require the selected weapon and its executable basic attack. Follow-ups require their parent. Part synergies require all named slot capabilities. Use the existing ledger for rarity, copy limits and offers in each case.
+
 ## Card face and details
 
 - Give the card a short title. Use the names the player sees elsewhere, such as *Basic attack*, *Brittle* and *Ironbark*.

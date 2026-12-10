@@ -9,6 +9,7 @@ var role: String
 var base: String
 var failed:=false
 var swing_clips: Array[String]=[]
+var heartquake_receipts: Dictionary={}
 
 func check(ok: bool,message: String) -> void:
 	if not ok:failed=true;printerr("FAIL Maul co-op ",role,": ",message)
@@ -27,6 +28,9 @@ func record_swings() -> void:
 		if event.kind=="swing" and event.get("form","")=="hammer":
 			if not swing_clips.has(event.clip):swing_clips.append(event.clip)
 			check(event.pattern=="sweep" and is_equal_approx(float(event.span),2.1),"same Maul hit indicator for both swings")
+		if event.kind=="proc" and event.shape=="heartquake" and event.get("form")=="warden_card":
+			check(event.pattern=="knockback" and int(event.combo)==-1,"host receipt identifies the pushed enemy and effect")
+			heartquake_receipts[event.id]=true
 
 func run() -> void:
 	role=OS.get_cmdline_user_args()[0]
@@ -59,6 +63,7 @@ func host_run() -> void:
 	check(Expedition.is_wild(player) and player.has("garden_run_id"),"admission provides real return provenance")
 	player.frame=0;player.weapon_kind=2;player.weapon=0;player.secondary=0;player.catalyst=0
 	player.pos=Vector3.ZERO;player[Actions.STATE]=Actions.State.new()
+	check(preload("res://tests/support/checkpoint_card_acquisition.gd").take(game,peer,"maul_heartquake"),"real guest checkpoint can acquire Heartquake")
 	game.encounter.set_hp(-1,1000);game.encounter.clear_scouts()
 	game.tactics.position=Vector3(0,0,1.6);game.tactics.ready_at=Time.get_ticks_msec()+60000;game.tactics.winding_up=false
 	mark("ready")
@@ -76,7 +81,10 @@ func guest_run() -> void:
 	var peer:=game.multiplayer.get_unique_id()
 	var action_ready := func() -> bool:
 		var actor: Dictionary = game.players.get(peer,{})
+		var avatar: Dictionary = game.stage.avatar_models.get(peer,{})
 		return marked("ready") and game.network_session.role()=="Guest" and Expedition.is_wild(actor) \
+			and actor.get("frame")==0 and actor.get("weapon_kind")==2 and avatar.has("field_rig") \
+			and str(avatar.field_rig.player.current_animation)=="Ready_maul" \
 			and not game.ActionIdentity.current_stamp(game,actor).is_empty()
 	if not await until(action_ready):
 		check(false,"authoritative action-ready guest");return
@@ -96,10 +104,10 @@ func guest_run() -> void:
 		while Time.get_ticks_msec()<deadline and not (accepted and rendered and gripped):
 			record_swings()
 			var now:=Time.get_ticks_msec()
-			if now>=next_send:next_send=now+50;game.submit_combat.rpc_id(1,Vector2(0,1),not sent_release)
+			if now>=next_send:next_send=now+50;game.submit_combat.rpc_id(1,Vector2(0,1),not sent_release,input_id)
 			var projection: Dictionary=game.players[peer].get("attack_anim",{})
 			charging=charging or (projection.get("charging",false) and projection.get("clip","")==clip)
-			if not sent_release and now-started>=800:
+			if not sent_release and now-started>=950:
 				game.submit_charge_edge.rpc_id(1,Vector2(0,1),"release",key,input_id);sent_release=true
 			accepted=accepted or (sent_release and projection.get("active",false) and not projection.get("charging",false) and projection.get("clip","")==clip)
 			var actor: Dictionary=game.stage.avatar_models.get(peer,{})
@@ -108,7 +116,7 @@ func guest_run() -> void:
 				var weapon: Node3D=actor.visual_weapon
 				gripped=weapon.to_global(weapon.get_meta("handle")).distance_to(Field.hand(actor,false))<.012 and weapon.to_global(weapon.get_meta("support_grip")).distance_to(Field.hand(actor,true))<.012
 			await process_frame
-		game.submit_combat.rpc_id(1,Vector2(0,1),false)
+		game.submit_combat.rpc_id(1,Vector2(0,1),false,input_id)
 		check(charging and accepted and rendered and gripped,"replicated hold, release, reviewed clip and two-hand attachment "+clip)
 		if accepted:clips.append(clip)
 		var recovery: String="Recover_maul_sweep" if clip=="Attack_maul_sweep" else "Recover_maul_overhead"
@@ -128,4 +136,5 @@ func guest_run() -> void:
 		await create_timer(.55).timeout
 	check(clips==["Attack_maul_overhead","Attack_maul_sweep"] and returns.size()==2,"host alternation and both recoveries")
 	check(swing_clips==["Attack_maul_overhead","Attack_maul_sweep"],"both authoritative swing events arrive in order")
+	check(heartquake_receipts.size()==2,"exactly one confirmed Heartquake reaches the guest per charged swing")
 	mark("checked");check(await until(func():return marked("done")),"host confirms damage")

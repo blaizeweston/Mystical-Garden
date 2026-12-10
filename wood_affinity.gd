@@ -193,7 +193,10 @@ static func splinters(game: Node, event: RefCounted, details: Dictionary, now: i
 	forward=forward.normalized()
 	var q: Dictionary=event.potency()
 	if not event.replica:player[FORM_READY]=elapsed+FORM_INTERVAL_MS
-	OutgoingHits.affinity_and_clear(game,event.actor,target,q.impact_hp+int(q.get("concentrated_hp",0)),now,COLOR)
+	var impact := int(q.impact_hp) + int(q.get("concentrated_hp", 0))
+	if not event.replica and int(q.get("armored_impact_hp", 0)) > 0 and capacity(live_grants(player, elapsed)) > 0:
+		impact += int(q.armored_impact_hp)
+	OutgoingHits.affinity_and_clear(game,event.actor,target,impact,now,COLOR)
 	game.emit_combat_event("ability","wood_splinters",at,at+forward*FAN_RADIUS,.36,COLOR,FAN_RADIUS,event.actor,{"label":"Splintering strike"})
 	volley(game,Sources.capture(event),q,at,forward,FRAGMENT_LIMIT+int(q.get("extra_fragments",0)),now,target)
 

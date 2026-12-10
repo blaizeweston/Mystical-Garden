@@ -57,6 +57,7 @@ static func host(test: RefCounted,game: Node,guests: Array) -> bool:
  if not test.check(await test.until(func():return guests.all(func(peer):return test.read("ce03-finished-"+str(peer))=="ok")),"guests see host cooldown feedback after duplicate requests"):return false
  if family=="water" and not test.check(await test.until(func():return game.effect_timeline.core_records().is_empty()),"all card-enhanced Core phases finish before fixture cleanup"):return false
  if family=="water" and not await allied_return(test,game,guests):return false
+ if family=="water" and not await fleetwater_ownership(test,game,guests):return false
  for peer in actors:
   var p: Dictionary=game.players[peer]
   p.weapon=saved[peer][0];p.secondary=saved[peer][1];p.catalyst=saved[peer][2];p.pos=saved[peer][4]
@@ -102,6 +103,31 @@ static func allied_return(test:RefCounted,game:Node,guests:Array) -> bool:
   ally[vitals.STATE]=old_health[peer]
  return true
 
+static func fleetwater_ownership(test: RefCounted, game: Node, guests: Array) -> bool:
+ var setup := preload("res://tests/support/affinity_card_case.gd").new()
+ setup.game = game
+ var owner: int = guests.front()
+ var water := preload("res://water_combat.gd")
+ var spirit := preload("res://spirit_affinity.gd")
+ var elapsed: int = setup.Clock.now(game)
+ var now := preload("res://combat_clock.gd").now()
+ Effects.edit(game,-1).erase(water.DRENCHED)
+ for peer: int in [1] + guests:
+  setup.equip(peer,"spirit",["catalyst"])
+  var grant := setup.action(peer,"catalyst")
+  spirit.grant(game,grant,peer)
+  if peer == owner:
+   if not test.check(preload("res://tests/support/checkpoint_card_acquisition.gd").take(game,peer,"fleetwater",1),"one guest buys Fleetwater for its mixed build"):return false
+  var action := setup.action(peer,"form")
+  var before := int(water.clean(game,-1,elapsed).get("saturation",0))
+  action.publish(game,"weapon_contact","fleetwater","leader",now,{"enemy":-1})
+  var after := int(water.clean(game,-1,elapsed).get("saturation",0))
+  if not test.check(after-before == int(water.APPLICATION_SATURATION.form) + int(action.potency().saturation_bonus) + (5 if peer==owner else 0),"only the purchasing traveler contributes the five extra pressure"):return false
+  if peer != 1:test.mark("fleetwater-role-"+str(peer),"owner" if peer==owner else "other")
+ if not test.check(await test.until(func():return guests.all(func(peer):return test.read("fleetwater-seen-"+str(peer))=="ok")),"all guests received their own mixed build and corresponding card list"):return false
+ for peer: int in [1] + guests:spirit.clear(game.players[peer])
+ return true
+
 static func guest(test: RefCounted,game: Node,peer: int) -> bool:
  if not test.check(await test.until(func():return not test.read("ce03-start-"+str(peer)).is_empty()),"CE03 episode begins"):return false
  var family: String=test.ce03_family
@@ -130,4 +156,12 @@ static func guest(test: RefCounted,game: Node,peer: int) -> bool:
   if not test.check(await test.until(func():return renderer.active.values().any(func(e):
    return e.get("art","")=="water_heal" and e.event.combo==peer and e.event.id>before and e.event.amount>0)),"returning Water renders the applied heal on this guest"):return false
   test.mark("tide-restored-"+str(peer))
+  if not test.check(await test.until(func():
+   var role: String = test.read("fleetwater-role-"+str(peer))
+   var actor: Dictionary = game.players.get(peer,{})
+   var build: Dictionary = game.combat_build(actor).affinity_build()
+   var owns: bool = actor.get("affinity_run_cards",[]).any(func(row):return row.id == "fleetwater")
+   return not role.is_empty() and build.get("catalyst",{}).get("primary_affinity") == "spirit" and owns == (role == "owner")
+  ),"guest receives the updated mixed loadout and only their own Fleetwater acquisition"):return false
+  test.mark("fleetwater-seen-"+str(peer))
  return test.check(await test.until(func():return test.read("ce03-done")=="ok"),"CE03 fixture restores equipment before normal floor progression")

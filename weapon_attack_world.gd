@@ -92,6 +92,9 @@ func charge_pose(peer: int, row: Dictionary, fraction: float) -> Dictionary:
 func capture_attack(peer: int, now: int) -> Dictionary:
 	var actor: Dictionary = _world.players[peer]
 	var stats: Dictionary = _world.combat_build(actor).basic_stats()
+	var weapon_form := Motion.form(actor)
+	if weapon_form == "ring":
+		stats.reach = preload("res://warden_ranger_cards.gd").disc_reach(stats)
 	if Motion.form(actor) == "spear" and _world.developer_tuning != null and _world.developer_tuning.authorized(_world):
 		var tuning = _world.developer_tuning
 		stats.reach += tuning.applied(tuning.SPEAR) - tuning.baseline(tuning.SPEAR)
@@ -129,6 +132,8 @@ func start_timeline(peer: int, stats: Dictionary, form: String, now: int) -> int
 	var variant := Motion.basic_variant(form, started.basic_step())
 	if not variant.is_empty():
 		stats.weapon_variant = variant.clip
+		if form == "spear":
+			stats.reach = preload("res://warden_ranger_cards.gd").spear_reach(stats, variant.clip)
 		stats.reach = Motion.variant_reach(float(stats.reach),variant)
 		actor[Actions.STATE] = started.with_reach(float(stats.reach))
 	if float(stats.get("charge_start_phase",0.0))>0.0:
@@ -223,7 +228,7 @@ func area_path(facts:Dictionary,stats:Dictionary,profile:Dictionary)->Dictionary
 	var pos:Vector3=facts.position;var forward:Vector3=facts.direction
 	if profile.kind=="wave":return {"from":pos,"to":pos}
 	var reach:=float(stats.reach)
-	if profile.kind in ["seed","omen"] and float(facts.get("cursor_distance",-1.0))>=0.0:
+	if (profile.kind in ["seed","omen"] or profile.get("stationary",false)) and float(facts.get("cursor_distance",-1.0))>=0.0:
 		reach=clampf(float(facts.cursor_distance),0.0,reach)
 	elif profile.kind=="omen":
 		# A directional/controller input without a ground cursor centres on
@@ -235,15 +240,15 @@ func area_path(facts:Dictionary,stats:Dictionary,profile:Dictionary)->Dictionary
 			if preload("res://mob_sim/abilities/directional_screen.gd").obscures(_world,pos,at,target):continue
 			reach=delta.length();forward=delta.normalized();break
 	var end:=projectile_endpoint(pos,pos+forward*reach,.12)
-	if profile.kind in ["seed","omen"] and _world.battlefield.occupied(end,.10):
+	if (profile.kind in ["seed","omen"] or profile.get("stationary",false)) and _world.battlefield.occupied(end,.10):
 		end=_world.battlefield.dash(pos,end)
 		if _world.battlefield.occupied(end,.10):return {}
-	var start:=pos.move_toward(end,float(profile.get("start_offset",0.0)))
+	var start:=end if profile.get("stationary",false) else pos.move_toward(end,float(profile.get("start_offset",0.0)))
 	return {"from":start,"to":end}
 
 func show_area(shot:Dictionary,profile:Dictionary)->int:
 	if profile.kind=="wave":
-		_world.emit_combat_event("field","bloom_bell_wave",shot.origin,shot.origin,float(shot.due-shot.began)/1000.0,Color("#e4e7bb"),float(shot.stats.reach),shot.queue_id,{"form":shot.form,"owner":shot.player,"width":profile.width,"clip":shot.stats.get("weapon_variant","")})
+		_world.emit_combat_event("field","bloom_bell_wave",shot.origin,shot.origin,float(shot.due-shot.began)/1000.0,Color("#e4e7bb"),float(profile.get("reach",shot.stats.reach)),shot.queue_id,{"form":shot.form,"owner":shot.player,"width":profile.width,"clip":shot.stats.get("weapon_variant","")})
 		return _world.combat_event_serial
 	var color:=Color("#dbc5ef")
 	var form_part:int=_world.players[shot.player].get("secondary",0)
@@ -308,9 +313,17 @@ func area_hit(shot:Dictionary,entry:Dictionary,center:Vector3,first:bool,now:int
 	if not _world.encounter.alive(target,int(entry.token)):return
 	var area_stats:Dictionary=stats.duplicate(true) if first else {"damage":0.0,"affinity_hp":int(stats.get("affinity_hp",stats.get("preview_strike_hp",Life.Preview.effect_hp(float(stats.damage))))),"trait_secondary":true,"core_hit":true,"card_secondary":true}
 	area_stats.knockback=float(area_stats.get("knockback",0.0))-Outgoing.NATIVE_PUSH_METRES
+	var cards = preload("res://weaver_reaper_oracle_cards.gd")
+	if shot.form=="bell": area_stats.knockback += cards.value(stats,"receding_chime") * .01
 	area_stats.shot_distance=Vector3(shot.launch_position).distance_to(entry.point)
 	var point:=Hurt.contact(_world,target,center,true)
-	Outgoing.hit_world(_world,shot.player,target,center,area_stats,now,int(entry.token),point)
+	var receipt:=Outgoing.hit_world(_world,shot.player,target,center,area_stats,now,int(entry.token),point)
+	if shot.form=="censer" and cards.value(stats,"votive_light")>0 and not shot.get("votive_spent",false) and int(receipt.get("applied_hp",0))>0:
+		shot.votive_spent = true
+		cards.lantern_heal(_world,shot.player,center,float(shot.area_profile.radius),stats)
+	if shot.form=="orb" and int(receipt.get("applied_hp",0))>0 and _world.encounter.alive(target,int(entry.token)):
+		var duration:=cards.value(stats,"toothed_radicle")
+		if duration>0: preload("res://combat_status.gd").root(_world,target,now+duration)
 	if first and stats.has(Events.CONTEXT) and _world.encounter.spawn_identity(target)==int(entry.token):
 		Events.contact(_world,stats,target,now,false,point,shot.direction)
 
@@ -372,6 +385,7 @@ func pierce(previous: Vector3, point: Vector3, target: int) -> void:
 
 func hit(peer: int, target: int, origin: Vector3, point: Vector3, forward: Vector3, stats: Dictionary, now: int) -> Dictionary:
 	var receipt:=Outgoing.hit_world(_world, peer, target, origin, stats, now, -1, point)
+	preload("res://warden_ranger_cards.gd").confirm(_world, target, stats, receipt, now)
 	if stats.has(Events.CONTEXT):
 		Events.contact(_world, stats, target, now, false, point, forward)
 	return receipt

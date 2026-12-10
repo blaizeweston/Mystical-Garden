@@ -213,6 +213,7 @@ func _add_checkpoint_card(data: Dictionary, revision: int, waiting: bool) -> voi
 	sigil.text = {"Core":"✿","Form":"◆","Catalyst":"✧","Weapon":"✦"}.get(data.scope,"◇")
 	var scope := Style.label(card,13,accent)
 	scope.name = "Grade"
+	scope.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scope.text = "%s · %s" % [data.scope,grade]
 	var title := Style.label(card,19,WildsStyle.INK)
 	title.name = "CardTitle"

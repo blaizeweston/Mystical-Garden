@@ -89,6 +89,9 @@ static func drench(game: Node, event: RefCounted, target: int) -> void:
 	# Different strengths expire independently, even from the same slot/player.
 	# Refreshing a weaker record never prolongs the stronger record's deadline.
 	var saturation_bonus := int(potency.get("saturation_bonus",0))
+	if event.source == "form" and not event.replica and int(potency.get("stride_saturation", 0)) > 0:
+		if preload("res://spirit_affinity.gd").scale(game.players[event.actor], elapsed) > 1.0:
+			saturation_bonus += int(potency.stride_saturation)
 	if not Sources.sum_fits(int(APPLICATION_SATURATION[event.source]),saturation_bonus): return
 	var applied := roundi((int(APPLICATION_SATURATION[event.source])+saturation_bonus)*float(potency.get("application_scale",1.0)))
 	if not Sources.sum_fits(int(status.saturation),applied): return
@@ -195,7 +198,11 @@ static func on_event(game: Node, event: RefCounted, kind: String, details: Dicti
 					if ward_ms > 0:
 						game.players[id][Protection.STATE] = game.players[id][Protection.STATE].grant(now+ward_ms,1,preload("res://combat_clock.gd").now(),game.participation.epoch())
 			else:
-				OutgoingHits.affinity_and_clear(game,event.actor,int(details.enemy),int(event.potency().impact_hp),now,COLOR)
+				var potency: Dictionary = event.potency()
+				var impact := int(potency.impact_hp)
+				if int(potency.get("brittle_impact_hp", 0)) > 0 and not preload("res://frost_combat.gd").clean(game, details.enemy, now).is_empty():
+					impact += int(potency.brittle_impact_hp)
+				OutgoingHits.affinity_and_clear(game,event.actor,int(details.enemy),impact,now,COLOR)
 				drench(game,event,int(details.enemy))
 		"weapon_contact", "class_contact":
 			drench(game,event,int(details.enemy))

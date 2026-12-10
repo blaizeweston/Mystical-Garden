@@ -183,7 +183,8 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 				effect.payoff=Affinities.create(effect.root,event.shape,at+Vector3.UP*.35,Vector2.ONE*.56,0.,int(event.id),affinity_overrides)
 		effect.event=event
 		effect.age=age
-		if event.kind=="proc" and visible_hit and (event.shape!="talon_mark" or motion_overrides.get("text.detail",0)>0):
+		var detailed_proc_only: bool = event.shape == "talon_mark" or event.get("form", "") in ["warden_card", "ranger_card"]
+		if event.kind=="proc" and visible_hit and (not detailed_proc_only or motion_overrides.get("text.detail",0)>0):
 			var display_name: String={"talon_mark":"Graft mark","talon_payoff":"Graft eruption","mark_break":"Mark triggered","core_mark_burst":"Core Mark burst","shatter":"Shatter!","suppress":"Interrupted","echo":"Echo","link":"Linked hit","chorus":"Chorus","counter":"Counter!","brace":"Braced","momentum":"Death charge","pierce":"Pierced","punish":"Wind-up punished","siphon":"Life restored"}.get(str(event.shape),str(event.shape).capitalize())
 			var detailed: bool = motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])>0
 			var caption_at := at
@@ -317,6 +318,22 @@ func circle(mesh: ImmediateMesh,center: Vector3,radius: float,width: float=.06) 
 	for i in 40:
 		var first:=i*TAU/40.0;var second:=(i+1)*TAU/40.0
 		ribbon(mesh,center+Vector3(cos(first),0,sin(first))*radius,center+Vector3(cos(second),0,sin(second))*radius,width)
+## Short bark splinters and leaf thorns follow the accepted weapon contact.
+func weapon_card_particles(mesh: ImmediateMesh, event: Dictionary, center: Vector3, phase: float) -> void:
+	var quiet: bool = local_graphics.reduced_motion
+	var count := clampi(roundi((3.0 if quiet else 7.0) * float(local_graphics.fragments)), 1, 10)
+	var pattern: String = event.get("pattern", "")
+	var extent := 0.15 if quiet else 0.46
+	var radius := 0.38 + extent * (1.0 - phase if pattern in ["pull", "weapon_card_root_ms"] else phase)
+	var rise := sin(phase * PI) * (0.07 if quiet else 0.24)
+	for i in count:
+		var direction := Vector3.BACK.rotated(Vector3.UP, i * TAU / count + int(event.id) * 0.31)
+		var base := center + direction * radius
+		var bend := base + direction * (0.13 if pattern == "knockback" else 0.07) + Vector3.UP * (0.14 + rise)
+		var tip := bend + Vector3.UP * 0.12 - direction * 0.045
+		ribbon(mesh, base, bend, (0.10 if event.form == "warden_card" else 0.075) * (1.1 - phase))
+		ribbon(mesh, bend, tip, 0.037 * (1.1 - phase))
+
 func pose(effect: Dictionary) -> void:
 	if effect.has("weapon_area"):
 		preload("res://weapon_area_visuals.gd").pose(effect,observer,sight)
@@ -411,7 +428,9 @@ func pose(effect: Dictionary) -> void:
 			effect.nightbloom_fx.burst(to,float(event.reach),t,observer,sight)
 	elif event.kind=="proc":
 		var center:=to+Vector3.UP*float(event.get("height",.85))
-		if event.shape in ["link","echo","chorus"]:
+		if event.get("form", "") in ["warden_card", "ranger_card"]:
+			weapon_card_particles(mesh, event, to + Vector3.UP * 0.28, t)
+		elif event.shape in ["link","echo","chorus"]:
 			if from.distance_to(to)<.1:circle(mesh,center,.12+t*.55,.045)
 			for i in 18:
 				var u:=i/18.;var v:=(i+1)/18.

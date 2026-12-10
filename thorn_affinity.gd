@@ -70,10 +70,13 @@ static func grow(game: Node, event: RefCounted, center: Vector3, shapes: Array, 
 	if owned.size()>=int(LIMIT[event.source]):
 		fields.erase(owned.front())
 	var q: Dictionary=event.potency()
+	var lifetime := int(LIFETIME[event.source])
+	if int(q.get("vital_thicket_ms", 0)) > 0 and preload("res://vital_combat.gd").has_vitality(game, player, elapsed):
+		lifetime += int(q.vital_thicket_ms)
 	fields.append({"id":"affinity-thorn:%d:%s" % [event.identity,str(center)],"epoch":event.epoch,
 		"actor":event.actor,"key":key,"slot":event.source,"quality":event.quality,"item":event.material_id,
 		"activation":event.identity,"life":event.life_generation,"binding":event.connection_binding,"center":center,"shapes":shapes,
-		"slow":q.slow,"hp":q.get("personal_cap_hp",q.tick_hp),"potency":q,"until":elapsed+int(LIFETIME[event.source])})
+		"slow":q.slow,"hp":q.get("personal_cap_hp",q.tick_hp),"potency":q,"until":elapsed+lifetime, "start":elapsed})
 	game.set_meta(FIELDS,fields)
 	Journal.event("combat","affinity_thorn_grown",{"actor":event.actor,"activation":event.identity,"slot":event.source,"quality":event.quality})
 	# Occupants at creation are affected on the action itself.
@@ -300,6 +303,6 @@ static func hints(game: Node) -> Array:
 		result.append({"id":field.id,"role":"core_field","from":at,"to":at,
 			"radius":CORE_HALF_LENGTH+CORE_WIDTH if field.slot=="core" else RADIUS.ward,
 			"remaining":(int(field.until)-elapsed)/1000.0,"color":"#a7bf67","skill":"thorn_line",
-			"core_phase":int(LIFETIME[field.slot])-(int(field.until)-elapsed),
+			"core_phase":elapsed-int(field.get("start", int(field.until)-int(LIFETIME[field.slot]))),
 			"core_shapes":Footprint.encode(field.shapes)})
 	return result

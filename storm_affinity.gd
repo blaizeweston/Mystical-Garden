@@ -155,14 +155,22 @@ static func on_event(game: Node, event: RefCounted, kind: String, details: Dicti
 	var q: Dictionary = event.potency()
 	match kind:
 		"core_action":
-			discharge(game,event.actor,details.enemy,details.origin,details.point,q.initial,2+int(q.get("extra_jumps",0)),now,q,Sources.capture(event))
+			var initial := int(q.initial)
+			if int(q.get("controlled_spark_hp", 0)) > 0 and preload("res://void_affinity.gd").controlled(game, details.enemy):
+				initial += int(q.controlled_spark_hp)
+			discharge(game,event.actor,details.enemy,details.origin,details.point,initial,2+int(q.get("extra_jumps",0)),now,q,Sources.capture(event))
 		"weapon_contact":
 			var p: Dictionary = game.players.get(event.actor,{})
 			var elapsed := Clock.now(game)
 			if not game.Life.alive(p) or elapsed<int(p.get(FORM_READY,0)) or not event.take_response("storm_form"): return
 			p[FORM_READY]=elapsed+FORM_INTERVAL-int(q.get("interval_reduction_ms",0))
 			var point: Vector3=details.get("point",game.enemy_position(details.enemy))
-			discharge(game,event.actor,details.enemy,p.pos,point,q.arc,1,now,q,Sources.capture(event))
+			var arc := int(q.arc)
+			if int(q.get("canopy_arc_hp", 0)) > 0 and preload("res://vital_combat.gd").has_vitality(game, p, elapsed):
+				var wood := preload("res://wood_affinity.gd")
+				if wood.capacity(wood.live_grants(p, elapsed)) > 0:
+					arc += int(q.canopy_arc_hp)
+			discharge(game,event.actor,details.enemy,p.pos,point,arc,1,now,q,Sources.capture(event))
 		"actual_block":
 			burst(game,event,details.center,now)
 			prepare_discharge(game,event,now)

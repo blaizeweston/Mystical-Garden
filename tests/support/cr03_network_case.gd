@@ -112,9 +112,10 @@ func run(scene_tree: SceneTree, four := false) -> bool:
 		return false
 	if role=="host": await host(menu)
 	elif role=="overflow":
+		menu.request_create_character()
+		menu.create_character("Frost overflow",0,Appearance.DEFAULT)
+		if not check(await until(func():return read("host")=="ok"),"host ready"): return false
 		if check(await until(func():return read("full")=="ok"),"four players arrive"):
-			menu.request_create_character()
-			menu.create_character("Frost overflow",0,Appearance.DEFAULT)
 			var title_id := menu.get_instance_id()
 			begin_join(menu)
 			check(await until(func():return tree.current_scene.get_instance_id()!=title_id and tree.current_scene.get("return_message") is String),"fifth player returns to title")
@@ -159,6 +160,7 @@ func host(menu: Node) -> void:
 	mark("host")
 	var count:=3 if party else 1
 	if not check(await until(func():return guests(game).size()==count),"all expected guests admitted"):return
+	if party: mark("full")
 	var ids:=guests(game)
 	ids.sort()
 	var weaver_id := 0
@@ -201,8 +203,6 @@ func host(menu: Node) -> void:
 		"every guest has selected a starting focus"):return
 	var before_regular: int=game.progress.part_count(ordinary)
 	var before_rare: int=game.progress.part_count(refined)
-	if party:
-		mark("full")
 	game.map_rng.seed=16
 	game.PartyTravel.request(game,1,"depart")
 	mark("depart",str(game.participation.travel_epoch()))

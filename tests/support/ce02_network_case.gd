@@ -25,6 +25,8 @@ static func host(test: RefCounted,game: Node,guests: Array) -> bool:
    var d: Dictionary=Catalog.DEFINITIONS[id]
    copies.append({"id":id,"amount":d.get("fixed",0) if d.policy=="unique" else d.values[0],"rarity":"" if d.policy=="unique" else "Common","floor":game.participation.floor(),"acquisition_id":1000+peer*10+copies.size()})
   p[Cards.STATE]=Cards.Ledger.new(copies)
+  if family=="fire" and peer!=1:
+   if not test.check(preload("res://tests/support/checkpoint_card_acquisition.gd").take(game,peer,"cinder_clutch"),"guest acquires Cinder Clutch after Wildfire"):return false
  var now:=preload("res://combat_clock.gd").now()
  var effects := Effects.edit(game,-1)
  var thorn=load("res://thorn_affinity.gd")
@@ -70,6 +72,7 @@ static func host(test: RefCounted,game: Node,guests: Array) -> bool:
   if family=="fire":return game.players[peer].get(Active.STATE,{}).get("actions",{}).has("wildfire") and game.players[peer].get(Active.STATE,{}).get("actions",{}).has("flashover")
   return game.players[peer].has(Active.STATE) if family=="thorn" else int(game.players[peer].get("core_ready_at",0))>now)),"guest active requests pass host identity and ownership checks"):return false
  if not test.check(await test.until(func():return game.enemy_health()<before),"host resolves guest card-enhanced damage after actual cast release"):return false
+ if family=="fire" and not test.check(game.encounter.scout(temporary).get("rooted_until",0)>now and Cards.amount(game.players[1],"cinder_clutch")==0,"guest Wildfire roots the newly lit recipient independently of host ownership"):return false
  for peer in guests:test.mark("ce02-accepted-"+str(peer))
  if not test.check(await test.until(func():return guests.all(func(peer):return test.read("ce02-finished-"+str(peer))=="ok")),"guests see host cooldown feedback after duplicate requests"):return false
  if family=="frost" and not test.check(await test.until(func():return game.effect_timeline.core_records().is_empty()),"all card-enhanced Core phases finish before fixture cleanup"):return false

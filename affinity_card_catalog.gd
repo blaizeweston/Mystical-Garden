@@ -200,7 +200,7 @@ const VOID_CONTROL_SOURCE := {"any": [VOID_CORE, {"all": [ANY_VOID_SOURCE, OWNED
 const VOID_COMPRESSION_SOURCE := {"any": [VOID_CORE, VOID_FORM, OWNED_SINGULARITY,
 	{"capability": {"producer": "catalyst", "id": "compression"}}]}
 
-const DEFINITIONS := {
+const AFFINITY_DEFINITIONS := {
 	"rime_opening": {
 		"title": "Sharpened Petals", "scope": "core", "policy": "stackable",
 		"trigger": "Opening petal contact", "consumer": ["res://frost_combat.gd", "bloom_phase"],
@@ -208,6 +208,56 @@ const DEFINITIONS := {
 		"values": [2, 3, 4, 5], "unit": "hp", "limit": 4,
 		"description": "Rime Bloom's opening petals deal +%s damage.",
 		"detail": "Applies to each enemy hit by the opening petals. Closing petals and Brittle keep their usual effects.",
+	},
+	"twin_hail": {
+		"title": "Twin Hail", "scope": "affinity", "family": "frost", "policy": "unique",
+		"requires": {"capability":{"producer":"card", "id":"avalanche"}},
+		"trigger": "Avalanche has exactly one other target", "consumer": ["res://frost_combat.gd","rupture_effects"],
+		"parameter": "twin_hail", "unit": "unlock", "fixed": 1, "limit": 1,
+		"description": "When Avalanche reaches just one other enemy, it spreads two Brittle stacks.",
+		"detail": "Separate a pair from the pack to concentrate Avalanche. A rupture from the spread cannot start another Avalanche.",
+	},
+	"pouncing_shade": {
+		"title": "Pouncing Shade", "scope": "affinity", "family": "spirit", "policy": "unique",
+		"requires": {"capability":{"producer":"card", "id":"mirrorstep"}},
+		"trigger": "Mirrorstep ends beside a visible enemy", "consumer": ["res://spirit_affinity.gd","voluntary"],
+		"parameter": "pouncing_shade", "unit": "unlock", "fixed": 1, "limit": 1, "tuning": {"radius_m":2.0},
+		"description": "End a dash within 2 m of an enemy to place your Mirrorstep echo where you land.",
+		"detail": "With no enemy in sight at the landing, the echo forms where you started. The next basic attack releases it.",
+	},
+	"cinder_clutch": {
+		"title": "Cinder Clutch", "scope": "affinity", "family": "fire", "policy": "stackable",
+		"requires": {"capability":{"producer":"card", "id":"wildfire"}},
+		"trigger": "Wildfire ignites a previously unlit survivor", "consumer": ["res://fire_combat.gd","execute_active"],
+		"parameter": "wildfire_root_ms", "label": "Root duration", "unit": "ms", "values": [300,420,540,660], "limit": 4,
+		"description": "Wildfire roots susceptible enemies it newly sets Burning for %s s.",
+		"detail": "Lure fresh enemies near a burning group before casting. Enemies already burning when Wildfire begins do not trigger the root.",
+	},
+	"backdraft": {
+		"title": "Backdraft", "scope": "affinity", "family": "fire", "policy": "stackable",
+		"requires": {"all":[ANY_BURNING_SOURCE, {"owned":{"kind":"card","id":"flashover"}}]},
+		"trigger": "Flashover catches a surviving neighbor", "consumer": ["res://fire_combat.gd","execute_active"],
+		"parameter": "flashover_pull_cm", "label": "Pull distance", "unit": "cm", "values": [35,50,65,80], "limit": 4,
+		"description": "Flashover pulls nearby survivors up to %s m toward the exploding enemy.",
+		"detail": "A target can be drawn once per cast. Solid ground obstacles, bosses, and enemies winding up an attack resist the pull.",
+	},
+	"coppice_shelter": {
+		"title": "Coppice Shelter", "scope": "affinity", "family": "wood", "policy": "stackable",
+		"requires": {"capability":{"producer":"card", "id":"splinterburst"}},
+		"trigger": "Splinterburst spends at least eight Bark", "consumer": ["res://card_active_actions.gd","command"],
+		"parameter": "splinterburst_ward_ms", "label": "Ward duration", "unit": "ms", "values": [800,1100,1400,1700], "limit": 4,
+		"tuning": {"minimum_bark":8,"radius_m":3.0},
+		"description": "Spend 8 or more Bark on Splinterburst to Ward travelers within 3 m for %s s.",
+		"detail": "You and nearby living allies in sight each gain a one-hit Ward. Existing Ward charges do not stack.",
+	},
+	"red_nectar": {
+		"title": "Red Nectar", "scope": "affinity", "family": "thorn", "policy": "stackable",
+		"requires": {"capability":{"producer":"card", "id":"bloodletting"}},
+		"trigger": "Bloodletting hits an admitted target", "consumer": ["res://card_active_actions.gd","command"],
+		"parameter": "bloodletting_heal_hp", "label": "Healing per traveler", "unit": "healing_hp", "values": [3,4,5,6], "limit": 4,
+		"tuning": {"radius_m":2.0},
+		"description": "Bloodletting restores %s HP to each traveler within 2 m of its target.",
+		"detail": "Strike a bleeding enemy beside yourself or an injured ally. Healing requires a clear line from the target.",
 	},
 	"ember_impact": {
 		"title": "Emberfront", "scope": "core", "policy": "stackable",
@@ -3327,6 +3377,19 @@ const DEFINITIONS := {
 }
 
 
+static var DEFINITIONS: Dictionary = _catalog()
+
+static func _catalog() -> Dictionary:
+	var result := AFFINITY_DEFINITIONS.duplicate()
+	for collection: Dictionary in [preload("res://warden_ranger_cards.gd").DEFINITIONS,
+			preload("res://weaver_reaper_oracle_cards.gd").DEFINITIONS, preload("res://part_synergy_cards.gd").DEFINITIONS]:
+		for id: String in collection:
+			assert(not result.has(id), "Duplicate upgrade card ID: " + id)
+			result[id] = collection[id]
+	result.make_read_only()
+	return result
+
+
 static func rise(floor_number: int) -> Array[float]:
 	var curve: Array = PLAYTEST.rarity_curve
 	var left: Array = curve.front()
@@ -3359,7 +3422,8 @@ static func effect_text(definition: Dictionary, value: int) -> String:
 
 
 static func contribution_label(definition: Dictionary) -> String:
-	if definition.get("family", "") != "": return str(definition.get("label","Contribution"))
+	if definition.has("label"): return definition.label
+	if definition.get("family", "") != "": return "Contribution"
 	match definition.parameter:
 		"stack_bonus": return "Burning stacks per application"
 		"tick_hp": return "Personal Bleed tick cap"
