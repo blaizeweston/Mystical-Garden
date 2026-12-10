@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/ranger_fernwake.gdshader" id="2_shader"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/owner/fern_canopy_light.tres" id="3_light"]
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "ranger_fernwake"
+display_name = "Ranger · Fernwake"
+notes = "Fern greens and cool pine shade while blue water and violet spell colour remain separate."
+lighting = ExtResource("3_light")
+post_shader = ExtResource("2_shader")
+post_parameters = {
+"leaf_colour": 0.61,
+"shadow_colour": 0.27,
+"contrast": 1.04
+}

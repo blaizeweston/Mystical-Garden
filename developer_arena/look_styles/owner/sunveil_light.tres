@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1_light"]
+
+[sub_resource type="Environment" id="Environment_light"]
+background_mode = 1
+background_color = Color(0.48, 0.44, 0.34, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.87, 0.86, 0.84, 1)
+ambient_light_energy = 0.91
+tonemap_mode = 0
+
+[resource]
+script = ExtResource("1_light")
+author_namespace = "owner"
+stable_id = "sunveil_light"
+display_name = "Sunveil light"
+notes = "A pale gold high key with a neutral pearl bounce."
+environment = SubResource("Environment_light")
+sun_color = Color(1, 0.97, 0.84, 1)
+sun_energy = 1.1
+sun_rotation_degrees = Vector3(-55, 42, 0)
+sun_shadow_opacity = 0.65
+shadow_blur = 4.2
+fill_enabled = true
+fill_color = Color(1, 0.92, 0.81, 1)
+fill_energy = 0.28

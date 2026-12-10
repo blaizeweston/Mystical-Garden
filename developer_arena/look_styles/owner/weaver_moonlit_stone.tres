@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/weaver_moonlit_stone.gdshader" id="2_shader"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/owner/stone_moon_light.tres" id="3_light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_style"]
+render_priority = -128
+shader = ExtResource("2_shader")
+shader_parameter/slate_weight = 0.5
+shader_parameter/veil_amount = 0.28
+shader_parameter/veil_distance = 14
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "weaver_moonlit_stone"
+display_name = "Weaver · Moonlit Stone"
+notes = "Blue-grey slate, a silver distance veil and clear spell silhouettes."
+lighting = ExtResource("3_light")
+scene_material = SubResource("ShaderMaterial_style")

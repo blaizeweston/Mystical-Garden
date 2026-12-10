@@ -1,0 +1,15 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Rainstone",
+  "shader": "owner:rainstone",
+  "lighting": "shader:bundled",
+  "settings": {
+    "surface": {
+      "dampness": 0.71,
+      "sheen_amount": 0.52,
+      "ripple_amount": 0.28,
+      "ripple_speed": 1.12
+    }
+  }
+}

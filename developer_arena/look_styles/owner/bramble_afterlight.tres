@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1_light"]
+
+[sub_resource type="Environment" id="Environment_light"]
+background_mode = 1
+background_color = Color(0.18, 0.13, 0.19, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.61, 0.5, 0.65, 1)
+ambient_light_energy = 0.69
+tonemap_mode = 0
+
+[resource]
+script = ExtResource("1_light")
+author_namespace = "owner"
+stable_id = "bramble_afterlight"
+display_name = "Bramble afterlight"
+notes = "Rose-grey last light, muted purple ambient and a cool silhouette fill."
+environment = SubResource("Environment_light")
+sun_color = Color(0.87, 0.73, 0.84, 1)
+sun_energy = 0.8
+sun_rotation_degrees = Vector3(-30, -55, 0)
+sun_shadow_opacity = 0.72
+shadow_blur = 2.8
+fill_enabled = true
+fill_color = Color(0.62, 0.56, 0.71, 1)
+fill_energy = 0.27

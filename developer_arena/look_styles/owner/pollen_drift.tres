@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/pollen_drift.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_style"]
+render_priority = -128
+shader = ExtResource("2_shader")
+shader_parameter/seed_light = 0.82
+shader_parameter/seed_size = 0.055
+shader_parameter/cell_width = 1.4
+shader_parameter/drift_speed = 0.19
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "pollen_drift"
+display_name = "Pollen Drift"
+notes = "Small golden seeds drift at three heights and disappear behind solid objects."
+scene_material = SubResource("ShaderMaterial_style")

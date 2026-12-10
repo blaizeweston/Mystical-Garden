@@ -1,0 +1,14 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Oracle · Sunveil",
+  "shader": "owner:oracle_sunveil",
+  "lighting": "shader:bundled",
+  "settings": {
+    "post": {
+      "high_key": 0.58,
+      "petal_glow": 0.37,
+      "veil_bias": 0.21
+    }
+  }
+}

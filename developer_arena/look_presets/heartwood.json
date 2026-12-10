@@ -1,0 +1,14 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Heartwood",
+  "shader": "owner:heartwood",
+  "lighting": "production:garden",
+  "settings": {
+    "post": {
+      "amber_strength": 0.51,
+      "rose_strength": 0.25,
+      "edge_shade": 0.13
+    }
+  }
+}

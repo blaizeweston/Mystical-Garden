@@ -1,0 +1,14 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Ranger · Fernwake",
+  "shader": "owner:ranger_fernwake",
+  "lighting": "shader:bundled",
+  "settings": {
+    "post": {
+      "leaf_colour": 0.61,
+      "shadow_colour": 0.27,
+      "contrast": 1.04
+    }
+  }
+}

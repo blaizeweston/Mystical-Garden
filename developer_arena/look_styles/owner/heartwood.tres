@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/heartwood.gdshader" id="2_shader"]
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "heartwood"
+display_name = "Heartwood"
+notes = "Amber midtones, soft bark shadows and a trace of Heart rose in pale highlights."
+post_shader = ExtResource("2_shader")
+post_parameters = {
+"amber_strength": 0.51,
+"rose_strength": 0.25,
+"edge_shade": 0.13
+}

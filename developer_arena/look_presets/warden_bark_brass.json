@@ -1,0 +1,15 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Warden · Bark & Brass",
+  "shader": "owner:warden_bark_brass",
+  "lighting": "shader:bundled",
+  "settings": {
+    "surface": {
+      "stain_weight": 0.39,
+      "edge_weight": 0.52,
+      "edge_width": 0.28,
+      "matte_roughness": 0.86
+    }
+  }
+}

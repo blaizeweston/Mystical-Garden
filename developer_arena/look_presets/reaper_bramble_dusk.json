@@ -1,0 +1,14 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Reaper · Bramble Dusk",
+  "shader": "owner:reaper_bramble_dusk",
+  "lighting": "shader:bundled",
+  "settings": {
+    "scene": {
+      "ground_height": 1.42,
+      "mist_density": 0.49,
+      "drift_speed": 0.12
+    }
+  }
+}

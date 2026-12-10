@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1_light"]
+
+[sub_resource type="Environment" id="Environment_light"]
+background_mode = 1
+background_color = Color(0.32, 0.4, 0.36, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.75, 0.63, 1)
+ambient_light_energy = 0.73
+tonemap_mode = 0
+
+[resource]
+script = ExtResource("1_light")
+author_namespace = "owner"
+stable_id = "fern_canopy_light"
+display_name = "Fern canopy light"
+notes = "Soft daylight with a cool green cast in the shade."
+environment = SubResource("Environment_light")
+sun_color = Color(0.94, 1, 0.79, 1)
+sun_energy = 1
+sun_rotation_degrees = Vector3(-65, -34, 0)
+sun_shadow_opacity = 0.73
+shadow_blur = 3.5
+fill_enabled = true
+fill_color = Color(0.68, 0.79, 0.66, 1)
+fill_energy = 0.23

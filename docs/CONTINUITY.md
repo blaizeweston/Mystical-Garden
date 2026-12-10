@@ -18,6 +18,10 @@ The [baseline recovery evidence](CONTINUITY_EVIDENCE.md#agent-skills-and-baselin
 
 The [Orchard texture checkpoint](CONTINUITY_EVIDENCE.md#walking-orchard-texture-imports--december-9-2026) integrates the 12 pending Walking Orchard texture settings. The pinned Godot build preserved the approved import files and generated all 12 desktop VRAM textures. Connected source verification and the normal gameplay camera comparison passed.
 
+### Original Look Lab shader packs
+
+The developer [Look Lab](LOOK_LAB.md#original-shader-packs) includes ten original owner shaders and their editable presets. They cover the five class palettes and the Heartwood, Rainstone, Pollen Drift, Rootcut and Understory treatments. The packs are available in the Lab's Shader and Preset dropdowns.
+
 ### Garden Vista
 
 The standalone title uses the starting Garden terrain and dormant Heart in a live scene. Fireflies drift through the clearing, the pond ripples, and the camera moves slowly. The title scene runs independently of the selected save. It pauses when another page opens and holds still with Reduced Motion enabled or Ambient Motion off. Play opens the dedicated Garden and traveler page.
