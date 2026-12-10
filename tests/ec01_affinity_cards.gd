@@ -568,6 +568,11 @@ func verify_authoring() -> void:
 		var consumer: Script = load(definition.consumer[0])
 		var exists := consumer != null and consumer.get_script_method_list().any(func(method):return str(method.name)==definition.consumer[1])
 		check(not str(definition.trigger).is_empty() and exists,"%s identifies its trigger and executable consumer" % id)
+		var amounts: Array = [definition.fixed] if definition.policy == "unique" else definition.values
+		for amount: int in amounts:
+			var face := Catalog.effect_text(definition, amount)
+			check(face.length() <= 100 and not ("\n" in face) and not ("%s" in face),
+				"%s has a short, fully formatted card face at magnitude %d" % [id, amount])
 
 
 func verify_presentation() -> void:
@@ -581,7 +586,8 @@ func verify_presentation() -> void:
 	var choice: Dictionary = checkpoint_view().choices[0]
 	check(choice.description == "Basic attacks gain +3 damage." and choice.scope == "Weapon"
 		and choice.preview == "Acquired: 3 copies (+4 damage) → 4 copies (+7 damage)"
-		and "2 Common, 1 Uncommon" in choice.detail,"picker uses each actual copy and reports the effective next total")
+		and "2 Common, 1 Uncommon" in choice.detail and not "useful copies" in choice.detail,
+		"picker uses actual copy data without repeating the catalog policy")
 	var projected := Cards.project_owned(player,game.weapon_stats(player),game.DODGE_COOLDOWN_MS)
 	var group: Dictionary = Cards.owned_rows(projected)[0]
 	check(group.title == "Honed Strikes ×3" and "2 Common, 1 Uncommon · Weapon" in group.summary

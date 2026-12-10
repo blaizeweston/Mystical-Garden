@@ -125,21 +125,11 @@ static func copy_list(definition: Dictionary, copies: Array) -> String:
 	return "\n".join(lines)
 
 
-static func detail_text(definition: Dictionary) -> String:
-	var lines: PackedStringArray = []
-	lines.append(definition.detail)
-	if definition.policy == "unique":
-		lines.append("One acquisition per expedition.")
-	else:
-		lines.append("Up to %d useful copies. Each copy keeps its offered rarity and contribution." % int(definition.limit))
-	return "\n".join(lines)
-
-
 static func choice_view(definition: Dictionary, option: Dictionary, owned: Array, active: int, reason: String, interval_ms: int) -> Dictionary:
 	var amount_offered: int = int(option.amount)
 	var description := Catalog.effect_text(definition, amount_offered)
 	var preview := ""
-	var detail := detail_text(definition)
+	var detail: String = definition.detail
 	if definition.policy == "stackable":
 		var total := copy_total(owned)
 		var current := Catalog.contribution(definition, active)
@@ -156,10 +146,10 @@ static func choice_view(definition: Dictionary, option: Dictionary, owned: Array
 					count + 1, "copy" if count == 0 else "copies", combined]
 			else:
 				preview = "%s: %s → %s" % [Catalog.contribution_label(definition), current, combined]
-		detail += "\n\nCurrently active: " + current
-		if active != total:
-			detail += " · Total owned: " + Catalog.contribution(definition, total)
-		detail += "\n" + copy_list(definition, owned)
+		if not owned.is_empty():
+			detail += "\n\n" + copy_list(definition, owned)
+			if active != total:
+				detail += "\nCurrently active: " + current
 	if not reason.is_empty():
 		preview = "This upgrade is currently unavailable."
 	return {"description": description, "preview": preview, "detail": detail}
@@ -192,7 +182,7 @@ static func owned_rows(copies: Array) -> Array:
 				summary += " · Active: " + Catalog.contribution(definition, applied)
 		if not reason.is_empty():
 			summary += "\nInactive"
-		var detail := detail_text(definition)
+		var detail: String = definition.detail
 		if not unique:
 			detail += "\n\n" + copy_list(definition, group)
 		rows.append({"id": id, "title": definition.title if unique else "%s ×%d" % [definition.title, group.size()],

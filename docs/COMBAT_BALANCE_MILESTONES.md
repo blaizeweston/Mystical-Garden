@@ -10,6 +10,8 @@ Modern affinity combat is the sole gameplay implementation. Core, Form and Catal
 
 ### Approved card and progression design
 
+Follow the [Upgrade Card authoring guide](UPGRADE_CARD_AUTHORING.md) for new cards and copy changes.
+
 #### Verified source boundary and status labels
 
 | Reference at this review | Verified state |
