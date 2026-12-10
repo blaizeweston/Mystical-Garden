@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1_light"]
+
+[sub_resource type="Environment" id="Environment_light"]
+background_mode = 1
+background_color = Color(0.39, 0.31, 0.18, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.67, 0.54, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 0
+
+[resource]
+script = ExtResource("1_light")
+author_namespace = "owner"
+stable_id = "rootcut_light"
+display_name = "Carved amber light"
+notes = "A crosswise warm key picks out grain and relief."
+environment = SubResource("Environment_light")
+sun_color = Color(1, 0.87, 0.59, 1)
+sun_energy = 0.96
+sun_rotation_degrees = Vector3(-46, 34, 0)
+sun_shadow_opacity = 0.79
+shadow_blur = 1.2
+fill_enabled = true
+fill_color = Color(0.81, 0.71, 0.57, 1)
+fill_energy = 0.14

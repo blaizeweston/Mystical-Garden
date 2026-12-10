@@ -1,0 +1,14 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Weaver · Moonlit Stone",
+  "shader": "owner:weaver_moonlit_stone",
+  "lighting": "shader:bundled",
+  "settings": {
+    "scene": {
+      "slate_weight": 0.5,
+      "veil_amount": 0.28,
+      "veil_distance": 14
+    }
+  }
+}

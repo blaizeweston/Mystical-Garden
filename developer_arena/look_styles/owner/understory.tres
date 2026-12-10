@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/understory.gdshader" id="2_shader"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/owner/fern_canopy_light.tres" id="3_light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_style"]
+render_priority = -128
+shader = ExtResource("2_shader")
+shader_parameter/canopy_coverage = 0.52
+shader_parameter/shade_amount = 0.46
+shader_parameter/branch_spacing = 1.53
+shader_parameter/sway_speed = 0.22
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "understory"
+display_name = "Understory"
+notes = "Dappled olive shadows and little flecks of sun sway slowly across the lower forest."
+lighting = ExtResource("3_light")
+scene_material = SubResource("ShaderMaterial_style")

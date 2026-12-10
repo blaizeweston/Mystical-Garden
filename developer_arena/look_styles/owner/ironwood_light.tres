@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1_light"]
+
+[sub_resource type="Environment" id="Environment_light"]
+background_mode = 1
+background_color = Color(0.28, 0.28, 0.23, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.60, 0.51, 1)
+ambient_light_energy = 0.76
+tonemap_mode = 0
+
+[resource]
+script = ExtResource("1_light")
+author_namespace = "owner"
+stable_id = "ironwood_light"
+display_name = "Ironwood light"
+notes = "A low brass key and charcoal-olive ambient."
+environment = SubResource("Environment_light")
+sun_color = Color(1, 0.86, 0.65, 1)
+sun_energy = 1.04
+sun_rotation_degrees = Vector3(-40, -57, 0)
+sun_shadow_opacity = 0.72
+shadow_blur = 2.2
+fill_enabled = true
+fill_color = Color(0.82, 0.74, 0.55, 1)
+fill_energy = 0.2

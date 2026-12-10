@@ -1,0 +1,15 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Pollen Drift",
+  "shader": "owner:pollen_drift",
+  "lighting": "production:garden",
+  "settings": {
+    "scene": {
+      "seed_light": 0.82,
+      "seed_size": 0.055,
+      "cell_width": 1.4,
+      "drift_speed": 0.19
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Rootcut",
+  "shader": "owner:rootcut",
+  "lighting": "shader:bundled",
+  "settings": {
+    "post": {
+      "pigment": 0.27,
+      "edge_ink": 0.53,
+      "cut_strength": 0.37,
+      "cut_spacing": 6.4
+    }
+  }
+}

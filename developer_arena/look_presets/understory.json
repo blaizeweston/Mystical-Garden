@@ -1,0 +1,15 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Understory",
+  "shader": "owner:understory",
+  "lighting": "shader:bundled",
+  "settings": {
+    "scene": {
+      "canopy_coverage": 0.52,
+      "shade_amount": 0.46,
+      "branch_spacing": 1.53,
+      "sway_speed": 0.22
+    }
+  }
+}

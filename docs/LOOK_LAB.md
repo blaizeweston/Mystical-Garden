@@ -129,6 +129,25 @@ In Look Lab, choose a pack in the **Preset** dropdown and select **Load**. Press
 | Dewdrop Grove | Tilt-shift miniature | A sharp centre band with soft scenery at the edges. |
 | Moss Mosaic | Retro 16-bit | Mossy shadows and dithered 3× pixels with colour retained on the spell effects. |
 
+### Original shader packs
+
+These presets and native Shader entries load sources in [the owner style folder](../developer_arena/look_styles/owner/). Select them through **Preset → Load** or the **Shader** dropdown. Heartwood and Pollen Drift use the production Garden lighting as their preset starting point. The other packs use owner lighting resources. The treatments run in the Lab's GL Compatibility renderer.
+
+| Pack | Treatment |
+|---|---|
+| Heartwood | Copper-rose highlights and amber midtones on the Garden's original materials. |
+| Warden · Bark & Brass | Matte wood stain and narrow polished edges under an amber key light. |
+| Ranger · Fernwake | Fern greens and cool shaded paths, with blue river tones and violet effects retained. |
+| Weaver · Moonlit Stone | Slate shadows and a silver haze that increases with distance. |
+| Reaper · Bramble Dusk | Blackberry ground mist drifts under the briars and thins higher up. |
+| Oracle · Sunveil | Pearl and pale gold soften bright highlights. Saturated pigments retain their colour. |
+| Rainstone | Damp materials glisten where rain collects, with small animated ripples. |
+| Pollen Drift | Golden seeds move at three heights and disappear behind solid scenery. |
+| Rootcut | Warm relief contours and fine diagonal cuts in the shade. |
+| Understory | Slowly swaying, world-aligned canopy shadows and sun flecks. |
+
+Moonlit Stone, Bramble Dusk, Pollen Drift and Understory use the lab's scene pass before transparent spell effects draw. Bark & Brass and Rainstone preserve albedo, cutout masks and emission through private material copies.
+
 ## Making shaders tweakable
 
 The settings panel reads the uniforms of the shader materials in use (surfaces, outline, overlay, ground, scene pass, eyes, post-process; uniforms named `material_*` are filled per original material and hidden) and builds controls automatically; a style with `pixel_size` above 1 also gets a Pixel size control:

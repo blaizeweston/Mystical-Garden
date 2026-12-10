@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/lighting_style.gd" id="1_light"]
+
+[sub_resource type="Environment" id="Environment_light"]
+background_mode = 1
+background_color = Color(0.13, 0.18, 0.23, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.54, 0.65, 0.79, 1)
+ambient_light_energy = 0.72
+tonemap_mode = 0
+
+[resource]
+script = ExtResource("1_light")
+author_namespace = "owner"
+stable_id = "stone_moon_light"
+display_name = "Stone moonlight"
+notes = "A silvery blue key with enough cool fill to show the ground."
+environment = SubResource("Environment_light")
+sun_color = Color(0.75, 0.86, 1, 1)
+sun_energy = 0.83
+sun_rotation_degrees = Vector3(-43, -72, 0)
+sun_shadow_opacity = 0.72
+shadow_blur = 3.4
+fill_enabled = true
+fill_color = Color(0.65, 0.76, 0.96, 1)
+fill_energy = 0.2

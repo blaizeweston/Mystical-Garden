@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/reaper_bramble_dusk.gdshader" id="2_shader"]
+[ext_resource type="Resource" path="res://developer_arena/look_styles/owner/bramble_afterlight.tres" id="3_light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_style"]
+render_priority = -128
+shader = ExtResource("2_shader")
+shader_parameter/ground_height = 1.42
+shader_parameter/mist_density = 0.49
+shader_parameter/drift_speed = 0.12
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "reaper_bramble_dusk"
+display_name = "Reaper · Bramble Dusk"
+notes = "Slow blackberry ground mist that gathers under the briars and leaves higher silhouettes clear."
+lighting = ExtResource("3_light")
+scene_material = SubResource("ShaderMaterial_style")
