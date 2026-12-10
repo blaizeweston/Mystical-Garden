@@ -339,6 +339,11 @@ func rootlet() -> void:
 	game.wild_item_drops.clear()
 
 
+func captured_hit(target: int, stats: Dictionary, at: int) -> void:
+	var hit := preload("res://outgoing_hits.gd").hit_world(game, 1, target, player.pos, stats, at)
+	check(int(hit.get("applied_hp", 0)) > 0, "captured basic damages the intended target")
+
+
 func botanical_adaptations() -> void:
 	game.garden_action(1, "abandon_run")
 	start_expedition()
@@ -359,9 +364,42 @@ func botanical_adaptations() -> void:
 	check(game.tactics.rooted_until == root_until and Grafts.counters(player, "monster:hollowback").contacts == 0,
 		"hits during the cooldown neither build nor refresh the root")
 
+	var next := root_until + 3300
+	var volley: Dictionary = game.weapon_attack_world.capture_attack(1, next)
+	captured_hit(0, volley, next)
+	captured_hit(0, volley, next + 1)
+	var streak := Grafts.counters(player, "monster:hollowback")
+	check(streak.contacts == 1 and streak.spawn == game.encounter.spawn_identity(0),
+		"two damaging contacts from the same volley count once for that enemy")
+	captured_hit(1, volley, next + 2)
+	captured_hit(0, volley, next + 3)
+	check(streak.contacts == 1 and streak.spawn == game.encounter.spawn_identity(1),
+		"a second victim starts its own streak and a replay on the first cannot steal it")
+	captured_hit(0, game.weapon_attack_world.capture_attack(1, next + 100), next + 100)
+	captured_hit(0, game.weapon_attack_world.capture_attack(1, next + 200), next + 200)
+	check(streak.contacts == 2 and int(game.encounter.scout(0).rooted_until) <= next + 200,
+		"returning to the first enemy requires three new contacts")
+	captured_hit(0, game.weapon_attack_world.capture_attack(1, next + 300), next + 300)
+	check(int(game.encounter.scout(0).rooted_until) == next + 1100 and int(game.encounter.scout(1).rooted_until) <= next + 300,
+		"only the surviving scout that received three consecutive attacks is rooted")
+
+	var kill := next + 400
 	player[Protection.STATE] = Protection.State.new()
+	game.encounter.scout(1).summoned = true
+	game.encounter.set_hp(1, 1)
+	captured_hit(1, game.weapon_attack_world.capture_attack(1, kill), kill)
+	check(game.encounter.hp(1) == 0 and player[Protection.STATE].charge_count() == 0
+		and not Grafts.counters(player, "monster:willow").has("ready_at"),
+		"a slain summoned enemy grants no Ward and consumes no graft cooldown")
+	var existing := Protection.State.new().grant(kill + 450, 2, kill, game.participation.epoch())
+	player[Protection.STATE] = existing
+	game.encounter.set_hp(2, 1)
+	captured_hit(2, game.weapon_attack_world.capture_attack(1, kill + 100), kill + 100)
+	check(game.encounter.hp(2) == 0 and player[Protection.STATE] == existing
+		and not Grafts.counters(player, "monster:willow").has("ready_at"),
+		"a kill while warded preserves the existing charges and duration without spending the graft cooldown")
 	game.encounter.set_hp(-1, 1)
-	var kill := first + 1200
+	kill += 500
 	strike(kill)
 	var ward: Protection.State = player[Protection.STATE]
 	check(game.enemy_health() == 0 and ward.charge_count() == 1 and ward.guard_until_ms() == kill + 2000,
@@ -369,6 +407,11 @@ func botanical_adaptations() -> void:
 	check(not ward.allows_block(player.pos, Vector3.INF, kill + 2000)
 		and int(Grafts.counters(player, "monster:willow").ready_at) == kill + 6000,
 		"the Ward expires and the graft owns a six-second cooldown")
+	game.encounter.set_hp(0, 1)
+	captured_hit(0, game.weapon_attack_world.capture_attack(1, kill + 2100), kill + 2100)
+	check(game.encounter.hp(0) == 0 and player[Protection.STATE].guard_until_ms() == kill + 2000
+		and int(Grafts.counters(player, "monster:willow").ready_at) == kill + 6000,
+		"an eligible kill after Ward expiry cannot refresh it during the six-second cooldown")
 
 
 func run() -> void:
