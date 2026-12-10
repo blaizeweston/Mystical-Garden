@@ -11,6 +11,27 @@ func check(ok: bool,message: String):
 	if not ok:
 		failed=true
 		printerr("FAIL: ",message)
+
+func warm(color: Color) -> bool:
+	return color.a > 0.0 and color.r > color.g and color.g > color.b
+
+func check_play_actions(primary: Button, secondary: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var bright := primary.get_theme_stylebox(state) as StyleBoxFlat
+		var dark := secondary.get_theme_stylebox(state) as StyleBoxFlat
+		check(bright != null and dark != null and warm(bright.bg_color) and warm(dark.bg_color)
+			and bright.bg_color.get_luminance() > dark.bg_color.get_luminance(),
+			"the current primary Garden action stays brass against its bark secondary in " + state)
+	check(primary.get_theme_color("font_color").get_luminance() < secondary.get_theme_color("font_color").get_luminance(),
+		"the bright primary has dark ink and the secondary has light ink")
+
+func check_coop_selection(tab: Button) -> void:
+	var hovered := tab.get_theme_stylebox("hover") as StyleBoxFlat
+	var selected_hover := tab.get_theme_stylebox("hover_pressed") as StyleBoxFlat
+	check(tab.button_pressed and selected_hover != null and hovered != null and warm(selected_hover.bg_color)
+		and (selected_hover.bg_color != hovered.bg_color or selected_hover.border_color != hovered.border_color),
+		"the selected co-op tab remains visibly selected when hovered: " + tab.text)
+
 func _initialize():
 	call_deferred("run")
 func run():
@@ -89,6 +110,16 @@ func run():
 		"the Garden Vista stops while viewing Play")
 	check(menu.garden_banner_art.texture!=null and menu.play_back_button.is_visible_in_tree(),
 		"the Play screen shows the Garden artwork and a visible way back")
+	check_play_actions(menu.continue_button, menu.new_button)
+	var traveler: OptionButton = menu.play_traveler.picker
+	traveler.show_popup()
+	var choices := traveler.get_popup()
+	var panel := choices.get_theme_stylebox("panel") as StyleBoxFlat
+	var highlighted := choices.get_theme_stylebox("hover") as StyleBoxFlat
+	check(choices.visible and choices.item_count > 0 and panel != null and highlighted != null
+		and warm(panel.bg_color) and warm(highlighted.bg_color) and panel.bg_color != highlighted.bg_color,
+		"the open traveler list and its keyboard/mouse highlight use contrasting bark surfaces")
+	choices.hide()
 	menu.play_back_button.pressed.emit()
 	check(menu.title_sidebar.visible and not menu.content_panel.visible and menu.navigation[0].has_focus(),
 		"Back returns to the title landing and restores Play focus")
@@ -96,9 +127,21 @@ func run():
 	menu.navigation[2].pressed.emit()
 	check(menu.pages[2].visible and menu.join_button.is_visible_in_tree() and not menu.continue_button.is_visible_in_tree(),"Co-op owns Join while hiding Garden save actions")
 	check(not menu.title_sidebar.visible and menu.coop_setup.traveler.is_visible_in_tree(), "Co-op opens a dedicated page with the traveler card")
+	check_coop_selection(menu.coop_setup._join_tab)
+	menu.coop_setup._host_tab.pressed.emit()
+	check_coop_selection(menu.coop_setup._host_tab)
+	menu.coop_setup._join_tab.pressed.emit()
 	menu.navigation[1].pressed.emit()
 	check(menu.navigation[1].get_node("ReachingRoots").growth==1.0,"reduced motion keeps the static roots on the highlighted button")
 	check(menu.pages[1].visible and menu.create_character_button.is_visible_in_tree(),"Characters has its own roster and management actions")
+	var sidebar: Button = menu.navigation[1]
+	sidebar.grab_focus()
+	var focused := sidebar.get_theme_stylebox("focus") as StyleBoxFlat
+	var selected_face := sidebar.get_theme_stylebox("pressed") as StyleBoxFlat
+	check(sidebar.has_focus() and sidebar.button_pressed and selected_face != null and warm(selected_face.bg_color)
+		and focused != null and warm(focused.border_color) and focused.border_width_left > 0
+		and focused.border_color.get_luminance() > selected_face.bg_color.get_luminance(),
+		"leaving the landing preserves the warm sidebar selection and a distinct keyboard-focus outline")
 	var escape:=InputEventKey.new();escape.keycode=KEY_ESCAPE;escape.pressed=true
 	menu._unhandled_key_input(escape)
 	check(menu.pages[2].visible,"Escape returns to the page that led to Characters")
@@ -110,6 +153,11 @@ func run():
 	menu.navigation[0].pressed.emit()
 	menu.select_slot(1)
 	check(menu.continue_button.disabled and not menu.join_button.disabled,"character-only slot can join without claiming an existing Garden")
+	check_play_actions(menu.new_button, menu.continue_button)
+	var inactive := menu.continue_button.get_theme_stylebox("disabled") as StyleBoxFlat
+	check(inactive != null and warm(inactive.bg_color)
+		and menu.continue_button.get_theme_color("font_disabled_color") != menu.continue_button.get_theme_color("font_color"),
+		"an unavailable Garden action retains its warm surface and muted ink")
 	check(menu.slot_buttons[1].text=="Empty" and menu.garden_name_field.is_visible_in_tree(),"empty save row only says Empty and offers a name")
 	menu.garden_name_field.grab_focus()
 	root.push_input(escape,true)
@@ -120,6 +168,10 @@ func run():
 	menu.new_game()
 	check(menu.confirmation.visible,"occupied slot replacement has a concrete in-game confirmation")
 	check(menu.confirmation.get_ok_button().has_node("ReachingRoots"),"title confirmations use the shared button highlight")
+	var replace_face := menu.confirmation.get_ok_button().get_theme_stylebox("pressed") as StyleBoxFlat
+	var keep_face := menu.confirmation.get_cancel_button().get_theme_stylebox("pressed") as StyleBoxFlat
+	check(replace_face != null and keep_face != null and warm(replace_face.bg_color) and warm(keep_face.bg_color)
+		and replace_face.border_color != keep_face.border_color, "the open ledger keeps Replace visually distinct from Keep when pressed")
 	menu.confirmation.hide()
 	check(title.get_meta("title_active"),"title music continues through setup screens")
 	menu.continue_game()

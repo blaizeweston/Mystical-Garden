@@ -3,7 +3,6 @@ extends VBoxContainer
 const Style = preload("res://root_ui.gd")
 const Network = preload("res://network_settings.gd")
 const Traveler = preload("res://title_traveler_preview.gd")
-const BRASS := Color("#deba88")
 const EDGE := Color("#594431")
 
 signal join_requested(address: String, port: int)
@@ -113,12 +112,8 @@ func build_host(fields: VBoxContainer) -> void:
 func action(parent: Control, text: String, callback: Callable, primary := false) -> Button:
 	var value := Style.button(parent, text, callback)
 	value.custom_minimum_size.y = 34
-	value.add_theme_stylebox_override("normal", Style.flat_style(BRASS if primary else Color("#292017"), EDGE, 1, 5, 5))
-	value.add_theme_stylebox_override("hover", Style.flat_style(Color("#f0c99a") if primary else Color("#392921"), BRASS, 1, 5, 5))
-	value.add_theme_stylebox_override("pressed", Style.flat_style(BRASS if primary else Color("#392921"), BRASS, 1, 5, 5))
 	if primary:
-		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			value.add_theme_color_override(state, Color("#24170d"))
+		value.theme_type_variation = &"PrimaryButton"
 	return value
 
 

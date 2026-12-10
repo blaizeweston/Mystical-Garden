@@ -150,7 +150,7 @@ func _ready() -> void:
 		if OS.has_feature("template_release"): import_legacy = false
 	get_tree().auto_accept_quit = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = RootUI.make_theme()
+	theme = preload("res://ui/menus/title_menu_theme.gd").make_theme()
 	if RootUI.Orb.Preview.playtest and storage.root_path=="user://saves":
 		storage.root_path=RootUI.Orb.Preview.STORAGE_PATH.path_join("saves")
 		settings_path=RootUI.Orb.Preview.STORAGE_PATH.path_join("settings.cfg")
@@ -350,6 +350,7 @@ void fragment() {
 	play.add_child(management)
 	management.alignment=FlowContainer.ALIGNMENT_END
 	delete_button=button(management,"Delete Garden…",request_delete_save)
+	delete_button.theme_type_variation = &"DangerButton"
 	if production_route:
 		var recovery_row := HFlowContainer.new()
 		play.add_child(recovery_row)
@@ -374,7 +375,7 @@ void fragment() {
 	character_actions.alignment = BoxContainer.ALIGNMENT_END
 	roster.add_child(character_actions)
 	delete_character_button=button(character_actions,"Delete Character…",request_delete_character)
-	delete_character_button.add_theme_stylebox_override("normal", RootUI.flat_style(Color("#2d2219"), Color("#895544"), 1, 6, 7))
+	delete_character_button.theme_type_variation = &"DangerButton"
 	create_character_button=button(character_actions,"Create Character",request_create_character)
 	create_character_button.custom_minimum_size.x = 140
 	create_character_button.theme_type_variation = &"PrimaryButton"
@@ -537,7 +538,7 @@ func _style_title_action(entry: Button, landing: bool) -> void:
 	var primary := entry == navigation[0]
 	var utility := entry.get_parent() == _title_utility
 	entry.custom_minimum_size = Vector2(145 if primary else (0 if utility else 119), 50) if landing else Vector2(0, 44)
-	var base := Color("#dfb879") if primary else (Color.TRANSPARENT if utility else Color("#202319ed"))
+	var base := Color("#dfb879") if primary else (Color.TRANSPARENT if utility else Color("#292017ed"))
 	var edge := Color("#f6d496") if primary else (Color.TRANSPARENT if utility else Color("#a48556"))
 	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		if landing:
@@ -545,7 +546,7 @@ func _style_title_action(entry: Button, landing: bool) -> void:
 			entry.add_theme_stylebox_override(state, RootUI.flat_style(fill, edge, 1, 5, 10))
 		else:
 			entry.remove_theme_stylebox_override(state)
-	for color: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+	for color: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		if landing:
 			entry.add_theme_color_override(color, Color("#211a0f") if primary else Color("#f4e0ba"))
 		else:

@@ -35,6 +35,20 @@ func run():
  check(not menu.new_button.disabled and menu.continue_button.disabled and menu.join_button.disabled,"an empty character can start setup from New Garden")
  menu.request_create_character();check(menu.creator.visible and menu.creator.class_label.text=="Starting class"
   and menu.creator.description.text.contains("freely switch classes in the Garden"),"the creator explains the starting class and free in-game switching")
+ var ranger:Button=menu.creator.class_buttons[2]
+ var warden:Button=menu.creator.class_buttons[0]
+ for state in ["pressed","hover_pressed"]:
+  var fern:=ranger.get_theme_stylebox(state) as StyleBoxFlat
+  var bark:=warden.get_theme_stylebox(state) as StyleBoxFlat
+  check(fern!=null and bark!=null and fern.bg_color.g>fern.bg_color.r and bark.bg_color.r>bark.bg_color.g
+   and fern.border_color!=bark.border_color,"Ranger and Warden keep their distinct class accents in "+state)
+ var body:OptionButton=menu.creator.model_choice
+ var body_menu:=body.get_popup()
+ var body_panel:=body_menu.get_theme_stylebox("panel") as StyleBoxFlat
+ var body_row:=body_menu.get_theme_stylebox("hover") as StyleBoxFlat
+ check(body_panel!=null and body_row!=null and body_panel.bg_color.r>body_panel.bg_color.g
+  and body_row.bg_color.r>body_row.bg_color.g and body_row.bg_color!=body_panel.bg_color,
+  "the creator's separate window themes the Body dropdown and its highlighted row")
  menu.creator.name_field.text="Thistle";menu.creator.class_buttons[3].pressed.emit();menu.creator.options[0].select(1)
  menu.creator.confirmed.emit();menu.creator.hide()
  check(menu.characters.summary(2).name=="Thistle" and menu.characters.summary(2).class_name==Profile.Classes.DEFINITIONS[3].name,"creator submits the captured empty slot and class")

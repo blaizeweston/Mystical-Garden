@@ -72,10 +72,7 @@ func _ready() -> void:
 	_menu.name = "RejoinMainMenu"
 	_rejoin = Style.button(actions, "Rejoin Garden", rejoin_requested.emit)
 	_rejoin.name = "RejoinGarden"
-	_rejoin.add_theme_stylebox_override("normal", Style.flat_style(AMBER, Color("#ae8357"), 1, 6, 7))
-	_rejoin.add_theme_stylebox_override("hover", Style.flat_style(Color("#f3c99a"), AMBER, 1, 6, 7))
-	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		_rejoin.add_theme_color_override(state, Color("#281a10"))
+	_rejoin.theme_type_variation = &"PrimaryButton"
 
 
 func present(offer: Dictionary, profile: Dictionary, available: bool, feedback: String) -> void:

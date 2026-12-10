@@ -1,6 +1,7 @@
 extends ConfirmationDialog
 
 const RootUI = preload("res://root_ui.gd")
+const TitleMenuTheme = preload("res://ui/menus/title_menu_theme.gd")
 const INK := Color("#f4e6cc")
 const MUTED := Color("#d8bea0")
 
@@ -21,7 +22,7 @@ func _ready() -> void:
 	exclusive = true
 	dialog_hide_on_ok = false
 	cancel_button_text = "Cancel"
-	theme = RootUI.make_theme()
+	theme = TitleMenuTheme.make_theme()
 	theme.set_stylebox("panel", "AcceptDialog", RootUI.flat_style(Color("#30241b"), Color("#a17a52"), 1, 8, 12))
 	get_label().hide()
 
@@ -62,13 +63,7 @@ func _ready() -> void:
 	footer.add_theme_constant_override("separation", 8)
 	cancel.custom_minimum_size.y = 42
 	confirm.custom_minimum_size.y = 42
-	cancel.add_theme_stylebox_override("normal", RootUI.flat_style(Color("#3b2c20"), Color("#876946"), 1, 5, 7))
-	cancel.add_theme_stylebox_override("hover", RootUI.flat_style(Color("#544032"), Color("#bf976c"), 1, 5, 7))
-	confirm.add_theme_stylebox_override("normal", RootUI.flat_style(Color("#ddae79"), Color("#f0c392"), 1, 5, 7))
-	confirm.add_theme_stylebox_override("hover", RootUI.flat_style(Color("#efc292"), Color("#f9d2a3"), 1, 5, 7))
-	confirm.add_theme_stylebox_override("pressed", RootUI.flat_style(Color("#c99263"), Color("#e6b681"), 1, 5, 7))
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		confirm.add_theme_color_override(state, Color("#25170e"))
+	confirm.theme_type_variation = &"PrimaryButton"
 
 
 func open_import() -> void:

@@ -1,6 +1,7 @@
 extends Window
 
 const Style = preload("res://root_ui.gd")
+const TitleMenuTheme = preload("res://ui/menus/title_menu_theme.gd")
 const Appearance = preload("res://character_appearance.gd")
 const Classes = preload("res://class_catalog.gd")
 const Profile = preload("res://character_profile.gd")
@@ -8,8 +9,6 @@ const Avatar = preload("res://traveller_avatar.gd")
 const GateArt = preload("res://ui/gameplay/wilds_gate_art.gd")
 const PREFERRED_SIZE := Vector2i(900, 640)
 const EDGE := Color("#594431")
-const PANEL := Color("#1c1713")
-const BRASS := Color("#deba88")
 
 signal confirmed
 signal submitted(character_name: String, class_id: int, appearance: Array)
@@ -45,7 +44,7 @@ func _ready() -> void:
 	transient = true
 	unresizable = true
 	wrap_controls = false
-	theme = build_theme()
+	theme = TitleMenuTheme.make_theme()
 	get_tree().root.size_changed.connect(fit_to_viewport)
 	size_changed.connect(adapt_layout)
 	close_requested.connect(dismiss)
@@ -91,23 +90,6 @@ func _ready() -> void:
 	adapt_layout()
 	update_preview()
 	hide()
-
-
-func build_theme() -> Theme:
-	var palette := Style.make_theme()
-	palette.set_stylebox("panel", "TabContainer", Style.flat_style(PANEL, EDGE, 1, 5, 7))
-	for type in ["TabContainer", "TabBar"]:
-		palette.set_stylebox("tab_selected", type, Style.flat_style(Color("#392921"), BRASS, 1, 5, 6))
-		palette.set_stylebox("tab_unselected", type, Style.flat_style(Color("#211a15"), EDGE, 1, 5, 6))
-		palette.set_stylebox("tab_hovered", type, Style.flat_style(Color("#392921"), EDGE, 1, 5, 6))
-	for type in ["Button", "OptionButton", "LineEdit"]:
-		palette.set_stylebox("normal", type, Style.flat_style(Color("#292017"), EDGE, 1, 5, 5))
-	palette.set_stylebox("focus", "LineEdit", Style.flat_style(Color("#382820"), BRASS, 1, 5, 5))
-	palette.set_stylebox("normal", "PrimaryButton", Style.flat_style(BRASS, BRASS, 1, 5, 5))
-	palette.set_stylebox("hover", "PrimaryButton", Style.flat_style(Color("#f0c99a"), BRASS, 1, 5, 5))
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		palette.set_color(state, "PrimaryButton", Color("#24170d"))
-	return palette
 
 
 func build_portrait() -> void:
@@ -210,9 +192,14 @@ func build_details(page: VBoxContainer) -> void:
 		choice.toggle_mode = true
 		choice.custom_minimum_size.y = 34
 		choice.add_theme_stylebox_override("normal", Style.flat_style(Color("#292017"), palette.line, 1, 5, 5))
-		choice.add_theme_stylebox_override("pressed", Style.flat_style(palette.selected, palette.accent, 1, 5, 5))
-		choice.add_theme_color_override("font_color", readable_accent(palette))
-		choice.add_theme_color_override("font_pressed_color", palette.ink)
+		choice.add_theme_stylebox_override("hover", Style.flat_style(Color("#372b23"), palette.line.lightened(0.2), 1, 5, 5))
+		var selected_style := Style.flat_style(palette.selected, palette.accent, 1, 5, 5)
+		for state in ["pressed", "hover_pressed"]:
+			choice.add_theme_stylebox_override(state, selected_style)
+		for state in ["font_color", "font_hover_color", "font_focus_color"]:
+			choice.add_theme_color_override(state, readable_accent(palette))
+		for state in ["font_pressed_color", "font_hover_pressed_color"]:
+			choice.add_theme_color_override(state, palette.ink)
 		choice.pressed.connect(func(): select_class(class_id))
 		choices.add_child(choice)
 		class_buttons[class_id] = choice

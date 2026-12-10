@@ -1,6 +1,7 @@
 extends ConfirmationDialog
 
 const RootUI = preload("res://root_ui.gd")
+const TitleMenuTheme = preload("res://ui/menus/title_menu_theme.gd")
 const INK := Color("#f2e5cc")
 const MUTED := Color("#d4bea4")
 const AMBER := Color("#e3b680")
@@ -46,7 +47,7 @@ func _ready() -> void:
 	ok_button_text = copy.confirm
 	cancel_button_text = copy.keep
 	borderless = true
-	theme = RootUI.make_theme()
+	theme = TitleMenuTheme.make_theme()
 	theme.set_stylebox("panel", "AcceptDialog", RootUI.flat_style(Color("#241b14"), Color("#835f42"), 1, 9, 11))
 	get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	get_label().hide()
@@ -70,8 +71,6 @@ func _ready() -> void:
 	close.text = "×"
 	close.tooltip_text = "Close confirmation"
 	close.custom_minimum_size = Vector2(36, 36)
-	close.add_theme_stylebox_override("normal", RootUI.flat_style(Color("#2c221a"), Color("#745839"), 1, 5, 3))
-	close.add_theme_stylebox_override("hover", RootUI.flat_style(Color("#493825"), Color("#ab8359"), 1, 5, 3))
 	close.pressed.connect(func():
 		hide()
 		canceled.emit())
@@ -117,10 +116,7 @@ func _ready() -> void:
 	footer.add_spacer(true)
 	keep.custom_minimum_size.y = 42
 	confirm.custom_minimum_size.y = 42
-	keep.add_theme_stylebox_override("normal", RootUI.flat_style(Color("#493825"), Color("#ab8359"), 1, 6, 7))
-	keep.add_theme_stylebox_override("hover", RootUI.flat_style(Color("#634b32"), Color("#ddae76"), 1, 6, 7))
-	confirm.add_theme_stylebox_override("normal", RootUI.flat_style(Color("#3c251d"), Color("#bd765f"), 1, 6, 7))
-	confirm.add_theme_stylebox_override("hover", RootUI.flat_style(Color("#593226"), Color("#d9967b"), 1, 6, 7))
+	confirm.theme_type_variation = &"DangerButton"
 
 func open(target_name: String, current_status: String) -> void:
 	var copy: Dictionary = ACTIONS[_action]

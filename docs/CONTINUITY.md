@@ -50,6 +50,10 @@ The developer [Look Lab](LOOK_LAB.md#original-shader-packs) includes ten origina
 
 ### Garden Vista
 
+Play, Characters and Co-op share bark-brown controls with brass primary actions, a pale focus outline, and clay-colored destructive actions. Character selection keeps its class accents. The title theme also covers traveler dropdowns and the creation, save review and recovery dialogs.
+
+Godot 4.7.2 rendered 13 title-menu states at both 1100×720 and 960×540. Eleven targeted fixtures passed, including real co-op join and rejoin. The menu co-op fixture can intermittently miss its combat target after joining when the enemy walks out of reach during the graft interaction. This also reproduced on the pre-palette baseline at `2282a13`.
+
 The standalone title uses the starting Garden terrain and dormant Heart in a live scene. Fireflies drift through the clearing, the pond ripples, and the camera moves slowly. The title scene runs independently of the selected save. It pauses when another page opens and holds still with Reduced Motion enabled or Ambient Motion off. Play opens the dedicated Garden and traveler page.
 
 The start menu, settings controls, co-op rejoin, and Drowned terrain fixtures passed. Native checks covered animation, the motion preferences, Play, Characters, Co-op, Settings, Back, Escape, and layout at 1100 by 720, 800 by 600, and 520 by 390. This closes the player-facing UI audit.
