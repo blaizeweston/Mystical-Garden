@@ -26,6 +26,8 @@ func run():
  check(not Frost.rooted(g.tactics.memory,now),"no acquired Rime Lock means no root")
  c.reset();c.equip(1,"frost",["form"])
  c.own(1,["fracturing_edge","relentless_chill"])
+ var frost_preview := c.Build.slot_preview(g.combat_build(g.players[1]).affinity_build(), "form", g.players[1].secondary)
+ check("1.25 Brittle stacks" in frost_preview.summary, "equipped Frost Form includes Relentless Chill's quarter stack in the displayed total")
  for index in 4:c.action(1,"form").publish(g,"weapon_contact",str(index),"leader",now,{"enemy":-1})
  status=Frost.state(g.tactics.memory,now)
  check(g.enemy_health()==1000000-15 and status.stacks.size()==2,"four quarter credits create a real fifth Form stack at improved potency")

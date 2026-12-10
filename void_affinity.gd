@@ -161,7 +161,9 @@ static func pulse(game: Node, event: RefCounted, center: Vector3, inward: bool, 
 		if not game.encounter.alive(target) or not game.battlefield.clear_line(center,game.enemy_position(target)):continue
 		accepted=true
 		if not preserve_native:queue_motion(game,event,target,center,inward,q.pulse_force+(int(q.get("class_pull_cm",0))/100.0 if inward else 0.0))
-		var hp:=int(q.pulse)+int(q.get("catalyst_damage_hp",0))+claim_compression(game,event,now)+sustained_bonus(game,target,q)
+		var hp:=int(q.pulse)+int(q.get("catalyst_damage_hp",0))
+		if inward:
+			hp+=claim_compression(game,event,now)+sustained_bonus(game,target,q)
 		OutgoingHits.affinity_and_clear(game,event.actor,target,hp,now,COLOR)
 	return accepted
 

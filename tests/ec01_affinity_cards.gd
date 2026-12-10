@@ -568,6 +568,7 @@ func verify_authoring() -> void:
 		var consumer: Script = load(definition.consumer[0])
 		var exists := consumer != null and consumer.get_script_method_list().any(func(method):return str(method.name)==definition.consumer[1])
 		check(not str(definition.trigger).is_empty() and exists,"%s identifies its trigger and executable consumer" % id)
+		check(str(definition.detail).length() <= 160, "%s keeps authored Details short enough to scan" % id)
 		var amounts: Array = [definition.fixed] if definition.policy == "unique" else definition.values
 		for amount: int in amounts:
 			var face := Catalog.effect_text(definition, amount)

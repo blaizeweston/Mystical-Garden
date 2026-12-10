@@ -46,11 +46,11 @@ const VERSION_DATA := [STEP_DISTANCE,MIN_STEP,CORE_CD,STRIDE_MS,FOLLOW_MS,FORM_I
 
 static func description(slot: String, quality: String, resolved: Dictionary = {}) -> String:
 	var q: Dictionary=QUALITY[quality] if resolved.is_empty() else resolved
-	var stride := "%d%% movement for %.1f s" % [roundi(q.speed*100),(STRIDE_MS+int(q.get("duration_bonus_ms",0))+int(q.get("movement_duration_ms",0)))/1000.0]
+	var stride := "%d%% movement for %.1f s" % [roundi(q.speed*100)+int(q.get("stride_speed_percent",0)),(STRIDE_MS+int(q.get("duration_bonus_ms",0))+int(q.get("movement_duration_ms",0)))/1000.0]
 	match slot:
 		"core": return "Phantom Step · Move up to %.1f m in the chosen direction and gain %s. Briefly misleads current uncommitted pursuers. %.1f s cooldown." % [STEP_DISTANCE+int(q.get("travel_cm",0))/100.0,stride,CORE_CD/1000.0]
-		"form": return "Flowing Strikes · Direct hits periodically grant %s. Move %.1f m voluntarily, then land a new attack for +%d HP within %.1f s. %.1f s trigger interval." % [stride,READY_DISTANCE,q.follow_hp,FOLLOW_MS/1000.0,FORM_INTERVAL/1000.0]
-	return "Spirit Catalyst · Mapped offense, healing and actual blocks grant %s. Blocks and movement can leave a %.2f s trace. Strongest stride applies." % [stride,q.trace_ms/1000.0]
+		"form": return "Flowing Strikes · Direct hits periodically grant %s. Move %.1f m voluntarily, then land a new attack for +%d damage within %.2f s. %.1f s trigger interval." % [stride,READY_DISTANCE,q.follow_hp,(FOLLOW_MS+int(q.get("movement_duration_ms",0)))/1000.0,FORM_INTERVAL/1000.0]
+	return "Spirit Catalyst · Mapped offense, healing and actual blocks grant %s. Blocks and movement can leave a %.2f s trace. Strongest stride applies." % [stride,(q.trace_ms+int(q.get("trace_bonus_ms",0))+int(q.get("movement_duration_ms",0)))/1000.0]
 
 
 static func scale(p: Dictionary, elapsed: int) -> float:
@@ -224,6 +224,7 @@ static func on_event(game: Node, event: RefCounted, kind: String, details: Dicti
 			trace(game,event,event.actor,details.start)
 			grant(game,event,event.actor)
 		"actual_block":
+			class_preparation(game,event,now,false)
 			trace(game,event,details.recipient,details.center)
 			for id in game.Life.living_ids(game):
 				var pos: Vector3=game.players[id].pos

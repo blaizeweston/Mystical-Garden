@@ -7,7 +7,7 @@ Use [the catalog](../affinity_card_catalog.gd) for the card ID, copy, prerequisi
 - Give the card a short title. Use the names the player sees elsewhere, such as *Basic attack*, *Brittle* and *Ironbark*.
 - Write one sentence with the action, effect and an amount where it matters. Put the trigger first if it limits when the effect happens. For example, “Ironbark's Bark Armor lasts +%s s.”
 - Keep the rendered sentence within 100 characters at every rarity. Use one `%s` for the offered amount and `%%` for a literal percent in that sentence. The catalog formats milliseconds as seconds, centimetres as metres, basis points as percentages and thousandths of a stack as stack fractions.
-- Put material exceptions in **Details**. Explain a timer, range, charge cost, or important restriction when it changes how someone plays. The menu already shows rarity, scope and the projected contribution. Copy history appears after the player has acquired a copy.
+- Keep authored **Details** within 160 characters. Use player-facing units on the face and in the preview. Flashover, for example, converts 75% of one HP to “0.75 damage per stack.” Explain a timer, range, charge cost, or important restriction when it changes how someone plays. The menu already shows rarity, scope and the projected contribution. Copy history appears after the player has acquired a copy.
 - Use **Unique** for a once-per-expedition unlock. For repeatable numerical cards, set the per-card copy limit and test useful headroom. Active cards use the two extra skill slots. Total card acquisitions have no expedition-wide limit.
 
 ## Gameplay and feedback

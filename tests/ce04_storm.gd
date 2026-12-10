@@ -18,6 +18,16 @@ func cast(slot: String="core") -> RefCounted:
  var event:=c.action(1,slot)
  event.publish(c.game,"core_action" if slot=="core" else "weapon_contact","test","leader",preload("res://combat_clock.gd").now(),{"enemy":-1,"origin":Vector3.ZERO,"point":c.game.tactics.position})
  return event
+func arc_reaches(slot: String, card: String, distance_to_edge: float) -> bool:
+ reset()
+ c.equip(1,"storm",[slot])
+ if not card.is_empty():c.own(1,[card])
+ var target := c.scout(Vector3.ZERO)
+ var radius := Storm.Hurt.radius(c.game,target)
+ c.game.encounter.scout(target).pos = c.game.tactics.position + Vector3.RIGHT * (distance_to_edge+radius)
+ cast(slot)
+ return c.game.encounter.hp(target)<10000
+
 func run():
  c.create(self)
  var g: Node=c.game
@@ -28,6 +38,10 @@ func run():
  cast()
  check(g.enemy_health()==999978 and g.encounter.hp(victims[0])==9985 and g.encounter.hp(victims[1])==9989 and g.encounter.hp(victims[2])==9992 and g.encounter.hp(victims[3])==10000,"extra chain target uses native falloff and unique ordered contacts")
  check(c.action(1,"core").potency().jump_range_cm==25,"Core range contribution reaches captured execution values")
+ check(not arc_reaches("core","",3.24) and arc_reaches("core","long_arc",3.24) and not arc_reaches("core","long_arc",3.26),
+  "Long Arc adds the promised 0.25 m to a real Core jump")
+ check(not arc_reaches("form","",3.19) and arc_reaches("form","conductive_reach",3.19) and not arc_reaches("form","conductive_reach",3.21),
+  "Conductive Reach adds the promised 0.20 m to a real Form jump")
  reset();c.equip(1,"storm",["core"]);c.own(1,["conductor"])
  cast()
  check(g.enemy_health()==999970,"Conductor is useful alone: 22 primary plus one reduced eight-damage return")
@@ -62,6 +76,21 @@ func run():
  check(ui.totals.any(func(row):return row[0]=="Attack speed" and row[1]==g.Life.Preview.attack_speed(int(attack.interval))+" attacks/sec"),"Stats uses combined real temporary attack speed")
  check(Storm.tempo_percent(g,g.players[1],int(g.players[1][Storm.TEMPO].until)+1)==0,"electrical tempo expires and never becomes permanent")
  check(event.potency().jump_range_cm==20,"affinity reach works on a functioning Form without requiring Core")
+ reset();c.equip(1,"storm",["catalyst"]);c.own(1,["spellcharge"])
+ var caster: Dictionary=g.players[1]
+ caster.frame=1
+ var weaver=g.Classes.connected_tree(1)
+ caster.character[weaver.profile_key]=weaver.state(["bloomcaller"])
+ var build: Dictionary=g.combat_build(caster).affinity_build()
+ var field: Dictionary=build.class_skills[0]
+ var material: Dictionary=build.catalyst
+ check(field.recipients=="designated_area" and field.response=="discharge","Bloomcaller supplies the real area-discharge adapter")
+ var spell:=c.Events.class_start(g,1,field,now,material)
+ c.Events.class_complete(g,spell,field,caster.pos,Vector3(5,0,0),[],[],now,1.0)
+ check(not caster.has(Storm.PREP),"an empty Storm class field has no discharge to prepare Spellcharge")
+ spell=c.Events.class_start(g,1,field,now,material)
+ c.Events.class_complete(g,spell,field,caster.pos,g.tactics.position,[],[],now,1.0)
+ check(g.enemy_health()==999987 and caster.has(Storm.PREP),"a class field that discharges into an enemy prepares Spellcharge")
  reset();c.equip(1,"storm");c.own(1,["charged_casting","relay_pulse","spellcharge"])
  var side:=c.scout(Vector3(1,0,-2));var extra:=c.scout(Vector3(2,0,-2))
  event=c.action(1,"catalyst")

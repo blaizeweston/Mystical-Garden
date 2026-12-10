@@ -37,8 +37,15 @@ const VERSION_DATA := [ABSORPTION, CORE_RADIUS, WARD_RADIUS, CORE_MS, CATALYST_M
 static func description(slot: String, quality: String, resolved: Dictionary = {}) -> String:
 	var q: Dictionary=QUALITY[quality] if resolved.is_empty() else resolved
 	if slot=="form":
-		return "Splintering Strikes · First direct hit deals %d extra HP. Up to %d targets in the clear forward fan take %d HP. %.1f s interval. No armor from hits." % [
-			q.impact_hp,FRAGMENT_LIMIT,q.fragment_hp,FORM_INTERVAL_MS/1000.0]
+		var fragments := FRAGMENT_LIMIT + int(q.get("extra_fragments", 0))
+		var damage := str(q.fragment_hp)
+		if int(q.get("held_bark_percent", 0)) > 0:
+			damage += " + %d%% of your held Bark" % int(q.held_bark_percent)
+		var line := "Splintering Strikes · The first direct hit deals %d extra damage. Up to %d splinters hit enemies ahead for %s damage each." % [
+			int(q.impact_hp) + int(q.get("concentrated_hp", 0)), fragments, damage]
+		if int(q.get("fragment_penetrations", 0)) > 0:
+			line += " Each can pierce %d more." % int(q.fragment_penetrations)
+		return line + " %.1f s interval." % (FORM_INTERVAL_MS / 1000.0)
 	var line: String={
 		"core":"Ironbark · Grants %d Bark to you and living allies within %.2f m for %.1f s. %.1f s cooldown." % [q.core_capacity,CORE_RADIUS,(CORE_MS+int(q.get("duration_bonus_ms",0)))/1000.0,COOLDOWN_MS/1000.0],
 		"catalyst":"Wood Catalyst · Mapped offense, healing and movement can grant %d Bark for %.1f s. Actual blocks grant Bark and can burst for %d HP within %.1f m." % [q.catalyst_capacity,(CATALYST_MS+int(q.get("duration_bonus_ms",0)))/1000.0,q.ward_hp,WARD_RADIUS],

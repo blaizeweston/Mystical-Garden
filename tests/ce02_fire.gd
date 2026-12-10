@@ -21,6 +21,9 @@ func run():
   check(not label.is_empty() and not label.contains("milli") and not label.contains("_"),"expanded card preview uses an authored human-readable contribution label")
   for value in definition.values:
    check(not c.Catalog.effect_text(definition,int(value)).contains("%s"),"each rarity resolves its actual contribution text")
+ for value in c.Catalog.DEFINITIONS.flashover.values:
+  var expected := str(float(value)/100.0).trim_suffix(".0")
+  check(c.Catalog.effect_text(c.Catalog.DEFINITIONS.flashover,value).contains(expected+" damage per stack") and c.Catalog.contribution(c.Catalog.DEFINITIONS.flashover,value)==expected+" damage per stack","Flashover shows the same per-stack HP conversion on the card face and in Details")
  var g: Node=c.game
  var now:=preload("res://combat_clock.gd").now()
  c.equip(1,"fire")

@@ -26,6 +26,9 @@ static func description(slot: String, quality: String, resolved: Dictionary = {}
 		"form": "Brittle Strikes · One stack per enemy per direct weapon attack.",
 		"catalyst": "Frost Catalyst · One stack per mapped offensive contact or actual block burst (%.1f m). Healing and movement can grant a %.1f s single-use response to an unblocked enemy hit you survive." % [WARD_RADIUS, RESPONSE_MS / 1000.0],
 	}[slot]
+	if slot == "form" and int(potency.get("extra_stack_milli", 0)) > 0:
+		var stacks_per_hit := 1.0 + int(potency.extra_stack_milli) / 1000.0
+		line = "Brittle Strikes · Each direct basic hit builds %s Brittle stacks per enemy. Partial stacks carry over." % String.num(stacks_per_hit, 3)
 	var root_note := " Rime Lock roots surviving rupture victims for %.3f s." % (int(potency.get("rupture_root_ms",0))/1000.0) if int(potency.get("rupture_root_ms",0))>0 else ""
 	return line + root_note + "\nEach stack slows movement by %d%% and stores one third of your current maximum shatter damage (%.2f resolved). Three shared stacks rupture once; baseline rupture has no root. Stacks expire after %.1f s without application. Bosses take half the slow." % [
 		roundi(100 * potency.move_slow)+int(potency.get("slow_bonus_percent",0)), float(potency.get("personal_cap_hp",potency.max_shatter_hp))+float(potency.get("source_shatter_hp",0)), BRITTLE_MS / 1000.0,

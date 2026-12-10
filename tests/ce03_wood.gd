@@ -33,15 +33,29 @@ func run():
  event=c.action(1,"form")
  event.publish(g,"weapon_contact","primary","leader",now,{"enemy":-1,"point":g.tactics.position,"forward":Vector3.FORWARD})
  check(g.enemy_health()==1000000-event.potency().impact_hp-2,"ordinary offensive Wood upgrade works against one enemy without Splinterburst")
- reset();c.equip(1,"wood",["form"]);c.own(1,["splinter_volley","hardwood_tips"])
- var first:=c.scout(Vector3(0,0,-3));var second:=c.scout(Vector3(0,0,-4));var third:=c.scout(Vector3(.9,0,-3))
- event=c.action(1,"form")
- event.publish(g,"weapon_contact","primary","leader",now,{"enemy":-1,"point":g.tactics.position,"forward":Vector3.FORWARD})
- check(g.encounter.hp(first)==9995 and g.encounter.hp(second)==9995 and g.encounter.hp(third)==9995,"extra fragment targets and true lane penetration both deal real damage")
- check(g.enemy_health()==1000000-event.potency().impact_hp,"fragments do not repeat the initiating primary contact")
- var before: int=g.encounter.hp(second)
- event.publish(g,"weapon_contact","primary","leader",now,{"enemy":-1})
- check(g.encounter.hp(second)==before,"duplicate contact cannot emit a second volley")
+ # Three separated front lanes are inside the fan. Only penetration can reach
+ # the fourth enemy behind the middle lane, beyond the base fragment radius.
+ for owned in [[], ["splinter_volley"], ["hardwood_tips"], ["splinter_volley","hardwood_tips"]]:
+  reset();c.equip(1,"wood",["form"]);c.own(1,owned)
+  var middle:=c.scout(Vector3(0,0,-3.45))
+  var left:=c.scout(Vector3(-1.20,0,-3.65))
+  var right:=c.scout(Vector3(1.20,0,-3.65))
+  var far:=c.scout(Vector3(0,0,-5.10))
+  event=c.action(1,"form")
+  event.publish(g,"weapon_contact","primary","leader",now,{"enemy":-1,"point":g.tactics.position,"forward":Vector3.FORWARD})
+  var front_hits:=0
+  for target in [middle,left,right]:
+   if g.encounter.hp(target)==9995:front_hits+=1
+  check(front_hits==(3 if "splinter_volley" in owned else 2), "Splinter Volley alone adds a third initial fragment lane for %s" % str(owned))
+  check(g.encounter.hp(far)==(9995 if "hardwood_tips" in owned else 10000), "Hardwood Tips alone reaches past the initial fan for %s" % str(owned))
+  check(g.enemy_health()==1000000-event.potency().impact_hp,"fragments do not repeat the initiating primary contact")
+  var before: int=g.encounter.hp(middle)
+  event.publish(g,"weapon_contact","primary","leader",now,{"enemy":-1})
+  check(g.encounter.hp(middle)==before,"duplicate contact cannot emit a second volley")
+ reset();c.equip(1,"wood");c.own(1,["concentrated_grain","splinter_volley","hardwood_tips","heartwood_pressure"])
+ var preview := c.Build.slot_preview(g.combat_build(g.players[1]).affinity_build(), "form", g.players[1].secondary)
+ check("10 extra damage" in preview.summary and "3 splinters" in preview.summary and "5 + 5% of your held Bark" in preview.summary and "pierce 1 more" in preview.summary,
+  "equipped Wood Form shows upgraded impact, fragments, captured Bark contribution and penetration")
  reset();c.equip(1,"wood");c.own(1,["bursting_canopy","heartwood_pressure"])
  event=c.action(1,"core")
  event.publish(g,"core_action","activate","",now,{"center":Vector3.ZERO})
@@ -52,7 +66,7 @@ func run():
  check(Wood.capacity(Wood.live_grants(g.players[1],0))==16 and g.enemy_health()==999995,"class offense admits improved Bark and one real secondary splinter")
  reset();c.equip(1,"wood");c.own(1,["splinterguard","splinterback"])
  Wood.grant(g,c.action(1,"core"),1,"core")
- first=c.scout(Vector3(1,0,-1))
+ var first:=c.scout(Vector3(1,0,-1))
  var plan:=Wood.absorption_plan(g.players[1],10,0)
  Wood.consume(g.players[1],plan)
  g.tactics.resolve_attack_from(-1,Wood.after_hit.bind(g,1,g.participation.epoch(),plan,now))

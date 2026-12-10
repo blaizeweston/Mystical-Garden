@@ -189,7 +189,16 @@ const ANY_STORM_SOURCE := {"any": [
 ]}
 const ANY_SPIRIT_SOURCE := {"any": [SPIRIT_CORE, SPIRIT_FORM, SPIRIT_CATALYST]}
 const ANY_VOID_SOURCE := {"any": [VOID_CORE, VOID_FORM, VOID_CATALYST]}
-const VOID_CONTROL_SOURCE := {"any": [VOID_CORE, VOID_CATALYST]}
+const OWNED_SINGULARITY := {"owned": {"kind": "card", "id": "singularity"}}
+const VOID_CONTROL_SOURCE := {"any": [VOID_CORE, {"all": [ANY_VOID_SOURCE, OWNED_SINGULARITY]},
+	{"all": [VOID_CATALYST, {"any": [
+		{"capability": {"producer": "catalyst", "id": "radial_repulsion"}},
+		{"capability": {"producer": "catalyst", "id": "healing_repulsion"}},
+		{"capability": {"producer": "catalyst", "id": "landing_repulsion"}}
+	]}]}
+]}
+const VOID_COMPRESSION_SOURCE := {"any": [VOID_CORE, VOID_FORM, OWNED_SINGULARITY,
+	{"capability": {"producer": "catalyst", "id": "compression"}}]}
 
 const DEFINITIONS := {
 	"rime_opening": {
@@ -270,7 +279,7 @@ const DEFINITIONS := {
 		"requires": FIRE_FORM, "parameter": "stack_bonus",
 		"values": [1, 2, 3, 4], "unit": "stacks", "limit": 4,
 		"description": "Burning Strikes applies %s additional shared Burning stacks.",
-		"detail": "Each qualifying direct basic attack contact adds the acquired stack contribution. Burning uses one shared tick/decay cadence; damage per stack and lifetime stay the same.",
+		"detail": "Each direct basic hit adds these stacks to the Burning already on that enemy.",
 	},
 	"splinter_sharpness": {
 		"title": "Jagged Splinters", "scope": "form", "policy": "stackable",
@@ -310,7 +319,7 @@ const DEFINITIONS := {
 		]},
 		"parameter": "stack_bonus", "values": [1, 2, 3, 4], "unit": "stacks", "limit": 4,
 		"description": "Fire Catalyst adds +%s Burning stacks each time it applies Burning.",
-		"detail": "Applies only to the selected class response. The shared damage per stack, tick interval, decay and native burst damage stay the same.",
+		"detail": "Applies whenever a class skill triggers your Fire Catalyst.",
 	},
 	"catalyst_drench_time": {
 		"title": "Clinging Dew", "scope": "catalyst", "policy": "stackable",
@@ -326,7 +335,7 @@ const DEFINITIONS := {
 		]},
 		"parameter": "duration_bonus_ms", "values": [250, 400, 550, 700], "unit": "ms", "limit": 4,
 		"description": "Extends the duration of Drenched applied by your Water Catalyst by %s seconds.",
-		"detail": "Applies when your mapped class-ability response Drenches an enemy. The amount of attack damage reduction stays the same.",
+		"detail": "Enemies deal less direct damage for as long as they stay Drenched.",
 	},
 	"catalyst_vital_regen": {
 		"title": "Greening Chime", "scope": "catalyst", "policy": "stackable",
@@ -342,7 +351,7 @@ const DEFINITIONS := {
 		]},
 		"parameter": "regen_per_second", "values": [1, 2, 3, 4], "unit": "hp", "limit": 4,
 		"description": "Vitality granted by your Vital Catalyst restores +%s HP per second.",
-		"detail": "The strongest active regeneration source applies. Max HP and Vitality's duration stay the same.",
+		"detail": "Only the strongest active regeneration applies.",
 	},
 	"catalyst_bark_time": {
 		"title": "Enduring Bark", "scope": "catalyst", "policy": "stackable",
@@ -369,7 +378,7 @@ const DEFINITIONS := {
 		]}, "parameter": "damage",
 		"values": [2, 3, 4, 5], "unit": "hp", "limit": 4,
 		"description": "Root Quake deals +%s damage per hit.",
-		"detail": "Applies to Root Quake's native hits. Aftershock and Catalyst damage stay the same.",
+		"detail": "Applies to Root Quake itself. Aftershocks resolve separately.",
 	},
 	"nova_impact": {
 		"title": "Heavy Spores", "scope": "class", "policy": "stackable",
@@ -380,7 +389,7 @@ const DEFINITIONS := {
 		]}, "parameter": "damage",
 		"values": [2, 3, 4, 5], "unit": "hp", "limit": 4,
 		"description": "Spore Nova deals +%s damage per hit.",
-		"detail": "Applies to Spore Nova's native hits, including valid hits in Symbiotic Nova's bonus area. Secondary bursts stay the same.",
+		"detail": "Also applies to enemies in the extra area from Symbiotic Nova.",
 	},
 	"snare_root_time": {
 		"title": "Clinging Brambles", "scope": "class", "policy": "stackable",
@@ -402,7 +411,7 @@ const DEFINITIONS := {
 		]}, "parameter": "damage",
 		"values": [2, 3, 4, 5], "unit": "hp", "limit": 4,
 		"description": "Siphon Cut's primary hit deals +%s damage.",
-		"detail": "Applies to the primary victim. Siphon Cut's native healing and secondary hits stay the same.",
+		"detail": "The bonus goes to the first victim of Siphon Cut.",
 	},
 	"chime_ward_time": {
 		"title": "Lasting Resonance", "scope": "class", "policy": "stackable",
@@ -413,7 +422,7 @@ const DEFINITIONS := {
 		]}, "parameter": "ward_ms",
 		"values": [100, 200, 300, 400], "unit": "ms", "limit": 4,
 		"description": "Extends the duration of Warding Chime's native Wards by %s seconds.",
-		"detail": "Applies to eligible recipients of Warding Chime. Ward charges and Catalyst responses stay the same.",
+		"detail": "Each ally protected by the chime keeps its Ward longer.",
 	},
 	"ordinary_weapon_damage": {
 		"title": "Honed Strikes", "scope": "weapon", "policy": "stackable",
@@ -485,7 +494,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Thorn Line applies an additional %s percentage points of your personal Bleed cap.",
-	  "detail": "Actual occupants only; the existing one-second application interval and shared cap remain unchanged.",
+	  "detail": "Enemies in the thorns gain Bleed once per second.",
 	  "values": [
 		5,
 		8,
@@ -533,7 +542,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Eligible basic hits add %s%% of your personal Bleed cap.",
-	  "detail": "Additional direct buildup alongside the native stationary patch; no extra contact or proc.",
+	  "detail": "Adds Bleed on contact, alongside the thorns left on the ground.",
 	  "values": [
 		2,
 		3,
@@ -608,7 +617,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Your Catalyst adds +%s percentage points to its share of your Bleed cap.",
-	  "detail": "Requires an actual Thorn Catalyst response; empty placement gives no buildup.",
+	  "detail": "The Catalyst must apply Bleed to an enemy.",
 	  "values": [
 		5,
 		8,
@@ -764,7 +773,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Rime Bloom applications gain +%s maximum shatter damage.",
-	  "detail": "Each applied stack freezes one third of this source-specific increase.",
+	  "detail": "Each of the three Brittle stacks contributes one third of its source’s shatter damage.",
 	  "values": [
 		3,
 		5,
@@ -812,7 +821,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Basic-attack Brittle gains +%s maximum shatter damage.",
-	  "detail": "Only the source-weighted contribution of eligible basic-hit stacks changes.",
+	  "detail": "Only Brittle stacks from your basic attacks gain this bonus.",
 	  "values": [
 		3,
 		5,
@@ -884,7 +893,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Class-action Brittle gains +%s maximum shatter damage.",
-	  "detail": "Only stacks actually supplied by the equipped Frost Catalyst gain this frozen contribution.",
+	  "detail": "Only Brittle stacks applied by your Frost Catalyst gain this bonus.",
 	  "values": [
 		3,
 		5,
@@ -908,7 +917,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Class skills spread one Brittle stack nearby at %s%% shatter power.",
-	  "detail": "Once per action, to another enemy within 2.4 m and clear line. A resulting rupture may use acquired root and wave effects, but cannot launch another spread.",
+	  "detail": "Once per class action, spreads to one enemy within 2.4 m and in sight. A rupture there can root or deal wave damage, but the stack spreads only once.",
 	  "values": [
 		10,
 		15,
@@ -935,7 +944,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "A Catalyst rupture prepares +%s shatter potency for that class action's next use.",
-	  "detail": "Same Q or R slot, within five seconds. Claimed on its first eligible application; refused or empty casts do not spend it. It cannot empower its own cast.",
+	  "detail": "Use the same class skill within 5 s. Its first new Brittle application earns the bonus.",
 	  "values": [
 		2,
 		3,
@@ -962,7 +971,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Increase maximum shatter damage by %s across functioning Frost sources.",
-	  "detail": "Counts once across equipped sources; each stack freezes one third when applied.",
+	  "detail": "Each stack records one third of its shatter damage when applied.",
 	  "values": [
 		3,
 		5,
@@ -986,7 +995,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Each active Brittle stack adds %s percentage points more movement Slow.",
-	  "detail": "Preserves the one- and two-stack progression and the existing boss Slow scale. Grants no root.",
+	  "detail": "Bosses resist part of the Slow.",
 	  "values": [
 		1,
 		2,
@@ -1010,7 +1019,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Your Brittle ruptures root surviving enemies for %s s.",
-	  "detail": "Uses the longest eligible captured owner duration without shortening an existing root. Baseline rupture remains root-free.",
+	  "detail": "If several players contributed to the rupture, the longest root applies.",
 	  "values": [
 		150,
 		250,
@@ -1034,7 +1043,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Your ruptures deal another %s%% of their damage to enemies nearby.",
-	  "detail": "One strongest eligible captured owner emits immediate secondary damage within 2.4 m, including the original target if alive. No Brittle spread or secondary proc.",
+	  "detail": "Hits within 2.4 m, including the original enemy if it survives. The strongest contributor supplies the wave.",
 	  "values": [
 		20,
 		30,
@@ -1075,7 +1084,7 @@ const DEFINITIONS := {
 	  "scope": "core",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible core Fire application or Burning tick",
+	  "trigger": "Ember Wake touches an enemy",
 	  "consumer": [
 		"res://fire_combat.gd",
 	    "ignite"
@@ -1086,7 +1095,7 @@ const DEFINITIONS := {
 	  "unit": "stacks",
 	  "limit": 4,
 	  "description": "Ember Wake applies %s additional Burning stacks.",
-	  "detail": "Applies on first contact and the existing 750 ms maintenance cadence; no extra initial damage.",
+	  "detail": "Applies on first contact and every 0.75 s the enemy remains in the trail.",
 	  "values": [
 		2,
 		3,
@@ -1099,7 +1108,7 @@ const DEFINITIONS := {
 	  "scope": "core",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible core Fire application or Burning tick",
+	  "trigger": "Casting Ember Wake",
 	  "consumer": [
 		"res://fire_combat.gd",
 	    "field"
@@ -1110,7 +1119,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Ember Wake’s trail lasts an additional %s seconds.",
-	  "detail": "The burning trail lasts longer. The interval between Burning applications to each enemy stays the same.",
+	  "detail": "Enemies in the trail gain Burning every 0.75 s.",
 	  "values": [
 		250,
 		400,
@@ -1123,7 +1132,7 @@ const DEFINITIONS := {
 	  "scope": "form",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible form Fire application or Burning tick",
+	  "trigger": "Another basic attack hits the same enemy",
 	  "consumer": [
 		"res://fire_combat.gd",
 	    "ignite"
@@ -1134,7 +1143,7 @@ const DEFINITIONS := {
 	  "unit": "stacks",
 	  "limit": 4,
 	  "description": "Each repeat basic hit on one enemy adds +%s more Burning stacks.",
-	  "detail": "Each enemy has its own sequence: one step per attack that hits it, including volleys. Resets after three seconds without hitting that enemy.",
+	  "detail": "Each attack advances the streak once per enemy. A streak expires after 3 s without a hit.",
 	  "values": [
 		1,
 		2,
@@ -1150,7 +1159,7 @@ const DEFINITIONS := {
 	  "scope": "form",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible form Fire application or Burning tick",
+	  "trigger": "A repeat basic attack hits a Burning enemy",
 	  "consumer": [
 		"res://fire_combat.gd",
 	    "tempo_percent"
@@ -1161,7 +1170,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Successive basic hits on Burning enemies add %s%% attack speed per sequence step.",
-	  "detail": "After the first hit, the temporary speed lasts two seconds and refreshes on qualifying hits. The three-second hit sequence and current basic-attack timing limit still apply.",
+	  "detail": "The speed bonus lasts 2 s. Hitting any enemy within 3 s keeps the sequence going.",
 	  "values": [
 		3,
 		4,
@@ -1177,7 +1186,7 @@ const DEFINITIONS := {
 	  "scope": "catalyst",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible catalyst Fire application or Burning tick",
+	  "trigger": "Fire Catalyst hits an already Burning enemy",
 	  "consumer": [
 		"res://fire_combat.gd",
 	    "ignite"
@@ -1188,7 +1197,7 @@ const DEFINITIONS := {
 	  "unit": "stacks",
 	  "limit": 4,
 	  "description": "Catalyst applications add %s extra stacks against enemies already Burning.",
-	  "detail": "Checks the shared Burning before this application; no extra class contact or Catalyst activation.",
+	  "detail": "Burning from an ally also qualifies.",
 	  "values": [
 		2,
 		3,
@@ -1201,7 +1210,7 @@ const DEFINITIONS := {
 	  "scope": "catalyst",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible catalyst Fire application or Burning tick",
+	  "trigger": "Fire Catalyst applies Burning",
 	  "consumer": [
 		"res://fire_combat.gd",
 	    "ignite"
@@ -1212,7 +1221,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Fire Catalyst spreads %s%% of applied Burning stacks to nearby enemies.",
-	  "detail": "Once per class action, within 2.4 m and clear line, excluding the original enemy. These secondary stacks cannot propagate through Wildfire.",
+	  "detail": "Once per class action, within 2.4 m and clear sight. Wildfire cannot spread these copied stacks.",
 	  "values": [
 		10,
 		15,
@@ -1228,7 +1237,7 @@ const DEFINITIONS := {
 	  "scope": "affinity",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible affinity Fire application or Burning tick",
+	  "trigger": "Your Burning stacks decay",
 	  "consumer": [
 		"res://fire_combat.gd",
 	    "advance"
@@ -1239,7 +1248,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Your Burning stacks decay more slowly (+%s%% decay resistance).",
-	  "detail": "Your stacks lose less at each decay. At +25% resistance they lose 20% less.",
+	  "detail": "At +25% decay resistance, your stacks lose 20% less with each decay.",
 	  "values": [
 		10,
 		15,
@@ -1252,7 +1261,7 @@ const DEFINITIONS := {
 	  "scope": "affinity",
 	  "family": "fire",
 	  "policy": "stackable",
-	  "trigger": "Eligible affinity Fire application or Burning tick",
+	  "trigger": "Your Fire Core, Form or Catalyst applies Burning",
 	  "consumer": [
 		"res://fire_combat.gd",
 	    "ignite"
@@ -1263,7 +1272,7 @@ const DEFINITIONS := {
 	  "unit": "stacks",
 	  "limit": 4,
 	  "description": "Your Fire effects apply +%s Burning stacks.",
-	  "detail": "Core, Form and Catalyst cooperate. This adds no duplicate application or secondary activation.",
+	  "detail": "Applies to each Fire slot in your build.",
 	  "values": [
 		1,
 		2,
@@ -1286,8 +1295,8 @@ const DEFINITIONS := {
 	  "parameter": "flashover_percent",
 	  "unit": "percent",
 	  "limit": 4,
-	  "description": "Unlock Flashover. Each consumed Burning stack deals %s%% of one HP in each explosion.",
-	  "detail": "Use within 5 m. Consumes 25% of your Burning, leaving one stack. Each blast hits within 2.4 m. 4 s cooldown on success.",
+	  "description": "Detonate your Burning for %s damage per stack spent.",
+	  "detail": "Within 5 m, spend 25% of your stacks on each enemy, leaving at least one. Each blast reaches 2.4 m. Cooldown 4 s.",
 	  "values": [
 		50,
 		75,
@@ -1348,7 +1357,7 @@ const DEFINITIONS := {
 	  "unit": "pressure",
 	  "limit": 4,
 	  "description": "Dewfall adds +%s Saturation per enemy contact.",
-	  "detail": "One application per contacted enemy. Does not change impact damage.",
+	  "detail": "Adds Saturation once per enemy the curtain touches.",
 	  "tuning": {},
 	  "values": [
 		8,
@@ -1398,7 +1407,7 @@ const DEFINITIONS := {
 	  "unit": "healing_hp",
 	  "limit": 4,
 	  "description": "Dewfall restores +%s HP to each living ally it touches.",
-	  "detail": "Once per recipient per cast, including the caster at formation. No extra Ward or Catalyst activation.",
+	  "detail": "Each ally can heal once per cast, including you when the curtain forms.",
 	  "tuning": {},
 	  "values": [
 		2,
@@ -1475,7 +1484,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Your first basic-hit target at 50+ Saturation takes +%s damage.",
-	  "detail": "Adds native damage to one primary direct contact per attack. No separate hit or proc.",
+	  "detail": "Only the first target of each basic attack can take the bonus.",
 	  "tuning": {
 		"threshold": 50
 	  },
@@ -1529,7 +1538,7 @@ const DEFINITIONS := {
 	  "unit": "pressure",
 	  "limit": 4,
 	  "description": "Eligible class responses add +%s Saturation.",
-	  "detail": "Only mapped Water Catalyst applications qualify.",
+	  "detail": "Applies when a class skill uses your Water Catalyst to add Saturation.",
 	  "tuning": {},
 	  "values": [
 		6,
@@ -1560,7 +1569,7 @@ const DEFINITIONS := {
 	  "label": "Cleansing Response contribution",
 	  "unit": "cm",
 	  "limit": 4,
-	  "description": "Catalyst cleansing washes reach +%s m farther.",
+	  "description": "Your Water Catalyst can cleanse Slowed allies +%s m farther away.",
 	  "detail": "Expands ally ordinary-Slow cleansing only, not enemy Drench area or healing triggers.",
 	  "tuning": {},
 	  "values": [
@@ -1611,7 +1620,7 @@ const DEFINITIONS := {
 	  "unit": "healing_hp",
 	  "limit": 4,
 	  "description": "Your full-share returning Surge potency gains +%s healing.",
-	  "detail": "Independent from damage. Once per returning wave per living recipient.",
+	  "detail": "Each returning wave can heal each living ally once.",
 	  "tuning": {},
 	  "values": [
 		2,
@@ -1661,7 +1670,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Returning tides grant one Ward for %s s.",
-	  "detail": "One native charge per contacted living recipient per wave. Uses ordinary Ward merging, not additional Catalyst claims.",
+	  "detail": "Each returning wave grants one Ward to each living ally it touches. A fresh Ward can refresh an existing one.",
 	  "tuning": {},
 	  "values": [
 		400,
@@ -1711,7 +1720,7 @@ const DEFINITIONS := {
 	  "unit": "cm",
 	  "limit": 4,
 	  "description": "Outgoing tides push +%s m farther.",
-	  "detail": "Uses native terrain-limited enemy displacement and resistance. Resistant enemies still take damage.",
+	  "detail": "Solid terrain stops the push. Enemies that resist movement still take damage.",
 	  "tuning": {},
 	  "values": [
 		10,
@@ -1736,7 +1745,7 @@ const DEFINITIONS := {
 	  "unit": "unlock",
 	  "limit": 1,
 	  "description": "Surge also creates two expanding and returning Water rings.",
-	  "detail": "Each extra ring carries 35% of your own weighted damage and healing. Keeps normal Surge, does not add pressure or recursively activate Monsoon.",
+	  "detail": "Each extra ring carries 35% of your share of Surge damage and healing.",
 	  "tuning": {
 		"waves": 2,
 		"share_percent": 35,
@@ -1766,7 +1775,7 @@ const DEFINITIONS := {
 	  "unit": "bark",
 	  "limit": 4,
 	  "description": "Ironbark grants +%s Bark capacity.",
-	  "detail": "Adds real protective capacity to each native grant. No total pool ceiling.",
+	  "detail": "Each Ironbark grant can absorb more damage before it breaks.",
 	  "tuning": {},
 	  "values": [
 		6,
@@ -1791,7 +1800,7 @@ const DEFINITIONS := {
 	  "unit": "fragments",
 	  "limit": 4,
 	  "description": "Ironbark absorption can release +%s retaliatory splinters.",
-	  "detail": "Requires an actual direct hostile attack absorbed by your Ironbark. Once per source/recipient each second. Coexists with Splinterback.",
+	  "detail": "A direct hit must damage the Bark. Can trigger once per protected ally per second, alongside Splinterback.",
 	  "tuning": {
 		"interval_ms": 1000
 	  },
@@ -1818,7 +1827,7 @@ const DEFINITIONS := {
 	  "unit": "fragments",
 	  "limit": 4,
 	  "description": "Ironbark activation fires %s radial splinters.",
-	  "detail": "Uses native fragment damage and terrain collision. Each enemy can be hit once per volley.",
+	  "detail": "Solid cover stops splinters. Each enemy can take one hit per volley.",
 	  "tuning": {},
 	  "values": [
 		2,
@@ -1843,7 +1852,7 @@ const DEFINITIONS := {
 	  "unit": "fragments",
 	  "limit": 4,
 	  "description": "Eligible splintering strikes gain +%s fragments.",
-	  "detail": "Adds separate initial fragment targets to the native forward fan. The existing Form interval is unchanged.",
+	  "detail": "Each extra fragment starts toward a different enemy in the forward fan.",
 	  "tuning": {},
 	  "values": [
 		1,
@@ -1867,8 +1876,8 @@ const DEFINITIONS := {
 	  "label": "Hardwood Tips contribution",
 	  "unit": "penetrations",
 	  "limit": 4,
-	  "description": "Each fragment can penetrate +%s additional enemies.",
-	  "detail": "Only enemies along the actual fragment lane qualify. Solid cover stops it. Each enemy is damaged at most once per volley, across all fragments.",
+	  "description": "Each Splintering Strikes fragment can pierce +%s enemies.",
+	  "detail": "Pierces enemies along the fragment’s path. Walls stop it. Each enemy can take one hit per volley.",
 	  "tuning": {
 		"lane_radius_m": 0.18,
 		"extra_reach_m": 2.0
@@ -1896,7 +1905,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Splintering Strikes deal +%s damage to their primary enemy.",
-	  "detail": "Strengthens the native initiating impact even against a single enemy. Does not produce another contact.",
+	  "detail": "Also works against a lone enemy.",
 	  "tuning": {},
 	  "values": [
 		2,
@@ -1924,7 +1933,7 @@ const DEFINITIONS := {
 	  "unit": "fragments",
 	  "limit": 4,
 	  "description": "Offensive class contacts release %s extra splinters.",
-	  "detail": "Once per class action, at the native contact or designated attack center. Does not create additional Catalyst contacts.",
+	  "detail": "Releases once per class action from the point of contact or the center of the attack.",
 	  "tuning": {},
 	  "values": [
 		1,
@@ -1949,7 +1958,7 @@ const DEFINITIONS := {
 	  "unit": "bark",
 	  "limit": 4,
 	  "description": "Compatible Catalyst responses grant +%s Bark capacity.",
-	  "detail": "Uses independent native grant lifetimes and ordinary partial absorption.",
+	  "detail": "Each Bark grant keeps its own duration.",
 	  "tuning": {},
 	  "values": [
 		4,
@@ -2008,7 +2017,7 @@ const DEFINITIONS := {
 	  "unit": "fragments",
 	  "limit": 4,
 	  "description": "Your Bark absorption can release %s retaliatory splinters.",
-	  "detail": "Requires an actual direct hostile attack. Once per source/recipient each second. Adds to separately learned Splinterguard.",
+	  "detail": "A direct hit must damage the Bark. Can trigger once per protected ally per second, alongside Splinterguard.",
 	  "tuning": {
 		"interval_ms": 1000
 	  },
@@ -2065,8 +2074,8 @@ const DEFINITIONS := {
 	  "label": "Verdant Reserve contribution",
 	  "unit": "capacity_hp",
 	  "limit": 4,
-	  "description": "Vital Bloom investment adds +%s personal Vital capacity.",
-	  "detail": "New capacity investment benefits every functioning self-generated Vital source, so a stronger other slot cannot erase it. Native grants still resolve strongest, never add together.",
+	  "description": "With Vital Bloom equipped, your Vitality grants +%s Max HP.",
+	  "detail": "Applies to Vitality you grant to yourself or allies. The strongest active Max HP grant wins.",
 	  "tuning": {},
 	  "values": [
 		4,
@@ -2091,8 +2100,8 @@ const DEFINITIONS := {
 	  "label": "Deep Renewal contribution",
 	  "unit": "regen_hp",
 	  "limit": 4,
-	  "description": "Vital Bloom investment adds +%s HP/s regeneration.",
-	  "detail": "New regeneration investment benefits functioning self-generated Vital sources. Existing Greening Chime stays Catalyst-specific.",
+	  "description": "With Vital Bloom equipped, your Vitality restores +%s HP per second.",
+	  "detail": "Applies to Vitality you grant to yourself or allies. The strongest active healing rate wins.",
 	  "tuning": {},
 	  "values": [
 		1,
@@ -2117,7 +2126,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Your Vital Bloom grants +%s primary basic-attack damage.",
-	  "detail": "Only the caster receives this native damage preparation, while that Bloom grant lasts. First eligible direct target per ordinary attack only.",
+	  "detail": "While your own Bloom grant lasts, the first target of each basic attack takes the bonus.",
 	  "tuning": {},
 	  "values": [
 		2,
@@ -2142,8 +2151,8 @@ const DEFINITIONS := {
 	  "label": "Growing Edge contribution",
 	  "unit": "capacity_hp",
 	  "limit": 4,
-	  "description": "Vital Form investment adds +%s personal Vital capacity.",
-	  "detail": "All functioning self-generated Vital sources include this investment; grants retain strongest-source resolution.",
+	  "description": "With a Vital Form equipped, your Vitality grants +%s Max HP.",
+	  "detail": "Applies to Vitality from any of your equipped slots. Only the strongest Max HP grant applies.",
 	  "tuning": {},
 	  "values": [
 		3,
@@ -2168,8 +2177,8 @@ const DEFINITIONS := {
 	  "label": "Sustaining Strikes contribution",
 	  "unit": "regen_hp",
 	  "limit": 4,
-	  "description": "Vital Form investment adds +%s HP/s regeneration.",
-	  "detail": "All functioning self-generated Vital sources include this regeneration investment. Does not heal immediately.",
+	  "description": "With a Vital Form equipped, your Vitality restores +%s HP per second.",
+	  "detail": "Applies to Vitality from any of your equipped slots. Healing arrives over time.",
 	  "tuning": {},
 	  "values": [
 		1,
@@ -2194,7 +2203,7 @@ const DEFINITIONS := {
 	  "unit": "basis_points",
 	  "limit": 4,
 	  "description": "Primary basic hits gain damage equal to %s%% of effective Max HP.",
-	  "detail": "Uses resolved current maximum capacity, including real Vital growth. Never spends HP. Once per ordinary attack on its first eligible direct target.",
+	  "detail": "Uses your current Max HP, including Vitality. Hits the first target of each basic attack and costs no HP.",
 	  "tuning": {},
 	  "values": [
 		50,
@@ -2219,7 +2228,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Vital Form grants last +%s s.",
-	  "detail": "Extends only actual Form-generated Vitality, with ordinary expiry clamping.",
+	  "detail": "Applies to Vitality you gain from your basic attacks.",
 	  "tuning": {},
 	  "values": [
 		250,
@@ -2244,8 +2253,8 @@ const DEFINITIONS := {
 	  "label": "Verdant Conduit contribution",
 	  "unit": "capacity_hp",
 	  "limit": 4,
-	  "description": "Vital Catalyst investment adds +%s personal Vital capacity.",
-	  "detail": "Benefits functioning self-generated Vital sources; no unconditional additive grant stacking.",
+	  "description": "With a Vital Catalyst equipped, your Vitality grants +%s Max HP.",
+	  "detail": "Applies to Vitality from any of your equipped slots. Only the strongest Max HP grant applies.",
 	  "tuning": {},
 	  "values": [
 		3,
@@ -2269,8 +2278,8 @@ const DEFINITIONS := {
 	  "label": "Renewed Vigor contribution",
 	  "unit": "hp",
 	  "limit": 4,
-	  "description": "Class responses that grant you Vitality prepare +%s basic-hit damage.",
-	  "detail": "Lasts 2 seconds while Vitality remains active. First primary target per ordinary attack. No extra damage or healing-type Catalyst event.",
+	  "description": "Granting yourself Vitality with a class skill adds +%s basic-hit damage for 2 s.",
+	  "detail": "The first target of each basic attack takes the bonus while your Vitality lasts.",
 	  "tuning": {
 		"duration_ms": 2000
 	  },
@@ -2297,7 +2306,7 @@ const DEFINITIONS := {
 	  "unit": "capacity_hp",
 	  "limit": 4,
 	  "description": "Your Vital grants gain +%s maximum-health capacity.",
-	  "detail": "Counted once alongside source investments. Strongest active grant determines capacity; increasing capacity never heals.",
+	  "detail": "The strongest grant determines Max HP. Gaining capacity alone does not heal you.",
 	  "tuning": {},
 	  "values": [
 		3,
@@ -2322,7 +2331,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Your Vital grants last +%s s.",
-	  "detail": "Maintains native source identity and recipient life/floor expiry. No permanent health or extra instant healing.",
+	  "detail": "Applies to each Vitality grant you make, including grants to allies.",
 	  "tuning": {},
 	  "values": [
 		250,
@@ -2427,7 +2436,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Basic-attack electrical arcs gain +%s damage.",
-	  "detail": "Only the existing Arcing Strikes response; no extra ordinary hit or response.",
+	  "detail": "Applies to the electrical arcs from your basic attacks.",
 	  "tuning": {},
 	  "values": [
 		2,
@@ -2452,7 +2461,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Successful Arcing Strikes grant +%s%% basic attack speed.",
-	  "detail": "Lasts 2 seconds after actual electrical damage. Reapplication refreshes, does not multiply the bonus. Existing attack interval floor applies.",
+	  "detail": "Lasts 2 s. Another successful arc refreshes the timer.",
 	  "tuning": {
 		"duration_ms": 2000,
 		"fixed_tempo": true
@@ -2480,7 +2489,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Mapped class lightning gains +%s damage.",
-	  "detail": "Applies to existing offensive discharges, actual-block/landing bursts and granted recipient charges.",
+	  "detail": "Boosts offensive discharges, block and landing bursts, and lightning charges granted to allies.",
 	  "tuning": {},
 	  "values": [
 		3,
@@ -2511,7 +2520,7 @@ const DEFINITIONS := {
 	  "unit": "targets",
 	  "limit": 4,
 	  "description": "Class discharges and recipient charges reach +%s targets.",
-	  "detail": "Adds unique chain contacts to existing discharge/charge responses. Does not invent a new Catalyst trigger.",
+	  "detail": "Each extra jump can strike one new enemy.",
 	  "tuning": {},
 	  "values": [
 		1,
@@ -2563,7 +2572,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Convert %s%% of unused chain damage into primary-target damage.",
-	  "detail": "Uses actual unused normal jump opportunities and their falloff. Adds to the original native hit, rather than creating another proc. Useful against one enemy.",
+	  "detail": "When a chain runs out of targets, its unused jumps add damage to the first hit. Works on a lone enemy.",
 	  "tuning": {},
 	  "values": [
 		25,
@@ -2588,7 +2597,7 @@ const DEFINITIONS := {
 	  "unit": "cm",
 	  "limit": 4,
 	  "description": "Storm chain jumps reach +%s m farther.",
-	  "detail": "Applies through functioning Core, Form and compatible Catalyst chain sources.",
+	  "detail": "Applies to chains from your Core, Form and class skills.",
 	  "tuning": {},
 	  "values": [
 		20,
@@ -2613,7 +2622,7 @@ const DEFINITIONS := {
 	  "unit": "unlock",
 	  "limit": 1,
 	  "description": "Chain Spark forks and returns a reduced strike to its first target.",
-	  "detail": "One 45%-strength nonrecursive fork per normal node can hit another unvisited enemy. One return deals 35% of the starting discharge damage (before Grounded Current) to its original surviving spawn within jump reach, including in solo combat.",
+	  "detail": "Each jump can fork to a new enemy for 45% damage. The last jump can return to the surviving first target for 35% of the starting damage.",
 	  "tuning": {
 		"forks_per_node": 1,
 		"fork_percent": 45,
@@ -2631,7 +2640,7 @@ const DEFINITIONS := {
 	  "family": "spirit",
 	  "scope": "core",
 	  "policy": "stackable",
-	  "trigger": "Uses the same actor and terrain clearance as the native movement ability",
+	  "trigger": "Casting Phantom Step",
 	  "consumer": [
 		"res://spirit_affinity.gd",
 	    "on_event"
@@ -2642,7 +2651,7 @@ const DEFINITIONS := {
 	  "unit": "cm",
 	  "limit": 4,
 	  "description": "Phantom Step travels +%s m.",
-	  "detail": "Uses the same actor and terrain clearance as the native movement ability.",
+	  "detail": "Terrain can shorten the step.",
 	  "tuning": {},
 	  "values": [
 		25,
@@ -2656,7 +2665,7 @@ const DEFINITIONS := {
 	  "family": "spirit",
 	  "scope": "core",
 	  "policy": "stackable",
-	  "trigger": "Extends the actual pursuer diversion, not unrelated status durations",
+	  "trigger": "Phantom Step leaves a trace",
 	  "consumer": [
 		"res://spirit_affinity.gd",
 	    "on_event"
@@ -2667,7 +2676,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Phantom Step traces last +%s s.",
-	  "detail": "Extends the actual pursuer diversion, not unrelated status durations.",
+	  "detail": "Nearby pursuers can be drawn to the spot where you started the step.",
 	  "tuning": {},
 	  "values": [
 		150,
@@ -2681,7 +2690,7 @@ const DEFINITIONS := {
 	  "family": "spirit",
 	  "scope": "form",
 	  "policy": "stackable",
-	  "trigger": "Retains the native voluntary-movement requirement, one claimed attack and original expiry",
+	  "trigger": "A prepared Flowing Strikes follow-up hits",
 	  "consumer": [
 		"res://spirit_affinity.gd",
 	    "on_event"
@@ -2692,7 +2701,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Flowing Strikes movement follow-ups gain +%s damage.",
-	  "detail": "Retains the native voluntary-movement requirement, one claimed attack and original expiry.",
+	  "detail": "Move after a qualifying hit, then land your next basic attack before the preparation expires.",
 	  "tuning": {},
 	  "values": [
 		2,
@@ -2717,7 +2726,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Eligible basic attacks extend your active Spiritstride by %s s.",
-	  "detail": "Once per ordinary attack. Extends actual live self stride grants; cannot create Spiritstride from an absent effect.",
+	  "detail": "Once per basic attack. Spiritstride must already be active.",
 	  "tuning": {},
 	  "values": [
 		150,
@@ -2759,7 +2768,7 @@ const DEFINITIONS := {
 	  "family": "spirit",
 	  "scope": "catalyst",
 	  "policy": "stackable",
-	  "trigger": "Adds percentage points to the native stride grant; strongest active stride still applies",
+	  "trigger": "Your Spirit Catalyst grants Spiritstride",
 	  "consumer": [
 		"res://spirit_affinity.gd",
 	    "on_event"
@@ -2770,7 +2779,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Compatible class Spiritstride gains +%s%% movement speed.",
-	  "detail": "Adds percentage points to the native stride grant; strongest active stride still applies.",
+	  "detail": "The strongest active Spiritstride determines your movement speed.",
 	  "tuning": {},
 	  "values": [
 		3,
@@ -2784,7 +2793,7 @@ const DEFINITIONS := {
 	  "family": "spirit",
 	  "scope": "catalyst",
 	  "policy": "stackable",
-	  "trigger": "Within 4 seconds, the next successfully spent dash charge captures recovery divided by 1 + total efficiency/100",
+	  "trigger": "A Spirit class response takes effect",
 	  "consumer": [
 		"res://spirit_affinity.gd",
 	    "on_event"
@@ -2795,7 +2804,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Spirit class responses give your next dash +%s%% recharge rate.",
-	  "detail": "Within 4 seconds, the next successfully spent dash charge captures recovery divided by 1 + total efficiency/100. A refused dash does not consume it.",
+	  "detail": "Spend a dash within 4 s to use the bonus.",
 	  "tuning": {
 		"duration_ms": 4000
 	  },
@@ -2841,7 +2850,7 @@ const DEFINITIONS := {
 	  "family": "spirit",
 	  "scope": "affinity",
 	  "policy": "stackable",
-	  "trigger": "Extends your own functioning stride, trace and Flowing Strikes preparation",
+	  "trigger": "Spiritstride, a trace or a Flowing Strikes follow-up starts",
 	  "consumer": [
 		"res://spirit_affinity.gd",
 	    "on_event"
@@ -2852,7 +2861,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Your native Spirit movement effects last +%s s.",
-	  "detail": "Extends your own functioning stride, trace and Flowing Strikes preparation. Does not change dash cooldown or movement speed.",
+	  "detail": "Extends Spiritstride, pursuer traces and the time to land a Flowing Strikes follow-up.",
 	  "tuning": {},
 	  "values": [
 		250,
@@ -2893,7 +2902,7 @@ const DEFINITIONS := {
 	  "family": "spirit",
 	  "scope": "affinity",
 	  "policy": "stackable",
-	  "trigger": "Charges allow consecutive legal dashes",
+	  "trigger": "Your dash capacity is calculated",
 	  "consumer": [
 		"res://spirit_affinity.gd",
 	    "on_event"
@@ -2904,7 +2913,7 @@ const DEFINITIONS := {
 	  "unit": "charges",
 	  "limit": 4,
 	  "description": "Store +%s dash charges.",
-	  "detail": "Charges allow consecutive legal dashes. Spent charges recover sequentially through the native cooldown owner; one recharge runs at a time.",
+	  "detail": "You can dash again while charges remain. Spent charges refill one at a time.",
 	  "tuning": {},
 	  "values": [
 		1,
@@ -2918,7 +2927,7 @@ const DEFINITIONS := {
 	  "family": "spirit",
 	  "scope": "affinity",
 	  "policy": "stackable",
-	  "trigger": "After native and Quick Footing flat reductions, recovery is divided by 1 + total efficiency/100",
+	  "trigger": "A spent dash charge starts recharging",
 	  "consumer": [
 		"res://spirit_affinity.gd",
 	    "on_event"
@@ -2929,7 +2938,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Dash charges recover %s%% faster.",
-	  "detail": "After native and Quick Footing flat reductions, recovery is divided by 1 + total efficiency/100. More copies continue improving recovery; dash speed is unchanged.",
+	  "detail": "Applies after flat cooldown reductions such as Quick Footing.",
 	  "tuning": {},
 	  "values": [
 		40,
@@ -3008,7 +3017,7 @@ const DEFINITIONS := {
 	  "label": "Wraithcast contribution",
 	  "unit": "unlock",
 	  "limit": 1,
-	  "description": "Dashes leave departure-position shadows that copy your next compatible skill.",
+	  "description": "Dashes and movement skills leave a shadow that repeats your next compatible skill.",
 	  "detail": "Shadows last 4 s and copy eligible class effects, Chain Spark, Ironbark or Vital Bloom at 40% strength.",
 	  "tuning": {
 		"duration_ms": 4000,
@@ -3062,7 +3071,7 @@ const DEFINITIONS := {
 	  "unit": "percent",
 	  "limit": 4,
 	  "description": "Gravity Well gathering gains +%s%% strength.",
-	  "detail": "Improves its step and per-window allowance. Existing enemy resistance, terrain and shared displacement arbitration still apply.",
+	  "detail": "Pulls enemies farther with each step. Terrain and enemy resistance can limit the pull.",
 	  "tuning": {},
 	  "values": [
 		20,
@@ -3087,7 +3096,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Your first basic-hit target under Void control takes +%s damage.",
-	  "detail": "Requires actual field coverage or an unexpired successful native Void displacement. Adds to the primary contact, with no extra proc.",
+	  "detail": "The enemy must be in a Void field or have just been moved by a Void effect.",
 	  "tuning": {},
 	  "values": [
 		2,
@@ -3112,7 +3121,7 @@ const DEFINITIONS := {
 	  "unit": "ms",
 	  "limit": 4,
 	  "description": "Drawing Strikes responds %s s sooner.",
-	  "detail": "Reduces only the native compression response interval; ordinary weapon timing is unchanged.",
+	  "detail": "Shortens the wait between Drawing Strikes compressions.",
 	  "tuning": {},
 	  "values": [
 		100,
@@ -3140,7 +3149,7 @@ const DEFINITIONS := {
 	  "unit": "cm",
 	  "limit": 4,
 	  "description": "Offensive Void class responses pull +%s m.",
-	  "detail": "Only actual inward compression responses qualify. Native displacement retains priority; healing and block repulsions are unchanged.",
+	  "detail": "Applies to inward pulls from your Void Catalyst when the class skill has no movement effect of its own.",
 	  "tuning": {},
 	  "values": [
 		10,
@@ -3165,7 +3174,7 @@ const DEFINITIONS := {
 	  "unit": "hp",
 	  "limit": 4,
 	  "description": "Mapped Void class responses gain +%s damage.",
-	  "detail": "Improves existing inward compression and block/healing/movement repulsion damage, not their triggers.",
+	  "detail": "Applies to inward compressions and outward repulsions from your Void Catalyst.",
 	  "tuning": {},
 	  "values": [
 		3,
@@ -3184,13 +3193,13 @@ const DEFINITIONS := {
 		"res://void_affinity.gd",
 	    "on_event"
 	  ],
-	  "requires": VOID_CATALYST,
+	  "requires": {"all": [VOID_CATALYST, VOID_COMPRESSION_SOURCE]},
 	  "parameter": "prepared_compression_hp",
 	  "label": "Dark Echo contribution",
 	  "unit": "hp",
 	  "limit": 4,
-	  "description": "A class compression response prepares +%s next compression damage.",
-	  "detail": "After a real class response, store one 4-second preparation. The next native compression captures it once for one eligible target; replicas do not consume it.",
+	  "description": "A Void class response adds +%s damage to your next compression.",
+	  "detail": "Lasts 4 s. One enemy takes the bonus when your next inward pulse, Drawing Strikes hit or collapse lands.",
 	  "tuning": {
 		"duration_ms": 4000
 	  },
@@ -3206,7 +3215,7 @@ const DEFINITIONS := {
 	  "family": "void",
 	  "scope": "affinity",
 	  "policy": "stackable",
-	  "trigger": "No hidden weapon reach or unrelated ability changes",
+	  "trigger": "Casting a Void field or Catalyst pulse",
 	  "consumer": [
 		"res://void_affinity.gd",
 	    "on_event"
@@ -3216,8 +3225,8 @@ const DEFINITIONS := {
 	  "label": "Event Horizon contribution",
 	  "unit": "cm",
 	  "limit": 4,
-	  "description": "Void fields and Catalyst pulses gain +%s m radius.",
-	  "detail": "Weapon reach and unrelated abilities are unchanged.",
+	  "description": "Void fields and repulsions gain +%s m radius.",
+	  "detail": "Also widens Singularity, including when Void Form is your only Void slot.",
 	  "tuning": {},
 	  "values": [
 		20,
@@ -3270,7 +3279,7 @@ const DEFINITIONS := {
 	  "limit": 4,
 	  "grants": ["rift_shear"],
 	  "description": "Overlapping gravity fields deal %s shear damage every 0.6 s.",
-	  "detail": "Also makes your Gravity Wells linger as real gathering fields for 9 seconds after arming, enabling solo overlap after the normal 7.8-second cooldown without Singularity. Each enemy receives one coherent strongest-owner shear tick across all intersections. Original collapse still occurs once at 1.08 seconds.",
+	  "detail": "Gravity Wells linger for 9 s and still collapse once. Where fields overlap, only the strongest shear hits each enemy.",
 	  "tuning": {
 		"field_ms": 9000,
 		"interval_ms": 600
@@ -3338,6 +3347,8 @@ static func effect_text(definition: Dictionary, value: int) -> String:
 	var text: String = definition.description
 	if "%s" not in text:
 		return text
+	if definition.parameter == "flashover_percent":
+		return text % flashover_damage(value)
 	var number := str(value)
 	match definition.unit:
 		"basis_points", "cm":
@@ -3360,7 +3371,12 @@ static func contribution_label(definition: Dictionary) -> String:
 	return "Duration bonus" if definition.unit == "ms" else "Damage bonus"
 
 
+static func flashover_damage(percent: int) -> String:
+	return ("%.2f" % (percent / 100.0)).rstrip("0").trim_suffix(".")
+
+
 static func contribution(definition: Dictionary, value: int) -> String:
+	if definition.parameter == "flashover_percent": return flashover_damage(value) + " damage per stack"
 	if definition.unit == "charges": return "+%d dash charges" % value
 	if definition.unit == "targets": return "+%d chain targets" % value
 	if definition.unit == "basis_points": return "+%.2f%% of Max HP as damage" % (value/100.0)

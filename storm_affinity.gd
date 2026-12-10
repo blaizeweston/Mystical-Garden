@@ -179,8 +179,8 @@ static func on_event(game: Node, event: RefCounted, kind: String, details: Dicti
 					if authored.is_empty() and details.get("target_scope")!="designated_area": return
 					var reach := INF if not authored.is_empty() else maxf(.85,float(details.radius))
 					var target:=nearest(game,center,reach,{},authored)
-					if target!=-2:
-						discharge(game,event.actor,target,center,Hurt.contact(game,target,center,true),q.offense+int(q.get("catalyst_damage_hp",0)),1+int(q.get("extra_jumps",0)),now,q,Sources.capture(event))
+					if target == -2: return
+					discharge(game,event.actor,target,center,Hurt.contact(game,target,center,true),q.offense+int(q.get("catalyst_damage_hp",0)),1+int(q.get("extra_jumps",0)),now,q,Sources.capture(event))
 				"recipient_charge":
 					if details.recipients.is_empty(): return
 					for id in details.recipients: grant(game,event,id)

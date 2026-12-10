@@ -146,10 +146,10 @@ static func cleanse(player: Dictionary) -> void:
 
 
 static func wash(game: Node, event: RefCounted, center: Vector3) -> void:
-	game.emit_combat_event("ability", "water_wash", center, center, .55, COLOR, RADIUS, event.actor, {"label": "Cleansing wash"})
+	var support_radius := RADIUS + int(event.potency().get("cleanse_radius_cm", 0)) / 100.0
+	game.emit_combat_event("ability", "water_wash", center, center, .55, COLOR, support_radius, event.actor, {"label": "Cleansing wash"})
 	for target in game.skill_area_targets(center,RADIUS,center):
 		drench(game,event,target)
-	var support_radius:=RADIUS+int(event.potency().get("cleanse_radius_cm",0))/100.0
 	for id in game.Life.living_ids(game):
 		var player: Dictionary = game.players[id]
 		if center.distance_to(player.pos) <= support_radius and game.battlefield.clear_line(center,player.pos):

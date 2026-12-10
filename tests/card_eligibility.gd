@@ -185,6 +185,13 @@ func verify_capabilities() -> void:
 	var detached := facts.duplicate(true)
 	detached.capabilities.clear(); detached.plants.clear()
 	check(not Eligibility.facts(warden).capabilities.is_empty() and not warden.catalyst.is_empty(), "inspection cannot mutate build facts")
+	var void_form := build(0,0,[0,part("void"),0])
+	check(not allowed(Catalog.DEFINITIONS.event_horizon.requires,void_form) and allowed(Catalog.DEFINITIONS.event_horizon.requires,void_form,{"singularity":1}), "Form-only Void gains a field radius upgrade when Singularity is owned")
+	var attacks_only := build(1,0,[0,0,part("void")])
+	check(not allowed(Catalog.DEFINITIONS.event_horizon.requires,attacks_only) and allowed(Catalog.DEFINITIONS.event_horizon.requires,attacks_only,{"singularity":1}), "a targeted Void Catalyst needs a field or repulsion for a radius upgrade")
+	var oracle := Classes.connected_tree(4)
+	var lifekeeper := build(4,oracle.nodes.map(func(node):return node.id).find("lifekeeper"),[0,0,part("void")])
+	check(not allowed(Catalog.DEFINITIONS.dark_echo.requires,lifekeeper) and allowed(Catalog.DEFINITIONS.dark_echo.requires,lifekeeper,{"singularity":1}), "outward-only Void requires a real compression spender for Dark Echo")
 	# No HP, current Bark, ability deadline or enemy-status state enters facts.
 	check(not facts.has("hp") and not facts.has("bark") and not facts.has("cooldowns"), "depletion and cooldown readiness do not gate offers")
 

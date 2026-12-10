@@ -51,6 +51,8 @@ func run():
  c.reset();c.equip(1,"thorn",["catalyst"])
  c.own(1,["crimson_conduit","barbed_momentum"])
  Thorn.patch(g,c.action(1,"catalyst"),g.tactics.position,1.0,now)
+ var catalyst_bleed: Dictionary = Effects.read(g,-1)[Thorn.BLEED]
+ check(Thorn.potency_units(catalyst_bleed)==3600,"Crimson Conduit adds 5 percentage points to a 25% application against a personal cap of 12")
  check(g.players[1].has(Thorn.MOMENTUM),"a real Catalyst victim prepares Momentum")
  var attack:={}
  Thorn.capture_attack(g,g.players[1],attack,now)
@@ -58,7 +60,7 @@ func run():
  check(Thorn.ordinary_bonus(direct,attack)==3 and Thorn.ordinary_bonus(direct,attack)==0,"captured attack bonus applies at most once")
  check(not g.players[1].has(Thorn.MOMENTUM),"launch spends the preparation even before a hit")
  c.reset();c.equip(1,"thorn");c.equip(2,"thorn")
- c.own(1,["hemorrhagic_rupture"]);c.own(2,["hemorrhagic_rupture"])
+ c.own(1,["hemorrhagic_rupture"]);c.own(2,["hemorrhagic_rupture"],1)
  for peer in [1,2]:
   var e:=c.action(peer,"core")
   Thorn.patch(g,e,g.tactics.position,1.0,now)
@@ -66,6 +68,8 @@ func run():
  var victim:=c.scout(Vector3(1,0,-2))
  var before:int=g.encounter.hp(victim)
  var death_status: Dictionary=Effects.read(g,-1)[Thorn.BLEED]
+ var stored_hp := float(Thorn.potency_units(death_status))/Sources.UNITS_PER_HP
+ var expected_burst := roundi(stored_hp * .75)
  var death_token: int=death_status.token
  death_status.token=death_token+100
  Thorn.on_death(g,-1,now)
@@ -75,7 +79,8 @@ func run():
  preload("res://outgoing_hits.gd").affinity_world(g,1,-1,1,now,Thorn.COLOR)
  var after:int=g.encounter.hp(victim)
  Thorn.on_death(g,-1,now)
- check(after<before and g.encounter.hp(victim)==after,"one shared heavily-Bleeding target produces one burst even with two owners")
+ check(expected_burst>0 and before-after==expected_burst and g.encounter.hp(victim)==after,
+  "one burst deals exactly 75% of the target's stored Bleed, using the stronger owner's rate")
  var ruptures: Array=g.combat_events.filter(func(e):return e.kind=="ability" and e.shape=="hemorrhagic_rupture")
  check(ruptures.size()==1 and Color(ruptures[0].color).is_equal_approx(Thorn.COLOR),"one real Hemorrhagic Rupture publishes the Bleed red without changing the damage receipt")
  if not ruptures.is_empty():
