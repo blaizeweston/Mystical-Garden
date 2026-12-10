@@ -41,7 +41,7 @@ static func blank() -> Dictionary:
 		upgrades.append(0)
 		loadouts.append({"weapon":0,"parts":[0,0,0]})
 	var monsters: Array=[]
-	monsters.resize(Parts.MONSTER_DEFINITIONS.size())
+	monsters.resize(ContentIDs.Enemies.all().size())
 	monsters.fill(0)
 	return {"name":"Wanderer","xp":xp,Experience.VERSION_KEY:Experience.VERSION,"plants":Seeds.counts(),"monsters":monsters,"traits":traits,"appearance":preload("res://character_appearance.gd").DEFAULT.duplicate(),"upgrades":upgrades,"active_class":0,"loadouts":loadouts,"quarantine":{}}
 

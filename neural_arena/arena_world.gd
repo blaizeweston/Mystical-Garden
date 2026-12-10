@@ -525,7 +525,7 @@ func save_local_character() -> bool:
 	return true
 
 
-func _queue_monster_reward(_spawn_token: String, _kind: int, _mask: int, _position: Vector3, _leader: bool, _summoned := false) -> bool:
+func _queue_monster_reward(_spawn_token: String, _kind: int, _mask: int, _position: Vector3, _leader: bool, _summoned := false, _brood_trophy := false) -> bool:
 	return true
 
 

@@ -4,6 +4,12 @@ Updated 2026-12-10 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Botanical trophy grafts
+
+The 19 ordinary monsters, four expedition bosses and the Stalkling each supply a distinct trophy and adaptation. Existing Shepherd Knot stock becomes Stalkling Sprouts in the same inventory slot. The retired enemy's familiarity stays in its original profile slot. The altar reveals carried or acquired adaptations and enforces one purchase per traveler per altar, up to six per expedition. See the [species and graft table](GRAFTING.md#current-altar) and [reward rules](MONSTER_REWARDS.md).
+
+Godot 4.7.2 passed 29 targeted source suites, including 195 graft checks. The fixtures cover earning a private trophy, buying its graft and using it in combat, two- and four-player purchases, and replay rejection. Separate restart and rejoin fixtures cover the owner's receipt, remaining stock and used altar. Native renders covered the inventory and altar at 1100×720 and 800×600, and Bloom Corona's multi-target feedback in combat. All 121 validation-tool tests passed. The Connected preview resolved every scope anchor and selected all 413 suites in the fresh worktree. Full Connected execution and packaged release verification were outside this local source integration.
+
 ### Project-specific Codex skills
 
 The [repository instructions](../AGENTS.md#repository-local-codex-skills) route validation, Godot API and visual QA, asset work, and local Git integration to four repository-local skills. The Godot lookup reads the installed 4.7.2 build and caches its offline API dump under `.godot`. The existing fixture, co-op, and release gates remain authoritative. Godot and Blender MCP remain outside this milestone.

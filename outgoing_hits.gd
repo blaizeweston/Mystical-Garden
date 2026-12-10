@@ -63,7 +63,8 @@ static func hit(source: Context, target: int, origin: Vector3, stats: Dictionary
 	if stats.get("grave_grasp",false) and pull>0:
 		point=source.grave_endpoint(target,point,origin,pull,now,facts)
 	elif pull > 0 and not winding:
-		point = source.movement_endpoint(point, point.move_toward(origin, clampf(distance - PULL_STANDOFF_METRES, 0, pull)))
+		var pull_origin: Vector3 = stats.get("graft_pull_origin", origin)
+		point = source.movement_endpoint(point, point.move_toward(pull_origin, clampf(point.distance_to(pull_origin) - PULL_STANDOFF_METRES, 0, pull)))
 	var authored := Preview.authored_amount(float(stats.damage))
 	if not graft.is_empty(): authored += source.graft_bonus(graft, now)
 	if not stats.get("trait_secondary", false): authored += int(stats.get("preview_power", 0))

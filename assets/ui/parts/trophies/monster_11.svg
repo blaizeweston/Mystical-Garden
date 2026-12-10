@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Coilpod Shell</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#b7bb7e"/><stop offset="1" stop-color="#67774c"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M15 45 Q5 31 16 20 Q29 7 45 17 Q62 28 50 44 Q42 55 31 51 L20 54 L24 48 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M23 43 Q13 35 20 25 Q29 14 41 22 Q52 29 44 39 Q37 46 30 39 Q23 33 30 28 Q36 24 39 31 Q40 34 36 35" fill="none" stroke="#e5deb1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

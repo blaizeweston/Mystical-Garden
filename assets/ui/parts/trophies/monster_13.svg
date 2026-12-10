@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Seamroot Tendril</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#b89978"/><stop offset="1" stop-color="#6b523f"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M11 46 Q20 45 25 35 Q31 26 41 26 Q50 25 45 18 Q40 13 43 10 Q59 21 50 30 Q47 34 38 34 Q31 34 27 42 Q21 54 12 51 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M17 47 Q24 46 29 36 Q32 30 40 30 M44 30 Q49 28 50 25" fill="none" stroke="#e1c09a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

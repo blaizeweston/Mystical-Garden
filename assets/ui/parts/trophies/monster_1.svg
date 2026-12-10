@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Nightbloom Pollen</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#b692c3"/><stop offset="1" stop-color="#6c467f"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M15 40 Q20 31 32 32 Q29 27 33 22 Q38 16 45 21 Q52 30 43 36 Q53 35 52 43 Q49 52 35 51 Q24 55 15 48 Q12 45 15 40 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M20 43 L20 43 M27 38 L27 38 M33 45 L33 45 M38 26 L38 26 M43 42 L43 42" fill="none" stroke="#efc9ed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#d9b5ed"><circle cx="22" cy="26" r="3.7"/><circle cx="30" cy="15" r="2.6"/><circle cx="13" cy="32" r="2"/></g>
+</svg>

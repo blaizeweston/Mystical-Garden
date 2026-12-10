@@ -801,18 +801,18 @@ func receive_expedition_result(connection: String, identity: String, run: int, r
 func _kill_reward_identity(id: int, player: Dictionary) -> String:
 	return local_character.identity if id == HOST else Session.inventory_owner(player)
 
-func _queue_monster_reward(spawn_token: String, kind: int, mask: int, world_position: Vector3, leader: bool, summoned := false) -> bool:
+func _queue_monster_reward(spawn_token: String, kind: int, mask: int, world_position: Vector3, leader: bool, summoned := false, brood_trophy := false) -> bool:
 	if not multiplayer.is_server() or not persistence_session.can_write():
 		return false
 	var candidates: Array[Dictionary] = []
-	if not summoned:
+	if not summoned or brood_trophy:
 		for id in players:
 			var player: Dictionary = players[id]
 			candidates.append({
 				"id": id, "identity": _kill_reward_identity(id, player), "class": int(player.get("frame", Frames.WARDEN)),
 				"profile_ready": Session.ready_for(player,false), "wild": Participation.is_wild(player), "fallen": PlayerLifecycle.fallen(player),
 			})
-	var death := {"depth":participation.floor(), "kind":kind, "position":world_position, "leader":leader, "summoned":summoned}
+	var death := {"depth":participation.floor(), "kind":kind, "position":world_position, "leader":leader, "summoned":summoned, "brood_trophy":brood_trophy}
 	var key := monster_rewards.admit_kill(participation.epoch(), spawn_token, death, candidates, roll_kill_trophy.bind(kind, mask, leader), rng.randf)
 	if key.is_empty():
 		return false
@@ -853,11 +853,16 @@ func _apply_pending_kill_rewards(effects = null, departure_work: Array[Dictionar
 				player = parked_explorers[reward.identity].actor
 			if player.is_empty():
 				continue
+			if receipt.get("item_only",false):
+				if not receipt.run_rewards_granted and (is_live or parked_explorers.has(reward.identity)):
+					notices.append(_apply_run_kill_reward(receipt,reward,player,id,not is_live))
+				continue
 			var profile: Dictionary = player.character
 			var class_id: int = reward["class"]
 			var kind: int = receipt.kind
 			profile.xp[class_id] = mini(Character.Experience.MAX_XP, int(profile.xp[class_id]) + int(reward.xp))
-			profile.monsters[kind] = mini(9999, int(profile.monsters[kind]) + 1)
+			if kind >= 0 and kind < profile.monsters.size():
+				profile.monsters[kind] = mini(9999, int(profile.monsters[kind]) + 1)
 			# Parked members keep only rewards earned while they were present.
 			if not is_live:
 				if parked_explorers.has(reward.identity):
@@ -881,10 +886,11 @@ func _apply_pending_kill_rewards(effects = null, departure_work: Array[Dictionar
 
 func _apply_run_kill_reward(receipt: Dictionary, reward: Dictionary, player: Dictionary, current_peer := 0, parked := false) -> Dictionary:
 	var id: int = current_peer if current_peer!=0 else reward.id
-	if parked:
-		player[ExpeditionWallet.STATE] = wallet_for(player).credit_sparks(int(reward.essence))
-	else:
-		grant_run_essence(id, player, int(reward.essence))
+	if int(reward.essence) > 0:
+		if parked:
+			player[ExpeditionWallet.STATE] = wallet_for(player).credit_sparks(int(reward.essence))
+		else:
+			grant_run_essence(id, player, int(reward.essence))
 	if int(receipt.epoch) == participation.epoch():
 		var at: Vector3 = receipt.position
 		var drop_id := "%s:%d" % [receipt.key, id]
@@ -912,6 +918,7 @@ func _publish_kill_reward_notices(notices: Array[Dictionary], require_profile :=
 		var notice: Dictionary = totals[id]
 		var essence := int(notice.essence) / float(Director.config().essence_sparks_per_point)
 		var message := "+%.2f essence · +%d class XP%s%s" % [essence, notice.xp, " pending" if xp_pending else "", " · Monster part nearby" if notice.parts > 0 else ""]
+		if notice.essence == 0 and notice.xp == 0 and notice.parts > 0: message = "Monster part nearby"
 		if require_profile:
 			tell_profile_action(id, message)
 		else:
@@ -2956,7 +2963,9 @@ func _pickup_inventory_drop(id: int,player: Dictionary,key: String,effects) -> v
 		return
 
 func monster_loot_tags(kind: int,mask: int=0) -> Array:
-	var result: Array=Enemies.get_kind(kind).get("loot_tags",[]).duplicate()
+	var source := Enemies.trophy_source(kind)
+	if source.is_empty(): return []
+	var result: Array=source.loot_tags.duplicate()
 	if mask!=0: result.append("adapted")
 	for pair in [[Enemies.REACH,"reach"],[Enemies.BARK,"armored"],[Enemies.SPORES,"spores"],[Enemies.MOBILITY,"mobile"],[Enemies.JUVENILE,"juvenile"]]:
 		if (mask & int(pair[0]))!=0: result.append(pair[1])
@@ -3041,9 +3050,10 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	var kind: int = enemy_kind if target == -1 else int(encounter.scout(target).get("kind", 0))
 	var mask: int = enemy_mutations if target == -1 else int(encounter.scout(target).get("mutations", 0))
 	var summoned := target >= 0 and bool(encounter.scout(target).get("summoned", false))
+	var brood_trophy := summoned and preload("res://enemy_sporemidden.gd").drops_sprout(self,target)
 	var revived:=encounter.reanimated(target)
 	var award_position:=preload("res://drowned_fight.gd").reward_point(self,world_position,origin) if target==-1 and preload("res://drowned_moves.gd").modern(self) else world_position
-	if not revived and not _queue_monster_reward(spawn_token, kind, mask, award_position, target == -1, summoned):
+	if not revived and not _queue_monster_reward(spawn_token, kind, mask, award_position, target == -1, summoned, brood_trophy):
 		return
 	encounter.confirm_death(target)
 	var boss := target == -1 and tactics.boss_kind >= 0
@@ -3054,7 +3064,7 @@ func record_enemy_death(target: int,world_position: Vector3,origin: Vector3,expe
 	if target>=0 and encounter.scout(target).has("bloom_guardian"):preload("res://bloom_fight.gd").guardian_death(self,target,CombatClock.now())
 	# LeaderBehavior dispatches this role even before its lazy elite body exists.
 	var elite := target == -1 and not boss
-	if not revived:expedition_statistics.defeat(participation.run_id(),finisher,elite,boss)
+	if not revived and not brood_trophy:expedition_statistics.defeat(participation.run_id(),finisher,elite,boss)
 	if not summoned and not revived:
 		encounter_kills.append(kind)
 		encounter_kill_records.append({"kind":kind,"mask":mask})
@@ -3267,7 +3277,9 @@ func select_attack_target(player: Dictionary,reach: float) -> int:
 
 
 func roll_kill_trophy(kind: int,mask: int=0,leader: bool=false) -> String:
-	var chance:=float(Enemies.get_kind(kind).get("trophy_chance",0.6)) if Enemies.get_kind(kind).get("boss",false) else Director.trophy_chance(participation.floor(),leader and participation.depth()==ROUTE_ROOMS,mask!=0)
+	var source := Enemies.trophy_source(kind)
+	if source.is_empty(): return ""
+	var chance:=float(source.get("trophy_chance",0.6)) if source.get("boss",false) else Director.trophy_chance(participation.floor(),leader and participation.depth()==ROUTE_ROOMS,mask!=0)
 	return roll_monster_item(kind,mask) if rng.randf()<chance else ""
 
 @rpc("authority","call_remote","reliable",2)

@@ -394,12 +394,7 @@
     "escort_min": 2,
     "escort_radius": 4.5,
     "description": "A bowed antlered root herds nearby allies into a coordinated advance. Break the formation or interrupt its raised crook.",
-    "loot_tags": [
-      "root_shepherd",
-      "eldritch",
-      "plant",
-      "command"
-    ],
+    "loot_tags": [],
     "hitbox": {
       "shape": "body_circle",
       "radius": 0.55,

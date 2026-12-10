@@ -1,7 +1,7 @@
 extends RefCounted
 ## An ordinary hatch creates a real, independently controlled roster member.
-## The source has a bounded lifetime budget and the offspring is never a
-## trophy-bearing catalog entry or a replacement for an ordinary corpse.
+## The source has a bounded lifetime budget. Real natural offspring may drop
+## their sprout without paying ordinary kill rewards or generating a corpse.
 const KIND:=9
 const CHILD_ID:="stalkling"
 const CHILD:=24
@@ -33,12 +33,18 @@ static func hatch(game:Node,source:int,point:Vector3)->bool:
 	var child:Dictionary=game.make_scout(CHILD,point,slot+1,0,0,true)
 	child.hp=maxi(1,roundi(float(parent.max_hp)*Hatch.CHILD_HP_FRACTION));child.max_hp=child.hp
 	child.summoned=true
+	if parent.get("summoned", false): child.brood_no_trophy = true
 	child.framework_kit=parent.framework_kit
 	child[KEY]={"source":game.encounter.spawn_identity(source),"max_hp":int(parent.max_hp)}
 	if game.encounter.register_scout(child,slot)<0:return false
 	Feedback.release(game,"burst",point,point,.48,Color("#d6ab86"))
 	game.Journal.event("combat","stalkling_hatch",{"source":game.encounter.spawn_identity(source),"child":game.encounter.token(slot),"floor":game.participation.floor()})
 	return true
+
+## Boss actors reuse the child species. Only the actual hatch owns a brood record.
+static func drops_sprout(game:Node,slot:int)->bool:
+	var body:Dictionary=game.encounter.scout(slot)
+	return int(body.get("kind",-1))==CHILD and not body.get("brood_no_trophy",false) and valid(game,slot)
 
 static func valid(game:Node,slot:int)->bool:
 	var scout:Dictionary=game.encounter.combat_body(slot)

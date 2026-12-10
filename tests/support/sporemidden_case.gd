@@ -32,7 +32,7 @@ static func model(game:Node,slot:int,identity:String)->bool:
 	game.stage.ensure_enemy(game.stage.support_models[slot],visual,game.encounter.scout_codes(Clock.now())[slot])
 	return visual.model.get_meta("prototype_enemy_id","")==identity
 
-static func exercise(game:Node,slot:int)->String:
+static func exercise(game:Node,slot:int,verify_trophy:=false)->String:
 	var parent:Dictionary=game.encounter.scout(slot)
 	var player:Dictionary=game.players[1]
 	var origin:Vector3=parent.pos;var far:=target(game,origin,5.3)
@@ -68,9 +68,38 @@ static func exercise(game:Node,slot:int)->String:
 	if Vitals.current_hp(player)!=hp:return "child cannot damage before warned lunge resolves"
 	Lob.advance_to(game,due)
 	if not game.encounter.position(child).is_equal_approx(landing) or Vitals.current_hp(player)>=hp:return "actual certified lunge moves and hits at warning"
-	var kills:int=game.encounter_kill_records.size();var drops:int=game.wild_item_drops.size()
+	var kills:int=game.encounter_kill_records.size()
+	var drops:int=game.wild_item_drops.size()
+	var xp:Array=player.character.xp.duplicate()
+	var familiarity:Array=player.character.monsters.duplicate()
+	var wallet:int=game.wallet_for(player).earned_sparks()
+	if verify_trophy:
+		var pre_despawn:Dictionary=game.encounter.savepoint()
+		game.encounter.despawn(child)
+		game.record_enemy_death(child,landing,player.pos,token)
+		if game.monster_rewards.pending_count()!=0 or game.wild_item_drops.size()!=drops:return "removing a Stalkling without defeating it cannot pay a sprout"
+		game.encounter.restore_savepoint(pre_despawn)
+		parent=game.encounter.scout(slot)
 	Outgoing.hit_world(game,1,child,landing,{"damage":1000.0,"knockback":0.0},Clock.now())
-	if game.encounter.alive(child) or game.encounter_kill_records.size()!=kills or game.wild_item_drops.size()!=drops:return "summoned child yields no trophy/ordinary kill record"
+	if game.encounter.alive(child) or game.encounter_kill_records.size()!=kills:return "child cannot count as an ordinary kill"
+	if verify_trophy:
+		var key:="%d:%d" % [game.participation.epoch(),token]
+		if not game.monster_rewards.experience_awards(key).is_empty() or not game.monster_rewards.pending_profile_ids().is_empty():return "brood receipt cannot report XP or request a profile settlement"
+		var frozen:Array=game.monster_rewards.pending_receipts()
+		if frozen.size()!=1 or not frozen[0].item_only or frozen[0].rewards.size()!=1 or frozen[0].rewards[0].item!="monster_10":return "actual brood rolls its sprout in a frozen private receipt"
+		var staged:Array=[]
+		var accepted:bool=game.Transactions.run(game,func():
+			staged.append(game.flush_kill_rewards() and game.wild_item_drops.size()==drops+1)
+			game.SaveBatch.record_serializer_error(ERR_FILE_CANT_WRITE,game.progress.path)
+			return true)
+		if accepted or staged!=[true] or game.wild_item_drops.size()!=drops or game.monster_rewards.pending_receipts()!=frozen:return "failed settlement must restore frozen sprout and remove the uncommitted ground item"
+		parent=game.encounter.scout(slot)
+		if not game.flush_kill_rewards():return "brood reward did not settle"
+		game.record_enemy_death(child,landing,player.pos,token)
+		var sprout:Dictionary=game.wild_item_drops.back() if game.wild_item_drops.size()>drops else {}
+		if sprout.is_empty() or game.wild_item_drops.size()!=drops+1 or sprout.owner!=1 or sprout.stack!={"item":"monster_10","quantity":1}:return "eligible brood pays exactly one private sprout across a repeated death"
+		if player.character.xp!=xp or player.character.monsters!=familiarity or game.wallet_for(player).earned_sparks()!=wallet:return "sprout must not pay class XP, familiarity or essence"
+	elif game.has_method("is_practice_world") and game.wild_item_drops.size()!=drops:return "practice brood never pays a trophy"
 	player.pos=far
 	if not lock(game,slot,HATCH):return "second successful lifetime hatch"
 	at=parent.attack.hatch[0]
@@ -85,4 +114,7 @@ static func exercise(game:Node,slot:int)->String:
 	hp=Vitals.current_hp(player);player.pos=body.attack.to;player[Cond.STATE]=player[Cond.STATE].clear_grace()
 	Lob.advance_to(game,int(body.windup))
 	if Vitals.current_hp(player)>=hp:return "orphan lunge remains real"
+	if verify_trophy:
+		Outgoing.hit_world(game,1,child,body.pos,{"damage":1000.0,"knockback":0.0},Clock.now())
+		if not game.flush_kill_rewards() or game.wild_item_drops.filter(func(drop):return drop.stack.item=="monster_10").size()!=2:return "a natural orphan still drops its single sprout"
 	return ""

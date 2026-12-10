@@ -90,6 +90,7 @@ func run() -> void:
 		if not check(actor.pos.is_finite(),"ordinary gate available after awakening"): return
 		game.expedition_transitions.enter(1)
 		if not check(game.participation.contains(1),"entered the expedition"): return
+		if fixture=="expedition_suspend" and not prepare_boss_graft(game,actor):return
 		if botanical and not prepare_botanical(game,actor): return
 		if carrier and not prepare_hookthief(game,actor):return
 		if nightbloom and not prepare_nightbloom(game,actor):return
@@ -142,6 +143,7 @@ func run() -> void:
 		game.save_and_quit(false)
 		if not check(current_scene!=game,"Save & Quit returned to title: "+game.status): return
 	elif phase=="read":
+		if fixture=="expedition_suspend" and not verify_boss_graft(game,actor):return
 		if not check(game.participation.contains(1) and game.encounter.hp(-1)==2 and game.tactics.position.is_equal_approx(game.battlefield.leader),"same encounter, position and HP restored: "+game.status): return
 		if not check(actor.carried_items.get("seed_thorn_bloom")==2 and actor.pos.is_equal_approx(game.battlefield.entry),"carried named seeds and player position intact"): return
 		if not check(game.tactics.winding_up and absi(game.tactics.strike_at-game.CombatClock.now()-1750)<700,"enemy windup remaining time"): return
@@ -174,6 +176,7 @@ func run() -> void:
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
+		if fixture=="expedition_suspend" and not verify_boss_graft(game,actor):return
 		if not check(game.participation.contains(1) and game.weapon_attacks.is_empty() and actor.carried_items.get("seed_thorn_bloom")==2,"window-close save retained carried loot and consumed attack"): return
 		if botanical:
 			if not check(game.enemy_hazards.size()==3,"committed pools persisted through the second process restart"): return
@@ -196,10 +199,38 @@ func run() -> void:
 		if gravegraft and not settle_gravegraft(game,actor):return
 		game.expedition_transitions.abandon(1)
 		if not check(not game.participation.active(),"explicit abandonment still works"): return
+		if fixture=="expedition_suspend" and not check(not game.players[1].has(preload("res://expedition_grafts.gd").STATE),"abandonment clears restored graft ownership"):return
 		game.return_to_main_menu()
 		if not check(current_scene!=game and current_scene.continue_button.text=="Continue Garden","ended run cannot be replayed"): return
 	print("verified ",phase)
 	quit()
+
+
+func prepare_boss_graft(game: Node, actor: Dictionary) -> bool:
+	preload("res://tests/support/expedition_case.gd").set_world(game,{"encounter_number":8})
+	game.reset_encounter()
+	actor.pos = game.battlefield.graft
+	actor.carried_parts[game.Items.get_item("monster_20").legacy_part] = 2
+	game.send_garden_action("graft")
+	var panel: Control = preload("res://tests/support/gameplay_ui_case.gd").control(game,"graft_view")
+	if not check(panel.choice_buttons.has("orchard_anchor"),"the carried Orchard trophy reveals its graft"):return false
+	panel.choice_buttons.orchard_anchor.pressed.emit()
+	panel.confirm.pressed.emit()
+	game.ui.close_panels()
+	return verify_boss_graft(game,actor)
+
+
+func verify_boss_graft(game: Node, actor: Dictionary) -> bool:
+	var grafts = preload("res://expedition_grafts.gd")
+	var ledger := grafts.active_ledger(actor)
+	if not check(ledger!=null and game.participation.floor()==8,"the active Altar floor and ledger survive"):return false
+	var expected := {"id":"orchard_anchor","item":"monster_20","floor":8,"serial":1}
+	var receipt := ledger.details(8)
+	var source: String = grafts.ADAPTATIONS.orchard_anchor.source
+	return check(receipt.copies==[expected] and receipt.used and receipt.remaining==5
+		and actor.carried_parts[game.Items.get_item("monster_20").legacy_part]==1
+		and source in game.weapon_stats(actor).affinity_build.improvements.adaptations,
+		"the exact boss receipt, remaining stock, consumed altar and resolved combat graft survive")
 
 
 func prepare_botanical(game: Node, actor: Dictionary) -> bool:

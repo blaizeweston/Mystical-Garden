@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Blightbell Spore Sac</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#c78da8"/><stop offset="1" stop-color="#7c4b6e"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M24 13 Q30 17 34 17 L42 12 L40 21 Q45 29 49 35 Q56 49 39 53 Q22 56 16 42 Q13 33 26 20 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M26 22 Q36 25 40 21 M28 29 Q19 39 25 45 M35 28 Q41 35 39 43" fill="none" stroke="#f6c7d9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#ecc8ba"><circle cx="31" cy="42" r="2.3"/><circle cx="36" cy="46" r="1.5"/></g>
+</svg>

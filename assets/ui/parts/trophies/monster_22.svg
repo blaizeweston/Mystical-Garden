@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Matriarch Spindle</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#c2a68a"/><stop offset="1" stop-color="#635049"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M15 50 Q21 43 27 37 Q20 29 27 25 L39 14 L41 8 L45 12 L44 17 Q48 20 40 30 L35 40 Q32 44 30 42 L18 54 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M26 30 L40 22 M25 34 L39 26 M27 38 L36 32 M31 39 L35 35 M19 49 L28 41" fill="none" stroke="#ebd1a1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

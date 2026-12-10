@@ -25,7 +25,7 @@ func run():
  SessionCase.set_ready(game, game.players[4], true)
  game.players[4][PlayerLifecycle.STATE] = game.players[4][PlayerLifecycle.STATE].fall()
  var config=game.Director.config();var saved=config.duplicate(true);config.trophy_chance=1.0;config.trophy_cap=1.0
- var scout=game.make_scout(10,Vector3(0,0,5),1);scout.hp=1;game.encounter.clear_scouts();game.encounter.register_scout(scout)
+ var scout=game.make_scout(19,Vector3(0,0,5),1);scout.hp=1;game.encounter.clear_scouts();game.encounter.register_scout(scout)
  OutgoingHits.hit_world(game, HitSession.peer_for(p), 0, p.pos, {"damage":1}, 1000)
  check(game.monster_rewards.pending_count()==1 and not game.encounter_cleared(),"a non-final individual kill queues rewards")
  var first_receipt: Dictionary = game.monster_rewards.pending_receipts()[0]
@@ -47,11 +47,11 @@ func run():
   "a repeated death cannot reopen a committed receipt")
  var own=game.inventory_floor_snapshot(p);var other=game.inventory_floor_snapshot(friend)
  check(own.size()==1 and other.size()==1 and own[0].id!=other[0].id,"each player sees only their own kill drop")
- check(own[0].item==game.Items.part_id(game.Parts.monster_part(10)),"part belongs to actual killed species")
+ check(own[0].item==game.Items.part_id(game.Parts.monster_part(19)),"part belongs to actual killed species")
  friend.pos=scout.pos;game.pickup_inventory_drop(2,friend,own[0].id)
  check(game.inventory_floor_snapshot(p).size()==1,"another player cannot steal an owned part")
  p.pos=scout.pos;game.pickup_inventory_drop(1,p,own[0].id)
- check(p.carried_parts[game.Parts.monster_part(10)]==1 and game.inventory_floor_snapshot(friend).size()==1,"pickup changes only owner inventory")
+ check(p.carried_parts[game.Parts.monster_part(19)]==1 and game.inventory_floor_snapshot(friend).size()==1,"pickup changes only owner inventory")
  var summoned=game.make_scout(0,Vector3(0,0,5),2);summoned.summoned=true;game.encounter.clear_scouts();game.encounter.register_scout(summoned);game.encounter.set_hp(0, 0);game.record_enemy_death(0,summoned.pos,p.pos)
  var summoned_key := "%d:%s" % [game.participation.epoch(), game.encounter.token(0)]
  var summoned_event: int = game.enemy_death_serial
@@ -59,6 +59,17 @@ func run():
  check(game.monster_rewards.status(summoned_key)==game.MonsterRewards.Phase.EXCLUDED
   and game.monster_rewards.pending_count()==0 and game.enemy_death_serial==summoned_event,
   "summoned deaths emit once and never farm parts, Essence or XP")
+ for marker in ["matriarch_sapling","drowned_minion","no_birth"]:
+  var imitation:Dictionary=game.make_scout(24,Vector3(0,0,5),2)
+  imitation.summoned=true
+  if marker!="no_birth": imitation[marker]={}
+  game.encounter.register_scout(imitation,0)
+  game.encounter.set_hp(0,0)
+  var denied_key := "%d:%s" % [game.participation.epoch(),game.encounter.token(0)]
+  var prior_rng:int=game.rng.state
+  game.record_enemy_death(0,imitation.pos,p.pos)
+  check(game.monster_rewards.status(denied_key)==game.MonsterRewards.Phase.EXCLUDED and game.rng.state==prior_rng,
+   "an encounter-only body without a real Sporemidden birth never rolls a sprout: "+marker)
  # A failed save retains the same pre-rolled queue and restores all affected players.
  var before = game.wallet_for(p)
  var friend_before = game.wallet_for(friend)
@@ -132,8 +143,8 @@ func run():
  var detached_profile: Dictionary = friend.character.duplicate(true)
  var former_xp: int = int(detached_profile.xp[0])
  config.merge({"trophy_chance":1.0,"trophy_cap":1.0},true)
- game._queue_monster_reward("detached-identity-one",10,0,p.pos,false)
- game._queue_monster_reward("detached-identity-two",10,0,p.pos,false)
+ game._queue_monster_reward("detached-identity-one",19,0,p.pos,false)
+ game._queue_monster_reward("detached-identity-two",19,0,p.pos,false)
  config.merge(saved,true)
  var frozen_departure_rewards: Array = game.monster_rewards.pending_receipts()
  check(game.monster_rewards.pending_profile_ids()==[game.local_character.identity,former_identity]

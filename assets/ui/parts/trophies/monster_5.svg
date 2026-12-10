@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Mantlefern Sinew</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#9cae83"/><stop offset="1" stop-color="#4e7968"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M12 39 Q22 35 28 21 Q32 12 41 11 L45 15 Q34 18 34 28 Q32 42 20 47 L15 51 L10 47 Z M24 49 Q40 41 40 25 L46 18 L51 15 L48 26 Q47 42 31 51 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M17 42 Q28 35 31 25 M30 46 Q43 37 44 27" fill="none" stroke="#d5d8a4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

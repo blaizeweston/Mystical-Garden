@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Mouldmass Cyst</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#b0aa71"/><stop offset="1" stop-color="#687546"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M14 41 Q9 32 18 26 Q17 18 27 18 Q34 9 42 19 Q53 19 51 31 Q59 42 46 48 Q39 57 29 50 Q19 54 14 41 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M21 28 Q24 21 30 23 M34 20 Q40 18 42 24 M16 36 Q19 32 23 34 M39 39 Q47 32 48 36" fill="none" stroke="#ded7a1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#506041"><circle cx="28" cy="36" r="2.5"/><circle cx="35" cy="43" r="1.8"/></g>
+</svg>

@@ -21,7 +21,7 @@
     "affinity": 0,
     "biomes": [],
     "unlock": 0,
-    "loot_tags": [],
+    "loot_tags": ["stalkling"],
     "hitbox": {"shape": "body_circle", "radius": 0.36, "projectile_padding": 0.10}
   }
 ]

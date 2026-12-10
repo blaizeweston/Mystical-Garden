@@ -107,6 +107,61 @@ func events_for(kind: String) -> Array:
 	return game.effect_timeline.native_records().filter(func(event): return event.get("visual",event.kind)==kind and event.has("graft_source"))
 
 
+func altar_discovery() -> void:
+	game.garden_action(1,"abandon_run")
+	start_expedition()
+	player.carried_parts.fill(0)
+	floor_at(8)
+	game.send_garden_action("graft")
+	var panel: Control = UIFixture.control(game,"graft_view")
+	var offered_adaptations := func(): return panel.data.options.filter(func(row): return row.unique)
+	check(offered_adaptations.call().is_empty() and panel.choice_buttons.is_empty() and panel.confirm.disabled,
+		"an empty pack reveals no monster-specific recipes in the host offer or the Altar")
+	check(panel.details.find_children("*","Label",true,false).any(func(label): return label.is_visible_in_tree() and "reveal its adaptation" in label.text),
+		"the empty Altar explains how to reveal a recipe")
+	stock("monster_23",1)
+	game.send_garden_action("graft")
+	var revealed: Array = offered_adaptations.call()
+	check(revealed.size()==1 and revealed[0].id=="bloom_corona" and panel.choice_buttons.keys()==["bloom_corona"] and panel.data.materials.is_empty(),
+		"one boss trophy reveals its matching adaptation and cannot pay for a reinforcement")
+	for recipe: Dictionary in Improvements.ADAPTATIONS.values():
+		stock(recipe.item,2)
+	game.send_garden_action("graft")
+	var rows: Array = offered_adaptations.call()
+	var source_matches := func(row: Dictionary) -> bool:
+		var kind: int = Parts.DEFINITIONS[item_part(row.material.id)].monster
+		return panel.choice_buttons.has(row.id) and row.material.carried==2 and row.material.source==game.Enemies.get_kind(kind).name
+	check(rows.size()==Improvements.ADAPTATIONS.size() and rows.all(source_matches),
+		"all carried recipes expose a button, stock, and the current source species")
+	var list := panel.choices.get_parent() as ScrollContainer
+	var last_id: String = rows.back().id
+	var last: Button = panel.choice_buttons[last_id]
+	var original_size := root.size
+	for window_size: Vector2i in [Vector2i(1100,720),Vector2i(800,600)]:
+		root.size = window_size
+		for _i in 3: await process_frame
+		panel.choice_buttons.strike.grab_focus()
+		last.grab_focus()
+		for _i in 3: await process_frame
+		check(list.scroll_vertical>0 and last.has_focus() and list.get_global_rect().encloses(last.get_global_rect()),
+			"keyboard focus scrolls the last discovered graft fully into view at %s (offset %d, focused %s, list %s, button %s)" %
+			[window_size,list.scroll_vertical,last.has_focus(),list.get_global_rect(),last.get_global_rect()])
+	root.size = original_size
+	panel.choice_buttons.bloom_corona.pressed.emit()
+	panel.confirm.pressed.emit()
+	check(receipts().size()==1 and receipts()[0].id=="bloom_corona" and receipts()[0].item=="monster_23" and player.carried_parts[item_part("monster_23")]==1,
+		"the actual Altar button buys only the selected boss graft for one matching trophy")
+	floor_at(16)
+	game.send_garden_action("graft")
+	check(panel.selected=="bloom_corona" and panel.confirm.disabled and "after graft" not in panel.stock.text,
+		"an owned unique remains inspectable and shows no possible second debit")
+	stock("monster_23",0)
+	game.send_garden_action("graft")
+	check(panel.choice_buttons.has("bloom_corona") and panel.confirm.disabled,
+		"a purchased recipe stays visible after the trophy is gone")
+	game.ui.close_panels()
+
+
 func purchases() -> void:
 	var rng: int = game.rng.state
 	var knowledge: int = game.progress.knowledge
@@ -414,6 +469,220 @@ func botanical_adaptations() -> void:
 		"an eligible kill after Ward expiry cannot refresh it during the six-second cooldown")
 
 
+func roster_graft(id: String) -> int:
+	game.garden_action(1, "abandon_run")
+	start_expedition()
+	var item: String = Improvements.ADAPTATIONS[id].item
+	stock(item, 1)
+	buy(8, id, item)
+	arena()
+	return Time.get_ticks_msec() + 2000
+
+
+func roster_hit(target: int, now: int) -> Dictionary:
+	var stats: Dictionary = game.weapon_attack_world.capture_attack(1, now)
+	# Hold the weapon roll/displacement constant to isolate the bought augment.
+	stats.damage = 1.0
+	stats.preview_roll_delta = 0
+	stats.knockback = -.35
+	stats.windup_damage = 0
+	stats.stagger = 0
+	stats.erase("pull")
+	return preload("res://outgoing_hits.gd").hit_world(game, 1, target, player.pos, stats, now)
+
+
+func earn_bramble_hook() -> int:
+	game.garden_action(1,"abandon_run")
+	start_expedition()
+	arena()
+	var now := Time.get_ticks_msec() + 2000
+	var part := Parts.monster_part(0)
+	check(player.carried_parts[part] == 0, "a fresh traveler starts without a Brambleknot Hook")
+	var balance: Dictionary = game.Director.config()
+	var chance: float = balance.trophy_chance
+	var cap: float = balance.trophy_cap
+	balance.trophy_chance = 1.0
+	balance.trophy_cap = 1.0
+	game.encounter.set_hp(0, 1)
+	roster_hit(0, now)
+	balance.trophy_chance = chance
+	balance.trophy_cap = cap
+	check(game.encounter.hp(0) == 0 and game.flush_kill_rewards(), "settle a real Brambleknot kill")
+	var drops: Array = game.inventory_floor_snapshot(player).filter(func(drop): return drop.item == "monster_0")
+	if drops.size() != 1:
+		check(false, "the confirmed kill creates one personal Brambleknot Hook to pick up")
+		return now
+	player.pos = game.enemy_position(0)
+	game.pickup_inventory_drop(1, player, drops[0].id)
+	check(player.carried_parts[part] == 1 and game.inventory_floor_snapshot(player).is_empty(), "pick up the earned hook exactly once")
+	floor_at(8)
+	game.send_garden_action("graft")
+	var panel: Control = UIFixture.control(game, "graft_view")
+	if not panel.choice_buttons.has("bramble_hook"):
+		check(false, "the earned hook reveals its adaptation at the next altar")
+		return now
+	panel.choice_buttons.bramble_hook.pressed.emit()
+	panel.confirm.pressed.emit()
+	check(player.carried_parts[part] == 0 and receipts().size() == 1 and receipts()[0].id == "bramble_hook",
+		"the altar exchanges the recovered trophy for one active Bramble Hook")
+	game.ui.close_panels()
+	arena()
+	return now + 5000
+
+
+func roster_strikes() -> void:
+	var now := earn_bramble_hook()
+	game.tactics.position = Vector3(0,0,-2.4)
+	roster_hit(-1, now)
+	check(is_equal_approx(game.tactics.position.z, -1.6), "Bramble Hook physically draws the target 0.8 m")
+	roster_hit(-1, now + 500)
+	check(is_equal_approx(game.tactics.position.z, -1.6), "Bramble Hook waits through its cooldown")
+	now = roster_graft("lantern_draw")
+	game.tactics.position = Vector3(0,0,-2.7)
+	roster_hit(-1, now)
+	check(is_equal_approx(game.tactics.position.z, -2.7), "Lantern Draw ignores targets inside 3 m")
+	game.tactics.position = Vector3(0,0,-4)
+	roster_hit(-1, now + 1)
+	check(is_equal_approx(game.tactics.position.z, -2.2), "Lantern Draw draws a distant target 1.8 m")
+
+	now = roster_graft("timber_impact")
+	roster_hit(0, now)
+	check(game.encounter.scout(0).pos.distance_to(Vector3(1.65,0,-1.65)) > .85
+		and game.encounter.scout(0).stagger_until == now + 240, "Timber Blow displaces the target and extends its real stagger")
+
+	now = roster_graft("wicker_punish")
+	var normal: int = roster_hit(-1, now).applied_hp
+	game.tactics.winding_up = true
+	check(roster_hit(-1, now+1).applied_hp == normal+4, "Wicker Riposte adds 4 damage to a winding target")
+	now = roster_graft("sprout_lunge")
+	game.encounter.set_hp(0, int(game.encounter.scout(0).max_hp))
+	var opening: int = roster_hit(0, now).applied_hp
+	check(opening == int(roster_hit(0, now+1).applied_hp)+3, "Stalkling Sprout adds 3 damage to the opening hit only")
+	now = roster_graft("orchard_anchor")
+	player.still_point = player.pos
+	player.still_since = now
+	normal = roster_hit(-1, now+999).applied_hp
+	check(roster_hit(-1, now+1000).applied_hp == normal+5, "Orchard Stance adds 5 damage only after a full second standing still")
+	player.pos += Vector3.RIGHT
+	check(roster_hit(-1, now+1001).applied_hp == normal, "movement breaks the stance before the next timeline update")
+
+
+func roster_control_and_sustain() -> void:
+	var now := roster_graft("mire_hold")
+	roster_hit(0, now)
+	check(int(game.encounter.scout(0).rooted_until) <= now, "Clinging Mould ignores a distant basic hit")
+	roster_hit(-1, now+1)
+	check(game.tactics.rooted_until == now+601, "Clinging Mould roots its surviving close target for 0.6 s")
+
+	now = roster_graft("spindle_bind")
+	roster_hit(-1, now)
+	check(game.encounter.scout(0).rooted_until == now+1200 and game.tactics.rooted_until <= now,
+		"Spindle Bind roots the closest other visible enemy for 1.2 s")
+
+	now = roster_graft("pollen_mend")
+	game.add_player(8)
+	var ally: Dictionary = game.players[8]
+	ExpeditionCase.set_membership(game, ally, true)
+	ally.pos = player.pos + Vector3.RIGHT
+	ally[PlayerVitals.STATE] = ally[PlayerVitals.STATE].with_hp(15)
+	var before: float = PlayerVitals.current_hp(ally)
+	for index in 2: roster_hit(-1, now+index)
+	check(PlayerVitals.current_hp(ally)==before, "Sheltering Pollen waits for three hits")
+	roster_hit(-1, now+2)
+	check(PlayerVitals.current_hp(ally)==before+4, "Sheltering Pollen heals the most wounded visible traveler")
+	ExpeditionCase.remove_actor(game, 8)
+	player[PlayerVitals.STATE] = player[PlayerVitals.STATE].with_hp(15)
+	for index in 3: roster_hit(-1, now+3+index)
+	check(PlayerVitals.current_hp(player)==19, "a lone wounded traveler receives their own Sheltering Pollen")
+
+	now = roster_graft("blight_patch")
+	roster_hit(-1, now)
+	var hp: int = game.encounter.hp(-1)
+	game.effect_timeline.advance_native(game.native_effects_world, now)
+	game.effect_timeline.advance_native(game.native_effects_world, now+1000)
+	check(game.encounter.hp(-1)==hp-8, "two Blightbed field pulses deal 4 HP each")
+	now = roster_graft("drowned_spring")
+	player[PlayerVitals.STATE] = player[PlayerVitals.STATE].with_hp(10)
+	var conditions = preload("res://player_hit_conditions.gd")
+	player[conditions.STATE] = player[conditions.STATE].with_slow_until(now + 2000)
+	game.encounter.scout(0).summoned = true
+	game.encounter.set_hp(0, 1)
+	roster_hit(0, now)
+	check(game.effect_timeline.native_count(true)==0, "a summoned kill spends no Pearl Spring cooldown")
+	game.encounter.set_hp(-1, 1)
+	roster_hit(-1, now+1)
+	game.effect_timeline.advance_native(game.native_effects_world, now+1)
+	check(PlayerVitals.current_hp(player)>=13 and PlayerVitals.current_hp(player)<=15 and not player[conditions.STATE].slow_active(now+1),
+		"an eligible kill opens Pearl Spring and its first pulse heals and cleanses the traveler inside")
+
+
+func roster_bursts() -> void:
+	var now := roster_graft("afterbloom")
+	roster_hit(-1, now)
+	check(game.effect_timeline.native_count(true)==0, "Afterbloom waits for its second contact")
+	roster_hit(-1, now+1)
+	var hp: int = game.encounter.hp(-1)
+	game.effect_timeline.advance_native(game.native_effects_world, now+400)
+	check(game.encounter.hp(-1)==hp, "the Afterbloom spore does not strike early")
+	game.effect_timeline.advance_native(game.native_effects_world, now+401)
+	check(game.encounter.hp(-1)==hp-5 and game.combat_events.any(func(event):
+		return event.shape=="afterbloom" and event.get("pattern")=="echo" and event.get("form")=="adaptation"),
+		"Afterbloom deals 5 HP to the original target with its named spore echo")
+	roster_hit(0, now+405)
+	roster_hit(0, now+406)
+	game.encounter.despawn(0)
+	var replacement: Dictionary = game.make_scout(0, Vector3(1.65,0,-1.65), 1)
+	replacement.hp = 80
+	game.encounter.register_scout(replacement, 0)
+	game.effect_timeline.advance_native(game.native_effects_world, now+806)
+	check(game.encounter.hp(0)==80, "a fresh spawn in the same scout slot cannot inherit the spore hit")
+	roster_hit(-1, now+807)
+	roster_hit(-1, now+808)
+	var ledger := Improvements.active_ledger(player)
+	player[Improvements.STATE] = Improvements.Ledger.new(ledger.identity()+1)
+	hp = game.encounter.hp(-1)
+	game.effect_timeline.advance_native(game.native_effects_world, now+1208)
+	check(game.encounter.hp(-1)==hp and game.effect_timeline.native_count(true)==0,
+		"a stale graft effect cannot act in a different expedition even within the same life")
+	player[Improvements.STATE] = ledger
+
+	now = roster_graft("shell_ring")
+	game.encounter.scout(0).pos = Vector3(1,0,0)
+	game.encounter.scout(1).pos = Vector3(2.5,0,0)
+	for index in 3: roster_hit(-1, now+index)
+	game.effect_timeline.advance_native(game.native_effects_world, now+142)
+	check(game.encounter.hp(0)==2995 and game.encounter.hp(1)==3000,
+		"Shellwhorl strikes other enemies inside the traveler's two-metre ring")
+	now = roster_graft("brood_burst")
+	game.encounter.set_hp(-1, 1)
+	roster_hit(-1, now)
+	game.effect_timeline.advance_native(game.native_effects_world, now+200)
+	check(game.encounter.hp(0)==2994 and game.encounter.hp(1)==2994 and game.encounter.hp(2)==3000,
+		"Broodburst releases only the two nearest visible spores on a kill")
+
+	now = roster_graft("seam_lash")
+	roster_hit(-1, now)
+	game.effect_timeline.advance_native(game.native_effects_world, now+180)
+	check(game.encounter.hp(2)==2994 and game.encounter.hp(0)==3000 and game.encounter.hp(1)==3000,
+		"Seam Lash hits only the enemy aligned beyond the direct target")
+	now = roster_graft("bloom_corona")
+	roster_hit(-1, now)
+	hp = game.encounter.hp(-1)
+	game.effect_timeline.advance_native(game.native_effects_world, now+350)
+	check(game.encounter.hp(0)==2992 and game.encounter.hp(1)==2992 and game.encounter.hp(2)==2992 and game.encounter.hp(-1)==hp,
+		"Bloom Corona deals 8 to every other nearby enemy without re-hitting its source target")
+	var renderer: Node = game.stage.get_node("CombatEffects")
+	var pulses: Array = game.combat_events.filter(func(event): return event.shape == "bloom_corona")
+	renderer.sync(pulses, [], "graft-burst-view", player.pos)
+	var captions: Array = renderer.feedback.labels.filter(func(label): return label.get("caption") == "Bloom Corona")
+	check(pulses.size()==3 and pulses.all(func(event):
+		var glyph: MeshInstance3D = renderer.active.get(event.id, {}).get("build_payoff")
+		return glyph != null and glyph.get_meta("payoff_kind") == "chorus"),
+		"each resolved target receives its own named shader trail")
+	check(captions.size()==1 and captions[0].node.text=="Bloom Corona ×3",
+		"ordinary burst feedback groups the three actual hits in one caption")
+
+
 func run() -> void:
 	var menu := preload("res://main_menu.tscn").instantiate()
 	root.add_child(menu)
@@ -449,6 +718,10 @@ func run() -> void:
 	reinforcements()
 	rootlet()
 	botanical_adaptations()
+	roster_strikes()
+	roster_control_and_sustain()
+	roster_bursts()
+	await altar_discovery()
 	game.return_to_main_menu()
 	await process_frame
 	if failures==0:

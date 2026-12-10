@@ -53,7 +53,15 @@ static func get_kind(kind: int) -> Dictionary:
 	var rows:=combat_all()
 	return rows[kind] if kind>=0 and kind<rows.size() else all()[clampi(kind,0,all().size()-1)]
 
-## The reserved identity remains valid in historical saves, trophies, and
+## A reward source must be an exact current catalog identity with a material.
+## General presentation lookups may clamp malformed IDs; reward rolls may not.
+static func trophy_source(kind: int) -> Dictionary:
+	var rows := combat_all()
+	if kind < 0 or kind >= rows.size(): return {}
+	var species: Dictionary = rows[kind]
+	return {} if species.get("loot_tags", []).is_empty() else species
+
+## The reserved identity remains valid in historical saves, and
 ## explicitly selected test builds; only new ordinary roster selection omits it.
 static func ordinary_spawnable(definition: Dictionary) -> bool:
 	return not definition.get("boss",false) and not definition.get("summoned_only",false) and definition.get("id","")!="root_shepherd"

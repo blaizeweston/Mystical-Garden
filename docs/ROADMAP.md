@@ -4,6 +4,8 @@
 
 ## Where the game stands now
 
+The [botanical grafting checkpoint](CONTINUITY.md#botanical-trophy-grafts) completes the current roster's drop-to-altar path, including all four bosses and the naturally hatched Stalkling.
+
 The December 10 [upgrade card and grafting checkpoint](CONTINUITY.md#upgrade-card-acquisition) was integrated into local `main` at `bcfa5df`. It covers card behavior and descriptions, visible preparations, trophy sources and two new altar adaptations.
 
 **December 6 AR14 local integration:** The owner approved merging the dispatcher, charged attack recovery and player menu work, including the class-colored Wilds Gate redesign. See the [integration checkpoint](CONTINUITY.md#ar14-local-integration-and-wilds-gate-redesign) and [interface audit](PLAYER_UI_AUDIT.md).

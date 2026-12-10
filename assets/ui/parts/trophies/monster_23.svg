@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Nameless Stigma</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#c5a6d0"/><stop offset="1" stop-color="#795778"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M23 52 Q28 40 28 31 Q23 32 19 27 L13 18 L19 16 L24 22 L28 23 L25 14 L29 10 L34 21 L39 10 L45 12 L40 24 L46 19 L51 19 Q50 29 37 34 Q36 45 30 54 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M28 48 L32 33 L31 29 M32 29 L20 21 M33 28 L29 16 M35 28 L41 17 M38 28 L46 23" fill="none" stroke="#f6d4e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

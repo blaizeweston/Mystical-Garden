@@ -46,7 +46,8 @@ Every class has eight upgrades arranged as four two-way choice rows, requiring l
 Free Garden refunds return all spent points for the selected class. Choices cannot be learned or refunded during an expedition. The legacy Steady Hands / Wilds Scholar trait remains a separate level-two selection.
 
 ## Monster trophies
-Each of the ten enemy species has a distinct trophy: Briar Hook, Nightbloom Pollen, Gallhorn Antler, Cantor Bellcap, Thornmaw Fang, Willow Sinew, Orchid Sac, Gravebud Husk, Wicker Sting and Brood Heart. Encounter loot can contain the current leader species' trophy, guaranteed every third encounter and otherwise at a 35% chance per player. These materials cannot be grown. Monster familiarity is species-specific and raises graft success; class choices can improve it further. First successful grafts grant discovery knowledge to the host Garden, with a lower repeat reward.
+
+Travelers collect personal trophy drops and spend carried trophies at Wilds Grafting Altars. Each of the twenty-four materials has a matching expedition adaptation. Ordinary trophies can also pay for a reinforcement. [Drop and ownership rules](MONSTER_REWARDS.md#current-rewards) · [Current altar and recipes](GRAFTING.md#current-altar)
 
 ## Extending the system
 - **class_catalog.gd:** authoritative class definitions, nested weapon templates and class-upgrade nodes. Append stable IDs. Frame metadata, character class arrays and menus derive from the catalog. Existing IDs 0/1 preserve Warden/Caster progress.

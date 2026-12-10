@@ -14,6 +14,7 @@ var budget: Label
 var notice: Label
 var confirm: Button
 var materials: OptionButton
+var choice_list: ScrollContainer
 var choices: VBoxContainer
 var details: VBoxContainer
 var offering: VBoxContainer
@@ -41,15 +42,14 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",14)
 	add_child(row)
-	var list := ScrollContainer.new()
-	list.custom_minimum_size = Vector2(256,330)
-	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	list.follow_focus = true
-	row.add_child(list)
+	choice_list = ScrollContainer.new()
+	choice_list.custom_minimum_size = Vector2(256,330)
+	choice_list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	row.add_child(choice_list)
 	choices = VBoxContainer.new()
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choices.add_theme_constant_override("separation",5)
-	list.add_child(choices)
+	choice_list.add_child(choices)
 
 	var bench := PanelContainer.new()
 	bench.custom_minimum_size.x = 423
@@ -116,6 +116,7 @@ func set_data(value: Dictionary) -> void:
 	_group = ButtonGroup.new()
 	_add_group("Reinforcements",false)
 	_add_group("Adaptations",true)
+	choice_list.visible = not choice_buttons.is_empty()
 	if not choice_buttons.has(selected): selected = ""
 	else:
 		choice_buttons[selected].set_pressed_no_signal(true)
@@ -147,6 +148,9 @@ func _add_group(title: String, unique: bool) -> void:
 		choice.add_theme_stylebox_override("pressed",WildsStyle.panel(Color("#3d2b41"),WildsStyle.ACCENT,6))
 		choice.add_theme_stylebox_override("hover_pressed",WildsStyle.panel(Color("#45314a"),WildsStyle.ACCENT,6))
 		choice.add_theme_color_override("font_pressed_color",tint)
+		# A layout or focus change can move the list again before its rows are sorted.
+		choice.focus_entered.connect(func():
+			if choice.has_focus(): choice_list.ensure_control_visible(choice), CONNECT_DEFERRED)
 		choice.pressed.connect(func(): _choose(id))
 		choices.add_child(choice)
 		if id == "reach":
@@ -154,6 +158,10 @@ func _add_group(title: String, unique: bool) -> void:
 			mark.position = Vector2(10,7)
 			choice.add_child(mark)
 		choice_buttons[id] = choice
+	if first:
+		_label(choices,13,WildsStyle.MUTED,title)
+		var hint := "Bring a monster trophy to reveal its adaptation." if unique else "Bring an ordinary trophy to pay for a reinforcement."
+		_label(choices,13,WildsStyle.MUTED,hint)
 
 
 func _choose(id: String) -> void:
@@ -181,7 +189,7 @@ func show_selection() -> void:
 	offering.visible = not choice.is_empty()
 	if choice.is_empty():
 		var prompt := "Choose a graft to see its effect and offering."
-		if choice_buttons.is_empty(): prompt = "Recover an eligible trophy in the Wilds to apply a graft."
+		if choice_buttons.is_empty(): prompt = "Bring a monster trophy to reveal its adaptation. Ordinary trophies can also pay for a reinforcement."
 		_label(details,15,WildsStyle.MUTED,prompt)
 		update_confirm()
 		return
@@ -205,7 +213,7 @@ func show_selection() -> void:
 		_label(details,13,WildsStyle.MUTED,"A full effect queue keeps the graft ready for your next qualifying hit.")
 	materials.visible = not choice.unique
 	if not choice.unique:
-		materials.add_item("Choose an ordinary trophy")
+		materials.add_item("No ordinary trophies carried" if data.materials.is_empty() else "Choose an ordinary trophy")
 		materials.set_item_metadata(0,"")
 		for part: Dictionary in data.materials:
 			materials.add_item("%s · %d carried" % [part.name,part.carried])
@@ -268,7 +276,8 @@ func update_confirm() -> void:
 	if offered:
 		var carried := int(part.carried)
 		var balance := "%d carried" % carried
-		if carried >= int(part.cost) and not data.used: balance += " → %d after graft" % (carried-int(part.cost))
+		if carried >= int(part.cost) and not data.used and int(data.remaining) > 0 and str(choice.reason).is_empty():
+			balance += " → %d after graft" % (carried-int(part.cost))
 		var source := str(part.get("source",""))
 		stock.text = balance if source.is_empty() else "%s · %s" % [source,balance]
 	var message := str(data.get("status",""))

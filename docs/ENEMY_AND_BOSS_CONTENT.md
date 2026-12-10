@@ -1,5 +1,7 @@
 # Wilds enemy and expedition boss content
 
+This document records the historical 9 November 2026 roster, trophy names, fourth-slot effects and design review. For the active botanical roster and rules, see [regular enemy implementation](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [monster rewards](MONSTER_REWARDS.md#current-rewards) and [current trophy adaptations](GRAFTING.md#trophy-adaptations).
+
 Implemented 9 November 2026. The earlier content proposal totals **24 enemy species: 20 regular enemies and four rare expedition bosses**. The Heart finale is currently deferred. These four expedition bosses remain active and are independent of that ending.
 
 The [Core and enemy interaction audit](CORE_ENEMY_INTERACTIONS.md) ranks how the finished skills affect each enemy and records the first learned responses. The [roster design review](#wilds-roster-design-review) compares the current moves with proposed changes for all 24 species. The [Wilds milestones](GARDEN_MILESTONES.md#wilds-enemy-design-milestones) are the implementation queue.

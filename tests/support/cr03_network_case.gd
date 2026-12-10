@@ -211,7 +211,7 @@ func host(menu: Node) -> void:
 	var paid := [game.progress.part_count(ordinary),game.progress.part_count(refined)]
 	for part in supplied:
 		check(game.progress.part_count(part)==supplied[part]-1,"each additional Core is debited once")
-	if native_graft_case and not await install_party_grafts(game,ids):
+	if native_graft_case and not await install_party_grafts(game,ids,[8,16]):
 		return
 	var floor_entry: Vector3=game.battlefield.entry
 	var target := floor_entry
@@ -495,6 +495,7 @@ func host(menu: Node) -> void:
 	if native_graft_case:
 		check(ids.all(func(id):return Improvements.owner_details(game.players[id], game.participation.floor()).get("copies", []).size()==2),
 			"authoritative purchases survive the real floor transition")
+		if not await install_party_grafts(game,ids,[24]):return
 	if connected_reaper_case:
 		check(selected_player.grave_charges==1 and not selected_player.has("native_graft_state"),
 			"the guest’s native charge survives the real floor transition")
@@ -939,15 +940,18 @@ func exercise_weaver_host(game: Node, id: int, entry: Vector3, target: Vector3, 
 	return true
 
 
-func install_party_grafts(game: Node, ids: Array) -> bool:
+func install_party_grafts(game: Node, ids: Array, floors: Array) -> bool:
 	var old_floor: int = game.participation.floor()
 	var knowledge: int = game.progress.knowledge
-	for floor_number in [8, 16]:
+	for floor_number: int in floors:
 		ExpeditionCase.set_world(game, {"encounter_number": floor_number})
 		for index in ids.size():
 			var id: int = ids[index]
 			var visitor: Dictionary = game.players[id]
-			var improvement: String = ["cinder_field","prismatic_echo","funeral_charges"][index] if floor_number == 8 else "coil_snare"
+			var improvement := "coil_snare"
+			if floor_number == 8: improvement = ["cinder_field","prismatic_echo","funeral_charges"][index]
+			elif floor_number == 24: improvement = ["orchard_anchor","drowned_spring","spindle_bind"][index]
+			var expected_count: int = Improvements.owner_details(visitor,floor_number).copies.size() + 1
 			var item: String = Improvements.ADAPTATIONS[improvement].item
 			var material: int = game.Items.get_item(item).legacy_part
 			visitor.pos = game.battlefield.graft
@@ -956,7 +960,7 @@ func install_party_grafts(game: Node, ids: Array) -> bool:
 			mark("install-" + visit, improvement + ":" + item)
 			if not check(await until(func():return read("graft-seen-" + visit) == "ok"), "guest confirms the exact matching trophy and receives its ledger"): return false
 			var ledger := Improvements.owner_details(visitor, game.participation.floor())
-			check(ledger.copies.size() == (1 if floor_number == 8 else 2) and ledger.copies.back().id == improvement and ledger.copies.back().item == item
+			check(ledger.copies.size() == expected_count and ledger.copies.back().id == improvement and ledger.copies.back().item == item
 				and visitor.carried_parts[material] == 1, "authority charges the selected part once")
 			if not check(await until(func():return "already used" in visitor.get("graft_message",""),3000),
 				"host rejects a duplicate request at the same altar"): return false
@@ -1002,6 +1006,35 @@ func has_attack_speed(game: Node, player: Dictionary, stats: Dictionary, expecte
 	return summary.get("totals",[]).any(func(row):return row[0]=="Attack speed" and row[1]==expected+" attacks/sec")
 
 
+func visit_graft_altars(game: Node, id: int, floors: Array) -> bool:
+	for floor_number: int in floors:
+		var visit := "%d-%d" % [floor_number, id]
+		if not check(await until(func():return not read("install-" + visit).is_empty() and game.stage.has_floor()),
+			"real guest can request its graft on the shared floor"): return false
+		var selection_fields := read("install-" + visit).split(":")
+		if not check(await until(func():return game.participation.floor() == floor_number and game.at_graft_altar(game.players[id])),
+			"guest has reached the same altar"):return false
+		game.send_garden_action("graft")
+		if not check(await until(func():return UIFixture.control(game,"graft_menu").visible and UIFixture.control(game,"graft_view").data.get("floor",0) == floor_number),
+			"guest receives its authoritative altar choices"):return false
+		var panel: Control = UIFixture.control(game, "graft_view")
+		if not check(panel.choice_buttons.has(selection_fields[0]), "the guest sees its carried trophy's adaptation"):return false
+		panel.choice_buttons[selection_fields[0]].pressed.emit()
+		var expected_count: int = panel.data.copies.size() + 1
+		var request := Improvements.request(panel.data,selection_fields[0],selection_fields[1])
+		panel.confirm.pressed.emit()
+		if not check(await until(func():
+			var copies: Array = game.players[id].get("graft_improvements",{}).get("copies",[])
+			return copies.size() == expected_count and copies.back().id == selection_fields[0] and copies.back().item == selection_fields[1]),
+			"guest receives its committed purchase once in owner details"):return false
+		game.send_garden_action(request)
+		if not check(await until(func():return "already used" in panel.data.get("status","")),
+			"guest receives duplicate refusal"):return false
+		game.ui.close_panels()
+		mark("graft-seen-" + visit)
+	return true
+
+
 func guest(menu: Node, role: String) -> void:
 	menu.request_create_character()
 	var starting_class: int = [1,2,3][clampi(int(role)-1,0,2)] if shared_status_case else [1,2,4][clampi(int(role)-1,0,2)] if native_graft_case or connected_weaver_case else 0
@@ -1038,31 +1071,7 @@ func guest(menu: Node, role: String) -> void:
 		return
 	if not check(await until(func():return not read("depart").is_empty()),"host authorizes departure"):return
 	game.send_garden_action("travel_ready:"+read("depart"))
-	if native_graft_case:
-		for floor_number in [8, 16]:
-			var visit := "%d-%d" % [floor_number, id]
-			if not check(await until(func():return not read("install-" + visit).is_empty() and game.stage.has_floor()),
-				"real guest can request its graft on the shared floor"): return
-			var selection_fields := read("install-" + visit).split(":")
-			if not check(await until(func():return game.participation.floor() == floor_number and game.at_graft_altar(game.players[id])),
-				"guest has reached the same altar"):return
-			game.send_garden_action("graft")
-			if not check(await until(func():return UIFixture.control(game,"graft_menu").visible and UIFixture.control(game,"graft_view").data.get("floor",0) == floor_number),
-				"guest receives its authoritative altar choices"):return
-			var panel: Control = UIFixture.control(game, "graft_view")
-			if not check(panel.choice_buttons.has(selection_fields[0]), "the guest sees its carried trophy's adaptation"):return
-			panel.choice_buttons[selection_fields[0]].pressed.emit()
-			var request := Improvements.request(panel.data,selection_fields[0],selection_fields[1])
-			panel.confirm.pressed.emit()
-			if not check(await until(func():
-				var copies: Array = game.players[id].get("graft_improvements",{}).get("copies",[])
-				return copies.size() == (1 if floor_number == 8 else 2) and copies.back().id == selection_fields[0] and copies.back().item == selection_fields[1]),
-				"guest receives its committed purchase once in owner details"):return
-			game.send_garden_action(request)
-			if not check(await until(func():return "already used" in panel.data.get("status","")),
-				"guest receives duplicate refusal"):return
-			game.ui.close_panels()
-			mark("graft-seen-" + visit)
+	if native_graft_case and not await visit_graft_altars(game,id,[8,16]):return
 	if not check(await until(func():
 		return game.stage.has_floor() and ExpeditionCase.is_wild(game.players[id]) \
 			and game.players[id].pos.distance_to(game.stage.visual_field.entry)<.3),
@@ -1224,6 +1233,7 @@ func guest(menu: Node, role: String) -> void:
 			return ledger.get("floor",0)==2 and ledger.get("copies",[]).size()==2 and ledger.copies.back().id == "coil_snare"),
 			"guest has the same acquired adaptation on the real next floor")
 	mark("guest-floor-"+str(id))
+	if native_graft_case and not await visit_graft_altars(game,id,[24]):return
 	if not check(await until(func():return not read("extract").is_empty() and int(game.party_travel_state().get("epoch",-1))==int(read("extract"))),"guest receives extraction"):return
 	game.send_travel_ready(false)
 	if not check(await until(func():return not ExpeditionCase.is_wild(game.players[id])),"guest returns to Garden"):return

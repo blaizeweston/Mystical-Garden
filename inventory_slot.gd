@@ -1,5 +1,6 @@
 extends PanelContainer
 const Items=preload("res://item_catalog.gd")
+const Grafts=preload("res://expedition_grafts.gd")
 const UI=preload("res://root_ui.gd")
 const STORAGE_NAMES := {"stash":"Personal stash","shared":"Shared Garden","carry":"Backpack","pouch":"Safe pouch"}
 const QUICK_TAG_WIDTH := 228.0
@@ -61,7 +62,9 @@ func _make_custom_tooltip(text: String) -> Control:
  if category in ["plant_part","monster_part"]:
   if not definition.tags.is_empty():
    _quick_line(content,"QuickTagAttributes","Attributes · "+display_tags(definition.tags),13,QUICK_TAG_INK)
-  if not definition.monster_tags.is_empty():
+  if not str(definition.get("source_name", "")).is_empty():
+   _quick_line(content,"QuickTagMonsterSource","From "+str(definition.source_name),12,QUICK_TAG_MUTED)
+  elif not definition.monster_tags.is_empty():
    _quick_line(content,"QuickTagMonsterTags","Monster tags · "+display_tags(definition.monster_tags),12,QUICK_TAG_MUTED)
  if bucket!="equipment":
   var use_hint: String={
@@ -69,6 +72,10 @@ func _make_custom_tooltip(text: String) -> Control:
    "monster_part":"Spend at a Wilds Grafting Altar.",
    "seed":"Plant in an empty Garden bed."
   }.get(category,"")
+  if category=="monster_part":
+   var graft := Grafts.adaptation_for_item(str(definition.id))
+   if not graft.is_empty():
+    use_hint="Grafting Altar · "+str(graft.name)
   if category=="seed" and "unidentified" in definition.tags:
    use_hint="Identify at the Garden altar."
   if not use_hint.is_empty():

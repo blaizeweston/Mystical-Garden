@@ -20,7 +20,7 @@ static func player_id(game: Node,p: Dictionary) -> int:
  return 0
 static func valid_target(game: Node,target: int,token: int=-1) -> bool:
  return game.encounter.alive(target,token)
-static func augment_hit(game: Node,p: Dictionary,target: int,stats: Dictionary,now: int,_graft_contact: Dictionary={}) -> Dictionary:
+static func augment_hit(game: Node,p: Dictionary,target: int,stats: Dictionary,now: int,graft_contact: Dictionary={}) -> Dictionary:
  var hit:=stats.duplicate(true)
  var damage:=Preview.authored_amount(float(hit.damage))
  if not hit.get("trait_secondary",false):
@@ -32,6 +32,7 @@ static func augment_hit(game: Node,p: Dictionary,target: int,stats: Dictionary,n
    damage+=1;p.grave_charges-=1
    preload("res://combat_status.gd").proc(game,"momentum",p.pos,game.enemy_position(target),target)
  hit.damage=damage
+ Grafts.tune_strike(game,p,target,hit,graft_contact,now)
  return hit
 
 static func queue_hit(game: Node,p: Dictionary,target: int,stats: Dictionary,now: int,delay: int,carry: bool,origin: Vector3=Vector3.INF,visual: String="",graft_source: Dictionary={}) -> Dictionary:

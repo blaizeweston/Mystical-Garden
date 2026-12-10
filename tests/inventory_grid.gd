@@ -4,6 +4,7 @@ const UIFixture = preload("res://tests/support/gameplay_ui_case.gd")
 const ExpeditionCase = preload("res://tests/support/expedition_case.gd")
 const Items=preload("res://item_catalog.gd")
 const Model=preload("res://inventory_model.gd")
+const Grafts=preload("res://expedition_grafts.gd")
 var failed:=false
 func check(ok: bool,message: String):
  if not ok: failed=true;printerr("FAIL inventory: ",message)
@@ -200,6 +201,60 @@ func run():
  check(g.guest_withdrawals and Model.transfer(game,guest,"shared","stash",Items.part_id(1),1).contains("Moved") and guest_reserve.parts[1]==1,"the host can enable live withdrawals again")
  var snapshot: Dictionary=game.player_snapshot(999)[1]
  check(not snapshot.has("bag"),"other characters cannot see private inventories")
+ verify_trophy_inventory(game, p, inventory)
  game.free()
  if not failed: print("PASS: item templates, rarity/tag loot matching, stacks, shared stash, rollback, persistent drops, concealed seeds, full-stack pouch recovery, generic items, filtering and privacy")
  quit(1 if failed else 0)
+
+
+func verify_trophy_inventory(game: Node, player: Dictionary, inventory: Control) -> void:
+ var reserve: Dictionary = game.seed_reserve(player)
+ var icons := {}
+ for item: Dictionary in Items.all().values():
+  if item.category != "monster_part": continue
+  var part: int = item.legacy_part
+  reserve.parts[part] = 1
+  var source := str(game.Enemies.get_kind(game.Parts.DEFINITIONS[part].monster).name)
+  var graft := Grafts.adaptation_for_item(item.id)
+  check(item.get("source_name") == source and not graft.is_empty(), "trophy names its current species and has an altar use: " + item.id)
+  var art := load(str(item.icon)) as Texture2D
+  check(art != null and art.get_size() == Vector2(64,64) and not icons.has(item.icon), "distinct imported inventory art for " + item.id)
+  icons[item.icon] = true
+ check(icons.size() == 24, "all ordinary, boss and Stalkling trophies have inventory art")
+ inventory.storage_pick.select(1)
+ inventory.filter_pick.select(3)
+ inventory.search.text = "drowned"
+ inventory.key = ""
+ inventory.refresh()
+ check(inventory.shown.size() == 1 and inventory.shown[0].item == "monster_21", "the boss's current name finds its pearl")
+ for id in ["monster_21","monster_10","monster_0"]:
+  var item := Items.get_item(id)
+  inventory.search.text = item.name
+  inventory.refresh()
+  var cell: Control = inventory.grid.get_child(0)
+  cell.grab_focus()
+  var tag: Control = cell._make_custom_tooltip(cell.tooltip_text)
+  var source: Label = tag.find_child("QuickTagMonsterSource",true,false)
+  var hint: Label = tag.find_child("QuickTagUse",true,false)
+  var graft := Grafts.adaptation_for_item(id)
+  check(inventory.selected.item == id and cell.texture != null and source != null and source.text == "From "+str(item.source_name)
+   and hint != null and hint.text == "Grafting Altar · "+str(graft.name) and str(graft.text) in inventory.details.text,
+   "the visible item and its Quick Tag show the same source and graft as the altar: "+id)
+  tag.free()
+ # This is the published order used by older Gardens. Preserve both the numeric stock and the item ID.
+ var disk := ConfigFile.new()
+ var path: String = game.progress.path + ".shepherd-stock"
+ check(disk.load(game.progress.path) == OK, "open the isolated Garden save")
+ var old_counts: Array = game.Parts.empty_counts()
+ old_counts[41] = 7
+ disk.set_value("garden","monster_materials",old_counts)
+ check(disk.save(path) == OK, "seed the historical trophy slot")
+ var restored = preload("res://progress.gd").new()
+ restored.path = path
+ restored.load_garden()
+ var sprout := Items.get_item("monster_10")
+ check(sprout.name == "Stalkling Sprout" and sprout.legacy_part == 41 and restored.part_count(41) == 7,
+  "all seven saved Shepherd Knots become spendable Stalkling Sprouts in the original slot")
+ restored.save_garden()
+ restored.load_garden()
+ check(restored.part_count(41) == 7, "saving the converted stock again neither loses nor duplicates a trophy")

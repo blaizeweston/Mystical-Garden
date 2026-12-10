@@ -107,7 +107,7 @@ func run():
  for stamp in 20:
   check(game.Learning.traits(memory,8,stamp)==game.Learning.traits(memory,8,stamp,{"ranged":4,"choke":4}),"older and newer measurements of the same pressure use one roll")
   check(game.Learning.traits(memory,1,stamp,{"ranged":8})==0,"opening encounters ignore adaptation")
- for kind in [10,11,12]:
+ for kind in [24,11,12]:
   var part=game.Parts.monster_part(kind)
   check(part>0 and game.Items.get_item(game.Items.part_id(part)).monster_tags.has(game.Enemies.get_kind(kind).id),"each new monster has a species-specific graft part")
  game.queue_free();await process_frame

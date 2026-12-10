@@ -49,25 +49,27 @@ func finish_expedition(identity: String, run_id: int) -> void:
 	if not entry.is_empty() and int(entry.run_id) == run_id: entry.closed = true
 
 ## Returns the accepted receipt key, or an empty string for a duplicate death.
-## Summons need a key for death-event deduplication but generate no awards.
+## Excluded deaths still reserve a key. Authenticated brood only roll their material.
 func admit_kill(epoch: int, spawn_token: String, death: Dictionary, candidates: Array[Dictionary], roll_trophy: Callable, roll_seed: Callable) -> String:
 	var key := "%d:%s" % [epoch, spawn_token]
 	if _receipts.has(key):
 		return ""
-	if death.summoned:
+	var definition := Enemies.trophy_source(death.kind)
+	var item_only := bool(death.get("brood_trophy", false)) and bool(death.summoned) and bool(definition.get("summoned_only", false))
+	if definition.is_empty() or ((death.summoned or definition.get("summoned_only", false)) and not item_only):
 		_receipts[key] = {"phase": Phase.EXCLUDED}
 		return key
 
 	var config := Director.config()
-	var definition := Enemies.get_kind(death.kind)
 	var boss := bool(definition.get("boss", false))
-	var sparks := int(config.leader_essence_sparks if death.leader else config.kill_essence_sparks) * (6 if boss else 1)
-	var xp := int(config.leader_class_xp if death.leader else config.kill_class_xp) * (8 if boss else 1)
+	var sparks := 0 if item_only else int(config.leader_essence_sparks if death.leader else config.kill_essence_sparks) * (6 if boss else 1)
+	var xp := 0 if item_only else int(config.leader_class_xp if death.leader else config.kill_class_xp) * (8 if boss else 1)
 	var rewards: Array[Dictionary] = []
 	for candidate in candidates:
 		if not candidate.profile_ready or not candidate.wild or candidate.fallen:
 			continue
 		var item := str(roll_trophy.call())
+		if item_only and item.is_empty(): continue
 		var boss_seed := {}
 		if boss:
 			var chance_roll := float(roll_seed.call())
@@ -84,11 +86,13 @@ func admit_kill(epoch: int, spawn_token: String, death: Dictionary, candidates: 
 		"key": key, "kind": death.kind, "position": death.position, "epoch": epoch,
 		"rewards": rewards, "run_rewards_granted": false, "phase": Phase.PENDING,
 	}
+	if item_only: _receipts[key].item_only = true
 	return key
 
 ## Gross Class XP earned, before any later forfeiture. Called once, only for a
 ## newly admitted death. Excluded summons have no awards.
 func experience_awards(key: String) -> Array:
+	if _receipts.get(key,{}).get("item_only",false): return []
 	return _receipts.get(key,{}).get("rewards",[]).map(func(row): return {"identity":row.identity,"xp":row.xp})
 
 ## Claims expedition-only awards before a permanent checkpoint settlement.
@@ -153,7 +157,7 @@ func pending_profile_ids() -> Array[String]:
 	var identities: Array[String] = []
 	for key in _receipts:
 		var receipt: Dictionary = _receipts[key]
-		if receipt.phase != Phase.PENDING:
+		if receipt.phase != Phase.PENDING or receipt.get("item_only", false):
 			continue
 		for reward: Dictionary in receipt.rewards:
 			var identity: String = reward.identity

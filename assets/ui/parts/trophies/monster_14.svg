@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Thornweft Mycelium</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#c9c3ab"/><stop offset="1" stop-color="#737a67"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M15 53 L20 39 L12 31 L12 25 L20 32 L23 35 L27 26 L20 17 L21 12 L28 20 L30 22 L33 12 L36 10 L34 26 L42 24 L50 16 L51 21 L44 29 L34 34 L31 42 L42 38 L48 31 L49 36 L44 43 L28 48 L22 54 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M20 49 L29 34 L32 26 M30 36 L38 31 M26 44 L36 41" fill="none" stroke="#eee6c4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

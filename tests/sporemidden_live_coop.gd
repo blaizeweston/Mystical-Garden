@@ -77,8 +77,18 @@ func host_run()->void:
 	mark("hit",Vitals.current_hp(guest))
 	if not require(await until(func():return marked("hit-seen")),"guest receives actual applied HP"):return
 	var kills:int=game.encounter_kill_records.size()
+	var config:Dictionary=game.Director.config()
+	var original:=config.duplicate(true)
+	config.trophy_chance=1.0;config.trophy_cap=1.0
+	var xp:Array=guest.character.xp.duplicate();var familiarity:Array=guest.character.monsters.duplicate()
+	var wallet:int=game.wallet_for(guest).earned_sparks()
 	Outgoing.hit_world(game,peer,child,mark_point,{"damage":1000.0,"knockback":0.0},Clock.now())
-	if not require(not game.encounter.alive(child) and game.encounter_kill_records.size()==kills,"child defeat remains reward-excluded"):return
+	config.merge(original,true)
+	if not require(not game.encounter.alive(child) and game.encounter_kill_records.size()==kills and game.flush_kill_rewards(),"child death settles without ordinary kill credit"):return
+	for player:Dictionary in [own,guest]:
+		var visible:Array=game.inventory_floor_snapshot(player)
+		if not require(visible.size()==1 and visible[0].item=="monster_10" and str(visible[0].id).ends_with(":"+str(Session.peer_for(player))),"each traveler sees one privately owned sprout"):return
+	if not require(guest.character.xp==xp and guest.character.monsters==familiarity and game.wallet_for(guest).earned_sparks()==wallet,"guest receives no duplicate progression"):return
 	mark("dead",child)
 	require(await until(func():return marked("dead-seen")),"guest receives actual defeated body state")
 func hints()->Array:return game.guest_replication.details().get("attack_hints",[])
@@ -113,4 +123,7 @@ func guest_run()->void:
 	if not require(await until(func():return marked("hit") and Vitals.current_hp(game.players[peer])==float(read("hit"))),"guest exact applied HP"):return
 	mark("hit-seen")
 	if not require(await until(func():return marked("dead") and game.enemy_health(int(read("dead")))==0),"actual child defeated"):return
+	if not require(await until(func():
+		var drops:Array=game.players[peer].get("ground_items",[])
+		return drops.size()==1 and drops[0].item=="monster_10" and str(drops[0].id).ends_with(":"+str(peer))),"sprout reaches only its real guest owner"):return
 	mark("dead-seen")

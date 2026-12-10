@@ -1,5 +1,6 @@
 extends VBoxContainer
 const Items=preload("res://item_catalog.gd")
+const Grafts=preload("res://expedition_grafts.gd")
 const Builds=preload("res://affinity_build.gd")
 const Slot=preload("res://inventory_slot.gd")
 const Weapons = preload("res://weapon_system.gd")
@@ -265,7 +266,7 @@ func present(fresh: Dictionary) -> void:
   if wanted!="" and wanted!="other" and wanted!=item.category: continue
   if rarity_pick.selected>0 and item.rarity!=Items.RARITIES[rarity_pick.selected-1]: continue
   var query:=search.text.strip_edges().to_lower()
-  if not query.is_empty() and query not in str(item.name).to_lower() and query not in " ".join(item.tags).to_lower():continue
+  if not query.is_empty() and query not in str(item.name).to_lower() and query not in " ".join(item.tags).to_lower() and query not in str(item.get("source_name","")).to_lower():continue
   shown.append(entry)
  shown.sort_custom(compare_entries)
  var pages:=maxi(1,ceili(shown.size()/float(PAGE_SIZE)));page=clampi(page,0,pages-1)
@@ -377,14 +378,17 @@ func show_details() -> void:
  if item.is_empty(): return
  var description:=Items.describe(item)
  if item.category=="monster_part":
-  description="A trophy that can fund an expedition improvement at a Grafting Altar."
+  var graft := Grafts.adaptation_for_item(str(item.id))
+  if not graft.is_empty():
+   description="Grafting Altar · %s\n%s"%[graft.name,graft.text]
  var owned:=int(selected.quantity)
  var location: String=STORAGE_NAMES.get(selected.bucket,"")
  details.text="[b]%s[/b]\n%s · %s\n%s · %d in stack"%[item.name,item.rarity,item.category.replace("_"," ").capitalize(),location,owned]
  var is_part: bool=item.category in ["plant_part","monster_part"]
  if is_part:
   if not item.tags.is_empty():details.text+="\nAttributes · "+Slot.display_tags(item.tags)
-  if not item.monster_tags.is_empty():details.text+="\nMonster tags · "+Slot.display_tags(item.monster_tags)
+  if not str(item.get("source_name","")).is_empty():details.text+="\nFrom "+str(item.source_name)
+  elif not item.monster_tags.is_empty():details.text+="\nMonster tags · "+Slot.display_tags(item.monster_tags)
  details.text+="\n\n"+description
  if not is_part:
   if not item.tags.is_empty():details.text+="\n\nAffinities: "+", ".join(item.tags)

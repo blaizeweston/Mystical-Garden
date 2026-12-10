@@ -1,4 +1,10 @@
-# Open 3D assets
+# Asset credits
+
+## Trophy inventory illustrations
+
+The 24 trophy icons are original illustrations for Mystical Garden. Their editable 64 × 64 SVGs are the production sources. Godot imports each at native size using its adjacent import settings. Filenames follow the inventory's stable item IDs. See the [trophy art](../ui/parts/trophies/) and [current species and grafts](../../docs/GRAFTING.md).
+
+## Open 3D assets
 
 The following sources are published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 

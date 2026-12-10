@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Stalkling Sprout</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#bbab7e"/><stop offset="1" stop-color="#646141"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M20 53 Q31 45 30 34 Q17 35 14 20 Q26 19 32 31 Q32 16 47 11 Q48 26 37 33 Q37 43 41 49 L36 46 L34 54 L31 47 L26 53 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M21 25 Q28 28 33 37 M43 18 Q33 29 33 42" fill="none" stroke="#decb99" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

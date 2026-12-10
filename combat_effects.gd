@@ -139,7 +139,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 			var root:=Node3D.new()
 			add_child(root)
 			root.position=stage.WILD_OFFSET
-			effect={"root":root,"build_payoff":Payoffs.create(root,event.shape,point(event.from),at,event.reach,affinity_overrides)}
+			effect={"root":root,"build_payoff":Payoffs.create(root,Payoffs.style(event),point(event.from),at,event.reach,affinity_overrides)}
 		elif ClassArt.accepts(event):
 			var root:=Node3D.new()
 			add_child(root)
@@ -185,7 +185,12 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 		effect.age=age
 		if event.kind=="proc" and visible_hit and (event.shape!="talon_mark" or motion_overrides.get("text.detail",0)>0):
 			var display_name: String={"talon_mark":"Graft mark","talon_payoff":"Graft eruption","mark_break":"Mark triggered","core_mark_burst":"Core Mark burst","shatter":"Shatter!","suppress":"Interrupted","echo":"Echo","link":"Linked hit","chorus":"Chorus","counter":"Counter!","brace":"Braced","momentum":"Death charge","pierce":"Pierced","punish":"Wind-up punished","siphon":"Life restored"}.get(str(event.shape),str(event.shape).capitalize())
-			feedback.proc_caption(display_name,at,Color(event.color),int(event.id),motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])>0)
+			var detailed: bool = motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])>0
+			var caption_at := at
+			if not detailed and event.get("form","")=="adaptation" and event.has("pattern"):
+				var origin := point(event.from)
+				if origin.distance_to(observer)<=sight: caption_at = origin
+			feedback.proc_caption(display_name,caption_at,Color(event.color),int(event.id),detailed)
 		if event.kind=="enemy_release" and visible_hit:
 			if event.shape=="pulled":feedback.text_at("Pulled",point(event.to),Color(event.color),int(event.id),true,3.45)
 			elif event.shape=="restored" and int(event.reach)>0:feedback.text_at("+%d"%int(event.reach),point(event.to),Color(event.color),int(event.id))

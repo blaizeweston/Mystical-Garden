@@ -146,7 +146,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Epic"
  },
  {
-  "name": "Huskwhorl Sting",
+  "name": "Huskwhorl Shell Splinter",
   "tags": [
    "storm",
    "piercing"
@@ -172,16 +172,16 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Epic"
  },
  {
-  "name": "Shepherd Knot",
+  "name": "Stalkling Sprout",
   "tags": [
-   "root",
-   "chain"
+   "spore",
+   "lunge"
   ],
   "effects": {
    "targets": 1,
    "recovery": 150
   },
-  "monster": 10,
+  "monster": 24,
   "rarity": "Rare"
  },
  {
@@ -362,7 +362,9 @@ static func make_definitions() -> Array:
   var data: Dictionary=BASE_DEFINITIONS[int(species_id.part)].duplicate(true) if int(species_id.part)<BASE_DEFINITIONS.size() and int(species_id.part) not in [HOOK,HEARTWOOD] else {"name":str(species_id.name)+" part","technique":"Faster strikes"}
   data.merge(species_id.effects,true);data.name=species_id.get("part_name",data.name);data.plant=species;data.tags=species_id.get("tags",["wood"]);entries[id]=data
  for i in MONSTER_DEFINITIONS.size():
-  var entry: Dictionary=MONSTER_DEFINITIONS[i];var data: Dictionary={"name":entry.name,"monster":i,"tags":entry.tags,"technique":"Monster graft","rarity":entry.get("rarity","Uncommon")}
+  # The item ID and stored component key keep their published inventory order.
+  # The monster field identifies the current drop source independently.
+  var entry: Dictionary=MONSTER_DEFINITIONS[i];var data: Dictionary={"name":entry.name,"monster":entry.monster,"item_id":"monster_"+str(i),"tags":entry.tags,"technique":"Monster graft","rarity":entry.get("rarity","Uncommon")}
   data.merge(entry.effects,true);entries["monster:"+str(enemies[i].id)]=data
  # Rare harvest products share the same component template as ordinary parts.
  for species in Seeds.DEFINITIONS.size():
@@ -391,7 +393,8 @@ static func make_definitions() -> Array:
   data.id=id
   if not data.has("tags"): data.tags=[]
   var historic: int=legacy.parts.find(id)
-  data.item_id="monster_"+str(data.monster) if data.has("monster") else "part_"+str(historic) if historic>0 else "plant_part_"+str(id).replace(":","_")
+  if not data.has("item_id"):
+   data.item_id="part_"+str(historic) if historic>0 else "plant_part_"+str(id).replace(":","_")
   result.append(data)
  return result
 
@@ -405,7 +408,7 @@ static func is_plant(part: int) -> bool:
 static func monster_part(kind: int) -> int:
  for part in range(1,DEFINITIONS.size()):
   if is_monster(part) and int(DEFINITIONS[part].monster)==kind: return part
- return HOOK
+ return EMPTY
 
 
 static func empty_counts() -> Array:

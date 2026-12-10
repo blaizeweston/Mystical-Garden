@@ -24,6 +24,8 @@ static func all() -> Dictionary:
   if monster:
    var enemy := Enemies.get_kind(int(Parts.DEFINITIONS[part].monster))
    entry.monster_tags = [str(enemy.id)]
+   entry.source_name = str(enemy.name)
+   entry.icon = "res://assets/ui/parts/trophies/%s.svg" % id
    entry.description = "Trophy from %s. %s" % [enemy.name, MONSTER_PART_DESCRIPTION]
   registry[id]=entry
  var custom=JSON.parse_string(FileAccess.get_file_as_string("res://assets/items/custom_items.json"))

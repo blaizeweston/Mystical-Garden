@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Sporemidden Brood Heart</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#b7a78a"/><stop offset="1" stop-color="#746b54"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M16 22 Q25 24 29 16 Q38 8 43 16 Q50 17 50 28 Q58 38 47 44 Q42 48 38 54 Q28 50 24 42 Q13 40 12 32 Q10 25 16 22 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M18 28 Q23 23 28 30 M30 21 Q35 14 40 19 M38 34 Q43 25 48 30 M30 36 Q32 44 37 47" fill="none" stroke="#e4ce9e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#433e33"><ellipse cx="23" cy="32" rx="3" ry="2"/><ellipse cx="37" cy="22" rx="2.5" ry="3"/></g>
+</svg>

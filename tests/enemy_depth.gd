@@ -12,14 +12,34 @@ func run() -> void:
  root.add_child(game);game.set_process(false);game.set_physics_process(false)
  var p: Dictionary=game.players[1];ExpeditionCase.set_membership(game, p, true);p.pos=Vector3.ZERO;p[PlayerVitals.STATE] = PlayerVitals.Health.new(10, 10)
  game.battlefield.configure(0,1);preload("res://tests/support/terrain_case.gd").walls(game.battlefield,[]);game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(0,0,1)
- for kind in game.Enemies.all().size():
+ for kind in game.Enemies.combat_all().size():
   var part: int = game.Parts.monster_part(kind)
   var enemy: Dictionary = game.Enemies.get_kind(kind)
+  if kind == 10:
+   check(part == game.Parts.EMPTY and game.roll_monster_item(kind).is_empty(), "retired Shepherd cannot create a trophy")
+   continue
   var item_id: String = game.Items.part_id(part)
   var item: Dictionary = game.Items.get_item(item_id)
-  check(game.Parts.DEFINITIONS[part].monster == kind and item_id == "monster_%d" % kind
+  check(game.Parts.DEFINITIONS[part].monster == kind and item_id == ("monster_10" if kind == 24 else "monster_%d" % kind)
    and item.monster_tags == [enemy.id], "stable trophy mapping for " + str(enemy.name))
-  check(str(enemy.name) in game.Items.describe(item), "trophy copy names its current enemy")
+  check(item.source_name == enemy.name and str(enemy.name) in game.Items.describe(item), "trophy copy names its current enemy")
+  check(game.roll_monster_item(kind) == item_id and game.roll_monster_item(kind,game.Enemies.BARK) == item_id,
+   "normal and adapted loot roll the real species material: " + str(enemy.name))
+ for invalid in [-1,game.Enemies.combat_all().size(),999]:
+  check(game.Parts.monster_part(invalid) == game.Parts.EMPTY and game.roll_monster_item(invalid).is_empty()
+   and game.roll_kill_trophy(invalid).is_empty(), "invalid source has no fallback trophy")
+ var sprout:Dictionary=game.Items.get_item("monster_10")
+ check(sprout.name == "Stalkling Sprout" and sprout.source_name == "Stalkling" and sprout.legacy_part == 41
+  and game.Parts.index_of("monster:root_shepherd") == sprout.legacy_part and game.Items.clean_counts({"monster_10":3}) == {"monster_10":3},
+  "stored trophy stack and component index resolve to today's sprout without losing stock")
+ var manifest:Dictionary=game.Character.ContentIDs.manifest()
+ var old_profile:Dictionary=game.Character.blank()
+ old_profile.monsters[10]=7
+ old_profile.monsters[23]=2
+ var restored:Dictionary=game.Character.normalize(game.Character.ContentIDs.profile(old_profile,manifest))
+ check(manifest.enemies.size()==24 and manifest.enemies[10]=="root_shepherd" and not manifest.enemies.has("stalkling")
+  and restored.monsters==old_profile.monsters and restored.monsters.size()==manifest.enemies.size(),
+  "historical Shepherd and boss familiarity survive independently of the sprout's trophy slot")
  check(game.Items.get_item("monster_2").name == "Mouldmass Cyst"
   and game.Items.get_item("monster_16").name == "Hookthief Rootlet"
   and game.Items.get_item("monster_17").name == "Cinderbole Emberwood",

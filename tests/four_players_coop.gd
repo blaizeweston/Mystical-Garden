@@ -135,7 +135,7 @@ func host_run():
  # A natural kill rewards all four and exposes a different owned pickup to each guest.
  var config=game.Director.config();var old_chance=config.trophy_chance;var old_cap=config.trophy_cap
  config.trophy_chance=1.0;config.trophy_cap=1.0
- var victim=game.make_scout(10,game.players[1].pos+Vector3(0,0,1),1);victim.hp=1;game.encounter.register_scout(victim, 0)
+ var victim=game.make_scout(19,game.players[1].pos+Vector3(0,0,1),1);victim.hp=1;game.encounter.register_scout(victim, 0)
  OutgoingHits.hit_world(game, HitSession.peer_for(game.players[1]), 0, game.players[1].pos, {"damage":1}, Time.get_ticks_msec())
  check(game.flush_kill_rewards(),"four-way individual kill rewards commit")
  config.trophy_chance=old_chance;config.trophy_cap=old_cap
@@ -376,7 +376,7 @@ func guest_run(index: int):
     expected_xp[int(own.frame)]+=1
     if own.get("ground_items",[]).size()==1 and game.guest_character.data.xp==expected_xp:
      check(str(own.ground_items[0].id).ends_with(":"+str(id)),"drop belongs to this guest")
-     check(own.ground_items[0].item==game.Items.part_id(game.Parts.monster_part(10)),"drop preserves killed species")
+     check(own.ground_items[0].item==game.Items.part_id(game.Parts.monster_part(19)),"drop preserves killed species")
      mark("kill_verified_"+str(index))
    for stage in ["wounded","renewed","fallen","revived","restored"]:
     verify_vitals_marker(stage,index)

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Rootwrought Heartwood</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#c2a276"/><stop offset="1" stop-color="#726342"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M11 42 L17 28 L37 11 L44 12 L41 19 L50 18 L51 25 L38 41 L29 48 L25 55 L21 50 L15 53 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M18 42 L25 30 L40 16 M23 46 L29 34 L44 24 M31 41 L44 29" fill="none" stroke="#ead4a1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

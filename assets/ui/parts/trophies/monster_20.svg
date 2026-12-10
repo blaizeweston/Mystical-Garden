@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Orchard Heartwood</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#c2ad80"/><stop offset="1" stop-color="#766244"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M12 35 Q8 24 20 18 Q30 16 34 10 L37 17 L49 15 L46 24 Q56 30 50 41 Q45 51 32 52 L25 55 L21 50 Q12 49 12 35 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M17 34 Q17 23 29 22 Q41 18 44 30 Q48 42 34 46 Q23 50 18 40 M22 34 Q22 27 30 27 Q40 25 40 33 Q40 41 32 42 Q24 42 24 36 M29 33 L35 32 L33 36" fill="none" stroke="#f1d6a2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

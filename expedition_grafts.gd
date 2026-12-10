@@ -23,10 +23,10 @@ const REINFORCEMENTS := {
 		"text":"Extend basic attack reach by 0.20 m.", "detail":"Up to +0.60 m from grafting. Applies to the weapon’s real hit geometry and projectile range. Cover still applies."},
 }
 const ADAPTATIONS := {
-	"silken_link": {"name":"Silken Mycelium", "item":"monster_14", "source":"monster:spore_widow",
+	"silken_link": {"name":"Thornweft Link", "item":"monster_14", "source":"monster:spore_widow",
 		"text":"A basic hit links to a nearby visible enemy for half your strike roll.",
 		"detail":"One other target within 3 m. Damage lands after 0.14 s, with at least 0.12 s between accepted links."},
-	"prismatic_echo": {"name":"Prismatic Gill", "item":"monster_18", "source":"monster:glasscap",
+	"prismatic_echo": {"name":"Wiltshade Echo", "item":"monster_18", "source":"monster:glasscap",
 		"text":"Every third qualifying basic hit primes an Echo against another enemy.",
 		"detail":"One visible target within 3 m takes half your strike roll after 0.24 s. An Echo stays ready until it finds a target and a queue slot."},
 	"chorus_pulse": {"name":"Chorus Node", "item":"monster_19", "source":"monster:root_choir",
@@ -35,7 +35,7 @@ const ADAPTATIONS := {
 	"funeral_charges": {"name":"Funeral Petal", "item":"monster_15", "source":"monster:pallbearer",
 		"text":"Earn a Death Charge on an eligible basic-attack kill. Spend one on a qualifying hit for +10 damage.",
 		"detail":"One shared limit of three with Reaper’s Death’s Due. Class charges spend first. The graft’s charges reset when you fall or change floors. Summoned enemies grant no charges."},
-	"cinder_field": {"name":"Cinder Antler", "item":"monster_17", "source":"monster:ashen_hart",
+	"cinder_field": {"name":"Emberwood Field", "item":"monster_17", "source":"monster:ashen_hart",
 		"text":"A qualifying basic hit grows a field that deals 10 damage per pulse.",
 		"detail":"A 1.8 m field lasts 2.6 s and pulses once per second. One active graft field per player, with at least 4 s between accepted fields."},
 	"rootlet_attraction": {"name":"Grasping Rootlet", "item":"monster_16", "source":"monster:graft_thief",
@@ -49,6 +49,71 @@ const ADAPTATIONS := {
 		"text":"An eligible basic-attack kill grants one Ward for 2 s while you have no Ward.",
 		"detail":"6 s cooldown after a grant. Summoned enemies grant no Ward.",
 		"ward_ms":2000, "cooldown_ms":6000},
+	"bramble_hook": {"name":"Bramble Hook", "item":"monster_0", "source":"monster:rootbound",
+		"text":"A basic hit pulls its target up to 0.8 m toward you.",
+		"detail":"3 s cooldown. Enemies winding up an attack resist the pull.",
+		"mode":"strike", "pull":0.8, "cooldown_ms":3000},
+	"afterbloom": {"name":"Afterbloom", "item":"monster_1", "source":"monster:nightbloom",
+		"text":"Every second basic hit leaves a spore that strikes the surviving target for 5 damage.",
+		"detail":"The spore bursts after 0.4 s. Moving behind cover breaks the follow-up.",
+		"mode":"burst", "pattern":"repeat", "contacts":2, "damage_hp":5, "delay_ms":400, "visual":"echo"},
+	"mire_hold": {"name":"Clinging Mould", "item":"monster_2", "source":"monster:gallhorn",
+		"text":"A basic hit within 2 m roots its target for 0.6 s.",
+		"detail":"4 s cooldown. The target must survive the hit.",
+		"mode":"root", "pattern":"contact", "radius":2.0, "root_ms":600, "cooldown_ms":4000},
+	"pollen_mend": {"name":"Sheltering Pollen", "item":"monster_3", "source":"monster:bellcap",
+		"text":"Every third basic hit heals you or a nearby traveler for 4 HP.",
+		"detail":"Chooses the traveler missing the most HP within 3 m and in sight. Stays ready if everyone is healthy.",
+		"mode":"mend", "contacts":3, "heal_hp":4, "radius":3.0},
+	"wicker_punish": {"name":"Wicker Riposte", "item":"monster_4", "source":"monster:thornmaw",
+		"text":"Basic hits deal 4 extra damage while an enemy winds up an attack.",
+		"detail":"The bonus applies to the direct hit before enemy defenses.",
+		"mode":"strike", "condition":"windup", "bonus_hp":4},
+	"blight_patch": {"name":"Blightbed", "item":"monster_6", "source":"monster:orchid",
+		"text":"A basic hit plants spores that deal 4 damage per pulse within 1.5 m.",
+		"detail":"The bed lasts 2.2 s and pulses once per second. 5 s cooldown.",
+		"mode":"field", "field":"growth", "radius":1.5, "duration_ms":2200, "power_hp":4, "cooldown_ms":5000},
+	"timber_impact": {"name":"Timber Blow", "item":"monster_7", "source":"monster:colossus",
+		"text":"A basic hit adds 0.9 m of knockback and 0.15 s of stagger.",
+		"detail":"3.5 s cooldown. Heavy or anchored enemies resist displacement.",
+		"mode":"strike", "knockback":0.9, "stagger":150, "cooldown_ms":3500},
+	"shell_ring": {"name":"Shellwhorl", "item":"monster_8", "source":"monster:wasp",
+		"text":"Every third basic hit strikes other enemies within 2 m of you for 5 damage.",
+		"detail":"Only enemies in sight are struck. The ring stays ready until it can hit another enemy.",
+		"mode":"burst", "pattern":"self_ring", "contacts":3, "radius":2.0, "damage_hp":5, "delay_ms":140, "visual":"chorus"},
+	"brood_burst": {"name":"Broodburst", "item":"monster_9", "source":"monster:broodmother",
+		"text":"A basic-attack kill scatters spores for 6 damage to up to two nearby enemies.",
+		"detail":"Finds visible enemies within 2.8 m of the fallen target. Summoned kills cannot trigger it.",
+		"mode":"burst", "pattern":"kill", "limit":2, "radius":2.8, "damage_hp":6, "delay_ms":200, "visual":"link"},
+	"sprout_lunge": {"name":"Sprout Lunge", "item":"monster_10", "source":"monster:root_shepherd",
+		"text":"Your basic attack deals 3 extra damage to an enemy at full health.",
+		"detail":"Checks the enemy’s health on impact. The bonus applies before enemy defenses.",
+		"mode":"strike", "condition":"fresh", "bonus_hp":3},
+	"lantern_draw": {"name":"Lantern Draw", "item":"monster_12", "source":"monster:lantern_lure",
+		"text":"A basic hit from at least 3 m away pulls the target up to 1.8 m toward you.",
+		"detail":"4 s cooldown. Enemies winding up an attack resist the pull.",
+		"mode":"strike", "min_range":3.0, "pull":1.8, "cooldown_ms":4000},
+	"seam_lash": {"name":"Seam Lash", "item":"monster_13", "source":"monster:seamroot",
+		"text":"A basic hit lashes through its target for 6 damage to one enemy behind it.",
+		"detail":"Searches a 3 m lane past impact. Walls block the lash. 2 s cooldown.",
+		"mode":"burst", "pattern":"lane", "limit":1, "radius":3.0, "lane_width":0.65,
+		"damage_hp":6, "delay_ms":180, "cooldown_ms":2000, "visual":"link"},
+	"orchard_anchor": {"name":"Orchard Stance", "item":"monster_20", "source":"monster:orchard",
+		"text":"After standing still for 1 s, your basic hits deal 5 extra damage.",
+		"detail":"Moving breaks the stance. Checks your footing when the hit lands.",
+		"mode":"strike", "condition":"braced", "stationary_ms":1000, "bonus_hp":5},
+	"drowned_spring": {"name":"Pearl Spring", "item":"monster_21", "source":"monster:drowned",
+		"text":"A basic-attack kill opens a pool that heals nearby travelers and clears their movement slow.",
+		"detail":"Each pulse heals 3–5 HP within 2.2 m. Lasts 2.5 s and pulses once per second. 6 s cooldown. Summoned kills grant no pool.",
+		"mode":"field", "field":"tide", "on_kill":true, "radius":2.2, "duration_ms":2500, "power_hp":4, "cooldown_ms":6000},
+	"spindle_bind": {"name":"Spindle Bind", "item":"monster_22", "source":"monster:matriarch",
+		"text":"A basic hit roots one other enemy near your target for 1.2 s.",
+		"detail":"Finds the nearest visible enemy within 3 m. 4 s cooldown on a successful bind.",
+		"mode":"root", "pattern":"neighbor", "radius":3.0, "root_ms":1200, "cooldown_ms":4000},
+	"bloom_corona": {"name":"Bloom Corona", "item":"monster_23", "source":"monster:nameless",
+		"text":"A basic hit blooms for 8 damage to every other visible enemy near its target.",
+		"detail":"Opens after 0.35 s within 3.5 m of impact. 5 s cooldown on a successful cast.",
+		"mode":"burst", "pattern":"ring", "radius":3.5, "damage_hp":8, "delay_ms":350, "cooldown_ms":5000, "visual":"chorus"},
 }
 
 
@@ -117,14 +182,16 @@ class Ledger extends RefCounted:
 		for id in REINFORCEMENTS.keys() + ADAPTATIONS.keys():
 			var unique := ADAPTATIONS.has(id)
 			var definition: Dictionary = ADAPTATIONS[id] if unique else REINFORCEMENTS[id]
-			var quote := _quote(id, current, project_stats)
 			var count := _receipts.filter(func(receipt): return receipt.id == id).size()
+			var part := _material_part(definition.item, false) if unique else 0
+			if unique and count == 0 and int(carried[part]) < int(PLAYTEST.cost):
+				continue
+			var quote := _quote(id, current, project_stats)
 			var comparison: Array = quote.comparison
 			var row := {"id":id, "name":definition.name, "unique":unique, "text":definition.text, "detail":definition.detail,
 				"values":_change_text(comparison), "comparison":comparison, "reason":quote.reason, "count":count}
 			if unique:
 				row.merge(ADAPTATION_PREVIEWS.get(id,{}))
-				var part := _material_part(definition.item, false)
 				row.material = _material_row(part, int(carried[part]))
 			data.options.append(row)
 		return data
@@ -264,3 +331,10 @@ static func decode_request(action: String) -> Dictionary:
 	if not request_data.get("id") is String or not request_data.get("item") is String:
 		return {}
 	return request_data
+
+
+static func adaptation_for_item(item: String) -> Dictionary:
+	for adaptation: Dictionary in ADAPTATIONS.values():
+		if adaptation.item == item:
+			return adaptation
+	return {}

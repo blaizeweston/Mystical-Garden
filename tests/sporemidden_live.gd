@@ -18,7 +18,11 @@ func run()->void:
 	var player:Dictionary=game.players[1]
 	Case.set_membership(game,player,true);player[Vitals.STATE]=player[Vitals.STATE].with_hp(100);player[Cond.STATE]=player[Cond.STATE].clear_all()
 	var slot:=World.generate(game,player)
-	var failure:="normal generated marked Sporemidden missing" if slot<0 else Practice.exercise(game,slot)
+	var config:Dictionary=game.Director.config()
+	var original:=config.duplicate(true)
+	config.trophy_chance=1.0;config.trophy_cap=1.0
+	var failure:="normal generated marked Sporemidden missing" if slot<0 else Practice.exercise(game,slot,true)
+	config.merge(original,true)
 	Clock.end_stepped();game.free()
 	if not failure.is_empty():printerr("FAIL: ",failure);quit(1);return
 	print("PASS: actual ordinary Sporemidden bounded hatch and independent certified Stalkling lunges, no duplicate reward")

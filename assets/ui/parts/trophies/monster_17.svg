@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Cinderbole Emberwood</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#b69373"/><stop offset="1" stop-color="#53443d"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M11 43 L19 33 L18 27 L26 25 L33 14 L37 18 L48 10 L45 23 L52 23 L48 37 L33 48 L25 53 L25 46 L18 51 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M20 43 L29 35 L28 30 L37 25 L43 17 M28 43 L36 36 L41 35 L46 28" fill="none" stroke="#ffb471" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

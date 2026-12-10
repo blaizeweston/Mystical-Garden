@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Brambleknot Hook</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#ab8662"/><stop offset="1" stop-color="#604728"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M14 49 Q28 37 32 23 Q37 9 46 12 Q55 16 48 25 L46 20 Q41 15 39 24 Q37 33 34 38 L43 34 L35 44 L27 45 L22 52 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M19 48 Q32 39 37 23 M38 18 Q43 11 48 16" fill="none" stroke="#c5b17c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

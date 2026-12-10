@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Pollenveil Bellcap</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#c5be89"/><stop offset="1" stop-color="#788153"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M12 31 Q22 28 22 20 Q24 10 33 12 Q42 10 44 22 Q47 29 54 33 Q51 39 40 39 L36 50 Q29 55 27 48 L30 37 Q18 38 12 31 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M20 32 Q34 27 47 33 M25 31 L22 34 M32 30 L30 35 M40 31 L38 36 M34 41 L32 47" fill="none" stroke="#efe1b0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

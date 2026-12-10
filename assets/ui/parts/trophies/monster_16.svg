@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Hookthief Rootlet</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#b4a977"/><stop offset="1" stop-color="#6c7350"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M14 48 Q20 39 30 35 Q36 32 35 26 Q33 19 39 12 Q35 26 41 25 Q48 25 49 14 Q56 29 44 32 L39 34 Q37 40 27 43 L23 52 L21 47 L16 54 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M20 45 Q25 39 32 38 Q37 36 39 32 M40 29 Q47 29 50 24" fill="none" stroke="#e8d2a1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

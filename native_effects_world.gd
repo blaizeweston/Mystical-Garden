@@ -23,7 +23,8 @@ func source_current(event: Dictionary) -> bool:
  var p: Dictionary=world.players.get(int(event.get("owner",0)),{})
  if int(event.get("epoch",-1))!=world.participation.epoch() or not PlayerLifecycle.matches(p,int(event.get("life",-1))) or not world.Life.alive(p):return false
  if event.has("binding") and not world.network_session.matches(int(event.owner),int(event.binding)):return false
- return not event.has("graft_source") or PlayerLifecycle.matches(p,int(event.graft_source.life))
+ return not event.has("graft_source") or (PlayerLifecycle.matches(p,int(event.graft_source.life))
+  and Grafts.Expedition.run_identity(p)==int(event.graft_source.get("run",-1)))
 
 func end(event: Dictionary) -> void:
  var world:=_current()

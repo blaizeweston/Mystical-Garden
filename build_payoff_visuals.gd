@@ -3,12 +3,17 @@ extends RefCounted
 const SHADER=preload("res://assets/shaders/build_payoff.gdshader")
 const CONTROLS:={"payoff.ink":[.85,.25,1.,.01,"Payoff stroke opacity","α"],"payoff.edge":[1.,.5,1.5,.05,"Payoff stroke width","×"]}
 const PREVIEWS:=["avalanche_stack","shatterwave","bloodletting","harvest_spend","bloom_echo","link","echo","chorus"]
-const TITLES:=["Avalanche · propagated stack","Shatterwave · area discharge","Bloodletting · aimed cut","Harvest · bonus health spent","Echoing Growth · bloom pulse","Silken Mycelium · link","Prismatic Gill · echo","Chorus Node · contact"]
+const TITLES:=["Avalanche · propagated stack","Shatterwave · area discharge","Bloodletting · aimed cut","Harvest · bonus health spent","Echoing Growth · bloom pulse","Thornweft Link · link","Wiltshade Echo · echo","Chorus Node · contact"]
 const STYLES:={"avalanche_stack":0,"shatterwave":1,"bloodletting":2,"harvest_spend":3,"bloom_echo":4,"link":5,"echo":6,"chorus":7}
 const LINKS:=["avalanche_stack","link","echo","chorus"]
 
+static func style(event:Dictionary)->String:
+	if event.kind=="proc" and event.get("form","")=="adaptation":
+		return str(event.get("pattern",event.shape))
+	return event.shape
+
 static func accepts(event:Dictionary)->bool:
-	if event.kind=="proc":return event.get("form","")=="adaptation" and event.shape in ["link","echo","chorus"]
+	if event.kind=="proc":return event.get("form","")=="adaptation" and style(event) in ["link","echo","chorus"]
 	if event.kind=="link":return event.shape=="avalanche_stack"
 	return event.kind=="ability" and event.shape in ["shatterwave","bloodletting","harvest_spend","bloom_echo"]
 

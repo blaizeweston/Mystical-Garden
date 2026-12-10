@@ -1292,9 +1292,9 @@
     ],
     "_defers_kill_profiles": ["loot"],
     "flush_kill_rewards": ["loot"],
-    "_queue_monster_reward": ["loot"],
-    "_apply_pending_kill_rewards": ["loot"],
-    "_apply_run_kill_reward": ["loot"],
+    "_queue_monster_reward": ["loot", "bounded_brood", "items"],
+    "_apply_pending_kill_rewards": ["loot", "bounded_brood", "items"],
+    "_apply_run_kill_reward": ["loot", "bounded_brood", "items"],
     "_publish_kill_reward_notices": ["loot"],
     "_kill_reward_identity": ["loot"],
     "award_combat_progress": [
@@ -1640,7 +1640,9 @@
       "loot"
     ],
     "monster_loot_tags": [
-      "loot"
+      "loot",
+      "bounded_brood",
+      "items"
     ],
     "roll_monster_item": [
       "loot"
@@ -1671,7 +1673,9 @@
       "manifestations",
       "enemies",
       "loot",
-      "encounter_roster", "sustained_support", "committed_front_trail"
+      "encounter_roster", "sustained_support", "committed_front_trail",
+      "bounded_brood",
+      "items"
     ],
     "death_events_snapshot": [
       "corpse_reanimation",
@@ -1726,7 +1730,9 @@
       "combat"
     ],
     "roll_kill_trophy": [
-      "loot"
+      "loot",
+      "bounded_brood",
+      "items"
     ],
     "receive_vitals": ["foundation", "guest_replication"],
     "attract_loot": [
@@ -1771,7 +1777,7 @@
     "orchard_coop":{"kind":"pair","systems":["wilds_bestiary","orchard_encounter","boss_lair_fights","world_snapshot","network_session","guest_replication","expedition_continuation","loot"],"package":false},
     "orchard_party":{"kind":"party","systems":["orchard_encounter","boss_lair_fights","world_snapshot","network_session","guest_replication","expedition_continuation","loot"],"package":false},
     "orchard_suspend":{"kind":"unit","systems":["orchard_encounter","boss_lair_fights","expedition_continuation","expedition_participation","departure_settlement","persistence_operations","expedition_statistics","loot"],"package":false},
-    "expedition_suspend": {"kind":"unit","systems":["loot","expedition_continuation","expedition_participation","network_session","departure_settlement","persistence_operations"],"package":false},
+    "expedition_suspend": {"kind":"unit","systems":["loot","expedition_continuation","expedition_participation","network_session","departure_settlement","persistence_operations", "expedition_grafts", "items"],"package":false},
     "enemy_framework_suspend": {"kind":"unit","systems":["enemy_native_backend","enemy_framework_live","expedition_continuation","expedition_participation","encounter_roster","departure_settlement","persistence_operations"],"package":false},
     "botanical_elites": {"kind":"unit","systems":["brambleknot_motion", "enemy_framework_live","enemy_native_backend","encounter_roster","enemy_attack_execution","enemy_balance","presentation","enemy_tactics","encounter_composition","phase_shell","bounded_brood","manifestations","health_pressure","enemy_attack_plan","world_snapshot","developer_testing_arena"],"package":false},
     "botanical_elites_coop": {"kind":"pair","systems":["brambleknot_motion", "enemy_framework_live","enemy_native_backend","encounter_roster","enemy_attack_execution","enemy_balance","presentation","enemy_tactics","world_snapshot","network_session","enemy_attack_plan"],"package":false},
@@ -1963,8 +1969,8 @@
     "chorusreed_live_coop": {"kind":"pair","systems":["sonic_relay","enemy_framework_live","enemies","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation"],"package":false},
     "gravegraft_live":{"kind":"unit","systems":["corpse_reanimation","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","combat","world_presentation","terrain","loot","expedition_statistics"],"package":false},
     "gravegraft_live_coop":{"kind":"pair","systems":["corpse_reanimation","enemy_framework_live","enemies","encounter_roster","world_snapshot","guest_replication","network_session","world_presentation","loot","expedition_statistics"],"package":false},
-    "sporemidden_live":{"kind":"unit","systems":["bounded_brood","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_presentation","terrain","loot"],"package":false},
-    "sporemidden_live_coop":{"kind":"pair","systems":["bounded_brood","enemy_framework_live","enemies","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation"],"package":false},
+    "sporemidden_live":{"kind":"unit","systems":["bounded_brood","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_presentation","terrain","loot", "items"],"package":false},
+    "sporemidden_live_coop":{"kind":"pair","systems":["bounded_brood","enemy_framework_live","enemies","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation", "items", "loot"],"package":false},
     "wiltshade_live":{"kind":"unit","systems":["manifestations","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_presentation","terrain","loot","expedition_statistics"],"package":false},
     "wiltshade_live_coop":{"kind":"pair","systems":["manifestations","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_snapshot","guest_replication","network_session","world_presentation"],"package":false},
     "lanternmaw_live": {"kind":"unit","systems":["lantern_bait","wild_flora","enemy_framework_live","enemies","enemy_attack_plan","encounter_roster","incoming_player_hit","world_presentation","terrain","loot"],"package":false},
@@ -1999,7 +2005,7 @@
     },
     "encounter_roster": {"kind":"unit","systems":["corpse_reanimation","encounter_roster","enemies","combat","world_snapshot", "enemy_tactics"],"package":true},
     "ec01_affinity_cards_party": {"profile": "affinity", "kind": "party", "systems": ["player_cooldowns", "expedition_wallet", "ui_copy", "expedition_summary", "expedition_grafts", "affinity_cards", "expeditions", "combat_affinity_contracts", "classes", "combat", "connection_flow", "world_snapshot", "hex_terrain", "encounter_roster", "expedition_participation", "network_session", "player_protection", "player_hit_conditions", "gameplay_ui", "player_build_ui", "progression_ui"], "package": false},
-    "ec01_affinity_cards": {"kind": "unit", "systems": ["player_vitals", "player_cooldowns", "expedition_wallet", "ui_copy", "expedition_summary", "expedition_grafts", "affinity_cards", "expeditions", "combat_affinity_contracts", "classes", "combat", "life", "weapons", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "player_protection", "player_hit_conditions", "gameplay_ui", "player_build_ui", "progression_ui"], "package": false},
+    "ec01_affinity_cards": {"kind": "unit", "systems": ["player_vitals", "player_cooldowns", "expedition_wallet", "ui_copy", "expedition_summary", "expedition_grafts", "affinity_cards", "expeditions", "combat_affinity_contracts", "classes", "combat", "life", "weapons", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "player_protection", "player_hit_conditions", "gameplay_ui", "player_build_ui", "progression_ui", "network_session", "items"], "package": false},
     "ct05_oracle": {"kind": "unit", "systems": ["player_lifecycle", "player_cooldowns", "oracle_progression", "classes", "class_tree_access", "combat_affinity_contracts", "combat", "life", "ability_aim", "enemy_tactics", "incoming_player_hit", "player_protection", "player_hit_conditions", "player_build_ui", "progression_ui"], "package": false},
     "ct05_oracle_coop": {"profile": "affinity", "kind": "pair", "systems": ["oracle_progression", "classes", "class_tree_access", "combat_affinity_contracts", "combat", "life", "ability_aim", "connection_flow", "world_snapshot", "hex_terrain", "player_protection", "player_hit_conditions", "player_build_ui", "progression_ui"], "package": false},
     "ct05_oracle_party": {"profile": "affinity", "kind": "party", "systems": ["oracle_progression", "classes", "class_tree_access", "combat_affinity_contracts", "combat", "life", "ability_aim", "connection_flow", "world_snapshot", "hex_terrain", "player_protection"], "package": false},
@@ -2014,9 +2020,9 @@
     "ct04_reaper": {"kind":"unit","systems":["player_cooldowns","expedition_grafts", "reaper_progression","warden_progression","ranger_progression","classes","class_tree_access","combat_affinity_contracts","combat","life","terrain","ability_aim", "incoming_player_hit", "player_protection", "player_hit_conditions", "progression_ui"],"package":false},
     "ct04_reaper_coop": {"profile": "affinity", "kind":"pair","systems":["reaper_progression","warden_progression","classes","class_tree_access","combat_affinity_contracts","connection_flow","world_snapshot","combat","life","hex_terrain", "player_protection"],"package":false},
     "ct04_reaper_party": {"profile": "affinity", "kind":"party","systems":["reaper_progression","warden_progression","weaver_progression","classes","class_tree_access","combat_affinity_contracts","connection_flow","world_snapshot","combat","life","hex_terrain"],"package":false},
-    "cr05_native_grafts": {"profile": "affinity", "kind":"unit","systems":["wilds_upgrade_ui","garden_feature_ui", "player_lifecycle", "expedition_wallet", "expedition_grafts", "affinity_cards", "combat_affinity_contracts", "weapons", "classes", "combat", "life", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "player_build_ui"],"package":false},
-    "cr05_native_grafts_coop": {"profile": "affinity", "kind":"pair","systems":["garden_feature_ui", "expedition_grafts", "combat_affinity_contracts","weapons","classes","connection_flow","world_snapshot"],"package":false},
-    "cr05_native_grafts_party": {"profile": "affinity", "kind":"party","systems":["garden_feature_ui", "expedition_grafts", "combat_affinity_contracts","weapons","classes","connection_flow","world_snapshot"],"package":false},
+    "cr05_native_grafts": {"profile": "affinity", "kind":"unit","systems":["wilds_upgrade_ui","garden_feature_ui", "player_lifecycle", "expedition_wallet", "expedition_grafts", "affinity_cards", "combat_affinity_contracts", "weapons", "classes", "combat", "life", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "player_build_ui", "loot", "items", "enemies", "encounter_roster", "combat_effects", "player_vitals"],"package":false},
+    "cr05_native_grafts_coop": {"profile": "affinity", "kind":"pair","systems":["garden_feature_ui", "expedition_grafts", "combat_affinity_contracts","weapons","classes","connection_flow","world_snapshot", "loot", "items"],"package":false},
+    "cr05_native_grafts_party": {"profile": "affinity", "kind":"party","systems":["garden_feature_ui", "expedition_grafts", "combat_affinity_contracts","weapons","classes","connection_flow","world_snapshot", "loot", "items"],"package":false},
     "cr04c_void": {"kind":"unit","systems":["void_affinity","core_combat","combat_affinity_contracts","combat"],"package":false},
     "cr04c_void_coop": {"profile": "affinity", "kind":"pair","systems":["void_affinity","core_combat","combat_affinity_contracts","connection_flow","world_snapshot"],"package":false},
     "cr04c_mixed_party": {"profile": "affinity", "kind":"party","systems":["storm_affinity","spirit_affinity","void_affinity","core_combat","combat_affinity_contracts","connection_flow","world_snapshot"],"package":false},
@@ -2915,7 +2921,9 @@
         "enemy_attack_plan",
         "wilds_skill_tactics",
         "thief_escape",
-        "enemy_balance"
+        "enemy_balance",
+        "items",
+        "bounded_brood"
       ],
       "package": true
     },
@@ -3090,7 +3098,8 @@
         "expedition_participation",
         "network_session",
         "player_protection",
-        "actor_collision"
+        "actor_collision",
+        "bounded_brood"
       ],
       "package": true
     },
@@ -3490,7 +3499,9 @@
         "core_combat",
         "weapon_balance",
         "gameplay_ui",
-        "player_build_ui"
+        "player_build_ui",
+        "expedition_grafts",
+        "enemies"
       ],
       "package": false
     },
@@ -3612,7 +3623,8 @@
         "encounter_roster",
         "enemy_tactics",
         "enemy_attack_execution",
-        "expedition_participation"
+        "expedition_participation",
+        "bounded_brood"
       ],
       "package": true
     },
@@ -5890,7 +5902,23 @@
     "spirit_affinity.gd": {
       "card_status_deadlines": ["spirit_affinity","affinity_cards","combat_effects","presentation","world_snapshot"]
     },
+    "expedition_grafts.gd": {
+      "adaptation_for_item": ["expedition_grafts","items","player_build_ui"]
+    },
+    "enemy_catalog.gd": {
+      "trophy_source": ["enemies","loot","items","bounded_brood"]
+    },
+    "enemy_sporemidden.gd": {
+      "drops_sprout": ["bounded_brood","loot","encounter_roster","enemy_framework_live"]
+    },
+    "build_payoff_visuals.gd": {
+      "style": ["combat_effects","presentation","expedition_grafts","developer_live_tuning"]
+    },
     "native_grafts.gd": {
+      "index_botanical_sources": ["expedition_grafts","weapons","combat_effects"],
+      "tune_strike": ["expedition_grafts","weapons","combat","encounter_roster"],
+      "botanical_contact": ["expedition_grafts","weapons","combat_effects","player_vitals","encounter_roster"],
+      "mend": ["expedition_grafts","player_vitals","combat_effects","expedition_participation"],
       "coil_snare": ["expedition_grafts","weapons","player_protection","player_hit_conditions"],
       "fern_ward": ["expedition_grafts","weapons","player_protection","player_hit_conditions"]
     },
@@ -6826,6 +6854,7 @@
     },
     "combat_effects.gd": {
       "sync": [
+        "expedition_grafts",
         "nightbloom_presentation",
         "avatar_motion_view",
         "boss_phase_fights",
@@ -7709,7 +7738,7 @@
     "content_validator.gd": {
       "newline": "crlf",
       "regions": {
-        "botanical_offspring_validation":{"systems":["bounded_brood","enemies","enemy_framework_live"]},
+        "botanical_offspring_validation":{"systems":["bounded_brood","enemies","enemy_framework_live","loot","items","expedition_grafts"]},
         "botanical_offspring_balance":{"systems":["bounded_brood","enemy_balance"]},
         "botanical_offspring_count":{"systems":["bounded_brood","enemies","world_snapshot"]},
         "ct01_whole_xp_1": {

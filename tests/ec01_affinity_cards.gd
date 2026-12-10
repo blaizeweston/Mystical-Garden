@@ -823,7 +823,18 @@ func verify_attack_speed() -> void:
 
 func verify_unresolved_rejoin() -> void:
 	reset()
-	at_checkpoint(3)
+	var grafts = preload("res://expedition_grafts.gd")
+	var trophy: int = game.Items.get_item("monster_21").legacy_part
+	ExpeditionCase.set_world(game,{"encounter_number":8})
+	ally.pos = game.battlefield.graft
+	ally[grafts.STATE] = grafts.Ledger.new(2)
+	ally.carried_parts[trophy] = 2
+	var graft_request: String = grafts.request(grafts.owner_details(ally,8),"drowned_spring","monster_21")
+	game._purchase_expedition_graft(2,ally,graft_request)
+	var graft_receipt := {"id":"drowned_spring","item":"monster_21","serial":1,"floor":8}
+	check(grafts.owner_details(ally,8).copies==[graft_receipt] and ally.carried_parts[trophy]==1,
+		"the departing traveler has paid for one boss graft")
+	at_checkpoint(9)
 	var identity := "6a7c3d11180b4c4281f6bb8aef799a51"
 	var ticket := "ab".repeat(32)
 	SessionCase.set_identity(game, ally, identity)
@@ -842,11 +853,14 @@ func verify_unresolved_rejoin() -> void:
 	var current: Dictionary = game.checkpoint_card_data(returned)[0]
 	check(current==original and Cards.ledger(returned)==ledger and game.wallet_for(returned)==wallet
 		and not game.checkpoint_ready.has(3),"new peer binding recovers the exact unresolved choices, revision and wallet")
+	check(grafts.owner_details(returned,8).copies==[graft_receipt] and grafts.owner_details(returned,8).used
+		and returned.carried_parts[trophy]==1 and grafts.ADAPTATIONS.drowned_spring.source in game.weapon_stats(returned).affinity_build.improvements.adaptations,
+		"the ticketed guest retains the paid graft, consumed altar, remaining trophy and active combat effect")
 	var command: String = game.affinity_checkpoint_action(current.revision,"0")
 	game.garden_action(3,command)
 	game.garden_action(3,command)
 	check(Cards.ledger(returned).copies().size()==1 and Cards.ledger(returned).offer().closed
-		and game.checkpoint_ready.get(3)==3 and game.wallet_for(returned)==wallet,
+		and game.checkpoint_ready.get(3)==9 and game.wallet_for(returned)==wallet,
 		"the rejoined character resolves that offer once and becomes gate-ready")
 
 

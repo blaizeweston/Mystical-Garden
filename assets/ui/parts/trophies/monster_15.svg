@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Gravegraft Funeral Petal</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#c2a5b3"/><stop offset="1" stop-color="#6d586c"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M18 49 Q24 42 21 34 Q14 16 27 13 Q31 8 34 14 Q45 11 48 20 Q53 32 40 40 Q32 43 26 53 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M24 46 Q34 37 37 20 M30 38 L25 27 M34 31 L43 24" fill="none" stroke="#f0d5ce" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

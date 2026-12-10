@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Chorusreed Resonator</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#d1bd92"/><stop offset="1" stop-color="#8a795e"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M13 42 L24 18 L31 16 L29 23 L34 13 L41 12 L37 24 L44 20 L51 21 L39 47 L25 54 L17 50 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M16 43 L25 23 M22 46 L33 21 M29 46 L40 27 M18 44 Q28 50 37 42 M22 20 L28 21 M33 16 L38 17 M43 24 L48 25" fill="none" stroke="#f1ddaf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

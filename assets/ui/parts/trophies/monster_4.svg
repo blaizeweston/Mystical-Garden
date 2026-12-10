@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Wickerthorn Spine</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#be9779"/><stop offset="1" stop-color="#795747"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M13 50 L27 31 L23 30 L34 20 L51 10 L43 27 L45 29 L34 38 L36 39 L21 51 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M18 46 Q31 34 44 19 M30 34 L35 32 M34 29 L38 28" fill="none" stroke="#efd1a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

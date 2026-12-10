@@ -104,7 +104,6 @@ static func validate() -> Array[String]:
  var boss_count:=0
  for kind in Enemies.all().size():
   var entry: Dictionary=Enemies.get_kind(kind)
-  if Parts.MONSTER_DEFINITIONS.size()<=kind or int(Parts.DEFINITIONS[Parts.monster_part(kind)].get("monster",-1))!=kind: errors.append("Missing trophy mapping "+str(entry.id))
   if entry.get("boss",false):
    boss_count+=1
    if entry.get("moves",[]).size()<3 or str(entry.get("lair","")).is_empty(): errors.append("Incomplete boss template "+str(entry.id))
@@ -113,9 +112,32 @@ static func validate() -> Array[String]:
  if boss_count!=4: errors.append("Expected four expedition bosses")
  var combat_enemies:Array=Enemies.combat_all()
  errors.append_array(unique(combat_enemies,"combat enemy"))
+ var graft_items := {}
+ for graft: Dictionary in preload("res://expedition_grafts.gd").ADAPTATIONS.values():
+  var item := str(graft.get("item",""))
+  var component := Parts.index_of(str(graft.get("source","")))
+  if not Parts.is_monster(component) or Parts.DEFINITIONS[component].item_id != item:
+   errors.append("Graft trophy and component do not match: "+item)
+  if graft_items.has(item): errors.append("Duplicate graft for trophy "+item)
+  graft_items[item] = true
+ for kind in combat_enemies.size():
+  var enemy: Dictionary = combat_enemies[kind]
+  var expected: bool = Enemies.ordinary_spawnable(enemy) or bool(enemy.get("boss", false)) or not enemy.get("loot_tags", []).is_empty()
+  var part := Parts.monster_part(kind)
+  if expected:
+   if Enemies.trophy_source(kind).is_empty() or not enemy.loot_tags.has(enemy.id) or not Parts.is_monster(part):
+    errors.append("Missing trophy mapping "+str(enemy.id))
+   elif not graft_items.has(Parts.DEFINITIONS[part].item_id):
+    errors.append("Missing graft for trophy "+str(Parts.DEFINITIONS[part].item_id))
+  elif part != Parts.EMPTY: errors.append("Inactive species has a trophy "+str(enemy.id))
+ var sources := {}
+ for entry: Dictionary in Parts.MONSTER_DEFINITIONS:
+  var kind := int(entry.monster)
+  if sources.has(kind) or Enemies.trophy_source(kind).is_empty(): errors.append("Invalid or duplicate trophy source "+str(kind))
+  sources[kind] = true
  for kind in range(Enemies.all().size(),combat_enemies.size()):
   var offspring:Dictionary=combat_enemies[kind]
-  if not offspring.get("summoned_only",false) or Enemies.ordinary_spawnable(offspring) or offspring.get("boss",false) or not offspring.get("loot_tags",[]).is_empty() or not preload("res://enemy_redesign_prototype_models.gd").supports(str(offspring.id)):
+  if not offspring.get("summoned_only",false) or Enemies.ordinary_spawnable(offspring) or offspring.get("boss",false) or not preload("res://enemy_redesign_prototype_models.gd").supports(str(offspring.id)):
    errors.append("Invalid encounter-only offspring "+str(offspring.id))
  errors.append_array(preload("res://enemy_balance.gd").errors(combat_enemies))
  var combat=preload("res://game_balance.gd").values.get("combat",{})

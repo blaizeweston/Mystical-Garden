@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Huskwhorl Shell Splinter</title>
+  <defs>
+    <radialGradient id="body" cx=".35" cy=".27" r=".78">
+      <stop stop-color="#dfba70"/><stop offset="1" stop-color="#907045"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="18" ry="3" fill="#100e0e" opacity=".45"/>
+  <path d="M12 51 Q24 42 27 32 Q25 29 26 25 L34 23 L33 18 L42 18 L45 12 L51 15 L48 25 L43 27 L40 34 L35 34 Q29 46 12 51 Z" fill="url(#body)" fill-rule="evenodd" stroke="#302a26" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M20 46 Q34 34 37 25 M34 25 L41 27 M38 21 L45 23" fill="none" stroke="#fae3a2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
