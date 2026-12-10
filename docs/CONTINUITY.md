@@ -22,7 +22,7 @@ The [Orchard texture checkpoint](CONTINUITY_EVIDENCE.md#walking-orchard-texture-
 
 Checkpoints can offer eligible Upgrade Cards throughout the expedition. The card ledger keeps individual copy limits, Unique restrictions and two active-card skill slots. The checkpoint shows the total claimed. See the [checkpoint contract](COMBAT_BALANCE_MILESTONES.md#approved-card-and-progression-design).
 
-The `feature/upgrade-cards-grafting` branch covers all 137 card descriptions and their combat consumers. Details opens at the first rule. Dark Echo is spent on inward compression, Spellcharge requires an actual target, and the Water cleanse reaches allies inside the visible wash. Prepared effects follow their owner until spent or expired. Follow the [card authoring guide](UPGRADE_CARD_AUTHORING.md) for copy budgets, units, eligibility, feedback and regression checks.
+Local `main` integrated the review of all 137 card descriptions and their combat consumers at `bcfa5df`. Details opens at the first rule. Dark Echo is spent on inward compression, Spellcharge requires an actual target, and the Water cleanse reaches allies inside the visible wash. Prepared effects follow their owner until spent or expired. Follow the [card authoring guide](UPGRADE_CARD_AUTHORING.md) for copy budgets, units, eligibility, feedback and regression checks.
 
 All 24 trophy mappings keep their item and species IDs. The Wilds altar now accepts Coilpod Shell for Coil Snare and Mantlefern Sinew for Fern Ward. Both use the existing expedition graft ledger. See the [altar and effect rules](GRAFTING.md#current-altar).
 
