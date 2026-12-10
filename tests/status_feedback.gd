@@ -3,6 +3,8 @@ const WorldViewCase = preload("res://tests/support/world_presentation_case.gd")
 const OutgoingHits = preload("res://outgoing_hits.gd")
 const HitSession = preload("res://network_session.gd")
 const Conditions = preload("res://player_hit_conditions.gd")
+const Protection = preload("res://player_protection.gd")
+const Visuals = preload("res://visual_preferences.gd")
 
 const ExpeditionCase = preload("res://tests/support/expedition_case.gd")
 
@@ -79,6 +81,7 @@ func run():
  check(not game.combat_events.any(func(e):return e.kind=="proc"),"stale delayed attack cannot show a false proc on a new enemy")
  Frost.apply(game,frost_event,0,1,now+30);Status.sync(game,now+30);game.encounter.set_hp(0, 0);Status.sync(game,now+31)
  check(not Status.snapshot(game,now+31).any(func(e):return e.form=="enemy" and e.combo==0),"dead enemy loses status")
+ persistent_feedback(game,fx,p,now+50)
  fx.clear();check(fx.statuses.active.is_empty(),"floor cleanup clears status nodes")
  var pending: Dictionary={"kind":"status","shape":"slow","form":"player","id":32000,"combo":99000,"duration":.5,"age":0.0,"height":2.35,"color":"95d7ed"}
  fx.statuses.consume(pending);fx.statuses.step(.1)
@@ -92,3 +95,43 @@ func run():
  game.queue_free();await process_frame
  if not failed:print("PASS: status transitions, consumed Tracked Preys, brittle, true delayed procs, stale targets, renderer following, eviction, expiry and cleanup")
  quit(1 if failed else 0)
+
+
+func persistent_feedback(game: Node, fx: Node3D, player: Dictionary, now: int) -> void:
+ var traveler := Node3D.new()
+ var old_avatar: Node3D = game.stage.avatars.get(1)
+ game.stage.add_child(traveler)
+ traveler.position = game.stage.WILD_OFFSET + Vector3(0,0,-1)
+ game.stage.avatars[1] = traveler
+ player[Protection.STATE] = player[Protection.STATE].grant(now+2000,1,now,game.participation.epoch())
+ Status.root(game,-1,now+800)
+ Status.sync(game,now)
+ fx.sync(game.combat_events_snapshot(),[],"status-test",player.pos)
+ fx.statuses.step(.1)
+ var rooted: Array = fx.statuses.active.values().filter(func(row):return row.event.shape=="rooted" and row.enemy)
+ var wards: Array = fx.statuses.active.values().filter(func(row):return row.event.shape=="guard" and row.event.combo==1)
+ check(rooted.size()==1 and wards.size()==1,"authoritative root and Ward each create a persistent aura")
+ if rooted.size()==1 and wards.size()==1:
+  var roots: MeshInstance3D = rooted[0].aura
+  var ward: MeshInstance3D = wards[0].aura
+  var motes := ward.get_child(0) as CPUParticles3D
+  check(roots.is_visible_in_tree() and roots.get_child(0).emitting and motes.emitting,"visible effects emit particles only near their actors")
+  traveler.position.x += .2
+  fx.statuses.step(.11)
+  check(is_equal_approx(ward.global_position.x,traveler.global_position.x) and ward.global_position.y>roots.global_position.y,"ward follows the traveler and roots hug the floor")
+  fx.apply_local_visuals(Visuals.normalize({"reduced_motion":true}))
+  fx.statuses.step(.1)
+  check(ward.is_visible_in_tree() and not motes.emitting and ward.global_basis.get_scale().is_equal_approx(Vector3.ONE),"reduced motion leaves a steady Ward ring and hides its motes")
+  fx.apply_local_visuals(Visuals.normalize({"fragments":.4}))
+  fx.statuses.step(.1)
+  check(motes.emitting and motes.amount==3,"fragment preference reduces the active mote count")
+  traveler.hide()
+  fx.statuses.step(.1)
+  check(not ward.is_visible_in_tree() and not motes.emitting,"hidden actors stop emitting")
+  player[Protection.STATE] = Protection.State.new()
+  Status.sync(game,now+800)
+  fx.sync(game.combat_events_snapshot(),[],"status-test",player.pos)
+  check(not fx.statuses.active.has(rooted[0].event.id) and not fx.statuses.active.has(wards[0].event.id),"expiry and Ward loss retire both effects")
+ if is_instance_valid(old_avatar):game.stage.avatars[1] = old_avatar
+ else:game.stage.avatars.erase(1)
+ traveler.queue_free()

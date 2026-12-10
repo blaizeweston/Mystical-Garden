@@ -3,6 +3,7 @@ const WorldViewCase = preload("res://tests/support/world_presentation_case.gd")
 const OutgoingHits = preload("res://outgoing_hits.gd")
 const HitSession = preload("res://network_session.gd")
 const Conditions = preload("res://player_hit_conditions.gd")
+const Protection = preload("res://player_protection.gd")
 
 const SessionCase = preload("res://tests/support/session_case.gd")
 
@@ -46,8 +47,11 @@ func host_run():
  var now:=Time.get_ticks_msec();p[Conditions.STATE] = p[Conditions.STATE].with_slow_until(now+12000)
  var stats: Dictionary={"damage":1.0,"reach":4.0,"knockback":-.35,"ranger_direct_hit":true}
  check(Ranger.track(game,id,p,-1,1,now),"source-owned Tracked Prey is accepted")
+ p[Protection.STATE] = p[Protection.STATE].grant(now+12000,1,now,game.participation.epoch())
+ Status.root(game,-1,now+12000)
  Status.sync(game,now)
  check(await until(func():return marked("icons")),"guest sees Slow and Tracked Prey")
+ p[Protection.STATE] = Protection.State.new()
  OutgoingHits.hit_world(game, HitSession.peer_for(p), -1, p.pos, stats, Time.get_ticks_msec());Status.sync(game,Time.get_ticks_msec())
  Status.proc(game,"echo",p.pos,game.tactics.position,-1)
  check(await until(func():return marked("consumed")),"guest sees consumption")
@@ -70,6 +74,8 @@ func guest_run():
  check(await until(func():return WorldViewCase.component(game,"combat").statuses.active.values().any(func(item):return item.event.shape==Ranger.PREY) and WorldViewCase.component(game,"combat").statuses.active.values().any(func(item):return item.event.shape=="slow" and item.event.combo==id)),"guest renderer has authoritative icons")
  var visuals: Node3D=WorldViewCase.component(game,"combat")
  var active: Dictionary=visuals.statuses.active
+ check(await until(func():return active.values().any(func(item):return item.event.shape=="guard" and item.event.combo==id and item.has("aura"))),"guest creates the aura for its host-owned Ward")
+ check(await until(func():return active.values().any(func(item):return item.enemy and item.event.shape=="rooted" and item.has("aura"))),"guest creates the aura for the rooted enemy")
  var repeated: Array=[]
  for item in active.values():
   if item.event.shape==Ranger.PREY or (item.event.shape=="slow" and int(item.event.combo)==id):
@@ -81,6 +87,7 @@ func guest_run():
  mark("icons")
  check(await until(func():return not WorldViewCase.component(game,"combat").statuses.active.values().any(func(item):return item.event.shape==Ranger.PREY) and game.guest_replication.received_events().any(func(e):return e.event.kind=="proc" and e.event.shape=="Tracked Prey triggered")),"Tracked Prey consumed with its source-owned proc")
  check(await until(func():return game.guest_replication.received_events().any(func(e):return e.event.kind=="proc" and e.event.shape=="echo")),"echo path replicated")
+ check(await until(func():return not active.values().any(func(item):return item.event.shape=="guard" and item.event.combo==id)),"host Ward loss removes the guest aura")
  mark("consumed")
  check(await until(func():return WorldViewCase.component(game,"combat").statuses.active.values().any(func(item):return item.event.shape=="bark_guard" and item.label.text=="Bark Guard") and game.players[id].get("attack_hints",[]).any(func(h):return h.get("actor",-1)==0 and h.role=="enemy_sweep" and h.span>0)),"guest renders named guard and matching sweep")
  mark("guard-seen")

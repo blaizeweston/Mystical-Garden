@@ -34,6 +34,7 @@ func _ready() -> void:
 
 func apply_local_visuals(prefs: Dictionary) -> void:
 	local_graphics = prefs
+	statuses.local_graphics = prefs
 	feedback.damage_numbers = prefs.damage_numbers
 	feedback.routine_captions = prefs.captions
 	set_affinity_tuning(affinity_art)

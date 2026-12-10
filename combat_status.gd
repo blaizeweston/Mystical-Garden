@@ -6,6 +6,11 @@ const Protection = preload("res://player_protection.gd")
 const Participation = preload("res://expedition_participation.gd")
 # Host-derived presentation state. Never stored in character/Garden saves.
 const Fire = preload("res://fire_combat.gd")
+const Cards = preload("res://affinity_card_catalog.gd")
+const CARD_STATUS_COLORS := {
+ "spectral_tempo": "#a9d8ed", "flowing_invocation": "#b49bed", "wraiths_followthrough": "#e4a7da",
+ "evasive_spirit": "#c9dec9", "feverish_tempo": "#ffa674",
+}
 const Water = preload("res://water_combat.gd")
 # Display-only numeric values coalesce at the existing detail cadence.
 const SHARED_DISPLAY_MS := 250
@@ -19,6 +24,7 @@ const Pollen=preload("res://mob_sim/abilities/sustained_support.gd")
 const PollenWorld=preload("res://enemy_support_fields.gd")
 const POLLEN_STATUS:=["pollen_movement","pollen_recovery","pollen_slow"]
 static func label(kind:String)->String:
+ if CARD_STATUS_COLORS.has(kind):return Cards.DEFINITIONS[kind].title
  if kind=="mould_slow":return "Slowing mould"
  if kind=="bloom_recovery":return "Bloom exposed"
  if kind=="matriarch_braced":return "Matriarch braced"
@@ -36,6 +42,7 @@ static func affinity_feedback(game: Node, player: Dictionary) -> String:
   lines.append("Spirit follow-up %s · %.1fs"%[phase,(int(follow.until)-elapsed)/1000.0])
  return "  ·  ".join(lines)
 static func tint(kind: String) -> Color:
+ if CARD_STATUS_COLORS.has(kind):return Color(CARD_STATUS_COLORS[kind])
  if kind=="mould_slow":return Color("#bda35b")
  if kind=="bloom_recovery":return Color("#b8d9bc")
  if kind=="matriarch_braced":return Color("#e6ceab")
@@ -75,6 +82,11 @@ static func sync(game: Node,now: int) -> void:
    var remaining: int=int(charge.until)-preload("res://affinity_time.gd").now(game)
    add(desired,game,"storm_charge",id,false,now+remaining,1,now)
   var spirit = preload("res://spirit_affinity.gd")
+  var preparations: Dictionary = spirit.card_status_deadlines(game, player, now)
+  for card: String in preparations:
+   add(desired, game, card, id, false, int(preparations[card]), 1, now)
+  if player.has(Fire.SEQUENCE) and Fire.tempo_percent(game, player, now) > 0:
+   add(desired, game, "feverish_tempo", id, false, int(player[Fire.SEQUENCE].tempo_until), 1, now)
   var follow: Dictionary=player.get(spirit.FOLLOW,{})
   if not follow.is_empty() or player.has(spirit.STRIDES):
    var elapsed: int=preload("res://affinity_time.gd").now(game)

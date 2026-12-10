@@ -5,6 +5,7 @@ const Fire=preload("res://fire_combat.gd")
 const Frost=preload("res://frost_combat.gd")
 const Sources=preload("res://affinity_status_source.gd")
 const Active=preload("res://card_active_actions.gd")
+const Status=preload("res://combat_status.gd")
 var c:=Case.new()
 var failed:=false
 var checks:=0
@@ -39,6 +40,8 @@ func run():
  event.publish(g,"weapon_contact","two","leader",now+100,{"enemy":-1})
  var status: Dictionary=Effects.read(g,-1)[Fire.BURNING]
  check(Fire.count(status)==17 and Fire.tempo_percent(g,g.players[1],now+101)==3,"successive hits add one more stack and a real temporary speed benefit")
+ Status.sync(g,now+101)
+ check(Status.snapshot(g,now+101).any(func(e):return e.shape=="feverish_tempo" and e.combo==1),"confirmed Fire tempo has persistent feedback")
  var old_count:=Fire.count(status)
  event.publish(g,"weapon_contact","two","leader",now+100,{"enemy":-1})
  check(Fire.count(status)==old_count,"duplicate ordinary contact cannot build another sequence step or Burning application")
@@ -49,6 +52,8 @@ func run():
  var ui:=preload("res://ui/gameplay/player_build_projection.gd").summary(g.run_summary_ui_data(1))
  check(ui.totals.any(func(row):return row[0]=="Attack speed" and row[1]==g.Life.Preview.attack_speed(int(attack.interval))+" attacks/sec"),"Stats shows the same actual attack speed")
  check(Fire.tempo_percent(g,g.players[1],now+2201)==0,"temporary speed expires independently of the hit sequence")
+ Status.sync(g,now+2201)
+ check(not Status.snapshot(g,now+2201).any(func(e):return e.shape=="feverish_tempo"),"Fire visuals expire independently of the hit sequence")
  var capped: Dictionary=g.combat_build(g.players[1]).weapon_base_stats()
  capped.interval=230
  check(not c.Cards.ledger(g.players[1]).eligible(capped,g.DODGE_COOLDOWN_MS).has("feverish_tempo"),"a permanently capped weapon is not offered ineffective Tempo")

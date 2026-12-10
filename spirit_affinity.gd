@@ -14,6 +14,7 @@ const TEMPO := "spirit_card_tempo"
 const RECOVERY := "spirit_card_recovery"
 const BASIC := "spirit_card_basic"
 const EVASION := "spirit_card_evasion"
+const PREPARATION_STATUS := {"flowing_invocation": RECOVERY, "wraiths_followthrough": BASIC, "evasive_spirit": EVASION}
 const ECHOES := "spirit_card_echoes"
 const SHADOWS := "spirit_card_shadows"
 const CARD_FIELDS := [TEMPO, RECOVERY, BASIC, EVASION, ECHOES, SHADOWS]
@@ -323,6 +324,19 @@ static func tempo_percent(game: Node,player: Dictionary,now: int) -> int:
 	for row: Dictionary in _tempo_entries(player):
 		if int(row.until)>now and Sources.current(game,row.source):total+=int(row.percent)
 	return total
+
+## Presentation reads the same owned preparations as attack and recovery resolution.
+static func card_status_deadlines(game: Node, player: Dictionary, now: int) -> Dictionary:
+	var deadlines := {}
+	for row: Dictionary in _tempo_entries(player):
+		if int(row.until) > now and int(row.percent) > 0 and Sources.current(game, row.source):
+			deadlines.spectral_tempo = maxi(int(deadlines.get("spectral_tempo", 0)), int(row.until))
+	for card: String in PREPARATION_STATUS:
+		var row: Dictionary = player.get(PREPARATION_STATUS[card], {})
+		if int(row.get("until", 0)) > now and Sources.current(game, row.source):
+			deadlines[card] = int(row.until)
+	return deadlines
+
 
 static func direct_damage(game: Node,player: Dictionary,hp: int,now: int) -> int:
 	var row: Dictionary=player.get(EVASION,{})
