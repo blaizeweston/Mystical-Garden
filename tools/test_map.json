@@ -5875,8 +5875,8 @@
     }},
   "script_functions": {
     "vital_combat.gd": {
-      "has_vitality": ["vital_affinity","affinity_cards","combat_effects","world_snapshot"],
-      "harvest_enabled": ["vital_affinity","affinity_cards","combat_effects","world_snapshot"]
+      "has_vitality": ["vital_affinity","affinity_cards","combat_effects","presentation","world_snapshot"],
+      "harvest_enabled": ["vital_affinity","affinity_cards","combat_effects","presentation","world_snapshot"]
     },
     "combat_status.gd": {
       "active_deadline": ["affinity_cards","combat_effects","presentation","world_snapshot"],

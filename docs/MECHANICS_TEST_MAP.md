@@ -2258,8 +2258,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/enemies/catalog.json` | botanical_wilt_identity (glasscap.name, description) | manifestations, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/enemies/catalog.json` | botanical_lantern_identity (lantern_lure.name, description) | lantern_bait, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/data/weapon_template.json` | cb03_template_roll_spread (roll_spread_hp) | weapon_balance |
-| `vital_combat.gd` | has_vitality (method body) | vital_affinity, affinity_cards, combat_effects, world_snapshot |
-| `vital_combat.gd` | harvest_enabled (method body) | vital_affinity, affinity_cards, combat_effects, world_snapshot |
+| `vital_combat.gd` | has_vitality (method body) | vital_affinity, affinity_cards, combat_effects, presentation, world_snapshot |
+| `vital_combat.gd` | harvest_enabled (method body) | vital_affinity, affinity_cards, combat_effects, presentation, world_snapshot |
 | `combat_status.gd` | active_deadline (method body) | affinity_cards, combat_effects, presentation, world_snapshot |
 | `combat_status.gd` | add_card_preparations (method body) | affinity_cards, combat_effects, presentation, world_snapshot |
 | `status_feedback.gd` | aura_mesh (method body) | affinity_cards, combat_effects, presentation, world_snapshot, player_protection, player_hit_conditions, expedition_grafts |
