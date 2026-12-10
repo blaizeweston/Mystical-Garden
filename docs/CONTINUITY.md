@@ -1,6 +1,6 @@
 # Current development handoff
 
-Updated 2026-12-09 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
+Updated 2026-12-10 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
 
 ## Establish the actual baseline
 
@@ -21,6 +21,12 @@ The [Orchard texture checkpoint](CONTINUITY_EVIDENCE.md#walking-orchard-texture-
 ### Upgrade Card acquisition
 
 Checkpoints can offer eligible Upgrade Cards throughout the expedition. The card ledger keeps individual copy limits, Unique restrictions and two active-card skill slots. The checkpoint shows the total claimed. See the [checkpoint contract](COMBAT_BALANCE_MILESTONES.md#approved-card-and-progression-design).
+
+The `feature/upgrade-cards-grafting` branch covers all 137 card descriptions and their combat consumers. Details opens at the first rule. Dark Echo is spent on inward compression, Spellcharge requires an actual target, and the Water cleanse reaches allies inside the visible wash. Prepared effects follow their owner until spent or expired. Follow the [card authoring guide](UPGRADE_CARD_AUTHORING.md) for copy budgets, units, eligibility, feedback and regression checks.
+
+All 24 trophy mappings keep their item and species IDs. The Wilds altar now accepts Coilpod Shell for Coil Snare and Mantlefern Sinew for Fern Ward. Both use the existing expedition graft ledger. See the [altar and effect rules](GRAFTING.md#current-altar).
+
+The 1,106-check card fixture covers the 13th card and its saved receipt. All 18 two-player and party fixtures across the nine affinities passed with 63 peer verdicts. Solo and multiplayer altar purchases, suspend/resume, ruleset mismatch rejection, the four-player connection smoke and all 121 validator self-tests passed. Native Godot 4.7.2 checks cover the checkpoint at 1100×720 and 800×600 and persistent effects with Reduced Motion. The Connected preview found all scope anchors and selected 409 of 413 suites. Some unrelated suites reach card and trophy definitions through shared resources. This checkpoint has targeted gameplay evidence. Full Connected and packaged release acceptance remain outstanding.
 
 ### Original Look Lab shader packs
 
