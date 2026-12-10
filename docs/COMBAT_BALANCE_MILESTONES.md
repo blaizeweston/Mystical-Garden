@@ -162,7 +162,7 @@ One base definition is selected before its offered rarity is rolled. Common, Unc
 |---|---|
 | Card pool | **28 definitions:** 26 numerical stackables and two Uniques, Dew Shelter and Echoing Growth. None of the nine transformations is an existing card. |
 | Cadence and offer ownership | Every three cleared encounters; up to three distinct eligible identities; host-owned cached offer/revision, spending and acquisitions. Reopening is not a free reroll. |
-| Acquisition limits | **12 cards per expedition**, **four copies per numerical card**, one copy per Unique. Twelve and four are playtest parameters, **not permanent catalog-design limits**. |
+| Acquisition limits | Eligible cards remain available throughout the expedition. Each numerical card has a useful-copy policy, and each Unique can be acquired once. |
 | Rerolls | **2, 4, 6 Essence** for successive accepted rerolls of that unclaimed offer, then no further configured reroll. Escalation resets at the next checkpoint. |
 | Rarity | Common/Uncommon/Rare/Epic weights at floors **1: 78/18/3/1; 18: 64/25/8/3; 42: 52/30/13/5; 90: 42/32/18/8**. Interpolate between anchors, hold the last distribution at greater depth. These are provisional, not a floor-60 expedition end. |
 | Grafts | **Six purchases** per expedition under current playtest tuning; cumulative ownership and per-altar restriction remain. No new adaptation is authored here. |
@@ -238,7 +238,7 @@ Warding Chime still uses the existing Ward claim priority. Shared Shelter extend
 
 ### EC01 affinity card playtest
 
-The host offers up to three eligible card identities at each third cleared checkpoint. Each stackable offer rolls its own rarity and keeps the applied contribution on acquisition. A choice is free. Unclaimed offers can reroll for 2, 4, then 6 Essence, with a new revision on each accepted reroll. The provisional limit is 12 acquisitions per player and expedition. The Gate remains available after the limit. The rarity curve interpolates between floors 1, 18, 42 and 90 and holds the final probabilities at greater depth. [Catalogue and tuning](../affinity_card_catalog.gd) · [Ownership and checkpoints](../affinity_cards.gd)
+The host offers up to three eligible card identities at each third cleared checkpoint. Each stackable offer rolls its own rarity and keeps the applied contribution on acquisition. A choice is free. Unclaimed offers can reroll for 2, 4, then 6 Essence, with a new revision on each accepted reroll. The host applies each card’s copy policy, prerequisites and effective limit independently. Continue at the Gate when the build has no eligible options. The rarity curve interpolates between floors 1, 18, 42 and 90 and holds the final probabilities at greater depth. [Catalogue and tuning](../affinity_card_catalog.gd) · [Ownership and checkpoints](../affinity_cards.gd)
 
 Run cards live on the authoritative expedition player. Their source contributions are captured at the applicable action. The owner’s run summary shows inactive equipment-dependent copies and the reason. Essence income and permanent XP settlement still use their established receipts. On return, the player’s expedition wallet and cards are cleared. Legacy combat uses its separate priced cards. Hosts and guests match the EC01 affinity signature. [Combat events](../combat_action_events.gd) · [Run summary](../run_summary_panel.gd) · [Ruleset](../combat_ruleset.gd)
 

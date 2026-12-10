@@ -51,7 +51,7 @@ func setup(owner: Control) -> void:
 	rarity.item_selected.connect(func(_id):show_reason())
 	row(upgrades,"Copies to add",copies)
 	copies.min_value=1
-	copies.max_value=Plan.Catalog.PLAYTEST.acquisition_limit
+	copies.max_value=1
 	details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	upgrades.add_child(details)
 	panel.command(upgrades,"Add to draft",add_upgrade)
@@ -172,6 +172,7 @@ func show_reason() -> void:
 	var item:=entry()
 	var quote:=Plan.acquire(panel.world,draft,resolved,item)
 	var definition: Dictionary=Plan.Catalog.DEFINITIONS.get(item.id,Plan.Grafts.ADAPTATIONS.get(item.id,Plan.Grafts.REINFORCEMENTS.get(item.id,{})))
+	copies.max_value = int(definition.get("limit", Plan.Grafts.PLAYTEST.purchase_limit if Plan.Grafts.REINFORCEMENTS.has(item.id) else 1))
 	details.text=quote.get("message",definition.get("trigger",definition.get("text","Eligible")))
 
 func add_upgrade() -> void:

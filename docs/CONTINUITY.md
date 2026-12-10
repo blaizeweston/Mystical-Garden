@@ -18,6 +18,10 @@ The [baseline recovery evidence](CONTINUITY_EVIDENCE.md#agent-skills-and-baselin
 
 The [Orchard texture checkpoint](CONTINUITY_EVIDENCE.md#walking-orchard-texture-imports--december-9-2026) integrates the 12 pending Walking Orchard texture settings. The pinned Godot build preserved the approved import files and generated all 12 desktop VRAM textures. Connected source verification and the normal gameplay camera comparison passed.
 
+### Upgrade Card acquisition
+
+Checkpoints can offer eligible Upgrade Cards throughout the expedition. The card ledger keeps individual copy limits, Unique restrictions and two active-card skill slots. The checkpoint shows the total claimed. See the [checkpoint contract](COMBAT_BALANCE_MILESTONES.md#approved-card-and-progression-design).
+
 ### Original Look Lab shader packs
 
 The developer [Look Lab](LOOK_LAB.md#original-shader-packs) includes ten original owner shaders and their editable presets. They cover the five class palettes and the Heartwood, Rainstone, Pollen Drift, Rootcut and Understory treatments. The packs are available in the Lab's Shader and Preset dropdowns.

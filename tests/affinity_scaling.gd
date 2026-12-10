@@ -59,7 +59,6 @@ func copies(p: Dictionary, ids: Array) -> void:
 		for _index in 4:
 			serial+=1
 			records.append({"id":id,"amount":definition.values[3],"rarity":"Epic","floor":1,"acquisition_id":serial})
-	check(records.size()<=int(Catalog.PLAYTEST.acquisition_limit),"specialized fixture respects current acquisition budget")
 	p[Cards.STATE]=Cards.Ledger.new(records)
 
 func six_grafts(p: Dictionary) -> void:
@@ -98,8 +97,8 @@ func run() -> void:
 	verify_wood()
 	verify_water()
 	verify_vital()
-	check(Catalog.DEFINITIONS.size()>=28 and Catalog.PLAYTEST.acquisition_limit==12 and Grafts.PLAYTEST.purchase_limit==6,
-		"catalog and global playtest budgets remain unchanged")
+	check(Catalog.DEFINITIONS.size()>=28 and Grafts.PLAYTEST.purchase_limit==6,
+		"catalog and graft purchase budget remain unchanged")
 	game.queue_free();await process_frame
 	if not failed: print("PASS: affinity baselines, real specialized builds, uncapped intensity/capacity, resolved UI, future potency, mitigation and lifecycle")
 	quit(int(failed))

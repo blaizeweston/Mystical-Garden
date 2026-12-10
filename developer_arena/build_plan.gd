@@ -71,7 +71,6 @@ static func acquire(world: Node,spec: Dictionary,state: Dictionary,entry: Dictio
 	var build=world.combat_builds.resolve(spec.frame,spec.weapon,spec.parts,Classes.combat_profile(state.profile,spec.frame),state.cards,state.grafts,true)
 	var sequence: int=state.accepted.size()+1
 	if Catalog.DEFINITIONS.has(id):
-		if state.cards.exhausted(): return {"message":"Expedition card capacity reached."}
 		var stats: Dictionary=build.weapon_base_stats()
 		var option: Dictionary=state.cards.option_for_grade(id,grade,stats,world.DODGE_COOLDOWN_MS)
 		if option.is_empty(): return {"message":"Unsupported rarity for this card."}

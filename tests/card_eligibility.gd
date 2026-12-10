@@ -98,8 +98,8 @@ func run() -> void:
 	quit(int(failed))
 
 func verify_migration() -> void:
-	check(BASELINE_VALUES.keys().all(func(id):return Catalog.DEFINITIONS.has(id)) and Catalog.PLAYTEST.acquisition_limit == 12 and Grafts.PLAYTEST.purchase_limit == 6,
-		"catalog and acquisition budgets are preserved")
+	check(BASELINE_VALUES.keys().all(func(id):return Catalog.DEFINITIONS.has(id)) and Grafts.PLAYTEST.purchase_limit == 6,
+		"the original catalog and graft budget are preserved")
 	for id: String in BASELINE_VALUES:
 		for field: String in BASELINE_VALUES[id]:
 			check(Catalog.DEFINITIONS[id][field] == BASELINE_VALUES[id][field], id + " unchanged " + field)
@@ -311,8 +311,8 @@ func verify_short_offers() -> void:
 	var health_copies: Array[Dictionary] = []
 	for index in 4: health_copies.append(copy("run_health",index+1))
 	var empty := Ledger.new(health_copies).open_offer(3,151,7,unavailable,2200)
-	check(not empty.exhausted() and empty.offer().cards.is_empty()
-		and empty.plan_choice(3,151,"skip",152,7,0,unavailable,2200).ready, "zero supported choices can continue independently of acquisition-budget exhaustion")
+	check(empty.offer().cards.is_empty()
+		and empty.plan_choice(3,151,"skip",152,7,0,unavailable,2200).ready, "a checkpoint with no eligible cards can still continue")
 	# An already opened one-card offer and a newly eligible second identity.
 	var base_stats := stats(build())
 	var ledger := remaining_pool(2,base_stats)

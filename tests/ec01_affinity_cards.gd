@@ -315,15 +315,23 @@ func verify_offers() -> void:
 	check(Cards.project_owned(player,game.weapon_stats(player),game.DODGE_COOLDOWN_MS)[0].applied==9,
 		"returning to the required slot reactivates all three copies")
 	reset()
-	for index in int(Catalog.PLAYTEST.acquisition_limit):
-		grant_fixture_copy(STARTER_CARDS[index%STARTER_CARDS.size()])
+	for index in 12:
+		grant_fixture_copy(STARTER_CARDS[index % STARTER_CARDS.size()])
 	at_checkpoint(60)
-	var limit := checkpoint_view()
-	check(limit.exhausted and limit.choices.is_empty() and not limit.reroll_enabled,"test cap has explicit exhausted state")
-	action(limit.revision,"skip")
-	check(game.checkpoint_ready.get(1)==60,"exhausted floor 60 can still ready the Gate")
+	var offer_after_twelve := checkpoint_view()
+	check(offer_after_twelve.acquired == 12 and not offer_after_twelve.choices.is_empty(),
+		"the next checkpoint still offers eligible cards after twelve acquisitions")
+	action(offer_after_twelve.revision,"0")
+	check(card_ledger(player).count() == 13 and game.checkpoint_ready.get(1) == 60,
+		"the host acquires a thirteenth card and readies the Gate")
+	var suspend_codec = preload("res://expedition_suspend_codec.gd")
+	var saved := suspend_codec.new().encode({"cards":card_ledger(player)})
+	var restored := suspend_codec.new().decode(saved)
+	check(restored.has("cards") and restored.cards.copies() == card_ledger(player).copies()
+		and restored.cards.completed_floor() == 60, "suspending preserves all thirteen card receipts and readiness")
 	game.checkpoint_ready[2] = 60
-	check(game.expedition_transitions.commit_checkpoint(1,true) and game.participation.floor()==61,"travel continues past floor 60 with exhausted budget")
+	check(game.expedition_transitions.commit_checkpoint(1,true) and game.participation.floor()==61,
+		"the party can travel after acquiring a thirteenth card")
 	# A shared clearance survives a partial return, but the returned actor
 	# must neither receive its contribution nor retain portable currency.
 	game.deepest_milestone = 60

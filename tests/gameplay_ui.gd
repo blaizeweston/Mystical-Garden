@@ -24,8 +24,8 @@ func offer(revision: int) -> Dictionary:
 		choices.append({"title":"Fixture upgrade "+str(i),"scope":"Weapon","unique":false,
 			"rarity":"Common","description":"Increases basic attack speed.","preview":"Attack speed: 1.00 → 1.04 attacks/sec",
 			"detail":"Each acquired copy retains its contribution.","choice":i,"enabled":true})
-	return {"revision":revision,"choices":choices,"closed":false,"exhausted":false,
-		"acquired":0,"limit":30,"reroll_cost":2,"reroll_enabled":true,"reroll_reason":""}
+	return {"revision":revision,"choices":choices,"closed":false,
+		"acquired":0,"reroll_cost":2,"reroll_enabled":true,"reroll_reason":""}
 
 func run() -> void:
 	# A standalone scene has no Game, actor, wallet or persistence context.
@@ -165,13 +165,14 @@ func run() -> void:
 	check(requests.back()=={"command":"checkpoint","data":{"revision":38,"choice":"reroll"}},"reroll requests carry the displayed host revision")
 	ui.choose_checkpoint("skip")
 	check(requests.back().data=={"revision":38,"choice":"skip"},"keyboard and Skip use the same revision-bound intent")
-	var exhausted := offer(39)
-	exhausted.exhausted=true
-	exhausted.closed=true
-	exhausted.choices=[]
-	ui.show_checkpoint_offer(exhausted,10,6,false)
+	var empty := offer(39)
+	empty.acquired = 13
+	empty.choices = []
+	ui.show_checkpoint_offer(empty,10,6,false)
 	check(control(ui,"CheckpointCards").get_child_count()==0 and not control(ui,"CheckpointReroll").visible
-		and control(ui,"CheckpointSkip").text=="Continue at the Gate","exhausted growth preserves the continue flow")
+		and control(ui,"CheckpointSkip").text=="Continue at the Gate","a checkpoint with no eligible cards preserves the continue flow")
+	check(control(ui,"CheckpointBudget").text == "10 Essence   ·   13 upgrades claimed",
+		"checkpoint shows the total acquired without an expedition cap")
 	ui.close_panels()
 	var ready_check := {"kind":"depart","goal":"The Outer Grove","local_id":2,"ready":false,"can_ready":false,
 		"members":[{"id":1,"name":"Briar","class_id":"warden","class_name":"Warden","ready":true},

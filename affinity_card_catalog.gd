@@ -4,7 +4,6 @@ const RARITIES := ["Common", "Uncommon", "Rare", "Epic"]
 const REQUIREMENT_VERSION := 1
 const PLAYTEST := {
 	"offer_size": 3,
-	"acquisition_limit": 12,
 	"reroll_costs": [2, 4, 6],
 	"rarity_curve": [
 		[1, [78, 18, 3, 1]],

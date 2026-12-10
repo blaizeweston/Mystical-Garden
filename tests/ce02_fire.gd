@@ -117,7 +117,7 @@ func check_numeric_card_actions(now: int) -> void:
  var observe := func(command: String,data: Dictionary):
   if command=="checkpoint":selection.append(data.choice)
  g.ui.requested.connect(observe)
- g.ui.show_checkpoint_offer({"revision":1,"choices":[],"closed":false,"exhausted":false,"acquired":0,"limit":30,
+ g.ui.show_checkpoint_offer({"revision":1,"choices":[],"closed":false,"acquired":0,
   "reroll_cost":0,"reroll_enabled":false,"reroll_reason":""},0,3,false)
  g._unhandled_key_input(one);g._unhandled_key_input(two)
  check(selection==["0","1"] and not g.players[1].has(Active.STATE),"both numeric keys route exclusively to the open checkpoint")

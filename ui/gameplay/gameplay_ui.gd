@@ -157,15 +157,13 @@ func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, wa
 	offer = offer.duplicate(true)
 	var cards: Array = offer.choices
 	_checkpoint_offer_revision = int(offer.revision)
-	_checkpoint_reroll.visible = not waiting and not offer.closed and not offer.exhausted
+	_checkpoint_reroll.visible = not waiting and not offer.closed and not cards.is_empty()
 	for child in _checkpoint_cards.get_children():
 		_checkpoint_cards.remove_child(child)
 		child.queue_free()
 	%CheckpointFloor.text = "Checkpoint %d" % floor_number
-	%CheckpointBudget.text = "%d Essence   ·   %d/%d upgrades claimed" % [wallet,offer.acquired,offer.limit]
-	if offer.exhausted:
-		_checkpoint_notice.text = "Upgrade limit reached. Continue at the Gate."
-	elif offer.closed:
+	%CheckpointBudget.text = "%d Essence   ·   %d upgrades claimed" % [wallet, offer.acquired]
+	if offer.closed:
 		_checkpoint_notice.text = "This checkpoint choice is complete."
 	elif cards.is_empty():
 		_checkpoint_notice.text = "No eligible upgrades for your build. Continue at the Gate."
@@ -179,7 +177,7 @@ func show_checkpoint_offer(offer: Dictionary, wallet: int, floor_number: int, wa
 		_checkpoint_notice.text = "Ready. Waiting for party."
 	for data in cards:
 		_add_checkpoint_card(data,int(offer.revision),waiting)
-	_checkpoint_skip.text = "Waiting for party…" if waiting else "Continue at the Gate" if offer.exhausted or offer.closed or cards.is_empty() else "Skip upgrade"
+	_checkpoint_skip.text = "Waiting for party…" if waiting else "Continue at the Gate" if offer.closed or cards.is_empty() else "Skip upgrade"
 	_checkpoint_skip.disabled = waiting
 	if not _checkpoint_menu.visible:
 		toggle_panel("checkpoint")

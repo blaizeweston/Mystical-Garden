@@ -61,10 +61,10 @@ static func checkpoint_view(run: Ledger, stats: Dictionary, dodge_base: int, ess
 	var offer := run.offer()
 	var result := {
 		"affinity_offer": true, "revision": offer.revision, "choices": [], "closed": offer.closed,
-		"exhausted": run.exhausted(), "acquired": run.count(), "limit": Catalog.PLAYTEST.acquisition_limit,
+		"acquired": run.count(),
 		"reroll_cost": 0, "reroll_enabled": false, "reroll_reason": "",
 	}
-	if bool(offer.closed) or bool(result.exhausted) or waiting:
+	if bool(offer.closed) or waiting:
 		return result
 	for index in offer.cards.size():
 		var option: Dictionary = offer.cards[index]

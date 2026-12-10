@@ -51,9 +51,6 @@ class Ledger extends RefCounted:
 	func count() -> int:
 		return _copies.size()
 
-	func exhausted() -> bool:
-		return count() >= int(Catalog.PLAYTEST.acquisition_limit)
-
 	func amount(card_id: String) -> int:
 		var result := 0
 		for copy in _copies:
@@ -80,7 +77,7 @@ class Ledger extends RefCounted:
 	func open_offer(floor_number: int, revision: int, seed_value: int, stats: Dictionary, dodge_base: int) -> Ledger:
 		if has_offer_for(floor_number):
 			return self
-		var options := [] if exhausted() else roll(seed_value, floor_number, stats, dodge_base)
+		var options := roll(seed_value, floor_number, stats, dodge_base)
 		return Ledger.new(_copies, _make_offer(floor_number, revision, options, 0), _completed_floor)
 
 	# A refused operation cannot change the current ledger or authorize a debit.
@@ -91,7 +88,7 @@ class Ledger extends RefCounted:
 		# Readiness can be cleared on fall. Skip can acknowledge a closed offer.
 		if choice == "skip":
 			return {"ledger": Ledger.new(_copies, _offer, floor_number), "ready": true}
-		if _is_closed() or exhausted():
+		if _is_closed():
 			return {}
 		if choice == "reroll":
 			return _plan_reroll(floor_number, next_revision, seed_value, essence, stats, dodge_base)
