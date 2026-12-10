@@ -2,7 +2,8 @@ extends RefCounted
 const Ancient=preload("res://ancient_seed.gd")
 const Seeds=preload("res://seed_catalog.gd")
 const Parts=preload("res://weapon_parts.gd")
-const MONSTER_PART_DESCRIPTION := "Spend at Grafting Altars on expedition reinforcements or eligible adaptations. One successful improvement per player at each altar. Selected monster parts are consumed on a successful purchase."
+const Enemies = preload("res://enemy_catalog.gd")
+const MONSTER_PART_DESCRIPTION := "Spend at a Grafting Altar for an expedition upgrade."
 const RARITIES: Array=["Common","Uncommon","Rare","Epic","Mythic"]
 const COLORS: Array=["#b8bca7","#88b963","#6dafe0","#b489db","#e0b25b"]
 static var registry: Dictionary={}
@@ -21,8 +22,9 @@ static func all() -> Dictionary:
   var rarity: String=str(Parts.DEFINITIONS[part].get("rarity","Uncommon")) if monster else str(Parts.DEFINITIONS[part].get("rarity",Seeds.DEFINITIONS[source].rarity))
   var entry: Dictionary={"id":id,"name":Parts.part_name(part),"category":"monster_part" if monster else "plant_part","rarity":rarity,"stack_limit":99,"tags":Parts.DEFINITIONS[part].get("tags",[]).duplicate(),"monster_tags":[],"legacy_part":part,"icon":"" if monster else "res://assets/ui/parts/"+str(Parts.DEFINITIONS[part].id).replace(":","_")+".svg","description":MONSTER_PART_DESCRIPTION if monster else "A plant material for crafting and Garden technologies.","pouch_allowed":true,"loot_weight":1.0}
   if monster:
-   var enemies: Array=JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/catalog.json"))
-   entry.monster_tags=[str(enemies[int(Parts.DEFINITIONS[part].monster)].id)]
+   var enemy := Enemies.get_kind(int(Parts.DEFINITIONS[part].monster))
+   entry.monster_tags = [str(enemy.id)]
+   entry.description = "Trophy from %s. %s" % [enemy.name, MONSTER_PART_DESCRIPTION]
   registry[id]=entry
  var custom=JSON.parse_string(FileAccess.get_file_as_string("res://assets/items/custom_items.json"))
  if custom is Array:
@@ -46,7 +48,7 @@ static func get_item(id: String) -> Dictionary:
 static func describe(item: Dictionary) -> String:
  var part:=int(item.get("legacy_part",0))
  if part>0 and part<Parts.DEFINITIONS.size():
-  if Parts.is_monster(part):return MONSTER_PART_DESCRIPTION
+  if Parts.is_monster(part):return str(item.get("description", MONSTER_PART_DESCRIPTION))
   if Parts.is_plant(part):
    # Deferred to avoid a static Items/Seeds/Parts/affinity preload cycle.
    # Reuse the current family descriptions rather than duplicate their tunable values.

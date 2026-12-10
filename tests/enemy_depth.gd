@@ -12,9 +12,18 @@ func run() -> void:
  root.add_child(game);game.set_process(false);game.set_physics_process(false)
  var p: Dictionary=game.players[1];ExpeditionCase.set_membership(game, p, true);p.pos=Vector3.ZERO;p[PlayerVitals.STATE] = PlayerVitals.Health.new(10, 10)
  game.battlefield.configure(0,1);preload("res://tests/support/terrain_case.gd").walls(game.battlefield,[]);game.encounter.set_hp(-1, 100);game.tactics.position=Vector3(0,0,1)
- for kind in range(13,24):
-  var part=game.Parts.monster_part(kind)
-  check(game.Parts.DEFINITIONS[part].monster==kind,"stable trophy mapping")
+ for kind in game.Enemies.all().size():
+  var part: int = game.Parts.monster_part(kind)
+  var enemy: Dictionary = game.Enemies.get_kind(kind)
+  var item_id: String = game.Items.part_id(part)
+  var item: Dictionary = game.Items.get_item(item_id)
+  check(game.Parts.DEFINITIONS[part].monster == kind and item_id == "monster_%d" % kind
+   and item.monster_tags == [enemy.id], "stable trophy mapping for " + str(enemy.name))
+  check(str(enemy.name) in game.Items.describe(item), "trophy copy names its current enemy")
+ check(game.Items.get_item("monster_2").name == "Mouldmass Cyst"
+  and game.Items.get_item("monster_16").name == "Hookthief Rootlet"
+  and game.Items.get_item("monster_17").name == "Cinderbole Emberwood",
+  "redesigned enemies display botanical trophies under their existing IDs")
  # New actor mechanics exercise shared combat and drop ownership.
  var web=game.make_scout(14,Vector3(0,0,4),1);web.mode="snare";web.blast=Vector3.ZERO
  preload("res://scout_behavior.gd").release(game, web,game.Enemies.get_kind(14),1000);check(game.enemy_hazards.size()==4,"Widow weaves a line of delayed webs")

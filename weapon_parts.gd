@@ -43,7 +43,7 @@ const BASE_DEFINITIONS := [
 ]
 const MONSTER_DEFINITIONS := [
  {
-  "name": "Briar Hook",
+  "name": "Brambleknot Hook",
   "tags": [
    "grasp",
    "thorn"
@@ -68,7 +68,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Uncommon"
  },
  {
-  "name": "Gallhorn Antler",
+  "name": "Mouldmass Cyst",
   "tags": [
    "piercing",
    "force"
@@ -81,7 +81,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Uncommon"
  },
  {
-  "name": "Cantor Bellcap",
+  "name": "Pollenveil Bellcap",
   "tags": [
    "luminous",
    "spore"
@@ -94,7 +94,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Thornmaw Fang",
+  "name": "Wickerthorn Spine",
   "tags": [
    "blood",
    "piercing"
@@ -107,7 +107,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Common"
  },
  {
-  "name": "Willow Sinew",
+  "name": "Mantlefern Sinew",
   "tags": [
    "grasp",
    "spirit"
@@ -120,7 +120,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Orchid Sac",
+  "name": "Blightbell Spore Sac",
   "tags": [
    "spore",
    "vital"
@@ -133,7 +133,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Gravebud Husk",
+  "name": "Rootwrought Heartwood",
   "tags": [
    "wood",
    "force"
@@ -146,7 +146,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Epic"
  },
  {
-  "name": "Wicker Sting",
+  "name": "Huskwhorl Sting",
   "tags": [
    "storm",
    "piercing"
@@ -159,7 +159,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Uncommon"
  },
  {
-  "name": "Brood Heart",
+  "name": "Sporemidden Brood Heart",
   "tags": [
    "ancient",
    "spore"
@@ -185,7 +185,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Hollow Carapace",
+  "name": "Coilpod Shell",
   "tags": [
    "wood",
    "ward"
@@ -198,7 +198,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Uncommon"
  },
  {
-  "name": "Lure Bladder",
+  "name": "Lanternmaw Lure",
   "tags": [
    "water",
    "pull"
@@ -211,7 +211,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Uncommon"
  },
  {
-  "name": "Burrowing Tendon",
+  "name": "Seamroot Tendril",
   "tags": [
    "earth",
    "piercing"
@@ -225,7 +225,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Silken Mycelium",
+  "name": "Thornweft Mycelium",
   "tags": [
    "spore",
    "link"
@@ -237,7 +237,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Funeral Petal",
+  "name": "Gravegraft Funeral Petal",
   "tags": [
    "death",
    "spirit"
@@ -249,7 +249,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Grasping Rootlet",
+  "name": "Hookthief Rootlet",
   "tags": [
    "grasp",
    "scavenge"
@@ -261,7 +261,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Cinder Antler",
+  "name": "Cinderbole Emberwood",
   "tags": [
    "ember",
    "force"
@@ -273,7 +273,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Prismatic Gill",
+  "name": "Wiltshade Prism",
   "tags": [
    "crystal",
    "arcane"
@@ -286,7 +286,7 @@ const MONSTER_DEFINITIONS := [
   "rarity": "Rare"
  },
  {
-  "name": "Chorus Node",
+  "name": "Chorusreed Resonator",
   "tags": [
    "resonance",
    "spirit"

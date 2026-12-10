@@ -1,5 +1,13 @@
 # Wilds monster grafting
 
+## Current altar
+
+Bring carried trophies to a Wilds Grafting Altar. Each altar accepts one successful purchase per traveler. Reinforcements accept ordinary trophies. Each adaptation requires a specific trophy, which the altar shows with its current enemy source. The host consumes one trophy on success and keeps the improvement for that expedition.
+
+Existing `monster_N` item IDs and enemy IDs still identify the same trophies in saves and graft receipts. The trophy's name and description use the current botanical roster. See [the graft ledger](../expedition_grafts.gd) for offers and [native grafts](../native_grafts.gd) for combat effects.
+
+## Historical workbench
+
 > **Historical milestone (superseded by CR05/modern cutover).** Current grafts are cumulative expedition acquisitions, with prices, caps, prerequisites and execution owned by `expedition_grafts.gd` and `native_grafts.gd`. See [modern gameplay cutover](ARCHITECTURE.md#modern-gameplay-cutover) and [graft ledger](ARCHITECTURE.md#ar01-graft-ledger). The fourth installed trophy slot, chance/replacement roll and old V/G action described below are retired. The existing monster-material IDs and historical compatibility records survive. Do not restore the old slot to satisfy an old fixture.
 
 Press **E or G** beside a grafting altar to open the specialized fourth-slot workbench. Opening the menu consumes nothing. The left side shows the current weapon, its three plant slots, installed monster component and resolved attributes. The right side lists only carried monster trophies, their tags, the player's success chance and the resolved weapon after a successful graft.

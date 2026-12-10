@@ -124,7 +124,7 @@ func purchases() -> void:
 	check(panel.details.find_child("ExtendedReachMark",true,false)!=null and panel.selected_option().comparison[0].label=="Reach",
 		"Extended Reach uses its own thorn emblem and the projected range comparison")
 	panel.choice_buttons.silken_link.pressed.emit()
-	check(not panel.materials.visible and "Silken Mycelium" in panel.cost.text and not panel.confirm.disabled,
+	check(not panel.materials.visible and "Thornweft Mycelium" in panel.cost.text and not panel.confirm.disabled,
 		"an adaptation shows its required trophy without a redundant picker")
 	panel.choice_buttons.strike.pressed.emit()
 	check(panel.confirm.disabled and panel.cost.text=="1 ordinary trophy",
