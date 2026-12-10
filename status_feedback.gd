@@ -13,6 +13,15 @@ const AURAS := {
  "flowing_invocation": Vector3(.47, .018, .75),
  "wraiths_followthrough": Vector3(.44, .022, 1.04),
  "feverish_tempo": Vector3(.49, .023, .32),
+ "shatter_rhythm": Vector3(.56, .027, .48),
+ "refreshing_strikes": Vector3(.50, .024, .34),
+ "barbed_momentum": Vector3(.49, .025, .82),
+ "blooming_strength": Vector3(.57, .029, .23),
+ "renewed_vigor": Vector3(.44, .020, .73),
+ "harvest": Vector3(.55, .022, .18),
+ "ionized_rhythm": Vector3(.51, .020, .25),
+ "spellcharge": Vector3(.45, .024, .96),
+ "dark_echo": Vector3(.42, .027, .63),
 }
 var settings: Dictionary={}
 var local_graphics: Dictionary={"reduced_motion": false, "fragments": 1.0}
@@ -115,11 +124,12 @@ func create_aura(parent: Node3D, kind: String, tint: Color, height: float, enemy
 
 # Tendrils rise from the ground. Ward leaves flare out at their centers.
 # Shorter paired traces keep preparations clear behind movement and attacks.
-func aura_mesh(kind: String, radius: float, width: float) -> ImmediateMesh:
+func aura_mesh(kind: String, radius: float, width: float, card_count := 1) -> ImmediateMesh:
  var mesh := ImmediateMesh.new()
  mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
  var sections := 4 if kind == "guard" else 3 if kind == "rooted" else 2
- var turn := TAU / float(sections)
+ if card_count > 1:sections = 1
+ var turn := TAU / float(sections * card_count)
  var fraction := .78 if kind == "rooted" else .68 if kind == "guard" else .63
  for section in sections:
   var last_left := Vector3.ZERO
@@ -149,7 +159,7 @@ func aura_mesh(kind: String, radius: float, width: float) -> ImmediateMesh:
  return mesh
 
 
-func follow_aura(item: Dictionary, at: Vector3, in_view: bool) -> void:
+func follow_aura(item: Dictionary, at: Vector3, in_view: bool, card_slot := 0, card_count := 1) -> void:
  var ring: MeshInstance3D = item.aura
  ring.visible = in_view
  var motes := ring.get_child(0) as CPUParticles3D
@@ -159,7 +169,7 @@ func follow_aura(item: Dictionary, at: Vector3, in_view: bool) -> void:
   motes.emitting = false
  else:
   motes.show()
-  var count := roundi(8 * float(local_graphics.fragments))
+  var count := maxi(1, roundi(8 * float(local_graphics.fragments) / float(card_count)))
   if motes.amount != count:motes.amount = count
   motes.emitting = true
  var phase := 0.0 if steady else sin(float(item.age) * 5.0)
@@ -167,7 +177,13 @@ func follow_aura(item: Dictionary, at: Vector3, in_view: bool) -> void:
  ring.global_position = at + Vector3.UP * dimensions.z
  ring.scale = Vector3.ONE * (1.0 + .06 * phase) / item.node.scale.x
  if Catalog.CARD_STATUS_COLORS.has(item.event.shape):
-  ring.rotation.y = 0.0 if steady else float(item.age) * .8
+  if card_count != int(item.get("card_count", 1)):
+   ring.mesh = aura_mesh(item.event.shape, dimensions.x, dimensions.y, card_count)
+  item.card_count = card_count
+  if card_count > 1:
+   ring.rotation.y = TAU * card_slot / float(card_count) + .05 * phase
+  else:
+   ring.rotation.y = 0.0 if steady else float(item.age) * .8
  var finish := ring.material_override as StandardMaterial3D
  finish.albedo_color.a = .56 + .10 * phase
 
@@ -175,6 +191,12 @@ func follow_aura(item: Dictionary, at: Vector3, in_view: bool) -> void:
 func step(delta: float) -> void:
  retired_age.clear()
  var slots: Dictionary={}
+ var card_counts := {}
+ var card_slots := {}
+ for item: Dictionary in active.values():
+  if Catalog.CARD_STATUS_COLORS.has(item.event.shape) and float(item.age) + delta < float(item.event.duration):
+   var peer: int = item.event.combo
+   card_counts[peer] = int(card_counts.get(peer, 0)) + 1
  for id in active.keys():
   var item: Dictionary=active[id];item.age+=delta;var event: Dictionary=item.event
   if item.has("mark") or item.has("shelter"):item.art_age+=delta
@@ -199,7 +221,14 @@ func step(delta: float) -> void:
   item.label.visible=visible_age<1.35 or persistent
   var text_color:=Color(event.color);text_color.a=1.0 if persistent else 1-smoothstep(.95,1.35,visible_age);item.label.modulate=text_color
   item.node.scale=Vector3.ONE*(1+.07*sin(item.age*5))
-  if item.has("aura"):follow_aura(item, target.global_position, in_view)
+  if item.has("aura"):
+   if Catalog.CARD_STATUS_COLORS.has(event.shape):
+    var peer: int = event.combo
+    var card_slot := int(card_slots.get(peer, 0))
+    follow_aura(item, target.global_position, in_view, card_slot, int(card_counts[peer]))
+    card_slots[peer] = card_slot + 1
+   else:
+    follow_aura(item, target.global_position, in_view)
   if item.has("astral") and item.node.visible:
    var travel:Vector3=stage.avatar_models.get(int(event.combo),{}).get("gait_vector",Vector3.ZERO)
    item.astral.visible=travel.length_squared()>.000004

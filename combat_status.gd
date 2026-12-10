@@ -6,12 +6,27 @@ const Protection = preload("res://player_protection.gd")
 const Participation = preload("res://expedition_participation.gd")
 # Host-derived presentation state. Never stored in character/Garden saves.
 const Fire = preload("res://fire_combat.gd")
+const Water = preload("res://water_combat.gd")
 const Cards = preload("res://affinity_card_catalog.gd")
 const CARD_STATUS_COLORS := {
  "spectral_tempo": "#a9d8ed", "flowing_invocation": "#b49bed", "wraiths_followthrough": "#e4a7da",
  "evasive_spirit": "#c9dec9", "feverish_tempo": "#ffa674",
+ "shatter_rhythm": "#9cdaff", "refreshing_strikes": "#72ddd5", "barbed_momentum": "#de8a92",
+ "blooming_strength": "#b3de81", "renewed_vigor": "#e5d875", "harvest": "#efa67d",
+ "ionized_rhythm": "#a7a8ff", "spellcharge": "#dbb5ff", "dark_echo": "#df88ea",
 }
-const Water = preload("res://water_combat.gd")
+const StatusSource = preload("res://affinity_status_source.gd")
+const Frost = preload("res://frost_combat.gd")
+const Thorn = preload("res://thorn_affinity.gd")
+const Vital = preload("res://vital_combat.gd")
+const Storm = preload("res://storm_affinity.gd")
+const VoidAffinity = preload("res://void_affinity.gd")
+const COMBAT_PREPARATIONS := {
+ "refreshing_strikes": Water.REFRESH, "spellcharge": Storm.PREP, "ionized_rhythm": Storm.TEMPO,
+ "dark_echo": VoidAffinity.PREP,
+}
+# The affinity clock can pause independently. Host transitions own removal.
+const AFFINITY_TIMED_CARDS := ["barbed_momentum", "blooming_strength", "renewed_vigor", "harvest"]
 # Display-only numeric values coalesce at the existing detail cadence.
 const SHARED_DISPLAY_MS := 250
 const Warden = preload("res://warden_combat.gd")
@@ -19,7 +34,7 @@ const Ranger = preload("res://ranger_combat.gd")
 const Reaper = preload("res://reaper_combat.gd")
 const Oracle = preload("res://oracle_combat.gd")
 const LABELS={"oracle_foreboding":"Foreboding","oracle_guided_strike":"Guided Strike","oracle_second_breath":"Second Breath","oracle_quiet_ground":"Quiet Ground","oracle_mercy":"Portent of Mercy","oracle_ritual_verdict":"Ritual Verdict ready","oracle_chime_prepared":"Chime prepared","reaper_veil_momentum":"Veil Momentum","reaper_siphon_prepared":"Siphon Cut prepared","ranger_tracked_prey":"Tracked Prey","ranger_follow_through":"Follow-Through ready","ranger_double_draw":"Double Draw ready","spirit_stride":"Spiritstride","spirit_prepared":"Spirit follow-up prepared","spirit_ready":"Spirit follow-up ready","storm_charge":"Storm Charge","subclass_follow_ready":"Follow-up ready","warden_quake_ready":"Quake prepared","holdfast":"Holdfast","protective_filaments":"Protective Filaments","slow":"Slowed","guard":"Warded","counter":"Counter ready","prepared_mark":"Mark ready","grave":"Death charge","echo":"Echo charge","marked":"Marked","core_strike_mark":"Core Mark","crown_link":"Crownlink","brittle":"Brittle","burning":"Burning","bleeding":"Bleeding","thorn_slow":"Thorn growth","drenched":"Drenched","vitality":"Vitality","bark_armor":"Bark Armor","rooted":"Rooted","staggered":"Staggered","haste":"Hastened","bark_guard":"Bark Guard","sheltered":"Sheltered","trophy_carrier":"Carrying trophy","rallied":"Rallied","uprooting":"Uprooting","core_exposed":"Core exposed","nursery_lull":"Nursery lull","memory_exposed":"Memory exposed","botanical_channel":"Channeling"}
-const REFRESH_IN_PLACE := ["spirit_stride","spirit_prepared","spirit_ready","storm_charge","grave","echo","sheltered","trophy_carrier","subclass_follow_ready","reaper_siphon_prepared","oracle_chime_prepared","burning","drenched","vitality","bark_armor","bleeding","thorn_slow","botanical_channel","pollen_movement","pollen_recovery","pollen_slow","mould_slow"]
+const REFRESH_IN_PLACE := AFFINITY_TIMED_CARDS + ["spirit_stride","spirit_prepared","spirit_ready","storm_charge","grave","echo","sheltered","trophy_carrier","subclass_follow_ready","reaper_siphon_prepared","oracle_chime_prepared","burning","drenched","vitality","bark_armor","bleeding","thorn_slow","botanical_channel","pollen_movement","pollen_recovery","pollen_slow","mould_slow"]
 const Pollen=preload("res://mob_sim/abilities/sustained_support.gd")
 const PollenWorld=preload("res://enemy_support_fields.gd")
 const POLLEN_STATUS:=["pollen_movement","pollen_recovery","pollen_slow"]
@@ -60,6 +75,39 @@ static func add(result: Dictionary,game: Node,kind: String,owner: int,enemy: boo
  var token: int=game.encounter.token(owner) if enemy and owner>=0 else int(game.participation.epoch())
  var key: String="%s:%d:%d:%s"%[str(enemy),owner,token,kind]
  result[key]={"kind":kind,"owner":owner,"enemy":enemy,"until":until,"stacks":stacks,"token":token}
+static func active_deadline(game: Node, row: Dictionary, at: int) -> int:
+ var deadline := int(row.get("until", 0))
+ if deadline <= at or not StatusSource.current(game, row.get("source", row)):return 0
+ return deadline
+
+
+static func add_card_preparations(result: Dictionary, game: Node, id: int, player: Dictionary, now: int) -> void:
+ for card: String in COMBAT_PREPARATIONS:
+  var field: String = COMBAT_PREPARATIONS[card]
+  if player.has(field):
+   add(result, game, card, id, false, active_deadline(game, player[field], now), 1, now)
+
+ var last_rhythm := 0
+ var ready_slots := 0
+ for row: Dictionary in player.get(Frost.RHYTHM, {}).values():
+  var deadline := active_deadline(game, row, now)
+  if deadline > 0:
+   last_rhythm = maxi(last_rhythm, deadline)
+   ready_slots += 1
+ add(result, game, "shatter_rhythm", id, false, last_rhythm, ready_slots, now)
+
+ var elapsed := preload("res://affinity_time.gd").now(game)
+ if player.has(Thorn.MOMENTUM) and active_deadline(game, player[Thorn.MOMENTUM], elapsed) > 0:
+  add(result, game, "barbed_momentum", id, false, now + 60000, 1, now)
+ if (player.has(Vital.VIGOR) or player.has(Vital.BLOOM_ATTACK)) and Vital.has_vitality(game, player, elapsed):
+  if active_deadline(game, player.get(Vital.VIGOR, {}), elapsed) > 0:
+   add(result, game, "renewed_vigor", id, false, now + 60000, 1, now)
+  if active_deadline(game, player.get(Vital.BLOOM_ATTACK, {}), elapsed) > 0:
+   add(result, game, "blooming_strength", id, false, now + 60000, 1, now)
+ if Vital.harvest_enabled(game, player):
+  add(result, game, "harvest", id, false, now + 60000, 1, now)
+
+
 static func sync(game: Node,now: int) -> void:
  if not game.multiplayer.is_server() or game.SaveBatch.active:return
  var desired: Dictionary={}
@@ -85,6 +133,7 @@ static func sync(game: Node,now: int) -> void:
   var preparations: Dictionary = spirit.card_status_deadlines(game, player, now)
   for card: String in preparations:
    add(desired, game, card, id, false, int(preparations[card]), 1, now)
+  add_card_preparations(desired, game, id, player, now)
   if player.has(Fire.SEQUENCE) and Fire.tempo_percent(game, player, now) > 0:
    add(desired, game, "feverish_tempo", id, false, int(player[Fire.SEQUENCE].tempo_until), 1, now)
   var follow: Dictionary=player.get(spirit.FOLLOW,{})

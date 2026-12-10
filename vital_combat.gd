@@ -191,23 +191,31 @@ static func on_event(game: Node, event: RefCounted, kind: String, details: Dicti
 						grant(game,event,event.actor,elapsed)
 
 
+static func has_vitality(game: Node, player: Dictionary, elapsed: int) -> bool:
+	return strongest(live_sources(game, player, elapsed), elapsed) != Vector2i.ZERO
+
+
+static func harvest_enabled(game: Node, player: Dictionary) -> bool:
+	var actions = load("res://card_active_actions.gd")
+	var state: Dictionary = player.get(actions.STATE, {})
+	if not state.get("actions", {}).get("harvest", {}).get("enabled", false):return false
+	return state.get("stamp") == load("res://core_combat.gd").cast_key(game, player) \
+		and load("res://affinity_cards.gd").amount(player, "harvest") > 0
+
+
 static func launch(game: Node, player: Dictionary, stats: Dictionary, now: int) -> void:
 	# Called only after the ordinary attack timeline accepted its launch.
 	var event: RefCounted=stats.get("cr02_action")
 	if event==null or stats.get("trait_secondary",false) or stats.get("core_hit",false):return
 	var hp:=0
 	var elapsed:=Clock.now(game)
-	var active:=strongest(live_sources(game,player,elapsed),elapsed)!=Vector2i.ZERO
-	if active:
+	if has_vitality(game, player, elapsed):
 		for key in [BLOOM_ATTACK,VIGOR]:
 			var buff: Dictionary=player.get(key,{})
 			if int(buff.get("until",0))>elapsed and Sources.current(game,buff.source):hp+=int(buff.hp)
 	if event.affinity=="vital" and event.source=="form":
 		hp+=roundi(PlayerVitals.maximum_hp(player)*int(event.potency().get("max_hp_basis_points",0))/10000.0)
-	var actions=load("res://card_active_actions.gd")
-	var state: Dictionary=player.get(actions.STATE,{})
-	var stamp: String=load("res://core_combat.gd").cast_key(game,player)
-	if state.get("stamp")==stamp and state.get("actions",{}).get("harvest",{}).get("enabled",false) and load("res://affinity_cards.gd").amount(player,"harvest")>0:
+	if harvest_enabled(game, player):
 		var tuning: Dictionary=Catalog.DEFINITIONS.harvest.tuning
 		var health: PlayerVitals.Health=player[PlayerVitals.STATE]
 		var after:=health.spent(float(tuning.spend_hp),health.native_max_hp())

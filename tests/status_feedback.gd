@@ -93,8 +93,116 @@ func run():
  check(not fx.statuses.active.has(pending.id),"waiting for the avatar does not prolong the status")
  game.stage.avatars.erase(pending.combo);remote.queue_free()
  game.queue_free();await process_frame
+ card_preparations()
+ await process_frame
  if not failed:print("PASS: status transitions, consumed Tracked Preys, brittle, true delayed procs, stale targets, renderer following, eviction, expiry and cleanup")
  quit(1 if failed else 0)
+
+
+func card_effects(game: Node, now: int) -> Dictionary:
+ Status.sync(game, now)
+ var result := {}
+ for event: Dictionary in Status.snapshot(game, now):
+  if event.form == "player" and event.combo == 1 and Status.CARD_STATUS_COLORS.has(event.shape):
+   result[event.shape] = event
+ return result
+
+
+func card_preparations() -> void:
+ var c := preload("res://tests/support/affinity_card_case.gd").new()
+ c.create(self)
+ var game: Node = c.game
+ var player: Dictionary = game.players[1]
+ var now := preload("res://combat_clock.gd").now()
+ var storm = preload("res://storm_affinity.gd")
+ var vital = preload("res://vital_combat.gd")
+ var thorn = preload("res://thorn_affinity.gd")
+
+ c.equip(1,"frost")
+ c.own(1,["shatter_rhythm"])
+ for slot in [0,1]:
+  var rupture := c.action(1,"catalyst")
+  rupture.native_slot = slot
+  Frost.apply(game,rupture,-1,3,now)
+ var shown := card_effects(game,now)
+ check(shown.get("shatter_rhythm",{}).get("reach",0)==2,"both prepared class slots share one Shatter Rhythm cue")
+ for slot in [0,1]:
+  var spend := c.action(1,"catalyst")
+  spend.native_slot = slot
+  Frost.apply(game,spend,-1,1,now)
+  shown = card_effects(game,now)
+  check(shown.get("shatter_rhythm",{}).get("reach",0)==1-slot,"each class slot independently retires its preparation")
+
+ c.reset()
+ c.equip(1,"water",["form"])
+ c.own(1,["refreshing_strikes"])
+ var water = preload("res://water_combat.gd")
+ var water_hit := c.action(1,"form")
+ water.drench(game,water_hit,-1)
+ check(card_effects(game,now).has("refreshing_strikes"),"a real Water basic hit shows the pending Surge heal")
+ for hit in 6:water.drench(game,water_hit,-1)
+ check(not card_effects(game,now).has("refreshing_strikes"),"the admitted Surge spends the visible heal")
+
+ c.reset()
+ c.equip(1,"vital")
+ c.own(1,["blooming_strength","renewed_vigor","harvest"])
+ vital.grant(game,c.action(1,"core"),1,0)
+ vital.grant(game,c.action(1,"catalyst"),1,0)
+ var active = preload("res://card_active_actions.gd")
+ active.command(game,1,player,active.request(game,player,"harvest",Vector2.UP,42))
+ shown = card_effects(game,now)
+ check(shown.has_all(["blooming_strength","renewed_vigor","harvest"]),"self Vital grants and the accepted Harvest toggle each show their own cue")
+ var traveler := Node3D.new()
+ game.stage.add_child(traveler)
+ traveler.position = game.stage.WILD_OFFSET + player.pos
+ game.stage.avatars[1] = traveler
+ var fx: Node3D = WorldViewCase.component(game,"combat")
+ fx.sync(shown.values(),[],"combined-card-effects",player.pos)
+ fx.statuses.step(.10)
+ var part_angles := []
+ var mote_count := 0
+ for item: Dictionary in fx.statuses.active.values():
+  if not item.has("aura"):continue
+  var motes := item.aura.get_child(0) as CPUParticles3D
+  if motes.emitting:mote_count += motes.amount
+  part_angles.append(snappedf(item.aura.rotation.y,.05))
+ check(part_angles.size()==3 and part_angles.count(part_angles[0])==1 and absf(part_angles[1]-part_angles[2])>1 and mote_count>0 and mote_count<=9,"three simultaneous card effects share the particle budget and occupy separate arcs")
+ check(card_effects(game,now+6000).has_all(["blooming_strength","renewed_vigor"]),"paused affinity time keeps real Vital benefits visible")
+ c.Clock.advance(game,7.0)
+ shown = card_effects(game,now+6000)
+ check(shown.has("harvest") and not shown.has("blooming_strength") and not shown.has("renewed_vigor"),"only enabled Harvest survives expiration of actual Vitality")
+
+ c.reset()
+ c.equip(1,"thorn")
+ c.own(1,["barbed_momentum"])
+ thorn.patch(game,c.action(1,"catalyst"),game.tactics.position,1.0,now)
+ check(card_effects(game,now).has("barbed_momentum"),"actual Catalyst Bleed shows Barbed Momentum")
+ thorn.capture_attack(game,player,{},now)
+ check(not card_effects(game,now).has("barbed_momentum"),"capturing the next basic removes Barbed Momentum")
+
+ c.reset()
+ c.equip(1,"storm")
+ c.own(1,["ionized_rhythm","spellcharge"])
+ var hit := {"enemy":-1,"origin":Vector3.ZERO,"point":game.tactics.position}
+ c.action(1,"catalyst").publish(game,"class_contact","native","leader",now,hit)
+ check(card_effects(game,now).has("spellcharge"),"Storm class contact prepares visible Spellcharge")
+ c.action(1,"form").publish(game,"weapon_contact","basic","leader",now+10,hit)
+ shown = card_effects(game,now+10)
+ check(shown.has("ionized_rhythm") and not shown.has("spellcharge"),"accepted arc consumes Spellcharge and starts Ionized Rhythm")
+ var tempo: Dictionary = player[storm.TEMPO]
+ check(not card_effects(game,tempo.until).has("ionized_rhythm"),"the tempo cue stops at its actual deadline")
+
+ c.reset()
+ c.equip(1,"void")
+ c.own(1,["dark_echo"])
+ c.action(1,"catalyst").publish(game,"class_action","offense","",now,{"response":"compression","enemies":[-1],"center":Vector3.ZERO})
+ check(card_effects(game,now).has("dark_echo"),"a real compression response starts the Dark Echo cue")
+ c.action(1,"form").publish(game,"weapon_contact","basic","leader",now,hit)
+ check(not card_effects(game,now).has("dark_echo"),"the subsequent compression retires its claimed echo")
+ c.action(1,"catalyst").publish(game,"class_action","offense","",now,{"response":"compression","enemies":[-1],"center":Vector3.ZERO})
+ player[preload("res://player_lifecycle.gd").STATE]=preload("res://player_lifecycle.gd").start_life()
+ check(not card_effects(game,now).has("dark_echo"),"a previous-life source cannot display the preparation")
+ game.queue_free()
 
 
 func persistent_feedback(game: Node, fx: Node3D, player: Dictionary, now: int) -> void:
