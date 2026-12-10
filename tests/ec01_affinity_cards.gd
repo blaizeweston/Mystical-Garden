@@ -685,6 +685,41 @@ func verify_presentation() -> void:
 		check(false,"Thorn material is available in the real Gate panel")
 
 
+func verify_checkpoint_details() -> void:
+	reset()
+	player.weapon = material("fire")
+	at_checkpoint(18)
+	var stats: Dictionary = game.weapon_stats(player)
+	fixture_offer(card_ledger(player).option_for_grade("flashover","Common",stats,game.DODGE_COOLDOWN_MS))
+	var choice: Dictionary = checkpoint_view().choices[0]
+	check(choice.enabled and choice.title == "Flashover", "the checkpoint offers an eligible Fire upgrade")
+	var previous_size := root.size
+	for window_size: Vector2i in [Vector2i(1100,720), Vector2i(800,600)]:
+		root.size = window_size
+		game.ui.close_panels()
+		game.present_checkpoint_cards(1)
+		var frame: Control = UIFixture.control(game,"checkpoint_cards").get_child(0)
+		var toggle: Button = frame.find_child("CardDetailsButton",true,false)
+		var detail: Label = frame.find_child("CardDetail",true,false)
+		var description: Label = frame.find_child("CardDescription",true,false)
+		var forecast: Label = frame.find_child("CardForecast",true,false)
+		var scroll: ScrollContainer = frame.find_children("*","ScrollContainer",true,false)[0]
+		for _frame in 3: await process_frame
+		check(toggle.has_focus(), "the first actionable checkpoint control receives focus at %s" % window_size)
+		toggle.button_pressed = true
+		for _frame in 3: await process_frame
+		check(root.size == window_size and toggle.has_focus() and detail.is_visible_in_tree() and detail.text == choice.detail
+			and scroll.scroll_vertical == 0 and scroll.get_global_rect().encloses(detail.get_global_rect()),
+			"opening Flashover Details displays the complete first-copy rules from the top at %s" % window_size)
+		toggle.button_pressed = false
+		for _frame in 3: await process_frame
+		check(not detail.is_visible_in_tree() and description.is_visible_in_tree() and forecast.is_visible_in_tree()
+			and scroll.get_global_rect().encloses(forecast.get_global_rect()) and scroll.scroll_vertical == 0,
+			"closing Flashover Details restores the readable effect and forecast at %s" % window_size)
+	root.size = previous_size
+	game.ui.close_panels()
+
+
 func verify_attack_speed() -> void:
 	var card_id := "ordinary_weapon_interval"
 	var grafts = preload("res://expedition_grafts.gd")
@@ -832,6 +867,7 @@ func run() -> void:
 	verify_echo()
 	verify_authoring()
 	verify_presentation()
+	await verify_checkpoint_details()
 	verify_attack_speed()
 	verify_unresolved_rejoin()
 	if failures==0:

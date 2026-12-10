@@ -220,21 +220,27 @@ func _add_checkpoint_card(data: Dictionary, revision: int, waiting: bool) -> voi
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 92
+	scroll.custom_minimum_size.y = 156
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.focus_mode = Control.FOCUS_NONE
+	var scrollbar := scroll.get_v_scroll_bar()
+	scrollbar.visibility_changed.connect(func():
+		scroll.focus_mode = Control.FOCUS_ALL if scrollbar.is_visible_in_tree() else Control.FOCUS_NONE)
 	card.add_child(scroll)
 	var body := VBoxContainer.new()
 	body.custom_minimum_size.x = WIDTH - 58
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
-	var description := Style.label(body,14,WildsStyle.INK)
+	var summary := VBoxContainer.new()
+	body.add_child(summary)
+	var description := Style.label(summary,14,WildsStyle.INK)
 	description.name = "CardDescription"
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.text = str(data.description)
 	var preview: String = data.get("preview","")
 	if not preview.is_empty():
-		var forecast := Style.label(body,13,accent)
+		var forecast := Style.label(summary,13,accent)
 		forecast.name = "CardForecast"
 		forecast.text = preview
 		forecast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -255,10 +261,9 @@ func _add_checkpoint_card(data: Dictionary, revision: int, waiting: bool) -> voi
 		toggle.focus_entered.connect(corruption.pulse)
 		toggle.toggled.connect(func(expanded: bool):
 			toggle.text = "Hide details" if expanded else "Details"
+			summary.visible = not expanded
 			detail.visible = expanded
-			scroll.focus_mode = Control.FOCUS_ALL if expanded else Control.FOCUS_NONE
-			if expanded: scroll.ensure_control_visible.call_deferred(detail)
-			else: scroll.scroll_vertical = 0)
+			scroll.scroll_vertical = 0)
 	var choice := int(data.choice)
 	var action: String = Settings.CHECKPOINT_INPUTS[choice] if choice >= 0 and choice < Settings.CHECKPOINT_INPUTS.size() else ""
 	var key := Settings.hint(action)
@@ -416,6 +421,11 @@ func _focus_panel(panel: PanelContainer) -> void:
 	if not is_instance_valid(panel) or not panel.is_visible_in_tree():return
 	var focused:=get_viewport().gui_get_focus_owner()
 	if focused!=null and panel.is_ancestor_of(focused):return
+	if panel == _checkpoint_menu and _checkpoint_cards.get_child_count() > 0:
+		var details: Button = _checkpoint_cards.get_child(0).find_child("CardDetailsButton",true,false)
+		if details:
+			details.grab_focus()
+			return
 	if panel==_field_guide:
 		%GuideReference.get_tab_bar().grab_focus()
 		return
