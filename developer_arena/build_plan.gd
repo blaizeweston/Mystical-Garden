@@ -86,7 +86,7 @@ static func acquire(world: Node,spec: Dictionary,state: Dictionary,entry: Dictio
 	var supply:=Parts.empty_counts()
 	var part:=Grafts.Ledger._material_part(item,not Grafts.ADAPTATIONS.has(id))
 	if part<=0: return {"message":"Required trophy unavailable."}
-	supply[part]=Grafts.PLAYTEST.cost
+	supply[part]=Grafts.TROPHY_COST
 	var request: Dictionary=state.grafts.details(sequence)
 	request.id=id
 	request.item=item

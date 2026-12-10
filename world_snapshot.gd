@@ -87,6 +87,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 		offset += 4
 	if campaign[0] < 0 or campaign[0] >= preload("res://campaign.gd").BIOME_COUNT:
 		return {}
+	if campaign[Encounter.GRAFT_ALTAR_PRESENT] not in [0,1]: return {}
 	if not preload("res://matriarch_moves.gd").valid_word(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE]):return {}
 	if not preload("res://drowned_moves.gd").valid_phase(campaign[Encounter.BOSS_KIND],campaign[Encounter.BOSS_PHASE]):return {}
 	var discovered := campaign[Encounter.BOSS_DISCOVERED]

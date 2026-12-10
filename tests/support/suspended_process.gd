@@ -173,6 +173,12 @@ func run() -> void:
 		if wiltshade and not release_wiltshade(game,actor):return
 		if sporemidden and not release_sporemidden(game,actor):return
 		if gravegraft and not release_gravegraft(game,actor):return
+		if fixture=="expedition_suspend":
+			if not check(game.participation.advance(game.participation.epoch(),game.ROUTE_ROOMS),"advance to the next altar roll"):return
+			game.map_rng.seed = 1 # A base-odds miss on the floor after the saved altar.
+			game.start_encounter()
+			actor.pos = game.wild_entry(1)
+			if not check(not game.graft_altar_open() and game.participation.world().graft_misses==1,"new floor stores its miss before window close"):return
 		game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		if not check(game.expedition_saved_for_exit and not game.progress.suspended_expedition.is_empty(),"ordinary window close saved the fight"): return
 	else:
@@ -207,7 +213,7 @@ func run() -> void:
 
 
 func prepare_boss_graft(game: Node, actor: Dictionary) -> bool:
-	preload("res://tests/support/expedition_case.gd").set_world(game,{"encounter_number":8})
+	preload("res://tests/support/expedition_case.gd").set_altar_floor(game, 7)
 	game.reset_encounter()
 	actor.pos = game.battlefield.graft
 	actor.carried_parts[game.Items.get_item("monster_20").legacy_part] = 2
@@ -223,11 +229,14 @@ func prepare_boss_graft(game: Node, actor: Dictionary) -> bool:
 func verify_boss_graft(game: Node, actor: Dictionary) -> bool:
 	var grafts = preload("res://expedition_grafts.gd")
 	var ledger := grafts.active_ledger(actor)
-	if not check(ledger!=null and game.participation.floor()==8,"the active Altar floor and ledger survive"):return false
-	var expected := {"id":"orchard_anchor","item":"monster_20","floor":8,"serial":1}
-	var receipt := ledger.details(8)
+	var expected_misses := 1 if phase=="reopen" else 0
+	var expected_floor := 7 + expected_misses
+	if not check(ledger!=null and game.participation.floor()==expected_floor and game.graft_altar_open()==(expected_misses==0)
+		and game.participation.world().graft_misses==expected_misses,"the floor decision and pity count survive each restart"):return false
+	var expected := {"id":"orchard_anchor","item":"monster_20","floor":7,"serial":1}
+	var receipt := ledger.details(7)
 	var source: String = grafts.ADAPTATIONS.orchard_anchor.source
-	return check(receipt.copies==[expected] and receipt.used and receipt.remaining==5
+	return check(receipt.copies==[expected] and receipt.used
 		and actor.carried_parts[game.Items.get_item("monster_20").legacy_part]==1
 		and source in game.weapon_stats(actor).affinity_build.improvements.adaptations,
 		"the exact boss receipt, remaining stock, consumed altar and resolved combat graft survive")

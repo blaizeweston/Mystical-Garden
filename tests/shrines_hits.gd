@@ -27,23 +27,23 @@ func run():
 	var tree=game.Classes.connected_tree(0)
 	p.character[tree.profile_key]=tree.state(["rootkeeper"])
 	p[Grafts.STATE]=Grafts.Ledger.new(1)
-	ExpeditionCase.set_world(game, {"encounter_number": game.GRAFT_ROOM})
-	ExpeditionCase.set_world(game, {"depth": 4})
-	ExpeditionCase.set_world(game, {"map_seed": 91247})
-	game.reset_encounter()
+	game.map_rng.seed = 4 # The pinned engine generates a first-floor altar for this seed.
+	game.start_encounter()
 	p.pos=game.battlefield.graft
 	game._process(.016)
-	check(game.enemy_health()>0 and game.graft_altar_open() and game.stage.graft_altar.visible,"eighth encounter shrine appears before combat is cleared")
+	check(game.participation.floor()==1 and game.enemy_health()>0 and game.graft_altar_open()
+		and game.stage.graft_altar.visible,"a normal floor roll can show an altar during first-floor combat")
 	check(WorldViewCase.component(game,"map").has_shrine and WorldViewCase.component(game,"map").seen(game.battlefield.graft),"discovered shrine appears on the floor map")
 	p.carried_parts[4]=1
 	game.send_garden_action(Grafts.request(Grafts.owner_details(p,game.participation.floor()),"reach",game.Items.part_id(4)))
 	check(p.carried_parts[4]==0 and Grafts.owner_details(p,game.participation.floor()).revision==1,"shrine accepts one cumulative reinforcement during combat")
 	p.secondary=0
-	ExpeditionCase.set_world(game, {"encounter_number": game.GRAFT_ROOM*2})
-	check(game.graft_altar_open(),"shrine schedule continues across biome boundaries")
-	ExpeditionCase.set_world(game, {"encounter_number": 5})
-	check(not game.graft_altar_open(),"ordinary floors do not claim to contain a shrine")
-	ExpeditionCase.set_world(game, {"encounter_number": game.GRAFT_ROOM})
+	ExpeditionCase.set_world(game, {"encounter_number":8})
+	game.map_rng.seed = 1 # A miss at the base odds on the old scheduled floor.
+	game.start_encounter()
+	game._process(.016)
+	check(not game.graft_altar_open() and not game.stage.graft_altar.visible,"a missed roll hides the altar on the old scheduled floor")
+	ExpeditionCase.set_altar_floor(game, 7)
 	var previous_route: int=game.participation.route()
 	game.participation.project_world({"destination":3})
 	check(game.participation.route()==previous_route and game.graft_altar_open(),"unknown route cannot replace an earned shrine floor")
@@ -84,7 +84,7 @@ func run():
 	# Explicit overlap tests interaction priority independently of floor generation.
 	ExpeditionCase.set_world(game, {"destination": 1})
 	ExpeditionCase.set_world(game, {"depth": 2})
-	ExpeditionCase.set_world(game, {"encounter_number": game.GRAFT_ROOM})
+	ExpeditionCase.set_altar_floor(game, 7)
 	ExpeditionCase.set_world(game, {"map_seed": 775002413})
 	game.reset_encounter()
 	game.encounter.clear_scouts()
@@ -109,7 +109,8 @@ func run():
 	game._process(.5)
 	check(cue.visible and cue._title.text=="Onward Gate","the shrine prompt yields to the closer gate")
 	game._act(1,false)
-	check(game.participation.floor()==game.GRAFT_ROOM+1 and not UIFixture.control(game,"graft_menu").visible,"the gate advances when it is the closer interaction")
+	check(game.participation.floor()==8 and game.participation.world().graft_rolled_floor==8
+		and not UIFixture.control(game,"graft_menu").visible,"the closer gate advances and rolls exactly once for its new floor")
 	await process_frame
 	if not failed: print("PASS: visible mid-combat shrines, grafting, safe hit reactions and overlapping gate interactions")
 	quit(1 if failed else 0)

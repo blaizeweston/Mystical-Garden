@@ -43,6 +43,12 @@ var _seed := 0
 var _epoch := 0
 var _run_id := 0
 var _advanced_epoch := -1
+var _graft_rolled_floor := 0
+var _graft_misses := 0
+var _graft_open := false
+const GRAFT_ROLL_RANGE := 1000
+const GRAFT_BASE_ODDS := 125
+const GRAFT_PITY_PER_MISS := 50
 
 var _travel_kind := ""
 var _travel_members: Array[int] = []
@@ -151,6 +157,22 @@ func epoch() -> int:
 func run_id() -> int:
 	return _run_id
 
+func graft_altar_open() -> bool:
+	return _graft_rolled_floor == _floor and _graft_open
+
+## Only expedition entry and onward travel roll. Use the floor seed in a
+## separate stream so altars do not change map generation or combat loot.
+func roll_graft_altar() -> bool:
+	if _graft_rolled_floor == _floor:
+		return false
+	var random := RandomNumberGenerator.new()
+	random.seed = ("%d/grafting-altar" % _seed).hash()
+	var threshold := mini(GRAFT_ROLL_RANGE, GRAFT_BASE_ODDS + GRAFT_PITY_PER_MISS * _graft_misses)
+	_graft_open = random.randi_range(0, GRAFT_ROLL_RANGE - 1) < threshold
+	_graft_rolled_floor = _floor
+	_graft_misses = 0 if _graft_open else _graft_misses + 1
+	return _graft_open
+
 func reset_run() -> bool:
 	if active():
 		return false
@@ -162,6 +184,9 @@ func reset_run() -> bool:
 	_cycle = 0
 	_seed = 0
 	_advanced_epoch = -1
+	_graft_rolled_floor = 0
+	_graft_misses = 0
+	_graft_open = false
 	for member in _members.values():
 		member.waiting = false
 		member.run_id = 0
@@ -217,12 +242,16 @@ func project_world(value: Dictionary) -> void:
 	_seed = int(value.get("map_seed", _seed))
 	_epoch = int(value.get("combat_epoch", _epoch))
 	_last_epoch = maxi(_last_epoch, _epoch)
+	_graft_rolled_floor = int(value.get("graft_rolled_floor", _graft_rolled_floor))
+	_graft_misses = int(value.get("graft_misses", _graft_misses))
+	_graft_open = bool(value.get("graft_open", _graft_open))
 
 func world() -> Dictionary:
 	var result := {
 		"destination": _destination, "depth": _depth, "encounter_number": _floor,
 		"difficulty_cycle": _cycle, "map_seed": _seed, "combat_epoch": _epoch,
 		"run_id": _run_id,
+		"graft_rolled_floor": _graft_rolled_floor, "graft_misses": _graft_misses, "graft_open": _graft_open,
 	}
 	result.make_read_only()
 	return result
@@ -292,6 +321,12 @@ func savepoint() -> Dictionary:
 
 func restore_savepoint(state: Dictionary) -> void:
 	project_world(state.world)
+	if not state.world.has("graft_rolled_floor"):
+		# Keep the altar already visible in a pre-roll suspension. Future
+		# floors use pity, seeded by the misses after the last scheduled altar.
+		_graft_rolled_floor = _floor
+		_graft_misses = _floor % 8
+		_graft_open = _graft_misses == 0
 	_run_id = int(state.world.run_id)
 	_last_run_id = maxi(_last_run_id, _run_id)
 	_advanced_epoch = int(state.advanced_epoch)

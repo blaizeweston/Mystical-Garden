@@ -96,7 +96,6 @@ static func summary(facts: Dictionary) -> Dictionary:
 			var counts := {}
 			for copy: Dictionary in ledger.copies:
 				counts[copy.id] = int(counts.get(copy.id,0)) + 1
-			unique.append("Grafting Altar · %d purchases remaining" % int(ledger.remaining))
 			for id: String in counts:
 				var graft: Dictionary = names[id]
 				var title: String = graft.name + (" ×%d" % counts[id] if int(counts[id])>1 else "")

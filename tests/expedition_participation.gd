@@ -12,7 +12,52 @@ func check(ok: bool, message: String) -> void:
 		failed = true
 		printerr("FAIL expedition participation: ", message)
 
+func check_altar_rolls() -> void:
+	var expedition := Participation.new()
+	expedition.attach(1)
+	expedition.enter(1)
+	# These pinned-engine seeds draw 124, 125, 174, 175 and 999 out of 1000.
+	expedition.begin_floor(166)
+	check(expedition.roll_graft_altar() and expedition.graft_altar_open(), "a draw below 12.5% can place a first-floor altar")
+	expedition.begin_floor(763)
+	check(not expedition.roll_graft_altar() and expedition.graft_altar_open(), "a combat rebuild cannot reroll the same floor")
+	expedition.advance(expedition.epoch(), 6)
+	expedition.begin_floor(763)
+	check(not expedition.roll_graft_altar() and not expedition.graft_altar_open()
+		and expedition.world().graft_misses == 1, "the first roll after an altar returns to 12.5% even without a purchase")
+	var missed := expedition.savepoint()
+	expedition.advance(expedition.epoch(), 6)
+	expedition.begin_floor(789)
+	check(expedition.roll_graft_altar() and expedition.world().graft_misses == 0, "one miss lifts the odds to 17.5%")
+	expedition.restore_savepoint(missed)
+	check(not expedition.graft_altar_open() and expedition.world().graft_misses == 1
+		and not expedition.roll_graft_altar() and expedition.world().graft_misses == 1, "rollback restores the exact miss and does not spend another roll")
+	expedition.advance(expedition.epoch(), 6)
+	expedition.begin_floor(47)
+	check(not expedition.roll_graft_altar() and expedition.world().graft_misses == 2, "a draw of exactly 17.5% still misses")
+
+	var old_save := expedition.savepoint()
+	for key in ["graft_rolled_floor","graft_misses","graft_open"]: old_save.world.erase(key)
+	old_save.world.encounter_number = 8
+	expedition.restore_savepoint(old_save)
+	check(expedition.graft_altar_open() and expedition.world().graft_misses == 0, "pre-roll suspensions keep their visible scheduled altar")
+	old_save.world.encounter_number = 11
+	expedition.restore_savepoint(old_save)
+	check(not expedition.graft_altar_open() and expedition.world().graft_misses == 3, "pre-roll suspensions inherit misses since the last scheduled altar")
+
+	expedition.leave(1)
+	expedition.reset_run()
+	expedition.enter(1)
+	for floor_number in range(1, 20):
+		expedition.begin_floor(2814)
+		var expected := floor_number == 19
+		check(expedition.roll_graft_altar() == expected and expedition.graft_altar_open() == expected
+			and expedition.world().graft_misses == (0 if expected else floor_number),
+			"pity crosses biomes and guarantees an altar after 18 misses (floor %d)" % floor_number)
+		expedition.advance(expedition.epoch(), 6)
+
 func run() -> void:
+	check_altar_rolls()
 	var owner := Participation.new()
 	var first := {Participation.STATE: owner.attach(1)}
 	var ally := {Participation.STATE: owner.attach(8)}

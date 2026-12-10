@@ -88,7 +88,7 @@ func run():
 		if not await until(func(): return SessionCase.Session.ready_for(game.players[guest_id])):
 			check(false,"guest profile registered");finish(mode);return
 		check(game.players[guest_id].character.name=="Willow" and game.players[guest_id].character.xp[0]==3 and game.players[guest_id].character.appearance==Appearance.normalize(LEGACY_LOOK),"Join carries the selected slot character and migrated cosmetic options")
-		ExpeditionCase.set_world(game, {"encounter_number": game.GRAFT_ROOM})
+		ExpeditionCase.set_altar_floor(game, 7)
 		ExpeditionCase.set_world(game, {"depth": 4})
 		ExpeditionCase.set_world(game, {"map_seed": 91247})
 		game.reset_encounter()
@@ -125,7 +125,7 @@ func run():
 		check(game.tactics.position.distance_to(enemy_start)>.04,"guest hit produces authoritative knockback")
 		check(await until(func():return FileAccess.file_exists(storage.root_path.path_join("guest-hit.ready"))),"guest observes the hit before the checkpoint state replaces it")
 		var recipient: Dictionary=game.players[guest_id]
-		ExpeditionCase.set_world(game,{"encounter_number":9})
+		ExpeditionCase.set_altar_floor(game, 9, false)
 		game.deepest_milestone=9
 		game.encounter.set_hp(-1,0)
 		game.encounter.clear_scouts()
@@ -153,7 +153,7 @@ func run():
 		menu.join_button.pressed.emit()
 		check(current_scene.active_character_slot==1 and not current_scene.slot_claimed,"guest character selection is independent of the active world")
 		game=current_scene
-		if not await until(func(): return game.network_session.role()=="Guest" and game.participation.floor()==game.GRAFT_ROOM and game.players.has(game.multiplayer.get_unique_id()) and game.stage.graft_altar.visible):
+		if not await until(func(): return game.network_session.role()=="Guest" and game.participation.floor()==7 and game.players.has(game.multiplayer.get_unique_id()) and game.stage.graft_altar.visible):
 			check(false,"Join from menu receives a visible live shrine");finish(mode);return
 		var id: int=game.multiplayer.get_unique_id()
 		check(Array(game.players[id].appearance)==Appearance.normalize(LEGACY_LOOK),"full legacy slider appearance and default accessories replicate to guest")
@@ -190,6 +190,8 @@ func run():
 			observation.store_string("observed")
 			observation.close()
 		check(await until(func():return UIFixture.control(game,"checkpoint_menu").visible and game.participation.floor()==9),"free checkpoint offer arrives")
+		check(await until(func():return not game.graft_altar_open() and not game.stage.graft_altar.visible),
+			"the next host decision removes the old altar on the guest")
 		var choice: int=UIFixture.control(game,"checkpoint_cards").get_children().find_custom(func(frame: Control) -> bool:
 			var title := frame.find_child("CardTitle",true,false) as Label
 			return title!=null and title.text=="Honed Strikes")

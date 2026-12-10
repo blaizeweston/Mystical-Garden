@@ -941,10 +941,10 @@ func exercise_weaver_host(game: Node, id: int, entry: Vector3, target: Vector3, 
 
 
 func install_party_grafts(game: Node, ids: Array, floors: Array) -> bool:
-	var old_floor: int = game.participation.floor()
+	var old_world: Dictionary = game.participation.world()
 	var knowledge: int = game.progress.knowledge
 	for floor_number: int in floors:
-		ExpeditionCase.set_world(game, {"encounter_number": floor_number})
+		ExpeditionCase.set_altar_floor(game, floor_number)
 		for index in ids.size():
 			var id: int = ids[index]
 			var visitor: Dictionary = game.players[id]
@@ -966,7 +966,7 @@ func install_party_grafts(game: Node, ids: Array, floors: Array) -> bool:
 				"host rejects a duplicate request at the same altar"): return false
 			check(visitor.carried_parts[material] == 1, "the replay spends no second trophy")
 	check(game.progress.knowledge==knowledge,"guest purchases give no permanent Knowledge")
-	ExpeditionCase.set_world(game, {"encounter_number": old_floor})
+	ExpeditionCase.set_world(game, old_world)
 	return true
 
 

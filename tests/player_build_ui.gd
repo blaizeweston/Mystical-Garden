@@ -97,9 +97,11 @@ func run() -> void:
 	quick_tag=carry_cell._make_custom_tooltip(carry_cell.tooltip_text)
 	source=quick_tag.find_child("QuickTagSource",true,false)
 	attributes=quick_tag.find_child("QuickTagAttributes",true,false)
-	var monster_tags: Label=quick_tag.find_child("QuickTagMonsterTags",true,false)
+	var monster_source: Label=quick_tag.find_child("QuickTagMonsterSource",true,false)
+	var graft_use: Label=quick_tag.find_child("QuickTagUse",true,false)
 	check(source!=null and source.text=="Backpack" and attributes!=null and attributes.text=="Attributes · Grasp · Thorn"
-		and monster_tags!=null and monster_tags.text=="Monster tags · Rootbound","the trophy Quick Tag distinguishes attributes and monster tags")
+		and monster_source!=null and monster_source.text=="From Brambleknot" and graft_use!=null and graft_use.text=="Grafting Altar · Bramble Hook",
+		"the trophy Quick Tag shows the stock location, attributes, current monster name and matching graft")
 	quick_tag.free()
 
 	facts.carry=[{"item":"unidentified_seed","quantity":2,"bucket":"carry","key":"carry|mystery"}]
@@ -234,7 +236,7 @@ func run() -> void:
 	check(summary.tabs.current_tab==1 and summary.equipped_effects.get_child_count()==2
 		and summary.shown.effects[0][1]=="Rime Bloom" and summary.shown.effects[1][1]==frostbell.name,
 		"live refresh preserves the chosen tab and shows the equipped Core skill and Form")
-	summary_facts.grafts={"copies":[{"id":"strike"}],"remaining":5}
+	summary_facts.grafts={"copies":[{"id":"strike"}]}
 	summary.present(summary_facts)
 	check(summary.shown.effects.any(func(row):return row[0]=="Graft" and row[1]=="Honed Edge" and "3 damage" in row[2]),
 		"the active effects tab presents the owned graft and its catalog effect")

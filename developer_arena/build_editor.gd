@@ -172,7 +172,10 @@ func show_reason() -> void:
 	var item:=entry()
 	var quote:=Plan.acquire(panel.world,draft,resolved,item)
 	var definition: Dictionary=Plan.Catalog.DEFINITIONS.get(item.id,Plan.Grafts.ADAPTATIONS.get(item.id,Plan.Grafts.REINFORCEMENTS.get(item.id,{})))
-	copies.max_value = int(definition.get("limit", Plan.Grafts.PLAYTEST.purchase_limit if Plan.Grafts.REINFORCEMENTS.has(item.id) else 1))
+	var reinforcement_limit := 1
+	if Plan.Grafts.REINFORCEMENTS.has(item.id):
+		reinforcement_limit = ceili(float(definition.cap) / float(definition.amount))
+	copies.max_value = int(definition.get("limit", reinforcement_limit))
 	details.text=quote.get("message",definition.get("trigger",definition.get("text","Eligible")))
 
 func add_upgrade() -> void:

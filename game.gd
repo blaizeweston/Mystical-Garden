@@ -95,7 +95,6 @@ const WeaponActions = preload("res://player_weapon_actions.gd")
 const PlayerVitals = preload("res://player_vitals.gd")
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
 const AffinityCards = preload("res://affinity_cards.gd")
-const GRAFT_ROOM := EncounterConfig.GRAFT_INTERVAL
 const Parts = preload("res://weapon_parts.gd")
 const Frames = preload("res://weapon_frames.gd")
 const Character = preload("res://character_profile.gd")
@@ -635,6 +634,7 @@ func campaign_snapshot() -> PackedInt32Array:
 		progress.campaign.best_clear, progress.campaign.best_extraction,
 		progress.campaign.memories[0], progress.campaign.memories[1], progress.campaign.memories[2],
 		int(preload("res://boss_discovery.gd").revealed(self)), Enemies.encode(enemy_kind, enemy_mutations, enemy_growth) | EnemyFramework.leader_flags(self) | (Enemies.ORCHARD_PRESENTATION if preload("res://orchard_moves.gd").modern(self) else 0) | (Enemies.BLOOM_PRESENTATION if preload("res://bloom_moves.gd").modern(self) else 0) | (Enemies.MATRIARCH_PRESENTATION if preload("res://matriarch_moves.gd").modern(self) else 0) | (Enemies.DROWNED_PRESENTATION if preload("res://drowned_moves.gd").modern(self) else 0)])
+	result[EncounterConfig.GRAFT_ALTAR_PRESENT] = int(graft_altar_open())
 	result.append_array(encounter.scout_codes(CombatClock.now(),preload("res://enemy_support_fields.gd").active_strains(self)))
 	result.append(roundi(tactics.landing.x * 100.0))
 	result.append(roundi(tactics.landing.z * 100.0))
@@ -1225,7 +1225,7 @@ func skill_line_targets(origin: Vector3,facing: Vector3,distance: float,width: f
 	return result
 
 func graft_altar_open() -> bool:
-	return participation.floor() % GRAFT_ROOM == 0
+	return participation.graft_altar_open()
 
 
 func at_graft_altar(player: Dictionary) -> bool:
@@ -1862,6 +1862,8 @@ func start_encounter() -> void:
 	# Only Wilds entry and advance populate botanical specimens. Combat-room
 	# rebuilds and Arena rounds use reset_encounter independently.
 	if participation.run_id() <= 0: return
+	if participation.roll_graft_altar():
+		Journal.event("expedition","graft_altar_spawned",{"run":participation.run_id(),"floor":participation.floor()})
 	var floor_key := "%s/%d/%d/%d/%d" % [network_session.session_identity(), participation.run_id(),
 		participation.route(), participation.floor(), participation.seed()]
 	var occupied: Array[Vector3] = [tactics.position]

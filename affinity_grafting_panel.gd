@@ -10,7 +10,6 @@ var data: Dictionary = {}
 var selected := ""
 var trophy := ""
 var busy := false
-var budget: Label
 var notice: Label
 var confirm: Button
 var materials: OptionButton
@@ -26,17 +25,10 @@ var _group := ButtonGroup.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation",11)
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation",16)
-	add_child(header)
 	var heading := VBoxContainer.new()
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(heading)
+	add_child(heading)
 	_label(heading,14,WildsStyle.ACCENT,"The Wilds")
 	_label(heading,27,WildsStyle.INK,"Grafting Altar")
-	budget = UI.label(header,16,WildsStyle.ACCENT)
-	budget.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	budget.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	add_child(HSeparator.new())
 
 	var row := HBoxContainer.new()
@@ -109,7 +101,6 @@ func _label(parent: Control, size: int, color: Color, text: String) -> Label:
 func set_data(value: Dictionary) -> void:
 	data = value.duplicate(true)
 	busy = false
-	budget.text = "Expedition grafts left\n%d of %d" % [data.remaining,data.limit]
 	var focused: bool = choice_buttons.has(selected) and choice_buttons[selected].has_focus()
 	_clear(choices)
 	choice_buttons.clear()
@@ -276,7 +267,7 @@ func update_confirm() -> void:
 	if offered:
 		var carried := int(part.carried)
 		var balance := "%d carried" % carried
-		if carried >= int(part.cost) and not data.used and int(data.remaining) > 0 and str(choice.reason).is_empty():
+		if carried >= int(part.cost) and not data.used and str(choice.reason).is_empty():
 			balance += " → %d after graft" % (carried-int(part.cost))
 		var source := str(part.get("source",""))
 		stock.text = balance if source.is_empty() else "%s · %s" % [source,balance]
@@ -285,8 +276,8 @@ func update_confirm() -> void:
 	var reason := str(choice.get("reason",""))
 	if not reason.is_empty(): message += "\n" + reason
 	notice.text = message
-	confirm.text = "Altar used" if data.used else "Expedition graft limit reached" if int(data.remaining) == 0 else "Apply graft"
-	confirm.disabled = busy or not offered or data.used or int(data.remaining) == 0 or not reason.is_empty() or int(part.carried) < int(part.cost)
+	confirm.text = "Altar used" if data.used else "Apply graft"
+	confirm.disabled = busy or not offered or data.used or not reason.is_empty() or int(part.carried) < int(part.cost)
 
 
 func send_purchase() -> void:

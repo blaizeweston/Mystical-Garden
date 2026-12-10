@@ -41,7 +41,7 @@ func stock(item: String, count: int) -> void:
 
 
 func floor_at(number: int) -> void:
-	ExpeditionCase.set_world(game, {"encounter_number": number})
+	ExpeditionCase.set_altar_floor(game, number)
 	player.pos = game.battlefield.graft
 
 
@@ -173,8 +173,8 @@ func purchases() -> void:
 	floor_at(8)
 	game.show_graft_menu(1)
 	var panel: Control = UIFixture.control(game,"graft_view")
-	check(panel.choice_buttons.has("strike") and panel.choice_buttons.has("silken_link") and panel.data.remaining==6 and panel.confirm.disabled,
-		"affinity shrine shows both groups with a fresh budget and explicit selection")
+	check(panel.choice_buttons.has("strike") and panel.choice_buttons.has("silken_link") and panel.confirm.disabled,
+		"affinity shrine shows both groups and waits for an explicit selection")
 	if not panel.choice_buttons.has("reach"): return
 	panel.choice_buttons.reach.pressed.emit()
 	check(panel.details.find_child("ExtendedReachMark",true,false)!=null and panel.selected_option().comparison[0].label=="Reach",
@@ -239,14 +239,21 @@ func purchases() -> void:
 	buy(32,"chorus_pulse","monster_19")
 	buy(40,"cinder_field","monster_17")
 	buy(48,"funeral_charges","monster_15")
-	floor_at(56)
-	game.send_garden_action(action("strike","monster_0"))
-	check(Improvements.owner_details(player, game.participation.floor()).remaining==0 and player.carried_parts[item_part("monster_0")]==3
-		and "all graft purchases" in game.status,"six successes exhaust the shared budget on later altars")
+	floor_at(53)
+	game.show_graft_menu(1)
+	panel.choice_buttons.strike.pressed.emit()
+	panel.trophy = "monster_0"
+	panel.show_selection()
+	check(not panel.confirm.disabled and "2 after graft" in panel.stock.text,"the seventh offer is payable and previews the exact debit")
+	panel.confirm.pressed.emit()
+	check(receipts().size()==7 and player.carried_parts[item_part("monster_0")]==2,
+		"a seventh graft is acquired through the same altar button")
+	buy(55,"strike","monster_0")
 	check(game.progress.knowledge==knowledge and game.progress.monster_crafts==discovery
 		and game.rng.state==rng and game.run_wallet(player)==wallet and not player.has("graft_part"),
 		"purchases grant no permanent discovery, change no Essence, take no RNG and use no installed slot")
-	check(Improvements.active_ledger(player).resolution().adaptations.size()==5,"five different adaptations remain acquired and active")
+	check(receipts().size()==8 and Improvements.active_ledger(player).resolution().adaptations.size()==5,
+		"earlier adaptations stay active after later purchases")
 	game.ui.close_panels()
 
 

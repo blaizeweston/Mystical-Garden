@@ -98,8 +98,8 @@ func run() -> void:
 	quit(int(failed))
 
 func verify_migration() -> void:
-	check(BASELINE_VALUES.keys().all(func(id):return Catalog.DEFINITIONS.has(id)) and Grafts.PLAYTEST.purchase_limit == 6,
-		"the original catalog and graft budget are preserved")
+	check(BASELINE_VALUES.keys().all(func(id):return Catalog.DEFINITIONS.has(id)),
+		"the original card catalog is preserved")
 	for id: String in BASELINE_VALUES:
 		for field: String in BASELINE_VALUES[id]:
 			check(Catalog.DEFINITIONS[id][field] == BASELINE_VALUES[id][field], id + " unchanged " + field)

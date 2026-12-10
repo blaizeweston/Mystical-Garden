@@ -45,7 +45,8 @@ func apply_world(state: Dictionary) -> void:
 	var flags := int(state.flags)
 	var campaign: PackedInt32Array = state.campaign
 	_world.participation.project_world({"depth":state.depth,"destination":campaign[0],
-		"map_seed":campaign[8],"encounter_number":campaign[9],"difficulty_cycle":campaign[10]})
+		"map_seed":campaign[8],"encounter_number":campaign[9],"difficulty_cycle":campaign[10],
+		"graft_rolled_floor":campaign[9],"graft_open":campaign[Encounter.GRAFT_ALTAR_PRESENT] == 1})
 	var form: Dictionary = Enemies.decode(campaign[18])
 	_world.enemy_kind = form.kind;_world.enemy_mutations = form.mask;_world.enemy_growth = form.tier
 	var landing := Vector3(campaign[Encounter.LANDING_X]/100.0,0,campaign[Encounter.LANDING_Z]/100.0)

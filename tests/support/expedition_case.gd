@@ -36,6 +36,11 @@ static func set_world(game: Node, changes: Dictionary) -> void:
 		saved.world[key] = changes[key]
 	game.participation.restore_savepoint(saved)
 
+## Purchase/presentation fixtures install a committed roll on their chosen floor.
+static func set_altar_floor(game: Node, floor_number: int, present := true) -> void:
+	set_world(game, {"encounter_number":floor_number, "graft_rolled_floor":floor_number,
+		"graft_open":present, "graft_misses":0 if present else 1})
+
 static func install_actor(game: Node, peer: int, actor: Dictionary) -> void:
 	var active := is_wild(actor)
 	game.participation.detach(peer)

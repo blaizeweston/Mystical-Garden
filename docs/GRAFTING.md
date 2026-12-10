@@ -2,9 +2,11 @@
 
 ## Current altar
 
-A Wilds Grafting Altar appears every eight floors. Interact with it in range to inspect your own pack. A carried trophy reveals its matching adaptation. An acquired adaptation stays visible for the expedition, even after spending its last trophy. Carrying an ordinary trophy also opens the four reinforcement choices. The offering shows the source, cost and carried quantity before purchase.
+Every Wilds floor starts with a 12.5% chance of a Grafting Altar, plus 5 percentage points for each consecutive floor without one. After 18 misses, the next floor guarantees an altar. The chance resets as soon as an altar appears, even if nobody uses it. The host records one roll for the whole party and keeps both the decision and the miss count when the expedition is saved.
 
-Each traveler can buy **one graft per altar and six per expedition**, shared between reinforcements and adaptations. Each purchase consumes **one carried trophy**. For a reinforcement, choose which ordinary trophy to spend. A boss trophy buys only its matching adaptation. A unique adaptation can be acquired once per expedition. Reinforcements can be repeated while the displayed stat can still improve. Garden stock must first be packed, and protected pouch stock must be moved into the pack to spend.
+Interact with an altar in range to inspect your own pack. A carried trophy reveals its matching adaptation, and an acquired adaptation stays visible for the expedition. Carrying an ordinary trophy also opens the four reinforcement choices. The offering shows the source, cost and carried quantity before purchase.
+
+Each traveler can buy **one graft per altar** and may keep buying at later altars throughout the expedition. Each purchase consumes **one carried trophy**. For a reinforcement, choose which ordinary trophy to spend. A boss trophy buys only its matching adaptation. A unique adaptation can be acquired once per expedition. Reinforcements can be repeated while the displayed stat can still improve. Garden stock must first be packed, and protected pouch stock must be moved into the pack to spend.
 
 The host validates the living traveler, current floor, altar range, material, remaining purchases and offer revision before debiting the trophy and recording the acquisition together. Opening the menu, inspecting a choice or receiving a refusal spends nothing. The receipts stay with the traveler through floor changes, a guarded expedition save and a co-op rejoin. Returning to the Garden ends that expedition's grafts. [Graft ledger](../expedition_grafts.gd) · [Combat effects](../native_grafts.gd) · [Trophy drops and saved stock](MONSTER_REWARDS.md)
 

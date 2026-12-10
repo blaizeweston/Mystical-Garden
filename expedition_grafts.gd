@@ -11,7 +11,7 @@ const Items = preload("res://item_catalog.gd")
 const Enemies = preload("res://enemy_catalog.gd")
 const Balance = preload("res://class_skill_balance.gd")
 
-const PLAYTEST := {"purchase_limit": 6, "cost": 1}
+const TROPHY_COST := 1
 const REINFORCEMENTS := {
 	"strike": {"name":"Honed Edge", "stat":"damage", "amount":3, "cap":12,
 		"text":"Add 3 damage to your basic attack roll.", "detail":"Applies before weapon delivery and mitigation. The graft bonus is capped at +12 damage. It stacks with active weapon cards."},
@@ -147,8 +147,7 @@ class Ledger extends RefCounted:
 
 	func details(floor_number: int) -> Dictionary:
 		return {"run":_identity, "floor":floor_number, "revision":_receipts.size(),
-			"remaining":maxi(0, int(PLAYTEST.purchase_limit) - _receipts.size()),
-			"used":_used_at(floor_number), "limit":PLAYTEST.purchase_limit,
+			"used":_used_at(floor_number),
 			"copies":_receipts.duplicate(true)}
 
 	func resolution() -> Dictionary:
@@ -184,7 +183,7 @@ class Ledger extends RefCounted:
 			var definition: Dictionary = ADAPTATIONS[id] if unique else REINFORCEMENTS[id]
 			var count := _receipts.filter(func(receipt): return receipt.id == id).size()
 			var part := _material_part(definition.item, false) if unique else 0
-			if unique and count == 0 and int(carried[part]) < int(PLAYTEST.cost):
+			if unique and count == 0 and int(carried[part]) < TROPHY_COST:
 				continue
 			var quote := _quote(id, current, project_stats)
 			var comparison: Array = quote.comparison
@@ -205,8 +204,6 @@ class Ledger extends RefCounted:
 			return {"message":"You already used this altar."}
 		if request_data.revision != _receipts.size():
 			return {"message":"Your improvements changed. Review the current choices."}
-		if _receipts.size() >= int(PLAYTEST.purchase_limit):
-			return {"message":"You used all graft purchases for this expedition."}
 		var id: String = request_data.id
 		var item: String = request_data.item
 		var unique := ADAPTATIONS.has(id)
@@ -215,7 +212,7 @@ class Ledger extends RefCounted:
 		if unique and item != ADAPTATIONS[id].item:
 			return {"message":"This adaptation needs its matching trophy."}
 		var part := _material_part(item, not unique)
-		if part == 0 or int(carried[part]) < int(PLAYTEST.cost):
+		if part == 0 or int(carried[part]) < TROPHY_COST:
 			return {"message":"You need the selected trophy in your carried inventory."}
 		var current: Dictionary = {} if unique else project_stats.call(resolution())
 		var quote := _quote(id, current, project_stats)
@@ -227,7 +224,7 @@ class Ledger extends RefCounted:
 		next._receipts.assign(_receipts)
 		next._receipts.append(receipt)
 		var definition: Dictionary = ADAPTATIONS[id] if unique else REINFORCEMENTS[id]
-		var result := {"ledger":next, "receipt":receipt.duplicate(), "part":part, "cost":PLAYTEST.cost,
+		var result := {"ledger":next, "receipt":receipt.duplicate(), "part":part, "cost":TROPHY_COST,
 			"message":"%s acquired for this expedition." % definition.name}
 		if id == "health":
 			result.health = quote.health
@@ -282,7 +279,7 @@ class Ledger extends RefCounted:
 	static func _material_row(part: int, carried: int) -> Dictionary:
 		var source := str(Enemies.get_kind(int(Parts.DEFINITIONS[part].monster)).name) if Parts.is_monster(part) else ""
 		return {"id":Parts.DEFINITIONS[part].item_id, "name":Parts.part_name(part),
-			"source":source, "carried":carried, "cost":PLAYTEST.cost}
+			"source":source, "carried":carried, "cost":TROPHY_COST}
 
 
 static func active_ledger(player: Dictionary) -> Ledger:

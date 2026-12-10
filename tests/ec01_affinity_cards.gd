@@ -735,7 +735,7 @@ func verify_attack_speed() -> void:
 		var trophy: int = game.Parts.monster_part(0)
 		player.carried_parts[trophy] = 2
 		for improvement in [{"floor":8, "id":"strike"}, {"floor":16, "id":"cooldown"}]:
-			ExpeditionCase.set_world(game, {"encounter_number": improvement.floor})
+			ExpeditionCase.set_altar_floor(game, improvement.floor)
 			var altar: Dictionary = grafts.owner_details(player, game.participation.floor())
 			game.garden_action(1, grafts.request(altar, improvement.id, "monster_0"))
 		check(player.carried_parts[trophy] == 0 and grafts.owner_details(player, 16).revision == 2,
@@ -825,7 +825,7 @@ func verify_unresolved_rejoin() -> void:
 	reset()
 	var grafts = preload("res://expedition_grafts.gd")
 	var trophy: int = game.Items.get_item("monster_21").legacy_part
-	ExpeditionCase.set_world(game,{"encounter_number":8})
+	ExpeditionCase.set_altar_floor(game, 8)
 	ally.pos = game.battlefield.graft
 	ally[grafts.STATE] = grafts.Ledger.new(2)
 	ally.carried_parts[trophy] = 2

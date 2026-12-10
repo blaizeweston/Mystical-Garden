@@ -98,6 +98,12 @@ func run() -> void:
 	var retired_route := frame.duplicate()
 	retired_route.encode_s32(Codec.HEADER, 3)
 	check(Codec.decode(retired_route).is_empty(), "retired route fails before any actor projection")
+	var present_altar := frame.duplicate()
+	var altar_offset := Codec.HEADER + Encounter.GRAFT_ALTAR_PRESENT * 4
+	present_altar.encode_s32(altar_offset, 1)
+	check(Codec.decode(present_altar).campaign[Encounter.GRAFT_ALTAR_PRESENT] == 1, "the host's altar flag fits the existing packet")
+	present_altar.encode_s32(altar_offset, 2)
+	check(Codec.decode(present_altar).is_empty(), "non-boolean altar flags fail before guest projection")
 	check(campaign[2] == 0 and campaign[3] == 0 and campaign[4] == 0 and campaign[5] == 0 and campaign[Encounter.BOSS_DISCOVERED] == 0, "retired fields stay reserved and ordinary encounter has no boss reveal")
 	for kind in [20,21,22,23]:
 		var boss_campaign := campaign.duplicate()

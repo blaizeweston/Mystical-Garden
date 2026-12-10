@@ -1278,7 +1278,7 @@
       "enemies"
     ],
     "campaign_snapshot": [
-      "boss_health_hud", "foundation", "sustained_support", "committed_front_trail", "bloom_encounter", "matriarch_encounter", "drowned_encounter"
+      "boss_health_hud", "foundation", "sustained_support", "committed_front_trail", "bloom_encounter", "matriarch_encounter", "drowned_encounter", "expedition_grafts", "world_snapshot"
     ],
     "heart_awakened": ["knowledge","garden_development","network_session","expeditions"],
     "at_heart": [
@@ -1322,7 +1322,7 @@
     ],
 
     "graft_altar_open": [
-      "seeds"
+      "seeds", "expedition_grafts", "expedition_participation", "world_presentation"
     ],
     "at_graft_altar": [
       "seeds"
@@ -1435,7 +1435,7 @@
     ],
     "encounter_health": ["combat_balance_preview", "enemy_balance", "expeditions"],
     "start_encounter": ["wild_flora","lantern_bait",
-      "expeditions"
+      "expeditions", "expedition_grafts", "expedition_participation"
     ],
     "reset_encounter": [
       "drowned_encounter",
@@ -1982,7 +1982,7 @@
     "native_class_actions": {"kind":"unit", "systems":["classes","combat","class_balance","combat_affinity_contracts","life","player_lifecycle","player_cooldowns","player_protection","ability_aim"], "package":false},
     "modern_terrain_cutover": {"kind": "unit", "systems": ["garden_development", "garden_development", "garden_development", "garden_development", "garden_development", "garden_heart_view", "garden_canopy", "hex_terrain", "terrain", "garden", "boss_lair_fights", "boss_phase_fights", "connection_flow", "actor_collision"], "package": false},
     "progression_ui": {"kind": "unit", "systems": ["progression_ui", "gameplay_ui", "classes", "knowledge", "seeds"], "package": false},
-    "player_build_ui": {"kind": "unit", "systems": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_summary", "progression_ui"], "package": false},
+    "player_build_ui": {"kind": "unit", "systems": ["player_build_ui", "gameplay_ui", "classes", "weapons", "items", "affinity_cards", "expedition_summary", "progression_ui", "expedition_grafts"], "package": false},
     "garden_cinematic_view": {"kind": "unit", "systems": ["garden_development", "garden_heart_view", "garden_cinematics", "gameplay_ui", "heart_growth_visual", "presentation"], "package": false},
     "garden_feature_ui": {"kind": "unit", "systems": ["garden_development", "garden_feature_ui", "gameplay_ui", "seeds", "items", "expedition_grafts", "persistence_operations", "inventory_custody"], "package": false},
     "gameplay_ui": {"kind": "unit", "systems": ["connection_flow","world_guidance","wilds_bestiary", "collection_feedback", "garden_hud", "wilds_upgrade_ui", "wild_flora", "gameplay_ui", "field_guide", "settings", "presentation", "affinity_cards", "party_ui", "local_gameplay_input"], "package": false},
@@ -2032,7 +2032,7 @@
     "cr04c_storm_coop": {"profile": "affinity", "kind": "pair", "systems": ["storm_affinity","combat_affinity_contracts","core_combat","connection_flow","world_snapshot"], "package": false},
     "world_snapshot_codec": {
       "kind": "unit",
-      "systems": ["brambleknot_motion","boss_health_hud","player_lifecycle", "player_vitals", "player_cooldowns", "expedition_wallet", "world_snapshot", "connection_flow", "presentation", "encounter_roster", "enemy_tactics", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "network_session"],
+      "systems": ["brambleknot_motion","boss_health_hud","player_lifecycle", "player_vitals", "player_cooldowns", "expedition_wallet", "world_snapshot", "connection_flow", "presentation", "encounter_roster", "enemy_tactics", "enemy_attack_execution", "incoming_player_hit", "expedition_participation", "network_session", "expedition_grafts"],
       "package": false
     },
     "cr04b_wood": {
@@ -3599,7 +3599,7 @@
       ],
       "package": true
     },
-    "menu_coop": {"kind": "pair", "systems": ["garden_feature_ui", "menus", "characters", "weapons", "combat", "garden_cinematics", "menu_layout", "warden_progression", "connection_flow", "developer_garden", "expedition_summary", "core_balance", "healing_rolls", "expedition_sustain", "network_session", "gameplay_ui", "player_build_ui", "local_gameplay_input"], "package": false},
+    "menu_coop": {"kind": "pair", "systems": ["garden_feature_ui", "menus", "characters", "weapons", "combat", "garden_cinematics", "menu_layout", "warden_progression", "connection_flow", "developer_garden", "expedition_summary", "core_balance", "healing_rolls", "expedition_sustain", "network_session", "gameplay_ui", "player_build_ui", "local_gameplay_input", "expedition_grafts", "expedition_participation", "world_snapshot"], "package": false},
     "monster_behaviors": {
       "kind": "unit",
       "systems": [
@@ -3959,7 +3959,10 @@
         "enemies",
         "terrain",
         "expeditions",
-        "gate_access"
+        "gate_access",
+        "expedition_grafts",
+        "expedition_participation",
+        "world_presentation"
       ],
       "package": false
     },
@@ -4401,7 +4404,7 @@
       ],
       "package": true
     },
-    "expedition_participation": {"kind": "unit", "systems": ["expedition_participation", "expeditions", "network_session"], "package": true},
+    "expedition_participation": {"kind": "unit", "systems": ["expedition_participation", "expeditions", "network_session", "expedition_grafts"], "package": true},
     "network_session": {"kind": "unit", "systems": ["network_session", "connection_flow"], "package": false},
     "network_contract": {"kind": "unit", "systems":["huskwhorl_presentation","brambleknot_motion","boss_health_hud","drowned_encounter","living_archive","network_session","connection_flow","world_snapshot","actor_collision","cinderbole_presentation","thornweft_motion"], "package": false},
     "network_action_identity": {"kind": "unit", "systems": ["network_session", "player_lifecycle", "expedition_participation", "ability_aim"], "package": false},
@@ -5901,6 +5904,10 @@
     },
     "spirit_affinity.gd": {
       "card_status_deadlines": ["spirit_affinity","affinity_cards","combat_effects","presentation","world_snapshot"]
+    },
+    "expedition_participation.gd": {
+      "graft_altar_open": ["expedition_participation","expedition_grafts","world_presentation","world_snapshot"],
+      "roll_graft_altar": ["expedition_participation","expedition_grafts","expedition_continuation"]
     },
     "expedition_grafts.gd": {
       "adaptation_for_item": ["expedition_grafts","items","player_build_ui"]
