@@ -9,6 +9,7 @@ const ACCENT := Color("#cbb47f")
 const REINFORCEMENT := Color("#c1caab")
 const ADAPTATION := Color("#c6a8e2")
 const PANEL := Color("#201826")
+const CARD_ACTION := Color("#49394d")
 const BORDER := Color("#59465c")
 const INSET := Color("#15111b")
 const CARD_TINTS := {
@@ -32,12 +33,12 @@ static func darken(frame: PanelContainer, fill := Color("#1b1422")) -> void:
 	frame.move_child(background,0)
 
 
-static func action(button: Button, primary := false) -> void:
+static func action(button: Button, primary := false, surface := PANEL) -> void:
 	var foreground := Color("#211a20") if primary else INK
 	for state in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
 		button.add_theme_color_override(state,foreground)
 	button.add_theme_color_override("font_disabled_color",Color("#b5a6b5"))
-	var base := ACCENT if primary else PANEL
+	var base := ACCENT if primary else surface
 	var edge := ACCENT if primary else BORDER
 	button.add_theme_stylebox_override("normal",panel(base,edge,6))
 	button.add_theme_stylebox_override("hover",panel(base.lightened(0.16),ACCENT,6))

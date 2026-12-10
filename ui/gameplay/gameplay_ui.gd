@@ -269,7 +269,7 @@ func _add_checkpoint_card(data: Dictionary, revision: int, waiting: bool) -> voi
 	var key := Settings.hint(action)
 	var caption := "Take upgrade" if key == "Unbound" else "%s · Take upgrade" % key
 	var button := _button(card,caption,func(): requested.emit("checkpoint",{"revision":revision,"choice":str(choice)}))
-	WildsStyle.action(button,true)
+	WildsStyle.action(button,false,WildsStyle.CARD_ACTION)
 	button.focus_entered.connect(corruption.pulse)
 	button.disabled = waiting or not bool(data.enabled)
 
