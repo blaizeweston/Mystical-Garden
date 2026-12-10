@@ -5938,8 +5938,10 @@
     },
     "main_menu.gd": {
       "_ready": ["connection_flow", "garden", "hex_terrain", "menu_layout", "persistence_operations", "settings", "terrain", "title_play"],
-      "show_page": ["title_play", "menu_layout", "connection_flow", "characters"],
-      "_set_title_landing": ["title_play", "menu_layout"],
+      "show_page": ["title_play", "menu_layout", "connection_flow", "characters", "menus", "hex_terrain", "terrain", "garden", "persistence_operations"],
+      "_input": ["title_play", "menu_layout", "connection_flow", "menus", "characters"],
+      "_unhandled_key_input": ["title_play", "menu_layout", "connection_flow", "menus", "characters"],
+      "_sync_title_settings": ["title_play", "menu_layout", "settings"],
       "_style_title_action": ["title_play", "menu_layout"],
       "_refresh_title_motion": ["title_play", "menu_layout", "settings"],
       "_title_motion_enabled": ["title_play", "menu_layout", "settings", "garden_life"],
@@ -7882,7 +7884,8 @@
     "settings_panel.gd": {
       "newline": "crlf",
       "regions": {
-        "settings_preview_footer": {"systems": ["menu_layout", "settings"]},
+        "title_cancel_caption": {"systems": ["title_play", "menu_layout", "settings"]},
+        "settings_preview_footer": {"systems": ["title_play", "menu_layout", "settings"]},
         "settings_preview_fields": {"systems": ["settings", "menu_layout", "garden_hud"]},
         "settings_preview_window_mode": {"systems": ["settings", "menu_layout"]},
         "settings_preview_chrome": {"systems": ["settings", "menu_layout"]},
@@ -9983,15 +9986,13 @@
     "main_menu.gd": {
       "newline": "crlf",
       "regions": {
+        "title_settings_back": {"systems": ["title_play", "menu_layout", "settings"]},
         "coop_setup_script": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_owner": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_fields": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_heading": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_mount": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_retry": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
-        "coop_setup_navigation": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
-        "coop_setup_focus": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
-        "coop_setup_escape": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_traveler": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_launch": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_request": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
@@ -9999,13 +10000,11 @@
         "coop_setup_guarded_refusal": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_guarded_launch": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
         "coop_setup_guarded_dismiss": {"systems": ["connection_flow", "menu_layout", "menus", "characters"]},
-        "play_layout_ready":{"systems":["title_play"]},
         "play_layout_ready_2":{"systems":["title_play"]},
         "play_layout_ready_3":{"systems":["title_play"]},
         "play_layout_ready_4":{"systems":["title_play"]},
         "play_layout_ready_5":{"systems":["title_play"]},
         "play_layout_ready_6":{"systems":["title_play"]},
-        "play_layout_back_from_characters":{"systems":["title_play"]},
         "play_layout_build_garden_banner":{"systems":["title_play"]},
         "play_layout_select_slot":{"systems":["title_play"]},
         "title_play_fields":{"systems":["title_play"]},
@@ -10013,7 +10012,6 @@
         "title_play_ready_4":{"systems":["title_play"]},
         "title_play_ready_5":{"systems":["title_play"]},
         "title_play_ready_6":{"systems":["title_play"]},
-        "title_play_unhandled_key_input":{"systems":["title_play"]},
         "title_play_garden_name_input":{"systems":["title_play"]},
         "title_play_select_slot":{"systems":["title_play"]},
         "title_play_refresh_characters":{"systems":["title_play"]},
@@ -10056,14 +10054,6 @@
             "garden"
           ]
         },
-        "experimental_coop_4": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "connection_flow",
-            "garden"
-          ]
-        },
         "experimental_coop_5": {
           "systems": [
             "hex_terrain",
@@ -10097,14 +10087,6 @@
           ]
         },
         "experimental_terrain_7": {
-          "systems": [
-            "hex_terrain",
-            "terrain",
-            "garden",
-            "persistence_operations"
-          ]
-        },
-        "experimental_terrain_9": {
           "systems": [
             "hex_terrain",
             "terrain",

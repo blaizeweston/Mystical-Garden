@@ -81,14 +81,8 @@ var confirmation: SaveLedger
 var content_panel: PanelContainer
 var title_sidebar: VBoxContainer
 var _title_vista: Control
-var _title_page_layout: HBoxContainer
-var _title_heading: Label
-var _title_space: Control
-var _title_actions: BoxContainer
-var _title_primary: BoxContainer
-var _title_utility: BoxContainer
-var _title_action_gap: Control
-var _title_font: SystemFont
+var _settings_action: Button
+var _title_return_focus: Button
 var title_content: VBoxContainer
 var play_back_button: Button
 var garden_name_field: LineEdit
@@ -101,7 +95,6 @@ var _traveler_names: Dictionary = {}
 var pages: Array[VBoxContainer]=[]
 var navigation: Array[Button]=[]
 var play_traveler: TravelerPreview
-var character_return_page:=-1
 
 func _ready() -> void:
 	var save_refusal := Persistence.startup_refusal()
@@ -162,6 +155,7 @@ func _ready() -> void:
 	settings_dialog=preload("res://settings_panel.gd").new()
 	settings_dialog.developer_context=self
 	settings_dialog.developer_title = not has_meta(&"experimental_terrain")
+	settings_dialog.cancel_caption = "Back to Title"
 	add_child(settings_dialog)
 	characters.root_path=storage.root_path.path_join("characters")
 	var error := OK
@@ -235,20 +229,18 @@ void fragment() {
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shell := VBoxContainer.new()
 	center.add_child(shell)
-	var layout:=HBoxContainer.new()
-	_title_page_layout = layout
-	layout.add_theme_constant_override("separation",28)
-	shell.add_child(layout)
 	var sidebar:=VBoxContainer.new()
 	title_sidebar=sidebar
-	sidebar.custom_minimum_size.x=210
 	sidebar.add_theme_constant_override("separation",12)
-	layout.add_child(sidebar)
-	var title:=label(sidebar,"MYSTICAL\nGARDEN",38,Color("#ece0ad"))
-	RootUI.style_title(title)
-	_title_heading = title
-	_title_font = SystemFont.new()
-	_title_font.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "Times New Roman"])
+	_title_vista.chrome.add_child(sidebar)
+	var title:=label(sidebar,"Mystical\nGarden",78,Color("#f8e1b0"))
+	RootUI.style_title(title, Color("#f8e1b0"))
+	var title_font := SystemFont.new()
+	title_font.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "Times New Roman"])
+	title.add_theme_font_override("font", title_font)
+	title.add_theme_constant_override("line_spacing", -10)
+	title.add_theme_constant_override("outline_size", 2)
+	title.add_theme_constant_override("shadow_outline_size", 4)
 	if Playtest.retail():
 		var version: String = Playtest.build().playtest_version
 		var build_label := label(sidebar,version,14,Color("#bfc594"))
@@ -260,29 +252,33 @@ void fragment() {
 		print("PLAYTEST DEVELOPER TOOLS: " + ("enabled" if developer_build else "disabled"))
 		if developer_build:
 			label(sidebar,"Developer-enabled playtest",13,Color("#bfc594"))
-	_title_space = Control.new()
-	sidebar.add_child(_title_space)
-	_title_actions = BoxContainer.new()
-	_title_primary = BoxContainer.new()
-	_title_utility = BoxContainer.new()
-	_title_action_gap = Control.new()
-	for group: BoxContainer in [_title_actions, _title_primary, _title_utility]:
+	var title_space := Control.new()
+	title_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sidebar.add_child(title_space)
+	var title_actions := HBoxContainer.new()
+	var title_primary := HBoxContainer.new()
+	var title_utility := HBoxContainer.new()
+	var action_gap := Control.new()
+	action_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for group: HBoxContainer in [title_actions, title_primary, title_utility]:
 		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		group.add_theme_constant_override("separation", 10)
-	sidebar.add_child(_title_actions)
-	_title_actions.add_child(_title_primary)
-	_title_actions.add_child(_title_action_gap)
-	_title_actions.add_child(_title_utility)
+	sidebar.add_child(title_actions)
+	title_actions.add_child(title_primary)
+	title_actions.add_child(action_gap)
+	title_actions.add_child(title_utility)
 	for index in 3:
-		var entry:=button(_title_primary,["Play","Characters","Co-op"][index],func():show_page(index))
-		entry.toggle_mode=true
+		var entry:=button(title_primary,["Play","Characters","Co-op"][index],func():show_page(index))
+		_style_title_action(entry, index == 0, false)
 		navigation.append(entry)
-	button(_title_utility,"Settings",func():settings_dialog.begin(app_settings))
-	button(_title_utility,"Quit to Desktop",func():get_tree().quit())
+	_settings_action = button(title_utility,"Settings",func():settings_dialog.begin(app_settings))
+	_style_title_action(_settings_action, false, true)
+	_style_title_action(button(title_utility,"Quit to Desktop",func():get_tree().quit()), false, true)
+	settings_dialog.visibility_changed.connect(_sync_title_settings)
 
 	content_panel=PanelContainer.new()
 	content_panel.add_theme_stylebox_override("panel",RootUI.root_style())
-	layout.add_child(content_panel)
+	shell.add_child(content_panel)
 	var content:=VBoxContainer.new()
 	title_content=content
 	content.custom_minimum_size=Vector2(700,480)
@@ -298,11 +294,11 @@ void fragment() {
 	var play:=pages[0]
 	var play_header := HBoxContainer.new()
 	play.add_child(play_header)
-	var play_title := label(play_header,"Mystical Garden",34,Color("#f5dfbe"))
+	var play_title := label(play_header,"Play",34,Color("#f5dfbe"))
 	play_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	RootUI.style_title(play_title)
-	play_back_button=button(play_header,"Back to Main Menu",func():show_page(-1))
-	play_back_button.name="BackToMainMenu"
+	play_back_button=button(play_header,"Back to Title",func():show_page(-1))
+	play_back_button.name="BackToTitle"
 	play_back_button.tooltip_text="Esc"
 	var pair := HBoxContainer.new()
 	pair.add_theme_constant_override("separation",14)
@@ -363,10 +359,11 @@ void fragment() {
 	var roster_header := HBoxContainer.new()
 	roster_header.add_theme_constant_override("separation", 14)
 	roster.add_child(roster_header)
-	var roster_back := button(roster_header, "‹ Back", back_from_characters)
-	roster_back.tooltip_text = "Esc"
 	var roster_title := label(roster_header, "Characters", 32, Color("#f5dfbe"))
+	roster_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	RootUI.style_title(roster_title)
+	var roster_back := button(roster_header, "Back to Title", func(): show_page(-1))
+	roster_back.tooltip_text = "Esc"
 	traveler_list = TravelerList.new()
 	roster.add_child(traveler_list)
 	traveler_list.selected.connect(select_character)
@@ -478,22 +475,22 @@ void fragment() {
 			coop_setup.show_failure(return_message)
 
 func show_page(index: int) -> void:
-	if index!=1:character_return_page=index
-	_set_title_landing(index == -1)
-	title_sidebar.visible=index==-1 or index==1
+	title_sidebar.visible = index == -1
+	_title_vista.show_scene(title_sidebar.visible)
 	title_content.custom_minimum_size = Vector2(526, 0) if index==REJOIN_PAGE else Vector2(840 if index==0 or index==2 else 700, 480)
 	content_panel.visible=index>=0
 	notice.visible=index!=REJOIN_PAGE
 	for i in pages.size():
 		pages[i].visible=i==index
-	for i in navigation.size():
-		navigation[i].button_pressed=i==index
+	if index >= 0:
+		_title_return_focus = navigation[2 if index == REJOIN_PAGE else index]
 	if index==0: slot_buttons[selected].grab_focus()
 	elif index==1: traveler_list.focus_selected(selected_character)
 	elif index==2: coop_setup.focus_section()
 	elif index==REJOIN_PAGE:
 		_refresh_rejoin_card()
 		rejoin_card.focus_action()
+	elif _title_return_focus != null: _title_return_focus.grab_focus()
 	else: navigation[0].grab_focus()
 
 func _refresh_title_motion() -> void:
@@ -505,70 +502,38 @@ func _title_motion_enabled() -> bool:
 		and not app_settings.values.get("graphics", {}).get("reduced_motion", false)
 
 
-func _set_title_landing(active: bool) -> void:
-	var target: Control = _title_vista.chrome if active else _title_page_layout
-	if title_sidebar.get_parent() != target:
-		title_sidebar.reparent(target, false)
-		if not active:
-			_title_page_layout.move_child(title_sidebar, 0)
-		_title_heading.text = "Mystical\nGarden" if active else "MYSTICAL\nGARDEN"
-		_title_heading.add_theme_font_size_override("font_size", 78 if active else 38)
-		_title_heading.add_theme_constant_override("line_spacing", -10 if active else 3)
-		RootUI.style_title(_title_heading, Color("#f8e1b0") if active else Color("#ece0ad"))
-		if active:
-			_title_heading.add_theme_font_override("font", _title_font)
-			_title_heading.add_theme_constant_override("outline_size", 2)
-			_title_heading.add_theme_constant_override("shadow_outline_size", 4)
-		else:
-			_title_heading.remove_theme_font_override("font")
-		_title_space.custom_minimum_size.y = 0 if active else 16
-		_title_space.size_flags_vertical = Control.SIZE_EXPAND_FILL if active else Control.SIZE_FILL
-		_title_actions.size_flags_vertical = Control.SIZE_FILL if active else Control.SIZE_EXPAND_FILL
-		_title_action_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL if active else Control.SIZE_FILL
-		_title_action_gap.size_flags_vertical = Control.SIZE_FILL if active else Control.SIZE_EXPAND_FILL
-		for group: BoxContainer in [_title_actions, _title_primary, _title_utility]:
-			group.vertical = not active
-		for entry: Button in _title_primary.get_children() + _title_utility.get_children():
-			_style_title_action(entry, active)
-	_title_vista.show_scene(active)
+func _sync_title_settings() -> void:
+	if not is_instance_valid(content_panel) or content_panel.visible:
+		return
+	title_sidebar.visible = not settings_dialog.visible
+	_title_vista.show_scene(title_sidebar.visible)
+	if title_sidebar.visible:
+		_settings_action.grab_focus()
 
 
-func _style_title_action(entry: Button, landing: bool) -> void:
-	entry.alignment = HORIZONTAL_ALIGNMENT_CENTER if landing else HORIZONTAL_ALIGNMENT_LEFT
-	var primary := entry == navigation[0]
-	var utility := entry.get_parent() == _title_utility
-	entry.custom_minimum_size = Vector2(145 if primary else (0 if utility else 119), 50) if landing else Vector2(0, 44)
+func _style_title_action(entry: Button, primary: bool, utility: bool) -> void:
+	entry.custom_minimum_size = Vector2(145 if primary else (0 if utility else 119), 50)
 	var base := Color("#dfb879") if primary else (Color.TRANSPARENT if utility else Color("#292017ed"))
 	var edge := Color("#f6d496") if primary else (Color.TRANSPARENT if utility else Color("#a48556"))
 	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		if landing:
-			var fill := base if state == "normal" else (Color("#302b21") if utility else base.lightened(0.18))
-			entry.add_theme_stylebox_override(state, RootUI.flat_style(fill, edge, 1, 5, 10))
-		else:
-			entry.remove_theme_stylebox_override(state)
+		var fill := base if state == "normal" else (Color("#302b21") if utility else base.lightened(0.18))
+		entry.add_theme_stylebox_override(state, RootUI.flat_style(fill, edge, 1, 5, 10))
 	for color: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		if landing:
-			entry.add_theme_color_override(color, Color("#211a0f") if primary else Color("#f4e0ba"))
-		else:
-			entry.remove_theme_color_override(color)
-
-
-func back_from_characters() -> void:
-	show_page(character_return_page)
+		entry.add_theme_color_override(color, Color("#211a0f") if primary else Color("#f4e0ba"))
 
 func _input(event: InputEvent) -> void:
 	# Editable fields can consume Escape before the title’s unhandled shortcut.
-	if not event.is_action_pressed("ui_cancel"):
+	if not event.is_action_pressed("ui_cancel") or not is_instance_valid(content_panel) or not content_panel.visible:
 		return
-	if (garden_name_field.is_visible_in_tree() and garden_name_field.has_focus()) or (is_instance_valid(coop_setup) and coop_setup.is_visible_in_tree()):
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit and content_panel.is_ancestor_of(focus):
 		show_page(-1)
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and content_panel.visible:
-		if pages[1].visible:back_from_characters()
-		else:show_page(-1)
+	if event.is_action_pressed("ui_cancel") and is_instance_valid(content_panel) and content_panel.visible:
+		show_page(-1)
 		get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:

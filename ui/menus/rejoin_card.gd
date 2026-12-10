@@ -68,7 +68,7 @@ func _ready() -> void:
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_END
 	body.add_child(actions)
-	_menu = Style.button(actions, "Main Menu", menu_requested.emit)
+	_menu = Style.button(actions, "Back to Title", menu_requested.emit)
 	_menu.name = "RejoinMainMenu"
 	_rejoin = Style.button(actions, "Rejoin Garden", rejoin_requested.emit)
 	_rejoin.name = "RejoinGarden"

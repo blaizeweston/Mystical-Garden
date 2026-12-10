@@ -30,7 +30,7 @@ func _ready() -> void:
 	title.text = "Co-op"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Style.style_title(title)
-	var back := Style.button(header, "Back to Main Menu", back_requested.emit)
+	var back := Style.button(header, "Back to Title", back_requested.emit)
 	back.tooltip_text = "Esc"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)

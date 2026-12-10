@@ -7,6 +7,21 @@ const Profile=preload("res://character_profile.gd")
 var failed:=false
 func check(ok: bool,message: String):
  if not ok: failed=true;printerr("FAIL character roster: ",message)
+func open_from_landing(menu:Node,page:int)->void:
+ var action:Button=menu.navigation[page]
+ if not action.is_visible_in_tree():
+  check(false,"landing action available: "+action.text)
+  return
+ action.pressed.emit()
+ check(menu.pages[page].is_visible_in_tree() and not menu.title_sidebar.is_visible_in_tree(),"isolated "+action.text+" page")
+
+func back_to_title(menu:Node)->void:
+ var escape:=InputEventKey.new()
+ escape.keycode=KEY_ESCAPE;escape.pressed=true
+ root.push_input(escape,true)
+ escape.pressed=false;root.push_input(escape,true)
+ check(menu.title_sidebar.is_visible_in_tree() and not menu.content_panel.is_visible_in_tree(),"Escape returns to the title controls")
+
 func _initialize(): call_deferred("run")
 func run():
  var base:="res://.godot/roster_"+Crypto.new().generate_random_bytes(8).hex_encode()
@@ -27,13 +42,13 @@ func run():
  var menu=load("res://main_menu.tscn").instantiate();menu.storage=worlds;menu.import_legacy=false;menu.restore_last_selection=false
  root.add_child(menu);current_scene=menu
  check(menu.character_buttons.size()==5 and menu.slot_buttons.size()==3,"roster UI expands independently from world slots")
- menu.navigation[1].pressed.emit()
+ open_from_landing(menu,1)
  menu.character_buttons[4].pressed.emit()
  check(menu.traveler_list.portrait.title.text=="Future" and menu.play_traveler.title.text=="Future"
   and menu.coop_setup.traveler.title.text=="Future","an expanded roster row selects the same traveler in Characters, Play and Co-op")
- menu.select_character(2);menu.select_slot(0)
+ menu.character_buttons[2].pressed.emit()
  check(not menu.new_button.disabled and menu.continue_button.disabled and menu.join_button.disabled,"an empty character can start setup from New Garden")
- menu.request_create_character();check(menu.creator.visible and menu.creator.class_label.text=="Starting class"
+ menu.create_character_button.pressed.emit();check(menu.creator.visible and menu.creator.class_label.text=="Starting class"
   and menu.creator.description.text.contains("freely switch classes in the Garden"),"the creator explains the starting class and free in-game switching")
  var ranger:Button=menu.creator.class_buttons[2]
  var warden:Button=menu.creator.class_buttons[0]
@@ -50,17 +65,18 @@ func run():
   and body_row.bg_color.r>body_row.bg_color.g and body_row.bg_color!=body_panel.bg_color,
   "the creator's separate window themes the Body dropdown and its highlighted row")
  menu.creator.name_field.text="Thistle";menu.creator.class_buttons[3].pressed.emit();menu.creator.options[0].select(1)
- menu.creator.confirmed.emit();menu.creator.hide()
+ menu.creator.create_button.pressed.emit()
  check(menu.characters.summary(2).name=="Thistle" and menu.characters.summary(2).class_name==Profile.Classes.DEFINITIONS[3].name,"creator submits the captured empty slot and class")
- menu.select_character(0)
- menu.request_create_character()
+ menu.character_buttons[0].pressed.emit()
+ menu.create_character_button.pressed.emit()
  check(menu.creator.visible and menu.creator.appearance()[0]==2 and menu.creator.class_label.text=="Current class",
   "editing appearance shows the saved traveler’s current class")
  menu.creator.options[0].select(3)
- menu.creator.confirmed.emit();menu.creator.hide()
+ menu.creator.create_button.pressed.emit()
  check(rowan.load_profile()==OK and rowan.data.appearance[0]==3 and rowan.identity==identity and rowan.bestiary_seen==["rootbound"],
   "editing the saved appearance retains identity and the private Bestiary")
- menu.select_slot(0);menu.new_game()
+ back_to_title(menu);open_from_landing(menu,0)
+ menu.slot_buttons[0].pressed.emit();menu.new_button.pressed.emit()
  var world=current_scene;await process_frame
  check(world.local_character.identity==identity and world.players[1].frame==2 and world.local_character.data.plants[1]==9,"new world uses selected existing character progression")
  check(roster.is_active(0) and worlds.is_active(0),"host owns independent character and world leases")
@@ -73,15 +89,17 @@ func run():
  world.select_class(1,actor,3)
  check(actor.frame==3,"ordinary Heart interaction can switch the starting Ranger to Reaper")
  world.progress.knowledge=18;world.return_to_main_menu();await process_frame;menu=current_scene
- menu.select_character(0);menu.navigation[0].pressed.emit()
+ open_from_landing(menu,0)
+ menu.select_character(0)
  check(menu.play_traveler.status.text=="Reaper · Level 1" and menu.traveler_list.portrait.status.text=="Reaper · Level 1"
   and menu.character_summary(0).class_name=="Reaper",
   "Play and the roster reflect the actual class changed in the Garden")
  check(not roster.is_active(0) and not worlds.is_active(0),"return releases both leases")
- menu.select_character(1);menu.select_slot(0);menu.continue_game();world=current_scene;await process_frame
+ menu.select_character(1);menu.slot_buttons[0].pressed.emit();menu.continue_button.pressed.emit();world=current_scene;await process_frame
  check(world.local_character.data.name=="Mira" and world.players[1].frame==4 and world.progress.knowledge==18 and world.local_character.data.xp[2]==0 and world.local_character.bestiary_seen.is_empty(),"same saved world accepts a different character with a separate Bestiary")
  world.return_to_main_menu();await process_frame;menu=current_scene
- menu.request_delete_save();menu.confirm_delete_save();menu.deletion_confirmation.hide()
+ open_from_landing(menu,0);menu.delete_button.pressed.emit()
+ menu.deletion_confirmation.get_ok_button().pressed.emit()
  check(not worlds.summary(0).exists and roster.summary(0).identity==identity and roster.summary(1).name=="Mira","world deletion preserves every character")
  check(worlds.new_world(0)==OK and worlds.new_world(0,true)==OK and rowan.load_profile()==OK
   and Profile.level(rowan.data.xp[2])==4 and rowan.data.active_class==3,"replacement preserves the current class and earlier class progression")
@@ -96,7 +114,8 @@ func run():
  worlds.claim(0);menu.select_slot(0)
  check(menu.new_button.disabled and menu.continue_button.disabled and not menu.join_button.disabled,"joining only requires its character, not ownership of the selected world")
  var world_bytes:=FileAccess.get_file_as_bytes(worlds.paths(0).garden)
- menu.join_game();world=current_scene
+ back_to_title(menu);open_from_landing(menu,2)
+ menu.join_button.pressed.emit();world=current_scene
  check(not world.slot_claimed and world.character_slot_claimed and worlds.is_active(0),"guest claims its character without stealing an active world")
  world.session_world.connection_failed();await process_frame;menu=current_scene
  check(not roster.is_active(0) and FileAccess.get_file_as_bytes(worlds.paths(0).garden)==world_bytes,"failed connection releases character and leaves host world untouched")

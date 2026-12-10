@@ -38,6 +38,7 @@ var canopy_opacity: HSlider
 var ambience: HSlider
 var developer_context: Node
 var developer_title := false
+var cancel_caption := "Cancel"
 var developer_controls: VBoxContainer
 func _ready() -> void:
  title = "Settings"
@@ -156,7 +157,7 @@ func _ready() -> void:
  var restore := button(actions, "Restore Defaults", func(): draft = Settings.defaults();refresh())
  restore.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
  actions.add_spacer(false)
- var cancel_button := button(actions, "Cancel", cancel)
+ var cancel_button := button(actions, cancel_caption, cancel)
  cancel_button.size_flags_horizontal = Control.SIZE_SHRINK_END
  cancel_button.custom_minimum_size.x = 78
  var apply_button := button(actions, "Apply", save)

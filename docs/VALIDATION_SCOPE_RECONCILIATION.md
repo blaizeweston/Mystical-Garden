@@ -6,6 +6,15 @@ All rows transfer the declared consumer set to the listed live methods and the s
 
 The old labels combat_readability and mouse_combat were no longer systems. The named readability suites remain registered and declare presentation; mouse input suites declare ability_aim and combat. The retained class_catalog.gd/censer_attack_pattern and ability_aim.gd/vital_aim_2–4 records now name those live systems; no fixture is retired.
 
+### 2026-12-10 · Dedicated title pages and return focus
+
+| Previous scope | Current owner and retained coverage |
+|---|---|
+| `main_menu.gd` `play_layout_ready`, `coop_setup_navigation`, `coop_setup_focus`, `experimental_coop_4`, `experimental_terrain_9` | The dedicated title pages replaced the shared sidebar and its character return-page marker. `_ready` owns title composition. `show_page` keeps the menu, roster, Co-op, experimental terrain, Garden and persistence consumers for return routing. |
+| `main_menu.gd` `coop_setup_escape`, `play_layout_back_from_characters`, `title_play_unhandled_key_input` | `_input` handles Escape from an active page’s text field. `_unhandled_key_input` returns the other page controls to the title. Both retain title, layout, menu, character and Co-op coverage. |
+
+The Settings footer and the title’s Back caption select both title and Settings fixtures. The developer-context and experimental-terrain checks still have their own scopes.
+
 ### 2026-12-09: Title, Settings, party HUD, shader, and Field Guide scopes
 
 The scoped snapshot on local main at `2a0f7db` produced 22 unmatched anchors after the UI and Garden Vista changes. Large text captures still described earlier layouts, connection dialogs, and save review code. The older Wilds ambient block failed when Garden Vista added a local clock, which also interrupted the normalization expected by the subsequent Garden surface capture. The planner correctly blocked on those missing matches. Gameplay, fixture behavior, and verdict handling stayed the same during this repair.
@@ -13,7 +22,7 @@ The scoped snapshot on local main at `2a0f7db` produced 22 unmatched anchors aft
 | Previous scope | Current owner and retained coverage |
 |---|---|
 | `main_menu.gd` `play_layout_fields`, `title_play_fields_2` | The shared menu file owns the live title, sidebar, and page declarations under `title_play`. |
-| `main_menu.gd` `title_play_ready`, `title_play_ready_2`, `play_layout_show_page`, `title_play_show_page`, `shared_button_roots` | `_ready` and `show_page` own composition and routing. `_set_title_landing`, `_style_title_action`, `_refresh_title_motion`, and `_title_motion_enabled` own the landing style, focus, and motion preference wiring. |
+| `main_menu.gd` `title_play_ready`, `title_play_ready_2`, `play_layout_show_page`, `title_play_show_page`, `shared_button_roots` | `_ready` builds the Garden Vista navigation. `show_page` and `_sync_title_settings` own its visibility and return focus. `_style_title_action`, `_refresh_title_motion`, and `_title_motion_enabled` own the landing style and motion preference wiring. |
 | `main_menu.gd` `experimental_coop_6`, `experimental_terrain_5`, `join_return_panel` | `_ready` preserves terrain, Garden, persistence, and connection consumers through inline Co-op setup and retry/rejoin routing. `show_page` and the existing `title_coop_setup.gd` ownership cover the live page and return behavior. |
 | `main_menu.gd` `production_route_2`, `production_route_13` | The live declarations for guarded recovery remain scoped. `select_slot`, the guarded review/apply methods, and `_older_save_review` carry the original persistence, authorization, menu, character, Developer Garden, and connection consumers. |
 | `settings_panel.gd` `settings_preview_readability`, `local_graphics_106`, `scrollable_settings_pages`, `settings_layout`, `_ready_growth`, `garden_motion_create` | `_ready` owns composition and the Garden toggles. `graphics_rows`, `edit_graphics`, and `refresh_graphics` cover graphics settings. The related `settings_preview_sections` capture also moved to the named display, layout, and HUD preview helpers so a legacy replacement cannot mask their signatures. |

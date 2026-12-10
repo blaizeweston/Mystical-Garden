@@ -32,6 +32,37 @@ func check_coop_selection(tab: Button) -> void:
 		and (selected_hover.bg_color != hovered.bg_color or selected_hover.border_color != hovered.border_color),
 		"the selected co-op tab remains visibly selected when hovered: " + tab.text)
 
+func press_visible(button: Button) -> void:
+	if not button.is_visible_in_tree() or button.disabled:
+		check(false, "the active menu should offer " + button.text)
+		return
+	button.pressed.emit()
+
+func press_named(page: Node, caption: String) -> Button:
+	for button: Button in page.find_children("*", "Button", true, false):
+		if button.text == caption and button.is_visible_in_tree():
+			press_visible(button)
+			return button
+	check(false, "the active menu should offer " + caption)
+	return null
+
+func check_submenu(menu: Node, page: int) -> void:
+	check(menu.pages[page].is_visible_in_tree()
+		and menu.pages.filter(func(other): return other.is_visible_in_tree()).size() == 1
+		and not menu.title_sidebar.is_visible_in_tree() and not menu._title_vista.is_visible_in_tree()
+		and menu.navigation.all(func(action): return not action.is_visible_in_tree()),
+		"only the selected submenu is visible after opening " + menu.navigation[page].text)
+
+func escape_to_landing(menu: Node) -> void:
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	root.push_input(escape, true)
+	escape.pressed = false
+	root.push_input(escape, true)
+	check(menu._title_vista.is_visible_in_tree() and menu.title_sidebar.is_visible_in_tree()
+		and not menu.content_panel.is_visible_in_tree(), "Escape returns to the title landing")
+
 func _initialize():
 	call_deferred("run")
 func run():
@@ -103,7 +134,8 @@ func run():
 	for tendril in roots.tendrils:
 		check(not Array(tendril.points).any(func(point):return button_rect.has_point(point)),"branching tendrils stay outside the face")
 	check(roots.perimeter[0].x<0 and roots.perimeter[-1].x>roots.size.x and Array(roots.perimeter).any(func(point):return point.y<0),"the root turns the corners and reaches the opposite side")
-	menu.navigation[0].pressed.emit()
+	press_visible(menu.navigation[0])
+	check_submenu(menu, 0)
 	check(menu.pages[0].is_visible_in_tree() and menu.play_traveler.is_visible_in_tree() and not menu.title_sidebar.visible,
 		"Play opens a dedicated Garden and traveler page")
 	check(not menu._title_vista.visible and not menu._title_vista.is_processing(),
@@ -120,38 +152,51 @@ func run():
 		and warm(panel.bg_color) and warm(highlighted.bg_color) and panel.bg_color != highlighted.bg_color,
 		"the open traveler list and its keyboard/mouse highlight use contrasting bark surfaces")
 	choices.hide()
-	menu.play_back_button.pressed.emit()
+	press_named(menu.pages[0], "Back to Title")
 	check(menu.title_sidebar.visible and not menu.content_panel.visible and menu.navigation[0].has_focus(),
 		"Back returns to the title landing and restores Play focus")
 	menu.app_settings.values.ambient_motion=false
-	menu.navigation[2].pressed.emit()
+	var settings_action := press_named(menu.title_sidebar, "Settings")
+	check(menu.settings_dialog.visible and not menu.title_sidebar.is_visible_in_tree()
+		and not menu.content_panel.is_visible_in_tree(), "title Settings has exclusive use of the menu controls")
+	press_named(menu.settings_dialog, "Back to Title")
+	await process_frame
+	check(settings_action != null and settings_action.is_visible_in_tree() and settings_action.has_focus()
+		and not menu.settings_dialog.visible, "closing Settings restores its landing button and keyboard focus")
+	press_visible(menu.navigation[2])
+	check_submenu(menu, 2)
 	check(menu.pages[2].visible and menu.join_button.is_visible_in_tree() and not menu.continue_button.is_visible_in_tree(),"Co-op owns Join while hiding Garden save actions")
 	check(not menu.title_sidebar.visible and menu.coop_setup.traveler.is_visible_in_tree(), "Co-op opens a dedicated page with the traveler card")
 	check_coop_selection(menu.coop_setup._join_tab)
-	menu.coop_setup._host_tab.pressed.emit()
+	press_visible(menu.coop_setup._host_tab)
 	check_coop_selection(menu.coop_setup._host_tab)
-	menu.coop_setup._join_tab.pressed.emit()
-	menu.navigation[1].pressed.emit()
-	check(menu.navigation[1].get_node("ReachingRoots").growth==1.0,"reduced motion keeps the static roots on the highlighted button")
+	press_visible(menu.coop_setup._join_tab)
+	press_named(menu.pages[2], "Back to Title")
+	check(menu._title_vista.is_visible_in_tree() and not menu.content_panel.is_visible_in_tree(), "Co-op Back returns to the landing")
+	press_visible(menu.navigation[2])
+	menu.coop_setup.address_field.grab_focus()
+	escape_to_landing(menu)
+	press_visible(menu.navigation[1])
+	check_submenu(menu, 1)
 	check(menu.pages[1].visible and menu.create_character_button.is_visible_in_tree(),"Characters has its own roster and management actions")
-	var sidebar: Button = menu.navigation[1]
-	sidebar.grab_focus()
-	var focused := sidebar.get_theme_stylebox("focus") as StyleBoxFlat
-	var selected_face := sidebar.get_theme_stylebox("pressed") as StyleBoxFlat
-	check(sidebar.has_focus() and sidebar.button_pressed and selected_face != null and warm(selected_face.bg_color)
+	var traveler_row: Button = menu.character_buttons[menu.selected_character]
+	check(traveler_row.is_visible_in_tree() and traveler_row.has_focus() and traveler_row.button_pressed
+		and traveler_row.get_node("ReachingRoots").growth == 1.0,
+		"the selected traveler receives keyboard focus and static roots in Reduced Motion")
+	var focused := traveler_row.get_theme_stylebox("focus") as StyleBoxFlat
+	var selected_face := traveler_row.get_theme_stylebox("pressed") as StyleBoxFlat
+	check(selected_face != null
 		and focused != null and warm(focused.border_color) and focused.border_width_left > 0
 		and focused.border_color.get_luminance() > selected_face.bg_color.get_luminance(),
-		"leaving the landing preserves the warm sidebar selection and a distinct keyboard-focus outline")
-	var escape:=InputEventKey.new();escape.keycode=KEY_ESCAPE;escape.pressed=true
-	menu._unhandled_key_input(escape)
-	check(menu.pages[2].visible,"Escape returns to the page that led to Characters")
-	menu._unhandled_key_input(escape)
-	check(not menu.content_panel.visible,"Escape from Co-op returns to the title landing")
-	menu.navigation[0].pressed.emit()
-	menu._unhandled_key_input(escape)
-	check(menu.title_sidebar.visible and not menu.content_panel.visible,"Escape from Play returns to the title landing")
-	menu.navigation[0].pressed.emit()
-	menu.select_slot(1)
+		"the selected traveler's focus outline remains distinct from the row")
+	press_named(menu.pages[1], "Back to Title")
+	check(menu._title_vista.is_visible_in_tree() and not menu.content_panel.is_visible_in_tree(), "Characters Back returns to the landing")
+	press_visible(menu.navigation[1])
+	escape_to_landing(menu)
+	press_visible(menu.navigation[0])
+	escape_to_landing(menu)
+	press_visible(menu.navigation[0])
+	press_visible(menu.slot_buttons[1])
 	check(menu.continue_button.disabled and not menu.join_button.disabled,"character-only slot can join without claiming an existing Garden")
 	check_play_actions(menu.new_button, menu.continue_button)
 	var inactive := menu.continue_button.get_theme_stylebox("disabled") as StyleBoxFlat
@@ -160,12 +205,12 @@ func run():
 		"an unavailable Garden action retains its warm surface and muted ink")
 	check(menu.slot_buttons[1].text=="Empty" and menu.garden_name_field.is_visible_in_tree(),"empty save row only says Empty and offers a name")
 	menu.garden_name_field.grab_focus()
-	root.push_input(escape,true)
+	escape_to_landing(menu)
 	check(not menu.content_panel.visible,"Escape leaves Play even while editing the optional Garden name")
-	menu.navigation[0].pressed.emit()
+	press_visible(menu.navigation[0])
 	check(not menu.slot_buttons[2].text.begins_with("SLOT"),"existing save rows show Garden status instead of numbered labels")
-	menu.select_slot(2)
-	menu.new_game()
+	press_visible(menu.slot_buttons[2])
+	press_visible(menu.new_button)
 	check(menu.confirmation.visible,"occupied slot replacement has a concrete in-game confirmation")
 	check(menu.confirmation.get_ok_button().has_node("ReachingRoots"),"title confirmations use the shared button highlight")
 	var replace_face := menu.confirmation.get_ok_button().get_theme_stylebox("pressed") as StyleBoxFlat
@@ -174,7 +219,7 @@ func run():
 		and replace_face.border_color != keep_face.border_color, "the open ledger keeps Replace visually distinct from Keep when pressed")
 	menu.confirmation.hide()
 	check(title.get_meta("title_active"),"title music continues through setup screens")
-	menu.continue_game()
+	press_visible(menu.continue_button)
 	check(not title.get_meta("title_active"),"launching a Garden starts fading the title theme")
 	var world=current_scene
 	await process_frame
@@ -212,9 +257,12 @@ func run():
 	TitleMusic.enter(menu)
 	check(root.get_node(NodePath(str(TitleMusic.PLAYER_NAME)))==title and title.get_meta("title_active"),"return to title reuses the music voice")
 	check(menu.selected==2 and menu.storage.summary(2).knowledge==9,"returning to title saves and retains the selected slot")
-	menu.select_slot(1)
+	press_visible(menu.navigation[0])
+	press_visible(menu.slot_buttons[1])
+	press_named(menu.pages[0], "Back to Title")
+	press_visible(menu.navigation[2])
 	menu.select_character(1)
-	menu.join_game()
+	press_visible(menu.join_button)
 	world=current_scene
 	check(world.network_session.role()=="Connecting" and world.guest_character.path==menu.characters.paths(1).character,"main-menu Join uses the selected character")
 	world.session_world.connection_failed()
@@ -222,10 +270,10 @@ func run():
 	menu=current_scene
 	check(menu.notice.text.contains("Could not connect") and not slots.summary(1).exists,"failed Join returns to title without creating or replacing a Garden")
 	check(menu.pages[2].visible and menu.coop_setup.feedback.visible and menu.coop_setup.feedback.text==menu.notice.text,"failure brings the user back to the filled join form")
-	menu.show_page(-1)
-	menu.navigation[0].pressed.emit()
+	press_named(menu.pages[2], "Back to Title")
+	press_visible(menu.navigation[0])
 	menu.garden_name_field.text="  Fern Hollow  "
-	menu.new_button.pressed.emit()
+	press_visible(menu.new_button)
 	world=current_scene
 	check(world.progress.garden_name=="Fern Hollow" and slots.summary(1).garden_name=="Fern Hollow",
 		"the chosen Garden name is trimmed, saved and visible to the legacy title summary")

@@ -1382,7 +1382,8 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `app_settings.gd` | developer_preference_default | developer_garden |
 | `app_settings.gd` | defaults_growth | garden_cinematics |
 | `app_settings.gd` | garden_motion_default | garden_life |
-| `settings_panel.gd` | settings_preview_footer | menu_layout, settings |
+| `settings_panel.gd` | title_cancel_caption | title_play, menu_layout, settings |
+| `settings_panel.gd` | settings_preview_footer | title_play, menu_layout, settings |
 | `settings_panel.gd` | settings_preview_fields | settings, menu_layout, garden_hud |
 | `settings_panel.gd` | settings_preview_window_mode | settings, menu_layout |
 | `settings_panel.gd` | settings_preview_chrome | settings, menu_layout |
@@ -1944,15 +1945,13 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `ability_aim.gd` | core_curved_and_link_guides | core_combat |
 | `ability_aim.gd` | subclass_aim_preview | warden_progression |
 | `ability_aim.gd` | subclass_commit_aim | warden_progression |
+| `main_menu.gd` | title_settings_back | title_play, menu_layout, settings |
 | `main_menu.gd` | coop_setup_script | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_owner | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_fields | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_heading | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_mount | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_retry | connection_flow, menu_layout, menus, characters |
-| `main_menu.gd` | coop_setup_navigation | connection_flow, menu_layout, menus, characters |
-| `main_menu.gd` | coop_setup_focus | connection_flow, menu_layout, menus, characters |
-| `main_menu.gd` | coop_setup_escape | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_traveler | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_launch | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_request | connection_flow, menu_layout, menus, characters |
@@ -1960,13 +1959,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | coop_setup_guarded_refusal | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_guarded_launch | connection_flow, menu_layout, menus, characters |
 | `main_menu.gd` | coop_setup_guarded_dismiss | connection_flow, menu_layout, menus, characters |
-| `main_menu.gd` | play_layout_ready | title_play |
 | `main_menu.gd` | play_layout_ready_2 | title_play |
 | `main_menu.gd` | play_layout_ready_3 | title_play |
 | `main_menu.gd` | play_layout_ready_4 | title_play |
 | `main_menu.gd` | play_layout_ready_5 | title_play |
 | `main_menu.gd` | play_layout_ready_6 | title_play |
-| `main_menu.gd` | play_layout_back_from_characters | title_play |
 | `main_menu.gd` | play_layout_build_garden_banner | title_play |
 | `main_menu.gd` | play_layout_select_slot | title_play |
 | `main_menu.gd` | title_play_fields | title_play |
@@ -1974,7 +1971,6 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | title_play_ready_4 | title_play |
 | `main_menu.gd` | title_play_ready_5 | title_play |
 | `main_menu.gd` | title_play_ready_6 | title_play |
-| `main_menu.gd` | title_play_unhandled_key_input | title_play |
 | `main_menu.gd` | title_play_garden_name_input | title_play |
 | `main_menu.gd` | title_play_select_slot | title_play |
 | `main_menu.gd` | title_play_refresh_characters | title_play |
@@ -1996,13 +1992,11 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `main_menu.gd` | experimental_coop_1 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_2 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_3 | hex_terrain, terrain, connection_flow, garden |
-| `main_menu.gd` | experimental_coop_4 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_5 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_7 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_coop_9 | hex_terrain, terrain, connection_flow, garden |
 | `main_menu.gd` | experimental_terrain_3 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | experimental_terrain_7 | hex_terrain, terrain, garden, persistence_operations |
-| `main_menu.gd` | experimental_terrain_9 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | experimental_terrain_11 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | experimental_terrain_13 | hex_terrain, terrain, garden, persistence_operations |
 | `main_menu.gd` | experimental_terrain_15 | hex_terrain, terrain, garden, persistence_operations |
@@ -2280,8 +2274,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `native_grafts.gd` | fern_ward (method body) | expedition_grafts, weapons, player_protection, player_hit_conditions |
 | `affinity_card_catalog.gd` | flashover_damage (method body) | fire_affinity, affinity_cards, wilds_upgrade_ui, player_build_ui |
 | `main_menu.gd` | _ready (method body) | connection_flow, garden, hex_terrain, menu_layout, persistence_operations, settings, terrain, title_play |
-| `main_menu.gd` | show_page (method body) | title_play, menu_layout, connection_flow, characters |
-| `main_menu.gd` | _set_title_landing (method body) | title_play, menu_layout |
+| `main_menu.gd` | show_page (method body) | title_play, menu_layout, connection_flow, characters, menus, hex_terrain, terrain, garden, persistence_operations |
+| `main_menu.gd` | _input (method body) | title_play, menu_layout, connection_flow, menus, characters |
+| `main_menu.gd` | _unhandled_key_input (method body) | title_play, menu_layout, connection_flow, menus, characters |
+| `main_menu.gd` | _sync_title_settings (method body) | title_play, menu_layout, settings |
 | `main_menu.gd` | _style_title_action (method body) | title_play, menu_layout |
 | `main_menu.gd` | _refresh_title_motion (method body) | title_play, menu_layout, settings |
 | `main_menu.gd` | _title_motion_enabled (method body) | title_play, menu_layout, settings, garden_life |
