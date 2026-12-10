@@ -6,6 +6,12 @@ Bring carried trophies to a Wilds Grafting Altar. Each altar accepts one success
 
 Existing `monster_N` item IDs and enemy IDs still identify the same trophies in saves and graft receipts. The trophy's name and description use the current botanical roster. See [the graft ledger](../expedition_grafts.gd) for offers and [native grafts](../native_grafts.gd) for combat effects.
 
+### Coil Snare and Fern Ward
+
+Coil Snare uses a Coilpod Shell. Three consecutive basic hits against the same surviving enemy root it for 0.8 seconds. The streak belongs to the actual enemy spawn. Hits start a new streak after the four-second cooldown.
+
+Fern Ward uses Mantlefern Sinew. An eligible basic-attack kill grants one Ward for two seconds when the traveler has no Ward. The grant starts a six-second cooldown. Summoned enemies do not grant a Ward. It uses the same protection owner as other Wards.
+
 ## Historical workbench
 
 > **Historical milestone (superseded by CR05/modern cutover).** Current grafts are cumulative expedition acquisitions, with prices, caps, prerequisites and execution owned by `expedition_grafts.gd` and `native_grafts.gd`. See [modern gameplay cutover](ARCHITECTURE.md#modern-gameplay-cutover) and [graft ledger](ARCHITECTURE.md#ar01-graft-ledger). The fourth installed trophy slot, chance/replacement roll and old V/G action described below are retired. The existing monster-material IDs and historical compatibility records survive. Do not restore the old slot to satisfy an old fixture.

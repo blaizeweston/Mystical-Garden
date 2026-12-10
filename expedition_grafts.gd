@@ -41,6 +41,14 @@ const ADAPTATIONS := {
 	"rootlet_attraction": {"name":"Grasping Rootlet", "item":"monster_16", "source":"monster:graft_thief",
 		"text":"After the floor is cleared, draw available loose loot within 3.5 m.",
 		"detail":"Requires clear ground between you and the item. Personal drops retain their owner. You still pick up the loot."},
+	"coil_snare": {"name":"Coil Snare", "item":"monster_11", "source":"monster:hollowback",
+		"text":"Your third basic hit in a row on one enemy roots it for 0.8 s.",
+		"detail":"The enemy must survive the hit. Hits count again after a 4 s cooldown.",
+		"contacts":3, "root_ms":800, "cooldown_ms":4000},
+	"fern_ward": {"name":"Fern Ward", "item":"monster_5", "source":"monster:willow",
+		"text":"An eligible basic-attack kill grants one Ward for 2 s while you have no Ward.",
+		"detail":"6 s cooldown after a grant. Summoned enemies grant no Ward.",
+		"ward_ms":2000, "cooldown_ms":6000},
 }
 
 
@@ -52,6 +60,8 @@ const ADAPTATION_PREVIEWS := {
 	"funeral_charges": {"trigger":"An eligible basic-attack kill.", "effect":"Gain a Death Charge. Spend a charge on a qualifying hit for +10 damage."},
 	"cinder_field": {"trigger":"A qualifying basic hit.", "effect":"Grow a field that deals 10 damage per pulse."},
 	"rootlet_attraction": {"trigger":"The floor is cleared.", "effect":"Draw available loose loot within 3.5 m."},
+	"coil_snare": {"trigger":"Three consecutive basic hits on one surviving enemy.", "effect":"Root it for 0.8 s. Fires once per 4 s."},
+	"fern_ward": {"trigger":"An eligible basic-attack kill while you have no Ward.", "effect":"Gain a Ward for 2 s. Fires once per 6 s."},
 }
 
 

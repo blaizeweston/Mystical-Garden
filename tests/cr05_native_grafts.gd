@@ -8,6 +8,7 @@ const SessionCase = preload("res://tests/support/session_case.gd")
 const ExpeditionCase = preload("res://tests/support/expedition_case.gd")
 
 const PlayerVitals = preload("res://player_vitals.gd")
+const Protection = preload("res://player_protection.gd")
 const Rules = preload("res://combat_ruleset.gd")
 const Improvements = preload("res://expedition_grafts.gd")
 const Cards = preload("res://affinity_cards.gd")
@@ -338,6 +339,38 @@ func rootlet() -> void:
 	game.wild_item_drops.clear()
 
 
+func botanical_adaptations() -> void:
+	game.garden_action(1, "abandon_run")
+	start_expedition()
+	stock("monster_11", 1)
+	stock("monster_5", 1)
+	buy(8, "coil_snare", "monster_11")
+	buy(16, "fern_ward", "monster_5")
+	arena()
+	var first := Time.get_ticks_msec() + 650
+	strike(first)
+	strike(first + 300)
+	check(game.tactics.rooted_until <= first + 300, "Coil Snare waits for the third hit")
+	strike(first + 600)
+	var root_until: int = game.tactics.rooted_until
+	check(root_until == first + 1400 and int(Grafts.counters(player, "monster:hollowback").ready_at) == first + 4600,
+		"the third real hit roots its enemy for 0.8 s and starts the 4 s cooldown")
+	strike(first + 900)
+	check(game.tactics.rooted_until == root_until and Grafts.counters(player, "monster:hollowback").contacts == 0,
+		"hits during the cooldown neither build nor refresh the root")
+
+	player[Protection.STATE] = Protection.State.new()
+	game.encounter.set_hp(-1, 1)
+	var kill := first + 1200
+	strike(kill)
+	var ward: Protection.State = player[Protection.STATE]
+	check(game.enemy_health() == 0 and ward.charge_count() == 1 and ward.guard_until_ms() == kill + 2000,
+		"a native basic kill grants exactly one two-second Ward")
+	check(not ward.allows_block(player.pos, Vector3.INF, kill + 2000)
+		and int(Grafts.counters(player, "monster:willow").ready_at) == kill + 6000,
+		"the Ward expires and the graft owns a six-second cooldown")
+
+
 func run() -> void:
 	var menu := preload("res://main_menu.tscn").instantiate()
 	root.add_child(menu)
@@ -372,6 +405,7 @@ func run() -> void:
 	lifecycle()
 	reinforcements()
 	rootlet()
+	botanical_adaptations()
 	game.return_to_main_menu()
 	await process_frame
 	if failures==0:

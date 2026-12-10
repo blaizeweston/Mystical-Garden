@@ -4,19 +4,22 @@ const HitSession = preload("res://network_session.gd")
 ## Capture each acquired adaptation at basic attack launch. Each source
 ## owns its own counters, and secondaries use the bounded native effect queue.
 const PlayerLifecycle = preload("res://player_lifecycle.gd")
+const Protection = preload("res://player_protection.gd")
 const Parts = preload("res://weapon_parts.gd")
 const Preview = preload("res://combat_balance_preview.gd")
 const CONTEXT = "native_graft_contact"
 const STATE = "native_graft_state"
 const Expedition = preload("res://expedition_grafts.gd")
 # Only the contact adaptations authored in ExpeditionGrafts can enter this
-# execution path. Monster material identities remain in weapon_parts.gd.
+# execution path. Empty lists use tuning from the altar definition.
 const PROC_KEYS := {
 	"monster:spore_widow": ["link"],
 	"monster:pallbearer": ["death_charge"],
 	"monster:ashen_hart": ["cinder_trail"],
 	"monster:glasscap": ["echo", "echo_redirect"],
 	"monster:root_choir": ["chorus_pulse"],
+	"monster:hollowback": [],
+	"monster:willow": [],
 }
 const TIMING := {"link":120, "cinder":4000}
 const DELAYS := {"link":140, "echo":240, "chorus":180}
@@ -156,6 +159,11 @@ static func finish_contact(game: Node, player: Dictionary, target: int, stats: D
 		var state: Dictionary = states.get_or_add(component,{})
 		var source := captured.merged({"attack":contact.attack,"life":contact.life,"run":contact.run})
 		match component:
+			"monster:hollowback":
+				coil_snare(game, target, state, now, killed)
+			"monster:willow":
+				if killed and game.Life.Sustain.eligible(game, target):
+					fern_ward(game, player, state, now)
 			"monster:pallbearer":
 				if killed and game.Life.Sustain.eligible(game,target) and grave_count(player) < DEATH_CHARGE_CAP:
 					state.grave_charges = int(state.get("grave_charges",0)) + int(captured.effects.death_charge)
@@ -183,3 +191,37 @@ static func finish_contact(game: Node, player: Dictionary, target: int, stats: D
 						Preview.proc_amount(float(captured.effects.cinder_trail),1,3),now,false,null,source)
 					if not field.is_empty():
 						state.ready_at = now + TIMING.cinder
+
+
+static func coil_snare(game: Node, target: int, state: Dictionary, now: int, killed: bool) -> void:
+	if now < int(state.get("ready_at", 0)):
+		return
+	if killed:
+		state.contacts = 0
+		state.erase("spawn")
+		return
+	var spawn: int = game.encounter.spawn_identity(target)
+	if spawn < 0 or not game.Traits.valid_target(game, target):
+		return
+	var rules: Dictionary = Expedition.ADAPTATIONS.coil_snare
+	state.contacts = int(state.get("contacts", 0)) + 1 if int(state.get("spawn", -1)) == spawn else 1
+	state.spawn = spawn
+	if int(state.contacts) < int(rules.contacts):
+		return
+	state.contacts = 0
+	state.ready_at = now + int(rules.cooldown_ms)
+	var status = load("res://combat_status.gd")
+	status.root(game, target, now + int(rules.root_ms))
+	var point: Vector3 = game.enemy_position(target)
+	status.proc(game, "coil_snare", point, point, target)
+
+
+static func fern_ward(game: Node, player: Dictionary, state: Dictionary, now: int) -> void:
+	var guard: Protection.State = player[Protection.STATE]
+	if now < int(state.get("ready_at", 0)) or (guard.guard_until_ms() > now and guard.charge_count() > 0):
+		return
+	var rules: Dictionary = Expedition.ADAPTATIONS.fern_ward
+	player[Protection.STATE] = guard.grant(now + int(rules.ward_ms), 1, now, game.participation.epoch(),
+		null, {"graft": "fern_ward"})
+	state.ready_at = now + int(rules.cooldown_ms)
+	load("res://combat_status.gd").proc(game, "fern_ward", player.pos, player.pos)
