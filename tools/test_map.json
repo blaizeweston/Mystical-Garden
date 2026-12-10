@@ -5874,6 +5874,29 @@
       }
     }},
   "script_functions": {
+    "vital_combat.gd": {
+      "has_vitality": ["vital_affinity","affinity_cards","combat_effects","world_snapshot"],
+      "harvest_enabled": ["vital_affinity","affinity_cards","combat_effects","world_snapshot"]
+    },
+    "combat_status.gd": {
+      "active_deadline": ["affinity_cards","combat_effects","presentation","world_snapshot"],
+      "add_card_preparations": ["affinity_cards","combat_effects","presentation","world_snapshot"]
+    },
+    "status_feedback.gd": {
+      "aura_mesh": ["affinity_cards","combat_effects","presentation","world_snapshot","player_protection","player_hit_conditions","expedition_grafts"],
+      "create_aura": ["affinity_cards","combat_effects","presentation","world_snapshot","player_protection","player_hit_conditions","expedition_grafts"],
+      "follow_aura": ["affinity_cards","combat_effects","presentation","world_snapshot","player_protection","player_hit_conditions","expedition_grafts"]
+    },
+    "spirit_affinity.gd": {
+      "card_status_deadlines": ["spirit_affinity","affinity_cards","combat_effects","presentation","world_snapshot"]
+    },
+    "native_grafts.gd": {
+      "coil_snare": ["expedition_grafts","weapons","player_protection","player_hit_conditions"],
+      "fern_ward": ["expedition_grafts","weapons","player_protection","player_hit_conditions"]
+    },
+    "affinity_card_catalog.gd": {
+      "flashover_damage": ["fire_affinity","affinity_cards","wilds_upgrade_ui","player_build_ui"]
+    },
     "main_menu.gd": {
       "_ready": ["connection_flow", "garden", "hex_terrain", "menu_layout", "persistence_operations", "settings", "terrain", "title_play"],
       "show_page": ["title_play", "menu_layout", "connection_flow", "characters"],
@@ -8828,6 +8851,10 @@
     "combat_status.gd": {
       "newline": "crlf",
       "regions": {
+        "card_status_label": {"systems":["affinity_cards","combat_effects","presentation","world_snapshot"]},
+        "card_status_tint": {"systems":["affinity_cards","combat_effects","presentation","world_snapshot"]},
+        "card_affinity_clock_refresh": {"systems":["affinity_cards","combat_effects","presentation","world_snapshot"]},
+        "card_preparation_projection": {"systems":["affinity_cards","combat_effects","presentation","world_snapshot"]},
         "matriarch_recovery_label":{"systems":["matriarch_encounter","world_presentation"]},
         "matriarch_recovery_tint":{"systems":["matriarch_encounter","world_presentation"]},
         "bloom_recovery_label":{"systems":["bloom_encounter","world_presentation"]},
@@ -9381,6 +9408,7 @@
     "status_feedback.gd": {
       "newline": "crlf",
       "regions": {
+        "unresolved_aura_actor": {"systems":["affinity_cards","combat_effects","presentation","world_snapshot","enemy_move_feedback"]},
         "botanical_channel_icon": {
           "systems": [
             "enemy_framework_live",

@@ -2556,6 +2556,10 @@
       }
     },
     "combat_status.gd": {
+      "card_status_label": {"match":" if CARD_STATUS_COLORS.has(kind):return Cards.DEFINITIONS[kind].title\n","baseline":""},
+      "card_status_tint": {"match":" if CARD_STATUS_COLORS.has(kind):return Color(CARD_STATUS_COLORS[kind])\n","baseline":""},
+      "card_affinity_clock_refresh": {"match":"const REFRESH_IN_PLACE := AFFINITY_TIMED_CARDS + [","baseline":"const REFRESH_IN_PLACE := ["},
+      "card_preparation_projection": {"match":"  var preparations: Dictionary = spirit.card_status_deadlines(game, player, now)\n  for card: String in preparations:\n   add(desired, game, card, id, false, int(preparations[card]), 1, now)\n  add_card_preparations(desired, game, id, player, now)\n  if player.has(Fire.SEQUENCE) and Fire.tempo_percent(game, player, now) > 0:\n   add(desired, game, \"feverish_tempo\", id, false, int(player[Fire.SEQUENCE].tempo_until), 1, now)\n","baseline":""},
       "matriarch_recovery_label":{"match":" if kind==\"matriarch_braced\":return \"Matriarch braced\"\n","baseline":""},
       "matriarch_recovery_tint":{"match":" if kind==\"matriarch_braced\":return Color(\"#e6ceab\")\n","baseline":""},
       "bloom_recovery_label":{"match":" if kind==\"bloom_recovery\":return \"Bloom exposed\"\n","baseline":""},
@@ -3105,6 +3109,7 @@
       }
     },
     "status_feedback.gd": {
+      "unresolved_aura_actor": {"match":"  if not is_instance_valid(target):\n   item.node.hide()\n   if item.has(\"aura\"):follow_aura(item, Vector3.ZERO, false)\n   continue\n","baseline":"  if not is_instance_valid(target):item.node.hide();continue\n"},
       "botanical_channel_icon": {
         "match": "  var count:=3 if event.shape==\"botanical_channel\" else 4 if event.shape==\"marked\" else 6 if event.shape in [\"brittle\",\"core_strike_mark\"] else 24\n",
         "baseline": "  var count:=4 if event.shape==\"marked\" else 6 if event.shape in [\"brittle\",\"core_strike_mark\"] else 24\n"

@@ -1640,6 +1640,10 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `wilds_learning.gd` | thorn_learning_key | thorn_adaptation |
 | `wilds_learning.gd` | enemy_attack_plan_1 | enemy_attack_plan |
 | `wilds_learning.gd` | enemy_attack_plan_0 | enemy_attack_plan |
+| `combat_status.gd` | card_status_label | affinity_cards, combat_effects, presentation, world_snapshot |
+| `combat_status.gd` | card_status_tint | affinity_cards, combat_effects, presentation, world_snapshot |
+| `combat_status.gd` | card_affinity_clock_refresh | affinity_cards, combat_effects, presentation, world_snapshot |
+| `combat_status.gd` | card_preparation_projection | affinity_cards, combat_effects, presentation, world_snapshot |
 | `combat_status.gd` | matriarch_recovery_label | matriarch_encounter, world_presentation |
 | `combat_status.gd` | matriarch_recovery_tint | matriarch_encounter, world_presentation |
 | `combat_status.gd` | bloom_recovery_label | bloom_encounter, world_presentation |
@@ -1823,6 +1827,7 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `network_settings.gd` | expanded_core_protocol | core_combat |
 | `network_settings.gd` | ability_aim_protocol | ability_aim |
 | `network_settings.gd` | core_protocol | core_combat |
+| `status_feedback.gd` | unresolved_aura_actor | affinity_cards, combat_effects, presentation, world_snapshot, enemy_move_feedback |
 | `status_feedback.gd` | botanical_channel_icon | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_presentation, world_snapshot |
 | `status_feedback.gd` | botanical_channel_caption | enemy_framework_live, developer_testing_arena, enemy_move_feedback, world_presentation, world_snapshot |
 | `status_feedback.gd` | await_status_actor_snapshot | enemy_move_feedback |
@@ -2253,6 +2258,17 @@ The untouched dispatcher/file remainder keeps its original coverage. These exact
 | `assets/enemies/catalog.json` | botanical_wilt_identity (glasscap.name, description) | manifestations, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/enemies/catalog.json` | botanical_lantern_identity (lantern_lure.name, description) | lantern_bait, enemy_framework_live, enemy_redesign_models, gameplay_ui, enemies, living_archive, expedition_statistics |
 | `assets/data/weapon_template.json` | cb03_template_roll_spread (roll_spread_hp) | weapon_balance |
+| `vital_combat.gd` | has_vitality (method body) | vital_affinity, affinity_cards, combat_effects, world_snapshot |
+| `vital_combat.gd` | harvest_enabled (method body) | vital_affinity, affinity_cards, combat_effects, world_snapshot |
+| `combat_status.gd` | active_deadline (method body) | affinity_cards, combat_effects, presentation, world_snapshot |
+| `combat_status.gd` | add_card_preparations (method body) | affinity_cards, combat_effects, presentation, world_snapshot |
+| `status_feedback.gd` | aura_mesh (method body) | affinity_cards, combat_effects, presentation, world_snapshot, player_protection, player_hit_conditions, expedition_grafts |
+| `status_feedback.gd` | create_aura (method body) | affinity_cards, combat_effects, presentation, world_snapshot, player_protection, player_hit_conditions, expedition_grafts |
+| `status_feedback.gd` | follow_aura (method body) | affinity_cards, combat_effects, presentation, world_snapshot, player_protection, player_hit_conditions, expedition_grafts |
+| `spirit_affinity.gd` | card_status_deadlines (method body) | spirit_affinity, affinity_cards, combat_effects, presentation, world_snapshot |
+| `native_grafts.gd` | coil_snare (method body) | expedition_grafts, weapons, player_protection, player_hit_conditions |
+| `native_grafts.gd` | fern_ward (method body) | expedition_grafts, weapons, player_protection, player_hit_conditions |
+| `affinity_card_catalog.gd` | flashover_damage (method body) | fire_affinity, affinity_cards, wilds_upgrade_ui, player_build_ui |
 | `main_menu.gd` | _ready (method body) | connection_flow, garden, hex_terrain, menu_layout, persistence_operations, settings, terrain, title_play |
 | `main_menu.gd` | show_page (method body) | title_play, menu_layout, connection_flow, characters |
 | `main_menu.gd` | _set_title_landing (method body) | title_play, menu_layout |
