@@ -18,6 +18,21 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	var solo := preload("res://expedition_statistics.gd").new()
+	solo.admit(1, "traveler", "Rowan", "Ranger", 1, 1000)
+	solo.set_solo_paused(true, 2000)
+	check(solo.current_report(1, "traveler", 8000).elapsed_ms == 1000, "time spent in solo menus does not count toward a run")
+	var suspended := solo.suspension_savepoint(8000)
+	var saved := preload("res://expedition_statistics.gd").new()
+	saved.restore_savepoint(suspended)
+	saved.resume_clock("resumed", 7000)
+	var resumed_report := saved.finish(1, "traveler", "Extraction", 15500)
+	check(resumed_report.elapsed_ms == 1500 and resumed_report.players[0].participation_ms == 1500,
+		"saving while paused excludes menu and offline time on restore")
+	solo.set_solo_paused(false, 8000)
+	check(solo.current_report(1, "traveler", 8200).elapsed_ms == 1200, "a resumed run counts only active play")
+	solo.set_solo_paused(true, 8300)
+	check(solo.finish(1, "traveler", "Abandonment", 9800).players[0].participation_ms == 1300, "settlement from the menu uses the paused clock")
 	var world = load("res://world.tscn").instantiate()
 	var prefix := "res://.godot/er01-" + Crypto.new().generate_random_bytes(8).hex_encode()
 	world.progress.path = prefix + ".garden"
@@ -65,11 +80,13 @@ func run() -> void:
 	world.garden_commands.join_returns(1)
 	world.garden_commands.join_returns(2)
 	var archive_run: String = world.players[1].garden_run_id
-	var guest_report: Dictionary = stats.finish(run_id,guest,"Voluntary return",now+5000)
+	var guest_cargo := {"backpack":{"unidentified_seed":1},"pouch":{"seed_thorn_bloom":1}}
+	var guest_report: Dictionary = stats.finish(run_id,guest,"Voluntary return",now+5000,guest_cargo)
 	check(world.Progress.Archive.settle(world.progress,archive_run,guest,guest_report),"first personal row accepted")
 	check(not world.Progress.Archive.settle(world.progress,archive_run,guest,guest_report),"same row cannot be counted twice")
 	stats.publishable()
 	var early: Dictionary = stats.result_for(guest)
+	check(early.cargo==guest_cargo and not str(early.players).contains("seed_thorn_bloom"),"private return contents survive publication without appearing in the shared roster")
 	check(early.party.kills==1 and early.clears==1 and early.floor==2,"duplicate death and clearance rejected")
 	check(early.party.damage==13 and early.players[0].damage==9 and early.players[1].damage==4,"overkill excluded and three frozen Brittle contributions split six to four")
 	check(early.players[0].affinity.get("Brittle rupture")==6 and early.players[1].affinity.get("Brittle rupture")==4,"affinity subset matches applied damage")
@@ -90,6 +107,7 @@ func run() -> void:
 	check(shared.time_ms==9000 and shared.runs==1 and personal.time_ms==5000 and personal.prevented==17 and personal["Brittle rupture"]==4,"participant time, recipient mitigation and fractional affinity credit survive aggregation")
 	stats.publishable()
 	var final: Dictionary = stats.result_for(owner)
+	check(not str(final).contains("seed_thorn_bloom"),"another party member never receives private cargo in their report")
 	check(final.party.bosses==1 and final.players[0].bosses==0 and final.party.kills==2,"confirmed boss without a known finisher counts only for the party")
 	check(final.party.unattributed_damage==3 and final.players[1].damage==4 and final.players[0].name=="Traveller 1","frozen rows, detached reads and unattributed damage")
 	world.ui.expedition_result("fixture",run_id,final)

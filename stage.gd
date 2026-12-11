@@ -340,6 +340,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	set_meta("orchard_environment",orchard_environment)
 	if terrain_key != map_key or get_meta("rendered_lair",Vector2i(-2,-2)) != rendered_lair or orchard_changed:
 		terrain_key = map_key
+		EnemyDisplay.prepare_floor(campaign)
 		redraw_terrain(site, depth, campaign[8],boss,phase_word)
 		set_meta("rendered_lair",rendered_lair)
 	if is_instance_valid(experimental_exit) and is_instance_valid(wild_portal):

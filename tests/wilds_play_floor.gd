@@ -89,6 +89,16 @@ func _surface() -> void:
 			wet = point
 			break
 	check(wet.is_finite() and not surface.walkable(wet), "water away from the bridge blocks feet")
+	# Long sweeps may reuse a whole-segment cover decision. Water, concave map
+	# edges and changes to blockers still stop at the same sampled point.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 241
+	for i in 96:
+		var start := Vector2(rng.randf_range(-20,20), rng.randf_range(-20,20))
+		var end := Vector2(rng.randf_range(-20,20), rng.randf_range(-20,20))
+		var radius: float = [0.0, Surface.CLEARANCE, 0.64][i % 3]
+		var sampled := Surface.Motion.travel(start, end, radius, surface.walkable, surface.clear_line)
+		check(surface.travel(start, end, radius) == sampled, "sweep matches individual cover samples %d" % i)
 	var gate: Vector2 = map.layout.trail_network.nodes.exit_gate
 	surface.blockers.append(Shape.disk("blocked_gate", "test", gate, 2.7))
 	var blocked := Sim.new(surface)

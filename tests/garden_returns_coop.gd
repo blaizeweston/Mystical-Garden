@@ -57,6 +57,12 @@ func host_run() -> void:
   check(false,"both members must be admitted before inspecting run provenance");return
  check(game.players[1].garden_run_id==game.players[id].garden_run_id and game.progress.garden_interactions.returns.active.members.size()==2,"both members use one expedition identity")
  ExpeditionCase.set_world(game, {"depth": 6});ExpeditionCase.set_world(game, {"encounter_number": 6});game.deepest_milestone=0;game.encounter.set_hp(-1, 0);game.encounter.clear_scouts()
+ var named:=preload("res://item_catalog.gd").seed_id(moss)
+ game.InventoryModel.put(game,game.players[id],"carry",{"item":named,"quantity":1})
+ mark("protect-seed")
+ if not await until(func():return game.players[id].safe_items.size()==1 and game.players[id].safe_items[0].item==named):
+  check(false,"real guest pouch command protects their named seed on the host");return
+ check(game.players[1].safe_items.is_empty() and not game.players[id].carried_items.has(named),"private guest transfer spends only their backpack")
  for peer in [1,id]:game.players[peer].pos=game.battlefield.advance;game.players[peer].carried_seeds=[moss]
  game.encounter_rewarded=true
  game.expedition_transitions.checkpoint(1,false)
@@ -64,6 +70,8 @@ func host_run() -> void:
  game.garden_action(id,"travel_ready:"+str(vote))
  if game.participation.active():check(false,"party banks a cleared checkpoint after both votes: "+game.status);return
  check(game.progress.garden_interactions.returns.history.size()==1 and game.progress.garden_interactions.returns.history[0].outcomes.get("extracted",0)==2,"one closed run records both outcomes")
+ var host_receipt: Dictionary=game.ui.visible_expedition_result()
+ check(host_receipt.get("cargo",{}).get("backpack",{}).get("unidentified_seed",0)==1 and named not in str(host_receipt),"host result shows their own backpack and keeps the guest's named seed private")
  for peer in [1,id]:game.players[peer].pos=game.stage.altar_position()
  mark("banked")
  if not await until(func():return marked("submitted")):check(false,"guest receives private inventory");return
@@ -79,7 +87,14 @@ func host_run() -> void:
  check(await until(func():return marked("guest-offline") and game.multiplayer.get_peers().is_empty()),"host observes guest disconnect before teardown")
 func guest_run() -> void:
  check(game.session_world.join()==OK,"guest joins")
+ if not await until(func():return marked("protect-seed") and game.network_session.role()=="Guest" and game.players.has(game.local_player_id())):
+  check(false,"guest can request the safe pouch in this expedition");return
+ game.send_garden_action("pouch")
  if not await until(func():return marked("banked") and game.network_session.role()=="Guest" and game.players.has(game.local_player_id()) and game.at_garden_altar(game.players[game.local_player_id()]) and game.guest_replication.inventory().size()>6 and game.guest_replication.inventory()[0]==1):check(false,"banked private inventory and altar position arrive");return
+ if not await until(func():return not game.ui.visible_expedition_result().is_empty()):check(false,"guest receives their personal return card");return
+ var receipt: Dictionary=game.ui.visible_expedition_result()
+ var named:=preload("res://item_catalog.gd").seed_id(game.Seeds.index_of("lantern_moss"))
+ check(receipt.get("cargo",{}).get("pouch",{}).get(named,0)==1 and named not in str(receipt.players),"real return card delivers protected cargo only to the guest who carried it")
  game.send_altar_action("identify_all",[],1);mark("submitted")
  if not await until(func():return marked("identified") and Scenes.projection(game,game.local_player_id()).get("pending",[]).is_empty()):check(false,"identification completes without playback");return
  var scene=game.get_node("GardenInteractions/GrowthScenes")

@@ -245,7 +245,7 @@ static func paint_release(fx: Node, mesh: ImmediateMesh, event: Dictionary, from
 						var left:Vector3=from.lerp(to,a)+Vector3.UP*(.06+.48*sin(a*PI))+side*float(branch)*.09*sin(a*PI)
 						var right:Vector3=from.lerp(to,b)+Vector3.UP*(.06+.48*sin(b*PI))+side*float(branch)*.09*sin(b*PI)
 						fx.ribbon(mesh,left,right,.028*fade)
-				fx.circle(mesh,to+height,reach,.055*fade)
+			fx.circle(mesh,to+height,reach,.055*fade)
 		"spore_impact":
 			# The full marked area is struck at once. Reuse the existing
 			# spore fracture as a fading receipt, never a damaging field.

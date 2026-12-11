@@ -78,7 +78,7 @@ func _admit(id: int, binding: int, effects = null) -> bool:
 		game.action_feedback(effects,id,material_error)
 		return false
 	if starting:
-		reset()
+		reset(true)
 		game.start_encounter()
 		game.garden_commands.begin_returns()
 	if not game.participation.enter(id): return false
@@ -315,7 +315,7 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 	return true
 
 
-func reset() -> void:
+func reset(starting_expedition := false) -> void:
 	var game = _world.get_ref()
 	# Releasing the old party hold starts a fresh life, as the retired lifecycle
 	# phase did. Capture query facts before reset_run clears participation holds.
@@ -351,7 +351,7 @@ func reset() -> void:
 		player.safe_items=[]
 		player.carried_items={}
 		player.secondary = game.Parts.EMPTY
-	game.reset_encounter()
+	game.reset_encounter(-1, starting_expedition)
 
 
 func finish_if_empty() -> void:

@@ -35,8 +35,15 @@ func run():
  Model.transfer(game,p,"stash","shared",Items.part_id(1),2)
  check(g.parts[0]==3 and reserve.parts[1]==5,"failed save rolls stash transfer back")
  g.path=saved_path
- # Actual floor stacks are persistent in the Garden and recover through E.
+ # Dropped stacks use the local traveler's current interact binding.
+ var controls := preload("res://app_settings.gd").new()
+ var original_bindings: Array = controls.values.bindings.interact.duplicate(true)
+ controls.values.bindings.interact = [{"kind":"key","code":int(KEY_J)}]
+ controls.apply()
  game.drop_inventory_stack(1,p,"stash",Items.seed_id(0),21)
+ check(game.status.contains("J") and not game.status.contains("{interact}"),"drop receipt shows the remapped interact key")
+ controls.values.bindings.interact = original_bindings
+ controls.apply()
  check(reserve.stock[0]==99 and g.ground_items.size()==1,"drag-drop removes exactly the displayed stack")
  var reload=load("res://progress.gd").new();reload.path=g.path;reload.load_garden()
  check(reload.ground_items.size()==1 and reload.stock[0]==99,"Garden ground drops persist across saves")
@@ -48,6 +55,16 @@ func run():
  ExpeditionCase.set_membership(game,p,true)
  var named:=Items.seed_id(0)
  Model.put(game,p,"carry",{"item":named,"quantity":2})
+ var original_binding:=InputMap.action_get_events("pouch")
+ InputMap.action_erase_events("pouch")
+ var bound:=InputEventKey.new();bound.physical_keycode=KEY_Y;InputMap.action_add_event("pouch",bound)
+ var receipt_hint:=Model.pickup_hint(game,p,named)
+ game.tell(1,"Collected %s.%s\n+1 %s" % [Items.get_item(named).name,receipt_hint,Items.get_item(named).name])
+ check("Y" in game.status and "{pouch}" not in game.status,"first pickup uses this recipient's current pouch binding")
+ InputMap.action_erase_events("pouch")
+ game.tell(1,"Collected %s.%s\n+1 %s" % [Items.get_item(named).name,receipt_hint,Items.get_item(named).name])
+ check("Open Inventory to protect" in game.status and "Unbound" not in game.status,"unbound shortcut explains the inventory route")
+ for mapping in original_binding:InputMap.action_add_event("pouch",mapping)
  game.garden_action(1,"pouch")
  check(p.safe_items.size()==1 and p.safe_items[0].item==named and p.safe_items[0].quantity==1 and p.carried_items[named]==1,"shortcut protects a newly harvested named seed")
  game.garden_action(1,"pouch")

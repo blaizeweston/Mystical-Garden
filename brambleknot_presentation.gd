@@ -1,4 +1,5 @@
 extends Node3D
+const Sources = preload("res://enemy_scene_sources.gd")
 ## One compatible skinned-by-morph surface. All live position, turn and
 ## recovery inputs come from accepted world motion, never this visual.
 const ART="res://assets/enemies/brambleknot_presentation/brambleknot_review.glb"
@@ -20,7 +21,7 @@ var loaded:=false
 var _load_start:=Quaternion.IDENTITY
 
 func _ready()->void:
-	var imported:Node3D=load(ART).instantiate()
+	var imported:Node3D=Sources.scene(ART).instantiate()
 	add_child(imported)
 	body=imported.find_children("*","MeshInstance3D",true,false)[0]
 	body.name="BrambleBody"

@@ -133,7 +133,7 @@ func present(report: Dictionary) -> void:
 	_show_page(-1)
 
 
-func _cargo_lines(limit: int) -> PackedStringArray:
+func _cargo_lines(limit := 0) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var cargo: Dictionary = _report.get("cargo",{})
 	for bucket in ["pouch","backpack"]:
@@ -145,7 +145,7 @@ func _cargo_lines(limit: int) -> PackedStringArray:
 			if not item.is_empty(): names.append("%d × %s" % [contents[id],item.name])
 		if names.is_empty(): continue
 		names.sort()
-		var extra := maxi(0,names.size()-limit)
+		var extra := maxi(0,names.size()-limit) if limit>0 else 0
 		if extra>0:
 			names.resize(limit)
 			names.append("+%d more" % extra)
@@ -178,7 +178,7 @@ func _show_page(index: int) -> void:
 	caption.add_theme_color_override("font_color",_class_ink(row.class_name))
 	_label(_body,_outcome_label(row.outcome),14,"GateMuted")
 	if index==int(_report.personal_index):
-		for line in _cargo_lines(2147483647): _label(_body,line,14)
+		for line in _cargo_lines(): _label(_body,line,14)
 	var grid := _grid()
 	for key: String in LABELS: _line(grid,LABELS[key],number(row[key]))
 	for effect: String in row.affinity: _line(grid,effect+" damage",number(row.affinity[effect]))

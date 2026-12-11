@@ -53,7 +53,7 @@ static func ribbon(id: String, kind: String, spine: PackedVector2Array, widths: 
 	return result
 
 static func contains(feature: Dictionary, point: Vector2) -> bool:
-	return signed_distance(feature, point) <= 0.0
+	return signed_distance(feature, point, TRACE_EPSILON) <= 0.0
 
 static func boundary(feature: Dictionary) -> PackedVector2Array:
 	if feature.has("outline"):
@@ -77,12 +77,17 @@ static func signed_distance(feature: Dictionary, point: Vector2, limit: float = 
 static func polygon_distance(points: PackedVector2Array, point: Vector2, limit: float = INF) -> float:
 	var inside := false
 	var nearest := limit * limit
+	# The sign needs every ray crossing. Only edges within the finite distance band can lower the magnitude.
+	var lo := point - Vector2.ONE * limit
+	var hi := point + Vector2.ONE * limit
 	var previous := points[points.size() - 1]
 	for current in points:
 		var direction := current - previous
-		var offset := point - previous
-		var t := clampf(offset.dot(direction) / maxf(direction.length_squared(), 0.000001), 0.0, 1.0)
-		nearest = minf(nearest, (offset - direction * t).length_squared())
+		if not ((previous.y < lo.y and current.y < lo.y) or (previous.y > hi.y and current.y > hi.y)
+				or (previous.x < lo.x and current.x < lo.x) or (previous.x > hi.x and current.x > hi.x)):
+			var offset := point - previous
+			var t := clampf(offset.dot(direction) / maxf(direction.length_squared(), 0.000001), 0.0, 1.0)
+			nearest = minf(nearest, (offset - direction * t).length_squared())
 		if (previous.y > point.y) != (current.y > point.y):
 			var cross_x := previous.x + direction.x * (point.y - previous.y) / direction.y
 			if point.x < cross_x:
@@ -158,6 +163,6 @@ static func in_trails(layout: Dictionary, point: Vector2, margin: float = 0.0) -
 static func in_any(features: Array, point: Vector2, margin: float = 0.0) -> bool:
 	for feature in features:
 		var bounds: Rect2 = feature.bounds
-		if bounds.grow(margin + 0.001).has_point(point) and signed_distance(feature, point) <= margin:
+		if bounds.grow(margin + 0.001).has_point(point) and signed_distance(feature, point, absf(margin) + 0.001) <= margin:
 			return true
 	return false

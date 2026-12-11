@@ -4,6 +4,16 @@ Updated 2026-12-10 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### First expedition and floor transitions
+
+Field Study records each trophy type once for the Garden. The first offering awards 5 to 12 Knowledge according to rarity. A repeat leaves the trophy in its original storage. The Heart Offering Tray shows spendable Knowledge after research. The host enforces both the study ledger and inventory custody. Co-op admission checks that peers agree on these study and cargo rules. Bosses remain rare encounters.
+
+Escape pauses a solo Garden or expedition, including combat cooldowns and time credited to the run. The session menu and its nested pages stay interactive. A hosted session continues simulating while a traveler uses the menu. In a live-input check on floor 1 the solo traveler held at 100 HP for 14 seconds beside an enemy, then took damage after resuming. The remapped interact key recovered a dropped stack, and the pouch shortcut protected a named Thorn Bloom Seed.
+
+The first Gate visit leads with the traveler's required focus choice. Weapon details and plant slots follow that choice. The expedition report names cargo kept or lost for the traveling player. Native Ranger runs verified the first-floor clear and a separate defeat that returned the named seed in the safe pouch.
+
+The renderer requests the incoming floor’s imported enemy scenes during terrain construction and retains them across floors. Each actor owns its playback and mutable materials. The first departure skips rebuilding the idle terrain before generating the real floor. Terrain queries reuse work for shorelines and long clear paths. Eight matched guarded floors retained their seeds, encounter epochs, leader positions and combat RNG. On the rendered route with a warm shader cache, floors 2–8 fell from 872 to 387 ms median and from 1,427 to 626 ms worst. A fresh profile still produced a 2.95-second first synchronized draw. See the [floor measurements](RENDERING_PERFORMANCE.md#expedition-floor-transitions).
+
 ### Expedition weapon cards and plant synergies
 
 The expedition catalog has 184 card identities. Each of the 15 weapons gains two starting techniques. Eight more cards build on acquired mechanics, and nine reward specific combinations of equipped parts. A timed Vine Bow shot can unlock a second pin, and a Frost Form rupture can redirect the owner's open Rime Bloom. The host resolves card purchases and combat effects through the existing expedition ledger and combat owners. See the [card authoring guide](UPGRADE_CARD_AUTHORING.md).
@@ -210,9 +220,9 @@ Native checks filled and used the vessel, and measured matching rows at 1080 × 
 
 ### Offering Altar
 
-The Offering Ledger lists only monster trophies with at least one free unit in the current traveler's personal stash or shared Garden storage. Each row shows the available count from each source and the current Knowledge reward. The selected trophy shows its first or repeat reward, the stock after offering from the chosen source, and the reward for donating the same shared trophy at the Heart. An exhausted trophy disappears and the ledger selects another available trophy or shows the empty state.
+The Offering Ledger lists unstudied monster trophies with at least one free unit in the current traveler's personal stash or shared Garden storage. Each row shows the available count from each source and its one-time Knowledge reward. The selected trophy also shows the stock after study and the reward for donating the same shared trophy at the Heart. A successful study removes that type from the ledger for the whole Garden.
 
-The detached station, Garden gate services and loopback Garden fixtures passed. The live Garden rendered the ledger at 1080 × 720 and 490 × 360 and verified one personal first offering and one shared repeat.
+The original layout was rendered at 1080 × 720 and 490 × 360. The current station and loopback checks cover existing study records, repeat refusal from either store, save rollback and rejoin.
 
 ### Identification Altar
 

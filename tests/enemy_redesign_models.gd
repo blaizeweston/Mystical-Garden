@@ -51,6 +51,7 @@ func run() -> void:
 	if failed:
 		quit(1)
 		return
+	_check_imported_body_lifetime()
 	var expected: Array = []
 	for definition in Catalog.all():
 		if not bool(definition.get("boss", false)) and definition.id != "root_shepherd":
@@ -138,6 +139,31 @@ func run() -> void:
 	print("PASS: nineteen botanical prototype models, distinct resolved-phase pivots and bounded allocations" if not failed
 		else "FAIL: enemy redesign models")
 	quit(1 if failed else 0)
+
+
+func _check_imported_body_lifetime() -> void:
+	const Displays = preload("res://enemy_display_models.gd")
+	var code := Catalog.encode(0, 0, 0) | Catalog.BOTANICAL_PRESENTATION
+	const Config = preload("res://encounter_config.gd")
+	var campaign := PackedInt32Array()
+	campaign.resize(Config.LANDING_X)
+	campaign[Config.CAMPAIGN_HEADER - 1] = code
+	campaign[Config.CAMPAIGN_HEADER] = code
+	Displays.prepare_floor(campaign)
+	var actor := Displays.authored(0, code)
+	root.add_child(actor)
+	var instance: WeakRef = weakref(actor)
+	var path: String = preload("res://brambleknot_presentation.gd").ART
+	var imported: WeakRef = weakref(ResourceLoader.get_cached_ref(path))
+	actor.free()
+	check(instance.get_ref() == null and imported.get_ref() != null,
+		"replacing the final Brambleknot frees its actor and retains its imported scene")
+	var replacement := Displays.authored(0, code)
+	root.add_child(replacement)
+	check(imported.get_ref() == ResourceLoader.get_cached_ref(path)
+		and replacement.get_node("BrambleknotPresentation").loaded,
+		"a returning floor instantiates a fresh playable body from the same source")
+	replacement.free()
 
 
 func preview(folder: String) -> void:

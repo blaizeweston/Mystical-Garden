@@ -82,6 +82,12 @@ func run():
 			return
 		ready_file.close()
 		print("MENU HOST READY")
+		game.ui.toggle_panel("session")
+		game._physics_process(0.016)
+		var menu_clock: int = game.CombatClock.now()
+		await create_timer(0.06).timeout
+		check(not game._solo_menu_paused and game.CombatClock.now() > menu_clock, "a hosting traveler can open the menu while co-op simulation advances")
+		game.ui.close_panels()
 		if not await until(func(): return game.players.size()==2):
 			check(false,"menu guest connected");finish(mode);return
 		var guest_id: int=game.players.keys()[1]

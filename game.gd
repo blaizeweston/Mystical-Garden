@@ -10,6 +10,8 @@ const Participation = preload("res://expedition_participation.gd")
 const Session = preload("res://network_session.gd")
 var session_world := preload("res://session_world.gd").new(self)
 var expedition_statistics := preload("res://expedition_statistics.gd").new()
+var _solo_menu_paused := false
+var _stage_mode_before_pause := Node.PROCESS_MODE_INHERIT
 const Continuation = preload("res://expedition_continuation.gd")
 var parked_explorers := {}
 var expedition_saved_for_exit := false
@@ -1277,7 +1279,7 @@ func _purchase_expedition_graft(id: int, player: Dictionary, action: String) -> 
 func next_monster_part(current: int,counts: Array) -> int:
 	for offset in range(1,Parts.DEFINITIONS.size()):
 		var part: int=(current+offset)%Parts.DEFINITIONS.size()
-		if Parts.is_monster(part) and part<counts.size() and counts[part]>0 and not progress.heart.offered.has(part):
+		if Parts.is_monster(part) and part<counts.size() and counts[part]>0:
 			return part
 	return 0
 
@@ -1386,14 +1388,12 @@ func submit_movement(commands: Array,epoch: String) -> void:
 	net_motion.accept(id,commands,epoch,net_motion.world_key(self,players[id]),CombatClock.now())
 
 
-var _solo_menu_paused := false
-var _stage_mode_before_pause := Node.PROCESS_MODE_INHERIT
-
 func _sync_solo_menu_pause() -> void:
-	var pause_now := network_session.role() == "Solo" and not is_practice_world() and ui.session_navigation_open()
+	var pause_now: bool = network_session.role() == "Solo" and not is_practice_world() and ui.session_navigation_open()
 	if pause_now == _solo_menu_paused: return
 	_solo_menu_paused = pause_now
 	CombatClock.set_live_paused(pause_now)
+	expedition_statistics.set_solo_paused(pause_now, Time.get_ticks_msec())
 	if pause_now:
 		mouse_controls.release(self)
 		_stage_mode_before_pause = stage.process_mode
@@ -1910,7 +1910,7 @@ func clear_floor_effects(player: Dictionary) -> void:
 	player.erase("affinity_void_form_ready")
 	player.erase("affinity_thorn_form_ready")
 
-func reset_encounter(seed_value: int = -1) -> void:
+func reset_encounter(seed_value: int = -1, starting_expedition := false) -> void:
 	if not SaveBatch.guarded_active(): flush_kill_rewards()
 	monster_rewards.retire_completed()
 	encounter_kill_records.clear();combat_threat.clear();combat_velocity.clear();combat_last_positions.clear();tactics.memory.clear();moving_ranged_hits=0;encounter_started_at=CombatClock.now();encounter_party_size=Director.party_size(self)
@@ -1922,9 +1922,14 @@ func reset_encounter(seed_value: int = -1) -> void:
 	weapon_attacks.clear()
 	combat_events.clear()
 	Bosses.prepare(self)
-	# A new floor has independent pathing. Keep the old object intact for abort.
-	battlefield = Battlefield.new()
-	battlefield.configure(participation.route(), participation.depth(), participation.seed(),tactics.boss_kind,tactics.boss_phase)
+	# During admission the seed-zero roster only queries the existing idle geometry.
+	# start_encounter immediately replaces it. Keep the epoch and spawn-token sequence.
+	var idle_key := Vector3i(participation.route(), participation.depth(), 0)
+	if not (starting_expedition and participation.seed() == 0 and battlefield.configured_key == idle_key
+			and tactics.boss_kind == -1 and battlefield.boss_kind == -1):
+		# Published floors own fresh pathing; guarded abort can restore the previous object.
+		battlefield = Battlefield.new(false)
+		battlefield.configure(participation.route(), participation.depth(), participation.seed(),tactics.boss_kind,tactics.boss_phase)
 	pressure_at = 0
 	tactics.haste_until=0
 	enemy_death_events.clear()
@@ -2580,8 +2585,11 @@ func _reclaim_seed(id: int,player: Dictionary,requested: int,effects,personal_qu
 
 func selected_offering(player: Dictionary) -> int:
 	var part:=int(player.get("offering_choice",0))
-	var counts: Array=stored_counts(player) if multiplayer.is_server() else player.get("stored_parts",Parts.empty_counts())
-	if Parts.is_monster(part) and counts[part]>0: return part
+	var counts: Array=stored_counts(player) if multiplayer.is_server() else player.get("stored_parts",Parts.empty_counts()).duplicate()
+	var studied: Array=progress.heart.offered if multiplayer.is_server() else heart_state().get("offered",[])
+	for recorded: int in studied:
+		if recorded >= 0 and recorded < counts.size(): counts[recorded] = 0
+	if Parts.is_monster(part) and part < counts.size() and counts[part]>0: return part
 	return next_monster_part(0,counts)
 
 func offer_monster(id: int,player: Dictionary,requested := -1,source: String="") -> void:

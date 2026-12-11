@@ -168,8 +168,10 @@ func entry_for_each_class() -> void:
 			var preview: Label = UIFixture.control(game,"loadout_view").focus_previews[lane]
 			var candidate: Dictionary = before_preview.duplicate(true)
 			candidate[graph.profile_key] = graph.state([graph.nodes[lane].id])
-			var ability_name: String = game.Skills.resolve_in_world(game,class_id,0,candidate).name
-			check(preview.visible and not UIFixture.control(game,"loadout_view").loadout_pages.visible and game.Skills.resolve_in_world(game,class_id,0,candidate).description in preview.text and preview.text.begins_with(ability_name + " · ") and "cooldown" in preview.text
+			var ability: Dictionary = game.Skills.resolve_in_world(game,class_id,0,candidate)
+			var first_sentence := str(ability.description).get_slice("\n",0).get_slice(". ",0).trim_suffix(".")
+			var face := preview.text.get_slice("\n",1)
+			check(preview.visible and not UIFixture.control(game,"loadout_view").loadout_pages.visible and face.begins_with(first_sentence) and face.length()<=110 and preview.text.begins_with(str(ability.name) + " · ") and "cooldown" in preview.text
 				and preview_effects[class_id][lane] in UIFixture.control(game,"loadout_view").focus_buttons[lane].tooltip_text,"class %d lane %d shows its named starting ability and contextual effect before learning" % [class_id,lane])
 		check(caster.character==before_preview,"previewing focus choices leaves the actual profile untouched")
 		UIFixture.control(game,"loadout_view").focus_buttons[1].pressed.emit()

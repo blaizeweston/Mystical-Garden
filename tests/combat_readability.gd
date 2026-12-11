@@ -83,6 +83,35 @@ func run():
  fx.step(1);check(fx.feedback.labels.is_empty(),"damage text expires")
  fx.clear();fx.sync([impact],[],"fog",Vector3(25,0,25))
  check(fx.feedback.labels.is_empty() and fx.feedback.flashes.is_empty(),"unseen combat creates no text or flash through fog")
+ var nearby: Array=[]
+ for index in 3:
+  var x: float=[0.,.7,4.][index]
+  nearby.append({"id":1200+index,"role":"enemy_sweep","cue":"Needle stab","from":[x,0.,0.],"to":[x,0.,1.],"face":[x,0.,1.],"radius":1.65,"span":.72,"active":false,"remaining":.6})
+ fx.sync([],nearby,"nearby",Vector3.ZERO)
+ check(fx.hints.values().all(func(h):return h.root.visible and h.mesh.mesh.get_surface_count()>0),"all ordinary attacks retain their individual danger footprints")
+ check(fx.hints[1200].label.visible and not fx.hints[1201].label.visible and fx.hints[1202].label.visible,"nearby identical attacks share the closest name and a distant threat keeps its label")
+ fx.sync([],nearby.slice(1),"nearby",Vector3.ZERO)
+ check(fx.hints[1201].label.visible,"remaining warning regains its own label as a nearby one expires")
+ for warning in nearby:
+  warning.role="charge";warning.cue="Bramble roll";warning.width=.83
+ nearby.reverse()
+ fx.sync([],nearby,"charges",Vector3.ZERO)
+ check(fx.hints[1200].label.visible and not fx.hints[1201].label.visible and fx.hints[1202].label.visible,"Bramble roll prioritizes the nearest name regardless of replication order")
+ preload("res://enemy_move_feedback.gd").release(game,"wicker_spring",Vector3.ZERO,Vector3.RIGHT,1.0)
+ var spring: Dictionary=game.combat_events.back().duplicate()
+ spring.age=float(spring.duration)*.98
+ fx.sync([spring],[],"spring",Vector3.ZERO)
+ check(fx.active[spring.id].mesh.mesh.get_surface_count()==1,"a spring landing received during the final fade retains a valid landing ring")
+ fx.step(float(spring.duration)*.03)
+ check(not fx.active.has(spring.id),"fading spring ring expires with its release")
+ game.emit_combat_event("proc","Bramble Snare",Vector3.ZERO,Vector3.RIGHT,.45,Color.WHITE,0.0,-1,{"form":"trap_contact"})
+ var trap_contact: Dictionary=game.combat_events.back()
+ fx.sync([trap_contact],[],"trap contacts",Vector3.ZERO)
+ check(fx.active.has(trap_contact.id) and fx.feedback.labels.is_empty(),"ordinary snare contact keeps its particles without repeating the skill name over the rooted target")
+ fx.motion_overrides["text.detail"]=1
+ fx.sync([trap_contact],[],"detailed trap contacts",Vector3.ZERO)
+ check(fx.feedback.labels.size()==1 and fx.feedback.labels[0].node.text=="Bramble Snare","detailed feedback shows the per-target trap contact")
+ fx.motion_overrides.erase("text.detail")
  # Real cursor projectile crosses the first body, stops its visual and cannot hit the second.
  p.frame=2;p.weapon_kind=0;p[WeaponActions.STATE] = p[WeaponActions.STATE].with_ready_at(0);p[WeaponActions.STATE] = p[WeaponActions.STATE].clear_active();p.cast_until=0;p.mouse_aim=true;p.aim_direction=Vector3.RIGHT
  game.encounter.set_hp(-1, 30);game.tactics.position=Vector3(1,0,0);game.encounter.clear_scouts();game.encounter.register_scout(game.make_scout(0,Vector3(2,0,0),1));game.encounter.set_hp(0, 30)

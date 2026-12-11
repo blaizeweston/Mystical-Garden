@@ -1,4 +1,5 @@
 extends Node3D
+const Sources = preload("res://enemy_scene_sources.gd")
 ## The source mesh remains a single authored surface. Sample only local
 ## morphs; the encounter owns all movement, commitments and damage.
 const ART="res://assets/enemies/thornweft_presentation/thornweft_review.glb"
@@ -35,7 +36,7 @@ static func path_heading(event:Dictionary,body_scale:float)->Vector3:
 	return fallback
 
 func _ready()->void:
-	var imported:Node3D=load(ART).instantiate()
+	var imported:Node3D=Sources.scene(ART).instantiate()
 	add_child(imported)
 	body=imported.find_children("*","MeshInstance3D",true,false)[0]
 	body.name="ThornweftBody"

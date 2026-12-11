@@ -492,9 +492,12 @@ func present(data: Dictionary) -> void:
 	clear_button.disabled=not allowed
 	var stats: Dictionary=data.stats
 	var starting_tree := affinity_api.starting_tree(c,profile) if prepared else null
+	var prior_focus := get_viewport().gui_get_focus_owner() if is_visible_in_tree() else null
+	var chose_focus := starting_tree==null and focus_options.visible and prior_focus!=null and focus_options.is_ancestor_of(prior_focus)
 	focus_options.visible=starting_tree!=null
 	loadout_pages.visible=starting_tree==null
 	loadout_scroll.custom_minimum_size.y = 170 if starting_tree!=null else 438
+	if chose_focus: weapon_buttons[displayed_weapon].grab_focus()
 	if starting_tree!=null:
 		focus_class_id=c
 		depart_button.disabled=true
@@ -506,7 +509,10 @@ func present(data: Dictionary) -> void:
 			candidate[starting_tree.profile_key] = starting_tree.state([node.id])
 			var ability: Dictionary = Skills.resolve(c,0,candidate)
 			var cooldown: int = Skills.Balance.cooldown(ability,stats)
-			focus_previews[lane].text = "%s · %s cooldown\n%s" % [ability.name,Skills.Balance.seconds(cooldown),ability.description]
+			var summary := str(ability.description).get_slice("\n",0)
+			if summary.length()>110 and ". " in summary:
+				summary=summary.get_slice(". ",0)+"."
+			focus_previews[lane].text = "%s · %s cooldown\n%s" % [ability.name,Skills.Balance.seconds(cooldown),summary]
 			focus_buttons[lane].tooltip_text = Skills.describe(ability,stats)
 			focus_detail_text[lane]=focus_buttons[lane].tooltip_text
 			focus_buttons[lane].disabled=not class_allowed

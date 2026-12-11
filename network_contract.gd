@@ -25,6 +25,7 @@ const CAPABILITIES := {
 	"wild_flora_harvest": 4,
 	"shared_inventory_access": 1,
 	"portable_inventory_custody": 1,
+	"expedition_cargo": 1,
 	"expedition_resume": 2,
 	"graft_altar_spawn": 1,
 	"orchard_walking_grove": preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION,
@@ -39,7 +40,7 @@ const CAPABILITIES := {
 	"cinderbole_motion": 1,
 	"weapon_charge": preload("res://weapon_motion.gd").ACTION_VERSION,
 	"returning_root": 1,
-	"botanical_acquisition": 2,
+	"botanical_acquisition": 3,
 	"immediate_heart_research": 2,
 	"structure_inventory": 3,
 }

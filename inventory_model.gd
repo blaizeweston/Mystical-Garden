@@ -239,8 +239,8 @@ static func pickup_hint(game,player: Dictionary,item: String) -> String:
  if not Participation.is_wild(player) or player.get("pouch",false): return ""
  var options:=quick_pouch_options(snapshot(game,player))
  if not options.has(item): return ""
- if options.size()>1: return "\nChoose what to protect with {pouch}."
- return "\nUse {pouch} to protect 1 %s from defeat." % Items.get_item(item).name
+ if options.size()>1: return "\n{pouch} to choose what to protect."
+ return "\n{pouch} to protect 1 %s from defeat." % Items.get_item(item).name
 
 ## Contain only catalog identities and counts. Concealed species and ancient lineages stay private.
 static func return_cargo(game,player: Dictionary) -> Dictionary:
@@ -254,8 +254,8 @@ static func quick_pouch(game,player: Dictionary) -> String:
  var bag:=snapshot(game,player)
  var options:=quick_pouch_options(bag)
  if options.is_empty():
-  return "The pouch holds one stack. Open Inventory ({pack_menu}) to change it." if not bag.pouch.is_empty() else "Your backpack has nothing that fits in the safe pouch."
- if options.size()>1: return "Choose a backpack stack in Inventory ({pack_menu}) to protect it."
+  return "The pouch holds one stack. Open {pack_menu} to change it." if not bag.pouch.is_empty() else "Your backpack has nothing that fits in the safe pouch."
+ if options.size()>1: return "Choose a backpack stack in {pack_menu} to protect it."
  return transfer(game,player,"carry","pouch",options[0],1)
 
 static func transfer(game,player: Dictionary,source: String,target: String,id: String,amount: int) -> String:

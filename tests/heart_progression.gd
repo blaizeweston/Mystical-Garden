@@ -126,6 +126,7 @@ func run():
  check(saved_study.load_garden()==OK and saved_study.heart.offered.has(trophy),"the same trophy receipt survives reopening the Garden")
  var boss: int=game.Parts.monster_part(20)
  g.add_parts(boss,2)
+ check(game.selected_offering(p)==boss,"automatic trophy selection skips stored copies of a previous study")
  game.garden_action(1,"care_offer_%d_shared"%boss)
  game.garden_action(1,"care_offer_%d_shared"%boss)
  check(g.knowledge==knowledge_before+14 and g.part_count(boss)==1 and g.heart.offered.count(boss)==1,"one shared Epic Orchard Heartwood earns nine Knowledge and its duplicate remains available elsewhere")

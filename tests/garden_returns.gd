@@ -37,7 +37,7 @@ func run() -> void:
  check(p.garden_run_id!=abandoned_run,"a new expedition has a new saved identity")
  p.carried_seeds=[moss];var history: int=g.garden_interactions.returns.history.size();var profile_path: String=game.local_character.path
  game.local_character.path=base+"-missing/profile";extraction(game)
- check(ExpeditionCase.is_wild(p) and p.carried_seeds==[moss] and g.garden_interactions.returns.history.size()==history,"failed extraction rolls loot and outcome provenance back together")
+ check(ExpeditionCase.is_wild(p) and p.carried_seeds==[moss] and game.ui.visible_expedition_result().is_empty() and g.garden_interactions.returns.history.size()==history,"failed extraction rolls loot and outcome provenance back together")
  game.local_character.path=profile_path;game.battlefield.configure(game.participation.route(),game.participation.depth(),game.participation.seed());extraction(game)
  check(not ExpeditionCase.is_wild(p) and reserve.unknown.has(moss) and g.garden_interactions.returns.history.size()==history+1,"real extraction banks the seed and seals one run summary")
  p.pos=game.stage.altar_position();var path: String=g.path;g.path=base+"-missing/identify"
@@ -72,8 +72,12 @@ func run() -> void:
  check(Scenes.projection(game,9090).pending.is_empty(),"late join sees no retired return scene")
  ExpeditionCase.remove_actor(game, 9090)
  if not start(game):quit(1);return
+ var named:=preload("res://item_catalog.gd").seed_id(moss)
+ p.carried_items[named]=2
  p.carried_seeds=[moss];p.safe_items=[{"item":"unidentified_seed","quantity":1,"seeds":[ghost]}];var unknown_before: int=reserve.unknown.size();game.expedition_transitions.finish_failed()
  check(reserve.unknown.size()==unknown_before+1 and g.garden_interactions.returns.history[-1].outcomes.has("wipe"),"wipe recovers only the safe-pouch seed")
+ var receipt: Dictionary=game.expedition_statistics.result_for(game.local_character.identity)
+ check(receipt.get("cargo",{})=={"backpack":{named:2,"unidentified_seed":1},"pouch":{"unidentified_seed":1}},"wipe names exact protected and lost items without exposing mystery species")
  var void_seed: int=game.Seeds.index_of("void_willow")
  if not start(game):quit(1);return
  p.safe_items=[{"item":"unidentified_seed","quantity":1,"seeds":[void_seed]}];unknown_before=reserve.unknown.size();game.expedition_transitions.abandon(1)

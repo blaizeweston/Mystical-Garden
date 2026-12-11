@@ -17,6 +17,8 @@ func run() -> void:
 	var script: Script = load("res://game.gd")
 	var methods: Array = script.get_script_method_list()
 	var signature := Contract.signature(methods)
+	check(Contract.CAPABILITIES.get("botanical_acquisition") == 3 and Contract.CAPABILITIES.get("expedition_cargo") == 1,
+		"peers agree on once-per-Garden study, pouch selection and private return receipts")
 	check(Contract.CAPABILITIES.get("garden_interaction_projection") == 1,"peers negotiate the current station and cultivation projection")
 	# The growth owner now declares version 3; compare the actual negotiated
 	# capability to that authoritative schema rather than the historical v2.

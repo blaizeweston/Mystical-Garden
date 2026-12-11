@@ -105,11 +105,12 @@ static func settle_absent(game) -> void:
 	if not game.persistence_session.is_guarded(): game.progress.save_garden()
 
 static func capture(game) -> Dictionary:
+	var now := Time.get_ticks_msec()
 	var point := {"fields":{},"meta":{},"host":detached(game.players[1]),"guests":game.parked_explorers.duplicate(true),
-		"host_binding":game.network_session.binding(1),"participation":game.participation.savepoint(),"clock":Clock.now(),"real":Time.get_ticks_msec(),
+		"host_binding":game.network_session.binding(1),"participation":game.participation.savepoint(),"clock":Clock.now(),"real":now,
 		"routes":game.battlefield.routes.duplicate(true),"repath_at":game.battlefield.retry_at,
 		"encounter":game.encounter.savepoint(),"tactics":Tx.snapshot(game.tactics),"flora":game.wild_flora.savepoint(),
-		"statistics":game.expedition_statistics.savepoint(),"rewards":game.monster_rewards.savepoint(),
+		"statistics":game.expedition_statistics.suspension_savepoint(now),"rewards":game.monster_rewards.savepoint(),
 		"weapons":game.weapon_attacks.suspension_savepoint(),"effects":game.effect_timeline.savepoint(),
 		"rng":game.rng.state,"map_rng":game.map_rng.state,"heal_rng":game.Life.Preview.heal_rng.state}
 	for key in WORLD: point.fields[key] = game.get(key)

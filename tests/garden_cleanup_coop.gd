@@ -49,13 +49,16 @@ func host_run() -> void:
  mark("trophy_ready")
  if not await until(func():return marked("remote_rejected")):check(false,"guest tests offering from the Heart");return
  check(game.seed_reserve(game.players[guest]).parts[trophy]==1 and g.knowledge==knowledge,"remote offering from the Heart consumes nothing")
- game.players[guest].pos=game.stage.station_position("monster_studies")
- if not await until(func():return marked("offered")):check(false,"guest submits a station offering");return
- check(game.seed_reserve(game.players[guest]).parts[trophy]==0 and g.knowledge==knowledge+5,"guest trophy study commits on the host")
  var host_player: Dictionary=game.players[1]
  host_player.pos=game.stage.station_position("monster_studies")
  game.seed_reserve(host_player).parts[trophy]=1
- game.garden_action(1,"care_offer_%d_stash"%trophy)
+ var host_quote: Dictionary=game.garden_presentation.frame("station",{"station":"monster_studies"})
+ check(host_quote.available.stash[trophy]==1 and not host_quote.studied.has(trophy),"the host can also pay before either traveler submits")
+ var host_request := "care_offer_%d_stash"%trophy
+ game.players[guest].pos=game.stage.station_position("monster_studies")
+ if not await until(func():return marked("offered")):check(false,"guest submits a station offering");return
+ check(game.seed_reserve(game.players[guest]).parts[trophy]==0 and g.knowledge==knowledge+5,"guest trophy study commits on the host")
+ game.garden_action(1,host_request)
  check(g.knowledge==knowledge+5 and game.seed_reserve(host_player).parts[trophy]==1 and game.status.contains("already studied"),"a second traveler cannot study the same trophy in this Garden")
  mark("done");check(await until(func():return game.players.size()==1),"guest disconnects normally");game.session_world.leave("Garden cleanup fixture")
 func guest_run() -> void:
