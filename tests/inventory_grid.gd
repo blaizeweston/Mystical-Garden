@@ -45,7 +45,31 @@ func run():
  var bad_count: int=reserve.parts[4]
  game.drop_inventory_stack(1,p,"carry",part,1)
  check(reserve.parts[4]==bad_count and g.ground_items.is_empty(),"cannot use backpack source from the Garden")
- ExpeditionCase.set_membership(game, p, true);p.carried_parts[4]=9;p.carried_seeds.assign([0,1,2]);p.pos=game.battlefield.entry
+ ExpeditionCase.set_membership(game,p,true)
+ var named:=Items.seed_id(0)
+ Model.put(game,p,"carry",{"item":named,"quantity":2})
+ game.garden_action(1,"pouch")
+ check(p.safe_items.size()==1 and p.safe_items[0].item==named and p.safe_items[0].quantity==1 and p.carried_items[named]==1,"shortcut protects a newly harvested named seed")
+ game.garden_action(1,"pouch")
+ check(p.safe_items[0].quantity==2 and not p.carried_items.has(named),"shortcut tops up the same stack")
+ Model.transfer(game,p,"pouch","carry",named,2)
+ p.carried_parts[4]=1
+ game.garden_action(1,"pouch")
+ check(p.safe_items.is_empty() and p.carried_items[named]==2 and game.status.contains("Choose"),"multiple eligible kinds require an inventory choice without moving either")
+ var key:=InputEventKey.new();key.physical_keycode=KEY_P;key.pressed=true
+ game._unhandled_key_input(key)
+ check(game.ui.panel_is_open("pack"),"taking the shortcut with several kinds opens the backpack")
+ game.ui.close_panels()
+ p.carried_parts[4]=0
+ var limit:int=Items.get_item(named).stack_limit
+ p.safe_items=[{"item":named,"quantity":limit}];p.pouch=true
+ game.garden_action(1,"pouch")
+ check(p.safe_items[0].quantity==limit and p.carried_items[named]==2,"full stack refuses without removing cargo")
+ p.safe_items=[];p.pouch=true;p.carried_items.clear();p.carried_seeds=[0,1]
+ game.garden_action(1,"pouch")
+ check(p.safe_items[0].seeds==[0,1] and p.carried_seeds.is_empty(),"legacy protected seed stays concealed and accepts the second compatible unit")
+ p.safe_items=[];p.pouch=false
+ p.carried_parts[4]=9;p.carried_seeds.assign([0,1,2]);p.pos=game.battlefield.entry
  var public: Dictionary=game.player_snapshot(1)[1]
  check(public.bag.carry.size()==2 and not str(public.bag).contains('"seeds"'),"unidentified seed payloads are absent from private UI snapshots")
  Model.transfer(game,p,"carry","pouch",part,9)

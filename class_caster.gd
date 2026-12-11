@@ -228,7 +228,8 @@ func publish(skill: Dictionary, origin: Vector3, center: Vector3, radius: float,
 	_world.emit_combat_event("ability", str(skill.mode), origin, center, .8, Color(skill.color), maxf(.8, radius), _peer,
 		{"yaw_offset":atan2(_actor.facing.z,_actor.facing.x)} if skill.mode=="front_guard" else {})
 	preload("res://event_audio.gd").emit(_world, "combat_cast", origin)
-	tell("%s used." % skill.name if feedback.is_empty() else feedback)
+	# The cast animation and skill cooldown already announce an ordinary success.
+	if not feedback.is_empty(): tell(feedback)
 
 
 func tell(message: String) -> void:

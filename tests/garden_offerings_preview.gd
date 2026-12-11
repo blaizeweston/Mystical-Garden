@@ -37,6 +37,9 @@ func run() -> void:
 		check(Vector2i(single.energy, single.knowledge)==rates[rarity], "both unit rewards for "+id)
 		checked[rarity]=true
 	check(checked.size()==5,"material catalog exercises all five rarities")
+	var study_rewards := {"Common":5, "Uncommon":6, "Rare":7, "Epic":9, "Mythic":12}
+	for rarity: String in study_rewards:
+		check(Offerings.study_knowledge(rarity)==study_rewards[rarity], "one-time Field Study reward for "+rarity)
 	var reserve_probe := Offerings.new()
 	check(reserve_probe.offer(reserve_probe.quote({plant: reserve_probe.available(plant)}))
 		and reserve_probe.inventory[plant] == reserve_probe.reserved[plant] and reserve_probe.available(plant) == 0,

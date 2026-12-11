@@ -103,6 +103,9 @@ func run():
 		game.players[guest_id].carried_parts[4]=1
 		game.tactics.position=game.battlefield.graft+Vector3(0,0,1.0)
 		game.tactics.ready_at=Time.get_ticks_msec()+60000
+		# Keep the target in melee range through the guest's graft dialog and round trip.
+		# The strike must still connect, damage it and displace it with knockback.
+		preload("res://combat_status.gd").root(game,-1,game.tactics.ready_at)
 		var enemy_start: Vector3=game.tactics.position
 		var before_hit_hp: int=game.enemy_health()
 		if not await until(func(): return game.players[guest_id].carried_parts[4]==0):

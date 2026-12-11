@@ -43,6 +43,9 @@ func unit_energy(id: String) -> int:
 		return 0
 	return int(GROWTH_BY_RARITY.get(items[id].rarity, 2))
 
+static func study_knowledge(rarity: String) -> int:
+	return int(KNOWLEDGE_BY_RARITY[rarity]) + 4
+
 func quote(selection: Dictionary) -> Dictionary:
 	if selection.is_empty():
 		return {}

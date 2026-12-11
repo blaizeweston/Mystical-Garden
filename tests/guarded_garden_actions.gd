@@ -277,10 +277,23 @@ func gameplay() -> void:
  world.garden_action(1,"care_reclaim_0_%d"%world.reclamation_cost(0))
  check(world.seed_reserve(p).stock[0]==seed_count+1 and world.status.begins_with("Reclaimed"), "personal-only reclaim commits a personal replacement seed")
  p.pos = world.stage.station_position("monster_studies")
- world.seed_reserve(p).parts[parts.HOOK] = 1
+ world.seed_reserve(p).parts[parts.HOOK] = 2
+ world.progress.add_parts(parts.HOOK,1)
  var knowledge: int = world.progress.knowledge
- world.garden_action(1,"care_offer_"+str(parts.HOOK))
- check(world.progress.knowledge==knowledge+4 and world.progress.heart.offered.has(parts.HOOK), "first offering consumes trophy and grants Knowledge")
+ var before_study := disk()
+ world.set_meta(&"guarded_gameplay_test_fault",fail_stage)
+ world.garden_action(1,"care_offer_%d_stash"%parts.HOOK)
+ world.remove_meta(&"guarded_gameplay_test_fault")
+ check(disk()==before_study and world.progress.knowledge==knowledge and not world.progress.heart.offered.has(parts.HOOK)
+  and world.seed_reserve(p).parts[parts.HOOK]==2, "failed study preserves the trophy and keeps the Garden eligible to retry")
+ world.garden_action(1,"care_offer_%d_stash"%parts.HOOK)
+ var after_study := disk()
+ check(world.progress.knowledge==knowledge+5 and world.progress.heart.offered.has(parts.HOOK) and world.seed_reserve(p).parts[parts.HOOK]==1,
+  "first Common trophy study commits one personal item, its Garden record and five Knowledge")
+ var shared_after_study: int=world.progress.part_count(parts.HOOK)
+ world.garden_action(1,"care_offer_%d_shared"%parts.HOOK)
+ check(disk()==after_study and world.progress.part_count(parts.HOOK)==shared_after_study and world.progress.knowledge==knowledge+5
+  and world.status.contains("already studied"), "a stale request from another stock source leaves both files and shared inventory untouched")
  world.drop_inventory_stack(1,p,"stash",items.part_id(1),2)
  check(world.progress.ground_items.size()==1 and world.status.begins_with("Dropped"), "Garden stack committed to ground")
  if not world.progress.ground_items.is_empty():

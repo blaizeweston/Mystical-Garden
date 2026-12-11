@@ -226,6 +226,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 		pose(effect)
 	while seen.size()>2048:seen.erase(seen.keys()[0])
 	var layout:Dictionary={}
+	var nearby_attack_labels := {}
 	var keep: Array=[]
 	for warning in telegraphs:
 		if warning.role=="bramble_pose":continue
@@ -236,6 +237,17 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 		keep.append(warning.id)
 		if not hints.has(warning.id): hints[warning.id]=visual(Color("#ffa766"))
 		var hint: Dictionary=hints[warning.id];hint.event=warning;draw_hint(hint)
+		if warning.role in ["enemy_sweep","enemy_line","pounce"] and hint.root.visible and hint.has("label") and hint.label.visible:
+			var label: Label3D=hint.label
+			var same: Array=nearby_attack_labels.get(label.text,[])
+			# Nearby identical moves share one readable name. Each footprint still shows its own aim and timing.
+			for prior: Label3D in same:
+				if prior.visible and prior.position.distance_squared_to(label.position)<4.0:
+					if observer.distance_squared_to(prior.position)<=observer.distance_squared_to(label.position): label.hide()
+					else: prior.hide()
+			if label.visible:
+				same.append(label)
+				nearby_attack_labels[label.text]=same
 		if hint.has("astral"):layout[warning.id]=hint.astral.position
 	for id in hints.keys():
 		if not keep.has(id): hints[id].root.queue_free();hints.erase(id)

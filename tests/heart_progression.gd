@@ -118,8 +118,17 @@ func run():
  var trophy: int=game.Parts.HOOK
  reserve.parts[trophy]=2;p.offering_choice=trophy
  var knowledge_before: int=g.knowledge
- game.offer_monster(1,p);game.offer_monster(1,p)
- check(g.knowledge==knowledge_before+5 and reserve.parts[trophy]==0,"first trophy knowledge and lower repeat reward")
+ game.garden_action(1,"care_offer_%d_stash"%trophy)
+ game.garden_action(1,"care_offer_%d_stash"%trophy)
+ check(g.knowledge==knowledge_before+5 and reserve.parts[trophy]==1 and g.heart.offered.count(trophy)==1,"a Common trophy grants five Knowledge once and leaves surplus stock")
+ var saved_study:=Progress.new()
+ saved_study.path=g.path
+ check(saved_study.load_garden()==OK and saved_study.heart.offered.has(trophy),"the same trophy receipt survives reopening the Garden")
+ var boss: int=game.Parts.monster_part(20)
+ g.add_parts(boss,2)
+ game.garden_action(1,"care_offer_%d_shared"%boss)
+ game.garden_action(1,"care_offer_%d_shared"%boss)
+ check(g.knowledge==knowledge_before+14 and g.part_count(boss)==1 and g.heart.offered.count(boss)==1,"one shared Epic Orchard Heartwood earns nine Knowledge and its duplicate remains available elsewhere")
  check(game.monster_cargo_limit()==8,"preservation expands monster cargo")
  p.pos=game.stage.gate_position()
  var focus_tree=game.Classes.connected_tree(0)

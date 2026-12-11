@@ -324,6 +324,9 @@ func present_travel(state: Dictionary) -> void:
 
 ## Receipt lines extend the current human-readable message over the existing RPC.
 func accept_collection(message: String) -> String:
+	if "{" in message:
+		for action: String in ["interact","pouch","pack_menu"]:
+			message = message.replace("{%s}" % action, Settings.hint(action))
 	if not is_instance_valid(_collection) or not message.contains("\n+"):
 		return message
 	var prose := PackedStringArray()
@@ -369,6 +372,9 @@ func is_overlay_open() -> bool:
 
 func panel_is_open(kind: String) -> bool:
 	return is_overlay_open() and _panels.has(kind) and _panels[kind].visible
+
+func session_navigation_open() -> bool:
+	return panel_is_open("session") or panel_is_open("exit") or is_instance_valid(_session_return) or _return_card.visible
 
 func toggle_panel(kind: String) -> void:
 	if _panels.has(kind): toggle_external(_panels[kind])
@@ -625,7 +631,10 @@ func _refresh_prompt() -> void:
 
 func present_menu(state: Dictionary) -> void:
 	_session_label.text = state.session_text
-	%SessionHeading.text = "Expedition" if state.wild else "Garden & Co-op" if state.role == "Solo" else "Co-op Session"
+	if state.role == "Solo":
+		%SessionHeading.text = "Expedition · Paused" if state.wild else "Garden · Paused"
+	else:
+		%SessionHeading.text = "Expedition · Live co-op" if state.wild else "Garden · Live co-op"
 	_exit_sheet.present(state)
 	_return_card.present_returning_root(bool(state.get("returning_root_unlocked", false)))
 	var show_exit: bool = not _in_arena and (state.wild or state.get("can_resume_exit",false))

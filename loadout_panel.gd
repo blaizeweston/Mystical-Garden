@@ -31,6 +31,8 @@ var weapon_art: TextureRect
 var palette_id: StringName
 var displayed_class := 0
 var displayed_weapon := 0
+var loadout_scroll: ScrollContainer
+var loadout_pages: TabContainer
 var focus_options: VBoxContainer
 var focus_buttons: Array[Button]=[]
 var focus_previews: Array[Label] = []
@@ -75,6 +77,7 @@ func _ready() -> void:
 	_build_class_picker(content)
 
 	var scroll := ScrollContainer.new()
+	loadout_scroll = scroll
 	scroll.name = "LoadoutScroll"
 	scroll.custom_minimum_size.y = 438
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -86,6 +89,7 @@ func _ready() -> void:
 	scroll.add_child(sections)
 	_build_starting_focus(sections)
 	var pages := TabContainer.new()
+	loadout_pages = pages
 	pages.name = "LoadoutPages"
 	sections.add_child(pages)
 	var plants := VBoxContainer.new()
@@ -489,6 +493,8 @@ func present(data: Dictionary) -> void:
 	var stats: Dictionary=data.stats
 	var starting_tree := affinity_api.starting_tree(c,profile) if prepared else null
 	focus_options.visible=starting_tree!=null
+	loadout_pages.visible=starting_tree==null
+	loadout_scroll.custom_minimum_size.y = 170 if starting_tree!=null else 438
 	if starting_tree!=null:
 		focus_class_id=c
 		depart_button.disabled=true
@@ -500,7 +506,7 @@ func present(data: Dictionary) -> void:
 			candidate[starting_tree.profile_key] = starting_tree.state([node.id])
 			var ability: Dictionary = Skills.resolve(c,0,candidate)
 			var cooldown: int = Skills.Balance.cooldown(ability,stats)
-			focus_previews[lane].text = "%s · %s cooldown" % [ability.name,Skills.Balance.seconds(cooldown)]
+			focus_previews[lane].text = "%s · %s cooldown\n%s" % [ability.name,Skills.Balance.seconds(cooldown),ability.description]
 			focus_buttons[lane].tooltip_text = Skills.describe(ability,stats)
 			focus_detail_text[lane]=focus_buttons[lane].tooltip_text
 			focus_buttons[lane].disabled=not class_allowed
@@ -531,7 +537,7 @@ func present(data: Dictionary) -> void:
 	if allowed:
 		notice.text = "Browse plant parts to preview each slot. Equip confirms your choice. Empty slots keep native combat."
 	if starting_tree!=null:
-		notice.text = "Level 1 focus is available now. Choose it before departure. Plant slots are optional."
+		notice.text = "Choose your first class skill to continue to weapon selection."
 	elif not connected.eligible(profile):
 		notice.text = "Historical investments are preserved. Refund this class at the Heart to activate its connected tree. Class XP is preserved."
 	elif not connected.valid(profile):
@@ -539,5 +545,5 @@ func present(data: Dictionary) -> void:
 	var travel: Dictionary=data.travel
 	if not travel.is_empty():
 		notice.text+="\nDestination: "+str(travel.goal)
-	elif not str(data.notice).is_empty(): notice.text+="\n"+str(data.notice)
+	elif starting_tree==null and not str(data.notice).is_empty(): notice.text+="\n"+str(data.notice)
 

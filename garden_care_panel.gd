@@ -144,12 +144,12 @@ func _build_offering_ledger() -> void:
  var header := HBoxContainer.new()
  ledger.add_child(header)
  var heading := Style.label(header, 19, CABINET_INK)
- heading.text = "Stored trophies"
+ heading.text = "Unstudied trophies"
  heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  offering_knowledge = Style.label(header, 15, OFFERING_ACCENT)
  offering_knowledge.hide()
  trophy_empty = Style.label(ledger, 15, CABINET_INK)
- trophy_empty.text = "No trophies are available to offer."
+ trophy_empty.text = "Bring a trophy this Garden hasn’t studied yet."
  trophy_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  trophy_scroll = ScrollContainer.new()
  trophy_scroll.follow_focus = true
@@ -187,7 +187,7 @@ func _build_offering_ledger() -> void:
  offering_balance = Style.label(details, 14, CABINET_INK)
  offering_heart = Style.label(details, 13, Color("#cdb5a2"))
  offering_heart.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
- apply = Style.button(details, "Offer trophy", submit)
+ apply = Style.button(details, "Study trophy", submit)
  var confirmation := Style.flat_style(OFFERING_ACCENT, OFFERING_ACCENT, 1, 6, 6)
  apply.add_theme_stylebox_override("normal", confirmation)
  apply.add_theme_stylebox_override("hover", Style.flat_style(OFFERING_ACCENT.lightened(0.12), OFFERING_ACCENT, 1, 6, 6))
@@ -200,12 +200,12 @@ func _refresh_trophies(available: Dictionary, studied: Array) -> void:
  var shared: Array = available.get("shared", [])
  var next := {}
  for part in range(1, maxi(personal.size(), shared.size())):
-  if not Parts.is_monster(part):
+  if not Parts.is_monster(part) or studied.has(part):
    continue
   var own := _free_parts(personal, part)
   var garden := _free_parts(shared, part)
   if own + garden > 0:
-   next[part] = {"stash": own, "shared": garden, "reward": 1 if studied.has(part) else 4}
+   next[part] = {"stash": own, "shared": garden, "reward": Offerings.study_knowledge(Parts.DEFINITIONS[part].rarity)}
  if trophies_drawn and next == trophies:
   return
  trophies_drawn = true
@@ -282,7 +282,7 @@ func _show_offering(keep_source: bool) -> void:
  if quote.is_empty():
   return
  trophy_name.text = Parts.part_name(selected_trophy)
- trophy_study.text = "First offering" if quote.reward == 4 else "Repeat offering"
+ trophy_study.text = "Once per Garden"
  offering_reward.text = "+%d Knowledge" % quote.reward
  for source in ["shared", "stash"]:
   if quote[source] <= 0:

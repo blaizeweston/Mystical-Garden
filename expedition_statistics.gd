@@ -117,14 +117,19 @@ func _party_outcome() -> String:
 	return "No active participants"
 
 func _snapshot(identity: String, now: int) -> Dictionary:
-	return {"party_outcome":_party_outcome(),"session":_session,"run":_run,"personal_index":_rows.keys().find(identity),"outcome":_rows[identity].outcome,"elapsed_ms":maxi(0,now-_start_ms),
-		"floor":_deepest,"cleared_floor":maxi(0,_last_clear),"clears":_clears,"party":_party.duplicate(true),"players":_rows.values().duplicate(true)}
+	var rows := _rows.values().duplicate(true)
+	for row: Dictionary in rows: row.erase("return_cargo")
+	var report := {"party_outcome":_party_outcome(),"session":_session,"run":_run,"personal_index":_rows.keys().find(identity),"outcome":_rows[identity].outcome,"elapsed_ms":maxi(0,now-_start_ms),
+		"floor":_deepest,"cleared_floor":maxi(0,_last_clear),"clears":_clears,"party":_party.duplicate(true),"players":rows}
+	if _rows[identity].has("return_cargo"): report.cargo = _rows[identity].return_cargo.duplicate(true)
+	return report
 
 func current_report(run: int, identity: String, now: int) -> Dictionary:
 	return _snapshot(identity,now) if _active(run,identity) else {}
 
-func finish(run: int, identity: String, outcome: String, now: int) -> Dictionary:
+func finish(run: int, identity: String, outcome: String, now: int, cargo: Dictionary = {}) -> Dictionary:
 	if not _active(run,identity): return {}
+	if not cargo.is_empty(): _rows[identity].return_cargo = cargo.duplicate(true)
 	_rows[identity].participation_ms = maxi(0, now - int(_joined[identity]))
 	_rows[identity].outcome = outcome
 	_pending[identity] = now
@@ -154,10 +159,11 @@ func resume_clock(session: String, shift_ms: int) -> void:
 	for reports in [_results,_disconnected,_confirmed_departures]:
 		for report in reports.values(): report.session = session
 
-func settled_disconnect(identity: String) -> Dictionary:
+func settled_disconnect(identity: String, cargo: Dictionary = {}) -> Dictionary:
 	if not _disconnected.has(identity): return {}
 	var frozen: Dictionary = _disconnected[identity]
 	frozen.outcome = "Disconnected"
+	if not cargo.is_empty(): frozen.cargo = cargo.duplicate(true)
 	if frozen.run == _run and _rows.has(identity): _rows[identity].outcome = frozen.outcome
 	_confirmed_departures[identity] = frozen
 	_disconnected.erase(identity)

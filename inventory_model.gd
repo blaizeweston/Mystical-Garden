@@ -219,6 +219,45 @@ static func undo_take(game,player: Dictionary,bucket: String,stack: Dictionary) 
  else:
   put(game,player,bucket,stack)
 
+## All pouch paths use the capacity of the occupied stack, including its item identity.
+static func pouch_room(id: String, held: Array) -> int:
+ var definition:=Items.get_item(id)
+ if definition.is_empty() or not definition.get("pouch_allowed",true): return 0
+ if held.is_empty(): return int(definition.stack_limit)
+ if held[0].item!=id: return 0
+ return maxi(0,int(definition.stack_limit)-int(held[0].quantity))
+
+static func quick_pouch_options(bag: Dictionary) -> PackedStringArray:
+ var options:=PackedStringArray()
+ var held: Array=bag.get("pouch",[])
+ for stack: Dictionary in bag.get("carry",[]):
+  var id:=str(stack.item)
+  if int(stack.quantity)>0 and not options.has(id) and pouch_room(id,held)>0: options.append(id)
+ return options
+
+static func pickup_hint(game,player: Dictionary,item: String) -> String:
+ if not Participation.is_wild(player) or player.get("pouch",false): return ""
+ var options:=quick_pouch_options(snapshot(game,player))
+ if not options.has(item): return ""
+ if options.size()>1: return "\nChoose what to protect with {pouch}."
+ return "\nUse {pouch} to protect 1 %s from defeat." % Items.get_item(item).name
+
+## Contain only catalog identities and counts. Concealed species and ancient lineages stay private.
+static func return_cargo(game,player: Dictionary) -> Dictionary:
+ var cargo: Dictionary=counts(game,player,"carry")
+ var backpack: Dictionary={}
+ for item: String in cargo:
+  if int(cargo[item])>0 and not Items.get_item(item).is_empty(): backpack[item]=int(cargo[item])
+ return {"backpack":backpack,"pouch":counts(game,player,"pouch")}
+
+static func quick_pouch(game,player: Dictionary) -> String:
+ var bag:=snapshot(game,player)
+ var options:=quick_pouch_options(bag)
+ if options.is_empty():
+  return "The pouch holds one stack. Open Inventory ({pack_menu}) to change it." if not bag.pouch.is_empty() else "Your backpack has nothing that fits in the safe pouch."
+ if options.size()>1: return "Choose a backpack stack in Inventory ({pack_menu}) to protect it."
+ return transfer(game,player,"carry","pouch",options[0],1)
+
 static func transfer(game,player: Dictionary,source: String,target: String,id: String,amount: int) -> String:
  normalize_pouch(player)
  if source==target: return ""
@@ -233,14 +272,14 @@ static func transfer(game,player: Dictionary,source: String,target: String,id: S
  if target=="shared" and not definition.has("legacy_part") and definition.get("category","")!="seed": return "Shared Garden storage accepts seeds and crafting parts."
  if target=="pouch":
   if not bool(definition.get("pouch_allowed",true)): return "This item cannot fit in the safe pouch."
-  var held: Array=player.safe_items
-  if not held.is_empty() and (held[0].item!=id or int(held[0].quantity)+amount>int(definition.stack_limit)): return "The pouch holds one stack. Remove it or free space first."
+  if pouch_room(id,player.safe_items)<amount: return "The pouch holds one stack. Remove it or free space first."
  var stack:=take(game,player,source,id,amount)
  if stack.is_empty(): return "That stack changed or is reserved for a weapon. Clear the relevant gate slots and retry."
  put(game,player,target,stack)
  if not Participation.is_wild(player) and not preload("res://save_batch.gd").guarded_active() and game.progress.save_garden()!=OK:
   undo_put(game,player,target,stack);undo_take(game,player,source,stack)
   return "Could not save the transfer. Items were returned."
+ if target=="pouch": return "Protected %d %s in the safe pouch."%[amount,definition.name]
  return "Moved %d %s."%[amount,definition.name]
 ## Called inside extraction, pouch recovery or a Returning Root deposit. An ordinary
 ## inventory transfer must never grant first-discovery Knowledge.

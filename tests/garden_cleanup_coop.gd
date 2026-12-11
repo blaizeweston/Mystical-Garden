@@ -51,7 +51,12 @@ func host_run() -> void:
  check(game.seed_reserve(game.players[guest]).parts[trophy]==1 and g.knowledge==knowledge,"remote offering from the Heart consumes nothing")
  game.players[guest].pos=game.stage.station_position("monster_studies")
  if not await until(func():return marked("offered")):check(false,"guest submits a station offering");return
- check(game.seed_reserve(game.players[guest]).parts[trophy]==0 and g.knowledge==knowledge+4,"guest station offering commits on host")
+ check(game.seed_reserve(game.players[guest]).parts[trophy]==0 and g.knowledge==knowledge+5,"guest trophy study commits on the host")
+ var host_player: Dictionary=game.players[1]
+ host_player.pos=game.stage.station_position("monster_studies")
+ game.seed_reserve(host_player).parts[trophy]=1
+ game.garden_action(1,"care_offer_%d_stash"%trophy)
+ check(g.knowledge==knowledge+5 and game.seed_reserve(host_player).parts[trophy]==1 and game.status.contains("already studied"),"a second traveler cannot study the same trophy in this Garden")
  mark("done");check(await until(func():return game.players.size()==1),"guest disconnects normally");game.session_world.leave("Garden cleanup fixture")
 func guest_run() -> void:
  game.guest_character.save_profile();check(game.session_world.join()==OK,"guest joins")
@@ -84,6 +89,6 @@ func guest_run() -> void:
  var view=game.get_node("GardenInteractions")
  if not await until(func():return view.station_panel.visible and view.station_controls.station=="monster_studies" and not view.station_controls.apply.disabled):check(false,"guest opens local Offering Altar");return
  view.station_controls.apply.pressed.emit()
- if not await until(func():return game.status.contains("Offered")):check(false,"guest receives offering result");return
+ if not await until(func():return game.status.contains("Studied")):check(false,"guest receives study result");return
  mark("offered")
  check(await until(func():return marked("done")),"host finishes");game.session_world.leave("Garden cleanup fixture")

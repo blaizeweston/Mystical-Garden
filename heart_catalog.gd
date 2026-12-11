@@ -53,7 +53,7 @@ static func wilds_exploration() -> Array:
 		{"id": "checkpoint_deposit", "name": "Returning Root", "parents": ["heart"], "insight": 8, "description": "Discover living roots in the Wilds. Each explorer can send one carried seed or plant material home at each root."},
 		{"id": "deep_root_network", "name": "Deep Root Network", "parents": ["checkpoint_deposit"], "insight": 30, "description": "Each explorer can deposit two individual items at each Returning Root."},
 		{"id": "reaching_tendrils", "name": "Reaching Tendrils", "parents": ["checkpoint_deposit"], "insight": 20, "description": "Increase the chance of a Returning Root on eligible floors from 25% to 40%."},
-		{"id": "monster_studies", "name": "Offering Altar", "parents": ["heart"], "insight": 4, "description": "Grants the unique Field Study station. Study a trophy for 4 Knowledge the first time and 1 on repeats."},
+		{"id": "monster_studies", "name": "Offering Altar", "parents": ["heart"], "insight": 4, "description": "Grants the Field Study station. Study each trophy once per Garden for 4 more Knowledge than a Heart offering."},
 	]
 
 static func get_node(id: String) -> Dictionary:

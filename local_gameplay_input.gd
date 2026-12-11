@@ -88,7 +88,10 @@ static func unhandled_key_input(world: Node, event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		world.send_action(false)
 	elif event.is_action_pressed("pouch"):
-		world.send_garden_action("pouch")
+		if Participation.is_wild(local_player) and world.InventoryModel.quick_pouch_options(world.inventory_ui_data()).size() > 1:
+			world.ui.toggle_panel("pack")
+		else:
+			world.send_garden_action("pouch")
 	elif event.is_action_pressed("research"):
 		world.send_garden_action("research")
 	elif event.is_action_pressed("flower"):

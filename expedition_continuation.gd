@@ -93,10 +93,11 @@ static func settle_absent(game) -> void:
 		var actor: Dictionary = saved.actor
 		actor.wild = true
 		actor.seed_owner = identity
+		var cargo: Dictionary=game.InventoryModel.return_cargo(game,actor)
 		game._recover_pouch(actor)
 		var returns := preload("res://garden_return_service.gd")
 		game.garden_commands.return_outcome(returns.Member.new(actor.garden_run_actor,actor.garden_run_id,true),"disconnected")
-		var report: Dictionary = game.expedition_statistics.settled_disconnect(identity)
+		var report: Dictionary = game.expedition_statistics.settled_disconnect(identity,cargo)
 		game.Progress.Archive.settle(game.progress,actor.garden_run_id,identity,report)
 		game.record_character(saved.peer,actor)
 		game.monster_rewards.finish_expedition(identity,game.participation.run_id())

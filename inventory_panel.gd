@@ -408,11 +408,7 @@ func transfer_limit() -> int:
  var amount:=int(selected.get("free",selected.quantity))
  var target:=transfer_target()
  if target=="pouch":
-  if not item.get("pouch_allowed",true):return 0
-  var protected: Array=state.get("pouch",[])
-  if not protected.is_empty():
-   if protected[0].item!=selected.item:return 0
-   amount=mini(amount,int(item.stack_limit)-int(protected[0].quantity))
+  amount=mini(amount,preload("res://inventory_model.gd").pouch_room(selected.item,state.get("pouch",[])))
  if target=="stash" and selected.get("bucket","")=="shared" and not state.get("may_withdraw",true):return 0
  if target=="shared" and not (item.has("legacy_part") or item.get("category","")=="seed"):return 0
  return maxi(0,amount)

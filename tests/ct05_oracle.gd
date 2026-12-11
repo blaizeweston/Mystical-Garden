@@ -169,14 +169,14 @@ func entry_for_each_class() -> void:
 			var candidate: Dictionary = before_preview.duplicate(true)
 			candidate[graph.profile_key] = graph.state([graph.nodes[lane].id])
 			var ability_name: String = game.Skills.resolve_in_world(game,class_id,0,candidate).name
-			check(preview.visible and preview.text.begins_with(ability_name + " · ") and "cooldown" in preview.text
+			check(preview.visible and not UIFixture.control(game,"loadout_view").loadout_pages.visible and game.Skills.resolve_in_world(game,class_id,0,candidate).description in preview.text and preview.text.begins_with(ability_name + " · ") and "cooldown" in preview.text
 				and preview_effects[class_id][lane] in UIFixture.control(game,"loadout_view").focus_buttons[lane].tooltip_text,"class %d lane %d shows its named starting ability and contextual effect before learning" % [class_id,lane])
 		check(caster.character==before_preview,"previewing focus choices leaves the actual profile untouched")
 		UIFixture.control(game,"loadout_view").focus_buttons[1].pressed.emit()
 		check(graph.path(caster.character).size()==1 and build.departure_refusal(caster).is_empty()
 			and caster.character.xp[class_id]==0,"0 XP focus learns through actual host action: "+game.status)
 		UIFixture.control(game,"loadout_view").refresh()
-		check(not UIFixture.control(game,"loadout_view").focus_options.visible and not UIFixture.control(game,"loadout_view").depart_button.disabled,"chosen focus unlocks native departure")
+		check(not UIFixture.control(game,"loadout_view").focus_options.visible and UIFixture.control(game,"loadout_view").loadout_pages.visible and not UIFixture.control(game,"loadout_view").depart_button.disabled,"chosen focus unlocks native departure")
 		ExpeditionCase.set_membership(game, caster, true)
 		caster.pos=Vector3.ZERO
 		caster.erase("cast_until")

@@ -54,7 +54,7 @@ func run() -> void:
 	check(file.load(g.path) == OK, "read fixture")
 	file.erase_section("construction")
 	file.set_value("garden_development","state",old_layout)
-	file.set_value("heart","state",{"version":2,"spent":14,"unlocked":["heart","flowering","monster_studies"],"paid":["flowering","monster_studies","plot_4","clearing_1","infusion"],"active":"plot_4","work":{"plot_4":12},"offered":[]})
+	file.set_value("heart","state",{"version":2,"spent":14,"unlocked":["heart","flowering","monster_studies"],"paid":["flowering","monster_studies","plot_4","clearing_1","infusion"],"active":"plot_4","work":{"plot_4":12},"offered":[game.Parts.HOOK]})
 	var path: String = g.path + ".legacy"
 	check(file.save(path) == OK, "write historical save")
 	var old_bytes := FileAccess.get_file_as_bytes(path)
@@ -63,6 +63,7 @@ func run() -> void:
 	for attempt in 2:
 		check(loaded.load_garden() == OK, "load existing v2 record")
 		check(loaded.knowledge == 61 and loaded.heart.spent == 9 and loaded.heart.available_insight(loaded)==52, "unpaid Knowledge and five-point spend refund each apply once")
+		check(loaded.heart.offered==[game.Parts.HOOK],"a trophy studied before the one-time reward stays recorded without retroactive Knowledge")
 		check(not loaded.heart.has("flowering") and loaded.heart.has("cultivation_grounds") and loaded.heart.has("clearing_1") and loaded.heart.has("monster_studies") and not loaded.heart.has("living_archive") and not loaded.heart.has("infusion"), "funded and already-owned projects survive without adding retired research")
 		check(loaded.garden_development.energy == 61 and not loaded.garden_development.has("queue") and loaded.structures.instances.size()==6 and loaded.parts[0]==33 and loaded.plots.size()==3 and loaded.plots[0].age==17.0, "no repeated energy, material debit, lost crop or changed structures")
 	check(FileAccess.get_file_as_bytes(path)==old_bytes, "loading never writes conversion")

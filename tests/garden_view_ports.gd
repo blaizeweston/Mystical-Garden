@@ -74,21 +74,20 @@ func run():
 	for row in ledger.trophy_list.get_children():
 		if row.get_meta("trophy_part")==Parts.HOOK:
 			row.pressed.emit()
-	check(ledger.source_pick.get_selected_metadata()=="stash" and ledger.offering_reward.text=="+4 Knowledge"
+	check(ledger.source_pick.get_selected_metadata()=="stash" and ledger.offering_reward.text=="+5 Knowledge"
 		and "1 → 0" in ledger.offering_balance.text,"a first offering previews the sole available source and its cost")
 	ledger.apply.pressed.emit()
 	check(requests.size()==1 and requests[0].data.action=="care_offer_"+str(Parts.HOOK)+"_stash" and frames.station.available.stash[Parts.HOOK]==1 and frames.station.counts[Parts.HOOK]==1,"station UI requests an offering from its explicit source without spending its displayed inventory")
-	free_stash[Parts.HOOK]=0
-	frames.station.studied=[shared_trophy]
+	frames.station.studied=[Parts.HOOK]
 	ledger.refresh()
 	check(ledger.trophy_list.get_child_count()==1 and ledger.selected_trophy==shared_trophy
-		and ledger.source_pick.get_selected_metadata()=="shared" and ledger.offering_reward.text=="+1 Knowledge",
-		"depleted selections disappear and the replacement uses its current repeat reward")
-	free_shared[shared_trophy]=0
+		and ledger.source_pick.get_selected_metadata()=="shared" and ledger.offering_reward.text=="+7 Knowledge",
+		"a studied Common trophy with remaining stock disappears and the unstudied Rare trophy shows its own reward")
+	frames.station.studied.append(shared_trophy)
 	ledger.refresh()
 	check(ledger.trophy_list.get_child_count()==0 and ledger.trophy_empty.visible
 		and not ledger.trophy_offer.visible and ledger.apply.disabled,
-		"empty stock leaves no rows or payable offering")
+		"studied trophies in both inventories leave no payable study")
 	frames.interaction.context="guest:2:b";view._process(0)
 	check(not view.station_panel.visible,"a new session closes the previous station without replaying its focus")
 	frames.interaction.focus.serial=3;view._process(0)
