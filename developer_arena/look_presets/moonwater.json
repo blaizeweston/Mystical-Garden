@@ -1,0 +1,15 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Moonwater",
+  "shader": "owner:moonwater",
+  "lighting": "production:garden",
+  "settings": {
+    "post": {
+      "night_wash": 0.81,
+      "shadow_depth": 0.57,
+      "halo_radius": 3.4,
+      "glow_amount": 0.62
+    }
+  }
+}

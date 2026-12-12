@@ -1,0 +1,15 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Fern Gouache",
+  "shader": "owner:fern_gouache",
+  "lighting": "production:garden",
+  "settings": {
+    "post": {
+      "brush_width": 1.38,
+      "paint_mix": 0.77,
+      "fern_pigment": 0.76,
+      "shadow_wash": 0.68
+    }
+  }
+}

@@ -4,6 +4,10 @@ Updated 2026-12-12 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Botanical shader review · December 12
+
+The isolated `feature/botanical-shader-packs` branch starts from the merged plants and their handoff, `6dbcf4c`. The [three editable Look Lab studies](LOOK_LAB.md#botanical-shader-review) are ready for owner comparison. The Connected preview selected only `look_lab`. It passed as `botany-1212-look_lab`. Compare the Garden, boss warnings and canopy case before choosing any treatment for gameplay. No default change is approved.
+
 ### Plant species models · December 12
 
 Local `main` fast-forwarded from `3ed2796` to `04a3b87685e486015dee50fc1ba5e13912c40835` on owner approval. The [24-species collection](PLANT_MODELS.md) covers four stages, Garden and Wilds plants, decoys, temporary fields and discovery portraits. The [art pass](PLANT_MODELS.md#review-evidence) passed 12 focused suites and 121 validator tests. The merged checkout passed `plant_growth_models` again under `plant-main-1212`. All four pre-existing pending files retained their hashes. Enemy model production remains deferred separately.

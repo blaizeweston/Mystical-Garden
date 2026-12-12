@@ -219,6 +219,39 @@ func originals_untouched(lab:Node3D)->bool:
 func selected(choice:OptionButton)->String:
 	return str(choice.get_item_metadata(choice.selected))
 
+## Load the review packs through both user entry points. Explicit fixtures also
+## let the validation planner fingerprint resources discovered by directory scan.
+func check_botanical_packs(lab:Node3D)->void:
+	var seen:Dictionary={}
+	for files in [
+		["res://developer_arena/look_styles/owner/fern_gouache.tres",
+		 "res://developer_arena/look_styles/owner/fern_gouache.gdshader.uid",
+		 "res://developer_arena/look_presets/fern_gouache.json"],
+		["res://developer_arena/look_styles/owner/briar_etching.tres",
+		 "res://developer_arena/look_styles/owner/briar_etching.gdshader.uid",
+		 "res://developer_arena/look_presets/briar_etching.json"],
+		["res://developer_arena/look_styles/owner/moonwater.tres",
+		 "res://developer_arena/look_styles/owner/moonwater.gdshader.uid",
+		 "res://developer_arena/look_presets/moonwater.json"],
+	]:
+		var style:Resource=load(files[0])
+		var uid:=ResourceUID.text_to_id(FileAccess.get_file_as_string(files[1]).strip_edges())
+		check(uid!=ResourceUID.INVALID_ID and not seen.has(uid) and style.post_shader.resource_path+".uid"==files[1],"distinct shader source for "+style.display_name)
+		seen[uid]=true
+		var id:String="owner:"+style.stable_id
+		if not check(lab.catalog.shaders.has(id) and lab.load_preset_file(files[2]) and lab.shader_id==id and lab.lighting_id==Catalog.GARDEN,"load "+id+" under production light"):continue
+		var settings:Dictionary=lab.export_preset(style.display_name).settings.post
+		check(settings.size()==4 and settings.size()==style.post_parameters.size() and lab.post.visible,"four live controls for "+id)
+		for key in style.post_parameters:
+			check(is_equal_approx(settings.get(key,-1.),style.post_parameters[key]) and lab.settings.controls.has("Post-process/"+key),"preset and shader agree on "+key)
+		var key:String=style.post_parameters.keys()[0]
+		if not lab.settings.controls.has("Post-process/"+key):continue
+		var control:Range=lab.settings.controls["Post-process/"+key].get_child(0)
+		control.value=control.min_value
+		check(is_equal_approx(lab.post.material.get_shader_parameter(key),control.min_value),"live "+key+" edits the lab material")
+		lab.reset_shader_settings()
+		check(is_equal_approx(lab.post.material.get_shader_parameter(key),settings[key]),"reset "+id+" restores its authored value")
+
 func check_scene()->void:
 	var lab:Node3D=load(LAB_SCENE).instantiate();root.add_child(lab)
 	await process_frame
@@ -433,6 +466,7 @@ func check_scene()->void:
 	check(toon_count(lab)==0 and lab.view_box.stretch_shrink==2,"pixel art also works under lighting without cel shading")
 	check_presets(lab)
 	check_ui(lab)
+	check_botanical_packs(lab)
 	lab.select_shader(Catalog.NO_SHADER);lab.select_lighting(Catalog.GARDEN)
 	check(not lab.post.visible and not lab.settings_panel.visible and is_equal_approx(lab.sun.light_energy,1.05) and not lab.fill.visible and cast.bloom.rig.fx.particle_style.is_empty() and surfaces.all(func(node):return node.material_overlay==null),"no shader and Production · Garden restore the game look")
 	check(lab.view_box.stretch_shrink==1 and not lab.scene_pass.visible and toon_count(lab)==0 and shader_overrides(lab,cel_shader).is_empty(),"full resolution, no scene pass and the game materials return")

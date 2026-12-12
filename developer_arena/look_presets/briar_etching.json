@@ -1,0 +1,15 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Briar Etching",
+  "shader": "owner:briar_etching",
+  "lighting": "production:garden",
+  "settings": {
+    "post": {
+      "line_width": 1.25,
+      "ink_density": 0.78,
+      "tonal_steps": 0.67,
+      "paper_warmth": 0.58
+    }
+  }
+}

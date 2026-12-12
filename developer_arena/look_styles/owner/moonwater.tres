@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/moonwater.gdshader" id="2_shader"]
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "moonwater"
+display_name = "Moonwater"
+notes = "Cool indigo shade and blue-green middle tones with small pools of light from bright petals and magic. Inspect the darkest paths."
+post_shader = ExtResource("2_shader")
+post_parameters = {
+"night_wash": 0.81,
+"shadow_depth": 0.57,
+"halo_radius": 3.4,
+"glow_amount": 0.62
+}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/fern_gouache.gdshader" id="2_shader"]
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "fern_gouache"
+display_name = "Fern Gouache"
+notes = "Brush together fine grass and bark detail, shift olive greens toward fern and lift deep shadows. Compare the traveller with the tree line."
+post_shader = ExtResource("2_shader")
+post_parameters = {
+"brush_width": 1.38,
+"paint_mix": 0.77,
+"fern_pigment": 0.76,
+"shadow_wash": 0.68
+}

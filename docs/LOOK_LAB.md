@@ -112,6 +112,27 @@ A preset is a small JSON file holding a shader, a lighting and shader settings, 
 
 Presets record the settings the panel shows; textures and matrices stay in the style file. To make a preset's values a style's defaults, use **Copy shader settings** and paste the lines into the style file.
 
+### Botanical shader review
+
+Open the [lab scene](../developer_arena/look_lab/look_lab.tscn) with **F6**. Pick a **Preset** and press **Load preset**. Press **Space** to freeze a cast and **H** to hide the panels. Hold **Tab** for the unfiltered Production Garden comparison. To keep another lighting choice, use the **Shader** menu and compare to **None**. Each preset starts with Production Garden light. The shader itself leaves the current light alone.
+
+**Recommendation — Fern Gouache.** The Heart, roots and beds already share an arched, knotted silhouette. Fine bark grain and high contrast olive ground compete with the broader, smooth facets of the 24 crops and the traveller. Calm those surfaces before changing the models. Let the warm scar, flowers, charge and warning shapes carry the brightest accents.
+
+| Pack | Appearance and trade-off | Live controls |
+|---|---|---|
+| [Fern Gouache](../developer_arena/look_styles/owner/fern_gouache.tres) | Four overlapping strokes favor the quieter side of each edge. Sage shade, warmer soil and quieter foliage help the crops and the player read together. Watch fine roots at large brush widths. | Brush width, paint mix, fern pigment, shadow wash |
+| [Briar Etching](../developer_arena/look_styles/owner/briar_etching.tres) | A printed value scale and shadow-side ink separate pale ring warnings from soil. High ink density also outlines the Orchard canopy and can compete with fine vines. | Line width, ink density, tonal steps, paper warmth |
+| [Moonwater](../developer_arena/look_styles/owner/moonwater.tres) | Slate shade and short pools of reflected color around bright accents suit the flooded basin, pale limbs and Nightbloom casts. Dark costumes and bark lose warmth in the Garden. | Night wash, shadow depth, halo radius, glow amount |
+
+**Model observations.** The Heart fissure, Lantern Moss clusters, Nightbloom's violet vines and Bloom's radial petal layers remain recognizable at gameplay scale. Keep the character, harvestable plants and incoming hazards visually separate from the ground. A future material pass could bring the simple nursery joints and the straight-edged basin crossing closer to the bark and rootwood. The lab's two small stand-ins and simplified river are comparison props. The canopy case shows the player disappearing beneath stippled foliage on the Wilds floor. Revisit the foliage cutaway separately. Color grading cannot recover the silhouette behind the leaves.
+
+**Scope and evidence · December 12, 2026**
+
+- Each pack is a single optional screen pass using the [existing post-process owner](../developer_arena/look_lab/look_lab.gd) and [preset folder](../developer_arena/look_presets/). Fern, Briar and Moonwater sample the frame 9, 5 and 9 times per pixel respectively. This is a shader cost estimate only. Check movement, shimmer, fine warnings, HUD layering and frame times on target hardware before any default rollout.
+- The first preview could not trace directory-discovered assets. [The Look Lab fixture](../tests/look_lab.gd) now loads all three native styles and presets explicitly, checks their distinct shader IDs and four settings, edits a live slider and resets each style. The Connected preview for that fixture and all 12 resource files selects only `look_lab`. Run `botany-1212-look_lab` passed under disposable storage.
+- Godot 4.7.2 GL Compatibility on RTX 5080 at 1100 × 720. Local review folder `PlantReview/ArtDirection` contains the offline `Compare.html` gallery. Run `flora-dcd076ae8b` supplies the seeded cast, close and low views. Run `flora-6c3a052c2b` supplies the three ready bed previews, Outer Grove entry and canopy on seed `1730928004`, plus the four boss fixtures. The staging script applied each actual shader below the HUD with the same camera and paused simulation per set. The game has no new runtime selector.
+- Across 30 style comparisons the sampled menu, floor tracker, boss health and hidden corner regions matched Production. The mean horizontal brightness difference between neighboring pixels in the Garden grass sample (x 552–710, y 85–161) fell from 8.95 to 4.26 of 255 with Fern Gouache. This is a local detail check. It cannot establish motion quality or certify every telegraph. No package or multiplayer performance claim.
+
 ### Original shader packs
 
 These presets and native Shader entries load sources in [the owner style folder](../developer_arena/look_styles/owner/). Select them through **Preset → Load** or the **Shader** dropdown. Heartwood and Pollen Drift use the production Garden lighting as their preset starting point. The other packs use owner lighting resources. The treatments run in the Lab's GL Compatibility renderer.

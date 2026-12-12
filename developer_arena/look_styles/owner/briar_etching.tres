@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://developer_arena/look_lab/shader_style.gd" id="1_style"]
+[ext_resource type="Shader" path="res://developer_arena/look_styles/owner/briar_etching.gdshader" id="2_shader"]
+
+[resource]
+script = ExtResource("1_style")
+author_namespace = "owner"
+stable_id = "briar_etching"
+display_name = "Briar Etching"
+notes = "Contour ink on the shadow side of broad edges with printed tonal steps. Check the separation of overlapping characters and foliage."
+post_shader = ExtResource("2_shader")
+post_parameters = {
+"line_width": 1.25,
+"ink_density": 0.78,
+"tonal_steps": 0.67,
+"paper_warmth": 0.58
+}
