@@ -1,5 +1,9 @@
 # Asset credits
 
+## Cultivated plants and Wild Flora
+
+The 24 species and four stages are original Mystical Garden models authored in Blender with procedural geometry and per-vertex pigment. No external models or textures were used. The editable [growth studies](plant_growth.blend) supply the [runtime mesh library](../garden/plant_growth.glb) and [Godot-rendered seed portraits](../ui/seeds/). See the [plant model guide](../../docs/PLANT_MODELS.md) for the exporter and regeneration instructions.
+
 ## Trophy inventory illustrations
 
 The 24 trophy icons are original illustrations for Mystical Garden. Their editable 64 × 64 SVGs are the production sources. Godot imports each at native size using its adjacent import settings. Filenames follow the inventory's stable item IDs. See the [trophy art](../ui/parts/trophies/) and [current species and grafts](../../docs/GRAFTING.md).

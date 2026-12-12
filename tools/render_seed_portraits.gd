@@ -1,12 +1,8 @@
 extends SceneTree
 func _initialize(): call_deferred("run")
 func run():
-	var game=load("res://world.tscn").instantiate()
-	game.progress.path="res://.godot/portrait-fixture.cfg"
-	game.local_character.path=game.progress.path+".character"
-	root.add_child(game)
-	game.set_process(false)
-	game.set_physics_process(false)
+	const Seeds = preload("res://seed_catalog.gd")
+	const Models = preload("res://plant_growth_models.gd")
 	var viewport:=SubViewport.new()
 	viewport.size=Vector2i(256,256)
 	viewport.transparent_bg=true
@@ -17,10 +13,9 @@ func run():
 	viewport.add_child(world)
 	var camera:=Camera3D.new()
 	world.add_child(camera)
-	camera.position=Vector3(1.5,1.3,2.6)
-	camera.look_at(Vector3(0,0.56,0))
+	camera.position=Vector3(1.2,1.7,2.6)
+	camera.look_at(Vector3.ZERO)
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-	camera.size=1.46
 	var env:=WorldEnvironment.new()
 	world.add_child(env)
 	env.environment=Environment.new()
@@ -34,13 +29,22 @@ func run():
 	sun.rotation_degrees=Vector3(-38,-30,0)
 	sun.light_color=Color("#fff0ce")
 	sun.light_energy=1.2
-	for i in game.Seeds.DEFINITIONS.size():
-		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(str(game.Seeds.DEFINITIONS[i].id)): continue
-		var crop: Node3D=game.stage.build_crop(i,3,false)
-		crop.reparent(world,false)
+	for species in Seeds.DEFINITIONS:
+		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(str(species.id)): continue
+		var crop := Models.build(species.id,3,false)
+		world.add_child(crop)
+		# Fit the projected silhouette, including long fronds and off-axis flowers.
+		var body: MeshInstance3D = crop.get_node("Botanical")
+		var vertices: PackedVector3Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var view := camera.basis.inverse()
+		var bounds := AABB(view * vertices[0], Vector3.ZERO)
+		for vertex in vertices:
+			bounds = bounds.expand(view * vertex)
+		camera.position = camera.basis * (bounds.get_center() + Vector3.BACK * 3.0)
+		camera.size = maxf(bounds.size.x, bounds.size.y) * 1.14
 		for frame in 4: await process_frame
 		await RenderingServer.frame_post_draw
-		var path: String="res://assets/ui/seeds/"+game.Seeds.DEFINITIONS[i].id+".png"
+		var path: String="res://assets/ui/seeds/"+species.id+".png"
 		var result:=viewport.get_texture().get_image().save_png(path)
 		if result!=OK: printerr("Portrait failed: ",path);quit(1);return
 		crop.free()

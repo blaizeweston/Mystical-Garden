@@ -4,6 +4,8 @@
 
 ## Where the game stands now
 
+**December 12 plant art pass** — The requested [Blender collection and growth stages](PLANT_MODELS.md) are playable on `feature/plant-growth-models` for visual review. This pass covers the 24 existing cultivated species and their Wilds presentations. It leaves the enemy art deferral and gameplay roadmap in place.
+
 The [botanical grafting checkpoint](CONTINUITY.md#botanical-trophy-grafts) completes the current roster's drop-to-altar path, including all four bosses and the naturally hatched Stalkling.
 
 The December 10 [upgrade card and grafting checkpoint](CONTINUITY.md#upgrade-card-acquisition) was integrated into local `main` at `bcfa5df`. It covers card behavior and descriptions, visible preparations, trophy sources and two new altar adaptations.
