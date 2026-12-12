@@ -6,7 +6,7 @@ Updated 2026-12-12 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ### Plant species models · December 12
 
-The owner requested Blender models with distinct species identities and growth stages. Local branch `feature/plant-growth-models` starts from `3ed2796` and integrates the [24-species collection](PLANT_MODELS.md) in the Garden, Wilds, decoys, temporary fields and discovery portraits. See the [runtime contract](PLANT_MODELS.md#runtime-contract) and [source and visual evidence](PLANT_MODELS.md#review-evidence). All 12 focused suites and 121 validator tests passed. Next is owner visual review before promotion. Enemy model production remains deferred separately.
+Local `main` fast-forwarded from `3ed2796` to `04a3b87685e486015dee50fc1ba5e13912c40835` on owner approval. The [24-species collection](PLANT_MODELS.md) covers four stages, Garden and Wilds plants, decoys, temporary fields and discovery portraits. The [art pass](PLANT_MODELS.md#review-evidence) passed 12 focused suites and 121 validator tests. The merged checkout passed `plant_growth_models` again under `plant-main-1212`. All four pre-existing pending files retained their hashes. Enemy model production remains deferred separately.
 
 ### Expedition weapon cards and plant synergies
 

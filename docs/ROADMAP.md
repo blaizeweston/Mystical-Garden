@@ -4,7 +4,7 @@
 
 ## Where the game stands now
 
-**December 12 plant art pass** — The requested [Blender collection and growth stages](PLANT_MODELS.md) are playable on `feature/plant-growth-models` for visual review. This pass covers the 24 existing cultivated species and their Wilds presentations. It leaves the enemy art deferral and gameplay roadmap in place.
+**December 12 plant art pass** — Local main includes the [Blender collection and four growth stages](PLANT_MODELS.md) at `04a3b87`. This covers the 24 existing cultivated species and their Wilds presentations. It leaves the enemy art deferral and gameplay roadmap in place.
 
 The [botanical grafting checkpoint](CONTINUITY.md#botanical-trophy-grafts) completes the current roster's drop-to-altar path, including all four bosses and the naturally hatched Stalkling.
 
