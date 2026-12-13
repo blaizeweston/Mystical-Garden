@@ -187,38 +187,11 @@ static func _blightbell(model: Node3D) -> void:
 
 
 static func _pollenveil(model: Node3D) -> void:
-	_root_base(model, 4, 0.54, ROOT_TIP)
-	_cane(model, "Stalk", [Vector3(0, 0.12, 0), Vector3(0.08, 0.68, 0),
-		Vector3(0.02, 1.30, 0)], 0.115, BARK)
-	var flower := _pivot(model, "PollenCrown", Vector3(0, 1.35, 0))
-	_oval(flower, "EnemyCore", Vector3.ZERO, Vector3(0.40, 0.26, 0.40), PETAL)
-	for i in 8:
-		var hinge := _pivot(flower, "Petal%d" % i)
-		hinge.rotation.y = TAU * float(i) / 8.0
-		var blade := _pivot(hinge, "Leaf", Vector3(0, 0, 0.12))
-		_oval(blade, "PetalBlade", Vector3(0, 0.05, 0.27),
-			Vector3(0.25, 0.11, 0.61), PALE_PETAL if i % 2 == 0 else PETAL)
-		_oval(blade, "Stripe", Vector3(0, 0.11, 0.27), Vector3(0.075, 0.04, 0.31), ROOT_TIP)
-	var pollen := _oval(flower, "PollenCharge", Vector3(0, 0.19, 0), Vector3(0.24, 0.20, 0.24), SPORE, 0.4)
-	pollen.visible = false
-	_pivot(flower, "FieldOrigin")
+	preload("res://pollenveil_presentation.gd").new().install(model)
 
 
 static func pollen_strain(model:Node3D,strain:int)->void:
-	if strain<0 or strain>=3:return
-	var flower:=model.get_node("PollenCrown") as Node3D
-	var colors: Array=[Color("#80c987"),Color("#e1ae55"),Color("#9494e0")]
-	for i in 8:
-		var blade:=flower.get_node("Petal%d/Leaf/PetalBlade"%i) as MeshInstance3D
-		var stripe:=flower.get_node("Petal%d/Leaf/Stripe"%i) as MeshInstance3D
-		# Same silhouette, three stable contrasting petal/stripe patterns.
-		var alternating:bool=(i%2==0) if strain==0 else (i%4<2) if strain==2 else true
-		blade.material_override=_material(colors[strain] if alternating else colors[strain].lightened(.38))
-		stripe.visible=alternating
-		stripe.scale.x=.075 if strain==0 else .13 if strain==1 else .095
-		stripe.material_override=_material(colors[strain].darkened(.45))
-	var pollen:=flower.get_node("PollenCharge") as MeshInstance3D
-	pollen.material_override=_material(colors[strain].lightened(.18),.4)
+	model.get_node("PollenCrown").set_strain(strain)
 
 
 ## Remaining roster. Models are deliberately simple and grounded at the actor
@@ -567,15 +540,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 		"orchid":
 			model.get_node("BlightbellPresentation").sample(68. if r>0. else 1.+59.*w)
 		"bellcap":
-			var crown := model.get_node("PollenCrown") as Node3D
-			for i in 8:
-				var leaf := crown.get_node("Petal%d/Leaf" % i) as Node3D
-				leaf.rotation.x = 0.28 * w - (0.20 if active_field else 0.0)
-			var charge := crown.get_node("PollenCharge") as Node3D
-			charge.visible = active_field or w > 0.0
-			var roots := model.get_node("PlantingRoots") as Node3D
-			var spread := 1.0 if active_field else 0.72
-			roots.scale = Vector3(spread, 1.0, spread)
+			model.get_node("PollenCrown").sample(1. if active_field else w*.6,0.,0.,roll_radians,active_field,w)
 		"gallhorn":
 			var awake := 0. if action_key=="mould_dormant" else retract if action_key=="mould_wake" else 1.
 			model.get_node("MatBody").sample(awake,w,roll_radians)

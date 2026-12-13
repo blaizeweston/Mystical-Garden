@@ -570,7 +570,7 @@
       "botanical_husk_pose":{"match":"actor.get(\"husk_grounded\",false) if int(actor.kind)==8 else actor.botanical_carry","baseline":"actor.botanical_carry"},
       "botanical_husk_model":{"match":"\tif botanical and int(data.kind)==8:actor.husk_grounded=(code&Enemies.BOTANICAL_HUSK_GROUNDED)!=0\n","baseline":""},
       "botanical_mantle_pose":{"match":"\t\tif int(actor.kind)==5:\n\t\t\taction_key=str(cue.get(\"mode\",\"mantle_idle\"))\n\t\t\tif cue.has(\"screen_direction\"):\n\t\t\t\tvar screen_direction:Vector3=cue.screen_direction\n\t\t\t\tmodel.rotation.y=atan2(screen_direction.x,screen_direction.z)\n","baseline":""},
-      "botanical_mantle_active":{"match":"cue.has(\"screen_direction\") if int(actor.kind)==5 else actor.get(\"botanical_pollen_active\",false)","baseline":"actor.get(\"botanical_pollen_active\",false)"},
+      "botanical_mantle_active":{"match":"cue.has(\"screen_direction\") if int(actor.kind)==5 else actor.botanical_carry","baseline":"actor.botanical_carry"},
       "botanical_wicker_landing":{"match":"\t\t\tif last_cue.mode==\"perch_spring\" and actor.get(\"botanical\",false):root.position=world_position\n","baseline":""},
       "botanical_wicker_pose":{"match":"\tif actor.get(\"botanical\",false) and int(actor.kind)==4:\n\t\tpreload(\"res://enemy_redesign_prototype_models.gd\").animate_wicker(self,root,actor,world_position,previous,motion,winding,cue,delta)\n\t\treturn\n","baseline":""},
       "botanical_mould_pose": {
@@ -582,8 +582,8 @@
         "baseline": ""
       },
       "botanical_pollen_pose": {
-        "match": "\t\t\tactor.get(\"botanical_pollen_active\",false) if int(actor.kind)==3 else actor.botanical_carry,0,action_key,retract)\n",
-        "baseline": "\t\t\tactor.botanical_carry,0,action_key,retract)\n"
+        "match": "\tif actor.get(\"botanical\",false) and int(actor.kind)==3:\n\t\tmodel.position=Vector3.ZERO\n\t\tmodel.rotation.x=0.\n\t\tmodel.rotation.z=0.\n\t\tmodel.scale=Vector3.ONE*(1.+int(actor.growth)*.07)\n\t\tvar now:int=preload(\"res://combat_clock.gd\").now()\n\t\tmodel.get_node(\"PollenCrown\").live(motion,delta,actor.get(\"botanical_pollen_active\",false),now,int(actor.get(\"hit_until\",0))>now)\n\t\treturn\n",
+        "baseline": ""
       },
       "botanical_pollen_model": {
         "match": "\tif botanical and int(data.kind)==3:\n\t\tvar strain:int=((code&Enemies.BOTANICAL_POLLEN_MASK)>>Enemies.BOTANICAL_POLLEN_SHIFT)-1\n\t\tif strain>=0 and strain<3 and actor.get(\"pollen_strain\",-1)!=strain:\n\t\t\tpreload(\"res://enemy_redesign_prototype_models.gd\").pollen_strain(actor.model,strain)\n\t\t\tactor.pollen_strain=strain\n\t\tactor.botanical_pollen_active=(code&Enemies.BOTANICAL_POLLEN_ACTIVE)!=0\n",

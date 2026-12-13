@@ -96,9 +96,12 @@ func guest_run()->void:
 	var slot:int=expected.slot
 	if not require(await until(func():return game.guest_replication.details().get("attack_hints",[]).any(func(h):return h.role=="pollen_field" and int(h.strain)==Pollen.Strain.SLOW and is_equal_approx(float(h.radius),3.8) and Vector3(float(h.from[0]),0,float(h.from[2])).is_equal_approx(expected.point))),"actual field footprint and strain"):return
 	if not require(await until(func():return game.stage.scout_models[slot].get("pollen_strain",-1)==Pollen.Strain.SLOW and game.stage.scout_models[slot].get("botanical_pollen_active",false)),"replicated model and planted state"):return
+	var rig:Node3D=game.stage.scout_models[slot].model.get_node("PollenCrown")
+	if not require(await until(func():return rig.strain==Pollen.Strain.SLOW and rig.charge.visible and rig.opening>.99),"guest sees the correct open flower"):return
 	var peer:=game.multiplayer.get_unique_id()
 	if not require(await until(func():return game.players.has(peer) and game.players[peer].pos.distance_to(expected.guest)<.03 and Vitals.current_hp(game.players[peer])==100),"recipient position and unchanged HP replicated"):return
 	mark("planted-seen")
 	if not require(await until(func():return marked("released") and not game.stage.scout_models[slot].get("botanical_pollen_active",true) and not game.guest_replication.details().get("attack_hints",[]).any(func(h):return h.role=="pollen_field")),"field and planted pose removed, strain retained"):return
+	if not require(await until(func():return not rig.charge.visible and rig.opening<.01 and rig.strain==Pollen.Strain.SLOW),"guest retains the strain and closes the released flower"):return
 	mark("released-seen")
 	require(await until(func():return marked("done")),"host completes fixture")

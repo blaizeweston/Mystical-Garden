@@ -773,6 +773,14 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)
 		model.get_node("BrambleknotPresentation").live_pose(winding,cue,root.position-WILD_OFFSET,motion,root.scale.x*model.scale.x,actor.botanical_recovery,brace,int(actor.get("hit_until",0))>preload("res://combat_clock.gd").now())
 		return
+	if actor.get("botanical",false) and int(actor.kind)==3:
+		model.position=Vector3.ZERO
+		model.rotation.x=0.
+		model.rotation.z=0.
+		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)
+		var now:int=preload("res://combat_clock.gd").now()
+		model.get_node("PollenCrown").live(motion,delta,actor.get("botanical_pollen_active",false),now,int(actor.get("hit_until",0))>now)
+		return
 	if actor.get("botanical",false) and int(actor.kind)==6:
 		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)/(root.scale.x if root!=foe else 1.)
 		model.get_node("BlightbellPresentation").live(actor,winding,cue,world_position-WILD_OFFSET,preload("res://combat_clock.gd").now())
@@ -917,7 +925,7 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 				# readiness changes, and it ends if the host ends recovery.
 				recovery_pose *= 1.0-smoothstep(0.0,850.0,float(now-int(actor.seam_unwind_start)))
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
-			cue.has("screen_direction") if int(actor.kind)==5 else actor.get("botanical_pollen_active",false) if int(actor.kind)==3 else actor.get("husk_grounded",false) if int(actor.kind)==8 else actor.botanical_carry,int(actor.get("cinder_cracks",0)) if int(actor.kind)==17 else 0,action_key,retract)
+			cue.has("screen_direction") if int(actor.kind)==5 else actor.get("husk_grounded",false) if int(actor.kind)==8 else actor.botanical_carry,int(actor.get("cinder_cracks",0)) if int(actor.kind)==17 else 0,action_key,retract)
 		if action_key=="slam_recovery" and retract>0.0 and Vector3(actor.get("rootwrought_mark",Vector3.INF)).is_finite():
 			preload("res://enemy_redesign_prototype_models.gd").rootwrought_ground_contact(model,WILD_OFFSET+Vector3(actor.rootwrought_mark),retract)
 		return

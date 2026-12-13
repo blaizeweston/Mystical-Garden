@@ -1,5 +1,11 @@
 # Asset credits
 
+## Pollenveil · Lace Wake
+
+Original Mystical Garden art and procedural textures, created in Blender 5.2.3. No third-party models or textures. The editable master is in the local review collection at `Incoming_Models/Enemies/Pollenveil/Blender Study/Pollenveil - Lace Wake.blend` (SHA-256 `136AEDBA0B4F1551758D662FB57436239607D5CA124EE4CCB5921CE8C064610C`).
+
+Use [the exporter](../../tools/author_pollenveil.py) with the packed master and [runtime folder](../enemies/pollenveil_presentation/) as its arguments. The grounded model retains four local walking poses on PlantingRoots (2,232 triangles) and the cupped bloom, drifting lace and trailing wake on Corolla (2,918 triangles). The carrier translation stays in Blender. The [presentation](../../pollenveil_presentation.gd) turns the study’s leading edge toward local +Z and samples footsteps from actual travel. All strains share the meshes and [1024 × 1024 mipmapped atlas](../enemies/pollenveil_presentation/pinnae.png). UV2 tags select the tissue and petal. A cutout mask keeps the veil in the opaque pass. One additional shared batch draws 28 pollen grains while active.
+
 ## Blightbell · Widow's Veil
 
 Original Mystical Garden artwork and procedural vein maps, authored in Blender 5.2.3. No third-party assets. The editable master is in the local review collection at `Incoming_Models/Enemies/Blightbell/Blender Study/High Cast/Blightbell - High Cast.blend` (SHA-256 `497FA7C74F9151D50BC4937E842F3691D42051F6D78AE9938568E708E95C9296`).

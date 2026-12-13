@@ -84,7 +84,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -139,24 +139,46 @@ func run() -> void:
 				var end:=Vector3(4,0,0)
 				check(Venom.arc(socket,end,0.).is_equal_approx(socket) and Venom.arc(socket,end,.25).y>socket.y
 					and Venom.arc(socket,end,1.).is_equal_approx(end),"venom rises and lands at the committed pool")
-			"bellcap": check(is_equal_approx(actor.get_node("PlantingRoots").scale.x, 1.0)
-				and actor.get_node("PollenCrown/PollenCharge").visible, "active field pose is driven by a supplied fact")
+			"bellcap":
+				var rig:Node3D=actor.get_node("PollenCrown")
+				var roots:ArrayMesh=rig.roots.mesh
+				var bloom:ArrayMesh=rig.flower.mesh
+				check(roots.get_surface_count()==1 and bloom.get_surface_count()==1 and roots.get_blend_shape_count()==4
+					and bloom.get_blend_shape_count()==3 and roots.surface_get_array_index_len(0)+bloom.surface_get_array_index_len(0)<=5300*3,
+					"Lace Wake uses two bounded surfaces with root steps, cup and drift")
+				check(rig.charge.visible and is_zero_approx(rig.flower.get_blend_shape_value(0)), "active field opens the flower and shows pollen")
+				for strain in 3:
+					Models.pollen_strain(actor,strain)
+					check(rig.surface.get_shader_parameter("strain")==strain,"Pollenveil strain reaches the shared pinnae atlas")
+				Models.pollen_strain(actor,3)
+				check(rig.strain==2,"invalid strain leaves the last valid surface alone")
 		Models.pose(actor, 0.0, 0.0, 0.0, false)
 		check(snapshot(actor) == rest, "%s restores a neutral pose after release" % id)
 		if id == "bellcap":
 			check(not actor.get_node("PollenCrown/PollenCharge").visible
-				and actor.get_node("PlantingRoots").scale.x < 1.0, "field end retracts and clears the visual")
+				and actor.get_node("PollenCrown").flower.get_blend_shape_value(0)>.99, "field end retracts and clears the visual")
 		check(actor.find_children("*", "MeshInstance3D", true, false).size() == mesh_count,
 			"%s repeated pose does not allocate model meshes" % id)
 		var second := Models.make_model(id)
 		check(second != null and second != actor, "%s actors own separate transforms" % id)
 		if second != null:
-			if id in ["rootbound","thornmaw","wasp","ashen_hart","spore_widow"]:root.add_child(second)
+			if id in ["rootbound","thornmaw","wasp","ashen_hart","spore_widow","bellcap"]:root.add_child(second)
 			Models.pose(second, 1.0, 1.0, 3.0, true)
 			check(snapshot(actor) == rest, "%s posing another actor does not mutate this actor" % id)
 			if id == "rootbound":
 				check(is_zero_approx(actor.get_node("BrambleknotPresentation").roll_phase),
 					"posing a second Brambleknot leaves the first at rest")
+			if id=="bellcap":
+				var first:Node3D=actor.get_node("PollenCrown")
+				var other:Node3D=second.get_node("PollenCrown")
+				check(first.strain==2 and other.strain==0 and first.surface!=other.surface and first.flower.mesh==other.flower.mesh
+					and first.charge.mesh==other.charge.mesh, "linked geometry and independent pollen strains")
+				other.live(Vector3(.12,0,0),.1,false,400,false)
+				check(other.walking>0. and other.travel>0. and not other.charge.visible,"travel animates roots without inventing an escort")
+				other.live(Vector3.ZERO,.5,true,900,false)
+				check(other.charge.visible and other.opening==1. and other.walking==0.,"planted pose stops the gait")
+				other.live(Vector3.ZERO,.016,false,916,false)
+				check(not other.charge.visible,"losing the escort stops the plume before the petals fold")
 			second.free()
 		actor.free()
 	if not failed and "--prototype-preview" in OS.get_cmdline_user_args():

@@ -95,6 +95,19 @@ static func verify(arena:Node)->String:
 	if left_flower.bead.visible or left_flower.rig.bell.get_blend_shape_value(0)<.98:return "rewind to the closed bud"
 	lab.seek(3.12)
 	if not left_flower.bead.visible or not bead.is_equal_approx(left_flower.bead.transform) or not left_flower.rig.bell.transform.is_equal_approx(right_flower.rig.bell.transform):return "matched high cast after rewind"
+	if not select(lab.enemy,"pollenveil"):return "Pollenveil selectable"
+	for strain in 3:
+		if not select(lab.action,["movement","recovery","slow"][strain]) or not select(lab.particle_choice,"off") or not select(lab.shader_choice,"off"):return "Lace Wake strain and style controls"
+		var left:Node3D=lab.panels[0].fixture.rig
+		var right:Node3D=lab.panels[1].fixture.rig
+		lab.seek(3.45)
+		if left.strain!=strain or right.strain!=strain or not left.charge.visible or right.charge.visible:return "Lace Wake matched strain and local particles"
+		if left.surface.get_shader_parameter("energy")!=1. or right.surface.get_shader_parameter("energy")!=0.:return "independent pollen glow"
+		var drift:float=left.flower.get_blend_shape_value(1)
+		lab.seek(.5)
+		if left.charge.visible or left.flower.get_blend_shape_value(0)<.99:return "Lace Wake rewind closes into walking pose"
+		lab.seek(3.45)
+		if not is_equal_approx(drift,right.flower.get_blend_shape_value(1)) or not left.flower.transform.is_equal_approx(right.flower.transform):return "repeated petal and veil sample"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame
