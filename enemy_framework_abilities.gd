@@ -198,7 +198,7 @@ func begin(slot: int, attack: int, player: int, tick: int) -> bool:
 	var windup_ms := maxi(int(tables.row_min_windup_ms[row]), int(game.Director.windup(game, int(tables.row_windup_ms[row]))))
 	var mode := _mode(slot, definition, row)
 	var plan := _presentation(release, mode, row)
-	if definition.id=="nightbloom":plan.presentation_windup_ms=windup_ms
+	if definition.id in ["nightbloom","orchid"]:plan.presentation_windup_ms=windup_ms
 	if release.ability=="spore_widow_web":plan.presentation_windup_ms=windup_ms
 	if release.ability=="rootbound_sweep":plan.presentation_windup_ms=windup_ms
 	if release.ability in ["wasp_skirmish","huskwhorl_shell_ring"]:plan.presentation_windup_ms=windup_ms
@@ -801,6 +801,12 @@ func _resolve(release: Release, now: int, scout: Dictionary, attack: Dictionary)
 		# authoritative sample, even if the frame arrives after that tick.
 		if game.enemy_hazard_serial!=serial and hazard.until-hazard.activate==1:
 			game.enemy_hazards.back().impact_once=true
+		if game.enemy_hazard_serial!=serial and release.ability in ["orchid_artillery","orchid_offset_spores","orchid_spore_fan"]:
+			# Pin only art data to the already admitted area. Never follow a replacement actor.
+			const Venom=preload("res://blightbell_venom.gd")
+			var body_size:=preload("res://nightbloom_presentation.gd").elite_scale(game.participation.depth()) if bridge.game_slot(release.slot)==-1 else 1.
+			var mouth:=Venom.origin(_v3(release.origin),_v3(release.aim),int(scout.get("growth",0)),body_size)
+			game.enemy_hazards.back().blight_flight={"from":mouth,"ms":hazard.delay_ms}
 		# Both lobs use the admitted point and their own authored vine socket.
 		# No independent projectile-damage or cosmetic impact timer.
 		if release.ability in ["nightbloom_volley","nightbloom_second_lob"] and game.enemy_hazard_serial!=serial:

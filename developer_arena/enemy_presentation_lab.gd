@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## Two private worlds, one deterministic clock, independent style layers.
 const Catalog=preload("res://developer_arena/enemy_style_catalog.gd")
-const Fixtures={"nightbloom":preload("res://developer_arena/nightbloom_exhibit.gd"),"brambleknot":preload("res://developer_arena/brambleknot_exhibit.gd"),"huskwhorl":preload("res://developer_arena/huskwhorl_exhibit.gd"),"cinderbole":preload("res://developer_arena/cinderbole_exhibit.gd"),"thornweft":preload("res://developer_arena/thornweft_exhibit.gd"),"mouldmass":preload("res://developer_arena/mouldmass_exhibit.gd")}
+const Fixtures={"nightbloom":preload("res://developer_arena/nightbloom_exhibit.gd"),"brambleknot":preload("res://developer_arena/brambleknot_exhibit.gd"),"huskwhorl":preload("res://developer_arena/huskwhorl_exhibit.gd"),"cinderbole":preload("res://developer_arena/cinderbole_exhibit.gd"),"thornweft":preload("res://developer_arena/thornweft_exhibit.gd"),"mouldmass":preload("res://developer_arena/mouldmass_exhibit.gd"),"blightbell":preload("res://developer_arena/blightbell_exhibit.gd")}
 const FRAME:=1./60.
 var world:Node
 var workbench:Control
@@ -81,6 +81,7 @@ func _populate_styles()->void:
 	if _fixture_id=="cinderbole":status.text="Cinderbole: the shader controls masked coal-bed/fissure glow; the independent particle style controls live crown, footsteps and rupture motes."
 	if _fixture_id=="thornweft":status.text="Thornweft uses baked bark and a live path mesh. Straight, arc and wave show the opening, advancing strand, hold and harmless recovery."
 	if _fixture_id=="mouldmass":status.text="Mouldmass · Off removes wet highlights. The rush stays centered for inspection. No particle layer."
+	if _fixture_id=="blightbell":status.text="Blightbell · Shader controls the glow. Particles show a single reference arc. Live pools use the encounter timing."
 	if not styles.issues.is_empty():status.text+="\n"+"\n".join(styles.issues)
 
 func refresh_styles()->void:
@@ -127,6 +128,7 @@ func _frame_cameras()->void:
 	for item in panels:
 		var at:=Vector3(0,1.,0.) if camera_choice.selected==2 else Vector3(0,.55,1.0)
 		if _fixture_id=="mouldmass":at=Vector3(0,.15,0)
+		if _fixture_id=="blightbell":at=Vector3(.44,1.45,.2)
 		item.camera.position=at+Vector3(3.3,14,14) if camera_choice.selected==0 else at+Vector3(3.05,3.45,6.8)
 		item.camera.look_at(at);item.camera.size=[16.5,4.8,3.1][camera_choice.selected]
 

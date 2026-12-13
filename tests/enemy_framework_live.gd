@@ -136,6 +136,9 @@ func exercise(game: Node, actor: Dictionary, slot: int) -> void:
 			and int(hazard.until)-int(hazard.activate)==1650,"host hazard uses the captured footprint, delay and duration")
 		check(is_equal_approx(float(hazard.damage),game.Director.Balance.hazard_hit(game,"spores",1.0,"")*.5),"authored scale is applied by the existing hazard balance owner")
 		check(int(hazard.source_commitment.token)==game.encounter.token(slot),"pool retains actual attacker identity")
+	var flights:Array=game.Bosses.hints(game).filter(func(h):return h.has("blight_origin"))
+	check(flights.size()==patches.size() and flights.all(func(h):return (h.blight_actor==slot
+		and is_zero_approx(float(h.blight_phase)) and h.blight_origin[1]>2.)),"each accepted Blightbell pool has one just-released high arc")
 	var activation:int=game.enemy_hazards[0].activate
 	actor.pos=patches[0]
 	game.Bosses.tick_hazards(game,activation-1)

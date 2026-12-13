@@ -1066,9 +1066,12 @@ func draw_hint(hint: Dictionary) -> void:
 		"memory":color=Color("#f59cf2") if event.get("active",false) else Color("#b7a7fb")
 	if role=="nursery_exit":color=Color("#afc994")
 	if not hazard.is_empty():color=Color(hazard.active if event.active else hazard.warning)
+	if event.has("blight_origin"):color=Color("#c65afb" if event.active else "#e6b5ff")
 	color.a=.38 if role=="mould_trail" else .62 if role=="mould_edge" else .8+.12*sin(float(Time.get_ticks_msec())*.012);effect_material.albedo_color=color;effect_material.emission=color
 	hint.root.visible=runner_visible if role in ["runner_path","wilt_link"] or clipped_revival else Geometry3D.get_closest_point_to_segment(observer,from,to).distance_to(observer)<=sight+radius
 	if (role in ["runner_path","wilt_link"] or clipped_revival) and hint.has("label"):hint.label.visible=from.distance_to(observer)<=sight and not cue.is_empty()
+	if event.has("blight_origin"):
+		preload("res://blightbell_venom.gd").draw(hint,event,to,observer,sight)
 
 
 ## The real hazard snapshot owns the flight phase and lifetime. Do not start

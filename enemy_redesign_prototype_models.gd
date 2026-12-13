@@ -183,22 +183,7 @@ static func _root_base(parent: Node3D, count: int, radius: float, tint: Color) -
 
 
 static func _blightbell(model: Node3D) -> void:
-	_root_base(model, 5, 0.48, BARK)
-	_cane(model, "Stalk", [Vector3(0, 0.1, 0), Vector3(-0.08, 0.55, -0.12),
-		Vector3(-0.05, 1.15, -0.04), Vector3(0, 1.32, 0.09)], 0.15, BARK)
-	var crown := _pivot(model, "BellCrown", Vector3(0.0, 1.34, 0.08))
-	_oval(crown, "EnemyCore", Vector3(0, -0.12, 0), Vector3(0.52, 0.55, 0.52), BELL)
-	for i in 6:
-		var seam := _pivot(crown, "Rim%d" % i)
-		seam.rotation.y = TAU * float(i) / 6.0
-		var petal := _pivot(seam, "Valve", Vector3(0, -0.10, 0.12))
-		var rim := _oval(petal, "BellLeaf", Vector3(0, -0.24, 0.15),
-			Vector3(0.28, 0.53, 0.22), TOXIC if i % 2 == 0 else BELL)
-		rim.rotation.x = -0.36
-		_oval(petal, "Droplet", Vector3(0, -0.49, 0.18), Vector3(0.09, 0.15, 0.09), SPORE, 0.18)
-	var throat := _oval(crown, "SpitCharge", Vector3(0, -0.42, 0), Vector3(0.26, 0.30, 0.26), SPORE, 0.28)
-	throat.visible = false
-	_pivot(crown, "ProjectileOrigin", Vector3(0.0, -0.34, 0.23))
+	preload("res://blightbell_presentation.gd").new().install(model)
 
 
 static func _pollenveil(model: Node3D) -> void:
@@ -580,13 +565,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 		"nightbloom":
 			model.get_node("NightbloomPresentation").pose_at(roll_radians,Vector3.ZERO,0.,0.,w if w>0. and action_key!="spore_recovery" else -1.,clampi(spore_index,0,1))
 		"orchid":
-			var bell := model.get_node("BellCrown") as Node3D
-			for i in 6:
-				var leaf := bell.get_node("Rim%d/Valve" % i) as Node3D
-				leaf.rotation.x = -0.15 + 0.50 * w - 0.78 * r
-			var charge := bell.get_node("SpitCharge") as Node3D
-			charge.visible = w > 0.0
-			charge.scale = Vector3(0.26, 0.30, 0.26) * lerpf(0.25, 1.0, w)
+			model.get_node("BlightbellPresentation").sample(68. if r>0. else 1.+59.*w)
 		"bellcap":
 			var crown := model.get_node("PollenCrown") as Node3D
 			for i in 8:

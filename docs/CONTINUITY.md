@@ -4,6 +4,14 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Blightbell · December 13 · feature review
+
+`feature/blightbell-high-cast` starts at `9547a8e5f356065f2e5494b0b5e61029ef620c9c`. The owner approved the high-cast Blender study for a Godot preview. This exception to the art deferral covers only Blightbell. Await owner review before promotion. The [optimized flower](../assets/source/ART_CREDITS.md#blightbell--widows-veil) uses the existing `orchid` identity. In the Developer Testing Arena use **Enemies → Blightbell** for a live cast or **Enemy Presentation → Blightbell → High cast · side view** for isolated playback. The preview bead illustrates the motion. In combat, each accepted spore pool supplies the destination and activation time for one arc. Host damage, eligibility and rewards stay with the existing encounter.
+
+In this worktree, `.godot/validation/runs/blightbell-1213-` prefixes the following verified source runs. Group `a-` includes `enemy_redesign_models`, `dev02_lifecycle` and `enemy_framework_live_coop`. An initial `a-enemy_framework_live` parse error in the new assertion was corrected before the passing `b-enemy_framework_live` run. Group `b-` also covers `botanical_elites`, `enemy_framework_suspend` and `world_presentation`. Group `c-` covers `enemy_framework_player_attacks` and `enemy_framework_mixed_party` with four participants and overflow refusal. The first plan exposed four retained fragments split by new presentation code. Isolating the additions in the test map preserves those matches. The refreshed Focused and Connected plans have no blockers (287 and 418 selections in a fresh worktree). Only the nine focused fixtures above ran.
+
+Local media under `Incoming_Models/Enemies/Blightbell/Godot Review` includes `Blightbell Review.html`, `Blightbell Arena.mp4`, `Old` and `FinalSequence` at the same distance, `FinalDetail`, `Elite` and `Lab`. Godot 4.7.2 Compatibility, Moonwater, 1100 × 720. These are stepped solo captures. Multiplayer checks were headless. No release or frame-rate claim.
+
 ### Mouldmass · December 13 · integrated on local main
 
 The owner approved the Godot preview. Local main fast-forwarded from `034e7b7` to `9bc366e76acc303c137e1423b2ff575ff5063442` on `feature/mouldmass-rootglass`. The December 6 art deferral still applies to the other pending enemies. Review the [optimized model](../assets/source/ART_CREDITS.md#mouldmass--rootglass) in the Developer Testing Arena. Use **Enemies → Mouldmass** for live combat or **Enemy Presentation → Mouldmass** for paired playback, pause and frame stepping. The private viewer centers a reference rush. In live play `gallhorn` uses the existing wake, leading hit and shrinking slowdown hints. Only the contact band brightens on the leading edge. Combat, rewards and save records are unchanged.

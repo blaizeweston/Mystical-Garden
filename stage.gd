@@ -773,6 +773,10 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)
 		model.get_node("BrambleknotPresentation").live_pose(winding,cue,root.position-WILD_OFFSET,motion,root.scale.x*model.scale.x,actor.botanical_recovery,brace,int(actor.get("hit_until",0))>preload("res://combat_clock.gd").now())
 		return
+	if actor.get("botanical",false) and int(actor.kind)==6:
+		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)/(root.scale.x if root!=foe else 1.)
+		model.get_node("BlightbellPresentation").live(actor,winding,cue,world_position-WILD_OFFSET,preload("res://combat_clock.gd").now())
+		return
 	if actor.get("botanical",false) and int(actor.kind)==1:
 		# A movement sample uses actual planar displacement relative to aim.
 		# Committed cast facing is exact, so the visible tip matches the

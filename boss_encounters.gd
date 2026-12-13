@@ -244,6 +244,16 @@ static func hints(game: Node) -> Array:
    if not hint.active:
     hint.cue=regular.label
     hint.remaining=maxf(0.0,(int(entry.activate)-now)*.001)
+  if entry.kind=="spores" and entry.has("blight_flight"):
+   var flight:Dictionary=entry.blight_flight
+   var mouth:Vector3=flight.from
+   var age:int=now-int(entry.activate)+int(flight.ms)
+   hint.blight_origin=[mouth.x,mouth.y,mouth.z]
+   hint.blight_phase=clampf(float(age)/maxi(1,int(flight.ms)),0.,1.)
+   var source:Dictionary=entry.get("source_commitment",{})
+   var slot:int=int(source.get("slot",-2))
+   if slot>=-1 and game.encounter.alive(slot,int(source.get("token",-1))):
+    hint.blight_actor=slot;hint.blight_age=age*.001
   preload("res://enemy_move_feedback.gd").spore_flight_hint(entry,hint,now)
   if hint.get("hazard_kind","")=="nightbloom_lob" and entry.lob_flight.has("side"):
    var source:Dictionary=entry.get("source_commitment",{})

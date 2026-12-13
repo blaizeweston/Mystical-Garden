@@ -83,6 +83,18 @@ static func verify(arena:Node)->String:
 	lab.seek(3.96);lab.seek(1.85)
 	if left_mass.weights.w!=1. or right_mass.transform!=held or left_mass.transform!=held or left_mass.stone.visible:return "Rootglass recovery and paired backward seek"
 	if left_mass.surface==right_mass.surface or left_mass.surface.get_shader_parameter("wet")!=1. or right_mass.surface.get_shader_parameter("wet")!=0.:return "private Rootglass wet highlights"
+	if not select(lab.enemy,"blightbell") or not select(lab.action,"cast"):return "Blightbell high cast selectable"
+	if not select(lab.particle_choice,"off") or not select(lab.shader_choice,"off"):return "Blightbell styles selectable"
+	var left_flower:Node3D=lab.panels[0].fixture
+	var right_flower:Node3D=lab.panels[1].fixture
+	lab.seek(3.12)
+	var bead:Transform3D=left_flower.bead.transform
+	if not left_flower.bead.visible or right_flower.bead.visible or left_flower.rig.surface==right_flower.rig.surface:return "separate Blightbell venom and materials"
+	if left_flower.rig.surface.get_shader_parameter("energy")!=1. or right_flower.rig.surface.get_shader_parameter("energy")!=0.:return "isolated Blightbell energy"
+	lab.seek(57./24.)
+	if left_flower.bead.visible or left_flower.rig.bell.get_blend_shape_value(0)<.98:return "rewind to the closed bud"
+	lab.seek(3.12)
+	if not left_flower.bead.visible or not bead.is_equal_approx(left_flower.bead.transform) or not left_flower.rig.bell.transform.is_equal_approx(right_flower.rig.bell.transform):return "matched high cast after rewind"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

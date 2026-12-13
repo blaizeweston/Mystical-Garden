@@ -84,7 +84,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -112,8 +112,14 @@ func run() -> void:
 			"nightbloom":
 				var rig:Node3D=actor.get_node("NightbloomPresentation")
 				check(rig.selected_side==0 and rig.orbs[0].position.is_equal_approx(rig.tips[0].position) and rig.orbs[2].visible,"first charged orb reaches the left vine tip and the third stays visible")
-			"orchid": check(actor.get_node("BellCrown/SpitCharge").visible
-				and actor.get_node("BellCrown/Rim0/Valve").rotation.x > 0.0, "Blightbell closes its rim")
+			"orchid":
+				var flower:Node3D=actor.get_node("BlightbellPresentation")
+				var bell:ArrayMesh=flower.bell.mesh
+				var stem:ArrayMesh=flower.stem.mesh
+				check(mesh_count==2 and bell.get_surface_count()==1 and stem.get_surface_count()==1
+					and bell.surface_get_array_index_len(0)+stem.surface_get_array_index_len(0)<=6200*3,"Blightbell shares one skin over two bounded surfaces")
+				check(flower.bell.get_blend_shape_value(0)>.98 and -flower.bell.basis.y.y>.8
+					and flower.stem.get_blend_shape_value(3)>.98,"Blightbell gathers and raises the closed bud above the roots")
 			"bellcap": check(actor.get_node("PollenCrown/PollenCharge").visible,
 				"Pollenveil's buildup is separate from active roots")
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 1)
@@ -124,8 +130,15 @@ func run() -> void:
 		match id:
 			"rootbound": check(is_equal_approx(actor.get_node("BrambleknotPresentation").weights.y, 1.0),
 				"Brambleknot brakes with bracing roots")
-			"orchid": check(not actor.get_node("BellCrown/SpitCharge").visible
-				and actor.get_node("BellCrown/Rim0/Valve").rotation.x < -0.5, "Blightbell releases then opens")
+			"orchid":
+				const Venom=preload("res://blightbell_venom.gd")
+				var flower:Node3D=actor.get_node("BlightbellPresentation")
+				var socket:Vector3=flower.bell.transform*Vector3(0,-.552,0)
+				check(flower.bell.get_blend_shape_value(1)>.98 and socket.distance_to(Venom.SOCKET)<.01,
+					"Blightbell's release socket follows the imported open bell")
+				var end:=Vector3(4,0,0)
+				check(Venom.arc(socket,end,0.).is_equal_approx(socket) and Venom.arc(socket,end,.25).y>socket.y
+					and Venom.arc(socket,end,1.).is_equal_approx(end),"venom rises and lands at the committed pool")
 			"bellcap": check(is_equal_approx(actor.get_node("PlantingRoots").scale.x, 1.0)
 				and actor.get_node("PollenCrown/PollenCharge").visible, "active field pose is driven by a supplied fact")
 		Models.pose(actor, 0.0, 0.0, 0.0, false)

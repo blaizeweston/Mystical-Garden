@@ -1,5 +1,13 @@
 # Asset credits
 
+## Blightbell · Widow's Veil
+
+Original Mystical Garden artwork and procedural vein maps, authored in Blender 5.2.3. No third-party assets. The editable master is in the local review collection at `Incoming_Models/Enemies/Blightbell/Blender Study/High Cast/Blightbell - High Cast.blend` (SHA-256 `497FA7C74F9151D50BC4937E842F3691D42051F6D78AE9938568E708E95C9296`).
+
+Run [the Blender exporter](../../tools/author_blightbell.py) with the master and [runtime folder](../enemies/blightbell_presentation/) as its two arguments. It resamples the authored grids at matching indices for every pose. The grounded +Z model keeps the braided stalk, leaves and roots on Bast (3,104 triangles, six morphs) and the rotated bell, sepals, silk and droplets on Veil (3,024 triangles, two morphs). One [opaque, double-sided shader](../shaders/blightbell.gdshader) uses vertex pigment, UV2 tissue tags and a 1024² mipmapped atlas for the throat and outer veins.
+
+The 24 fps `HighCast` take is sampled by [Blightbell presentation](../../blightbell_presentation.gd). After editing the bell, check frame 68 against [the local launch point](../../blightbell_venom.gd) with `enemy_redesign_models`. Live arcs use only admitted pool positions and deadlines. The Workbench side view has a single reference bead for inspection.
+
 ## Mouldmass · Rootglass
 
 Original Mystical Garden artwork made in Blender 5.2.3. No external generation service or third-party material was added. The dormant skin reuses the Wilds rock A texture. Keep the editable master in the local asset review collection at `Incoming_Models/Enemies/Mouldmass/Blender Study/Mouldmass - Rootglass.blend` (SHA-256 `9C0E6604760590BED9D3E4D76BF1F876F201C742E6BE4464E88EF333EF53E96E`).

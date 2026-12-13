@@ -149,6 +149,9 @@ func guest_run() -> void:
 		and game.stage.scout_models[slot].get("botanical",false))),"guest Stage selects the correct botanical model")
 	mark("warn-seen")
 	check(await until(func():return marked("released") and matching_hints("hazard",expected.points)),"exact delayed host pool geometry arrives")
+	var flights:Array=game.guest_replication.details().get("attack_hints",[]).filter(func(h):return h.has("blight_origin"))
+	check(flights.size()==3 and flights.all(func(h):return (h.blight_actor==slot
+		and h.blight_origin[1]>2. and is_zero_approx(float(h.blight_phase)))),"guest receives the three matching high-cast origins at release")
 	mark("pools-seen")
 	var id:=game.multiplayer.get_unique_id()
 	check(await until(func():return marked("hit") and game.players.has(id) and is_equal_approx(Vitals.current_hp(game.players[id]),float(read("hit")))),

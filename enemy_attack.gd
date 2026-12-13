@@ -291,6 +291,8 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
    affinity_hint.actor=id;affinity_hint.pose=attack.mode;affinity_hint.face=[facing_direction.x,0,facing_direction.z]
    if not attack.patches.is_empty():affinity_hint.field=true
    if index==0:affinity_hint.cue=attack.cue
+   if attack.get("framework_release",{}).get("ability","") in ["orchid_artillery","orchid_offset_spores","orchid_spore_fan"]:
+    affinity_hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",1600))*.001)
    if attack.cue in ["Spore lob","Spore lob II","Echo bud"]:
     affinity_hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",1100))*.001)
    if index==0 and attack.has("manifest_sites"):affinity_hint.pose="wilt_manifest"
@@ -409,6 +411,10 @@ static func poses(warnings: Array) -> Dictionary:
   if hint.role=="nightbloom_aim":
    if not result.has(hint.actor):result[hint.actor]={}
    result[hint.actor].aim=Vector3(hint.to[0],0,hint.to[2])
+  if hint.has("blight_actor"):
+   var slot:int=hint.blight_actor
+   if not result.has(slot):result[slot]={}
+   result[slot].blight_age=minf(float(result[slot].get("blight_age",INF)),float(hint.blight_age))
   if hint.has("lob_actor") and hint.has("lob_side"):
    if not result.has(hint.lob_actor):result[hint.lob_actor]={}
    result[hint.lob_actor].lob_side=hint.lob_side
