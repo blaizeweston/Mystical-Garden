@@ -3,11 +3,15 @@
 [ext_resource type="Script" path="res://game.gd" id="1"]
 [ext_resource type="Script" path="res://stage.gd" id="2"]
 [ext_resource type="PackedScene" path="res://ui/gameplay/gameplay_ui.tscn" id="3"]
+[ext_resource type="Shader" path="res://assets/shaders/moonwater.gdshader" id="4_moonwater"]
 
 [sub_resource type="Environment" id="Environment"]
 ambient_light_source = 3
 ambient_light_color = Color(0.75, 0.85, 1, 1)
 ambient_light_energy = 0.55
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_moonwater"]
+shader = ExtResource("4_moonwater")
 
 [node name="MysticalGarden" type="Node3D"]
 script = ExtResource("1")
@@ -27,5 +31,17 @@ shadow_enabled = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Stage"]
 environment = SubResource("Environment")
+
+[node name="WorldColorGrade" type="CanvasLayer" parent="Stage"]
+layer = -1
+
+[node name="Moonwater" type="ColorRect" parent="Stage/WorldColorGrade"]
+material = SubResource("ShaderMaterial_moonwater")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="GameplayUI" parent="." instance=ExtResource("3")]

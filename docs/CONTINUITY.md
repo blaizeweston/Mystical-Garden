@@ -4,6 +4,12 @@ Updated 2026-12-12 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Moonwater gameplay default · December 13
+
+The owner selected Moonwater as the provisional gameplay look. [Moonwater](../assets/shaders/moonwater.gdshader) grades the Garden, Wilds and Developer Testing Arena under the gameplay HUD in [the shared world scene](../world.tscn). The separate title vista retains its own lighting. Load Moonwater in the [Look Lab](LOOK_LAB.md#moonwater) for adjustment and comparison.
+
+Focused runs `moonwater-1213-plant_growth_models`, `moonwater-1213-gameplay_ui`, `moonwater-1213-world_presentation`, `moonwater-1213-lab-final` and the two-process `moonwater-1213-coop` passed. Render run `flora-158b449db5` under the local `PlantReview/ArtDirection` evidence folder covers the Garden, Outer Grove and all four boss arenas in GL Compatibility at 1100 × 720. The coat still recedes in dark areas. Performance on other graphics hardware remains open.
+
 ### Plant species models · December 12
 
 Local `main` fast-forwarded from `3ed2796` to `04a3b87685e486015dee50fc1ba5e13912c40835` on owner approval. The [24-species collection](PLANT_MODELS.md) covers four stages, Garden and Wilds plants, decoys, temporary fields and discovery portraits. The [art pass](PLANT_MODELS.md#review-evidence) passed 12 focused suites and 121 validator tests. The merged checkout passed `plant_growth_models` again under `plant-main-1212`. All four pre-existing pending files retained their hashes. Enemy model production remains deferred separately.

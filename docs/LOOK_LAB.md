@@ -112,6 +112,10 @@ A preset is a small JSON file holding a shader, a lighting and shader settings, 
 
 Presets record the settings the panel shows; textures and matrices stay in the style file. To make a preset's values a style's defaults, use **Copy shader settings** and paste the lines into the style file.
 
+### Moonwater
+
+Moonwater is the default grade in the Garden, Wilds and Developer Testing Arena. The Lab's Moonwater preset uses the same shader. Adjust **Night Wash**, **Shadow Depth**, **Halo Radius** and **Glow Amount** in the Lab. Each preview uses its own material. **None (game materials)** and the held **Tab** comparison still show the ungraded scene. The in-game grade runs below the gameplay HUD and keeps the current graphics quality setting.
+
 ### Original shader packs
 
 These presets and native Shader entries load sources in [the owner style folder](../developer_arena/look_styles/owner/). Select them through **Preset → Load** or the **Shader** dropdown. Heartwood and Pollen Drift use the production Garden lighting as their preset starting point. The other packs use owner lighting resources. The treatments run in the Lab's GL Compatibility renderer.

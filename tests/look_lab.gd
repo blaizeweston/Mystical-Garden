@@ -433,6 +433,12 @@ func check_scene()->void:
 	check(toon_count(lab)==0 and lab.view_box.stretch_shrink==2,"pixel art also works under lighting without cel shading")
 	check_presets(lab)
 	check_ui(lab)
+	var moonwater:ShaderStyle=load("res://developer_arena/look_styles/owner/moonwater.tres")
+	if check(lab.load_preset_file("res://developer_arena/look_presets/moonwater.json") and lab.shader_id==moonwater.key() and lab.post.visible,"Moonwater loads through the preset picker"):
+		var preview:ShaderMaterial=lab.post.material
+		check(preview.shader==preload("res://assets/shaders/moonwater.gdshader"),"Moonwater preview uses the gameplay shader")
+		for parameter in moonwater.post_parameters:
+			check(is_equal_approx(preview.get_shader_parameter(parameter),moonwater.post_parameters[parameter]),"Moonwater preset applies "+parameter)
 	lab.select_shader(Catalog.NO_SHADER);lab.select_lighting(Catalog.GARDEN)
 	check(not lab.post.visible and not lab.settings_panel.visible and is_equal_approx(lab.sun.light_energy,1.05) and not lab.fill.visible and cast.bloom.rig.fx.particle_style.is_empty() and surfaces.all(func(node):return node.material_overlay==null),"no shader and Production · Garden restore the game look")
 	check(lab.view_box.stretch_shrink==1 and not lab.scene_pass.visible and toon_count(lab)==0 and shader_overrides(lab,cel_shader).is_empty(),"full resolution, no scene pass and the game materials return")
