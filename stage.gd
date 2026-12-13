@@ -909,19 +909,14 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 					retract=1.0-smoothstep(250.0,1200.0,float(now-int(actor.rootwrought_pry_start)))
 					recovery_pose=retract
 		if int(actor.kind)==13:
-			if winding:
-				actor.seam_pose=cue.get("mode","burrow")
-				actor.erase("seam_unwind_start")
-			elif not actor.botanical_recovery:
-				actor.erase("seam_pose")
-				actor.erase("seam_unwind_start")
-			action_key="lash" if actor.get("seam_pose","")=="lash" else "emerge"
-			if action_key=="lash" and not winding and actor.botanical_recovery:
-				var now:int=preload("res://combat_clock.gd").now()
-				if not actor.has("seam_unwind_start"):actor.seam_unwind_start=now
-				# A visual-only unwind inside the actual recovery state. No
-				# readiness changes, and it ends if the host ends recovery.
-				recovery_pose *= 1.0-smoothstep(0.0,850.0,float(now-int(actor.seam_unwind_start)))
+			model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
+			model.position=Vector3.ZERO
+			model.rotation.x=0.
+			model.rotation.z=0.
+			if cue.has("seam_origin"):root.position=WILD_OFFSET+Vector3(cue.seam_origin)
+			var now:int=preload("res://combat_clock.gd").now()
+			model.get_node("RootBundle").live(cue if winding else {},world_position-WILD_OFFSET,actor.botanical_recovery,motion,pace,now,int(actor.get("hit_until",0))>now)
+			return
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
 			actor.get("husk_grounded",false) if int(actor.kind)==8 else actor.botanical_carry,int(actor.get("cinder_cracks",0)) if int(actor.kind)==17 else 0,action_key,retract)
 		if action_key=="slam_recovery" and retract>0.0 and Vector3(actor.get("rootwrought_mark",Vector3.INF)).is_finite():

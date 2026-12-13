@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## Two private worlds, one deterministic clock, independent style layers.
 const Catalog=preload("res://developer_arena/enemy_style_catalog.gd")
-const Fixtures={"nightbloom":preload("res://developer_arena/nightbloom_exhibit.gd"),"brambleknot":preload("res://developer_arena/brambleknot_exhibit.gd"),"huskwhorl":preload("res://developer_arena/huskwhorl_exhibit.gd"),"cinderbole":preload("res://developer_arena/cinderbole_exhibit.gd"),"thornweft":preload("res://developer_arena/thornweft_exhibit.gd"),"mouldmass":preload("res://developer_arena/mouldmass_exhibit.gd"),"blightbell":preload("res://developer_arena/blightbell_exhibit.gd"),"pollenveil":preload("res://developer_arena/pollenveil_exhibit.gd"),"mantlefern":preload("res://developer_arena/mantlefern_exhibit.gd"),"coilpod":preload("res://developer_arena/coilpod_exhibit.gd")}
+const Fixtures={"nightbloom":preload("res://developer_arena/nightbloom_exhibit.gd"),"brambleknot":preload("res://developer_arena/brambleknot_exhibit.gd"),"huskwhorl":preload("res://developer_arena/huskwhorl_exhibit.gd"),"cinderbole":preload("res://developer_arena/cinderbole_exhibit.gd"),"thornweft":preload("res://developer_arena/thornweft_exhibit.gd"),"mouldmass":preload("res://developer_arena/mouldmass_exhibit.gd"),"blightbell":preload("res://developer_arena/blightbell_exhibit.gd"),"pollenveil":preload("res://developer_arena/pollenveil_exhibit.gd"),"mantlefern":preload("res://developer_arena/mantlefern_exhibit.gd"),"coilpod":preload("res://developer_arena/coilpod_exhibit.gd"),"seamroot":preload("res://developer_arena/seamroot_exhibit.gd")}
 const FRAME:=1./60.
 var world:Node
 var workbench:Control
@@ -81,6 +81,7 @@ func _populate_styles()->void:
 	if _fixture_id=="cinderbole":status.text="Cinderbole: the shader controls masked coal-bed/fissure glow; the independent particle style controls live crown, footsteps and rupture motes."
 	if _fixture_id=="thornweft":status.text="Thornweft uses baked bark and a live path mesh. Straight, arc and wave show the opening, advancing strand, hold and harmless recovery."
 	if _fixture_id=="mouldmass":status.text="Mouldmass · Off removes wet highlights. The rush stays centered for inspection. No particle layer."
+	if _fixture_id=="seamroot":status.text="Seamroot · In-place crawl, emergence and separate lash. Shader controls copper highlights. No particle layer."
 	if _fixture_id=="coilpod":status.text="Coilpod · Watch the plates part, one vine strike, then the exposed kernel. Shader controls the seam and active tendril."
 	if _fixture_id=="mantlefern":status.text="Mantlefern · The arch spreads, holds, buckles and gathers. Shader controls gold flecks and violet light. No separate particles."
 	if _fixture_id=="pollenveil":status.text="Pollenveil · Select a strain to watch the roots settle and petals open. Shader controls glow. Particles control pollen."
@@ -131,6 +132,7 @@ func _frame_cameras()->void:
 	for item in panels:
 		var at:=Vector3(0,1.,0.) if camera_choice.selected==2 else Vector3(0,.55,1.0)
 		if _fixture_id=="mouldmass":at=Vector3(0,.15,0)
+		if _fixture_id=="seamroot":at=Vector3(.54,.84,0.)
 		if _fixture_id=="coilpod":at=Vector3(0,.91,.56)
 		if _fixture_id=="mantlefern":at=Vector3(0,1.23,.55)
 		if _fixture_id=="pollenveil":at=Vector3(0,1.,0.)

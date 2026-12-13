@@ -390,20 +390,7 @@ static func _lanternmaw(model: Node3D) -> void:
 
 
 static func _seamroot(model: Node3D) -> void:
-	var roil := _pivot(model, "RootBundle", Vector3(0, 0.23, 0))
-	_oval(roil, "EnemyCore", Vector3.ZERO, Vector3(0.77, 0.39, 0.77), BARK)
-	for i in 8:
-		var dir := Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0))
-		var twist := dir.rotated(Vector3.UP, 0.75)
-		_cane(roil, "Roil%d_" % i, [dir * 0.78 - Vector3.UP * 0.15,
-			twist * 0.51 + Vector3.UP * 0.18, dir * 0.21 + Vector3.UP * 0.41,
-			Vector3(0.0, 0.55, 0.0)], 0.102, ROOT_TIP if i % 2 == 0 else BARK)
-	var braid := _pivot(roil, "BraidedLash", Vector3(0, 0.22, 0.06))
-	for i in 3:
-		_cane(braid, "Root", [Vector3(-0.11 + i * 0.11, 0, 0),
-			Vector3(0.06 - i * 0.04, 0.38, 0.07), Vector3(-0.05 + i * 0.05, 0.79, 0.14)],
-			0.085, BARK if i % 2 == 0 else ROOT_TIP)
-	braid.visible = false
+	preload("res://seamroot_presentation.gd").new().install(model)
 
 
 static func _thornweft(model: Node3D) -> void:
@@ -557,15 +544,7 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			lure.get_node("Lantern").scale=Vector3(.28,.36,.28)*(1.0+.45*pulse_tell)
 			model.get_node("PitcherBody").rotation.x=.16*r if action_key=="bite_recovery" else -.12*bite_tell
 		"seamroot":
-			var roil := model.get_node("RootBundle") as Node3D
-			var braid := roil.get_node("BraidedLash") as Node3D
-			var lashing:=action_key=="lash"
-			roil.position.y=0.23-0.30*w+0.16*r if not lashing else 0.23+0.12*w
-			roil.scale=Vector3(1.0-.22*w,1.0+.12*r,1.0-.22*w) if not lashing else Vector3.ONE
-			braid.visible=lashing and maxf(w,r)>.01
-			braid.rotation.x=-.44*w+1.15*r if lashing else 0.0
-			braid.rotation.z=.38*w-.25*r if lashing else 0.0
-			braid.scale=Vector3(1.0,1.0+1.4*r,1.0) if lashing else Vector3.ONE
+			model.get_node("RootBundle").sample(action_key=="lash",w,.125 if r>0. else -1.,roll_radians)
 		"spore_widow":
 			model.get_node("ThornweftPresentation").static_pose(w,r)
 		"pallbearer":

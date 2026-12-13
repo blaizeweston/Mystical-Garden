@@ -61,8 +61,11 @@ static func exercise(arena:Node) -> String:
 	if visual.model.get_meta("prototype_enemy_id","")!="seamroot":return "actual Stage selects Seamroot"
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
 	var bundle:Node3D=visual.model.get_node("RootBundle")
-	var braid:Node3D=bundle.get_node("BraidedLash")
-	if bundle.position.y>=.12 or braid.visible:return "emergence gathers low; no premature braided lash"
+	if not bundle.pending or bundle.lashing or bundle.landing.distance_to(mark)>.01:return "only the committed emergence is pending"
+	var late:Dictionary=Attacks.poses(warnings)[0].duplicate()
+	late.remaining=.08
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,late)
+	if bundle.position.y>-.26 or bundle.body.get_blend_shape_value(7)>0.:return "emergence gathers low; no premature braided lash"
 	var hp:float=Vitals.current_hp(player)
 	var event_start:int=arena.combat_event_serial
 	var due:int=scout.windup
@@ -90,7 +93,7 @@ static func exercise(arena:Node) -> String:
 	if recovery<=Clock.now() or deadline<=recovery:return "recovery before longer independent emergence cooldown"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25)
-	if root.position.distance_to(arena.stage.WILD_OFFSET+mark)>.05 or visual.has("burrow") or braid.visible:return "actual landing visible immediately without fake post-impact travel"
+	if root.position.distance_to(arena.stage.WILD_OFFSET+mark)>.05 or visual.has("burrow") or bundle.body.get_blend_shape_value(0)<.99 or bundle.lashing:return "actual landing visible immediately without fake post-impact travel"
 	hp=Vitals.current_hp(player)
 	player.pos=mark+direction*1.8
 	arena.set_control("movement",false)
@@ -105,12 +108,19 @@ static func exercise(arena:Node) -> String:
 	if warnings.size()!=1 or warnings[0].role!="enemy_sweep" or warnings[0].pose!="lash" or not is_equal_approx(float(warnings[0].span),2.35):return "distinct exact arc warning"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
-	if not braid.visible or braid.rotation.x>=0.0:return "visible gathered root-bundle windup"
+	# Lock can already be a tick into the blend. Check the weights at the sampled time.
+	var elapsed:=clampf(1.-float(warnings[0].remaining)/bundle.windup(true),.001,1.)
+	var gather:float=bundle.body.get_blend_shape_value(4)
+	if not bundle.lashing or not is_equal_approx(gather,1.-elapsed/.28) or visual.model.basis.z.normalized().distance_to(direction)>.01:
+		return "gather at committed lock %s t=%s weight=%s facing=%s expected=%s"%[bundle.lashing,elapsed,gather,visual.model.basis.z,direction]
 	player.pos=origin+direction*1.4
 	due=int(scout.windup)
 	event_start=arena.combat_event_serial
 	arena.enemy_framework.invalidate()
 	if not arena.enemy_framework.prepare() or scout.attack.framework_release.sector!=sector:return "separately aimed arc capture survives rebuild"
+	Lob.advance_to(arena,due-210)
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(arena.attack_hints_snapshot())[0])
+	if bundle.body.get_blend_shape_value(7)<.89:return "braid reaches its raised crown before contact"
 	Lob.advance_to(arena,due-20)
 	if Vitals.current_hp(player)!=hp:return "no damage before the arc"
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
@@ -119,12 +129,14 @@ static func exercise(arena:Node) -> String:
 	if Vitals.current_hp(player)>=hp or scout.pos.distance_to(origin)>.05 or events.size()!=1 or events[0].shape!="sector" or not is_equal_approx(float(events[0].span),2.35) or scout.framework_cooldowns.seamroot_burrow!=deadline or scout.framework_sequence!=0:return "grounded arc contacts once and completes the emergence sequence without retiming cooldown"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25)
-	if not braid.visible or braid.rotation.x<=.5:return "extended braided root during real recovery"
-	var extended:float=braid.scale.y
+	if bundle.body.get_blend_shape_value(9)<.99:return "extended braided root during real recovery"
+	Lob.advance_to(arena,due+125)
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.125)
+	if bundle.body.get_blend_shape_value(11)<.55:return "middle of the committed sweep"
 	Lob.advance_to(arena,due+500)
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+scout.pos,false,.25)
-	if not arena.stage.scout_models[0].botanical_recovery or braid.scale.y>=extended-.25:return "braided root begins unwinding within actual recovery"
+	if not arena.stage.scout_models[0].botanical_recovery or bundle.body.get_blend_shape_value(14)<.75 or bundle.body.get_blend_shape_value(11)>0.:return "braided root begins unwinding within actual recovery"
 	if arena.enemy_framework.sim.rules.attack_ready(0,3,arena.enemy_framework.sim.clock.tick):return "new lash is never available before another actual emergence"
 	# A second settled emergence is avoidable even if a player stands in
 	# the dashed approach. The next three casts test actual interruption.

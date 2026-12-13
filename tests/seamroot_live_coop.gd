@@ -89,6 +89,8 @@ func guest_run()->void:
 	if not require(await until(func():return marked("landed") and Vitals.current_hp(game.players[peer])==float(read("landed")) and Vector3(game.stage.scout_models[slot].get("last",Vector3.INF)).distance_to(game.Stage.WILD_OFFSET+expected.to)<.05),"same guest HP and exact actual landing"):return
 	mark("landed-seen")
 	if not require(await until(func():return marked("lash") and hints().any(func(h):return h.get("cue","")=="Braided root lash" and h.role=="enemy_sweep" and pos(h.from).is_equal_approx(read("lash").from) and is_equal_approx(float(h.radius),2.8) and is_equal_approx(float(h.span),2.35))),"exact separate follow-up sector"):return
+	var rig:Node3D=game.stage.scout_models[slot].model.get_node("RootBundle")
+	if not require(await until(func():return rig.pending and rig.lashing and rig.get_parent().basis.z.normalized().distance_to(read("lash").direction)<.01),"guest braid aligned with committed direction"):return
 	mark("lash-seen")
 	if not require(await until(func():return marked("done") and Vitals.current_hp(game.players[peer])==float(read("done"))),"no fictitious second damage in the rear"):return
 	mark("done-seen")

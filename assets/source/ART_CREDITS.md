@@ -1,5 +1,11 @@
 # Asset credits
 
+## Seamroot · Copper and Plum
+
+Original Mystical Garden Blender 5.2.3 modeling and animation from the owner-selected concept C palette revision. No outside meshes or textures. The editable study in the local review collection is `Incoming_Models/Enemies/Seamroot/Blender Study/Seamroot - Copper and Plum.blend` (SHA-256 `6981C664D103E3A7B4EB68038CE68B31B34380F57E1E41FA7DA2AEECAF40DA5A`).
+
+Run [the Blender exporter](../../tools/author_seamroot.py) with the study and [runtime destination](../enemies/seamroot_presentation/) after `--`. It samples the growth rings at consistent indices across 17 shapes. The 7,146-triangle surface keeps the loose roots, bark frills and braided lash together. The [shader](../shaders/seamroot.gdshader) uses vertex pigments, grain coordinates and tissue IDs to animate the crawl and fit the sweep to the committed sector. Repeated export produced SHA-256 `CB85711B3E9D330443F5C16265EF4D7921D199F6C3DB51FD06A084A41E18A8AC`.
+
 ## Coilpod · Ivory Rift
 
 Original Mystical Garden modeling and animation in Blender 5.2.3. No external textures or third-party assets. The editable master is `Incoming_Models/Enemies/Coilpod/Blender Study - Extended Lash/Coilpod - Ivory Rift.blend` in the local review collection (SHA-256 `A009B7EF11E76ACB5A48321C58F5CA28014C47B1C9DA1509843237753ABEB0A0`). Use this revision for the extended upper and middle lashes.

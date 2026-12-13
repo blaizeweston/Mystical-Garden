@@ -135,6 +135,24 @@ static func verify(arena:Node)->String:
 		if pod.body.get_blend_shape_value(key)>0. or pod.surface.get_shader_parameter("strike")!=0.:return "rewind clears the extended tip"
 		lab.seek(contact)
 		if other_pod.body.get_blend_shape_value(key)<.99:return "repeatable lash"
+	if not select(lab.enemy,"seamroot"):return "Seamroot selectable"
+	for action in ["burrow","lash","crawl"]:
+		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "independent Seamroot actions"
+		var bundle:Node3D=lab.panels[0].fixture.rig
+		var preview:Node3D=lab.panels[1].fixture.rig
+		if bundle.body.mesh!=preview.body.mesh or bundle.surface==preview.surface:return "shared braid geometry, independent materials"
+		if bundle.surface.get_shader_parameter("energy")!=1. or preview.surface.get_shader_parameter("energy")!=0.:return "independent copper highlights"
+		var t:float=.5+bundle.windup(action=="lash")+.125
+		var key:=11 if action=="lash" else 1
+		lab.seek(t)
+		if action=="crawl":
+			if not is_equal_approx(bundle.stride,preview.stride) or bundle.stride<=0.:return "shared gait clock"
+			continue
+		if bundle.body.get_blend_shape_value(key)<.99:return "sampled emergence or sweep"
+		lab.seek(0.)
+		if bundle.body.get_blend_shape_value(key)>0.:return "rewind clears the root pose"
+		lab.seek(t)
+		if preview.body.get_blend_shape_value(key)<.99:return "reproducible root pose"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

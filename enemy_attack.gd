@@ -382,6 +382,9 @@ static func poses(warnings: Array) -> Dictionary:
   if hint.has("pulse"):entry.pulse=hint.pulse
   if hint.has("elapsed"):entry.elapsed=hint.elapsed
   if hint.has("total"):entry.total=hint.total
+  if hint.pose=="burrow" or (hint.pose=="lash" and hint.has("span")):
+   entry.seam_origin=Vector3(hint.from[0],0.,hint.from[2])
+   if hint.pose=="lash":entry.seam_sector=Vector2(hint.radius,hint.span)
   if hint.pose in ["coil_lash_left","coil_lash_right"] and hint.has("span"):
    entry.coil_sector=Vector2(hint.radius,hint.span)
    entry.coil_origin=Vector3(hint.from[0],0.,hint.from[2])

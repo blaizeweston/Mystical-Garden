@@ -4,13 +4,21 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Seamroot · December 13 · feature review
+
+`feature/seamroot-copper-plum` starts at local main `37baa045ec4b0f424b1a1534ca77820da51f1408`. The owner approved [Copper and Plum](../assets/source/ART_CREDITS.md#seamroot--copper-and-plum) for Godot testing. The [live model](../seamroot_presentation.gd) reads the existing marked exit, real landing, separately committed lash and recovery. The targetable knot stays at the origin until relocation. The seam deals no damage. No changes to the encounter, rewards, saves or neural framework.
+
+Seven disposable checks passed in `.godot/validation/runs/seamroot-b`, IDs `seamroot-1213-b-<fixture>` for `enemy_redesign_models`, `seamroot_live`, `seamroot_suspend`, `botanical_elites`, `world_presentation`, `dev02_lifecycle` and the independent host/guest `seamroot_live_coop`. The first DEV02 run in `seamroot-a` caught an assumption in the new test about the initial gather frame. It now checks interpolation at the sampled warning time and the raised crown separately. Map regenerated. Focused and Connected were previews only.
+
+Review `Incoming_Models/Enemies/Seamroot/Godot Review/Seamroot Review.html` in the local asset collection. Stepped Godot 4.7.2 solo Arena footage includes a real dodge, pursuit and a separate lash. F4 → Enemy Presentation → Seamroot offers three in-place studies. Await owner review before merging. The next concept choice is **Lanternmaw**. Retain its [physical Lantern Moss lure and separate bite](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#physical-lure-and-lanternmaw-ordinary-admission). No model work until the direction is selected.
+
 ### Coilpod · December 13 · integrated on local main
 
 The owner approved [Ivory Rift](../assets/source/ART_CREDITS.md#coilpod--ivory-rift) after reviewing the extended lashes in the Testing Arena. Local main fast-forwarded from `d17168561dab513ccc40b664f3f861a716a59f07` to `0ca1fa879b7de64b3e983948d7bbcdeb4c0c4a63` on `feature/coilpod-ivory-rift`. The two title imports, `project.godot` and temporary native lock file retained their original hashes.
 
 Three post-integration checks passed under `.godot/validation/runs/coilpod-main` with disposable profiles. Run IDs are `coilpod-1213-main-enemy_redesign_models`, `coilpod-1213-main-coilpod_live` and `coilpod-1213-main-coilpod_live_coop`. The last used independent host and guest processes. See below for the feature checks and review captures.
 
-**Next · Seamroot** (`seamroot`, floor four). Choose a direction from the local review collection in `Incoming_Models/Enemies/Seamroot` before building the standalone Blender study. The three plates are A · Ironburl, B · Ghostlace and C · Redwake. Compare the low crawl, the separate roots breaking through the soil and the single braid drawn back to sweep. Preserve the [marked exit and independently warned lash](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#certified-landing-and-seamroot-ordinary-admission). The seam itself deals no damage. Review animation before Godot integration.
+**Prior handoff · Seamroot** (`seamroot`, floor four). Choose a direction from the local review collection in `Incoming_Models/Enemies/Seamroot` before building the standalone Blender study. The three plates are A · Ironburl, B · Ghostlace and C · Redwake. Compare the low crawl, the separate roots breaking through the soil and the single braid drawn back to sweep. Preserve the [marked exit and independently warned lash](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#certified-landing-and-seamroot-ordinary-admission). The seam itself deals no damage. Review animation before Godot integration.
 
 Eleven of the nineteen regular enemy models are integrated. The eight remaining art passes are Seamroot, Lanternmaw, Gravegraft, Hookthief, Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden. The owner resumed the art pass with Blender after the December 6 Meshy deferral. Root Shepherd stays reserved.
 
