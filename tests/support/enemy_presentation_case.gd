@@ -121,6 +121,20 @@ static func verify(arena:Node)->String:
 		if arch.surface.get_shader_parameter("energy")!=1. or preview.surface.get_shader_parameter("energy")!=0.:return "independent fern glow"
 		lab.seek(3.7)
 		if not is_equal_approx(fall,preview.body.get_blend_shape_value(5)):return "repeatable collapse"
+	if not select(lab.enemy,"coilpod"):return "Coilpod selectable"
+	for action in ["upper","middle"]:
+		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "individual lashes selectable"
+		var pod:Node3D=lab.panels[0].fixture.rig
+		var other_pod:Node3D=lab.panels[1].fixture.rig
+		var key:=3 if action=="upper" else 9
+		var contact:=1.395 if action=="upper" else 1.345
+		lab.seek(contact)
+		if pod.body.get_blend_shape_value(key)<.99 or pod.body.mesh!=other_pod.body.mesh or pod.surface==other_pod.surface:return "one shared pod mesh, independent materials"
+		if pod.surface.get_shader_parameter("energy")!=1. or other_pod.surface.get_shader_parameter("energy")!=0.:return "independent raspberry seam"
+		lab.seek(0.)
+		if pod.body.get_blend_shape_value(key)>0. or pod.surface.get_shader_parameter("strike")!=0.:return "rewind clears the extended tip"
+		lab.seek(contact)
+		if other_pod.body.get_blend_shape_value(key)<.99:return "repeatable lash"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

@@ -369,24 +369,7 @@ static func _stalkling(model:Node3D)->void:
 		_cane(leg,"Shoot",[Vector3(0,.12,0),Vector3(side*.22,.46,.11),Vector3(side*.35,.35,.33)],.045,THORN)
 
 static func _coilpod(model: Node3D) -> void:
-	_root_base(model, 6, 0.72, BARK)
-	var pod := _pivot(model, "Pod", Vector3(0, 0.63, 0))
-	_oval(pod, "EnemyCore", Vector3.ZERO, Vector3(0.72, 0.80, 0.72), Color("#c7955a"))
-	for i in 6:
-		var seam := _pivot(pod, "Shell%d" % i)
-		seam.rotation.y = TAU * i / 6.0
-		var plate := _pivot(seam, "Plate", Vector3(0, -0.12, 0.20))
-		_oval(plate, "BarkPlate", Vector3(0, 0.19, 0.14), Vector3(0.41, 0.86, 0.29), BARK)
-		_cane(plate, "Grain", [Vector3(0, 0, 0.26), Vector3(0, 0.22, 0.29),
-			Vector3(0, 0.60, 0.15)], 0.031, ROOT_TIP)
-	var lashes := _pivot(pod, "Tendrils")
-	for i in 3:
-		var whip := _pivot(lashes, "Lash%d" % i)
-		whip.rotation.y = TAU * i / 3.0
-		_cane(whip, "Whip", [Vector3.ZERO, Vector3(0.14, 0.25, 0.42),
-			Vector3(-0.02, 0.09, 0.62)], 0.065, Color("#bc9664"))
-	lashes.visible = false
-
+	preload("res://coilpod_presentation.gd").new().install(model)
 
 static func _lanternmaw(model: Node3D) -> void:
 	var pitcher := _pivot(model, "PitcherBody", Vector3(0, 0.38, -0.10))
@@ -561,23 +544,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 				var leg:=model.get_node("LegLeft" if side<0 else "LegRight") as Node3D
 				leg.rotation.x=sin(roll_radians*2.25)*side*.42*(1.0-maxf(w,r))-.40*w+.20*r
 		"hollowback":
-			var pod := model.get_node("Pod") as Node3D
-			var directional:=action_key in ["coil_lash_left","coil_lash_right"]
-			var exposed:=0.0 if action_key=="coil_idle" else maxf(w,r)
-			for i in 6:
-				pod.get_node("Shell%d/Plate" % i).rotation.x = -0.80 * exposed
-			var lashes := pod.get_node("Tendrils") as Node3D
-			lashes.visible = exposed > 0.0
-			for i in 3:
-				var whip:=lashes.get_node("Lash%d" % i) as Node3D
-				var side:float=-1.0 if action_key=="coil_lash_left" else 1.0
-				var selected:bool=directional and i==(0 if side<0.0 else 1)
-				whip.visible=(selected and retract<.995) if directional else true
-				whip.position=Vector3(side*.18,0,.08) if selected else Vector3.ZERO
-				whip.rotation.y=side*(.62*w-.38*r*(1.0-retract)) if selected else TAU*i/3.0
-				whip.rotation.z=side*.16*w if selected else 0.0
-				whip.rotation.x=(-.65*w-.13*r*(1.0-retract)) if selected else ((.55*w-.60*r) if i==posmod(spore_index,3) else .15*exposed)
-				whip.scale=Vector3(1.0,1.0,1.0+.66*w+2.2*r*(1.0-retract)) if selected else Vector3.ONE
+			model.get_node("IvoryRift").sample(action_key=="coil_lash_right",w,
+				retract*.65 if r>0. and w<=0. else -1.,roll_radians)
 		"lantern_lure":
 			var mouth := model.get_node("PitcherBody/Mouth") as Node3D
 			var bite_tell := w if action_key == "bite" else 0.0

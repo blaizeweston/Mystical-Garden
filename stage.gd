@@ -791,6 +791,15 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		var now:int=preload("res://combat_clock.gd").now()
 		model.get_node("FrondScreen").live(cue,world_position-WILD_OFFSET,motion,pace,now,int(actor.get("hit_until",0))>now)
 		return
+	if actor.get("botanical",false) and int(actor.kind)==11:
+		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
+		model.position=Vector3.ZERO
+		model.rotation.x=0.
+		model.rotation.z=0.
+		if cue.has("coil_origin"):root.position=WILD_OFFSET+Vector3(cue.coil_origin)
+		var now:int=preload("res://combat_clock.gd").now()
+		model.get_node("IvoryRift").live(cue if winding else {},actor.botanical_recovery,motion,pace,now,int(actor.get("hit_until",0))>now)
+		return
 	if actor.get("botanical",false) and int(actor.kind)==6:
 		model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)/(root.scale.x if root!=foe else 1.)
 		model.get_node("BlightbellPresentation").live(actor,winding,cue,world_position-WILD_OFFSET,preload("res://combat_clock.gd").now())
@@ -899,22 +908,6 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 					if not actor.has("rootwrought_pry_start"):actor.rootwrought_pry_start=now
 					retract=1.0-smoothstep(250.0,1200.0,float(now-int(actor.rootwrought_pry_start)))
 					recovery_pose=retract
-		if int(actor.kind)==11:
-			if winding:
-				actor.coil_pose=cue.get("mode","coil_idle")
-				actor.erase("coil_retract_start")
-				recovery_pose=0.0
-			elif not actor.botanical_recovery:
-				actor.erase("coil_pose")
-				actor.erase("coil_retract_start")
-				recovery_pose=0.0
-			action_key=actor.get("coil_pose","coil_idle")
-			if not winding and actor.botanical_recovery:
-				var now:int=preload("res://combat_clock.gd").now()
-				if not actor.has("coil_retract_start"):actor.coil_retract_start=now
-				# The tendril retracts while the actual recovery state holds
-				# the visual shell opening. This does not change damage.
-				retract=smoothstep(0.0,650.0,float(now-int(actor.coil_retract_start)))
 		if int(actor.kind)==13:
 			if winding:
 				actor.seam_pose=cue.get("mode","burrow")

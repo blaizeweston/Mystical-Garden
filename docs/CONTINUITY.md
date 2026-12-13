@@ -4,13 +4,25 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Coilpod · December 13 · Arena review on feature/coilpod-ivory-rift
+
+The owner chose concept C, [Ivory Rift](../assets/source/ART_CREDITS.md#coilpod--ivory-rift), and approved the extended-lash study for Godot review. This branch starts at local main `d17168561dab513ccc40b664f3f861a716a59f07`. The four pending main files stay outside this checkpoint. **Next** is owner review of the two attacks before any promotion. Ten regular models are integrated on main. Coilpod would be the eleventh.
+
+The former `hollowback` placeholder now uses a single 6,224-triangle surface and twelve coordinated poses. The existing warning supplies facing, radius and span. The upper and middle tendrils strike independently. The shell stays open during the real vulnerable recovery. Restoring that state without a preceding windup skips the lash. The third vine stays curled. The catalog ID, armor, targeting, damage, trophy, progression, saves and neural framework are unchanged.
+
+In **Developer Testing Arena → F4 → Enemies**, spawn a single Coilpod with attacks on. Dodge during its first tell and watch the second lock face the new position. Under **Enemy Presentation → Coilpod**, select either lash, pause and step. The local review folder `Incoming_Models/Enemies/Coilpod/Godot Review` contains `Coilpod Review.html`, `Coilpod Arena.mp4` and `Coilpod Pursuit.mp4`. The videos are stepped solo Godot 4.7.2 Compatibility captures under Moonwater at 1100 × 720. The first shows normal and closer views. The second shows movement, evasion and renewed targeting at normal distance. These are visual checks. Packaged, performance and separate-PC checks remain outside this review.
+
+Two GLB exports matched byte for byte. Initial scratch reimport churn was cleared, the ignored navigation DLL was verified against main and the final import was clean. The recording harness now handles removal of a released attack and observes the automatic second cast. Seven source fixtures passed under `.godot/validation/runs/coilpod-a` with run IDs prefixed `coilpod-1213-a-` and suffixed by `enemy_redesign_models`, `dev02_lifecycle`, `coilpod_live`, `coilpod_live_coop`, `coilpod_suspend`, `botanical_elites` and `world_presentation`. Co-op used an independent headless host and guest. The model and lifecycle checks passed again with prefix `coilpod-1213-b-` in `coilpod-b` after turning the upper lash across the Workbench camera.
+
+The first previews assigned the sector to the wrong file, obscuring the Orchard match. Registering it under `enemy_attack.gd` before Orchard restored both. The review harness also needed to expect the pair fixture only in Connected. The regenerated map and final previews in `.godot/validation/coilpod-{focused,connected}-verified.json` resolve all scopes with 287 unit and 418 connected selections in the uncached checkout. These are plan counts. Only the focused fixtures above were run.
+
 ### Mantlefern · December 13 · integrated on local main
 
 The owner approved [Weeping Arch](../assets/source/ART_CREDITS.md#mantlefern--weeping-arch) after seeing the full-size arch in the Arena. Local main fast-forwarded from `309b365608a485eabd2a6d8e0d07e766eea1c4f1` to `cd25e032f16e70b80a13e66f99f7a1b47dbae85b` on `feature/mantlefern-weeping-arch`. Ten regular enemy models are integrated. The two title imports, `project.godot` and temporary lock file retained their original hashes.
 
 On main, `mantlefern-1213-main-mantlefern_live` and `mantlefern-1213-main-mantlefern_live_coop` passed with disposable profiles. The first model check stopped before launch because the results directory already existed. The isolated rerun `mantlefern-1213-main-retry-enemy_redesign_models` passed under `.godot/validation/runs/mantlefern-main/enemy_redesign_models`.
 
-**Next · Coilpod** (`hollowback`, floor four). Three concept plates in the external asset review folder `Incoming_Models/Enemies/Coilpod` show the closed shell, lash and exposed recovery. Await the owner's choice between Amber Spindle, Tidewheel and Ivory Rift before modeling.
+The subsequent Coilpod review above supersedes the earlier concept selection request.
 
 The former `willow` placeholder has a dedicated presentation branch in Stage. It respects the existing active screen position and facing even during a grasp. A bow hit may displace the enemy. The arch now folds with the recoil, retaining its last facing. Catalog identity, damage, break threshold, root grasp, rewards, saves and the neural framework are unchanged.
 

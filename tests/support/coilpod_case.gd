@@ -55,11 +55,9 @@ static func exercise(arena:Node) -> String:
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
 	if visual.model.get_meta("prototype_enemy_id","")!="hollowback":return "actual Stage chooses Coilpod prototype"
-	var plate:Node3D=visual.model.get_node("Pod/Shell0/Plate")
-	var lashes:Node3D=visual.model.get_node("Pod/Tendrils")
-	var left:Node3D=lashes.get_node("Lash0")
-	var right:Node3D=lashes.get_node("Lash1")
-	if not is_zero_approx(plate.rotation.x) or lashes.visible:return "closed resting silhouette"
+	var rig:Node3D=visual.model.get_node("IvoryRift")
+	var skin:MeshInstance3D=rig.body
+	if range(skin.get_blend_shape_count()).any(func(i):return not is_zero_approx(skin.get_blend_shape_value(i))):return "closed resting silhouette"
 	var closed:=incoming(arena,0)
 	if closed!=preload("res://enemy_balance.gd").armor(4) or closed>=4 or scout.framework_sequence!=0:return "closed shell applies actual armor and only first slot is legal"
 	if not Cast.lock_attack(arena,scout,"hollowback_stomp"):return "real scripted first tendril slot"
@@ -72,13 +70,15 @@ static func exercise(arena:Node) -> String:
 	if warnings.size()!=1 or warnings[0].role!="enemy_sweep" or warnings[0].pose!="coil_lash_left" or not is_equal_approx(float(warnings[0].radius),2.4):return "host warning depicts only the actual lash sector"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
-	if not lashes.visible or not left.visible or right.visible or lashes.get_node("Lash2").visible or plate.rotation.x>-.5 or left.rotation.y>=0:return "one left tendril draws taut with plates visually open, not a simultaneous attack"
+	if skin.get_blend_shape_value(0)<.65 or rig.middle or not rig.pending or not visual.model.basis.z.normalized().is_equal_approx(direction):return "left tell opens plates toward the locked sector"
 	if incoming(arena,0)!=4:return "open shell admits the full ordinary damage"
 	var hp:float=Vitals.current_hp(player)
 	var event_start:int=arena.combat_event_serial
 	var due:int=scout.windup
 	player.pos=origin-direction*1.35
 	Lob.advance_to(arena,due-20)
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(arena.attack_hints_snapshot())[0])
+	if skin.get_blend_shape_value(1)+skin.get_blend_shape_value(2)<.99 or skin.get_blend_shape_value(7)>0.:return "only the upper coil pulls taut"
 	if Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty():return "no premature lash or pulse"
 	var encoded:=Codec.new().encode(arena.encounter.savepoint())
 	if encoded.is_empty():return "first lash is a value-only capture"
@@ -98,13 +98,14 @@ static func exercise(arena:Node) -> String:
 	if deadline<=ready or ready<=Clock.now():return "left recovery and independent cooldown"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
-	var extended:float=left.scale.z
-	if not left.visible or extended<2.2 or plate.rotation.x>-.5:return "left tendril extends with open plates during actual recovery"
+	if skin.get_blend_shape_value(2)<.99 or not rig.fit.is_equal_approx(Vector2.ONE):return "actual release extends the upper vine to the nominal sector"
+	rig.live({},true,Vector3.ZERO,0.,Clock.now()+45,false)
+	if skin.get_blend_shape_value(3)<.99:return "extended upper contact"
 	hp=Vitals.current_hp(player)
 	Lob.advance_to(arena,due+500)
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
-	if not visual.botanical_recovery or left.scale.z>=extended-.5 or plate.rotation.x>-.5 or incoming(arena,0)!=4:return "tendril retracts while actual recovery still holds plates open and vulnerable"
+	if not visual.botanical_recovery or skin.get_blend_shape_value(6)<.9 or skin.get_blend_shape_value(3)>0. or incoming(arena,0)!=4:return "tendril retracts while actual recovery still holds plates open and vulnerable"
 	# Move to the opposite side during the real opening; the second
 	# accepted action must aim afresh, not repeat the first geometry.
 	player.pos=origin-direction*1.35
@@ -119,16 +120,21 @@ static func exercise(arena:Node) -> String:
 	if warnings.size()!=1 or warnings[0].pose!="coil_lash_right" or not is_equal_approx(float(warnings[0].span),1.35):return "independent right warning"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
-	if left.visible or not right.visible or right.rotation.y<=0.0:return "distinct right tendril winds up, no residual left lash"
+	if not rig.middle or not rig.pending or skin.get_blend_shape_value(0)<.65 or not visual.model.basis.z.normalized().is_equal_approx(other_dir):return "distinct right tendril winds up, no residual left lash"
 	arena.enemy_framework.invalidate()
 	if not arena.enemy_framework.prepare() or scout.attack.framework_release!=other or scout.framework_cooldowns.hollowback_stomp!=deadline:return "right capture and prior left deadline survive rebuild"
 	player[Conditions.STATE]=player[Conditions.STATE].clear_grace()
 	due=int(scout.windup);event_start=arena.combat_event_serial
 	Lob.advance_to(arena,due-20)
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(arena.attack_hints_snapshot())[0])
+	if skin.get_blend_shape_value(7)+skin.get_blend_shape_value(8)<.99 or skin.get_blend_shape_value(1)>0.:return "only the middle coil pulls taut"
 	if Vitals.current_hp(player)!=hp:return "no early right hit"
 	Lob.advance_to(arena,due)
 	events=Preview.release_events(arena,event_start)
 	if Vitals.current_hp(player)>=hp or events.size()!=1 or events[0].shape!="sector" or scout.framework_cooldowns.hollowback_stomp!=deadline or scout.framework_sequence!=0 or incoming(arena,0)!=4:return "right lash contacts once, closes sequence and retains full exposed recovery"
+	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
+	if skin.get_blend_shape_value(8)<.99:return "right release uses middle vine"
 	var second_deadline:int=scout.framework_cooldowns.hollowback_right_lash
 	if second_deadline<=int(scout.ready):return "second slot owns separate cooldown"
 	# Let left become legal again, keeping the other slot's actual deadline.
@@ -154,6 +160,6 @@ static func exercise(arena:Node) -> String:
 	if Vitals.current_hp(player)!=hp or not Preview.release_events(arena,event_start).is_empty() or scout.framework_cooldowns.hollowback_right_lash!=second_deadline or scout.framework_sequence!=0 or incoming(arena,0)!=closed:return "cancelled cast recloses the shell and cannot leave a phantom release or second beat"
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,false,.25)
-	if lashes.visible or not is_zero_approx(plate.rotation.x):return "cancelled pose cleans up immediately"
+	if rig.pending or rig.released>=0 or range(skin.get_blend_shape_count()).any(func(i):return not is_zero_approx(skin.get_blend_shape_value(i))):return "cancelled pose cleans up immediately"
 	arena.clear_enemies()
 	return ""

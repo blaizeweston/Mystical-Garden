@@ -1,5 +1,13 @@
 # Asset credits
 
+## Coilpod · Ivory Rift
+
+Original Mystical Garden modeling and animation in Blender 5.2.3. No external textures or third-party assets. The editable master is `Incoming_Models/Enemies/Coilpod/Blender Study - Extended Lash/Coilpod - Ivory Rift.blend` in the local review collection (SHA-256 `A009B7EF11E76ACB5A48321C58F5CA28014C47B1C9DA1509843237753ABEB0A0`). Use this revision for the extended upper and middle lashes.
+
+Run [the Blender exporter](../../tools/author_coilpod.py) with that file and [the runtime directory](../enemies/coilpod_presentation/) after `--`. The single double-sided surface has 6,224 triangles, twelve relative poses, six root feet, overlapping ivory husks, a mulberry kernel and three coiling vines. The [shader](../shaders/coilpod.gdshader) uses the study's point colors, grain coordinates and tissue tags for veins, amber flecks, the seam and a highlight on the active vine.
+
+Local +Z faces the committed aim. [Presentation](../../coilpod_presentation.gd) fits the extended pose to the received sector and folds each vine back during recovery. The third curl never attacks. The shape keys and shader have no collision. [Phase Shell](../../mob_sim/abilities/phase_shell.gd) and the existing encounter own armor and the two actual attacks.
+
 ## Mantlefern · Weeping Arch
 
 Original Mystical Garden art, modeled and animated in Blender 5.2.3. No third-party assets. The editable master is in the local review collection at `Incoming_Models/Enemies/Mantlefern/Blender Study/Mantlefern - Weeping Arch.blend` (SHA-256 `049E3DE26CE22EA958EC961BEA9EC5CE381D0A4C707995BC6B76A7BABAF71C47`).

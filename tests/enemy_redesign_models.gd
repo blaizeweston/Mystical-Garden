@@ -33,8 +33,8 @@ func snapshot(model: Node3D) -> Dictionary:
 		var part := child as Node3D
 		if str(model.get_path_to(part)).contains("NightbloomMagic"):continue
 		result[str(model.get_path_to(part))] = [part.transform, part.visible]
-		if part.name=="FrondScreen":
-			result["mantle_morphs"]=range(part.body.get_blend_shape_count()).map(func(i):return part.body.get_blend_shape_value(i))
+		if part.name in ["FrondScreen","IvoryRift"]:
+			result[str(part.name)+"_morphs"]=range(part.body.get_blend_shape_count()).map(func(i):return part.body.get_blend_shape_value(i))
 		if part.name=="ThornweftPresentation":result["thornweft_morphs"]=part.weights.duplicate()
 		if model.get_meta("prototype_enemy_id","") in ["thornmaw","ashen_hart"] and part is Skeleton3D:
 			var poses:Array[Transform3D]=[]
@@ -86,7 +86,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "MantlefernBody" if id=="willow" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -122,6 +122,23 @@ func run() -> void:
 					and bell.surface_get_array_index_len(0)+stem.surface_get_array_index_len(0)<=6200*3,"Blightbell shares one skin over two bounded surfaces")
 				check(flower.bell.get_blend_shape_value(0)>.98 and -flower.bell.basis.y.y>.8
 					and flower.stem.get_blend_shape_value(3)>.98,"Blightbell gathers and raises the closed bud above the roots")
+			"hollowback":
+				var rig:Node3D=actor.get_node("IvoryRift")
+				var skin:ArrayMesh=rig.body.mesh
+				check(mesh_count==1 and skin.get_surface_count()==1 and skin.surface_get_array_index_len(0)<=6500*3
+					and skin.get_blend_shape_count()==12, "one bounded shell, kernel and three vines")
+				rig.live({},true,Vector3.ZERO,0.,1000,false)
+				check(rig.released<0 and rig.body.get_blend_shape_value(6)>.99,"restored exposure does not replay a strike")
+				var warning:={"mode":"coil_lash_right","target":Vector3.BACK,"coil_origin":Vector3.ZERO,
+					"remaining":.1,"coil_sector":Vector2(3.,1.62)}
+				rig.live(warning,false,Vector3.ZERO,0.,1200,false)
+				rig.live({},true,Vector3.ZERO,0.,1300,false)
+				rig.live({},true,Vector3.ZERO,0.,1345,false)
+				check(rig.body.get_blend_shape_value(9)>.99 and rig.fit.is_equal_approx(Vector2(1.25,1.2)),
+					"middle vine follows the supplied sector, including adjusted radius and arc")
+				rig.live(warning,false,Vector3.ZERO,0.,1600,false)
+				rig.live({},false,Vector3.ZERO,0.,1616,false)
+				check(snapshot(actor)==rest and rig.released<0 and not rig.pending,"cancellation seals the entire pod")
 			"willow":
 				var rig:Node3D=actor.get_node("FrondScreen")
 				var skin:ArrayMesh=rig.body.mesh
@@ -183,7 +200,7 @@ func run() -> void:
 		var second := Models.make_model(id)
 		check(second != null and second != actor, "%s actors own separate transforms" % id)
 		if second != null:
-			if id in ["rootbound","thornmaw","wasp","ashen_hart","spore_widow","bellcap","willow"]:root.add_child(second)
+			if id in ["rootbound","thornmaw","wasp","ashen_hart","spore_widow","bellcap","willow","hollowback"]:root.add_child(second)
 			Models.pose(second, 1.0, 1.0, 3.0, true)
 			check(snapshot(actor) == rest, "%s posing another actor does not mutate this actor" % id)
 			if id == "rootbound":

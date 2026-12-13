@@ -86,16 +86,20 @@ func host_run()->void:
 func hints()->Array:return game.guest_replication.details().get("attack_hints",[])
 func visible_plate(slot:int,open:bool)->bool:
 	var body:Dictionary=game.stage.scout_models[slot]
-	return body.get("botanical",false) and is_instance_valid(body.get("model")) and (float(body.model.get_node("Pod/Shell0/Plate").rotation.x)<-.5 if open else is_zero_approx(float(body.model.get_node("Pod/Shell0/Plate").rotation.x)))
+	if not body.get("botanical",false) or not is_instance_valid(body.get("model")):return false
+	var rig:Node3D=body.model.get_node("IvoryRift")
+	var spread:=0.
+	for i in rig.body.get_blend_shape_count():spread+=rig.body.get_blend_shape_value(i)
+	return spread>.625 if open else is_zero_approx(spread)
 func guest_run()->void:
 	if not require(game.session_world.join("127.0.0.1")==OK,"ordinary join"):return
 	if not require(await until(func():return marked("closed") and game.guest_replication.has_details()),"host publishes real Coilpod"):return
 	var slot:int=read("closed").slot
 	if not require(await until(func():return game.enemy_health(slot)==int(read("closed").hp) and visible_plate(slot,false)),"closed shell and exact mitigated HP"):return
 	mark("closed-seen")
-	if not require(await until(func():return marked("left") and game.enemy_health(slot)==int(read("left").hp) and visible_plate(slot,true) and hints().any(func(h):return h.get("pose","")=="coil_lash_left" and h.get("cue","")=="Left tendril lash")),"left open warning and authoritative full damage"):return
+	if not require(await until(func():return marked("left") and game.enemy_health(slot)==int(read("left").hp) and visible_plate(slot,true) and not game.stage.scout_models[slot].model.get_node("IvoryRift").middle and hints().any(func(h):return h.get("pose","")=="coil_lash_left" and h.get("cue","")=="Left tendril lash")),"left open warning and authoritative full damage"):return
 	mark("left-seen")
-	if not require(await until(func():return marked("right") and hints().any(func(h):return h.get("pose","")=="coil_lash_right" and h.get("cue","")=="Right tendril lash") and visible_plate(slot,true)),"fresh right warning, open plates"):return
+	if not require(await until(func():return marked("right") and hints().any(func(h):return h.get("pose","")=="coil_lash_right" and h.get("cue","")=="Right tendril lash") and visible_plate(slot,true) and game.stage.scout_models[slot].model.get_node("IvoryRift").middle),"fresh right warning, open plates"):return
 	mark("right-seen")
 	var peer:=game.multiplayer.get_unique_id()
 	if not require(await until(func():return marked("hit") and Vitals.current_hp(game.players[peer])==float(read("hit")) and visible_plate(slot,true)),"actual guest health and exposed recovery"):return

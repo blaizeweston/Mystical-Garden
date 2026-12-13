@@ -382,6 +382,9 @@ static func poses(warnings: Array) -> Dictionary:
   if hint.has("pulse"):entry.pulse=hint.pulse
   if hint.has("elapsed"):entry.elapsed=hint.elapsed
   if hint.has("total"):entry.total=hint.total
+  if hint.pose in ["coil_lash_left","coil_lash_right"] and hint.has("span"):
+   entry.coil_sector=Vector2(hint.radius,hint.span)
+   entry.coil_origin=Vector3(hint.from[0],0.,hint.from[2])
   if hint.role=="bramble_pose":
    entry.origin=Vector3(hint.from[0],0,hint.from[2])
    entry.point=Vector3(hint.to[0],0,hint.to[2])
