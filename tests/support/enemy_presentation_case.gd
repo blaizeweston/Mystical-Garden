@@ -108,6 +108,19 @@ static func verify(arena:Node)->String:
 		if left.charge.visible or left.flower.get_blend_shape_value(0)<.99:return "Lace Wake rewind closes into walking pose"
 		lab.seek(3.45)
 		if not is_equal_approx(drift,right.flower.get_blend_shape_value(1)) or not left.flower.transform.is_equal_approx(right.flower.transform):return "repeated petal and veil sample"
+	if not select(lab.enemy,"mantlefern"):return "Mantlefern selectable"
+	for angle in ["curtain","side"]:
+		if not select(lab.action,angle) or not select(lab.shader_choice,"off"):return "Weeping Arch views and styles"
+		var arch:Node3D=lab.panels[0].fixture.rig
+		var preview:Node3D=lab.panels[1].fixture.rig
+		lab.seek(3.7)
+		var fall:float=arch.body.get_blend_shape_value(5)
+		if fall<.9 or arch.body.mesh!=preview.body.mesh or arch.surface==preview.surface:return "shared arch, independent drape"
+		lab.seek(2.)
+		if arch.body.get_blend_shape_value(2)<.99 or preview.body.get_blend_shape_value(2)<.99:return "rewind restores the spread"
+		if arch.surface.get_shader_parameter("energy")!=1. or preview.surface.get_shader_parameter("energy")!=0.:return "independent fern glow"
+		lab.seek(3.7)
+		if not is_equal_approx(fall,preview.body.get_blend_shape_value(5)):return "repeatable collapse"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

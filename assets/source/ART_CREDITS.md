@@ -1,5 +1,13 @@
 # Asset credits
 
+## Mantlefern · Weeping Arch
+
+Original Mystical Garden art, modeled and animated in Blender 5.2.3. No third-party assets. The editable master is in the local review collection at `Incoming_Models/Enemies/Mantlefern/Blender Study/Mantlefern - Weeping Arch.blend` (SHA-256 `049E3DE26CE22EA958EC961BEA9EC5CE381D0A4C707995BC6B76A7BABAF71C47`).
+
+Run [the Blender exporter](../../tools/author_mantlefern.py) with the master and [runtime folder](../enemies/mantlefern_presentation/) as its two arguments. One opaque, double-sided mesh keeps the twisted neck, root feet, 247 hanging fans on 29 stems and 61 small sprig leaves. The 9,376 triangles share the [pigment shader](../shaders/mantlefern.gdshader). UV2 distinguishes the woody parts, the moving feet and the leaves. Seven relative poses sample corresponding vertices from the study. The authoring check samples the held foliage every 5 cm along the 2.7 m projectile line in plan view.
+
+The [presentation](../../mantlefern_presentation.gd) faces local +Z. The planted silhouette is about 2.9 m wide including the leaf tips and 2.6 m high. It follows the locked screen hint during a grasp and folds with recoil when that hint ends. Its mesh has no collision. [Directional screen](../../mob_sim/abilities/directional_screen.gd) and [encounter roster](../../encounter_roster.gd) retain targeting, damage and break ownership.
+
 ## Pollenveil · Lace Wake
 
 Original Mystical Garden art and procedural textures, created in Blender 5.2.3. No third-party models or textures. The editable master is in the local review collection at `Incoming_Models/Enemies/Pollenveil/Blender Study/Pollenveil - Lace Wake.blend` (SHA-256 `136AEDBA0B4F1551758D662FB57436239607D5CA124EE4CCB5921CE8C064610C`).

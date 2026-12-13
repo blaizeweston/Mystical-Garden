@@ -4,11 +4,19 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Mantlefern · December 13 · local visual review
+
+The owner chose concept C, approved the Blender spread and collapse, and requested a substantial enemy. Review [Weeping Arch](../assets/source/ART_CREDITS.md#mantlefern--weeping-arch) on `feature/mantlefern-weeping-arch` from `309b365608a485eabd2a6d8e0d07e766eea1c4f1`. Nine regular models remain on main. This tenth model awaits owner approval before integration. The former `willow` placeholder has a dedicated presentation branch in Stage. It respects the existing active screen position and facing even during a grasp. A bow hit may displace the enemy. The arch now folds with the recoil, retaining its last facing. Catalog identity, damage, break threshold, root grasp, rewards, saves and the neural framework are unchanged.
+
+Use **Developer Testing Arena → F4 → Enemies → Mantlefern**, one enemy with attacks enabled. Turn off movement to hold a lane and use the Vine Bow. Check the exposure at each end, the spill after sufficient damage and the new planting. **Enemy Presentation → Mantlefern** also has front and side views with pause, stepping and independent shader controls. Review media in `Incoming_Models/Enemies/Mantlefern/Godot Review` includes `Mantlefern Review.html` and `Mantlefern Arena.mp4`. These are stepped solo Godot 4.7.2 Compatibility captures at 1100 × 720 under Moonwater, first at ordinary gameplay distance and then closer. The two runs use different angles. No frame-rate, release or separate-PC claim.
+
+The close-up and normal-camera runs show two Vine Bow hits, a spill and a fresh screen. The additional `FlankLane` capture used a controlled second enemy. A shot 1.12 m off axis hit Mantlefern for 9 while the sheltered Brambleknot remained at 32 HP. From the side a shot reduced Brambleknot to 23 HP, with Mantlefern still at 39 HP and its screen active. The ground ring remained visible when the protected body was hidden.
+
+Two exports of the thicker final arch matched byte for byte. One editor reimport reported MD5 read errors and rewrote nine unrelated generated texture sidecars. Their original generator settings were restored in this worktree. The follow-up import was clean and no unrelated asset changes remain. The Focused and Connected previews selected 287 and 418 suites in the new checkout. Seven targeted source checks passed on the first mesh and again on the final mesh. Find final verdicts under `.godot/validation/runs/mantlefern-b/<fixture>` on this branch with run IDs `mantlefern-1213-b-` plus `enemy_redesign_models`, `dev02_lifecycle`, `mantlefern_live`, `mantlefern_suspend`, `world_presentation`, `botanical_elites` or `mantlefern_live_coop`. The last used independent host and guest processes to check the guest's material, facing, active state, root grasp and loss of cover.
+
 ### Pollenveil · December 13 · integrated on local main
 
 The owner approved the Arena preview. Local main fast-forwarded from `6141aae54343770f7bd4370d5d4580b4f6d789d2` to `636aa1553d96228944c3c6135d45215c1f4a01c9` on `feature/pollenveil-lace-wake`. After integration, `pollenveil-1213-main-enemy_redesign_models`, `pollenveil-1213-main-pollenveil_live` and `pollenveil-1213-main-pollenveil_live_coop` passed on main with disposable profiles. The two title import files, `project.godot` and the temporary lock file retained their original hashes. Nine regular enemy models are integrated.
-
-Next up is concept review only for Mantlefern (`willow`), the first unfinished floor-four species in catalog order. Preserve its one-sided frond screen, exposed flanks, break and recovery, and non-damaging root grasp. Await owner selection before modeling.
 
 The owner selected Lace Wake C and approved the Blender forms. The [optimized flower](../assets/source/ART_CREDITS.md#pollenveil--lace-wake) retains `bellcap`. Four root poses track travel. The planted support state opens the cup and starts the pollen. Losing the escort stops the plume immediately. Existing field membership, effects, ownership, elite scaling, saves and rewards are unchanged. The three markings distinguish Movement (alternate green), Recovery (every petal amber) and Slowing (violet pairs).
 

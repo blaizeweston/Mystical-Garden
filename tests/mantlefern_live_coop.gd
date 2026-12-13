@@ -100,10 +100,13 @@ func guest_run()->void:
 	if not require(await until(func():return marked("planted") and game.guest_replication.has_details()),"host publishes screen"):return
 	var expected:Dictionary=read("planted");var slot:int=expected.slot;var ally:int=expected.ally
 	if not require(await until(func():return pose(slot).has("screen_direction") and Vector3(pose(slot).screen_direction).is_equal_approx(expected.direction) and game.stage.scout_models[slot].get("botanical",false) and not game.stage.support_models[ally].visible),"guest applies exact active facing and screen-specific sight, not a fabricated hit target"):return
+	var rig:Node3D=game.stage.scout_models[slot].model.get_node("FrondScreen")
+	if not require(await until(func():return rig.planted and rig.body.get_blend_shape_value(2)>.99 and rig.body.material_override==rig.surface and rig.global_basis.z.is_equal_approx(expected.direction)),"guest draws textured arch on the locked screen normal at world scale"):return
 	mark("planted-seen")
 	var peer:=game.multiplayer.get_unique_id()
 	if not require(await until(func():return marked("root") and game.players.has(peer) and float(game.players[peer].get("motion_scale",1.0))==0.0 and Vitals.current_hp(game.players[peer])==100),"guest movement projection reflects root without fictitious damage"):return
 	mark("root-seen")
 	if not require(await until(func():return marked("broken") and not pose(slot).has("screen_direction") and game.stage.support_models[ally].visible and game.enemy_health(slot)==int(read("broken").hp) and game.enemy_health(ally)==int(read("broken").ally_hp)),"guest screen and sight retire with exact authoritative HP"):return
+	if not require(await until(func():return not rig.planted and rig.surface.get_shader_parameter("braced")==0.),"guest drops active highlights with the screen"):return
 	mark("broken-seen")
 	require(await until(func():return marked("done")),"host completes fixture")

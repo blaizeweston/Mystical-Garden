@@ -298,25 +298,7 @@ static func animate_wicker(stage:Node,root:Node3D,actor:Dictionary,world_positio
 
 
 static func _mantlefern(model: Node3D) -> void:
-	_root_base(model, 5, 0.55, BARK)
-	_cane(model, "FernStalk", [Vector3(0, 0.10, 0), Vector3(0, 0.67, 0),
-		Vector3(0, 1.28, 0.08)], 0.16, ROOT_TIP)
-	_oval(model, "EnemyCore", Vector3(0, 0.83, 0), Vector3(0.52, 0.66, 0.44), Color("#4e623b"))
-	var screen := _pivot(model, "FrondScreen", Vector3(0, 1.28, 0.70))
-	for i in 9:
-		var hinge := _pivot(screen, "Frond%d" % i)
-		var spread:float=lerpf(-1.21,1.21,float(i)/8.0)
-		var rib := _pivot(hinge, "Rib")
-		_cane(rib, "Spine", [Vector3.ZERO, Vector3(spread*.38, -0.32, -.03),
-			Vector3(spread*.76, -0.80, .015), Vector3(spread, -1.23, .0)], 0.042, ROOT_TIP)
-		for leaf_index in 5:
-			var t:=float(leaf_index+1)/5.0
-			var y := -1.13*t
-			for side in [-1.0, 1.0]:
-				var leaf := _oval(rib, "Leaflet", Vector3(spread*t+side*.09, y, .025 if side>0 else -.025),
-					Vector3(0.31, 0.24, 0.08), Color("#597843") if leaf_index % 2 == 0 else Color("#819b54"))
-				leaf.rotation.z = side * 0.36
-	_pivot(screen, "ScreenOrigin", Vector3(0, -0.48, 0.35))
+	preload("res://mantlefern_presentation.gd").new().install(model)
 
 
 static func _rootwrought(model: Node3D) -> void:
@@ -548,13 +530,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			if model.is_inside_tree():
 				model.get_node("WickerthornPresentation").sample_pose("wrapped" if action_key=="perched" else "peel" if action_key=="perch_spring" else "stab" if w>0.0 else "recover" if r>0.0 else "idle",w if w>0.0 else 1.-r if r>0.0 else 0.)
 		"willow":
-			var screen := model.get_node("FrondScreen") as Node3D
-			var grow:=maxf(.01,model.scale.x)
-			var planting:=w if action_key in ["mantle_plant",""] else 0.0
-			var open:=1.0 if active_field else planting
-			screen.rotation.x = lerpf(-.93+.65*r,0.0,open)
-			screen.position=Vector3(0,1.28,lerpf(.14,.70,open))/grow
-			screen.scale = Vector3(lerpf(.38,1.0,open),lerpf(.75,1.0,open),1.0)/grow
+			model.get_node("FrondScreen").sample(w if action_key in ["mantle_plant",""] else 0.,
+				active_field, .48 if r>0. and not active_field else -1., roll_radians)
 		"colossus":
 			var torso := model.get_node("RootTorso") as Node3D
 			var slam := action_key in ["slam","slam_recovery"]

@@ -33,6 +33,8 @@ func snapshot(model: Node3D) -> Dictionary:
 		var part := child as Node3D
 		if str(model.get_path_to(part)).contains("NightbloomMagic"):continue
 		result[str(model.get_path_to(part))] = [part.transform, part.visible]
+		if part.name=="FrondScreen":
+			result["mantle_morphs"]=range(part.body.get_blend_shape_count()).map(func(i):return part.body.get_blend_shape_value(i))
 		if part.name=="ThornweftPresentation":result["thornweft_morphs"]=part.weights.duplicate()
 		if model.get_meta("prototype_enemy_id","") in ["thornmaw","ashen_hart"] and part is Skeleton3D:
 			var poses:Array[Transform3D]=[]
@@ -84,7 +86,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "MantlefernBody" if id=="willow" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -120,6 +122,25 @@ func run() -> void:
 					and bell.surface_get_array_index_len(0)+stem.surface_get_array_index_len(0)<=6200*3,"Blightbell shares one skin over two bounded surfaces")
 				check(flower.bell.get_blend_shape_value(0)>.98 and -flower.bell.basis.y.y>.8
 					and flower.stem.get_blend_shape_value(3)>.98,"Blightbell gathers and raises the closed bud above the roots")
+			"willow":
+				var rig:Node3D=actor.get_node("FrondScreen")
+				var skin:ArrayMesh=rig.body.mesh
+				check(mesh_count==1 and skin.get_surface_count()==1 and skin.surface_get_array_index_len(0)<=9500*3
+					and skin.get_blend_shape_count()==7, "one arch with bounded geometry and seven coordinated poses")
+				check(rig.body.get_blend_shape_value(2)>.99 and rig.surface.get_shader_parameter("braced")==0.,
+					"final anticipation spreads the fans without showing active cover")
+				rig.live({"screen_direction":Vector3.RIGHT,"mode":"mantle_grasp","target":Vector3.BACK},Vector3.ZERO,Vector3.ZERO,0.,1000,false)
+				check(actor.basis.z.is_equal_approx(Vector3.RIGHT) and rig.planted and rig.surface.get_shader_parameter("grasping")==1.,
+					"grasp leaves the already planted facing and screen intact")
+				rig.live({},Vector3.ZERO,Vector3.FORWARD*.23,0.,1016,true)
+				rig.live({},Vector3.ZERO,Vector3.ZERO,0.,1716,false)
+				check(actor.basis.z.is_equal_approx(Vector3.RIGHT) and not rig.planted and rig.surface.get_shader_parameter("braced")==0. and rig.body.get_blend_shape_value(5)>.9,
+					"losing the authoritative screen spills the leaves and clears the active accent")
+				rig.live({},Vector3.ZERO,Vector3.ZERO,0.,1016+rig.Screen.RECOVERY_MS,false)
+				check(rig.break_start<0 and snapshot(actor)==rest,"recovery gathers every frond")
+				rig.live({"mode":"mantle_plant","target":Vector3.BACK,"remaining":rig.windup*.5},Vector3.ZERO,Vector3.ZERO,0.,3100,false)
+				rig.live({},Vector3.ZERO,Vector3.ZERO,0.,3116,false)
+				check(snapshot(actor)==rest and rig.break_start<0,"cancelled anticipation never creates cover or a spurious break")
 			"bellcap": check(actor.get_node("PollenCrown/PollenCharge").visible,
 				"Pollenveil's buildup is separate from active roots")
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 1)
@@ -162,7 +183,7 @@ func run() -> void:
 		var second := Models.make_model(id)
 		check(second != null and second != actor, "%s actors own separate transforms" % id)
 		if second != null:
-			if id in ["rootbound","thornmaw","wasp","ashen_hart","spore_widow","bellcap"]:root.add_child(second)
+			if id in ["rootbound","thornmaw","wasp","ashen_hart","spore_widow","bellcap","willow"]:root.add_child(second)
 			Models.pose(second, 1.0, 1.0, 3.0, true)
 			check(snapshot(actor) == rest, "%s posing another actor does not mutate this actor" % id)
 			if id == "rootbound":
