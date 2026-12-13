@@ -87,6 +87,11 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	for _i in 10:Roll.step(game)
 	var point:=Vector2(actor.pos.x,actor.pos.z)
 	if not require(is_equal_approx(Fields.scale(game,point),.6) and Vitals.current_hp(actor)==hp and not Motion.trail_geometry(Roll.motion(scout)).is_empty(),"live stretched body slows overlap without additional damage"):return
+	var hints:=Fields.hints(game)
+	var pose:Dictionary=Attacks.poses(hints)[slot]
+	hints.reverse()
+	var reverse:Dictionary=Attacks.poses(hints)[slot]
+	if not require(pose.mould_head.is_equal_approx(scout.pos+heading*.51) and pose.mould_back.is_equal_approx(scout.pos-heading*.51) and pose.mould_tail.is_equal_approx(from) and is_equal_approx(pose.mould_width,1.6) and reverse.mould_head==pose.mould_head and reverse.mould_tail==pose.mould_tail,"presentation joins the exact actor edge and tail in either hint order"):return
 	var at:Vector3=actor.pos
 	game.move_player(1,Vector2.RIGHT,.05)
 	var inside:float=at.distance_to(actor.pos)
@@ -109,6 +114,8 @@ func exercise(game:Node,actor:Dictionary,slot:int)->void:
 	for _i in 45:Roll.step(game)
 	var after:Dictionary=Motion.trail_geometry(Roll.motion(scout))
 	if not require(not before.is_empty() and not after.is_empty() and Vector2(after.from).distance_to(after.to)<Vector2(before.from).distance_to(before.to) and scout.pos.is_equal_approx(to) and Fields.scale(game,Vector2(actor.pos.x,actor.pos.z))==1.0 and Vitals.current_hp(actor)==hp,"regrouping gathers the trailing body and releases previous overlap without damage"):return
+	var regroup:Dictionary=Attacks.poses(Fields.hints(game))[slot]
+	if not require(not regroup.has("mould_head") and regroup.mould_tail.is_equal_approx(Fields.v3(after.from)), "regrouping advances the visual tail without a damaging edge"):return
 	var last:Vector3=scout.pos
 	scout.pos+=side*2.0
 	if not require(Fields.hints(game).filter(func(h):return h.role=="mould_trail").is_empty(),"external displacement immediately prevents phantom trailing region"):return

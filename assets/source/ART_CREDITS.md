@@ -1,5 +1,11 @@
 # Asset credits
 
+## Mouldmass · Rootglass
+
+Original Mystical Garden artwork made in Blender 5.2.3. No external generation service or third-party material was added. The dormant skin reuses the Wilds rock A texture. Keep the editable master in the local asset review collection at `Incoming_Models/Enemies/Mouldmass/Blender Study/Mouldmass - Rootglass.blend` (SHA-256 `9C0E6604760590BED9D3E4D76BF1F876F201C742E6BE4464E88EF333EF53E96E`).
+
+Use [the Blender exporter](../../tools/author_mouldmass.py) with that master and [the runtime folder](../enemies/mouldmass_presentation/) as its two arguments. The rest-space 1024² bake captures roots, bubbles and leaf pigment. The shared 3,196-triangle surface has a ground origin and faces Godot +Z. Four shape keys retain the fold, opening buckle, gather and extended rush. If the silhouette changes, remeasure the extended bounds in [the presentation sampler](../../mouldmass_presentation.gd). The [opaque shader](../shaders/mouldmass.gdshader) adds wet highlights and a moving leading band without a screen read or transparent layers.
+
 ## Cultivated plants and Wild Flora
 
 The 24 species and four stages are original Mystical Garden models authored in Blender with procedural geometry and per-vertex pigment. No external models or textures were used. The editable [growth studies](plant_growth.blend) supply the [runtime mesh library](../garden/plant_growth.glb) and [Godot-rendered seed portraits](../ui/seeds/). See the [plant model guide](../../docs/PLANT_MODELS.md) for the exporter and regeneration instructions.

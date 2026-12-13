@@ -397,6 +397,15 @@ static func poses(warnings: Array) -> Dictionary:
   if hint.role=="orchard_pose":entry.origin=Vector3(hint.from[0],0.0,hint.from[2])
   result[hint.actor]=entry
  for hint in warnings:
+  if hint.role in ["mould_trail","mould_edge"] and hint.has("actor"):
+   var pose:Dictionary=result[hint.actor]
+   pose.mould_width=float(hint.width)
+   var start:=Vector3(hint.from[0],0.,hint.from[2])
+   if hint.role=="mould_trail":
+    pose.mould_tail=start
+   else:
+    pose.mould_back=start
+    pose.mould_head=Vector3(hint.to[0],0.,hint.to[2])
   if hint.role=="nightbloom_aim":
    if not result.has(hint.actor):result[hint.actor]={}
    result[hint.actor].aim=Vector3(hint.to[0],0,hint.to[2])

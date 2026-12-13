@@ -872,21 +872,12 @@ func draw_hint(hint: Dictionary) -> void:
 			ribbon(mesh,center+side*.36-direction*.16,center+direction*.24,.065)
 			ribbon(mesh,center-side*.36-direction*.16,center+direction*.24,.065)
 	elif role in ["mould_trail","mould_edge"]:
-		# Exact faint boundary plus an organic, lobed interior. All veins
-		# remain within the currently occupied rectangle; there is no static
-		# hazard in the remainder of the warning lane.
+		# The model now carries the interior veins. Keep the precise field
+		# outline and a fine moving contact line separate from the pose.
 		var direction:Vector3=(to-from).normalized()
 		var side:=direction.cross(Vector3.UP)*float(event.width)
 		ribbon(mesh,from-side,to-side,.038);ribbon(mesh,from+side,to+side,.038)
-		ribbon(mesh,from-side,from+side,.038);ribbon(mesh,to-side,to+side,.038)
-		for band in 5:
-			var offset:float=(band-2)*.35
-			var last:=from+side*offset
-			for i in 5:
-				var t:float=(i+1)/5.0
-				var next:=from.lerp(to,t)+side*(offset+sin(t*TAU+band*1.7)*.085)
-				ribbon(mesh,last,next,float(event.width)*(.30+.11*sin(t*PI+band*.7)))
-				last=next
+		ribbon(mesh,from-side,from+side,.038);ribbon(mesh,to-side,to+side,.072 if role=="mould_edge" else .038)
 	elif role=="charge":
 		var direction: Vector3=(to-from).normalized();var side:=direction.cross(Vector3.UP).normalized()
 		var width:=float(event.get("width",.85))

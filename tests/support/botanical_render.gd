@@ -293,6 +293,16 @@ func render_enemy_lab(arena:Node)->bool:
 	for _i in 4:await process_frame
 	if not lab.loaded:return false
 	var helper=preload("res://tests/support/enemy_presentation_case.gd")
+	if OS.get_environment("MYSTICAL_BOTANICAL_MOULDMASS")=="1":
+		if not helper.select(lab.enemy,"mouldmass") or not helper.select(lab.shader_choice,"off"):return false
+		lab.camera_choice.select(2);lab.camera_choice.item_selected.emit(2)
+		lab.seek(.52)
+		if not await capture(arena,"mouldmass-lab-surface",4):return false
+		lab.camera_choice.select(1);lab.camera_choice.item_selected.emit(1)
+		if not helper.select(lab.action,"rush"):return false
+		lab.seek(1.95)
+		if not await capture(arena,"mouldmass-lab-rush",4):return false
+		wb.toggle();return true
 	if OS.get_environment("MYSTICAL_BOTANICAL_CINDERBOLE")=="1":
 		if not helper.select(lab.enemy,"cinderbole") or not helper.select(lab.shader_choice,"owner:cinder_warm_coals") or not helper.select(lab.particle_choice,"owner:cinder_sparse_embers"):return false
 		lab.camera_choice.select(1);lab.camera_choice.item_selected.emit(1)

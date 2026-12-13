@@ -852,10 +852,15 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		var retract:=0.0
 		if int(actor.kind)==2:
 			var dormancy:int=actor.get("mould_dormancy",0)
-			action_key="mould_dormant" if dormancy==1 else "mould_wake" if dormancy==2 else "mould_rush" if winding else str(cue.get("mode","mould_idle"))
 			if dormancy==2:
 				var duration:float=preload("res://mob_sim/definitions/definition_loader.gd").shared().species[2].dormant_wake_ms/1000.0
 				retract=1.0-clampf(float(cue.get("remaining",duration))/duration,0.0,1.0)
+			var at := world_position-WILD_OFFSET
+			if cue.has("mould_head") or cue.has("mould_tail"):root.position=world_position
+			var now:int=preload("res://combat_clock.gd").now()
+			model.get_node("MatBody").live_pose(cue,at,retract if dormancy==2 else float(dormancy==0),
+				winding,brace,float(now)*.001,pace,int(actor.get("hit_until",0))>now,root.scale.x)
+			return
 		if int(actor.kind)==5:
 			action_key=str(cue.get("mode","mantle_idle"))
 			if cue.has("screen_direction"):

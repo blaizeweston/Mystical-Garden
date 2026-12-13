@@ -239,24 +239,7 @@ static func pollen_strain(model:Node3D,strain:int)->void:
 ## Remaining roster. Models are deliberately simple and grounded at the actor
 ## origin. Emission sockets and articulation are not collision or attack shapes.
 static func _mouldmass(model: Node3D) -> void:
-	var mat := _pivot(model, "MatBody", Vector3(0, 0.20, 0))
-	var slime := Color("#797a3f")
-	var pale := Color("#b8a65a")
-	_oval(mat, "EnemyCore", Vector3.ZERO, Vector3(1.24, 0.40, 1.02), slime)
-	for i in 8:
-		var angle := float(i) * TAU / 8.0
-		var at := Vector3(cos(angle) * 0.50, -0.035, sin(angle) * 0.42)
-		_oval(mat, "Lobe%d" % i, at, Vector3(0.47, 0.25, 0.40), pale if i % 3 == 0 else slime)
-		_cane(mat, "Vein%d_" % i, [Vector3(0, 0.15, 0), at * 0.6 + Vector3.UP * 0.13,
-			at + Vector3.UP * 0.09], 0.033, Color("#d5bd66"))
-	var gather := _pivot(mat, "GatherCore", Vector3(0, 0.10, 0.22))
-	_oval(gather, "DenseFront", Vector3.ZERO, Vector3(0.62, 0.25, 0.42), pale)
-	_pivot(mat, "FrontOrigin", Vector3(0, 0, 0.60))
-	var stone:=_pivot(model,"DormantRock",Vector3(0,.26,0))
-	_oval(stone,"RoughStone",Vector3.ZERO,Vector3(1.05,.72,.9),Color("#575248"))
-	_oval(stone,"StoneShoulder",Vector3(-.28,-.05,.16),Vector3(.55,.43,.62),Color("#716a58"))
-	_oval(stone,"MouldSeam",Vector3(.35,-.1,-.08),Vector3(.32,.27,.66),Color("#777645"))
-	stone.hide()
+	preload("res://mouldmass_presentation.gd").new().install(model)
 
 
 static func _wickerthorn(model: Node3D) -> void:
@@ -615,15 +598,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			var spread := 1.0 if active_field else 0.72
 			roots.scale = Vector3(spread, 1.0, spread)
 		"gallhorn":
-			var mat := model.get_node("MatBody") as Node3D
-			var stone:=model.get_node("DormantRock") as Node3D
-			var awake:=0.0 if action_key=="mould_dormant" else retract if action_key=="mould_wake" else 1.0
-			stone.visible=awake<.99;mat.visible=awake>.01
-			stone.scale=Vector3(1.0+awake*.10,1.0-awake*.98,1.0+awake*.10)
-			var stretch:=2.10 if action_key=="mould_edge" else 1.22
-			var spread:=smoothstep(0.0,.72,awake)
-			mat.scale = Vector3((1.0 - w * 0.24)*lerpf(.48,stretch,spread), (1.0 + 0.55 * w)*lerpf(.3,1.0,awake), (1.0 - 0.18 * w + 0.38 * r)*lerpf(.48,1.0,spread))
-			mat.get_node("GatherCore").scale = Vector3.ONE * (1.0 + 0.22 * w)
+			var awake := 0. if action_key=="mould_dormant" else retract if action_key=="mould_wake" else 1.
+			model.get_node("MatBody").sample(awake,w,roll_radians)
 		"thornmaw":
 			if model.is_inside_tree():
 				model.get_node("WickerthornPresentation").sample_pose("wrapped" if action_key=="perched" else "peel" if action_key=="perch_spring" else "stab" if w>0.0 else "recover" if r>0.0 else "idle",w if w>0.0 else 1.-r if r>0.0 else 0.)

@@ -84,7 +84,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -94,6 +94,19 @@ func run() -> void:
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 0)
 		check(snapshot(actor) != rest, "%s has visible anticipation articulation" % id)
 		match id:
+			"gallhorn":
+				var mat:Node3D=actor.get_node("MatBody")
+				var mesh:ArrayMesh=mat.body.mesh
+				check(mesh.get_surface_count()==1 and mesh.surface_get_array_index_len(0)<=3400*3 and mesh.get_blend_shape_count()==4, "Rootglass imported single surface and four poses")
+				check(mat.weights.z==1. and mat.body.mesh==mat.stone.mesh, "Mouldmass gathers on the shared folded mesh")
+				mat.sample(0.,0.,.5)
+				check(not mat.visible and mat.stone.visible, "Dormancy exposes only the stone")
+				mat.sample(1.,0.,1.,0.,false,1.6,4.51,.51,1.02)
+				check(mat.visible and not mat.stone.visible and mat.weights.w==1. and mat.surface.get_shader_parameter("front_start")<mat.FRONT, "Only the live rush highlights a moving edge")
+				mat.sample(1.,0.,2.,0.,false,1.6,3.)
+				check(mat.surface.get_shader_parameter("front_start")>mat.FRONT, "Regrouping drops contact highlight")
+				mat.sample(1.,0.,3.)
+				check(mat.weights==Vector4.ZERO and mat.scale==Vector3.ONE, "Rest clears the extended pose")
 			"rootbound": check(is_equal_approx(actor.get_node("BrambleknotPresentation").roll_phase, 1.5)
 				and actor.get_node("BrambleknotPresentation").weights.x==1., "Brambleknot tightens and rolls")
 			"nightbloom":

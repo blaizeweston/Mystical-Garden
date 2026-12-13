@@ -70,6 +70,19 @@ static func verify(arena:Node)->String:
 	if thorn_weights[2]<.9 or not thorn_front.is_finite() or thorn_mesh.get_surface_count()!=1:return "Thornweft opening and actual growing strand in private playback"
 	lab.seek(4.3);lab.seek(1.46)
 	if lab.panels[0].fixture.rig.weights!=thorn_weights or lab.panels[1].fixture.rig.weights!=thorn_weights or lab.panels[0].fixture.ground.geometry!=thorn_mesh or lab.panels[1].fixture.ground.geometry==thorn_mesh or lab.panels[0].fixture.ground.last_front!=thorn_front:return "Thornweft same-frame seek is isolated, bounded and rewindable"
+	if not select(lab.enemy,"mouldmass") or not select(lab.action,"wake"):return "Mouldmass wake selectable in the shared lab"
+	var left_mass:Node3D=lab.panels[0].fixture.rig
+	var right_mass:Node3D=lab.panels[1].fixture.rig
+	lab.seek(.2)
+	if left_mass.visible or not left_mass.stone.visible:return "Mouldmass starts as a stone"
+	lab.seek(.74)
+	if not left_mass.visible or not left_mass.stone.visible or left_mass.weights.y<.8:return "live opening silhouette and receding stone cap"
+	if not select(lab.action,"rush") or not select(lab.shader_choice,"off"):return "select Mouldmass rush without wet glints"
+	lab.seek(1.85)
+	var held:Transform3D=left_mass.transform
+	lab.seek(3.96);lab.seek(1.85)
+	if left_mass.weights.w!=1. or right_mass.transform!=held or left_mass.transform!=held or left_mass.stone.visible:return "Rootglass recovery and paired backward seek"
+	if left_mass.surface==right_mass.surface or left_mass.surface.get_shader_parameter("wet")!=1. or right_mass.surface.get_shader_parameter("wet")!=0.:return "private Rootglass wet highlights"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame
