@@ -3119,6 +3119,8 @@
     },
     "status_feedback.gd": {
       "unresolved_aura_actor": {"match":"  if not is_instance_valid(target):\n   item.node.hide()\n   if item.has(\"aura\"):follow_aura(item, Vector3.ZERO, false)\n   continue\n","baseline":"  if not is_instance_valid(target):item.node.hide();continue\n"},
+      "boss_recovery_states":{"match":"const BOSS_RECOVERY_STATES := [\"uprooting\",\"core_exposed\",\"drowned_settle\",\"nursery_lull\",\"matriarch_braced\",\"memory_exposed\",\"bloom_recovery\"]\n","baseline":""},
+      "boss_recovery_visibility":{"match":" if enemy and int(event.combo)==-1 and event.shape in BOSS_RECOVERY_STATES:return\n","baseline":""},
       "botanical_channel_icon": {
         "match": "  var count:=3 if event.shape==\"botanical_channel\" else 4 if event.shape==\"marked\" else 6 if event.shape in [\"brittle\",\"core_strike_mark\"] else 24\n",
         "baseline": "  var count:=4 if event.shape==\"marked\" else 6 if event.shape in [\"brittle\",\"core_strike_mark\"] else 24\n"

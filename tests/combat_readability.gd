@@ -70,7 +70,9 @@ func run():
  # above intentionally omit them. Restore the floor before visual assertions.
  game.battlefield.configure(0,1)
  game.encounter.set_hp(-1, 30);game.tactics.position=Vector3(0,0,2);game._process(.016)
- var fx=WorldViewCase.component(game,"combat");fx.clear();fx.sync([impact,impact],[],"test",Vector3.ZERO)
+ var fx=WorldViewCase.component(game,"combat")
+ verify_boss_visual_warnings(fx)
+ fx.sync([impact,impact],[],"test",Vector3.ZERO)
  check(fx.feedback.labels.size()==1,"duplicate RPC/detail events produce one damage number")
  check(fx.active.size()==1 and fx.active[impact.id].get("family","")=="impact","one localized burst per confirmed receipt")
  var rejected: Dictionary=impact.duplicate(true);rejected.id+=300;rejected.amount=0
@@ -173,3 +175,34 @@ func run():
  game.queue_free();await process_frame
  if not failed:print("PASS: 24 scaled body footprints, swept edge hits, cover, confirmed damage, visual termination, fog, six ability families, smooth packet phases and rollback")
  quit(1 if failed else 0)
+
+
+func verify_boss_visual_warnings(fx: Node) -> void:
+ var hints := [
+  {"role":"orchard_wave","profile":"small"},
+  {"role":"drowned_breach"},
+  {"role":"matriarch_rake","span":1.9},
+  {"role":"bloom_ring","inner":1.25},
+  {"role":"lair_phase","lair":"water"},
+  {"role":"orchard_sweep","lair":"root","span":1.9,"inner":.5},
+  {"role":"enemy_sweep","span":1.9},
+ ]
+ for index in hints.size():
+  hints[index].merge({"id":100+index,"cue":"Wind-up","from":[0,0,0],"to":[0,0,0],"face":[0,0,1],"radius":3.0,"remaining":.8,"elapsed":.4})
+ fx.clear()
+ fx.sync([],hints,"boss-tells",Vector3.ZERO)
+ var palette: Array[String] = []
+ for index in range(hints.size()-1):
+  var hint: Dictionary = fx.hints[100+index]
+  var art := hint.mesh as MeshInstance3D
+  check(hint.root.visible and art.mesh.get_surface_count()>0 and not hint.has("label"),"%s retains its world shape and never creates a label" % hints[index].role)
+  if index<4:
+   var tint := (art.material_override as StandardMaterial3D).albedo_color
+   palette.append(tint.to_html(false))
+ check(palette.size()==4 and palette.all(func(color):return palette.count(color)==1),"all four bosses have distinct tell colors")
+ check(fx.hints[106].has("label") and fx.hints[106].label.visible,"ordinary enemy attacks still display their captions")
+ for state in ["uprooting","drowned_settle","matriarch_braced","bloom_recovery","core_exposed","nursery_lull","memory_exposed"]:
+  var event_id: int=201+state.hash()
+  fx.statuses.consume({"id":event_id,"kind":"status","shape":state,"form":"enemy","combo":-1,"color":Color.WHITE})
+  check(not fx.statuses.active.has(event_id),"%s leaves the recovery tell to the boss's pose" % state)
+ fx.clear()

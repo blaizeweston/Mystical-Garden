@@ -105,7 +105,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var segments:Array=[]
 	var tint:=Color("#f1bf88")
 	var show_rock:=false
-	var label_point:=at+Vector3.UP*1.2
 	match role:
 		"orchard_wave":
 			segments=line_segments(fx,event,at,radius,"crest")
@@ -120,7 +119,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 			if local(middle,fx.observer,fx.sight) and fx.stage.visual_field.inside_floor(middle,.3):
 				var side:=ray.cross(Vector3.UP)
 				segments.append([middle-ray*.5,middle+ray*.43,.06]);segments.append([middle+side*.22,middle+ray*.43,.06]);segments.append([middle-side*.22,middle+ray*.43,.06])
-			label_point=middle+Vector3.UP*1.0+ray.cross(Vector3.UP)*1.0
 		"orchard_drag":
 			tint=Color("#c4d0a3")
 			segments=line_segments(fx,event,at,.9,"dashes")
@@ -145,15 +143,12 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 				var middle:=direction*(radius-.8)+Vector3.UP*.075
 				var side:=direction.cross(Vector3.UP)
 				segments.append([middle+side*.5,middle-direction*.65,.13]);segments.append([middle-side*.5,middle-direction*.65,.13])
-				label_point=middle-direction*1.0+Vector3.UP*1.35
-			else:label_point=fx.observer+Vector3.UP*1.8
 		"orchard_rockfall":
 			tint=Color("#ffbe83")
 			segments=line_segments(fx,event,at,radius,"solid")
 			if local(at,fx.observer,fx.sight):
 				for turn in [Vector3.RIGHT,Vector3.FORWARD]:segments.append([at-turn*radius*.40,at+turn*radius*.40,.10])
 			var launch:Vector3=fx.point(event.launch)
-			label_point=at+Vector3.UP*.75+Vector3.RIGHT*.8
 			var t:float=event.flight
 			var rock:=launch.lerp(at,t)+Vector3.UP*(sin(t*PI)*5.7+.22*(1-t))
 			show_rock=local(rock,fx.observer,fx.sight)
@@ -173,12 +168,4 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 		mesh.surface_end()
 	var material:=hint.mesh.material_override as StandardMaterial3D
 	tint.a=.88;material.albedo_color=tint;material.emission=tint
-	var cue:String=event.get("cue","")
-	var show_label:=not cue.is_empty() and local(label_point,fx.observer,fx.sight)
-	if show_label:
-		if not hint.has("label"):
-			var label:=Label3D.new();hint.root.add_child(label);hint.label=label
-			label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=26;label.pixel_size=.008;label.outline_size=10;label.no_depth_test=true
-		hint.label.position=label_point;hint.label.text=cue;hint.label.show()
-	elif hint.has("label"):hint.label.hide()
-	hint.root.visible=not segments.is_empty() or show_rock or show_label
+	hint.root.visible=not segments.is_empty() or show_rock

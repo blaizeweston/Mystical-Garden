@@ -251,27 +251,17 @@ static func paint_lines(fx:Node,node:MeshInstance3D,segments:Array)->void:
 	for row in segments:fx.ribbon(mesh,row[0],row[1],row[2])
 	mesh.surface_end()
 
-static func label(hint:Dictionary,text:String,at:Vector3,visible:bool)->void:
-	if visible and not text.is_empty():
-		if not hint.has("label"):
-			var node:=Label3D.new();hint.root.add_child(node);hint.label=node;node.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			node.font_size=28;node.pixel_size=.009;node.no_depth_test=true;node.outline_size=9
-		hint.label.text=text;hint.label.position=at;hint.label.show()
-	elif hint.has("label"):hint.label.hide()
-
 static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var role:String=event.role
 	var active:bool=event.get("active",false)
 	var progress:float=event.get("elapsed",0.0);var decay:float=event.get("decay",0.0)
 	var at:Vector3=fx.point(event.to);var center:=Vector3.UP*.085
-	var tint:=Color("#ffccad");var segments:Array=[];var fill:Array=[];var fronts:Array=[];var channel:Array=[]
-	var label_at:=at+Vector3.UP*1.5
-	var label_visible:=false
+	var tint:=Color("#e7c5fa");var segments:Array=[];var fill:Array=[];var fronts:Array=[];var channel:Array=[]
 	var show_bud:=false
 	match role:
 		"bloom_ring":
 			var inner:float=event.inner;var outer:float=event.radius
-			tint=Color("#f3b7d1") if active else Color("#f5cfa9")
+			tint=Color("#f2b5de") if active else Color("#e7c5fa")
 			ring_outline(fx,segments,center,inner,.13 if active else .095)
 			ring_outline(fx,segments,center,outer,.13 if active else .095)
 			ring_fill(fx,fill,center-Vector3.UP*.015,inner,outer)
@@ -282,9 +272,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 					var direction:=ray(TAU*i/maxi(20,ceili(outer*4.0)))
 					var location:=center+direction*lerpf(inner,outer,.35+.3*sin(i*2.5))
 					line(fx,segments,location,location+Vector3.UP*(.45+.4*(1.0-decay))+direction*.12,.06)
-			var heading:=Vector3(fx.observer.x,0,fx.observer.z).normalized()
-			if heading.length_squared()<.01:heading=Vector3.FORWARD
-			label_at=heading*maxf(3.3,(inner+outer)*.5)+Vector3.UP*.92+heading.cross(Vector3.UP)*.75;label_visible=not active and local(fx,label_at)
 		"bloom_lane":
 			var shape:=Rules.shape_from_hint(event)
 			var enhancement:String=event.enhancement
@@ -312,7 +299,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 							if end>start:line(fx,channel,path[i].lerp(path[i+1],start)+Vector3.UP*.145,path[i].lerp(path[i+1],end)+Vector3.UP*.145,.05)
 			else:
 				lane_strip(fx,fronts,shape,0.0,1.0,.103)
-			label_at=Vector3(shape.from).lerp(shape.to,.70)+Vector3.UP*.82;label_visible=not active and local(fx,label_at)
 		"bloom_restore":
 			tint=Color("#9deadc")
 			var reach:=Rules.ANCHOR_RADIUS*progress
@@ -328,7 +314,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 						line(fx,segments,begin,end,.105 if active else .075)
 				ring_outline(fx,segments,destination+center,.60 if active else .22,.085,true)
 			ring_outline(fx,segments,center,reach,.13,true)
-			label_at=Vector3(fx.observer.x,0,fx.observer.z)*.8+Vector3.UP*1.8;label_visible=true
 		"bloom_regrow":
 			tint=Color("#a6d6b3")
 			show_bud=local(fx,at)
@@ -337,7 +322,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 					var bud:=Model.make(true);hint.root.add_child(bud);hint.bud=bud;bud.position=at
 				Model.bud(hint.bud,progress,event.enhanced);hint.bud.show()
 				ring_outline(fx,segments,at+center,.95,.05,true)
-				label_at=at+Vector3.UP*1.35;label_visible=true
 	if hint.has("bud") and not show_bud:hint.bud.hide()
 	var stroke:=hint.mesh as MeshInstance3D
 	var mat:=stroke.material_override as StandardMaterial3D
@@ -348,5 +332,4 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	paint_triangles(surface(hint,"fronts",fx,.31*(1.0-decay) if active else .21,tint),fronts)
 	if not channel.is_empty() or hint.has("channel"):
 		paint_lines(fx,surface(hint,"channel",fx,.46,Color("#dc9ab8")),channel)
-	label(hint,str(event.get("cue","")),label_at,label_visible)
-	hint.root.visible=not segments.is_empty() or not fill.is_empty() or not fronts.is_empty() or label_visible or show_bud
+	hint.root.visible=not segments.is_empty() or not fill.is_empty() or not fronts.is_empty() or not channel.is_empty() or show_bud

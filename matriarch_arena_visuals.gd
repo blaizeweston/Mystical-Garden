@@ -279,8 +279,8 @@ static func pulse_path(fx:Node,lines:Array,from:Vector3,slot:int,progress:float)
 static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var at:Vector3=fx.point(event.to);var start:Vector3=fx.point(event.from)
 	var active:bool=event.get("active",false);var t:float=event.get("elapsed",0.0);var fade:float=1.0-float(event.get("decay",0.0))
-	var lines:Array=[];var fill:Array=[];var color:=Color("#c99569") if not active else Color("#e2b295")
-	var show_preview:=false;var show_bud:=false;var label_at:=at+Vector3.UP*1.2
+	var lines:Array=[];var fill:Array=[];var color:=Color("#e9d5b6") if not active else Color("#e4ae93")
+	var show_preview:=false;var show_bud:=false
 	match str(event.role):
 		"matriarch_ribs":
 			var slot:int=event.slot
@@ -307,7 +307,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 			# Persistent raised rows are projected by the same mask as collision.
 		"matriarch_rake":
 			sector(fx,lines,fill,start,fx.point(event.face),float(event.radius),float(event.span),t,active)
-			label_at=start+(fx.point(event.face)-start).normalized()*3.5+Vector3.UP*.8
 		"matriarch_hatch":
 			color=Color("#91b38e")
 			Draw.ring_outline(fx,lines,at+Vector3.UP*.09,.76,.075,true)
@@ -328,7 +327,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 					var junction:=Rules.bed(slot)+Vector3.UP*.14
 					for side in [-1,1]:Draw.line(fx,lines,junction,junction.lerp(Rules.hatch(slot,side)+Vector3.UP*.14,clampf((t-.80)/.20,0.0,1.0)),.085)
 			Draw.ring_outline(fx,lines,start+Vector3.UP*.09,float(event.radius)*t,.12,true)
-			label_at=start+Vector3.UP*3.8
 	if hint.has("ribs") and not show_preview:hint.ribs.hide()
 	if hint.has("bud") and not show_bud:hint.bud.hide()
 	var stroke:=hint.mesh as MeshInstance3D
@@ -336,5 +334,4 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	color.a=.88 if not active else .95*fade;mat.albedo_color=color;mat.emission=color
 	Draw.paint_lines(fx,stroke,lines)
 	Draw.paint_triangles(Draw.surface(hint,"nursery_fill",fx,.10 if not active else .20*fade,color),fill)
-	Draw.label(hint,str(event.get("cue","")),label_at,not active and Draw.local(fx,label_at))
 	hint.root.visible=not lines.is_empty() or not fill.is_empty() or show_preview or show_bud

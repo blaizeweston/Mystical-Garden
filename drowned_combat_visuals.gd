@@ -1,6 +1,6 @@
 extends RefCounted
-## Exact, sight-clipped ground tells; cyan water motion is secondary to the
-## warm dashed danger footprint. None of these meshes admit a contact.
+## Exact, sight-clipped ground tells. Foam shows the direction of the surge,
+## and the pearl edge and dark backing separate the hazard from its water.
 const Rules=preload("res://drowned_moves.gd")
 const Draw=preload("res://bloom_arena_visuals.gd")
 const Model=preload("res://drowned_model.gd")
@@ -42,8 +42,8 @@ static func swirl(fx:Node,foam:Array,center:Vector3,radius:float,t:float)->void:
 static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var from:Vector3=fx.point(event.from);var at:Vector3=fx.point(event.to)
 	var active:bool=bool(event.get("active",false));var t:float=float(event.get("elapsed",0));var fade:float=1.0-float(event.get("decay",0))
-	var lines:Array=[];var fill:Array=[];var foam:Array=[];var label_at:=at+Vector3.UP*1.1
-	var show_bud:=false;var color:=Color("#edb28b")
+	var lines:Array=[];var fill:Array=[];var foam:Array=[]
+	var show_bud:=false;var color:=Color("#d7f0ee")
 	match str(event.role):
 		"drowned_breach":
 			Draw.ring_outline(fx,lines,at+Vector3.UP*.145,float(event.radius),.105,not active)
@@ -56,7 +56,6 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 			else:Draw.ring_outline(fx,foam,at+Vector3.UP*.16,float(event.radius)*lerpf(.35,1.0,1.0-fade),.17)
 		"drowned_bank_sweep":
 			sector(fx,lines,fill,at,fx.point(event.face),float(event.radius),float(event.span),t)
-			label_at=at+(fx.point(event.face)-at).normalized()*3.6+Vector3.UP*.85
 		"drowned_crossing_surge":
 			var rect:=Rules.crossing(int(event.slot));rectangle(fx,lines,fill,rect)
 			var front:float=clampf(float(event.front)/rect.size.x,0,1) if active else .06+.19*t
@@ -66,17 +65,14 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 				var next:=front+(.037 if active else .022)*sin(b*TAU*2.0)
 				Draw.line(fx,foam,rect_point(rect,clampf(wave,0,1),a,.16),rect_point(rect,clampf(next,0,1),b,.16),.24 if active else .12)
 				if active:Draw.quad(fx,fill,rect_point(rect,front,a,.13),rect_point(rect,front,b,.13),rect_point(rect,front,b,.50),rect_point(rect,front,a,.50))
-			label_at=Vector3(-Rules.NARROW_WIDTH-.55,.95,at.z)
 		"drowned_collapse":
 			Draw.ring_outline(fx,lines,at+Vector3.UP*.15,Rules.INNER_WATER_RADIUS,.13,true)
 			Draw.ring_fill(fx,fill,at+Vector3.UP*.115,0,Rules.INNER_WATER_RADIUS)
 			for i in 15:
 				var dir:=Draw.ray(i*TAU/15.0+.13);var end:=dir*Rules.INNER_WATER_RADIUS
 				Draw.line(fx,lines,end+Vector3.UP*.13,end-dir*lerpf(.08,1.0,t)+Vector3(.14,.13,.08),.075)
-			label_at=fx.observer.move_toward(Vector3.ZERO,2.3)+Vector3.UP*1.0
 		"drowned_whirlpool":
 			color=Color("#7ec2c5");swirl(fx,foam,Vector3.UP*.14,Rules.INNER_WATER_RADIUS,t)
-			label_at=fx.observer.move_toward(Vector3.ZERO,2.3)+Vector3.UP*1.0
 		"drowned_minions":
 			color=Color("#a1bca8");Draw.ring_outline(fx,foam,at+Vector3.UP*.14,float(event.radius),.09,true)
 			show_bud=Draw.local(fx,at)
@@ -96,8 +92,11 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	if hint.has("bud") and not show_bud:hint.bud.hide()
 	var stroke:MeshInstance3D=hint.mesh;var mat:=stroke.material_override as StandardMaterial3D
 	color.a=.92 if not active else .86*maxf(.1,fade);mat.albedo_color=color;mat.emission=color
+	var backing: Array = []
+	for edge in lines:
+		backing.append([Vector3(edge[0])-Vector3.UP*.009,Vector3(edge[1])-Vector3.UP*.009,float(edge[2])+.070])
+	Draw.paint_lines(fx,Draw.surface(hint,"drowned_edge",fx,.86 if not active else .78*fade,Color("#14363c")),backing)
 	Draw.paint_lines(fx,stroke,lines)
-	Draw.paint_triangles(Draw.surface(hint,"drowned_fill",fx,.15 if not active else .10*fade,color),fill)
+	Draw.paint_triangles(Draw.surface(hint,"drowned_fill",fx,.19 if not active else .12*fade,Color("#397987")),fill)
 	Draw.paint_lines(fx,Draw.surface(hint,"drowned_foam",fx,.85,Color("#a9e3e1")),foam)
-	Draw.label(hint,str(event.get("cue","")),label_at,not active and Draw.local(fx,label_at))
 	hint.root.visible=not lines.is_empty() or not fill.is_empty() or not foam.is_empty() or show_bud

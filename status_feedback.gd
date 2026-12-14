@@ -23,6 +23,7 @@ const AURAS := {
  "spellcharge": Vector3(.45, .024, .96),
  "dark_echo": Vector3(.42, .027, .63),
 }
+const BOSS_RECOVERY_STATES := ["uprooting","core_exposed","drowned_settle","nursery_lull","matriarch_braced","memory_exposed","bloom_recovery"]
 var settings: Dictionary={}
 var local_graphics: Dictionary={"reduced_motion": false, "fragments": 1.0}
 var stage: Node3D
@@ -44,10 +45,11 @@ func consume(event: Dictionary) -> void:
   while ended.size()>2048:ended.erase(ended.keys()[0])
   return
  if event.kind!="status" or active.has(event.id) or ended.has(event.id):return
+ var enemy: bool=event.form=="enemy"
+ if enemy and int(event.combo)==-1 and event.shape in BOSS_RECOVERY_STATES:return
  var root:=Node3D.new();add_child(root)
  var label:=Label3D.new();root.add_child(label);label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=32;label.pixel_size=.007;label.outline_size=10;label.no_depth_test=true;label.text=Catalog.label(event.shape)
  var tint:=Color(event.color);label.modulate=tint
- var enemy: bool=event.form=="enemy"
  if enemy:
   var icon:=MeshInstance3D.new();root.add_child(icon);var mesh:=ImmediateMesh.new();icon.mesh=mesh
   var material:=StandardMaterial3D.new();material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED;material.no_depth_test=true;material.albedo_color=tint;icon.material_override=material;icon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
