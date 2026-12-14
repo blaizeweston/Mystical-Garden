@@ -4,13 +4,15 @@ Updated 2026-12-14 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
-### Wickerthorn · Unspool · local visual review
+### Wickerthorn · Unspool · local integration
 
 The [new cane rig, live bark fitting and capture guide](WICKERTHORN_PRESENTATION.md#unspool-and-live-tree-fitting) on `feature/wickerthorn-unspool` follows the approved Nightbloom integration at `a46b99806ba4e90e5106f48750baec1f0e380efc`. Presentation only. The existing `thornmaw` perch, landing, follow-up, elite and reward rules remain authoritative.
 
 **Verification.** In the wcoil worktree see `.godot/validation/runs/wcoil-1214-<batch>-<fixture>/<fixture>/verdict.json`. Batch `a` passed `enemy_redesign_models` and `wickerthorn_live`. The new fit test initially failed to parse an inferred local. Batch `b` passed the corrected `wickerthorn_presentation`, `wickerthorn_live_coop` (two processes), `wickerthorn_suspend`, `botanical_elites`, `world_presentation`, `combat_readability` and `dev02_lifecycle`. Focused and Connected plans are in the review folder. Only those nine targeted source checks ran. No packaged or separate-PC acceptance.
 
-**Next · owner review.** In `Incoming_Models/Enemies/Wickerthorn/Godot Review/`, inspect `Wickerthorn-Arena.mp4` and `Wickerthorn-Wrap.gif` for the four hosts. Await approval before integration. Both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft follow. Root Shepherd stays reserved.
+**Local integration.** The owner approved the [four-tree review](WICKERTHORN_PRESENTATION.md#unspool-and-live-tree-fitting). Local main fast-forwarded to `1a82f105e5d30a0b76a520cb3ef76d049218b7a9`. Both title image imports, `project.godot` and the untracked native lock temporary file retained their status and byte hashes. Fresh disposable checks on main passed `wickerthorn_presentation`, `wickerthorn_live`, `brambleknot_presentation` and `brambleknot_live`. Verdicts are under `.godot/validation/runs/unspool-main-1214-<fixture>/<fixture>/verdict.json`.
+
+**Next · Brambleknot animation review.** In `Incoming_Models/Enemies/Brambleknot/Animation Review/`, `Brambleknot-Arena.mp4` shows two ordinary rolls at 1100 × 720 with scripted player positioning. The first misses and brakes, the second hits. `Brambleknot-Motion.mp4` shows both sizes in two studio views using the [existing Workbench motions](BRAMBLEKNOT_PRESENTATION.md#developer-testing-arena). The long brake and airborne net are visual studies only. Await owner feedback before editing Brambleknot. Huskwhorl, Cinderbole and Thornweft follow. Root Shepherd stays reserved.
 
 ### Nightbloom · folded glide · local integration
 
