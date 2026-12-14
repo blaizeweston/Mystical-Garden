@@ -1,0 +1,31 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Bark & Brass",
+  "shader": "collaborator:cel_shaded",
+  "lighting": "shader:bundled",
+  "settings": {
+    "surface": {
+      "bands": 3,
+      "band_softness": 0.045,
+      "light_offset": 0.07,
+      "hard_shadows": true,
+      "light_strength": 0.94,
+      "scene_ambient": 0.63,
+      "shade_colour": [0.37,0.25,0.18,1],
+      "shade_strength": 0.31,
+      "specular": true,
+      "specular_size": 0.15,
+      "specular_strength": 0.27,
+      "rim_width": 0.19,
+      "rim_strength": 0.28,
+      "saturation": 0.91
+    },
+    "outline": {
+      "show_outline": true,
+      "outline_width": 1.25,
+      "outline_colour": [0.12,0.079,0.05,1],
+      "surface_tint": 0.31
+    }
+  }
+}

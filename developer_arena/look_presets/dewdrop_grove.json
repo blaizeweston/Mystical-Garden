@@ -1,0 +1,40 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Dewdrop Grove",
+  "shader": "collaborator:tilt_shift",
+  "lighting": "shader:bundled",
+  "settings": {
+    "surface": {
+      "texture_smoothing": 0.7,
+      "speckle_fill": 0.14,
+      "roughness": 0.57,
+      "specular": 0.32,
+      "sheen": 0.23,
+      "sheen_tint": 0.32,
+      "glow_boost": 1.35
+    },
+    "scene": {
+      "tilt_shift": true,
+      "autofocus": true,
+      "focus_height": 0.51,
+      "tilt": 32,
+      "focus_depth": 1.5,
+      "blur_falloff": 3.5,
+      "max_blur": 5.8,
+      "bokeh": 0.84,
+      "bokeh_threshold": 0.68,
+      "show_focus_band": false
+    },
+    "post": {
+      "saturation": 1.08,
+      "vibrance": 0.16,
+      "contrast": 1.1,
+      "exposure": -0.06,
+      "warmth": -0.06,
+      "highlight_lift": 0.06,
+      "vignette": 0.13,
+      "vignette_size": 0.6
+    }
+  }
+}

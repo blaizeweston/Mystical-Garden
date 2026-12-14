@@ -116,6 +116,23 @@ Presets record the settings the panel shows; textures and matrices stay in the s
 
 Moonwater is the default grade in the Garden, Wilds and Developer Testing Arena. The Lab's Moonwater preset uses the same shader. Adjust **Night Wash**, **Shadow Depth**, **Halo Radius** and **Glow Amount** in the Lab. Each preview uses its own material. **None (game materials)** and the held **Tab** comparison still show the ungraded scene. The in-game grade runs below the gameplay HUD and keeps the current graphics quality setting.
 
+### Ten shader packs
+
+In Look Lab, choose a pack in the **Preset** dropdown and select **Load**. Press **1** for the gameplay camera, **2** for the close view, or hold **Tab** to compare with the production Garden. Each pack uses the collaborator's existing shader and pairs it with a lighting choice and editable settings.
+
+| Pack | Shader | Look |
+|---|---|---|
+| Hearthlight | Rim glow | Production Garden materials with a narrow honey-coloured rim on characters and props. |
+| Amberfall | Painted dusk | Amber canopy light, long soft shadows and restrained colour bands. |
+| Silverwater | Heavy post-processing | Cool moonlight, raised shadows, a light silver haze and no depth blur. |
+| Bramble Dusk | Gloomy | Plum ground mist and muted amber eyes for corrupted areas. Lightning is off. |
+| Heartbloom | Soft glow and burn | Gentle rose bloom on bright growth and spell highlights under Garden lighting. |
+| Fern & Ink | Drawn artwork | Warm paper, green washes and fine umber hatching. |
+| Bark & Brass | Cel shaded | Warm wood tones, three bands of light and slim dark outlines. |
+| Stillwater | Minimalist | Muted sage flats, cool water and simplified shapes. |
+| Dewdrop Grove | Tilt-shift miniature | A sharp centre band with soft scenery at the edges. |
+| Moss Mosaic | Retro 16-bit | Mossy shadows and dithered 3× pixels with colour retained on the spell effects. |
+
 ### Original shader packs
 
 These presets and native Shader entries load sources in [the owner style folder](../developer_arena/look_styles/owner/). Select them through **Preset → Load** or the **Shader** dropdown. Heartwood and Pollen Drift use the production Garden lighting as their preset starting point. The other packs use owner lighting resources. The treatments run in the Lab's GL Compatibility renderer.

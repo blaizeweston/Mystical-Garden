@@ -1,0 +1,39 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Heartbloom",
+  "shader": "collaborator:soft_burn",
+  "lighting": "production:garden",
+  "settings": {
+    "surface": {
+      "texture_smoothing": 0.65,
+      "speckle_fill": 0.15,
+      "roughness": 0.84,
+      "specular": 0.22,
+      "sheen": 0.31,
+      "sheen_tint": 0.46,
+      "glow_boost": 1.9
+    },
+    "post": {
+      "colour_smoothing": true,
+      "smoothing_radius": 1,
+      "smoothing_spread": 0.65,
+      "bloom": true,
+      "bloom_threshold": 0.48,
+      "bloom_intensity": 0.72,
+      "bloom_radius": 25,
+      "bloom_tint": [1,0.53,0.68,1],
+      "highlight_burn": true,
+      "burn_threshold": 0.7,
+      "burn_strength": 0.3,
+      "burn_colour": [0.99,0.5,0.63,1],
+      "blowout": 0.10,
+      "edge_burn": true,
+      "edge_burn_strength": 0.16,
+      "edge_burn_colour": [0.34,0.18,0.15,1],
+      "exposure": 0,
+      "saturation": 0.97,
+      "warmth": -0.05
+    }
+  }
+}

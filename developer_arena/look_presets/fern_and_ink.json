@@ -1,0 +1,46 @@
+{
+  "format": "mystical-garden-look-preset",
+  "version": 1,
+  "name": "Fern & Ink",
+  "shader": "collaborator:drawn_artwork",
+  "lighting": "shader:bundled",
+  "settings": {
+    "surface": {
+      "paper_colour": [0.85,0.81,0.69,1],
+      "wash_lightness": 0.28,
+      "texture_detail": 0.44,
+      "saturation": 0.9,
+      "granulation": 0.27,
+      "edge_pooling": 0.37,
+      "shadow_tone": 0.3,
+      "hatching": true,
+      "hatch_threshold": 0.47,
+      "cross_threshold": 0.22,
+      "hatch_spacing": 6,
+      "hatch_width": 1.1,
+      "stroke_wobble": 0.48,
+      "ink_strength": 0.67,
+      "boil_fps": 0
+    },
+    "outline": {
+      "show_outline": true,
+      "line_width": 1.4,
+      "width_variation": 0.44,
+      "line_offset": 0.24,
+      "ink_colour": [0.14,0.1,0.063,1],
+      "surface_tint": 0.21,
+      "boil_fps": 0
+    },
+    "post": {
+      "paper_colour": [0.85,0.81,0.69,1],
+      "paper_texture": 0.28,
+      "bare_paper": 0.34,
+      "vignette": 0.16,
+      "wobble_amount": 0.31,
+      "boil_fps": 0,
+      "pencil_edges": false,
+      "saturation": 0.92,
+      "contrast": 1.07
+    }
+  }
+}
