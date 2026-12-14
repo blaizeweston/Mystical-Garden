@@ -4,6 +4,14 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Nightbloom · folded glide · local integration
+
+Approved Motion Study 04 follows Sporemidden at `212020f3b0fa65cc5efdd7c4703f29942c5e5933` on `feature/nightbloom-glide`. The [folded pose, trailing hem and two casts](NIGHTBLOOM_PRESENTATION.md#folded-glide--approved-motion-study-04) use the existing skin and release points in combat and Enemy Presentation. The new animation is presentation only. No change to the attack controller, enemy IDs, damage, saves or reward authority.
+
+**Verification.** In the nfold worktree, see `.godot/validation/runs/fold-1214-a-<fixture>/<fixture>/verdict.json`. Passed `nightbloom_presentation`, `nightbloom_live`, `nightbloom_suspend`, `nightbloom_live_coop` (two independent processes), `enemy_redesign_models`, `world_presentation`, `botanical_elites`, `dev02_lifecycle`, `combat_readability` and `wickerthorn_presentation`. Focused and Connected previews had no reusable baseline (287 and 418). Only the listed source checks ran. In the asset review collection, `Incoming_Models/Enemies/Nightbloom/Motion Study 04/` holds the playtest capture `Nightbloom-Integrated.mp4`, plans and 541-sample comparison. Forward and backward seeks matched exactly and the largest difference from the approved rig was under 0.000003. No packaged or separate-PC acceptance.
+
+**Next · Wickerthorn review.** See `Incoming_Models/Enemies/Wickerthorn/Animation Review/` for `Wickerthorn-Motion.mp4` (two studio angles of the existing clips) and `Wickerthorn-Wilds.mp4` (ordinary scripted encounter, player repositioned between actions). The opening, revealed silhouette, dart and stab are up for review. Await direction before changing Wickerthorn. Then review both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Root Shepherd stays reserved.
+
 ### Sporemidden · The Husk · local integration
 
 The owner approved concept C and its Blender animation. `feature/sporemidden-husk` follows Chorusreed at `7870d271f6e0ce148bda646cf19527c3499149df`. [Asset and export](../assets/source/ART_CREDITS.md) · [Live poses](../husk_presentation.gd) · [Workbench](../developer_arena/husk_exhibit.gd). The existing `broodmother` (9) opens on the committed hatch warning. Only [encounter admission](../enemy_sporemidden.gd) creates a real `stalkling` (24). The child coils at the source and absorbs the landing on the resolved step. The continuous airborne arc is a studio movement in the Workbench. Preserve the existing slot budget, spawn safety, drops, saved attacks and certified landing.
@@ -12,7 +20,7 @@ The owner approved concept C and its Blender animation. `feature/sporemidden-hus
 
 **Checks.** Scoped source verification in the Husk worktree under `.godot/validation/runs/husk-1214-a-<fixture>/<fixture>/verdict.json` covers `enemy_redesign_models`, `sporemidden_live`, `world_presentation`, `combat_readability`, `botanical_elites`, `dev02_lifecycle`, `sporemidden_suspend`, `sporemidden_live_coop` and `enemy_framework_mixed_party`. The refreshed planner differentiates Sporemidden and Huskwhorl. No reusable baseline (287 Focused, 418 Connected). No packaged, separate-PC or manual controller acceptance here.
 
-**Next · Meshy animation review.** All nineteen regular enemy models are integrated. Start with `Incoming_Models/Enemies/Nightbloom/Animation Review/Nightbloom Review.html`. Compare its two casts, advance, strafe and retreat with the ordinary camera recording before editing. Follow with Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Root Shepherd remains reserved.
+**At the Sporemidden checkpoint · Meshy animation review.** All nineteen regular enemy models are integrated. Start with `Incoming_Models/Enemies/Nightbloom/Animation Review/Nightbloom Review.html`. Compare its two casts, advance, strafe and retreat with the ordinary camera recording before editing. Follow with Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Root Shepherd remains reserved.
 
 ### Chorusreed · The Cantor · local integration
 

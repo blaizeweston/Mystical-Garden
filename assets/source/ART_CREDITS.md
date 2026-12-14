@@ -1,5 +1,11 @@
 # Asset credits
 
+## Nightbloom · folded glide
+
+Owner-approved Motion Study 04. The original [supplied model, rig, maps and socket measurements](../../docs/NIGHTBLOOM_PRESENTATION.md#source-and-import) are unchanged. The added hem is a project adaptation of the original petals with their surface UVs, bound to Stalk 02–04. It uses no additional texture files. The shared [compressed ArrayMesh](../enemies/nightbloom_presentation/trailing_petals.res) has 1,483 indexed vertices and 1,415 triangles, SHA-256 `17CBB1BA7E0AF803942F788F4B90B2A15BB917BEA323521474AAEBB2467F7475`.
+
+The local asset review collection holds `Incoming_Models/Enemies/Nightbloom/Motion Study 04/Nightbloom - Study 04.blend` (SHA-256 `AC65EF87B3B3747046E22486818404A9C3C874BB054DA82B067C3C52072F88D1`). For the approved mesh, run that folder's `layer.py` on the original `Nightbloom Directional Casting.blend` in Blender 5.2. Run `export_petals.gd` against the project with Godot 4.7.2 headless and `NIGHT_STUDY` set to the same folder containing `whorl.json`. It writes the compressed resource. The live pose driver and reviewed Blender bake use the same rig. No new external assets were acquired.
+
 ## Sporemidden · The Husk and Stalkling
 
 Owner-approved concept C. Project-authored meshes, pigments, skeletons and animation. No third-party geometry or texture dependencies. The editable master and generator are in the local review collection at `Incoming_Models/Enemies/Sporemidden/Blender Study/Sporemidden - The Husk.blend` (SHA-256 `8B56F8DFDBFB5D7DA3EE759AB7C96077AC72DFFBC49B74ADA306FA24E26EE253`).

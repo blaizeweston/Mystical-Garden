@@ -23,11 +23,26 @@ func run()->void:
 	var model:=Models.make_model("nightbloom");root.add_child(model)
 	var rig:Node3D=model.get_node("NightbloomPresentation")
 	check(rig.skeleton.get_bone_count()==47 and rig.tips.size()==2 and rig.orbs.size()==3 and rig.timeline.has_animation("NightbloomReview"),"actual imported skin, review animation, two sockets and three independently animated orbs")
+	var body:MeshInstance3D=rig.skeleton.get_node("NightbloomBody")
+	var hem:MeshInstance3D=rig.skeleton.get_node("TrailingPetals")
+	check(hem.mesh is ArrayMesh and hem.skin==body.skin and hem.material_override!=body.get_active_material(0),"trailing petals use the original skin and a separate tint")
+	var binds:PackedInt32Array=hem.mesh.surface_get_arrays(0)[Mesh.ARRAY_BONES]
+	var used:Dictionary={}
+	for bone in binds:
+		if bone!=0:used[rig.skeleton.get_bone_name(bone)]=true
+	check(used.size()==3 and used.has_all(["Stalk 02","Stalk 03","Stalk 04"]),"petal skin maps to the three lower stalk joints")
 	var directions:Array[Vector3]=[Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT,Vector3(1,0,1).normalized(),Vector3(-1,0,-1).normalized()]
 	var seen:Array=[]
 	for travel in directions:
 		rig.pose_at(.38,travel,.46,1.)
 		seen.append(transforms(rig))
+		var folded:=true
+		for step in 12:
+			rig.pose_at(step*.1,travel,step/12.,1.)
+			var left:Vector3=rig.tips[0].position
+			var right:Vector3=rig.tips[1].position
+			folded=folded and left.x>0. and right.x<0. and minf(left.z,right.z)>.1 and minf(left.y,right.y)>.58 and left.y>right.y
+		check(folded,"vines stay crossed at the waist through a full stride "+str(travel))
 		check(rig.rig.position.is_zero_approx() and model.position.is_zero_approx(),"authored direction does not inject root translation "+str(travel))
 	for i in range(1,seen.size()):check(seen[i]!=seen[i-1],"distinct root poses for neighboring travel directions")
 	for side in 2:
@@ -40,7 +55,7 @@ func run()->void:
 		rig.pose_at(1.2,Vector3.ZERO,0.,0.,-1.,side,.15)
 		check(not rig.orbs[side].visible and rig.orbs[2].visible,"only released orb leaves model")
 		rig.pose_at(2.2,Vector3.ZERO,0.,0.)
-		check(rig.orbs[side].visible,"orb returns after the release")
+		check(rig.orbs[side].visible and rig.tips[0].position.x>0. and rig.tips[1].position.x<0.,"orb returns and vines refold after release "+str(side))
 	rig.pose_at(.48,Vector3.ZERO,0.,0.,.72,0);var reference:=transforms(rig)
 	rig.pose_at(.98,Vector3.ZERO,0.,0.,.97,1);rig.pose_at(.48,Vector3.ZERO,0.,0.,.72,0)
 	check(transforms(rig)==reference,"backward seek recovers the same authored pose, independent of previous action")
