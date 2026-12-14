@@ -4,6 +4,14 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### December 13 · Integrated enemy art, encounters, first expedition and Look Lab
+
+Local main took Gravegraft `220e051` from `04adb0f`. The combined source at `cbcc547` includes the [boss cues](#boss-encounter-visual-tells) (`57041ef`), [Field Study and floor changes](#first-expedition-and-floor-transitions) (`a8d7662`), [Look Lab packs](LOOK_LAB.md#presets) (`9aaccdd`, `348f1cf`, `69506f2`) and the earlier card design baseline (`c2fc741`, already applied as `ab2e82e`). Moonwater remains the gameplay default. The Lab references the same shader. Boss attacks use visual tells while actionable prompts, including revival, use the current world interaction cue.
+
+**Next · Hookthief concept review.** Fourteen of nineteen regular enemy model passes are integrated. Compare A Burrbasket, B Ghost Orchid and C Devil’s Purse in `Incoming_Models/Enemies/Hookthief/` in the local asset review collection. Wait for the owner’s choice before the Blender study. Preserve the `graft_thief` grab, trophy visibility and escape contract. Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden follow. Root Shepherd stays reserved.
+
+**Integration evidence.** Godot 4.7.2 imported the isolated checkout. All 18 disposable checks passed on tree `8a7ad86da536a8cb78120e161cd9d312234089a5` in the integration worktree. See `.godot/validation/runs/dec13-integration-a-<fixture>/<fixture>/verdict.json`. The fixtures were `world_guidance`, `combat_readability`, `boss_health_hud`, `boss_phase_fights`, `look_lab`, `enemy_redesign_models`, `gravegraft_live`, `gravegraft_live_coop`, `botanical_elites`, `garden_offerings_preview`, `heart_foundation`, `garden_returns`, `garden_returns_coop`, `wilds_play_floor`, `expedition_statistics`, `network_contract`, `menu_coop`, `combat_readability_coop`. The four `_coop` checks used loopback process pairs. A separate headless pass loaded all 24 preset files through Look Lab without skipped settings (`Gravegraft/Godot Review/Integration/packs.log`). The planner regenerated the mechanics map. Fresh Focused and Connected plans selected 287 and 418 checks with no reusable baseline. Only targeted checks ran. Packaging, separate PCs and fresh rendering performance remain unverified.
+
 ### First expedition and floor transitions
 
 Field Study records each trophy type once for the Garden. The first offering awards 5 to 12 Knowledge according to rarity. A repeat leaves the trophy in its original storage. The Heart Offering Tray shows spendable Knowledge after research. The host enforces both the study ledger and inventory custody. Co-op admission checks that peers agree on these study and cargo rules. Bosses remain rare encounters.
@@ -22,11 +30,11 @@ The same presentation applies to ordinary play, co-op and legacy lair snapshots.
 
 All four live fights passed on the feature branch, and each passed a loopback host and guest fixture. Native gameplay-camera captures confirmed the authored phase and hazard shapes with no combat or phase captions. The focused planner selected all four encounters, legacy fights, world guidance, combat readability and the boss health HUD.
 
-### Gravegraft · December 13 · feature review
+### Gravegraft · December 13 · integrated on local main
 
 `feature/gravegraft-pallveil` starts at local main `04adb0fdfbdd67213e8596672af22b4dc4bf7d21`. The owner chose A · Pallveil and approved moving the Blender study into Godot for review. The [runtime art](../assets/source/ART_CREDITS.md#gravegraft--pallveil) replaces the botanical stand-in only. The existing [interruptible rite, health payment, new combat life and rewardless second defeat](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#confirmed-life-reanimation-and-gravegraft-ordinary-admission) remain authoritative. The visible strand starts at the sampled drop, follows the confirmed corpse warning and uses the existing sight clipping. The host recovery marker gates the post-cast pose.
 
-**Next · owner review.** Open `Incoming_Models/Enemies/Gravegraft/Godot Review/Gravegraft Review.html` in the local review collection. The 1100 × 720 Moonwater film shows two stepped solo Testing Arena runs, first at gameplay distance and then closer. In F4 → Enemies, spawn a single Gravegraft and defeat its included Brambleknot. Leave the site clear. F4 → Enemy Presentation → Gravegraft compares the rite, interruption and desperate lash. Keep this candidate separate until the owner approves merging it.
+**Review evidence.** Open `Incoming_Models/Enemies/Gravegraft/Godot Review/Gravegraft Review.html` in the local review collection. The 1100 × 720 Moonwater film shows two stepped solo Testing Arena runs, first at gameplay distance and then closer. In F4 → Enemies, spawn a single Gravegraft and defeat its included Brambleknot. Leave the site clear. F4 → Enemy Presentation → Gravegraft compares the rite, interruption and desperate lash.
 
 Thirteen disposable fixtures passed with IDs `gravegraft-1213-a-<fixture>` under `.godot/validation/runs/<run-id>/<fixture>/verdict.json`. Units covered `enemy_redesign_models`, `gravegraft_live`, `gravegraft_suspend`, `dev02_lifecycle`, `world_presentation`, `botanical_elites`, `enemy_support`, `support_rite_responses`, `combat_readability` and `support_deaths`. Independent local host and guest pairs passed `gravegraft_live_coop`, `support_rite_responses_coop` and `combat_readability_coop`. The first render preflight stopped without the ignored navigation DLL. The working copy used main's matching local binary for all tests and successful captures. A repeated export matched byte for byte. Planner previews in the fresh worktree include unrelated uncached suites. These are targeted source and rendered results only. Packaging, separate PCs and frame-time acceptance remain untested.
 
@@ -36,7 +44,7 @@ Local main fast-forwarded from `37baa045ec4b0f424b1a1534ca77820da51f1408` throug
 
 Five disposable main-checkout checks passed at the integrated gameplay commit. See `.godot/validation/runs/lanternmaw-main/<fixture>/verdict.json` with run IDs `lanternmaw-1213-main-<fixture>` for `enemy_redesign_models`, `seamroot_live`, `lanternmaw_live`, `seamroot_live_coop` and `lanternmaw_live_coop`. Both co-op fixtures used independent local host and guest processes. No packaged, separate-PC or performance acceptance is implied.
 
-Thirteen of nineteen regular enemy models were integrated at this checkpoint. Gravegraft is now in feature review. Hookthief, Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden remain for later art passes. Root Shepherd stays reserved.
+Thirteen of nineteen regular enemy models were integrated at this checkpoint. Gravegraft followed on December 13. Hookthief, Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden remain for later art passes. Root Shepherd stays reserved.
 
 ### Lanternmaw · December 13 · feature evidence
 

@@ -8,7 +8,7 @@
 
 **December 12 plant art pass** — Local main includes the [Blender collection and four growth stages](PLANT_MODELS.md) at `04a3b87`. This covers the 24 existing cultivated species and their Wilds presentations. It leaves the enemy art deferral and gameplay roadmap in place.
 
-**Visual review** — Compare the [three Look Lab shader packs](LOOK_LAB.md#botanical-shader-review) on the isolated review branch. The current recommendation is Fern Gouache. A production style choice, canopy visibility work and any further model changes await owner direction.
+**Visual review** — The [three botanical packs](LOOK_LAB.md#botanical-shader-review) are integrated. The canopy visibility issue still needs separate review.
 
 The [botanical grafting checkpoint](CONTINUITY.md#botanical-trophy-grafts) completes the current roster's drop-to-altar path, including all four bosses and the naturally hatched Stalkling.
 

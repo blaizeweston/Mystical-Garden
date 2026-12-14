@@ -19,7 +19,7 @@ The scene contains the authored Nightbloom (wanders, faces the traveller and cas
 | Shader settings panel (right) | Live sliders, checkboxes, colour pickers and number boxes for the selected shader |
 | Reset / Copy shader settings | Restore the style file's values / copy the current values as `.tres` lines |
 | Preset dropdown, Load / Copy / Paste preset, Save preset | Load a saved preset; copy the current settings as preset text / load preset text from the clipboard; save the current settings under the typed name. See [Presets](#presets). |
-| hold **Tab** | Show the game look (Production · Garden, no shader, full resolution) while held |
+| hold **Tab** | Show the ungraded reference (Production · Garden, no shader, full resolution) while held |
 | **Space** / **.** | Pause / step one frame |
 | **1–3**, Camera dropdown | Gameplay camera (16.5 m, game angle), close on Nightbloom, low angle |
 | **R**, Refresh styles | Re-scan style files after saving (resets live shader settings) |
@@ -137,7 +137,7 @@ In Look Lab, choose a pack in the **Preset** dropdown and select **Load**. Press
 
 Open the [lab scene](../developer_arena/look_lab/look_lab.tscn) with **F6**. Pick a **Preset** and press **Load preset**. Press **Space** to freeze a cast and **H** to hide the panels. Hold **Tab** for the unfiltered Production Garden comparison. To keep another lighting choice, use the **Shader** menu and compare to **None**. Each preset starts with Production Garden light. The shader itself leaves the current light alone.
 
-**Recommendation — Fern Gouache.** The Heart, roots and beds already share an arched, knotted silhouette. Fine bark grain and high contrast olive ground compete with the broader, smooth facets of the 24 crops and the traveller. Calm those surfaces before changing the models. Let the warm scar, flowers, charge and warning shapes carry the brightest accents.
+**December 12 study — Fern Gouache.** The owner subsequently chose [Moonwater](#moonwater) for gameplay. The Heart, roots and beds already share an arched, knotted silhouette. Fine bark grain and high contrast olive ground compete with the broader, smooth facets of the 24 crops and the traveller. Calm those surfaces before changing the models. Let the warm scar, flowers, charge and warning shapes carry the brightest accents.
 
 | Pack | Appearance and trade-off | Live controls |
 |---|---|---|
