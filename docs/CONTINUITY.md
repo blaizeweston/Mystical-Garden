@@ -4,6 +4,16 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Rootwrought Colossus · The Windfall · local integration
+
+The owner approved concept C and its Blender motion. `feature/colossus-windfall` follows Wiltshade at `1bd819de51912a84cd342042a259fdb5b1dad0f0`. [Export and source](../assets/source/ART_CREDITS.md) and [runtime presentation](../windfall_presentation.gd) preserve `colossus` (7). The rig follows travel and attack warnings. The wrist extends to the committed ground mark during the slam. The encounter still owns contact, the outward wave, movement, rewards and saves.
+
+**Review.** Open `Incoming_Models/Enemies/Rootwrought Colossus/Godot Review/Windfall Review.html` in the local asset review collection for the 290-frame Arena recording, Sable Mire floor 7 and Workbench → Enemy Presentation → Rootwrought Colossus. The lab shows stride, sweep and slam with pry. Live practice shows the actual wave and damage.
+
+**Checks.** Nine distinct fixtures passed. See the Windfall worktree under `.godot/validation/executions/windfall-1214-<batch>-<fixture>/<fixture>/verdict.json`. Batch a passed `rootwrought_live`, `rootwrought_live_coop`, `rootwrought_suspend` and `dev02_lifecycle`. Batch b passed `world_presentation`, `combat_readability`, `botanical_elites` and `enemy_framework_mixed_party` (host, three guests and fifth refusal). The first model check refused the default executions directory at its storage guard. `enemy_redesign_models` passed using its expected `.godot/validation/runs/windfall-1214-c-enemy_redesign_models` path. The first script import caught an untyped cue comparison, fixed before running the encounter. A fresh checkout had no reusable baseline (287 Focused, 418 Connected), so only the targeted fixtures ran. No package or separate-PC checks.
+
+**Next · Chorusreed concept review.** Seventeen of nineteen models integrated. Complete Chorusreed and Sporemidden first. The owner then wants an animation review of Nightbloom, Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Compare the original Meshy group at gameplay distance and in the lab, including foot or flight motion, warning, release and recovery. Bring findings to the owner before reworking clips. Root Shepherd remains reserved.
+
 ### Wiltshade · Widow’s Fan · local integration
 
 Owner approved concept C and the animated study. `feature/wiltshade-widows-fan` follows Hookthief at `d9b0d6ec9bc12f97850483cbe01fb75ee427b6ed`. [Source and export](../assets/source/ART_CREDITS.md) and [runtime poses](../wiltshade_presentation.gd) preserve `glasscap` (18). The ivory lily identifies the original through the exchange. [Manifestations](../enemy_wiltshade.gd) still own the two damageable copies and swaps. No combat, reward, save or network schema changes.
@@ -11,8 +21,6 @@ Owner approved concept C and the animated study. `feature/wiltshade-widows-fan` 
 **Review.** In the local collection open `Incoming_Models/Enemies/Wiltshade/Godot Review/Wiltshade Review.html` for the 1100 × 720 Arena sequence, floor 7, and four Workbench → Enemy Presentation → Wiltshade actions. Initial captures required the ignored native DLL build and a fixture variable rename. The first ordinary site shows the known canopy obstruction. Seed 7 has a clearer approach. The Arena shows both links together. Final captures use the five-petal charge, softer ivory and lighter copies.
 
 **Verification.** Disposable verdicts under `.godot/validation/runs/wiltshade-1214-<batch>-<fixture>/<fixture>/verdict.json` in the Wiltshade worktree. All nine passed. Batch a covered `enemy_redesign_models`, `wiltshade_live`, `wiltshade_live_coop` (guest confirmed original, copies, surviving link and swap), `wiltshade_suspend` (rollback and two restarts) and `dev02_lifecycle`. Batch b covered `world_presentation`, `combat_readability`, `botanical_elites` and `enemy_framework_mixed_party` (four peers plus overflow). Fresh Focused and Connected previews selected 287 and 418 with no reusable baseline. Only targeted checks ran. No packaging, separate-PC or performance certification.
-
-**Next · Rootwrought Colossus concept selection.** Sixteen of nineteen model passes. Chorusreed and Sporemidden follow. Root Shepherd stays reserved.
 
 ### Hookthief · December 13 · integrated
 

@@ -1,5 +1,11 @@
 # Asset credits
 
+## Rootwrought Colossus · The Windfall
+
+Original project geometry, pigments, animation and shader based on the owner's approved concept C. No external meshes or textures. The editable Blender 5.2.3 master and its generator are in the local review collection under `Incoming_Models/Enemies/Rootwrought Colossus/Blender Study/Rootwrought Colossus - The Windfall.blend` (SHA-256 `65D4C7D1CB2CB73654AB736290603806A11A655394A445DC949EB65736A0582C`).
+
+Run [the exporter](../../tools/author_windfall.py) in Blender with the master and [runtime folder](../enemies/windfall_presentation/) after `--`. Per-part reduction keeps the cut face, copper spray, splinters and stone bindings. One surface, 9,365 triangles, 14 joints, origin at floor level, facing Godot +Z. Import the in-place action at 24 fps. Keep growth UVs, tissue IDs in UV2 and vertex pigments for the [bark and amber shader](../shaders/windfall.gdshader). [The presenter](../../windfall_presentation.gd) applies 0.67 scale and moves the wrist endpoint to the captured mark. Studio particles and displacement stay outside the game. GLB SHA-256 `907A78357F1747B8D628928B5EBCC640A8C477E0CE6D4A8C4BD1B3BFD7370CAE`.
+
 ## Wiltshade · Widow’s Fan
 
 Project-authored Blender 5.2.3 model, morphs, vertex pigments and shader from the owner's approved C study. No external meshes or textures. Editable source in the local review collection at `Incoming_Models/Enemies/Wiltshade/Blender Study/Wiltshade - Widows Fan.blend` (SHA-256 `1D41D26DEC3A53D610A1C8E788AEF245BE277D0A8BC596B68CDE1CEC8EDC4CA9`).

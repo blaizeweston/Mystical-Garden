@@ -302,39 +302,9 @@ static func _mantlefern(model: Node3D) -> void:
 
 
 static func _rootwrought(model: Node3D) -> void:
-	_root_base(model, 5, 0.66, BARK)
-	var torso := _pivot(model, "RootTorso", Vector3(0, 0.80, 0))
-	var rock := Color("#635f55")
-	_oval(torso, "EnemyCore", Vector3(0, 0.07, 0), Vector3(0.79, 1.03, 0.72), rock)
-	for i in 4:
-		var dir := Vector3(cos(i * TAU / 4.0), 0, sin(i * TAU / 4.0))
-		_cane(torso, "Binding", [dir * 0.30 - Vector3.UP * 0.37, dir * 0.42 + Vector3.UP * 0.04,
-			dir * 0.30 + Vector3.UP * 0.48], 0.085, BARK)
-	var log_arm := _pivot(torso, "LogArm", Vector3(-0.36, 0.25, 0.03))
-	_cane(log_arm, "Log", [Vector3.ZERO, Vector3(-0.15, -0.45, 0.12),
-		Vector3(-0.28, -0.58, 0.48)], 0.16, ROOT_TIP)
-	_block(log_arm, "SplitTimber", Vector3(-0.23, -0.48, 0.27), Vector3(0.27, 0.28, 0.69), BARK).rotation.x = 0.32
-	var stone_arm := _pivot(torso, "BoulderArm", Vector3(0.35, 0.18, 0.02))
-	_cane(stone_arm, "Binding", [Vector3.ZERO, Vector3(0.30, -0.28, 0.11)], 0.15, BARK)
-	_oval(stone_arm, "HeavyStone", Vector3(0.33, -0.29, 0.19), Vector3(0.57, 0.59, 0.52), rock)
-	_pivot(stone_arm, "ImpactOrigin", Vector3(0.33, -0.50, 0.19))
-
-
-## Reuse the actual attached boulder and root binding. The locked mark is a
-## presentation input only; this does not produce an attack or hit geometry.
-## Keep the stone scale constant while the connecting root flexes to the mark.
-static func rootwrought_ground_contact(model:Node3D,mark:Vector3,strength:float) -> void:
-	var arm:Node3D=model.get_node("RootTorso/BoulderArm")
-	var stone:MeshInstance3D=arm.get_node("HeavyStone")
-	var center:=arm.to_local(mark+Vector3.UP*.295*model.global_basis.get_scale().y)
-	stone.position=stone.position.lerp(center,clampf(strength,0.0,1.0))
-	var span:Vector3=stone.position
-	var binding:MeshInstance3D=arm.get_node("Binding0")
-	if span.length()>.001:
-		binding.position=span*.5
-		binding.scale=Vector3(.15,span.length(),.15)
-		binding.quaternion=Quaternion(Vector3.UP,span.normalized())
-	arm.get_node("ImpactOrigin").position=stone.position+arm.to_local(mark)-center
+	var rig := preload("res://windfall_presentation.gd").new()
+	rig.name = "Windfall"
+	model.add_child(rig)
 
 
 static func _huskwhorl(model: Node3D) -> void:
@@ -445,20 +415,11 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			model.get_node("FrondScreen").sample(w if action_key in ["mantle_plant",""] else 0.,
 				active_field, .48 if r>0. and not active_field else -1., roll_radians)
 		"colossus":
-			var torso := model.get_node("RootTorso") as Node3D
+			var rig: Node3D = model.get_node("Windfall")
 			var slam := action_key in ["slam","slam_recovery"]
-			var arm:Node3D=torso.get_node("BoulderArm")
-			torso.rotation.y = 0.40 * w - 0.30 * r if not slam else 0.0
-			torso.position.y=.80-.16*r if action_key=="slam_recovery" else .80
-			torso.get_node("LogArm").rotation.y = -0.95 * w + 0.55 * r if not slam else 0.0
-			arm.rotation.x = -1.65*w if action_key=="slam" else 0.0
-			arm.get_node("HeavyStone").position=Vector3(.33,-.29,.19)
-			arm.get_node("ImpactOrigin").position=Vector3(.33,-.50,.19)
-			var span:=Vector3(.30,-.28,.11)
-			var binding:MeshInstance3D=arm.get_node("Binding0")
-			binding.position=span*.5
-			binding.scale=Vector3(.15,span.length(),.15)
-			binding.quaternion=Quaternion(Vector3.UP,span.normalized())
+			if r>0.: rig.recovery(slam,0.)
+			elif w>0.: rig.windup(slam,w*.78)
+			else: rig.sample(1.)
 		"wasp":
 			model.get_node("HuskwhorlPresentation").static_pose(w,r,roll_radians,active_field,action_key)
 		"broodmother":

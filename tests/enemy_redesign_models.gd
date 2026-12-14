@@ -36,7 +36,7 @@ func snapshot(model: Node3D) -> Dictionary:
 		if part.name in ["FrondScreen","IvoryRift","RootBundle"]:
 			result[str(part.name)+"_morphs"]=range(part.body.get_blend_shape_count()).map(func(i):return part.body.get_blend_shape_value(i))
 		if part.name=="ThornweftPresentation":result["thornweft_morphs"]=part.weights.duplicate()
-		if model.get_meta("prototype_enemy_id","") in ["thornmaw","ashen_hart"] and part is Skeleton3D:
+		if model.get_meta("prototype_enemy_id","") in ["thornmaw","ashen_hart","colossus"] and part is Skeleton3D:
 			var poses:Array[Transform3D]=[]
 			for index in part.get_bone_count():poses.append(part.get_bone_pose(index))
 			result["wicker_bones"]=poses
@@ -87,7 +87,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "Rootstock" if id=="glasscap" else "SeedCase" if id=="graft_thief" else "FungalLobes" if id=="pallbearer" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "WindfallBody" if id=="colossus" else "Rootstock" if id=="glasscap" else "SeedCase" if id=="graft_thief" else "FungalLobes" if id=="pallbearer" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -97,6 +97,20 @@ func run() -> void:
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 0)
 		check(snapshot(actor) != rest, "%s has visible anticipation articulation" % id)
 		match id:
+			"colossus":
+				var rig: Node3D = actor.get_node("Windfall")
+				var mesh: ArrayMesh = rig.body.mesh
+				check(mesh_count==1 and mesh.get_surface_count()==1 and mesh.surface_get_array_index_len(0)<=34500 and rig.skeleton.get_bone_count()==14, "one shared Windfall skin and fourteen joints")
+				rig.walk(.2)
+				check(rig.skeleton.get_bone_global_pose(rig.skeleton.find_bone("Foot.East")).origin.y>.39, "the root foot lifts during the first stride")
+				rig.windup(false,.8)
+				var timber: int = rig.skeleton.find_bone("Timber")
+				var back: Vector3 = rig.skeleton.get_bone_global_pose(timber).origin
+				rig.recovery(false,.32)
+				check(back.x < -1.4 and rig.skeleton.get_bone_global_pose(timber).origin.x>.8, "timber sweeps the front then follows through")
+				rig.live({"mode":"slam","remaining":.3},true,false,Vector3.ZERO,0,false)
+				rig.live({},false,false,Vector3.ZERO,10,false)
+				check(rig.released<0 and rig.attack.is_empty() and rig.skeleton.get_bone_global_pose(rig.stone).origin.y>2., "interruption cancels stone contact")
 			"glasscap":
 				var rig:Node3D=actor.get_node("TwistedTree")
 				var count:=0
@@ -286,7 +300,7 @@ func run() -> void:
 		var second := Models.make_model(id)
 		check(second != null and second != actor, "%s actors own separate transforms" % id)
 		if second != null:
-			if id in ["rootbound","thornmaw","wasp","ashen_hart","spore_widow","bellcap","willow","hollowback","seamroot"]:root.add_child(second)
+			if id in ["rootbound","thornmaw","wasp","ashen_hart","spore_widow","bellcap","willow","hollowback","seamroot","colossus"]:root.add_child(second)
 			Models.pose(second, 1.0, 1.0, 3.0, true)
 			check(snapshot(actor) == rest, "%s posing another actor does not mutate this actor" % id)
 			if id == "rootbound":

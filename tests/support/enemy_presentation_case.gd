@@ -185,6 +185,18 @@ static func verify(arena:Node)->String:
 		if left.thread.get_surface_count()!=0 or left.rig.pose>=25.:return "rewind clears ritual"
 		lab.seek(1.35)
 		if not right.rig.socket.position.is_equal_approx(point):return "same-frame amber drop"
+	if not select(lab.enemy,"rootwrought_colossus"):return "Windfall selectable"
+	for action in ["walk","sweep","slam"]:
+		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "Windfall actions"
+		var left: Node3D = lab.panels[0].fixture.rig
+		var right: Node3D = lab.panels[1].fixture.rig
+		lab.seek(1.72)
+		if left.body.mesh!=right.body.mesh or left.skeleton==right.skeleton or left.skin==right.skin:return "shared Windfall mesh and private rig"
+		if left.skin.get_shader_parameter("energy")!=1. or right.skin.get_shader_parameter("energy")!=0.:return "independent amber light"
+		var before: Transform3D = left.skeleton.get_bone_global_pose(left.stone)
+		lab.seek(.1)
+		lab.seek(1.72)
+		if not before.is_equal_approx(right.skeleton.get_bone_global_pose(right.stone)):return "repeatable Windfall animation"
 	if not select(lab.enemy,"wiltshade"):return "Wiltshade selectable"
 	for action in ["bloom","copy","links","swap"]:
 		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "Wiltshade choices"

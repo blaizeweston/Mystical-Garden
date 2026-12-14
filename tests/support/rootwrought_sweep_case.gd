@@ -109,8 +109,12 @@ static func exercise(arena: Node) -> String:
 	var visual:Dictionary=arena.stage.scout_models[0]
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,Attacks.poses(warnings)[0])
-	var arm:Node3D=visual.model.get_node("RootTorso/BoulderArm")
-	if arm.rotation.x>-.9 or not is_zero_approx(visual.model.get_node("RootTorso/LogArm").rotation.y):return "real raised boulder tell uses its own arm"
+	var rig: Node3D = visual.model.get_node("Windfall")
+	var timber: int = rig.skeleton.find_bone("Timber")
+	var lifted := Clock.now()+int((due-Clock.now())*.76)
+	advance_to(arena,lifted)
+	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,true,.2,Attacks.poses(arena.attack_hints_snapshot())[0])
+	if rig.skeleton.get_bone_global_pose(rig.stone).origin.y<3.65 or rig.skeleton.get_bone_global_pose(timber).origin.x>-.95:return "real raised boulder tell uses its own arm"
 	var encoded:=Codec.new().encode(arena.encounter.savepoint())
 	if encoded.is_empty():return "captured circle is value-only encodable"
 	scout.attack.framework_release.circle.center+=Vector2(.3,0)
@@ -144,7 +148,12 @@ static func exercise(arena: Node) -> String:
 	if center_receipts(arena,since,mark).size()!=1:return "one real center impact projection"
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
-	if arm.get_node("ImpactOrigin").global_position.distance_to(arena.stage.WILD_OFFSET+mark)>.05:return "actual boulder lands at the captured ground mark"
+	var landing: Transform3D = rig.skeleton.get_bone_global_pose(rig.stone)
+	if not landing.basis.get_scale().is_equal_approx(Vector3.ONE):return "retargeting must not stretch the stone"
+	var grip: Transform3D = rig.skeleton.get_bone_global_pose(rig.wrist)
+	var length: float = rig.skeleton.get_bone_global_rest(rig.stone).origin.distance_to(rig.skeleton.get_bone_global_rest(rig.wrist).origin)
+	if (grip*(Vector3.UP*length)).distance_to(landing.origin)>.005:return "roots stay attached at impact"
+	if rig.skeleton.to_global(landing.origin-Vector3.UP*rig.LANDING.y).distance_to(arena.stage.WILD_OFFSET+mark)>.05:return "actual boulder lands at the captured ground mark"
 	var slam_ready:int=scout.framework_cooldowns.colossus_boulder_slam
 	hp=Vitals.current_hp(player)
 	player.pos=escape

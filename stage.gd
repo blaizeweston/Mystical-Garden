@@ -892,21 +892,16 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 				winding,brace,float(now)*.001,pace,int(actor.get("hit_until",0))>now,root.scale.x)
 			return
 		if int(actor.kind)==7:
-			if winding:
-				actor.rootwrought_pose="slam" if cue.get("role","")=="slam" else cue.get("mode","")
-				actor.rootwrought_mark=cue.get("target",cue.get("to",Vector3.INF))
-				actor.erase("rootwrought_pry_start")
-			elif not actor.botanical_recovery:
-				actor.erase("rootwrought_pose")
-				actor.erase("rootwrought_mark")
-				actor.erase("rootwrought_pry_start")
-			if actor.get("rootwrought_pose","")=="slam":
-				action_key="slam" if winding else "slam_recovery"
-				if not winding:
-					var now:int=preload("res://combat_clock.gd").now()
-					if not actor.has("rootwrought_pry_start"):actor.rootwrought_pry_start=now
-					retract=1.0-smoothstep(250.0,1200.0,float(now-int(actor.rootwrought_pry_start)))
-					recovery_pose=retract
+			model.position = Vector3.ZERO
+			model.rotation.x = 0.
+			model.rotation.z = 0.
+			model.scale = Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
+			var rig: Node3D = model.get_node("Windfall")
+			var now: int = preload("res://combat_clock.gd").now()
+			if winding and cue.get("mode","")=="slam" and cue.has("target"):
+				rig.mark = WILD_OFFSET + Vector3(cue.target)
+			rig.live(cue,winding,actor.botanical_recovery,motion,now,int(actor.get("hit_until",0))>now)
+			return
 		if int(actor.kind)==13:
 			model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
 			model.position=Vector3.ZERO
@@ -918,8 +913,6 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			return
 		preload("res://enemy_redesign_prototype_models.gd").pose(model,brace,recovery_pose,phase,
 			actor.get("husk_grounded",false) if int(actor.kind)==8 else actor.botanical_carry,int(actor.get("cinder_cracks",0)) if int(actor.kind)==17 else 0,action_key,retract)
-		if action_key=="slam_recovery" and retract>0.0 and Vector3(actor.get("rootwrought_mark",Vector3.INF)).is_finite():
-			preload("res://enemy_redesign_prototype_models.gd").rootwrought_ground_contact(model,WILD_OFFSET+Vector3(actor.rootwrought_mark),retract)
 		return
 	model.position.y = absf(sin(phase)) * (0.15 if gait == "bound" else 0.065) * pace - 0.12 * brace
 	model.rotation.z = 0.0
