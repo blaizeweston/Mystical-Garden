@@ -1,6 +1,8 @@
 extends Node3D
+const Sources = preload("res://enemy_scene_sources.gd")
 ## Authored, value-only review samples. Root travel translation is stripped;
 ## the host's actual position and aim remain the only world transform.
+const ART = "res://assets/enemies/nightbloom_presentation/nightbloom_review.glb"
 const FX=preload("res://nightbloom_fx.gd")
 const RELEASE_FRAMES=[214.,251.]
 # Measured from the imported vine-tip sockets relative to NightbloomRig at
@@ -23,7 +25,7 @@ var last_frame:=1.
 
 func _ready()->void:
 	# The asset loads only when an actual Nightbloom or exhibit is created.
-	source=load("res://assets/enemies/nightbloom_presentation/nightbloom_review.glb").instantiate();add_child(source)
+	source=Sources.scene(ART).instantiate();add_child(source)
 	rig=source.find_child("NightbloomRig",true,false)
 	skeleton=source.find_children("*","Skeleton3D",true,false)[0]
 	timeline=source.find_child("AnimationPlayer",true,false)

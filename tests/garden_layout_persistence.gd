@@ -134,6 +134,13 @@ func run() -> void:
 	check(garden.contribute(quote) and game.progress.knowledge == knowledge_before + 30, "one offering grants both currencies immediately")
 	check(not garden.contribute(quote) and game.progress.archive.garden.energy==quote.energy and game.progress.archive.characters[game.local_character.identity].energy==quote.energy,"a rejected repeat cannot increase lifetime contribution Energy")
 	garden.offering_dialog.hide()
+	game.garden_action(1,"heart_start_careful_gathering")
+	garden.open_offerings()
+	var spendable: int = game.progress.heart.available_insight(game.progress)
+	check(game.progress.heart.has("careful_gathering") and spendable == game.progress.knowledge - 8
+		and garden.offering_dialog.balances.text.ends_with("    ·    %d Knowledge" % spendable),
+		"the Heart tray shows the spendable balance after an actual research purchase")
+	garden.offering_dialog.hide()
 	garden.open_development()
 	garden.management_tabs.current_tab = garden.management_tabs.get_tab_count() - 1
 	await process_frame

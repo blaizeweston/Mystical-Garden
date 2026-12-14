@@ -22,6 +22,9 @@ static func input(world: Node, event: InputEvent) -> void:
 		return
 	if world.ui.cinematic_active():return
 	if world.settings_dialog!=null and world.settings_dialog.visible: return
+	if world.ui.session_navigation_open() and not event.is_action_pressed("session_menu"):
+		if world.ui.session_shortcut(event): world.get_viewport().set_input_as_handled()
+		return
 	if world.stage != null and world.stage.experimental_garden != null and world.stage.experimental_garden.build_input(event):
 		world.get_viewport().set_input_as_handled()
 		return
@@ -55,6 +58,7 @@ static func _join_input(world: Node, event: InputEvent) -> bool:
 static func unhandled_key_input(world: Node, event: InputEvent) -> void:
 	if _join_input(world, event): return
 	if is_instance_valid(world.developer_workbench) and world.developer_workbench.visible: return
+	if world.ui.session_navigation_open(): return
 	if world.stage.experimental_garden != null and world.stage.experimental_garden.placement_input(event):
 		world.get_viewport().set_input_as_handled()
 		return
@@ -88,7 +92,10 @@ static func unhandled_key_input(world: Node, event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		world.send_action(false)
 	elif event.is_action_pressed("pouch"):
-		world.send_garden_action("pouch")
+		if Participation.is_wild(local_player) and world.InventoryModel.quick_pouch_options(world.inventory_ui_data()).size() > 1:
+			world.ui.toggle_panel("pack")
+		else:
+			world.send_garden_action("pouch")
 	elif event.is_action_pressed("research"):
 		world.send_garden_action("research")
 	elif event.is_action_pressed("flower"):

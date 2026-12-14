@@ -8,6 +8,7 @@ const COUNTERS := ["damage", "kills", "elites", "bosses", "taken", "healing", "p
 var _session := ""
 var _run := 0
 var _start_ms := 0
+var _paused_at := -1
 var _deepest := 0
 var _clears := 0
 var _last_clear := -1
@@ -117,14 +118,20 @@ func _party_outcome() -> String:
 	return "No active participants"
 
 func _snapshot(identity: String, now: int) -> Dictionary:
-	return {"party_outcome":_party_outcome(),"session":_session,"run":_run,"personal_index":_rows.keys().find(identity),"outcome":_rows[identity].outcome,"elapsed_ms":maxi(0,now-_start_ms),
-		"floor":_deepest,"cleared_floor":maxi(0,_last_clear),"clears":_clears,"party":_party.duplicate(true),"players":_rows.values().duplicate(true)}
+	var rows := _rows.values().duplicate(true)
+	for row: Dictionary in rows: row.erase("return_cargo")
+	var report := {"party_outcome":_party_outcome(),"session":_session,"run":_run,"personal_index":_rows.keys().find(identity),"outcome":_rows[identity].outcome,"elapsed_ms":maxi(0,now-_start_ms),
+		"floor":_deepest,"cleared_floor":maxi(0,_last_clear),"clears":_clears,"party":_party.duplicate(true),"players":rows}
+	if _rows[identity].has("return_cargo"): report.cargo = _rows[identity].return_cargo.duplicate(true)
+	return report
 
 func current_report(run: int, identity: String, now: int) -> Dictionary:
-	return _snapshot(identity,now) if _active(run,identity) else {}
+	return _snapshot(identity,_paused_at if _paused_at >= 0 else now) if _active(run,identity) else {}
 
-func finish(run: int, identity: String, outcome: String, now: int) -> Dictionary:
+func finish(run: int, identity: String, outcome: String, now: int, cargo: Dictionary = {}) -> Dictionary:
 	if not _active(run,identity): return {}
+	if _paused_at >= 0: now = _paused_at
+	if not cargo.is_empty(): _rows[identity].return_cargo = cargo.duplicate(true)
 	_rows[identity].participation_ms = maxi(0, now - int(_joined[identity]))
 	_rows[identity].outcome = outcome
 	_pending[identity] = now
@@ -146,6 +153,13 @@ func resume_guest(identity: String, absent_ms: int, floor_number: int) -> void:
 	_joined[identity] += maxi(0,absent_ms)
 	_rows[identity].deepest = maxi(_rows[identity].deepest,floor_number)
 
+func set_solo_paused(paused: bool, now: int) -> void:
+	if paused and _paused_at < 0:
+		_paused_at = now
+	elif not paused and _paused_at >= 0:
+		resume_clock(_session, now - _paused_at)
+		_paused_at = -1
+
 func resume_clock(session: String, shift_ms: int) -> void:
 	_session = session
 	_start_ms += shift_ms
@@ -154,10 +168,11 @@ func resume_clock(session: String, shift_ms: int) -> void:
 	for reports in [_results,_disconnected,_confirmed_departures]:
 		for report in reports.values(): report.session = session
 
-func settled_disconnect(identity: String) -> Dictionary:
+func settled_disconnect(identity: String, cargo: Dictionary = {}) -> Dictionary:
 	if not _disconnected.has(identity): return {}
 	var frozen: Dictionary = _disconnected[identity]
 	frozen.outcome = "Disconnected"
+	if not cargo.is_empty(): frozen.cargo = cargo.duplicate(true)
 	if frozen.run == _run and _rows.has(identity): _rows[identity].outcome = frozen.outcome
 	_confirmed_departures[identity] = frozen
 	_disconnected.erase(identity)
@@ -200,6 +215,17 @@ func savepoint() -> Dictionary:
 	return {"session":_session,"run":_run,"start_ms":_start_ms,"deepest":_deepest,"clears":_clears,"last_clear":_last_clear,
 		"party":_party.duplicate(true),"joined":_joined.duplicate(),"rows":_rows.duplicate(true),"pending":_pending.duplicate(),"entries":_entries.duplicate(),
 		"results":_results.duplicate(),"disconnected":_disconnected.duplicate(true),"confirmed":_confirmed_departures.duplicate()}
+
+## The suspension file uses a real-time save timestamp. Rebase its copy so an
+## open solo menu is excluded even if the player saves and quits from that menu.
+func suspension_savepoint(now: int) -> Dictionary:
+	var point := savepoint()
+	if _paused_at >= 0:
+		var elapsed := now - _paused_at
+		point.start_ms += elapsed
+		for times: Dictionary in [point.joined, point.pending]:
+			for identity in times: times[identity] += elapsed
+	return point
 
 func restore_savepoint(point: Dictionary) -> void:
 	_session = point.session

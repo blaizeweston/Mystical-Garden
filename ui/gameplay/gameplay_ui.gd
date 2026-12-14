@@ -324,6 +324,14 @@ func present_travel(state: Dictionary) -> void:
 
 ## Receipt lines extend the current human-readable message over the existing RPC.
 func accept_collection(message: String) -> String:
+	if "{" in message:
+		if "{pouch}" in message:
+			var key := Settings.hint("pouch")
+			message = message.replace("{pouch}","Open Inventory" if key=="Unbound" else "Use "+key)
+		if "{pack_menu}" in message:
+			var key := Settings.hint("pack_menu")
+			message = message.replace("{pack_menu}","Inventory" if key=="Unbound" else "Inventory ("+key+")")
+		message = message.replace("{interact}",Settings.hint("interact"))
 	if not is_instance_valid(_collection) or not message.contains("\n+"):
 		return message
 	var prose := PackedStringArray()
@@ -369,6 +377,21 @@ func is_overlay_open() -> bool:
 
 func panel_is_open(kind: String) -> bool:
 	return is_overlay_open() and _panels.has(kind) and _panels[kind].visible
+
+func session_navigation_open() -> bool:
+	return panel_is_open("session") or panel_is_open("exit") or is_instance_valid(_session_return) or _return_card.visible
+
+func session_shortcut(event: InputEvent) -> bool:
+	if not panel_is_open("session") and not is_instance_valid(_session_return): return false
+	if event.is_action_pressed("pack_menu"):
+		if panel_is_open("pack"): menu_input()
+		else: _open_session_page("pack", %InventoryButton)
+	elif event.is_action_pressed("field_guide"):
+		if panel_is_open("guide"): menu_input()
+		else: _open_session_page("guide", %GuideButton)
+	else:
+		return false
+	return true
 
 func toggle_panel(kind: String) -> void:
 	if _panels.has(kind): toggle_external(_panels[kind])
@@ -429,6 +452,13 @@ func _focus_panel(panel: PanelContainer) -> void:
 			return
 	if panel==_field_guide:
 		%GuideReference.get_tab_bar().grab_focus()
+		return
+	if panel==_panels.get("loadout") and _features.has("loadout"):
+		var gate: Control = _features.loadout
+		if gate.focus_options.visible:
+			gate.focus_buttons[0].grab_focus()
+		else:
+			gate.class_buttons[gate.displayed_class].grab_focus()
 		return
 	# Opening inventory must not initially focus its policy-mutation control.
 	if panel==_pack_menu and _features.has("inventory"):
@@ -625,7 +655,10 @@ func _refresh_prompt() -> void:
 
 func present_menu(state: Dictionary) -> void:
 	_session_label.text = state.session_text
-	%SessionHeading.text = "Expedition" if state.wild else "Garden & Co-op" if state.role == "Solo" else "Co-op Session"
+	if state.role == "Solo":
+		%SessionHeading.text = "Expedition · Paused" if state.wild else "Garden · Paused"
+	else:
+		%SessionHeading.text = "Expedition · Live co-op" if state.wild else "Garden · Live co-op"
 	_exit_sheet.present(state)
 	_return_card.present_returning_root(bool(state.get("returning_root_unlocked", false)))
 	var show_exit: bool = not _in_arena and (state.wild or state.get("can_resume_exit",false))

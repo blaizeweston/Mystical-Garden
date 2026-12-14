@@ -138,6 +138,8 @@ func bow() -> void:
 	check(damage(close) == int(solo.stats.preview_strike_hp) and damage(far) == 0, "base Pin roots only the first target")
 	check(int(world.encounter.scout(close).rooted_until) == int(solo.due) + 300, "timed arrow grants the exact root on contact")
 	take("bow_twin_barbs")
+	var bow_rows: Array = preload("res://ui/gameplay/player_build_projection.gd").summary(world.run_summary_ui_data(1)).totals
+	check(bow_rows.any(func(row):return row[0]=="Weapon targets" and row[1]=="1 target, 2 on a timed shot"), "summary explains the timed second target")
 	for target: int in [close, far, beyond]: world.encounter.set_hp(target, HEALTH)
 	place(close, Vector3.BACK * 1.8)
 	var piercing := attack(600)
@@ -214,6 +216,8 @@ func disc() -> void:
 	take("disc_farcast")
 	take("disc_homehook")
 	var base: float = world.combat_build(actor).basic_stats().reach
+	var disc_rows: Array = preload("res://ui/gameplay/player_build_projection.gd").summary(world.run_summary_ui_data(1)).totals
+	check(disc_rows.any(func(row):return row[0]=="Reach" and is_equal_approx(row[1].to_float(),base+0.4)), "summary uses the upgraded turnaround distance")
 	var target := scout(Vector3.BACK * 2.2)
 	var shot := attack()
 	var outbound: Vector3 = world.enemy_position(target)

@@ -33,8 +33,8 @@ func mark(key: String) -> void:
 func marked(key: String) -> bool:
  return FileAccess.file_exists(Signals+key)
 
-func until(predicate: Callable) -> bool:
- var deadline := Time.get_ticks_msec()+7500
+func until(predicate: Callable, timeout_ms := 7500) -> bool:
+ var deadline := Time.get_ticks_msec()+timeout_ms
  while not predicate.call() and Time.get_ticks_msec()<deadline:
   await process_frame
  return predicate.call()
@@ -57,7 +57,7 @@ func open_world() -> bool:
   check(Owner.completed(Owner.outcome(roster.create_guarded(0,"Keeper",0,[]))),"create host profile")
   check(Owner.completed(Owner.outcome(roster.create_guarded(1,"Visitor",0,[]))),"create guest profile")
  else:
-  if not await until(func(): return marked("host")): return false
+  if not await until(func(): return marked("host"),60000): return false
  var path := HostProfile if host else GuestProfile
  game=load("res://world.tscn").instantiate()
  game.progress.path=Garden
@@ -112,6 +112,10 @@ func host_run() -> void:
  game.garden_action(1,"growth_ack:"+str(pending[0].sequence))
  check(game.session_world.host()==OK,"guarded host opens")
  mark("host")
+ # Account for cold world construction separately from the admission handshake.
+ if not await until(func():return marked("guest-world-ready"),60000):
+  check(false,"guest constructs its guarded world before attempting admission")
+  return
  if not await until(func():return game.players.size()==2 and game.players.values().any(func(p):return p.get("projection_delivery",{}).get("state")=="committed")):
   check(false,"guarded guest joins: "+game.status)
   return
@@ -185,6 +189,7 @@ func host_run() -> void:
  record("guest_harvest_cleanup_pending",original,{"guest_disk":crop_count(),"crop":game.progress.plots[0].species,"notice":game.persistence_session.pending_notice()})
 
 func guest_run() -> void:
+ mark("guest-world-ready")
  check(game.session_world.join("127.0.0.1")==OK,"join without Garden lease")
  if not await until(func():return game.network_session.role()=="Guest" and marked("abort-ready")):
   check(false,"admission/fixture ready: "+game.status)

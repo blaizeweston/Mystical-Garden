@@ -183,7 +183,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 				effect.payoff=Affinities.create(effect.root,event.shape,at+Vector3.UP*.35,Vector2.ONE*.56,0.,int(event.id),affinity_overrides)
 		effect.event=event
 		effect.age=age
-		var detailed_proc_only: bool = event.shape == "talon_mark" or event.get("form", "") in ["warden_card", "ranger_card"]
+		var detailed_proc_only: bool = event.shape == "talon_mark" or event.get("form", "") in ["warden_card", "ranger_card", "trap_contact"]
 		if event.kind=="proc" and visible_hit and (not detailed_proc_only or motion_overrides.get("text.detail",0)>0):
 			var display_name: String={"talon_mark":"Graft mark","talon_payoff":"Graft eruption","mark_break":"Mark triggered","core_mark_burst":"Core Mark burst","shatter":"Shatter!","suppress":"Interrupted","echo":"Echo","link":"Linked hit","chorus":"Chorus","counter":"Counter!","brace":"Braced","momentum":"Death charge","pierce":"Pierced","punish":"Wind-up punished","siphon":"Life restored"}.get(str(event.shape),str(event.shape).capitalize())
 			var detailed: bool = motion_overrides.get("text.detail",Delivery.CONTROLS["text.detail"][0])>0
@@ -226,6 +226,7 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 		pose(effect)
 	while seen.size()>2048:seen.erase(seen.keys()[0])
 	var layout:Dictionary={}
+	var nearby_attack_labels := {}
 	var keep: Array=[]
 	for warning in telegraphs:
 		if warning.role=="bramble_pose":continue
@@ -236,7 +237,21 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 		keep.append(warning.id)
 		if not hints.has(warning.id): hints[warning.id]=visual(Color("#ffa766"))
 		var hint: Dictionary=hints[warning.id];hint.event=warning;draw_hint(hint)
+		if warning.role in ["enemy_sweep","enemy_line","pounce","charge","volley","artillery"] and not warning.has("lair") and hint.root.visible and hint.has("label") and hint.label.visible:
+			var label: Label3D=hint.label
+			if not nearby_attack_labels.has(label.text): nearby_attack_labels[label.text]=[]
+			nearby_attack_labels[label.text].append(label)
 		if hint.has("astral"):layout[warning.id]=hint.astral.position
+	# Keep the closest name in each group. All danger footprints and their timing remain visible.
+	for labels: Array in nearby_attack_labels.values():
+		if labels.size()<2: continue
+		labels.sort_custom(func(a:Label3D,b:Label3D):return a.position.distance_squared_to(observer)<b.position.distance_squared_to(observer))
+		var visible_labels: Array[Label3D]=[]
+		for label: Label3D in labels:
+			if visible_labels.any(func(prior:Label3D):return prior.position.distance_squared_to(label.position)<4.0):
+				label.hide()
+			else:
+				visible_labels.append(label)
 	for id in hints.keys():
 		if not keep.has(id): hints[id].root.queue_free();hints.erase(id)
 	if layout!=overlap_layout:

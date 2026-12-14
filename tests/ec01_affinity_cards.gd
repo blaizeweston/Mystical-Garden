@@ -516,6 +516,7 @@ func verify_native() -> void:
 	var trip: int = trap.next
 	game.effect_timeline.advance_native(game.native_effects_world,trip)
 	check(game.tactics.rooted_until==trip+int(base_skill.bind)+bonus and game.enemy_health()<400,"real Bramble Snare gains only root duration at contact")
+	check(game.combat_events.any(func(event):return event.kind=="proc" and event.shape==base_skill.name and event.get("form","")=="trap_contact"),"a real root publishes its detailed contact cue")
 	reset(4)
 	bonus = grant_fixture_copy("chime_ward_time",3)
 	base_skill = Build.for_player(player).class_skills[1].native_skill

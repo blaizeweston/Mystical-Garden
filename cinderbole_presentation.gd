@@ -1,4 +1,5 @@
 extends Node3D
+const Sources = preload("res://enemy_scene_sources.gd")
 ## Pure presentation of the original connected trunk/bough/root mesh. The
 ## combat clock and captured action select the pose; never move the actor.
 const MODEL="res://assets/enemies/cinderbole_presentation/cinderbole_review.glb"
@@ -27,7 +28,7 @@ var _gait_strength:=0.
 var _shader_style:Dictionary={}
 
 func _ready()->void:
-	var source:Node3D=load(MODEL).instantiate();add_child(source)
+	var source:Node3D=Sources.scene(MODEL).instantiate();add_child(source)
 	skeleton=source.find_children("*","Skeleton3D",true,false)[0]
 	body=source.find_children("*","MeshInstance3D",true,false)[0];body.name="CinderboleBody"
 	for name in ["Trunk","Bough","BoughTip"]+ROOTS:

@@ -10,6 +10,8 @@ const Participation = preload("res://expedition_participation.gd")
 const Session = preload("res://network_session.gd")
 var session_world := preload("res://session_world.gd").new(self)
 var expedition_statistics := preload("res://expedition_statistics.gd").new()
+var _solo_menu_paused := false
+var _stage_mode_before_pause := Node.PROCESS_MODE_INHERIT
 const Continuation = preload("res://expedition_continuation.gd")
 var parked_explorers := {}
 var expedition_saved_for_exit := false
@@ -600,8 +602,8 @@ func _garden_action(id: int, action: String) -> void:
 		"class_skill":
 			ClassActions.cast_world(self,id)
 		"pouch":
-			if Participation.is_wild(player) and not player.pouch:
-				tell(id,InventoryModel.transfer(self,player,"carry","pouch","unidentified_seed",1))
+			if Participation.is_wild(player):
+				tell(id, InventoryModel.quick_pouch(self,player))
 		"research":
 			if Participation.is_wild(player):
 				ClassActions.cast_world(self,id,1)
@@ -932,6 +934,7 @@ func _capture_pending_departure(id: int, player: Dictionary) -> void:
 		"pouch": player.pouch,
 		"safe_items": player.safe_items,
 		"carried_seeds": player.carried_seeds,
+		"return_cargo": InventoryModel.return_cargo(self,player) if Participation.is_wild(player) else {},
 		"garden_run_actor": player.get("garden_run_actor", ""),
 		"garden_run_id": player.get("garden_run_id", ""),
 	}
@@ -967,10 +970,11 @@ func settle_expedition_rewards(effects: Array[Callable], bank_kills := false) ->
 		_apply_pending_kill_rewards(effects, work)
 	for entry in work:
 		var leaving: Dictionary = entry.actor
+		var cargo: Dictionary=leaving.get("return_cargo",{})
 		_recover_pouch(leaving)
 		if Participation.is_wild(leaving):
 			garden_commands.return_outcome(preload("res://garden_return_service.gd").Member.new(str(leaving.get("garden_run_actor","")),str(leaving.get("garden_run_id","")),bool(leaving.get("wild",false))),"disconnected")
-		var report := expedition_statistics.settled_disconnect(entry.identity)
+		var report := expedition_statistics.settled_disconnect(entry.identity,cargo)
 		Progress.Archive.settle(progress,str(leaving.get("garden_run_id","")),entry.identity,report)
 		if not Session.inventory_owner(leaving).is_empty(): record_character(entry.peer_id, leaving)
 		monster_rewards.finish_expedition(entry.identity, participation.run_id())
@@ -1384,7 +1388,22 @@ func submit_movement(commands: Array,epoch: String) -> void:
 	net_motion.accept(id,commands,epoch,net_motion.world_key(self,players[id]),CombatClock.now())
 
 
+func _sync_solo_menu_pause() -> void:
+	var pause_now: bool = network_session.role() == "Solo" and not is_practice_world() and ui.session_navigation_open()
+	if pause_now == _solo_menu_paused: return
+	_solo_menu_paused = pause_now
+	CombatClock.set_live_paused(pause_now)
+	expedition_statistics.set_solo_paused(pause_now, Time.get_ticks_msec())
+	if pause_now:
+		mouse_controls.release(self)
+		_stage_mode_before_pause = stage.process_mode
+		stage.process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		stage.process_mode = _stage_mode_before_pause
+
 func _physics_process(delta: float) -> void:
+	_sync_solo_menu_pause()
+	if _solo_menu_paused: return
 	if is_instance_valid(developer_workbench) and developer_workbench.visible: return
 	if persistence_session.is_blocked() or persistence_session.is_guarded():
 		if returning_to_title or persistence_session.is_stopping(): return
@@ -1675,7 +1694,7 @@ func _act(id: int, strike: bool) -> void:
 		var kind := progress.roll_seed(reserve, carried, [], participation.route(), rng.randf(), participation.floor())
 		p.carried_seeds.append(kind)
 		p.cache_claimed = true
-		tell(id, "Mysterious Seed found. Return it to the Garden altar to identify it.\n+1 Mysterious Seed")
+		tell(id, "Mysterious Seed found. Return it to the Garden altar to identify it.%s\n+1 Mysterious Seed" % InventoryModel.pickup_hint(self,p,"unidentified_seed"))
 	elif not Participation.is_wild(p) and pos.distance_to(stage.gate_position()) <= preload("res://gate_interaction.gd").RANGE:
 		show_gate_preparation(id)
 	elif Participation.is_wild(p) and at_graft_altar(p) and preload("res://gate_interaction.gd").shrine_preferred(battlefield,pos):
@@ -1827,7 +1846,7 @@ func harvest_wild_flora(peer: int, identity: String) -> bool:
 		var part_name := Parts.part_name(part)
 		rewards.append(part_name)
 		items.append("+1 " + part_name)
-	tell(peer, "Collected %s. Return with your finds to secure them.\n%s" % [", ".join(rewards),"\n".join(items)])
+	tell(peer, "Collected %s. Return with your finds to secure them.%s\n%s" % [", ".join(rewards),InventoryModel.pickup_hint(self,actor,receipt.seed_item),"\n".join(items)])
 	return true
 
 
@@ -1891,7 +1910,7 @@ func clear_floor_effects(player: Dictionary) -> void:
 	player.erase("affinity_void_form_ready")
 	player.erase("affinity_thorn_form_ready")
 
-func reset_encounter(seed_value: int = -1) -> void:
+func reset_encounter(seed_value: int = -1, starting_expedition := false) -> void:
 	if not SaveBatch.guarded_active(): flush_kill_rewards()
 	monster_rewards.retire_completed()
 	encounter_kill_records.clear();combat_threat.clear();combat_velocity.clear();combat_last_positions.clear();tactics.memory.clear();moving_ranged_hits=0;encounter_started_at=CombatClock.now();encounter_party_size=Director.party_size(self)
@@ -1903,9 +1922,14 @@ func reset_encounter(seed_value: int = -1) -> void:
 	weapon_attacks.clear()
 	combat_events.clear()
 	Bosses.prepare(self)
-	# A new floor has independent pathing. Keep the old object intact for abort.
-	battlefield = Battlefield.new()
-	battlefield.configure(participation.route(), participation.depth(), participation.seed(),tactics.boss_kind,tactics.boss_phase)
+	# During admission the seed-zero roster only queries the existing idle geometry.
+	# start_encounter immediately replaces it. Keep the epoch and spawn-token sequence.
+	var idle_key := Vector3i(participation.route(), participation.depth(), 0)
+	if not (starting_expedition and participation.seed() == 0 and battlefield.configured_key == idle_key
+			and tactics.boss_kind == -1 and battlefield.boss_kind == -1):
+		# Published floors own fresh pathing; guarded abort can restore the previous object.
+		battlefield = Battlefield.new(false)
+		battlefield.configure(participation.route(), participation.depth(), participation.seed(),tactics.boss_kind,tactics.boss_phase)
 	pressure_at = 0
 	tactics.haste_until=0
 	enemy_death_events.clear()
@@ -2111,7 +2135,7 @@ func _process(delta: float) -> void:
 		ui.clear_boss_health()
 		return
 	renew_legacy_slot()
-	_frame_presentation.present(delta)
+	_frame_presentation.present(0.0 if _solo_menu_paused else delta)
 
 
 func living_scout_count() -> int:
@@ -2287,6 +2311,8 @@ func release_slot() -> void:
 
 
 func _exit_tree() -> void:
+	if _solo_menu_paused:
+		CombatClock.set_live_paused(false)
 	if enemy_framework != null:
 		enemy_framework.release()
 		enemy_framework = null
@@ -2559,38 +2585,45 @@ func _reclaim_seed(id: int,player: Dictionary,requested: int,effects,personal_qu
 
 func selected_offering(player: Dictionary) -> int:
 	var part:=int(player.get("offering_choice",0))
-	var counts: Array=stored_counts(player) if multiplayer.is_server() else player.get("stored_parts",Parts.empty_counts())
-	if Parts.is_monster(part) and counts[part]>0: return part
+	var counts: Array=stored_counts(player) if multiplayer.is_server() else player.get("stored_parts",Parts.empty_counts()).duplicate()
+	var studied: Array=progress.heart.offered if multiplayer.is_server() else heart_state().get("offered",[])
+	for recorded: int in studied:
+		if recorded >= 0 and recorded < counts.size(): counts[recorded] = 0
+	if Parts.is_monster(part) and part < counts.size() and counts[part]>0: return part
 	return next_monster_part(0,counts)
 
 func offer_monster(id: int,player: Dictionary,requested := -1,source: String="") -> void:
 	if not at_garden_station(player,"monster_studies"): return
+	var part := requested if requested >= 0 else selected_offering(player)
+	if not Parts.is_monster(part):
+		tell(id,"Bring an unstudied trophy.")
+		return
+	if progress.heart.offered.has(part):
+		tell(id,"This Garden has already studied %s." % Parts.part_name(part))
+		return
 	if persistence_session.is_guarded():
-		run_guarded_action(id, Transactions.Scope.GARDEN, func(effects): _offer_monster(id, player, requested, effects,source))
+		run_guarded_action(id, Transactions.Scope.GARDEN, func(effects): _offer_monster(id, player, part, effects,source))
 	else:
-		_offer_monster(id, player, requested, null,source)
+		_offer_monster(id, player, part, null,source)
 
-func _offer_monster(id: int,player: Dictionary,requested: int,effects,source: String="") -> void:
-	if requested >= 0: player.offering_choice=requested
-	var part:=requested if requested>=0 else selected_offering(player)
-	if not Parts.is_monster(part): action_feedback(effects,id,"Bring a stored monster trophy.");return
+func _offer_monster(id: int,player: Dictionary,part: int,effects,source: String="") -> void:
 	var item:=Items.part_id(part)
 	var bucket:=source
 	if bucket.is_empty():bucket="shared" if load("res://garden_inventory_gateway.gd").available(self,player,"shared",item)>0 else "stash"
 	if bucket not in ["stash","shared"]:return
 	var stack:=InventoryModel.take(self,player,bucket,item,1)
 	if stack.is_empty():action_feedback(effects,id,"That trophy is unavailable or reserved.");return
-	var fresh: bool=not progress.heart.offered.has(part)
-	var reward:=4 if fresh else 1
-	if fresh: progress.heart.offered.append(part)
+	var reward:=preload("res://assets/terrain_m02/garden_offerings.gd").study_knowledge(Items.get_item(item).rarity)
+	player.offering_choice=part
+	progress.heart.offered.append(part)
 	progress.knowledge+=reward
 	if effects == null and progress.save_garden()!=OK:
 		InventoryModel.undo_take(self,player,bucket,stack)
 		progress.knowledge-=reward
-		if fresh: progress.heart.offered.erase(part)
+		progress.heart.offered.erase(part)
 		tell(id,"Could not save offering. The trophy was returned.")
 		return
-	action_feedback(effects,id,"Offered %s. The Heart gained %d Knowledge."%[Parts.part_name(part),reward])
+	action_feedback(effects,id,"Studied %s. The Heart gained %d Knowledge."%[Parts.part_name(part),reward])
 
 func can_use_returning_root(player: Dictionary) -> bool:
 	var peer := local_player_id()
@@ -2938,7 +2971,7 @@ func _drop_inventory_stack(id: int,player: Dictionary,source: String,item: Strin
 	if effects == null and not Participation.is_wild(player) and progress.save_garden()!=OK:
 		drops.erase(drop);InventoryModel.undo_take(self,player,source,stack)
 		tell(id,"Could not save the dropped item. The stack was returned.");return
-	action_feedback(effects,id,"Dropped %d %s. Close the inventory and press E nearby to recover it."%[quantity,Items.get_item(item).name])
+	action_feedback(effects,id,"Dropped %d %s. Close the inventory and press {interact} nearby to recover it."%[quantity,Items.get_item(item).name])
 
 func pickup_inventory_drop(id: int,player: Dictionary,key: String) -> void:
 	if not Participation.is_wild(player) and persistence_session.is_guarded():
@@ -2961,7 +2994,7 @@ func _pickup_inventory_drop(id: int,player: Dictionary,key: String,effects) -> v
 			tell(id,"Could not save pickup. The stack remains on the ground.");return
 		var amount: int = entry.stack.quantity
 		var item_name: String = Items.get_item(entry.stack.item).name
-		action_feedback(effects,id,"Picked up %d %s.\n+%d %s" % [amount,item_name,amount,item_name])
+		action_feedback(effects,id,"Picked up %d %s.%s\n+%d %s" % [amount,item_name,InventoryModel.pickup_hint(self,player,entry.stack.item),amount,item_name])
 		return
 
 func monster_loot_tags(kind: int,mask: int=0) -> Array:

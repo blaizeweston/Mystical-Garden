@@ -60,6 +60,8 @@ func _build_garden(body: VBoxContainer) -> void:
 
 func _build_wilds(body: VBoxContainer) -> void:
 	_binding_row(body, "Collect loot, use grafting altars or continue at a gate", ["interact"])
+	_binding_row(body, "Protect loot in the safe pouch", ["pouch"])
+	_add_label(body, "One stack survives defeat. Choose a stack in Inventory when carrying different items.")
 	_divider(body)
 	_binding_row(body, "Extract at every sixth cleared gate", ["extract"])
 	_add_label(body, "In co-op, the expedition returns once all active travelers agree.")

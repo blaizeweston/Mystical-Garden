@@ -225,14 +225,34 @@ func run():
 	await process_frame
 	check(world.active_slot==2 and world.progress.path==slots.paths(2).garden,"Continue opens the selected world")
 	world.ui.toggle_panel("session")
+	world._physics_process(0.016)
+	var frozen: int = world.CombatClock.now()
+	var growth: float = world.growth_clock
+	await create_timer(0.12).timeout
+	check(world.CombatClock.now() == frozen and world.growth_clock == growth and world.stage.process_mode == Node.PROCESS_MODE_DISABLED,
+		"solo Escape freezes the combat clock, simulation and stage while the menu remains interactive")
 	var resume: Button=UIFixture.control(world,"session_menu").find_child("Resume",true,false)
 	check(resume!=null and resume.has_focus(),"game menu focuses Resume")
 	check(resume.get_node("ReachingRoots").highlighted,"keyboard focus highlights the in-game menu")
+	var inventory_key := InputEventAction.new()
+	inventory_key.action = "pack_menu"
+	inventory_key.pressed = true
+	world._input(inventory_key)
+	check(world.ui.panel_is_open("pack") and world.ui.session_navigation_open(), "inventory hotkey from pause stays in the session menu")
+	world._input(inventory_key)
+	check(world.ui.panel_is_open("session"), "the same hotkey returns to the paused session")
 	resume.pressed.emit()
 	check(not world.ui.is_overlay_open(),"Resume closes the menu")
+	world._physics_process(0.016)
+	await create_timer(0.05).timeout
+	check(world.CombatClock.now() > frozen and world.stage.process_mode != Node.PROCESS_MODE_DISABLED, "Resume restarts the live simulation")
 	world.ui.toggle_panel("session")
 	var guide: Button = UIFixture.control(world,"session_menu").find_child("GuideButton",true,false)
 	guide.pressed.emit()
+	world._physics_process(0.016)
+	frozen = world.CombatClock.now()
+	await create_timer(0.06).timeout
+	check(world.CombatClock.now() == frozen, "the Guide opened from the session keeps solo combat paused")
 	var pause_key := InputEventKey.new()
 	pause_key.physical_keycode = KEY_ESCAPE
 	pause_key.pressed = true
@@ -241,6 +261,8 @@ func run():
 	world._input(pause_key)
 	check(not world.ui.is_overlay_open(), "Escape from the game menu resumes the world")
 	world.ui.toggle_panel("pack")
+	world._physics_process(0.016)
+	check(not world._solo_menu_paused, "opening the inventory directly keeps gameplay live")
 	var inventory_close: Button=UIFixture.control(world,"pack_menu").find_child("CloseInventory",true,false)
 	check(is_instance_valid(inventory_close) and inventory_close.is_visible_in_tree(),"current inventory exposes its close control")
 	inventory_close.grab_focus()

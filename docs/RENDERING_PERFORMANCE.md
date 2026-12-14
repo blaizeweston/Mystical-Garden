@@ -96,3 +96,33 @@ The Water timeout reproduced again after the test teardown correction. The guest
 The endpoint at 8.5 m was visited before returning to the observer position. A chain from 6.3 to 8.5 m then crossed the 6.8 m sight boundary. Compare [Low before](rendering-evidence/storm-sight-low-before.png) and [Low corrected](rendering-evidence/storm-sight-low-corrected.png), or [High before](rendering-evidence/storm-sight-high-before.png) and [High corrected](rendering-evidence/storm-sight-high-corrected.png). The visible end of the clipped filament has no contact sparks.
 
 Run the existing render benchmark with `--cases storm_sight --quality High`. It captures effect-on and background frames at both quality levels on seed 137 in the Sable Mire. It checks visible, outbound, inbound, through-going, hidden and branching segments against their frozen backgrounds, including the pixels around hidden endpoints.
+
+## Expedition floor transitions
+
+On the pinned Godot 4.7.2 Compatibility renderer (Windows, RTX 5080, 1100 × 720), compare against commit `3ed2796` with the same imported assets. The standard component probe remains `python tools/render_benchmark.py --engine <executable> --cases probe,isolate --seconds 3`. It renders standalone floors. Use the following sequence to reproduce the separate player-route measurement.
+
+1. Give each process a disposable save root. For a warm run, copy only the renderer's existing shader cache into a fresh short-path profile. Leave the driver cache alone.
+2. Load the real title scene, create a traveler, interact with the Heart and acknowledge its reveal. Learn the first starting-class node, approach the gate and open preparation. Let the Garden and gate render before starting the clock.
+3. Set `world.map_rng.seed = 57219` and `world.rng.seed = 21957`. Depart through `garden_action(1, "depart")`. For the seven advances, stop autonomous physics, clear the existing encounter for measurement, move the actor to the onward gate, and use the ordinary gate action. At an upgrade checkpoint choose Skip. Guarded sessions require a separate confirmation to advance. Floors 1–8 must have seeds 336487275, 1007819518, 571879339, 1806843700, 2122820493, 1065297721, 962568013 and 2063598103.
+4. Record elapsed time from the action to its return, through the first `world._process(0.016)`, then through `RenderingServer.force_draw(false)` and `force_sync()`. Let three rendered frames settle before taking screenshots on floors 1, 6 and 8. The synchronized interval includes driver waiting. This scripted wall time excludes fighting, player reactions and human input latency.
+
+For the three-way test below, all variants ran in the same project directory with the same imported resources and both Windows native extensions. The driver first required the native enemy simulation to load. Across all eight floors it compared the leader/scout display codes, leader position, epoch, cumulative spawn tokens and combat/map RNG states. Omitting the ignored local `mob_sim/bin/mob_nav.dll` can select legacy enemy presentation and invalidates a performance comparison.
+
+| Warm profile, milliseconds | Committed baseline | Retain on demand | Retain and request marked models during terrain build |
+| --- | ---: | ---: | ---: |
+| First gate action | 455 | 242 | 241 |
+| First scene and HUD update | 945 | 956 | 368 |
+| First forced draw and sync | 488 | 41 | 38 |
+| Floors 2–8 gate action, median | 249 | 187 | 188 |
+| Floors 2–8 scene and HUD update, median | 615 | 150 | 169 |
+| Floors 2–8 action through draw, min / median / max | 333 / 872 / 1427 | 279 / 521 / 775 | 284 / 387 / 626 |
+
+With new per-process shader profiles, the baseline's floors 2–8 took 344 / 921 / 1410 ms and the final variant took 283 / 389 / 693 ms (min / median / max). The first synchronized draw alone took 2992 ms and 86 ms in this pair. Another fresh-profile run on the final renderer took 2947 ms for that draw. The driver cache persisted between processes. Existing first-draw stalls therefore remain possible even when floor CPU work improves. A separate fresh-render inspection measured 780 ms drawing the floor with its terrain groups hidden, 256 ms exposing the terrain material and 584 ms exposing foliage. These are synchronized intervals including driver waits.
+
+A separate isolated, headless eight-floor trace used the guarded title handoff, actual save leases, checkpoint commits and native enemies. Floors 2–8 from action to first scene projection took 462 / 1187 / 1830 ms on the baseline and 406 / 505 / 744 ms on the final variant. On the final variant the outer transaction's preflight took 86–92 ms, gameplay state capture 0.6–0.7 ms, serializer staging 2.3–2.5 ms and finalization through lease release 104–110 ms. Field configuration within the action took 82–308 ms, roster placement 2–27 ms and the subsequent scene and HUD projection 116–267 ms. The graphical source-editor route uses local prototype saves; those timings measure a different writer. The headless trace has no rendered-frame sample.
+
+The floor that drops the last instance of a botanical species used to release its imported body. Returning to the same species required another file read and mesh load. Six approved presentation owners now retain their PackedScene. The stage requests only the bodies marked in the incoming floor snapshot and overlaps outstanding reads with terrain construction. Each actor still owns its own nodes, animation and mutable materials.
+
+The measured cost of rebuilding the temporary idle field was 95 ms on the baseline and under 0.01 ms on the final variant. On admission the temporary seed-zero roster keeps its epoch and spawn identities while querying the existing matching idle field. The first real floor receives independent geometry and pathing. An injected failed guarded departure restores the old field, roster, epoch and map RNG while permanently retiring attempted spawn IDs. On ten interleaved same-process comparisons, a whole-segment cover check removed a median 5, 14 and 6 ms of CPU field configuration on floors 2, 6 and 8. Feet still test every sample for shorelines, bridges and concave edges. Floor population also reuses the shore distances it already calculated.
+
+Across thirteen maps, including Grove 136, Mire 137 and Hollow 129, layout and feature-atlas byte digests, entry, exit, spawn count and 2,025 paired occupancy and clear-line samples per map matched. Settled full-resolution captures on floors 1, 6 and 8 showed the same terrain and sight boundaries. The two-process terrain generation fixture separately checks reproduced geometry over real floor changes.

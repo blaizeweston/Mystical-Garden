@@ -13,6 +13,7 @@ const LABELS := {"damage":"Damage dealt","kills":"Enemies defeated","elites":"El
 const OUTCOMES := {"Extraction":"You extracted","Returned fallen":"You returned fallen","Party wipe":"The party fell",
 	"Abandonment":"You abandoned the expedition","Disconnected":"Connection lost during the expedition",
 	"Host ended expedition":"The host ended the expedition"}
+const Items = preload("res://item_catalog.gd")
 const CARGO := {"Extraction":"Your carried seeds and parts are safe.",
 	"Party wipe":"Only safe-pouch cargo was recoverable on this return.",
 	"Returned fallen":"Only safe-pouch cargo was recoverable on this return.",
@@ -121,7 +122,8 @@ func present(report: Dictionary) -> void:
 	_subject.add_theme_color_override("font_color",_class_ink(personal.class_name))
 	_outcome.text = str(OUTCOMES.get(_report.outcome,_report.outcome))
 	_party_outcome.text = "Your party was still in the Wilds when you left." if _report.party_outcome=="In progress at departure" else "Party outcome · " + _outcome_label(_report.party_outcome)
-	_cargo.text = str(CARGO.get(_report.outcome,""))
+	var cargo_lines := _cargo_lines(2)
+	_cargo.text = "\n".join(cargo_lines) if not cargo_lines.is_empty() else str(CARGO.get(_report.outcome,""))
 	_cargo.visible = not _cargo.text.is_empty()
 	_choice("Whole party",-1,PALETTE.ink).button_pressed=true
 	for i in _report.players.size():
@@ -129,6 +131,28 @@ func present(report: Dictionary) -> void:
 		var caption := "%s\n%s%s" % [row.name,row.class_name," · You" if i==index else ""]
 		_choice(caption,i,_class_ink(row.class_name))
 	_show_page(-1)
+
+
+func _cargo_lines(limit := 0) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var cargo: Dictionary = _report.get("cargo",{})
+	for bucket in ["pouch","backpack"]:
+		var contents: Dictionary = cargo.get(bucket,{})
+		if contents.is_empty(): continue
+		var names := PackedStringArray()
+		for id: String in contents:
+			var item := Items.get_item(id)
+			if not item.is_empty(): names.append("%d × %s" % [contents[id],item.name])
+		if names.is_empty(): continue
+		names.sort()
+		var extra := maxi(0,names.size()-limit) if limit>0 else 0
+		if extra>0:
+			names.resize(limit)
+			names.append("+%d more" % extra)
+		var kept: bool = _report.outcome=="Extraction" or (bucket=="pouch" and _report.outcome!="Abandonment")
+		var source := "Safe pouch" if bucket=="pouch" else "Backpack"
+		lines.append("%s %s · %s" % [source,"kept" if kept else "lost",", ".join(names)])
+	return lines
 
 
 func _choice(caption: String, index: int, ink: Color) -> Button:
@@ -153,6 +177,8 @@ func _show_page(index: int) -> void:
 	var caption := _label(_body,"%s · %s" % [row.name,row.class_name],18)
 	caption.add_theme_color_override("font_color",_class_ink(row.class_name))
 	_label(_body,_outcome_label(row.outcome),14,"GateMuted")
+	if index==int(_report.personal_index):
+		for line in _cargo_lines(): _label(_body,line,14)
 	var grid := _grid()
 	for key: String in LABELS: _line(grid,LABELS[key],number(row[key]))
 	for effect: String in row.affinity: _line(grid,effect+" damage",number(row.affinity[effect]))

@@ -82,6 +82,12 @@ func run():
 			return
 		ready_file.close()
 		print("MENU HOST READY")
+		game.ui.toggle_panel("session")
+		game._physics_process(0.016)
+		var menu_clock: int = game.CombatClock.now()
+		await create_timer(0.06).timeout
+		check(not game._solo_menu_paused and game.CombatClock.now() > menu_clock, "a hosting traveler can open the menu while co-op simulation advances")
+		game.ui.close_panels()
 		if not await until(func(): return game.players.size()==2):
 			check(false,"menu guest connected");finish(mode);return
 		var guest_id: int=game.players.keys()[1]
@@ -103,6 +109,9 @@ func run():
 		game.players[guest_id].carried_parts[4]=1
 		game.tactics.position=game.battlefield.graft+Vector3(0,0,1.0)
 		game.tactics.ready_at=Time.get_ticks_msec()+60000
+		# Keep the target in melee range through the guest's graft dialog and round trip.
+		# The strike must still connect, damage it and displace it with knockback.
+		preload("res://combat_status.gd").root(game,-1,game.tactics.ready_at)
 		var enemy_start: Vector3=game.tactics.position
 		var before_hit_hp: int=game.enemy_health()
 		if not await until(func(): return game.players[guest_id].carried_parts[4]==0):

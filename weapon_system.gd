@@ -29,6 +29,21 @@ static func tune_affinity_basic(stats: Dictionary, cards: Dictionary = {}) -> vo
 	if not techniques.is_empty(): stats.weapon_card_values = techniques
 
 
+static func display_geometry(stats: Dictionary) -> Dictionary:
+	var cards = preload("res://weaver_reaper_oracle_cards.gd")
+	var weapon = preload("res://weapon_motion.gd")
+	var form := str(stats.get("visual",""))
+	var targets := ""
+	if weapon.is_tether(form): targets = "One selected enemy"
+	elif weapon.all_target_spatial(form,str(stats.pattern)): targets = "All intersecting enemies"
+	var area := cards.area_profile(form,stats,weapon.autonomous_profile(form)) if weapon.is_autonomous(form) else {}
+	var reach := float(area.get("reach",stats.reach))
+	if form == "fan": targets = "Up to %d enemies" % cards.lyre_contacts(stats,weapon.profile(form).resonance)
+	if form == "ring": reach = preload("res://warden_ranger_cards.gd").disc_reach(stats)
+	if form == "bow" and preload("res://warden_ranger_cards.gd").bow_targets(stats,true) > 1: targets = "1 target, 2 on a timed shot"
+	return {"area":area,"reach":reach,"target_rule":targets}
+
+
 static func describe(stats: Dictionary) -> String:
 	var damage := str(stats.damage)
 	if stats.has("damage_min"):
@@ -37,12 +52,10 @@ static func describe(stats: Dictionary) -> String:
 	var weapon = preload("res://weapon_motion.gd")
 	var form := str(stats.get("visual",""))
 	var held:=weapon.maintained_profile(form)
-	var targets := "One selected enemy" if held.get("tether",false) else "All intersecting enemies" if weapon.all_target_spatial(form,str(stats.pattern)) else "%d target(s)" % stats.targets
-	var area := cards.area_profile(form,stats,weapon.autonomous_profile(form)) if weapon.is_autonomous(form) else {}
-	var reach := float(area.get("reach",stats.reach))
-	if form == "fan": targets = "Up to %d enemies" % cards.lyre_contacts(stats,weapon.profile(form).resonance)
-	if form == "ring": reach = preload("res://warden_ranger_cards.gd").disc_reach(stats)
-	if form == "bow" and preload("res://warden_ranger_cards.gd").bow_targets(stats,true) > 1: targets = "1 target, 2 on a timed shot"
+	var geometry := display_geometry(stats)
+	var reach := float(geometry.reach)
+	var area: Dictionary = geometry.area
+	var targets: String = geometry.target_rule if not geometry.target_rule.is_empty() else "%d target(s)" % stats.targets
 	var text := "%s\n%s · %s\n%s damage · %.1f m reach\nAttack speed: %s attacks/sec" % [
 		stats.name, str(stats.pattern).capitalize(), targets, damage, reach, Preview.attack_speed(int(stats.interval))]
 	var charge:=weapon.charge_profile(form)

@@ -21,6 +21,7 @@ func check(ok: bool, message: String) -> void:
 		printerr("FAIL: ", message)
 
 func run() -> void:
+	_distance_band()
 	var signatures := {}
 	for setting in [[117, 14, true], [241, 14, false], [517, 14, false], [823, 14, false], [241, 28, false]]:
 		var seed_value: int = setting[0]
@@ -45,6 +46,22 @@ func run() -> void:
 	if not failed:
 		print("PASS: bounded feature layouts, continuous water and trail queries, protected landmarks, stable seeds and preview layers")
 	quit(1 if failed else 0)
+
+func _distance_band() -> void:
+	# Analytic outer edge and dry island also exercise winding outside the distance band.
+	var outer := PackedVector2Array([Vector2(-5,-5),Vector2(5,-5),Vector2(5,5),Vector2(-5,5)])
+	var island := PackedVector2Array([Vector2(-1,-1),Vector2(-1,1),Vector2(1,1),Vector2(1,-1)])
+	var water := Geometry.shape("basin", "water", outer)
+	water.holes = [island]
+	for x in [-6.0,-5.25,-5.0,-4.75,-2.0,-1.0,-0.75,0.0,1.0,2.0,4.95,5.1,6.0]:
+		var signed := maxf(absf(x) - 5.0, 1.0 - absf(x))
+		var point := Vector2(x, 0.0)
+		check(is_equal_approx(Geometry.signed_distance(water, point, .5), clampf(signed,-.5,.5)),
+			"finite distance band retains outer and island sign at %s" % x)
+		for margin in [-.2,0.0,.2]:
+			check(Geometry.in_any([water], point, margin) == (signed <= margin),
+				"eroded, exact and expanded footprints preserve holes at %s" % x)
+
 
 func _geometry(layout: Dictionary, cells: Dictionary, garden: bool) -> void:
 	var ids := {}

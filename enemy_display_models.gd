@@ -2,6 +2,16 @@ extends RefCounted
 ## Resolve the existing enemy bodies for the live world and inspection views.
 const Enemies = preload("res://enemy_catalog.gd")
 const Botanical = preload("res://enemy_redesign_prototype_models.gd")
+const Config = preload("res://encounter_config.gd")
+const Sources = preload("res://enemy_scene_sources.gd")
+const IMPORTED_BODIES := {
+	"rootbound": preload("res://brambleknot_presentation.gd").ART,
+	"nightbloom": preload("res://nightbloom_presentation.gd").ART,
+	"thornmaw": preload("res://wickerthorn_presentation.gd").ART,
+	"wasp": preload("res://huskwhorl_presentation.gd").ART,
+	"spore_widow": preload("res://thornweft_presentation.gd").ART,
+	"ashen_hart": preload("res://cinderbole_presentation.gd").MODEL,
+}
 const BOSS_APPEARANCE := {
 	"orchard": Enemies.ORCHARD_PRESENTATION,
 	"drowned": Enemies.DROWNED_PRESENTATION,
@@ -9,6 +19,16 @@ const BOSS_APPEARANCE := {
 	"nameless": Enemies.BLOOM_PRESENTATION,
 }
 const VARIANT_PARTS := ["Growth1", "Growth2", "AdaptReach", "AdaptBark", "AdaptSpore", "AdaptMobility"]
+
+
+## While terrain is built, read only the approved bodies in this floor's snapshot.
+static func prepare_floor(campaign: PackedInt32Array) -> void:
+	for slot in range(Config.CAMPAIGN_HEADER - 1, mini(campaign.size(), Config.LANDING_X)):
+		var code := campaign[slot]
+		if (code & Enemies.BOTANICAL_PRESENTATION) == 0: continue
+		var definition := Enemies.get_kind(Enemies.decode(code).kind)
+		if IMPORTED_BODIES.has(definition.id):
+			Sources.prepare(IMPORTED_BODIES[definition.id])
 
 
 static func authored(kind: int, code: int) -> Node3D:

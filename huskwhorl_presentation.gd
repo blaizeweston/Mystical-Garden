@@ -1,4 +1,5 @@
 extends Node3D
+const Sources = preload("res://enemy_scene_sources.gd")
 ## The three rigid meshes are purely presentation. Their placement is
 ## sampled from admitted flight, the captured warning and actual recovery.
 const ART="res://assets/enemies/huskwhorl_presentation/huskwhorl_review.glb"
@@ -33,7 +34,7 @@ var _last_grounded:=false
 var _lift:=1.
 
 func _ready()->void:
-	var imported:Node3D=load(ART).instantiate()
+	var imported:Node3D=Sources.scene(ART).instantiate()
 	add_child(imported)
 	seed=imported.find_child("Seed",true,false)
 	seed.name="HuskwhorlSeed"

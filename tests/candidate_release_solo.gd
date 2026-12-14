@@ -104,6 +104,19 @@ func run() -> void:
  actor.prepared=1
  world.progress.add_parts(1,3)
  world.open_gate_preparation()
+ var idle_field: RefCounted = world.battlefield
+ var idle_geometry: int = hash(world.battlefield.generated.layout)
+ var before_epoch: int = world.participation.epoch()
+ var before_seed: int = world.map_rng.state
+ var before_roster: Dictionary = world.encounter.savepoint()
+ world.set_meta(&"guarded_gameplay_test_fault",func(phase,path): return ERR_FILE_CANT_WRITE if phase=="stage" and path==P+".txn_stage" else OK)
+ world.garden_action(1,"depart")
+ world.remove_meta(&"guarded_gameplay_test_fault")
+ check(not ExpeditionCase.is_wild(world.players[1]) and world.battlefield==idle_field
+  and hash(world.battlefield.generated.layout)==idle_geometry and world.participation.epoch()==before_epoch
+  and world.map_rng.state==before_seed and world.encounter.savepoint().scouts==before_roster.scouts
+  and world.encounter.savepoint().last_token>before_roster.last_token,
+  "aborted first departure restores the idle field, roster, epoch and map RNG while retiring attempted spawn IDs")
  world.garden_action(1,"depart")
  check(ExpeditionCase.is_wild(actor) and actor.weapon==1,"guarded departure from real title world")
  world.encounter.set_hp(-1, 0)

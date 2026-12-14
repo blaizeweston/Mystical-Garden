@@ -78,7 +78,7 @@ func _admit(id: int, binding: int, effects = null) -> bool:
 		game.action_feedback(effects,id,material_error)
 		return false
 	if starting:
-		reset()
+		reset(true)
 		game.start_encounter()
 		game.garden_commands.begin_returns()
 	if not game.participation.enter(id): return false
@@ -154,14 +154,15 @@ func return_member(id: int) -> void:
 	var p := _actor(id)
 	if not p.is_empty(): _return_member(p)
 
-func _return_member(p: Dictionary, outcome := "Voluntary return") -> void:
+func _return_member(p: Dictionary, outcome := "Voluntary return", cargo: Dictionary = {}) -> void:
 	var game = _world.get_ref()
 	var peer := Participation.peer_for(p)
 	if peer == 0 or not game.players.has(peer) or not is_same(game.players[peer],p): return
 	if not game.SaveBatch.guarded_active(): game.flush_kill_rewards()
 	var identity: String = game._kill_reward_identity(peer,p)
 	game.expedition_statistics.reached(game.participation.run_id(),game.participation.floor())
-	var report: Dictionary = game.expedition_statistics.finish(game.participation.run_id(),identity,outcome,Time.get_ticks_msec())
+	if outcome=="Abandonment": cargo=game.InventoryModel.return_cargo(game,p)
+	var report: Dictionary = game.expedition_statistics.finish(game.participation.run_id(),identity,outcome,Time.get_ticks_msec(),cargo)
 	if game.Progress.Archive.settle(game.progress,str(p.get("garden_run_id","")),identity,report):
 		game.record_character(peer,p)
 	game.monster_rewards.finish_expedition(identity, game.participation.run_id())
@@ -279,11 +280,12 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 	for peer_id in recipients:
 		var player: Dictionary = game.players[peer_id]
 		var member := Returns.Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),Participation.is_wild(player))
+		var cargo: Dictionary=game.InventoryModel.return_cargo(game,player)
 		if game.PlayerLifecycle.fallen(player):
 			if effects == null: game.recover_pouch(player)
 			else: game._recover_pouch(player)
 			game.garden_commands.return_outcome(member,"fallen")
-			_return_member(player,"Returned fallen")
+			_return_member(player,"Returned fallen",cargo)
 			continue
 		game.InventoryModel.normalize_pouch(player)
 		banked += game.InventoryModel.carried_seed_count(player)
@@ -299,7 +301,7 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 		var clears: int = game.deepest_milestone
 		gained += Returns.settle_extraction(game.progress,member,clears,game.guardian_counts)
 		game.garden_commands.return_outcome(member,"extracted")
-		_return_member(player,"Extraction")
+		_return_member(player,"Extraction",cargo)
 	var message := "Extracted with %d seed(s) and %d part(s). Shared Garden Knowledge +%d." % [banked,banked_parts,gained]
 	var milestone: int = game.deepest_milestone
 	message = game.milestone_message(message,true)
@@ -313,7 +315,7 @@ func commit_checkpoint(id: int, descend: bool,effects = null, expected_binding :
 	return true
 
 
-func reset() -> void:
+func reset(starting_expedition := false) -> void:
 	var game = _world.get_ref()
 	# Releasing the old party hold starts a fresh life, as the retired lifecycle
 	# phase did. Capture query facts before reset_run clears participation holds.
@@ -349,7 +351,7 @@ func reset() -> void:
 		player.safe_items=[]
 		player.carried_items={}
 		player.secondary = game.Parts.EMPTY
-	game.reset_encounter()
+	game.reset_encounter(-1, starting_expedition)
 
 
 func finish_if_empty() -> void:
@@ -374,11 +376,12 @@ func commit_failed(effects = null, outcome := "Party wipe") -> void:
 	var game = _world.get_ref()
 	if effects != null: game.settle_expedition_rewards(effects, true)
 	for player in game.players.values():
+		var cargo: Dictionary=game.InventoryModel.return_cargo(game,player) if Participation.is_wild(player) else {}
 		if effects == null: game.recover_pouch(player)
 		else: game._recover_pouch(player)
 		if Participation.is_wild(player):
 			game.garden_commands.return_outcome(preload("res://garden_return_service.gd").Member.new(str(player.get("garden_run_actor","")),str(player.get("garden_run_id","")),preload("res://expedition_participation.gd").is_wild(player)),"wipe")
-			_return_member(player,outcome)
+			_return_member(player,outcome,cargo)
 	var milestone: int = game.deepest_milestone
 	var message: String = game.milestone_message("Expedition ended. Only safe-pouch contents are kept.", false)
 	reset()

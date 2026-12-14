@@ -167,6 +167,11 @@ func _hits_block(from: Vector2, to: Vector2, radius: float, block: Dictionary) -
 	return false
 
 func travel(from: Vector2, to: Vector2, radius: float = CLEARANCE) -> Vector2:
+	# If cover admits the whole segment, all of its subsegments are cover-clear.
+	# Still sample every footprint for shorelines, bridges and concave floor edges.
+	if from.is_finite() and to.is_finite() and is_finite(radius) and radius >= 0.0 \
+			and from.distance_squared_to(to) > 4.0 * SAMPLE_STEP * SAMPLE_STEP and clear_line(from, to, radius):
+		return Motion.travel(from, to, radius, walkable)
 	return Motion.travel(from, to, radius, walkable, clear_line)
 
 func slide(from: Vector2, delta: Vector2) -> Vector2:

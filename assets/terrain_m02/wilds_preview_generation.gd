@@ -61,9 +61,11 @@ static func _populate_floor(layout: Dictionary, seed_value: int, radius: int, sp
 		climate: Dictionary, catalog, massed: bool) -> Dictionary:
 	var cells := {}
 	var dry := {}
+	var banks := {}
 	for cell in Grid.disk(radius):
 		var at := Grid.cell_to_world(cell, spacing)
 		var bank := _bank_distance(layout.water, at)
+		banks[cell] = bank
 		var sample: Vector2 = at / spacing + Vector2(0.019, -0.014) * (climate.floor_number - 1)
 		var forest := Field._noise(sample * 0.18, seed_value + 2421) * 0.75 \
 			+ Field._noise(sample * 0.35, seed_value + 844) * 0.25
@@ -96,7 +98,7 @@ static func _populate_floor(layout: Dictionary, seed_value: int, radius: int, sp
 	# Water is polygonal. The material field retains the true substrate under its shoreline and islands.
 	layout["grid_radius"] = radius
 	layout["spacing"] = spacing
-	_populate(layout, cells, seed_value, spacing, climate)
+	_populate(layout, cells, banks, seed_value, spacing, climate)
 	if massed:
 		_mass_communities(layout, seed_value)
 	return {"cells": cells, "substrate": dry, "layout": layout, "climate": climate}
@@ -107,12 +109,12 @@ static func _bank_distance(water: Array, point: Vector2) -> float:
 		nearest = minf(nearest, Shape.signed_distance(feature, point, 3.0))
 	return nearest
 
-static func _populate(layout: Dictionary, cells: Dictionary, seed_value: int, spacing: float, climate: Dictionary) -> void:
+static func _populate(layout: Dictionary, cells: Dictionary, banks: Dictionary, seed_value: int, spacing: float, climate: Dictionary) -> void:
 	var formations: Array[Dictionary] = []
 	_place_obstacles(layout, formations, cells, seed_value, spacing, climate)
 	for cell: Vector2i in cells:
 		var at := Grid.cell_to_world(cell, spacing)
-		var bank := _bank_distance(layout.water, at)
+		var bank: float = banks[cell]
 		if bank < 0.0:
 			continue
 		var id := "%d_%d" % [cell.x, cell.y]

@@ -39,6 +39,7 @@ static func summary(facts: Dictionary) -> Dictionary:
 		upgrades = Cards.owned_rows(copies)
 	var resolved := ResolvedBuild.Snapshot.new(stats,Cards.applied_totals(facts.copies))
 	stats = resolved.basic_stats()
+	stats.visual = stats.get("visual", base.visual)
 	stats.interval = preload("res://fire_combat.gd").interval_with_tempo(int(stats.interval),int(facts.get("attack_speed_percent",0)))
 	upgrades.sort_custom(func(a,b): return a.title.naturalnocasecmp_to(b.title) < 0)
 	if stats.has("damage_min"):
@@ -46,15 +47,11 @@ static func summary(facts: Dictionary) -> Dictionary:
 		rows.append(["Damage", Preview.range_label(band)])
 	else:
 		rows.append(["Damage", compared(float(stats.damage), base.damage)])
-	rows.append(["Reach", compared(stats.reach, base.reach, " m")])
+	var geometry := preload("res://weapon_system.gd").display_geometry(stats)
+	rows.append(["Reach", compared(geometry.reach, base.reach, " m")])
 	rows.append(["Attack speed", Preview.attack_speed(int(stats.interval)) + " attacks/sec",
 		"Maximum attack speed is %s attacks/sec." % Preview.attack_speed(Cards.STRIKE_MIN_MS)])
-	if preload("res://weapon_motion.gd").all_target_spatial(str(base.visual),str(stats.pattern)):
-		rows.append(["Weapon targets", "All intersecting enemies"])
-	elif preload("res://weapon_motion.gd").is_tether(str(base.visual)):
-		rows.append(["Weapon targets", "One selected enemy"])
-	else:
-		rows.append(["Weapon targets", compared(stats.targets, base.targets)])
+	rows.append(["Weapon targets", geometry.target_rule if not geometry.target_rule.is_empty() else compared(stats.targets, base.targets)])
 	var charge:=preload("res://weapon_motion.gd").charge_profile(str(base.visual))
 	var held:=preload("res://weapon_motion.gd").maintained_profile(str(base.visual))
 	if held.get("tether",false):rows.append(["Attack style","Maintained tether","Aim at an enemy and hold. Damage stops on release or when the connection breaks."])

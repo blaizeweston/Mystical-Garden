@@ -109,18 +109,18 @@ func host_run():
 	# research, geometry and actual transaction rather than inventing a station.
 	if not check(await until(func():return game.stage.experimental_garden._may_place()),"Garden construction becomes available after its reveal"):return
 	if not check(Construction.place_researched(game,"study"),"researched Offering Altar is physically placed"):return
-	game.seed_reserve(game.players[guest]).parts[game.Parts.HOOK]=1
+	game.seed_reserve(game.players[guest]).parts[game.Parts.HOOK]=2
 	var knowledge:int=garden.knowledge
 	game.players[guest].pos=game.stage.station_position("monster_studies")
 	game.act(guest,false);mark("offering_ready")
 	if not check(await until(func():return marked("offered")),"guest offers through the physical station panel"):return
-	check(game.seed_reserve(game.players[guest]).parts[game.Parts.HOOK]==0 and garden.knowledge==knowledge+4,"one displayed trophy is spent once by the authoritative offering")
+	check(game.seed_reserve(game.players[guest]).parts[game.Parts.HOOK]==1 and garden.knowledge==knowledge+5,"the host spends one guest trophy and grants one study reward despite retried input")
 	var identity:String=Sessions.Session.inventory_owner(game.players[guest])
 	mark("rejoin_ready")
 	if not check(await until(func():return game.players.size()==1 and not game.departure_settlement.blocks_admission(identity) and not game.network_session.has_character(identity)),"host releases the prior binding and settlement before readmission"):return
 	mark("readmission_ready")
 	if not check(await until(func():return marked("rejoined")),"guest reconnects to the Garden"):return
-	check(garden.knowledge==knowledge+4 and Care.preserved(garden.plots[0]),"rejoin cannot replay the crop choice or offering")
+	check(garden.knowledge==knowledge+5 and garden.heart.offered.count(game.Parts.HOOK)==1 and Care.preserved(garden.plots[0]),"rejoin cannot replay the crop choice or trophy study")
 	mark("done")
 	check(await until(func():return marked("guest_done")),"guest finishes its received-state checks")
 	await create_timer(.3).timeout
@@ -145,7 +145,9 @@ func guest_run():
 	if not check(await until(func():return marked("offering_ready") and game.at_garden_station(game.players.get(game.local_player_id(),{}),"monster_studies")),"placed station and guest position agree"):return
 	if not check(await until(func():return view.station_panel.visible and view.station_controls.station=="monster_studies" and not view.station_controls.apply.disabled),"current stored trophy enables the real Offering Altar control"):return
 	view.station_controls.apply.pressed.emit()
-	if not check(await until(func():return game.status.contains("Offered")),"host confirms the offering"):return
+	if not check(await until(func():return game.status.contains("Studied") and view.station_controls.apply.disabled),"host confirms the study and the guest loses the option despite still holding one"):return
+	game.send_garden_action("care_offer_%d_stash"%game.Parts.HOOK)
+	if not check(await until(func():return game.status.contains("already studied")),"a repeated guest request is refused"):return
 	game.ui.close_panels();mark("offered")
 	if not check(await until(func():return marked("rejoin_ready")),"host permits Garden rejoin"):return
 	var prior:int=game.get_instance_id();game.return_to_main_menu()

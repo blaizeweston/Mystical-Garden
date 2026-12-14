@@ -123,7 +123,7 @@ static func trip_snare(game: Node,p: Dictionary,event: Dictionary,now: int) -> v
    preload("res://combat_action_events.gd").contact(game,event.stats,target,now,false,event.position)
   OutgoingHits.skill_world(game, HitSession.peer_for(p), victims, chosen, trap_stats, now)
   var at: Vector3=game.enemy_position(target)
-  game.emit_combat_event("proc",skill.name,origin,at,.45,Color(skill.color),0.0,target)
+  game.emit_combat_event("proc",skill.name,origin,at,.45,Color(skill.color),0.0,target,{"form":"trap_contact"})
   preload("res://diagnostic_journal.gd").event("combat","class_trap_contact",{"actor":event.owner,
    "skill":skill.name,"target":target,"target_token":token})
   if game.encounter_cleared():

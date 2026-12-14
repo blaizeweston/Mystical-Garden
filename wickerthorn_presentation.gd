@@ -1,4 +1,5 @@
 extends Node3D
+const Sources = preload("res://enemy_scene_sources.gd")
 ## One imported skinned rig, sampled from the actual visible movement and
 ## committed combat timeline. No decisions, damage, or motion authority.
 const ART="res://assets/enemies/wickerthorn_presentation/wickerthorn_review.glb"
@@ -24,7 +25,7 @@ var settle_time:=1.0
 var bark_asset:=""
 
 func _ready()->void:
-	source=load(ART).instantiate();add_child(source)
+	source=Sources.scene(ART).instantiate();add_child(source)
 	source.scale=Vector3.ONE*MODEL_SCALE
 	skeleton=source.find_children("*","Skeleton3D",true,false)[0]
 	skin=source.find_children("*","MeshInstance3D",true,false)[0]
