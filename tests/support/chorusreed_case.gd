@@ -78,7 +78,12 @@ static func exercise(arena:Node) -> String:
 	arena.stage.ensure_enemy(root,visual,arena.encounter.scout_codes(Clock.now())[0])
 	if visual.model.get_meta("prototype_enemy_id","")!="root_choir":return "actual Stage Chorusreed model"
 	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,Attacks.poses(warnings)[0])
-	if visual.model.get_node("ReedBundle").rotation.x>-.10:return "reeds bend during warning"
+	var rig:Node3D=visual.model.get_node("Cantor")
+	if rig.note!=0:return "lead voice anticipates a single pulse"
+	var near_release:Dictionary=Attacks.poses(warnings)[0].duplicate()
+	near_release.remaining=.21
+	arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,near_release)
+	if rig.skeleton.get_bone_pose_scale(rig.lips[0]).x>=.72 or rig.skeleton.get_bone_global_pose(rig.heads[0]).origin.distance_to(rig.skeleton.get_bone_global_rest(rig.heads[0]).origin)<.06:return "lead reed bends and gathers during warning"
 	var due:int=scout.windup
 	var hp:float=Vitals.current_hp(player)
 	var start:int=arena.combat_event_serial
@@ -111,6 +116,9 @@ static func exercise(arena:Node) -> String:
 	for remaining in [2,1,0]:
 		var before:Dictionary=scout.attack.framework_release
 		if int(before.chain_before)!=(0 if remaining==2 else remaining+1) or before.ability!=CHAIN:return "one independently locked light burst"
+		var pose:Dictionary=Attacks.poses(hints(arena))[0]
+		arena.stage.animate_enemy(root,visual,arena.stage.WILD_OFFSET+origin,true,.25,pose)
+		if pose.get("pulse",0)!=3-remaining or rig.note!=3-remaining:return "committed chain position drives high, low, lead"
 		start=arena.combat_event_serial;hp=Vitals.current_hp(player)
 		Lob.advance_to(arena,int(scout.windup))
 		if scout.framework_chorus_remaining!=remaining or pulses(arena,start).size()!=1 or Vitals.current_hp(player)>=hp:return "accepted individual chain does not require an escort"

@@ -5,6 +5,7 @@ const Botanical = preload("res://enemy_redesign_prototype_models.gd")
 const Config = preload("res://encounter_config.gd")
 const Sources = preload("res://enemy_scene_sources.gd")
 const IMPORTED_BODIES := {
+	"root_choir": preload("res://cantor_presentation.gd").MODEL,
 	"colossus": preload("res://windfall_presentation.gd").MODEL,
 	"rootbound": preload("res://brambleknot_presentation.gd").ART,
 	"nightbloom": preload("res://nightbloom_presentation.gd").ART,

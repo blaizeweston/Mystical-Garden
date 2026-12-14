@@ -4,6 +4,16 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Chorusreed · The Cantor · local integration
+
+The owner selected concept C and approved the Blender movement. `feature/chorusreed-cantor` follows the Windfall at `0ade83398d8d91cf9f38440a1b13658cba5ae1a8`. [Asset and export](../assets/source/ART_CREDITS.md) · [Live poses](../cantor_presentation.gd) · [Lab](../developer_arena/cantor_exhibit.gd). The existing `root_choir` (19) keeps its attacks, targets, rewards and persistence. The chain hint projects its existing committed beat so a guest or resumed encounter can select the high, low or lead bell. The encounter owns the escort relay and both sonic sectors.
+
+**Review.** In the local asset review collection, open `Incoming_Models/Enemies/Chorusreed/Godot Review/Cantor Review.html` for 238 frames of actual Arena attacks at 30 fps, Outer Grove floor 7 and the Workbench comparisons. The recording cuts recovery time between attacks and moves the player to exercise independent aim. In Testing Arena → Enemy Presentation → Chorusreed, compare walking roots, solo, chain and unison. Shader Off isolates emission. Use live practice for the actual relay.
+
+**Checks.** The initial model fixture exposed tiny scale changes when aiming. Rotation-only alignment restores all 47 joints exactly. The initial render also caught inverted UVs, corrected before final captures. Final verdicts in the Cantor worktree under `.godot/validation/runs/cantor-1214-b-<fixture>/<fixture>/verdict.json` cover `enemy_redesign_models`, `chorusreed_live`, `world_presentation`, `combat_readability`, `botanical_elites`, `dev02_lifecycle`, `chorusreed_suspend`, `chorusreed_live_coop` and `enemy_framework_mixed_party`. No reusable baseline (287 Focused, 418 Connected). These were targeted source checks only. Packaging and separate PCs remain untested.
+
+**Next · Sporemidden concept review.** Eighteen of nineteen regular enemy models integrated. Keep the last model's mobile leaf mound, swelling brood cap and encounter-only Stalkling distinct. After Sporemidden, review the original Meshy animations with the owner at gameplay distance and in the lab. Cover Nightbloom, Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Compare motion, anticipation, release and recovery before revising clips. Root Shepherd stays reserved.
+
 ### Rootwrought Colossus · The Windfall · local integration
 
 The owner approved concept C and its Blender motion. `feature/colossus-windfall` follows Wiltshade at `1bd819de51912a84cd342042a259fdb5b1dad0f0`. [Export and source](../assets/source/ART_CREDITS.md) and [runtime presentation](../windfall_presentation.gd) preserve `colossus` (7). The rig follows travel and attack warnings. The wrist extends to the committed ground mark during the slam. The encounter still owns contact, the outward wave, movement, rewards and saves.
@@ -12,7 +22,7 @@ The owner approved concept C and its Blender motion. `feature/colossus-windfall`
 
 **Checks.** Nine distinct fixtures passed. See the Windfall worktree under `.godot/validation/executions/windfall-1214-<batch>-<fixture>/<fixture>/verdict.json`. Batch a passed `rootwrought_live`, `rootwrought_live_coop`, `rootwrought_suspend` and `dev02_lifecycle`. Batch b passed `world_presentation`, `combat_readability`, `botanical_elites` and `enemy_framework_mixed_party` (host, three guests and fifth refusal). The first model check refused the default executions directory at its storage guard. `enemy_redesign_models` passed using its expected `.godot/validation/runs/windfall-1214-c-enemy_redesign_models` path. The first script import caught an untyped cue comparison, fixed before running the encounter. A fresh checkout had no reusable baseline (287 Focused, 418 Connected), so only the targeted fixtures ran. No package or separate-PC checks.
 
-**Next · Chorusreed concept review.** Seventeen of nineteen models integrated. Complete Chorusreed and Sporemidden first. The owner then wants an animation review of Nightbloom, Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Compare the original Meshy group at gameplay distance and in the lab, including foot or flight motion, warning, release and recovery. Bring findings to the owner before reworking clips. Root Shepherd remains reserved.
+**At that checkpoint · Chorusreed concept review.** Seventeen of nineteen models integrated. Complete Chorusreed and Sporemidden first. The owner then wants an animation review of Nightbloom, Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Compare the original Meshy group at gameplay distance and in the lab, including foot or flight motion, warning, release and recovery. Bring findings to the owner before reworking clips. Root Shepherd remains reserved.
 
 ### Wiltshade · Widow’s Fan · local integration
 

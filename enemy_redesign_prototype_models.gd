@@ -373,18 +373,9 @@ static func _wiltshade(model: Node3D) -> void:
 
 
 static func _chorusreed(model: Node3D) -> void:
-	_root_base(model, 5, 0.53, BARK)
-	var bundle := _pivot(model, "ReedBundle", Vector3(0, 0.11, 0))
-	_oval(bundle, "EnemyCore", Vector3(0, 0.37, 0), Vector3(0.42, 0.53, 0.40), Color("#717346"))
-	for i in 7:
-		var dir := Vector3(cos(TAU * i / 7.0), 0, sin(TAU * i / 7.0))
-		var reed := _pivot(bundle, "Reed%d" % i, dir * 0.12)
-		var height := 0.85 + (i % 3) * 0.28
-		var tip := dir * (0.25 + (i % 2) * 0.04) + Vector3.UP * height
-		_cane(reed, "Tube", [Vector3.ZERO, tip * 0.55 - dir * 0.10, tip], 0.075, ROOT_TIP)
-		_oval(reed, "TubeLip", tip, Vector3(0.15, 0.07, 0.15), PALE_PETAL)
-		_oval(reed, "Hollow", tip + Vector3.UP * 0.043, Vector3(0.083, 0.018, 0.083), BARK)
-	_pivot(bundle, "PulseOrigin", Vector3(0, 1.46, 0))
+	var rig := preload("res://cantor_presentation.gd").new()
+	rig.name = "Cantor"
+	model.add_child(rig)
 
 
 ## Set a visual pose from already resolved game facts. Fractions are normalized
@@ -455,8 +446,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			var spell := action_key if action_key!="" else "wilt_windup" if w+r>0. else ""
 			model.get_node("TwistedTree").sample(spell,w,.3 if r>0. and w<=0. else -1.,roll_radians)
 		"root_choir":
-			var bundle := model.get_node("ReedBundle") as Node3D
-			var weight:=1.35 if action_key=="choir_charged" else .7 if action_key=="choir_chain" else 1.0
-			bundle.rotation.x = (-0.34 * w + 0.25 * r)*weight
-			for i in 7:
-				bundle.get_node("Reed%d" % i).rotation.z = (float(i % 3) - 1.0) * 0.15 * w*weight
+			var rig: Node3D = model.get_node("Cantor")
+			var note := 4 if action_key=="choir_charged" else 1 if action_key=="choir_chain" else 0
+			if r>0.: rig.sample(rig.CALL[note]+r*10.,note)
+			elif w>0.: rig.sample(lerpf(rig.GATHER[note],rig.CALL[note]-5.,w),note)
+			else: rig.sample(1.)

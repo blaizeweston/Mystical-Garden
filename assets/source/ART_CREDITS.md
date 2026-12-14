@@ -1,5 +1,11 @@
 # Asset credits
 
+## Chorusreed · The Cantor
+
+Project-authored geometry, rig, pigments and animation from approved concept C. No third-party meshes or textures. The local review collection holds the editable Blender 5.2.3 master at `Incoming_Models/Enemies/Chorusreed/Blender Study/Chorusreed - The Cantor.blend` (SHA-256 `A190FC19810B950874BCC05525D78E73774D89B908B301A905E995156AD9D088`) with its generator.
+
+Run [the Blender exporter](../../tools/author_cantor.py) with the master and [runtime folder](../enemies/cantor_presentation/) after `--`. The reduction preserves the pleated profiles, with three lip joints for changing apertures. The in-place 24 fps clip has 47 joints. One skinned surface uses 5,608 vertices and 9,125 triangles. Keep both UV sets and vertex pigments for [the shader](../shaders/cantor.gdshader). The [presenter](../../cantor_presentation.gd) compensates for the study's 32° oblique stance and turns singing bells into the actual warning. GLB SHA-256 `2F2F6EA09479AFB682BDC11BC34352F8348B1295F97AA557EEBDE5D9BBA1D1D2`.
+
 ## Rootwrought Colossus · The Windfall
 
 Original project geometry, pigments, animation and shader based on the owner's approved concept C. No external meshes or textures. The editable Blender 5.2.3 master and its generator are in the local review collection under `Incoming_Models/Enemies/Rootwrought Colossus/Blender Study/Rootwrought Colossus - The Windfall.blend` (SHA-256 `65D4C7D1CB2CB73654AB736290603806A11A655394A445DC949EB65736A0582C`).

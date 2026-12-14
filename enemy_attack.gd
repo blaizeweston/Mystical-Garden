@@ -320,6 +320,10 @@ static func hints(attack: Dictionary, id: int, remaining: float) -> Array:
  hint.actor=id
  if bent_charge:hint.face=[to.x,0,to.z]
  if attack.pulse>0:hint.pulse=attack.pulse
+ # Publish the committed beat for observers who missed an earlier warning.
+ if attack.mode=="choir_chain":
+  var before:=int(attack.get("framework_release",{}).get("chain_before",0))
+  hint.pulse=1 if before==0 else 4-before
  hint.pose=attack.role if attack.role in ["burrow","slam"] else attack.mode
  if attack.mode=="bramble_roll":
   hint.total=maxf(remaining,float(attack.get("presentation_windup_ms",750))*.001)

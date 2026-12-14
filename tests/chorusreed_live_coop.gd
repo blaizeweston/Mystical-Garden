@@ -96,6 +96,7 @@ func exact(key:String)->bool:
 		if h.role!="enemy_sweep":continue
 		if h.get("actor",-1)==expected.slot:root_hint=h
 		elif h.get("cue","")=="Relay":relay_hint=h
+	if key=="bend" and root_hint.get("pulse",0)!=2:return false
 	return not root_hint.is_empty() and not relay_hint.is_empty() and point_equal(root_hint.from,expected.source) and point_equal(root_hint.face,expected.face) and is_equal_approx(float(root_hint.radius),float(expected.radius)) and point_equal(relay_hint.from,expected.relay_source) and point_equal(relay_hint.face,expected.relay_face) and game.stage.scout_models[expected.slot].get("botanical",false)
 func point_equal(a:Array,b:Array)->bool:
 	return Vector3(a[0],0,a[2]).is_equal_approx(Vector3(b[0],0,b[2]))
