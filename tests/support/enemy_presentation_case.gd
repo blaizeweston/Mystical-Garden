@@ -169,6 +169,22 @@ static func verify(arena:Node)->String:
 		if left.parts.crop.visible!=(action=="rise") or left.rig.swelling>0.:return "rewind returns to the correct lure state"
 		lab.seek(time)
 		if not right.parts.bulb.transform.is_equal_approx(lamp_pose):return "frame-matched stem and lamp"
+	if not select(lab.enemy,"gravegraft"):return "Gravegraft selectable"
+	for action in ["rite","interrupt","lash"]:
+		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "independent Gravegraft samples"
+		var left:Node3D=lab.panels[0].fixture
+		var right:Node3D=lab.panels[1].fixture
+		lab.seek(1.35)
+		if left.rig.bloom.mesh!=right.rig.bloom.mesh or left.rig.skin==right.rig.skin:return "shared arch, separate materials"
+		if left.rig.skin.get_shader_parameter("energy")!=1. or right.rig.skin.get_shader_parameter("energy")!=0.:return "isolated pearl glow"
+		var point:Vector3=left.rig.socket.position
+		if left.thread.get_surface_count()!=int(action!="lash"):return "only rites draw the strand"
+		lab.seek(2.8)
+		if (left.rig.scale.y<.52)!=(action=="rite") or left.thread.get_surface_count()!=0:return "no lingering thread, fold only after a full rite"
+		lab.seek(0.)
+		if left.thread.get_surface_count()!=0 or left.rig.pose>=25.:return "rewind clears ritual"
+		lab.seek(1.35)
+		if not right.rig.socket.position.is_equal_approx(point):return "same-frame amber drop"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

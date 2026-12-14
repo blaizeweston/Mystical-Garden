@@ -90,15 +90,17 @@ static func paint_wilt_link(fx:Node,mesh:ImmediateMesh,from:Vector3,to:Vector3,w
 static func paint_reanimation(fx:Node,mesh:ImmediateMesh,from:Vector3,to:Vector3,progress:float,observer:Vector3,sight:float)->bool:
 	var direction:Vector3=(to-from).normalized()
 	if direction.is_zero_approx():return false
+	# The charge follows the very same draped strand, including sight clips.
 	var side:=direction.cross(Vector3.UP)
 	var drawn:=false
-	for i in 12:
-		var a:=float(i)/12.0;var b:=float(i+1)/12.0
-		var p:=from.lerp(to,a)+side*sin(a*TAU*2.0)*.10
-		var q:=from.lerp(to,b)+side*sin(b*TAU*2.0)*.10
-		drawn=_runner_line(fx,mesh,p,q,observer,sight,.05) or drawn
-	var head:=from.lerp(to,progress);var tail:=from.lerp(to,maxf(0,progress-.28))
-	drawn=_runner_line(fx,mesh,tail,head,observer,sight,.13) or drawn
+	var p:=from
+	for i in 20:
+		var t:=float(i+1)/20.
+		var q:=from.lerp(to,t)+side*sin(t*TAU)*.105
+		q.y-=sin(t*PI)*minf(.34,maxf(0.,from.y-to.y)*.34)
+		var pulse:=1.-smoothstep(0.,.105,absf(t-.025-progress))
+		drawn=_runner_line(fx,mesh,p,q,observer,sight,.034+.093*pulse) or drawn
+		p=q
 	# The actual corpse gets a little germination rosette only within sight.
 	if to.distance_to(observer)<=sight:
 		for i in 16:

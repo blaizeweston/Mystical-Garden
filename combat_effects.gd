@@ -856,7 +856,8 @@ func draw_hint(hint: Dictionary) -> void:
 		var remaining:=maxf(0.0,float(event.remaining))
 		if not hint.has("total") or remaining>float(hint.total)+.15:hint.total=maxf(.1,remaining)
 		var phase:=clampf(1.0-remaining/float(hint.total),0.0,1.0)
-		runner_visible=EnemyFeedback.paint_reanimation(self,mesh,from,to,phase,observer,sight)
+		var tip:=preload("res://gravegraft_presentation.gd").strand_origin(stage,event,from)
+		runner_visible=EnemyFeedback.paint_reanimation(self,mesh,tip,to,phase,observer,sight)
 		if not runner_visible:ribbon(mesh,from,from+Vector3.RIGHT*.01,.01)
 	elif role=="mould_rush":
 		var direction:Vector3=(to-from).normalized()
@@ -1030,7 +1031,7 @@ func draw_hint(hint: Dictionary) -> void:
 	if role=="ember_preview":color=Color("#e5683f")
 	if role in ["hatch","canopy_sector","rally_link"]:color=Color("#abd98e")
 	if role in ["corpse_tether","trophy_grab"]:color=Color("#eac894")
-	if clipped_revival:color=Color("#bfd19c")
+	if clipped_revival:color=Color("#efce94")
 	if role=="aftershock":color=Color("#f9c675")
 	if event.get("field",false):color=Color("#d2a6ee")
 	if role=="canopy":color=Color("#8ab58b")

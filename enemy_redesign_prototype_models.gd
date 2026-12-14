@@ -386,20 +386,7 @@ static func _thornweft(model: Node3D) -> void:
 
 
 static func _gravegraft(model: Node3D) -> void:
-	var fungus := _pivot(model, "FungalBody", Vector3(0, 0.43, 0))
-	_oval(fungus, "EnemyCore", Vector3.ZERO, Vector3(0.75, 0.82, 0.71), Color("#795b75"))
-	for i in 5:
-		var dir := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0))
-		_oval(fungus, "FungalLobe", dir * 0.28 - Vector3.UP * 0.13, Vector3(0.37, 0.43, 0.42), Color("#aa938e"))
-	var bloom := _pivot(fungus, "TetherBloom", Vector3(0, 0.51, 0))
-	_segment(bloom, "Stem", Vector3.ZERO, Vector3(0.10, 0.44, 0.04), 0.075, BARK)
-	for i in 5:
-		var dir := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0))
-		var petal := _oval(bloom, "FuneralPetal", Vector3(0.10, 0.44, 0.04) + dir * 0.22,
-			Vector3(0.30, 0.12, 0.30), Color("#c6aad1"))
-		petal.rotation.z = -0.35
-	_oval(bloom, "Stigma", Vector3(0.10, 0.49, 0.04), Vector3(0.19, 0.24, 0.19), Color("#eed69a"), 0.25)
-	_pivot(bloom, "TetherOrigin", Vector3(0.1, 0.56, 0.04))
+	preload("res://gravegraft_presentation.gd").new().install(model)
 
 
 static func _hookthief(model: Node3D) -> void:
@@ -527,12 +514,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 		"spore_widow":
 			model.get_node("ThornweftPresentation").static_pose(w,r)
 		"pallbearer":
-			var body:=model.get_node("FungalBody") as Node3D
-			var bloom := body.get_node("TetherBloom") as Node3D
-			var rite:=action_key=="grave_rite"
-			body.scale=Vector3(1.0+.09*w,1.0-.32*w-.16*r,1.0+.09*w) if rite else Vector3.ONE
-			bloom.rotation.x = -0.65 * w + 0.38 * r if rite else -.3*w+.4*r
-			bloom.scale = Vector3(1.0-.14*w, 1.0-.16*w-.10*r, 1.0-.14*w) if rite else Vector3.ONE
+			model.get_node("FungalBody").sample("lash" if action_key=="grave_lash" else "rite" if w+r>0. else "",
+				w,.58 if r>0. and w<=0. else -1.,roll_radians)
 		"graft_thief":
 			var claw := model.get_node("LowBody/GrabClaw") as Node3D
 			claw.rotation.x = -0.5 * w + 0.32 * r

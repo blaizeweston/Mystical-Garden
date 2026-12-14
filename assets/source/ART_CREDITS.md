@@ -1,5 +1,11 @@
 # Asset credits
 
+## Gravegraft · Pallveil
+
+Original Mystical Garden geometry, animation, vertex pigments and shader, based on the owner's choice of concept A. The editable Blender 5.2.3 master is `Incoming_Models/Enemies/Gravegraft/Blender Study/Gravegraft - Pallveil.blend` in the local review collection (SHA-256 `F36CCDE76425F3C23DA78C94469BF8C960CEB6B9A743AB098C4C037A1C3478BB`). No external models, textures or third-party licenses.
+
+Run [the exporter](../../tools/author_gravegraft.py) with the master and [output directory](../enemies/gravegraft_presentation/) after `--`. It centers the floor pivot under the fungal mound and converts studio +X to Godot +Z. Three single-surface meshes use 6,936 triangles, down from 264,020. The crook and flower carry ten morph targets and eleven matching socket and compression samples in GLB node extras. The shelves fold separately. Preserve the extras, vertex colors, both UV sets and blend shapes on reimport. One shared [shader](../shaders/gravegraft.gdshader) provides gill striations, veil cutouts and the amber charge with isolated material values per actor. The Blender recipient and thread stay in the study.
+
 ## Lanternmaw · Split Husk
 
 Original Mystical Garden Blender 5.2.3 study of the owner-selected concept C. The editable master in the local review collection is `Incoming_Models/Enemies/Lanternmaw/Blender Study/Lanternmaw - Split Husk.blend` (SHA-256 `3E6B844287F22B8C591FE4ACD498CA72F5B0D03853C2BDD2E0CAF3A086C5B36E`). The hidden imitation reuses the game's own mature Lantern Moss. No external mesh or texture licenses.

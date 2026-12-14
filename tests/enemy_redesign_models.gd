@@ -86,7 +86,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "FungalLobes" if id=="pallbearer" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -96,6 +96,22 @@ func run() -> void:
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 0)
 		check(snapshot(actor) != rest, "%s has visible anticipation articulation" % id)
 		match id:
+			"pallbearer":
+				var rig:Node3D=actor.get_node("FungalBody")
+				var arch:ArrayMesh=rig.bloom.mesh
+				check(mesh_count==3 and arch.get_blend_shape_count()==10 and rig.shelves.get_blend_shape_count()==1,"Pallveil uses the imported arch and folding shelves")
+				check(rig.pose==66. and rig.scale.y<.70 and rig.socket.position.z>1.,"the flower extends from the compressing mound")
+				rig.live({"mode":"chant","remaining":.2},false,10,false)
+				check(rig.pending=="rite" and rig.pose>55.,"the current tether aims the flower")
+				rig.live({},false,20,false)
+				check(rig.released<0 and rig.pending=="" and rig.pose<25.,"interruption never plays the spent fold")
+				rig.live({"mode":"chant","remaining":.01},false,100,false)
+				rig.live({},true,110,false)
+				rig.live({},true,704,false)
+				check(rig.scale.y<.51 and rig.socket.position.y<.56,"spent shelves fold under the hanging pearl")
+				rig.live({},false,800,false)
+				rig.live({},true,900,false)
+				check(rig.released<0 and rig.pose<25.,"unobserved release never replays")
 			"gallhorn":
 				var mat:Node3D=actor.get_node("MatBody")
 				var mesh:ArrayMesh=mat.body.mesh

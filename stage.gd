@@ -844,9 +844,13 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			elif not actor.botanical_recovery:actor.erase("chorus_pose")
 			action_key=str(actor.get("chorus_pose","choir"))
 		if int(actor.kind)==15:
-			if winding:actor.grave_pose="grave_rite" if cue.get("mode","")=="chant" else "grave_lash"
-			elif not actor.botanical_recovery:actor.erase("grave_pose")
-			action_key=str(actor.get("grave_pose","grave_idle"))
+			model.position=Vector3.ZERO
+			model.rotation.x=0.
+			model.rotation.z=0.
+			model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
+			var now:int=preload("res://combat_clock.gd").now()
+			model.get_node("FungalBody").live(cue if winding else {},actor.botanical_recovery,now,int(actor.get("hit_until",0))>now)
+			return
 		if int(actor.kind)==12:
 			model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
 			model.position=Vector3.ZERO

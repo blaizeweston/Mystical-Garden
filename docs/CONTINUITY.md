@@ -4,15 +4,21 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Gravegraft · December 13 · feature review
+
+`feature/gravegraft-pallveil` starts at local main `04adb0fdfbdd67213e8596672af22b4dc4bf7d21`. The owner chose A · Pallveil and approved moving the Blender study into Godot for review. The [runtime art](../assets/source/ART_CREDITS.md#gravegraft--pallveil) replaces the botanical stand-in only. The existing [interruptible rite, health payment, new combat life and rewardless second defeat](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#confirmed-life-reanimation-and-gravegraft-ordinary-admission) remain authoritative. The visible strand starts at the sampled drop, follows the confirmed corpse warning and uses the existing sight clipping. The host recovery marker gates the post-cast pose.
+
+**Next · owner review.** Open `Incoming_Models/Enemies/Gravegraft/Godot Review/Gravegraft Review.html` in the local review collection. The 1100 × 720 Moonwater film shows two stepped solo Testing Arena runs, first at gameplay distance and then closer. In F4 → Enemies, spawn a single Gravegraft and defeat its included Brambleknot. Leave the site clear. F4 → Enemy Presentation → Gravegraft compares the rite, interruption and desperate lash. Keep this candidate separate until the owner approves merging it.
+
+Thirteen disposable fixtures passed with IDs `gravegraft-1213-a-<fixture>` under `.godot/validation/runs/<run-id>/<fixture>/verdict.json`. Units covered `enemy_redesign_models`, `gravegraft_live`, `gravegraft_suspend`, `dev02_lifecycle`, `world_presentation`, `botanical_elites`, `enemy_support`, `support_rite_responses`, `combat_readability` and `support_deaths`. Independent local host and guest pairs passed `gravegraft_live_coop`, `support_rite_responses_coop` and `combat_readability_coop`. The first render preflight stopped without the ignored navigation DLL. The working copy used main's matching local binary for all tests and successful captures. A repeated export matched byte for byte. Planner previews in the fresh worktree include unrelated uncached suites. These are targeted source and rendered results only. Packaging, separate PCs and frame-time acceptance remain untested.
+
 ### Seamroot and Lanternmaw · December 13 · integrated on local main
 
 Local main fast-forwarded from `37baa045ec4b0f424b1a1534ca77820da51f1408` through Seamroot `e7e1bc137e91887aca75c885d7e38fb2ec8e764d` to Lanternmaw `c8ecdf065e9f6fe47d3eb3efcb62060dbaa7da41` with owner approval. Both models are available in ordinary encounters and in the Testing Arena under F4 → Enemies and F4 → Enemy Presentation. The title imports, project settings and temporary native lock file retained their original hashes.
 
 Five disposable main-checkout checks passed at the integrated gameplay commit. See `.godot/validation/runs/lanternmaw-main/<fixture>/verdict.json` with run IDs `lanternmaw-1213-main-<fixture>` for `enemy_redesign_models`, `seamroot_live`, `lanternmaw_live`, `seamroot_live_coop` and `lanternmaw_live_coop`. Both co-op fixtures used independent local host and guest processes. No packaged, separate-PC or performance acceptance is implied.
 
-**Next · Gravegraft** (`pallbearer`). Choose A · Pallveil, B · Wakefan or C · Widowglass in the local review collection at `Incoming_Models/Enemies/Gravegraft`. Keep the [interruptible tether, self-health payment and rewardless second defeat](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#confirmed-life-reanimation-and-gravegraft-ordinary-admission). Show the selected flower aiming and the fungal body wilting in a standalone Blender study before integration.
-
-Thirteen of nineteen regular enemy models are integrated. The remaining art passes are Gravegraft, Hookthief, Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden. Root Shepherd stays reserved.
+Thirteen of nineteen regular enemy models were integrated at this checkpoint. Gravegraft is now in feature review. Hookthief, Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden remain for later art passes. Root Shepherd stays reserved.
 
 ### Lanternmaw · December 13 · feature evidence
 

@@ -86,14 +86,18 @@ func guest_run()->void:
 	if not require(await until(func():
 		if not marked("tether") or not game.guest_replication.has_details():return false
 		var e:Dictionary=read("tether")
-		return body(e.source,"pallbearer") and game.enemy_health(e.fallen)==0 and game.enemy_health(e.source)==e.source_hp and hints().any(func(h):return h.role=="corpse_tether" and h.get("cue","")=="Reanimation tether" and Lob.world_point(h.from).is_equal_approx(e.from) and Lob.world_point(h.to).is_equal_approx(e.to))
+		if not body(e.source,"pallbearer"):return false
+		var rig:Node3D=game.stage.scout_models[e.source].model.get_node("FungalBody")
+		return rig.pending=="rite" and rig.socket.is_visible_in_tree() and game.enemy_health(e.fallen)==0 and game.enemy_health(e.source)==e.source_hp and hints().any(func(h):return h.role=="corpse_tether" and h.get("cue","")=="Reanimation tether" and Lob.world_point(h.from).is_equal_approx(e.from) and Lob.world_point(h.to).is_equal_approx(e.to))
 	),"guest actual dead ally and tether endpoints"):return
 	mark("tether-seen")
 	if not require(await until(func():
 		if not marked("revived"):return false
 		var e:Dictionary=read("revived")
 		var corpse_fx=preload("res://tests/support/world_presentation_case.gd").component(game,"deaths")
-		return game.enemy_health(e.source)==e.source_hp and game.enemy_health(e.fallen)==e.hp and body(e.fallen,"rootbound") and guest_position(e.fallen).is_equal_approx(e.point) and not hints().any(func(h):return h.role=="corpse_tether") and not corpse_fx.corpses.has(e.death_id)
+		if not body(e.source,"pallbearer"):return false
+		var rig:Node3D=game.stage.scout_models[e.source].model.get_node("FungalBody")
+		return rig.released>=0 and game.enemy_health(e.source)==e.source_hp and game.enemy_health(e.fallen)==e.hp and body(e.fallen,"rootbound") and guest_position(e.fallen).is_equal_approx(e.point) and not hints().any(func(h):return h.role=="corpse_tether") and not corpse_fx.corpses.has(e.death_id)
 	),"guest actual fresh restored body, paid source HP, cleared warning and retired old visual"):return
 	mark("revived-seen")
 	if not require(await until(func():return marked("dead_again") and game.enemy_health(int(read("dead_again")))==0),"guest sees final defeated body"):return
