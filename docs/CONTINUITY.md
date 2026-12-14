@@ -122,6 +122,10 @@ The owner selected Moonwater as the provisional gameplay look. [Moonwater](../as
 
 Focused runs `moonwater-1213-plant_growth_models`, `moonwater-1213-gameplay_ui`, `moonwater-1213-world_presentation`, `moonwater-1213-lab-final` and the two-process `moonwater-1213-coop` passed. Render run `flora-158b449db5` under the local `PlantReview/ArtDirection` evidence folder covers the Garden, Outer Grove and all four boss arenas in GL Compatibility at 1100 × 720. The coat still recedes in dark areas. Performance on other graphics hardware remains open.
 
+### Botanical shader review · December 12
+
+The isolated `feature/botanical-shader-packs` branch starts from the merged plants and their handoff, `6dbcf4c`. The [three editable Look Lab studies](LOOK_LAB.md#botanical-shader-review) are ready for owner comparison. The Connected preview selected only `look_lab`. It passed as `botany-1212-look_lab`. The subsequent Moonwater decision above supersedes the review.
+
 ### Plant species models · December 12
 
 Local `main` fast-forwarded from `3ed2796` to `04a3b87685e486015dee50fc1ba5e13912c40835` on owner approval. The [24-species collection](PLANT_MODELS.md) covers four stages, Garden and Wilds plants, decoys, temporary fields and discovery portraits. The [art pass](PLANT_MODELS.md#review-evidence) passed 12 focused suites and 121 validator tests. The merged checkout passed `plant_growth_models` again under `plant-main-1212`. All four pre-existing pending files retained their hashes. Enemy model production was deferred at this checkpoint.
