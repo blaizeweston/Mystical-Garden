@@ -206,7 +206,7 @@ static func _wickerthorn(model: Node3D) -> void:
 
 ## Reuses the exact host tree asset's pigment and the same climate/instance
 ## darkening. No imported texture or shared scenery material is modified.
-static func wicker_bark(model:Node3D,prop:Dictionary,weights:Vector3)->void:
+static func wicker_bark(model:Node3D,prop:Dictionary,weights:Vector3,anchor:Vector3,growth:float)->void:
 	const Scenery=preload("res://assets/terrain_m02/revised/scenery_art.gd")
 	var scenery:=Scenery.new();scenery.env_key="wilds";scenery.weights=weights
 	var asset_id:=scenery.choose(prop,"tree")
@@ -232,14 +232,12 @@ static func wicker_bark(model:Node3D,prop:Dictionary,weights:Vector3)->void:
 			if area>best:
 				best=area;patch_uv=PackedVector2Array([uv[a],uv[b],uv[c]])
 		if patch_uv.size()!=3:return
-		_wicker_bark_patches[asset_id]={"texture":asset.material.albedo_texture,"uv":patch_uv}
+		_wicker_bark_patches[asset_id]={"texture":asset.material.albedo_texture,"uv":patch_uv,
+			"bounds":bounds,"trunk":surface.generate_triangle_mesh()}
 	var patch:Dictionary=_wicker_bark_patches[asset_id]
-	var selected:PackedVector2Array=patch.uv
-	# The imported skin owns its texture and face mask; only the host
-	# atlas patch and local tint change on tree assignment.
-	model.get_node("WickerthornPresentation").set_bark(asset_id,patch,selected,
+	model.get_node("WickerthornPresentation").set_bark(asset_id,patch,prop,
 		scenery.skin(asset_id,"tree",false).get_shader_parameter("bark_color"),
-		lerpf(.86,1.06,clampf(float(prop.tint),0,1)))
+		lerpf(.86,1.06,clampf(float(prop.tint),0,1)),anchor,growth)
 	model.set_meta("wicker_bark_asset",asset_id)
 
 
@@ -253,18 +251,20 @@ static func animate_wicker(stage:Node,root:Node3D,actor:Dictionary,world_positio
 	var art:Node3D=model.get_node("WickerthornPresentation")
 	var tree_id:String=str(cue.get("perch_tree",""))
 	var weight:Vector3=stage.visual_field.generated.get("climate",{}).get("weights",Vector3.RIGHT) if stage.visual_field!=null else Vector3.RIGHT
-	var skin_key:String="" if tree_id.is_empty() else str([tree_id,cue.perch_trunk,cue.perch_family,cue.perch_variant,cue.perch_tone,weight])
+	var growth:=1.+int(actor.growth)*.07
+	var skin_key:String="" if tree_id.is_empty() or not cue.get("perch_active",false) else str([tree_id,cue.perch_trunk,cue.perch_family,cue.perch_variant,cue.perch_tone,weight,growth])
 	if actor.get("wicker_skin_key","")!=skin_key:
 		actor.wicker_skin_key=skin_key
 		if skin_key.is_empty():wicker_reset_bark(model)
 		else:
 			var trunk:Vector3=cue.perch_trunk
 			var prop:Dictionary=preload("res://enemy_perches.gd").tree(stage.visual_field,tree_id) if stage.visual_field!=null else {}
-			if prop.is_empty():prop={"id":tree_id,"center":Vector2(trunk.x,trunk.z),"family":cue.perch_family,"variant":cue.perch_variant,"tint":cue.perch_tone}
-			wicker_bark(model,prop,weight)
+			if prop.is_empty():
+				prop={"id":tree_id,"center":Vector2(trunk.x,trunk.z),"family":cue.perch_family,"variant":cue.perch_variant,
+					"tint":cue.perch_tone,"kind":"tree","yaw":0.,"height":float(cue.perch_radius)/.105}
+			wicker_bark(model,prop,weight,world_position-stage.WILD_OFFSET,growth)
 	model.rotation.x=0.;model.rotation.z=0.
 	model.position=Vector3.ZERO
-	var growth:=1.+int(actor.growth)*.07
 	model.scale=Vector3.ONE*growth
 	var mode:String=cue.get("mode","")
 	var target:Vector3=stage.WILD_OFFSET+Vector3(cue.get("target",world_position-stage.WILD_OFFSET))
@@ -272,16 +272,9 @@ static func animate_wicker(stage:Node,root:Node3D,actor:Dictionary,world_positio
 	var progress:=1.-clampf(float(cue.get("remaining",0.))/maxf(.001,float(cue.get("total",.88 if mode=="perch_spring" else .62))),0.,1.) if winding else 0.
 	var arm:int=int(cue.get("wicker_side",0))
 	if cue.get("perch_active",false):
-		var toward:Vector3=stage.WILD_OFFSET+Vector3(cue.perch_trunk)-world_position;toward.y=0.
-		var gap:=clampf(toward.length()-float(cue.get("perch_radius",.40))-.22,.0,.95)
-		toward=toward.normalized()
-		var outward:=atan2(-toward.x,-toward.z)
-		var turn:=smoothstep(.32,.94,progress)
-		model.rotation.y=lerp_angle(outward,atan2(aim.x,aim.z),turn) if winding and not aim.is_zero_approx() else outward
-		# The visual body hugs the actual trunk until the peel. The combat
-		# anchor stays intact; the final wind-up aligns to it before release.
-		var height:float=float(cue.perch_height)*.30
-		model.position=toward*gap*(1.-smoothstep(.14,.92,progress))+Vector3.UP*height*(1.-smoothstep(.65,1.,progress))
+		# Stay on the bark until the bundle has started to leave the trunk.
+		var turn:=smoothstep(.67,1.,progress)
+		model.rotation.y=lerp_angle(art.grip_yaw,atan2(aim.x,aim.z),turn) if winding and not aim.is_zero_approx() else art.grip_yaw
 		art.sample_pose("peel" if winding else "wrapped",progress)
 	elif winding:
 		if not aim.is_zero_approx():model.rotation.y=atan2(aim.x,aim.z)

@@ -1,5 +1,19 @@
 # Wickerthorn — authored rig and in-game motion
 
+## Unspool and live tree fitting
+
+December 2026 · Local review on `feature/wickerthorn-unspool` from `a46b99806ba4e90e5106f48750baec1f0e380efc`. The [optimized Blender study](../assets/source/ART_CREDITS.md#wickerthorn--unspool) retains the two thorn canes, forked split crown, five braids and five root runners. Fewer radial segments, secondary bindings and moss scales reduce the study from 23,180 to 9,656 triangles and 154 to 115 joints. One skinned mesh carries bark, leaf and fissure surfaces. Travel is removed from the exported animation.
+
+[The presentation](../wickerthorn_presentation.gd) samples the 30 Hz Unspool action directly. Hold at frame 30, release the hook before the second cane through 54, catch at 63 and settle by 79. The host places the creature at the committed mark on release, so the review flight adds no delayed movement. The distance-driven dart spans 106–136 with a 1.48 m stride. The two narrow contacts are at 160 and 203. The projected tips reach 1.631 m. These poses do not define damage or motion.
+
+[The model owner](../enemy_redesign_prototype_models.gd) reuses the Wilds tree choice, tint and bark patch and caches a triangle mesh per tree art asset. On perch assignment the rig uses the actual instance transform and samples the exterior around a fitted centerline. Tree C needs an offset axis, while D needs a grip above its divided lower roots. The two canes unwind at different times. With a new trunk mesh, review the spine anchors and contact test again. Occluding foliage can hide part of the release from some approaches.
+
+[Presentation regression](../tests/wickerthorn_presentation.gd) exercises the four assets, changed yaw, height, elevation and growth, both contacts, cancellation and independent materials. The additional local `Godot Review/fitcheck.gd` sweep covered 192 poses with 3,049 of 3,072 sample points within a 10 cm axis probe of bark, at least 14 of 16 per pose and zero hook-tip drift on rewind. This is a surface sample, not a guarantee of perfect skin contact at every vertex.
+
+In the asset review folder, `Godot Review/Wickerthorn-Arena.mp4` shows real seed-based Developer Testing Arena encounters at 1100 × 720 in B, A, C, D order. B and A use depth 1 seed 3, C uses depth 1 seed 2, and D uses depth 7 seed 2. `Wickerthorn-Unspool.mp4` shows the same simulation samples with a closer camera at 16 fps. Both use held bookends. `Wickerthorn-Wrap.gif` compares A/B above C/D, cropped in sync through the last pre-launch frame. `Wickerthorn-Wilds.mp4` is a separate scripted ordinary encounter including a dart and a grounded contact. These captures use disposable profiles and scripted player positions. The first capture attempt checked the stationary landing after pursuit had resumed. The final recording checks the committed mark on the actual release tick for every host.
+
+## Historical humanoid version
+
 2026-12-06 · Original isolated visual candidate `feature/wickerthorn-presentation`, based on verified local main `c8dd87ac03f669f3ccaa4c52ba41ee7ce505cf06`. The model/animation handoff was owner approved; the owner subsequently approved [joint local integration with Brambleknot](CONTINUITY_EVIDENCE.md#wickerthorn-and-brambleknot-local-integration--december-6-2026). The original evidence below is historical. No release.
 
 ## Source and reproduction

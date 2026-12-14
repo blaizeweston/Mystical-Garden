@@ -1,5 +1,11 @@
 # Asset credits
 
+## Wickerthorn · Unspool
+
+Original Mystical Garden woven-cane model, motion and procedural bark shader made in Blender 5.2.3 and Godot 4.7.2. No outside model, texture or animation was added. The bind study uses the existing Wilds tree B as a reference. The runtime samples the placed tree's bark. The earlier humanoid and its maps are historical assets.
+
+Under `Incoming_Models/Enemies/Wickerthorn/` the approved `Motion Study 02/Wickerthorn - Unspool.blend` is preserved. `Godot Review/optimize.py` builds the separate `Godot Review/Wickerthorn - Unspool.blend` (SHA-256 `1EAA3F5C1F04B2471400DD56E951EB1447AD73A2844713BEAC0D77DF3A48BE58`). The [runtime GLB](../enemies/wickerthorn_presentation/wickerthorn_unspool.glb) has SHA-256 `957EF4143F89734B805CB13EB4AFB06D81E8A23D7644414FEC3C6E858CD8EAE2`. See [motion and host fitting](../../docs/WICKERTHORN_PRESENTATION.md#unspool-and-live-tree-fitting).
+
 ## Nightbloom · folded glide
 
 Owner-approved Motion Study 04. The original [supplied model, rig, maps and socket measurements](../../docs/NIGHTBLOOM_PRESENTATION.md#source-and-import) are unchanged. The added hem is a project adaptation of the original petals with their surface UVs, bound to Stalk 02–04. It uses no additional texture files. The shared [compressed ArrayMesh](../enemies/nightbloom_presentation/trailing_petals.res) has 1,483 indexed vertices and 1,415 triangles, SHA-256 `17CBB1BA7E0AF803942F788F4B90B2A15BB917BEA323521474AAEBB2467F7475`.

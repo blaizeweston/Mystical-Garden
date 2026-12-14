@@ -1,8 +1,16 @@
 # Current development handoff
 
-Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
+Updated 2026-12-14 · Read this after [AGENTS.md](../AGENTS.md); this is the current-facing entry point, not a substitute for the live code or the recorded acceptance evidence. Follow the [current roadmap](ROADMAP.md), [enemy integration status](ENEMY_INTEGRATION_STATUS.md), [boss-arena integration](CONTINUITY_EVIDENCE.md#boss-arena-local-integration--december-4-2026), [Matriarch arena integration](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026), [regular enemy implementation checkpoint](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md), [Orchard fight](ORCHARD_IMPLEMENTATION_STATUS.md), [Orchard arena](ORCHARD_ARENA_STATUS.md), [Nameless Bloom](NAMELESS_BLOOM_IMPLEMENTATION_STATUS.md), [Bloom arena](BLOOM_ARENA_STATUS.md), [Hollow Matriarch](HOLLOW_MATRIARCH_IMPLEMENTATION_STATUS.md), [Matriarch arena](MATRIARCH_ARENA_STATUS.md) and [Drowned Congregation](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) implementation checkpoints. Old milestone IDs and checklists are [archived development history](MILESTONE_HISTORY.md), not a task queue.
 
 ## Establish the actual baseline
+
+### Wickerthorn · Unspool · local visual review
+
+The [new cane rig, live bark fitting and capture guide](WICKERTHORN_PRESENTATION.md#unspool-and-live-tree-fitting) on `feature/wickerthorn-unspool` follows the approved Nightbloom integration at `a46b99806ba4e90e5106f48750baec1f0e380efc`. Presentation only. The existing `thornmaw` perch, landing, follow-up, elite and reward rules remain authoritative.
+
+**Verification.** In the wcoil worktree see `.godot/validation/runs/wcoil-1214-<batch>-<fixture>/<fixture>/verdict.json`. Batch `a` passed `enemy_redesign_models` and `wickerthorn_live`. The new fit test initially failed to parse an inferred local. Batch `b` passed the corrected `wickerthorn_presentation`, `wickerthorn_live_coop` (two processes), `wickerthorn_suspend`, `botanical_elites`, `world_presentation`, `combat_readability` and `dev02_lifecycle`. Focused and Connected plans are in the review folder. Only those nine targeted source checks ran. No packaged or separate-PC acceptance.
+
+**Next · owner review.** In `Incoming_Models/Enemies/Wickerthorn/Godot Review/`, inspect `Wickerthorn-Arena.mp4` and `Wickerthorn-Wrap.gif` for the four hosts. Await approval before integration. Both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft follow. Root Shepherd stays reserved.
 
 ### Nightbloom · folded glide · local integration
 
@@ -10,7 +18,7 @@ Approved Motion Study 04 follows Sporemidden at `212020f3b0fa65cc5efdd7c4703f299
 
 **Verification.** In the nfold worktree, see `.godot/validation/runs/fold-1214-a-<fixture>/<fixture>/verdict.json`. Passed `nightbloom_presentation`, `nightbloom_live`, `nightbloom_suspend`, `nightbloom_live_coop` (two independent processes), `enemy_redesign_models`, `world_presentation`, `botanical_elites`, `dev02_lifecycle`, `combat_readability` and `wickerthorn_presentation`. Focused and Connected previews had no reusable baseline (287 and 418). Only the listed source checks ran. In the asset review collection, `Incoming_Models/Enemies/Nightbloom/Motion Study 04/` holds the playtest capture `Nightbloom-Integrated.mp4`, plans and 541-sample comparison. Forward and backward seeks matched exactly and the largest difference from the approved rig was under 0.000003. No packaged or separate-PC acceptance.
 
-**Next · Wickerthorn review.** See `Incoming_Models/Enemies/Wickerthorn/Animation Review/` for `Wickerthorn-Motion.mp4` (two studio angles of the existing clips) and `Wickerthorn-Wilds.mp4` (ordinary scripted encounter, player repositioned between actions). The opening, revealed silhouette, dart and stab are up for review. Await direction before changing Wickerthorn. Then review both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Root Shepherd stays reserved.
+The owner approved a new woven ambush study. The current Wickerthorn review is above.
 
 ### Sporemidden · The Husk · local integration
 
