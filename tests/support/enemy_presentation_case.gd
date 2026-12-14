@@ -185,6 +185,20 @@ static func verify(arena:Node)->String:
 		if left.thread.get_surface_count()!=0 or left.rig.pose>=25.:return "rewind clears ritual"
 		lab.seek(1.35)
 		if not right.rig.socket.position.is_equal_approx(point):return "same-frame amber drop"
+	if not select(lab.enemy,"wiltshade"):return "Wiltshade selectable"
+	for action in ["bloom","copy","links","swap"]:
+		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "Wiltshade choices"
+		var left:Node3D=lab.panels[0].fixture
+		var right:Node3D=lab.panels[1].fixture
+		lab.seek(1.65)
+		if left.rig.skin==right.rig.skin or left.rig.fans.mesh!=right.rig.fans.mesh:return "private Wiltshade materials and shared geometry"
+		if left.rig.skin.get_shader_parameter("energy")!=1. or right.rig.skin.get_shader_parameter("energy")!=0.:return "independent vein light"
+		if left.rig.lily.visible!=(action!="copy") or right.rig.charge.visible!=(action!="copy"):return "only originals charge"
+		var fan_weight:float=left.rig.fans.get_blend_shape_value(2)
+		lab.seek(2.25)
+		if action=="swap" and (left.rig.lily.visible or not left.other.lily.visible):return "ivory bloom exchanges sides"
+		lab.seek(1.65)
+		if right.other.lily.visible or not is_equal_approx(right.rig.fans.get_blend_shape_value(2),fan_weight):return "independent repeatable Wiltshade poses"
 	if not select(lab.enemy,"hookthief"):return "Hookthief selectable"
 	for action in ["grab","miss","escape","rake"]:
 		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "Hookthief exhibition actions"

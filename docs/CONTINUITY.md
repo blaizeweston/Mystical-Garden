@@ -4,15 +4,23 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
-### Hookthief · December 13 · approved for local integration
+### Wiltshade · Widow’s Fan · local integration
+
+Owner approved concept C and the animated study. `feature/wiltshade-widows-fan` follows Hookthief at `d9b0d6ec9bc12f97850483cbe01fb75ee427b6ed`. [Source and export](../assets/source/ART_CREDITS.md) and [runtime poses](../wiltshade_presentation.gd) preserve `glasscap` (18). The ivory lily identifies the original through the exchange. [Manifestations](../enemy_wiltshade.gd) still own the two damageable copies and swaps. No combat, reward, save or network schema changes.
+
+**Review.** In the local collection open `Incoming_Models/Enemies/Wiltshade/Godot Review/Wiltshade Review.html` for the 1100 × 720 Arena sequence, floor 7, and four Workbench → Enemy Presentation → Wiltshade actions. Initial captures required the ignored native DLL build and a fixture variable rename. The first ordinary site shows the known canopy obstruction. Seed 7 has a clearer approach. The Arena shows both links together. Final captures use the five-petal charge, softer ivory and lighter copies.
+
+**Verification.** Disposable verdicts under `.godot/validation/runs/wiltshade-1214-<batch>-<fixture>/<fixture>/verdict.json` in the Wiltshade worktree. All nine passed. Batch a covered `enemy_redesign_models`, `wiltshade_live`, `wiltshade_live_coop` (guest confirmed original, copies, surviving link and swap), `wiltshade_suspend` (rollback and two restarts) and `dev02_lifecycle`. Batch b covered `world_presentation`, `combat_readability`, `botanical_elites` and `enemy_framework_mixed_party` (four peers plus overflow). Fresh Focused and Connected previews selected 287 and 418 with no reusable baseline. Only targeted checks ran. No packaging, separate-PC or performance certification.
+
+**Next · Rootwrought Colossus concept selection.** Sixteen of nineteen model passes. Chorusreed and Sporemidden follow. Root Shepherd stays reserved.
+
+### Hookthief · December 13 · integrated
 
 The owner approved concept C, Devil’s Purse. `feature/hookthief-devils-purse` follows local main `0a33b987f1d1a877cfd9c7cf622bd030093cd777`. [Art and export](../assets/source/ART_CREDITS.md) cover the 5,142-triangle model. [Presentation](../hookthief_presentation.gd) follows the existing `graft_thief` warning and carry bit. Walking roots follow travel even during the toss. A new carry edge asks the existing drop view to refresh immediately to prevent a stale ground marker. The encounter and thief owners still decide contested grabs, escape and item recovery.
 
 **Review.** Open `Incoming_Models/Enemies/Hookthief/Godot Review/Hookthief Review.html` in the local asset review collection for ordinary floor 7, the 1100 × 720 Testing Arena film and the four Workbench → Enemy Presentation → Hookthief actions. Early close-ups caught a flattened amber prop from studio bevel topology and a lingering blue pickup. Use the final PlaySequence and ArenaDetail frames. The two corrected Blender exports matched (GLB SHA-256 `A102D0FF39118DCC9555E010089694598249FA66AE946618D1C1E41B822FBD2B`).
 
 **Checks.** Disposable runs under `.godot/validation/runs/hookthief-1213-<batch>-<fixture>/<fixture>/verdict.json`. All 23 invocations passed across 12 distinct fixtures during development. Initial batch a covered the six b cases plus elites, world presentation and readability. Batch b repeated `enemy_redesign_models`, `dev02_lifecycle`, `hookthief_live`, `hookthief_suspend`, `look_lab` and `enemy_framework_mixed_party` (four peers plus overflow). Batch c checked the marker fix in `hookthief_live`, `actor_presentation`, `loot_revival` and `loot_revival_coop` (two peers). Batch d repeated `enemy_redesign_models`, `world_presentation`, `combat_readability` and `botanical_elites`. Both plans generated, with 287 Focused and 418 Connected checks and no reusable baseline. Only targeted fixtures ran. No package, performance or separate-PC acceptance.
-
-**Next · Wiltshade concept review.** Fifteen of nineteen regular enemy model passes including Hookthief. Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden remain. Root Shepherd stays reserved.
 
 ### December 13 · Integrated enemy art, encounters, first expedition and Look Lab
 

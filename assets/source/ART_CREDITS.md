@@ -1,5 +1,11 @@
 # Asset credits
 
+## Wiltshade · Widow’s Fan
+
+Project-authored Blender 5.2.3 model, morphs, vertex pigments and shader from the owner's approved C study. No external meshes or textures. Editable source in the local review collection at `Incoming_Models/Enemies/Wiltshade/Blender Study/Wiltshade - Widows Fan.blend` (SHA-256 `1D41D26DEC3A53D610A1C8E788AEF245BE277D0A8BC596B68CDE1CEC8EDC4CA9`).
+
+Run [the Blender exporter](../../tools/author_wiltshade.py) with that master and [output folder](../enemies/wiltshade_presentation/) after `--`. It resamples the original growth strips at 0.85 scale, rooted at the floor, facing Godot +Z. Keep vertex colors, growth and tissue UVs and six morphs each on Fans and OriginalBloom. The [shader](../shaders/wiltshade.gdshader) replaces the fine raised filigree with filtered veins. The three shared single-surface meshes total 6,744 triangles. Copies omit the 810-triangle lily. [The presenter](../../wiltshade_presentation.gd) adds a shared ten-triangle bud during anticipation. Two exports matched SHA-256 `2FCF4F8AC01F3D331EF11BE2C25E4D2E3FD2556508D829CB6FDAA28FCAC9E099`.
+
 ## Hookthief · Devil’s Purse
 
 Original Mystical Garden model, pigment, animation and shader based on the owner’s choice of concept C. Editable Blender 5.2.3 master in the local review collection at `Incoming_Models/Enemies/Hookthief/Blender Study/Hookthief - Devils Purse.blend` (SHA-256 `D295A49814700A41CCA1614146F599A22FA3434DFD0BFF5DDAA5C4266D9750C2`). No external meshes or textures.

@@ -850,7 +850,15 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			return
 		var action_key: String=""
 		if int(actor.kind)==18:
-			action_key="copy" if actor.get("wilt_copy",false) else "wilt_manifest" if winding and (cue.get("mode","")=="wilt_manifest" or cue.has("manifest_sites")) else "wilt_link" if winding and cue.get("mode","")=="wilt_link" else "wilt_windup" if winding else "wilt_recovery"
+			# An exchange covers the spacing between plants instantaneously.
+			if previous!=Vector3.INF and previous.distance_to(world_position)>1.:
+				root.position=world_position
+			model.position=Vector3.ZERO
+			model.rotation=Vector3.ZERO
+			model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
+			var now:int=preload("res://combat_clock.gd").now()
+			model.get_node("TwistedTree").live(cue,winding,actor.botanical_recovery,actor.wilt_copy,now,int(actor.get("hit_until",0))>now)
+			return
 		if int(actor.kind)==19:
 			if winding:actor.chorus_pose=str(cue.get("mode","choir"))
 			elif not actor.botanical_recovery:actor.erase("chorus_pose")
@@ -1022,8 +1030,7 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 	if botanical and int(data.kind)==17:actor.cinder_cracks=(code&Enemies.BOTANICAL_CINDER_CRACK_MASK)>>Enemies.BOTANICAL_CINDER_CRACK_SHIFT
 	if botanical and int(data.kind)==18:
 		actor.wilt_copy=(code&Enemies.BOTANICAL_WILT_COPY)!=0
-		actor.botanical_core_tint=Color("#8d819c") if actor.wilt_copy else Color("#615d71")
-		actor.model.get_node("TwistedTree/WiltCrown/OriginalBloom").visible=not actor.wilt_copy
+		actor.model.get_node("TwistedTree").set_copy(actor.wilt_copy)
 	actor.mask = data.mask
 	actor.growth = data.tier
 	for group in EnemyDisplay.VARIANT_PARTS:

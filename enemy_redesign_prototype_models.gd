@@ -399,22 +399,7 @@ static func _cinderbole(model: Node3D) -> void:
 
 
 static func _wiltshade(model: Node3D) -> void:
-	_root_base(model, 5, 0.65, BARK)
-	var tree := _pivot(model, "TwistedTree", Vector3(0, 0.12, 0))
-	_cane(tree, "Trunk", [Vector3.ZERO, Vector3(-0.13, 0.70, 0),
-		Vector3(0.13, 1.25, 0.04), Vector3(0, 1.76, -0.03)], 0.25, BARK)
-	_oval(tree, "EnemyCore", Vector3(-0.04, 0.82, 0.14), Vector3(0.35, 0.53, 0.30), Color("#615d71"))
-	var crown := _pivot(tree, "WiltCrown", Vector3(0, 1.64, 0))
-	for i in 5:
-		var dir := Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0))
-		_cane(crown, "Branch", [Vector3.ZERO, dir * 0.34 + Vector3.UP * 0.24,
-			dir * 0.53 + Vector3.UP * 0.08], 0.065, BARK)
-		_oval(crown, "WiltedFlower", dir * 0.50 + Vector3.UP * 0.08,
-			Vector3(0.28, 0.16, 0.28), Color("#8d7296"))
-	_oval(crown, "OriginalBloom", Vector3(0, 0.18, 0), Vector3(0.34, 0.24, 0.34), Color("#d0a8d7"), 0.28)
-	var charge:=_oval(crown,"SpellCharge",Vector3(0,.38,0),Vector3(.22,.18,.22),Color("#e0baef"),.65)
-	charge.hide()
-	_pivot(crown, "SpellOrigin", Vector3(0, 0.32, 0))
+	preload("res://wiltshade_presentation.gd").new().install(model)
 
 
 static func _chorusreed(model: Node3D) -> void:
@@ -506,12 +491,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 		"ashen_hart":
 			model.get_node("CinderbolePresentation").static_pose(w,r,roll_radians,spore_index,action_key)
 		"glasscap":
-			var crown := model.get_node("TwistedTree/WiltCrown") as Node3D
-			crown.scale = Vector3.ONE * (1.0 + 0.19 * w - 0.07 * r)
-			crown.get_node("OriginalBloom").visible = action_key != "copy"
-			var charge:=crown.get_node("SpellCharge") as Node3D
-			charge.visible=action_key in ["wilt_windup","wilt_manifest","wilt_link"] and w>.04
-			charge.scale=Vector3.ONE*(.20+.20*w)* (1.75 if action_key=="wilt_manifest" else 1.25 if action_key=="wilt_link" else 1.0)
+			var spell := action_key if action_key!="" else "wilt_windup" if w+r>0. else ""
+			model.get_node("TwistedTree").sample(spell,w,.3 if r>0. and w<=0. else -1.,roll_radians)
 		"root_choir":
 			var bundle := model.get_node("ReedBundle") as Node3D
 			var weight:=1.35 if action_key=="choir_charged" else .7 if action_key=="choir_chain" else 1.0

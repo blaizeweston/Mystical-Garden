@@ -87,7 +87,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "SeedCase" if id=="graft_thief" else "FungalLobes" if id=="pallbearer" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "Rootstock" if id=="glasscap" else "SeedCase" if id=="graft_thief" else "FungalLobes" if id=="pallbearer" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -97,6 +97,22 @@ func run() -> void:
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 0)
 		check(snapshot(actor) != rest, "%s has visible anticipation articulation" % id)
 		match id:
+			"glasscap":
+				var rig:Node3D=actor.get_node("TwistedTree")
+				var count:=0
+				for part in [rig.fans,rig.lily,rig.get_node("Rootstock")]:
+					count+=part.mesh.surface_get_array_index_len(0)/3
+				check(count<=8200 and mesh_count==4 and rig.fans.get_blend_shape_count()==6 and rig.lily.get_blend_shape_count()==6,"Widow's Fan uses bounded paired morphs")
+				check(rig.lily.visible and rig.charge.visible and rig.fans.get_blend_shape_value(2)>.99,"open fan carries a single ivory lily")
+				rig.live({"mode":"wilt_link","remaining":.1},true,false,false,1000,false)
+				check(rig.pending=="wilt_link" and rig.charge.visible,"link windup")
+				rig.live({},false,true,false,1100,false)
+				check(not rig.charge.visible and rig.released==1100,"only the folding pose remains after the cast")
+				rig.live({},false,false,true,1116,false)
+				check(not rig.lily.visible and rig.released<0 and rig.skin.get_shader_parameter("echo")==1.,"copy hides the bloom and clears cast state")
+				rig.live({"mode":"wilt_manifest","remaining":.2},true,false,false,1200,false)
+				rig.live({},false,false,false,1216,false)
+				check(rig.lily.visible and not rig.charge.visible and rig.pending=="" and is_zero_approx(rig.skin.get_shader_parameter("charge")),"a cancelled spell clears the flare")
 			"graft_thief":
 				var rig:Node3D=actor.get_node("LowBody")
 				check(mesh_count==4 and rig.hooks.get_blend_shape_count()==13 and rig.roots.get_blend_shape_count()==22,"Devil’s Purse has separate hooks, walking roots, hull and cargo")
