@@ -4,23 +4,33 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
-### Lanternmaw · December 13 · feature review
+### Seamroot and Lanternmaw · December 13 · integrated on local main
 
-`feature/lanternmaw-split-husk` builds on the unmerged Seamroot feature `e7e1bc137e91887aca75c885d7e38fb2ec8e764d`. The owner selected C and approved the [Split Husk study](../assets/source/ART_CREDITS.md#lanternmaw--split-husk) for Godot. [Presentation](../lanternmaw_presentation.gd) reads the [existing separate body, harvest lure, pull and bite](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#physical-lure-and-lanternmaw-ordinary-admission). The runner flexes from the turning body to the contact point. The rootstock keeps its shader when Stage applies generic enemy tint. No change to the AI, combat, loot, network or save contract.
+Local main fast-forwarded from `37baa045ec4b0f424b1a1534ca77820da51f1408` through Seamroot `e7e1bc137e91887aca75c885d7e38fb2ec8e764d` to Lanternmaw `c8ecdf065e9f6fe47d3eb3efcb62060dbaa7da41` with owner approval. Both models are available in ordinary encounters and in the Testing Arena under F4 → Enemies and F4 → Enemy Presentation. The title imports, project settings and temporary native lock file retained their original hashes.
+
+Five disposable main-checkout checks passed at the integrated gameplay commit. See `.godot/validation/runs/lanternmaw-main/<fixture>/verdict.json` with run IDs `lanternmaw-1213-main-<fixture>` for `enemy_redesign_models`, `seamroot_live`, `lanternmaw_live`, `seamroot_live_coop` and `lanternmaw_live_coop`. Both co-op fixtures used independent local host and guest processes. No packaged, separate-PC or performance acceptance is implied.
+
+**Next · Gravegraft** (`pallbearer`). Choose A · Pallveil, B · Wakefan or C · Widowglass in the local review collection at `Incoming_Models/Enemies/Gravegraft`. Keep the [interruptible tether, self-health payment and rewardless second defeat](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#confirmed-life-reanimation-and-gravegraft-ordinary-admission). Show the selected flower aiming and the fungal body wilting in a standalone Blender study before integration.
+
+Thirteen of nineteen regular enemy models are integrated. The remaining art passes are Gravegraft, Hookthief, Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden. Root Shepherd stays reserved.
+
+### Lanternmaw · December 13 · feature evidence
+
+`feature/lanternmaw-split-husk` builds on the Seamroot feature `e7e1bc137e91887aca75c885d7e38fb2ec8e764d`. The owner selected C and approved the [Split Husk study](../assets/source/ART_CREDITS.md#lanternmaw--split-husk) for Godot. [Presentation](../lanternmaw_presentation.gd) reads the [existing separate body, harvest lure, pull and bite](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#physical-lure-and-lanternmaw-ordinary-admission). The runner flexes from the turning body to the contact point. The rootstock keeps its shader when Stage applies generic enemy tint. No change to the AI, combat, loot, network or save contract.
 
 Eight targeted disposable fixtures passed. Run IDs are `lanternmaw-1213-<letter>-<fixture>` under `.godot/validation/runs/lanternmaw-<letter>`. Use `a` for `dev02_lifecycle`, `enemy_redesign_models`, `botanical_elites`, `plant_growth_models` and `world_presentation`. Use `c` for `lanternmaw_live`, `lanternmaw_suspend` and `lanternmaw_live_coop`. The map was regenerated. Focused and Connected were selection previews before the fixture follow-up.
 
 The two original co-op runs (`a`, `b`) timed out. A trace showed that the guest lost its session during the host's synchronous search through 29 procedural floors, before the host published the bait. Polling the peer between attempts kept the same roster identity and all original assertions. Only the two-process fixture requests polling. It also checks the guest crop and lamp against the replicated contact. The first Arena render caught a tint override, and a draft lab assertion reused a local variable name. Both were corrected before the final captures and fixture runs.
 
-Owner review pending. Open `Incoming_Models/Enemies/Lanternmaw/Godot Review/Lanternmaw Review.html` in the local asset collection. The movie shows stepped solo Testing Arena combat twice at 1100 × 720 with staged player positions, first at normal distance and then with a closer lens. Use F4 → Enemies → Lanternmaw for live play or F4 → Enemy Presentation → Lanternmaw for the three paired previews. Keep both features separate from main pending approval.
+Open `Incoming_Models/Enemies/Lanternmaw/Godot Review/Lanternmaw Review.html` in the local asset collection. The movie shows stepped solo Testing Arena combat twice at 1100 × 720 with staged player positions, first at normal distance and then with a closer lens. Use F4 → Enemies → Lanternmaw for live play or F4 → Enemy Presentation → Lanternmaw for the three paired previews.
 
-### Seamroot · December 13 · feature review
+### Seamroot · December 13 · feature evidence
 
 `feature/seamroot-copper-plum` starts at local main `37baa045ec4b0f424b1a1534ca77820da51f1408`. The owner approved [Copper and Plum](../assets/source/ART_CREDITS.md#seamroot--copper-and-plum) for Godot testing. The [live model](../seamroot_presentation.gd) reads the existing marked exit, real landing, separately committed lash and recovery. The targetable knot stays at the origin until relocation. The seam deals no damage. No changes to the encounter, rewards, saves or neural framework.
 
 Seven disposable checks passed in `.godot/validation/runs/seamroot-b`, IDs `seamroot-1213-b-<fixture>` for `enemy_redesign_models`, `seamroot_live`, `seamroot_suspend`, `botanical_elites`, `world_presentation`, `dev02_lifecycle` and the independent host/guest `seamroot_live_coop`. The first DEV02 run in `seamroot-a` caught an assumption in the new test about the initial gather frame. It now checks interpolation at the sampled warning time and the raised crown separately. Map regenerated. Focused and Connected were previews only.
 
-Review `Incoming_Models/Enemies/Seamroot/Godot Review/Seamroot Review.html` in the local asset collection. Stepped Godot 4.7.2 solo Arena footage includes a real dodge, pursuit and a separate lash. F4 → Enemy Presentation → Seamroot offers three in-place studies. Await owner review before merging. The subsequent Lanternmaw feature above supersedes the concept-selection note.
+Review `Incoming_Models/Enemies/Seamroot/Godot Review/Seamroot Review.html` in the local asset collection. Stepped Godot 4.7.2 solo Arena footage includes a real dodge, pursuit and a separate lash. F4 → Enemy Presentation → Seamroot offers three in-place studies.
 
 ### Coilpod · December 13 · integrated on local main
 
@@ -30,7 +40,7 @@ Three post-integration checks passed under `.godot/validation/runs/coilpod-main`
 
 **Prior handoff · Seamroot** (`seamroot`, floor four). Choose a direction from the local review collection in `Incoming_Models/Enemies/Seamroot` before building the standalone Blender study. The three plates are A · Ironburl, B · Ghostlace and C · Redwake. Compare the low crawl, the separate roots breaking through the soil and the single braid drawn back to sweep. Preserve the [marked exit and independently warned lash](REGULAR_ENEMY_IMPLEMENTATION_STATUS.md#certified-landing-and-seamroot-ordinary-admission). The seam itself deals no damage. Review animation before Godot integration.
 
-Eleven of the nineteen regular enemy models are integrated. The eight remaining art passes are Seamroot, Lanternmaw, Gravegraft, Hookthief, Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden. The owner resumed the art pass with Blender after the December 6 Meshy deferral. Root Shepherd stays reserved.
+At the Coilpod checkpoint, eleven of nineteen models were integrated. The owner resumed the art pass with Blender after the December 6 Meshy deferral. Root Shepherd stays reserved.
 
 The former `hollowback` placeholder now uses a single 6,224-triangle surface and twelve coordinated poses. The existing warning supplies facing, radius and span. The upper and middle tendrils strike independently. The shell stays open during the real vulnerable recovery. Restoring that state without a preceding windup skips the lash. The third vine stays curled. The catalog ID, armor, targeting, damage, trophy, progression, saves and neural framework are unchanged.
 
