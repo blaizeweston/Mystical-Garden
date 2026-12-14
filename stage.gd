@@ -859,6 +859,18 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			var now:int=preload("res://combat_clock.gd").now()
 			model.get_node("TwistedTree").live(cue,winding,actor.botanical_recovery,actor.wilt_copy,now,int(actor.get("hit_until",0))>now)
 			return
+		if int(actor.kind) in [9,24]:
+			if int(actor.kind)==24 and not winding and last_cue.has("target") and world_position.distance_to(WILD_OFFSET+Vector3(last_cue.target))<.15:
+				root.position=world_position
+			model.position=Vector3.ZERO
+			model.rotation.x=0.
+			model.rotation.z=0.
+			model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
+			if winding and facing.length_squared()>.00002:
+				model.rotation.y=atan2(facing.x,facing.z)
+			var now:int=preload("res://combat_clock.gd").now()
+			model.get_node("Husk").live(cue,winding,actor.botanical_recovery,motion,now,int(actor.get("hit_until",0))>now)
+			return
 		if int(actor.kind)==19:
 			model.position=Vector3.ZERO
 			model.rotation.x=0.

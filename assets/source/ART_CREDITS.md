@@ -1,5 +1,16 @@
 # Asset credits
 
+## Sporemidden · The Husk and Stalkling
+
+Owner-approved concept C. Project-authored meshes, pigments, skeletons and animation. No third-party geometry or texture dependencies. The editable master and generator are in the local review collection at `Incoming_Models/Enemies/Sporemidden/Blender Study/Sporemidden - The Husk.blend` (SHA-256 `8B56F8DFDBFB5D7DA3EE759AB7C96077AC72DFFBC49B74ADA306FA24E26EE253`).
+
+Run [the Blender 5.2 exporter](../../tools/author_husk.py) with the master and [runtime directory](../enemies/husk_presentation/) after `--`. It removes studio translation and staging. Keep both UV channels and vertex pigments for [the pleats and silk shader](../shaders/husk.gdshader). Import at 24 fps. Each model has a single skinned surface.
+
+| File | Vertices | Triangles | Joints | SHA-256 |
+|---|---:|---:|---:|---|
+| husk.glb | 7,779 | 11,593 | 66 | `EC5E4E48DB3540CEA2026E04E68B6CA933C7905B78E5686BF69DA270ADD7BD7E` |
+| stalkling.glb | 1,132 | 1,909 | 21 | `1BD15C6A87E25A2012AD0E9C54CE9FC61CDAB8A4DFADB71B3C71C7CF67146A20` |
+
 ## Chorusreed · The Cantor
 
 Project-authored geometry, rig, pigments and animation from approved concept C. No third-party meshes or textures. The local review collection holds the editable Blender 5.2.3 master at `Incoming_Models/Enemies/Chorusreed/Blender Study/Chorusreed - The Cantor.blend` (SHA-256 `A190FC19810B950874BCC05525D78E73774D89B908B301A905E995156AD9D088`) with its generator.

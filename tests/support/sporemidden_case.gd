@@ -30,7 +30,8 @@ static func warning(game:Node,point:Vector3)->bool:
 static func model(game:Node,slot:int,identity:String)->bool:
 	var visual:Dictionary=game.stage.scout_models[slot]
 	game.stage.ensure_enemy(game.stage.support_models[slot],visual,game.encounter.scout_codes(Clock.now())[slot])
-	return visual.model.get_meta("prototype_enemy_id","")==identity
+	var rig:Node3D=visual.model.get_node_or_null("Husk")
+	return visual.model.get_meta("prototype_enemy_id","")==identity and rig!=null and rig.runner==(identity=="stalkling") and rig.clip!=null
 
 static func exercise(game:Node,slot:int,verify_trophy:=false)->String:
 	var parent:Dictionary=game.encounter.scout(slot)

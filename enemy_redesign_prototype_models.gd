@@ -50,7 +50,7 @@ static func make_model(identity: String) -> Node3D:
 		"colossus": _rootwrought(model)
 		"wasp": _huskwhorl(model)
 		"broodmother": _sporemidden(model)
-		"stalkling": _stalkling(model)
+		"stalkling": _sporemidden(model,true)
 		"hollowback": _coilpod(model)
 		"lantern_lure": _lanternmaw(model)
 		"seamroot": _seamroot(model)
@@ -312,31 +312,12 @@ static func _huskwhorl(model: Node3D) -> void:
 	art.name="HuskwhorlPresentation";model.add_child(art)
 
 
-static func _sporemidden(model: Node3D) -> void:
-	var mound := _pivot(model, "Mound", Vector3(0, 0.32, 0))
-	var decay := Color("#64523b")
-	_oval(mound, "EnemyCore", Vector3.ZERO, Vector3(1.14, 0.65, 1.30), decay)
-	for i in 7:
-		var angle := TAU * i / 7.0
-		var dir := Vector3(cos(angle), 0, sin(angle))
-		_oval(mound, "Litter%d" % i, dir * 0.53 - Vector3.UP * 0.10,
-			Vector3(0.48, 0.21, 0.38), Color("#826b45") if i % 2 == 0 else decay)
-		var at := dir * (0.22 + (i % 2) * 0.18) + Vector3.UP * 0.27
-		_segment(mound, "Stem%d" % i, at, at + Vector3.UP * 0.29, 0.08, Color("#b3a681"))
-		_oval(mound, "Cap%d" % i, at + Vector3.UP * 0.30, Vector3(0.35, 0.18, 0.35), Color("#865c82"))
-	var hatch := _pivot(mound, "HatchCap", Vector3(0, 0.48, 0.10))
-	_oval(hatch, "BroodCap", Vector3.ZERO, Vector3(0.58, 0.29, 0.60), Color("#ca9dba"))
-	_pivot(model, "HatchOrigin", Vector3(0, 0.04, 0.82))
+static func _sporemidden(model: Node3D, runner := false) -> void:
+	var rig := preload("res://husk_presentation.gd").new()
+	rig.runner = runner
+	rig.name = "Husk"
+	model.add_child(rig)
 
-static func _stalkling(model:Node3D)->void:
-	var stem:=_pivot(model,"Stalk",Vector3(0,.30,0))
-	_cane(stem,"Stem",[Vector3.ZERO,Vector3(.08,.60,-.09),Vector3(0,1.10,.07)],.14,ROOT_TIP)
-	_oval(stem,"EnemyCore",Vector3(0,1.11,.08),Vector3(.42,.30,.40),Color("#b590a5"))
-	_oval(stem,"Cap",Vector3(0,1.28,.08),Vector3(.59,.21,.56),Color("#8d566f"))
-	for side in [-1.0,1.0]:
-		var leg:=_pivot(model,"LegLeft" if side<0 else "LegRight",Vector3(side*.10,.33,0))
-		_cane(leg,"Root",[Vector3.ZERO,Vector3(side*.27,-.12,.17),Vector3(side*.36,-.30,.33)],.07,BARK)
-		_cane(leg,"Shoot",[Vector3(0,.12,0),Vector3(side*.22,.46,.11),Vector3(side*.35,.35,.33)],.045,THORN)
 
 static func _coilpod(model: Node3D) -> void:
 	preload("res://coilpod_presentation.gd").new().install(model)
@@ -413,17 +394,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			else: rig.sample(1.)
 		"wasp":
 			model.get_node("HuskwhorlPresentation").static_pose(w,r,roll_radians,active_field,action_key)
-		"broodmother":
-			var hatch := model.get_node("Mound/HatchCap") as Node3D
-			hatch.position.y = 0.48 + 0.22 * w - 0.10 * r
-			hatch.scale = Vector3.ONE * (1.0 + 0.32 * w - 0.12 * r)
-		"stalkling":
-			var stem:=model.get_node("Stalk") as Node3D
-			stem.rotation.x=-.48*w+.24*r
-			stem.position.y=.30-.20*w+.08*r
-			for side in [-1.0,1.0]:
-				var leg:=model.get_node("LegLeft" if side<0 else "LegRight") as Node3D
-				leg.rotation.x=sin(roll_radians*2.25)*side*.42*(1.0-maxf(w,r))-.40*w+.20*r
+		"broodmother","stalkling":
+			model.get_node("Husk").static_pose(w,r,roll_radians)
 		"hollowback":
 			model.get_node("IvoryRift").sample(action_key=="coil_lash_right",w,
 				retract*.65 if r>0. and w<=0. else -1.,roll_radians)

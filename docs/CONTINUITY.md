@@ -4,6 +4,16 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Sporemidden · The Husk · local integration
+
+The owner approved concept C and its Blender animation. `feature/sporemidden-husk` follows Chorusreed at `7870d271f6e0ce148bda646cf19527c3499149df`. [Asset and export](../assets/source/ART_CREDITS.md) · [Live poses](../husk_presentation.gd) · [Workbench](../developer_arena/husk_exhibit.gd). The existing `broodmother` (9) opens on the committed hatch warning. Only [encounter admission](../enemy_sporemidden.gd) creates a real `stalkling` (24). The child coils at the source and absorbs the landing on the resolved step. The continuous airborne arc is a studio movement in the Workbench. Preserve the existing slot budget, spawn safety, drops, saved attacks and certified landing.
+
+**Review.** In the local asset collection under `Incoming_Models/Enemies/Sporemidden/Godot Review/`, see `Sporemidden-Arena.mp4` for a real hatch and lunge with scripted player positioning and `Sporemidden-Motion.mp4` for four close views at 30 fps. Reproduce the latter under Developer Testing Arena → Enemy Presentation → Sporemidden.
+
+**Checks.** Scoped source verification in the Husk worktree under `.godot/validation/runs/husk-1214-a-<fixture>/<fixture>/verdict.json` covers `enemy_redesign_models`, `sporemidden_live`, `world_presentation`, `combat_readability`, `botanical_elites`, `dev02_lifecycle`, `sporemidden_suspend`, `sporemidden_live_coop` and `enemy_framework_mixed_party`. The refreshed planner differentiates Sporemidden and Huskwhorl. No reusable baseline (287 Focused, 418 Connected). No packaged, separate-PC or manual controller acceptance here.
+
+**Next · Meshy animation review.** All nineteen regular enemy models are integrated. Start with `Incoming_Models/Enemies/Nightbloom/Animation Review/Nightbloom Review.html`. Compare its two casts, advance, strafe and retreat with the ordinary camera recording before editing. Follow with Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Root Shepherd remains reserved.
+
 ### Chorusreed · The Cantor · local integration
 
 The owner selected concept C and approved the Blender movement. `feature/chorusreed-cantor` follows the Windfall at `0ade83398d8d91cf9f38440a1b13658cba5ae1a8`. [Asset and export](../assets/source/ART_CREDITS.md) · [Live poses](../cantor_presentation.gd) · [Lab](../developer_arena/cantor_exhibit.gd). The existing `root_choir` (19) keeps its attacks, targets, rewards and persistence. The chain hint projects its existing committed beat so a guest or resumed encounter can select the high, low or lead bell. The encounter owns the escort relay and both sonic sectors.
@@ -12,7 +22,7 @@ The owner selected concept C and approved the Blender movement. `feature/chorusr
 
 **Checks.** The initial model fixture exposed tiny scale changes when aiming. Rotation-only alignment restores all 47 joints exactly. The initial render also caught inverted UVs, corrected before final captures. Final verdicts in the Cantor worktree under `.godot/validation/runs/cantor-1214-b-<fixture>/<fixture>/verdict.json` cover `enemy_redesign_models`, `chorusreed_live`, `world_presentation`, `combat_readability`, `botanical_elites`, `dev02_lifecycle`, `chorusreed_suspend`, `chorusreed_live_coop` and `enemy_framework_mixed_party`. No reusable baseline (287 Focused, 418 Connected). These were targeted source checks only. Packaging and separate PCs remain untested.
 
-**Next · Sporemidden concept review.** Eighteen of nineteen regular enemy models integrated. Keep the last model's mobile leaf mound, swelling brood cap and encounter-only Stalkling distinct. After Sporemidden, review the original Meshy animations with the owner at gameplay distance and in the lab. Cover Nightbloom, Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Compare motion, anticipation, release and recovery before revising clips. Root Shepherd stays reserved.
+**At that checkpoint · Sporemidden concept review.** Eighteen of nineteen regular enemy models integrated. Keep the last model's mobile leaf mound, swelling brood cap and encounter-only Stalkling distinct. After Sporemidden, review the original Meshy animations with the owner at gameplay distance and in the lab. Cover Nightbloom, Wickerthorn, both Brambleknot forms, Huskwhorl, Cinderbole and Thornweft. Compare motion, anticipation, release and recovery before revising clips. Root Shepherd stays reserved.
 
 ### Rootwrought Colossus · The Windfall · local integration
 

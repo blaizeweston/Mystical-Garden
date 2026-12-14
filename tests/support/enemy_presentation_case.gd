@@ -185,6 +185,21 @@ static func verify(arena:Node)->String:
 		if left.thread.get_surface_count()!=0 or left.rig.pose>=25.:return "rewind clears ritual"
 		lab.seek(1.35)
 		if not right.rig.socket.position.is_equal_approx(point):return "same-frame amber drop"
+	if not select(lab.enemy,"sporemidden"):return "Sporemidden selectable"
+	for action in ["hatch","walk","run","lunge"]:
+		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "Husk choices"
+		var left:Node3D=lab.panels[0].fixture
+		var right:Node3D=lab.panels[1].fixture
+		lab.seek(1.16)
+		if left.rig.skin==right.rig.skin or left.child.skeleton==right.child.skeleton:return "independent Husk comparison"
+		if left.rig.skin.get_shader_parameter("energy")!=1. or right.child.skin.get_shader_parameter("energy")!=0.:return "independent Husk emission"
+		if action=="hatch" and left.child.visible:return "no early hatch"
+		if action=="lunge" and (not left.child.visible or left.child.position.y<.5):return "study spring clears ground"
+		var before:Transform3D=left.child.transform
+		lab.seek(2.46)
+		if action=="hatch" and not left.child.visible:return "study hatch"
+		lab.seek(1.16)
+		if not before.is_equal_approx(right.child.transform) or (action=="hatch" and right.child.visible):return "rewind hatch and flight"
 	if not select(lab.enemy,"chorusreed"):return "Chorusreed selectable"
 	for action in ["walk","solo","chain","chorus"]:
 		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "Cantor choices"
