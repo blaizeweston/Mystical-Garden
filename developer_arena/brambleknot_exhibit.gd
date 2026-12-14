@@ -30,36 +30,16 @@ func seek(action:String,time:float)->void:
 	if action=="idle":
 		rig.sample("idle",Vector4.ZERO,Quaternion.IDENTITY);return
 	if action=="mat":
-		var t:=clock
-		var tight:=0.;var span:=0.;var bow:=0.;var rise:=0.;var travel:=0.;var pitch:=0.
-		var phase:="mat_gather"
-		if t<MAT_LAUNCH:
-			# A readable, rounded, spring-loaded knot on the ground.
-			# No fully spread net before takeoff.
-			bow=.12*smoothstep(.90,MAT_LAUNCH,t)
-			tight=smoothstep(.05,1.10,t)*(1.-bow)
-		elif t<MAT_LAND:
-			var flight:float=(t-MAT_LAUNCH)/MAT_FLIGHT
-			travel=flight*2.7
-			rise=sin(flight*PI)*.82
-			# First leave the floor as a knot; then open the bowed canes
-			# during ascent and spread completely as the body descends.
-			var open:=smoothstep(.14,.66,flight)
-			var flat:=smoothstep(.45,.92,flight)
-			tight=.88*(1.-open)
-			bow=.12*(1.-open)+open*(1.-flat)
-			span=open*flat
-			pitch=-.30*sin(flight*TAU)
-			phase="mat_launch"
-		elif t<2.34:travel=2.7;span=1.;phase="mat_land"
-		else:travel=2.7;span=1.-smoothstep(2.34,3.34,t);phase="mat_recoil"
-		position.z=travel-1.35
-		rig.sample(phase,Vector4(tight,0,span,bow),Quaternion(Vector3.RIGHT,pitch),rise)
+		var flight:=clampf((clock-MAT_LAUNCH)/MAT_FLIGHT,0.,1.)
+		position.z=flight*2.7-1.35
+		var tight:=smoothstep(.035,1.17,clock)*(1.-smoothstep(.05,.49,flight))
+		var spread:=smoothstep(.165,.906,flight)*(1.-smoothstep(2.45,3.21,clock))
+		var bow:=spread*(1.-smoothstep(.6,.93,flight))
+		var phase:="mat_gather" if clock<MAT_LAUNCH else "mat_launch" if clock<MAT_LAND else "mat_land" if clock<2.34 else "mat_recoil"
+		rig.study(207.+clock*Art.FPS,phase,Vector4(tight,0.,spread-bow,bow),sin(flight*PI)*.82/size)
 		return
-	var distance:=clampf((clock-.75)/.60,0.,1.)*3.6
-	position.z=distance-1.8
-	var angle:float=distance/(Art.RADIUS*size)
+	position.z=clampf((clock-.75)/.60,0.,1.)*3.6-1.8
 	var load_amount:=smoothstep(0.,.75,clock)*(1.-smoothstep(.75,.87,clock))
-	var brake_start:=1.35
-	var brake_amount:=smoothstep(brake_start,brake_start+.18,clock)*(1.-smoothstep(duration(action)-.24,duration(action),clock))
-	rig.sample("load" if clock<.75 else "roll" if clock<brake_start else "brake",Vector4(load_amount,brake_amount,0,0),Quaternion(Vector3.RIGHT,angle))
+	var brake_amount:=smoothstep(1.33,1.487,clock)*(1.-smoothstep(duration(action)-.368,duration(action)-.045,clock))
+	var frame:=minf(clock*Art.FPS,86.) if action=="roll" else 96.+minf(clock*Art.FPS,103.)
+	rig.study(frame,"load" if clock<.75 else "roll" if clock<1.35 else "brake",Vector4(load_amount,brake_amount,0,0))

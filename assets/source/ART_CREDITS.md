@@ -1,5 +1,9 @@
 # Asset credits
 
+## Brambleknot · Catch and Cast
+
+The twelve-cane outer weave, thorns, leaves, longitudinal grain and motion are original Mystical Garden work. The existing Open Weave body and its owner-supplied texture maps are unchanged. [Source and bake notes](../../docs/BRAMBLEKNOT_PRESENTATION.md#catch-and-cast--december-14).
+
 ## Wickerthorn · Unspool
 
 Original Mystical Garden woven-cane model, motion and procedural bark shader made in Blender 5.2.3 and Godot 4.7.2. No outside model, texture or animation was added. The bind study uses the existing Wilds tree B as a reference. The runtime samples the placed tree's bark. The earlier humanoid and its maps are historical assets.

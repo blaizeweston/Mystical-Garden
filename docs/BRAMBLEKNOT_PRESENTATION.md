@@ -2,7 +2,22 @@
 
 2026-12-06 · original isolated candidate `feature/brambleknot-presentation` from verified clean local main `c8dd87ac03f669f3ccaa4c52ba41ee7ce505cf06`. The owner approved the supplied Open Weave forms and requested mesh/animation preparation. The owner subsequently approved the corrected midair net motion and both enemy integrations; see the [joint local integration evidence](CONTINUITY_EVIDENCE.md#wickerthorn-and-brambleknot-local-integration--december-6-2026). The original feature evidence below is historical and does not include Wickerthorn.
 
-## Asset preparation and editable source
+## Catch and Cast · December 14
+
+The approved Motion Study 04 supersedes the original brake and air-spread visuals below. The small and elite Brambleknots still use the same ordinary roll. The longer hold and airborne net remain exclusive to **Developer Garden → Testing Arena → F4 → Enemy Presentation → Brambleknot**. No new gameplay attack, collider, status, network field or save data.
+
+### Production assets
+
+From the owner’s review collection, open `Incoming_Models/Enemies/Brambleknot/Motion Study 04/Brambleknot - Catch and Cast.blend` (SHA-256 `052cbe76cd358ac07e5d2223f7b25a231f68b4a99c60978b1dd45fa41df0a91e`). Use Blender 5.2.3 in background mode with that source open and [the cane baker](../tools/bake_brambleknot_canes.py), passing `assets/enemies/brambleknot_presentation/canes.glb` after `--`. Reimport with Godot 4.7.2. Keep the generated grain PNG and both import sidecars alongside the GLB.
+
+- The original 7,999-triangle, four-morph body and support samples remain shared and unchanged. The 12-vine outer layer drops from 24,648 to 5,784 triangles and from 252 to 132 joints. Combined geometry is 13,783 triangles in two surfaces per full-detail actor. The in-place cane GLB is 2,024,296 bytes.
+- The baker samples alternate joints and remaps the weights of the omitted joints. Each cane retains its twisted outer strand, thorns and leaves. It removes the study’s planar travel and scale, retaining the local rock and compression. The original model is never replaced by a flat mesh.
+- The 30 fps clip has three ranges, 0–86 (small brake), 96–199 (long hold) and 207–315 (net). The [presentation owner](../brambleknot_presentation.gd) samples only the first range in combat. Folded canes turn with the knot between actions. Travel, heading and remaining brake time come from the existing captured cue. The six tips plant relative to the floor, with recoil on the knot. The [exhibit](../developer_arena/brambleknot_exhibit.gd) alone supplies the preview trajectories. The net peels apart over the flight, then its tips fold back to rest.
+- [Motion checks](../tests/brambleknot_presentation.gd) inspect the shared body and independent skeletons, headings and shortened rolls, staggered plant, actual vine reach and individual return positions. The live, co-op and suspension fixtures remain separate.
+
+The review folder holds `Brambleknot-GameMotion.mp4` (two angles of the three Godot studies) and `Brambleknot-GameArena.mp4` (scripted player positioning in a real practice encounter). [Continuity](CONTINUITY.md) records verification status.
+
+## Original asset preparation and editable source
 
 Both original downloads remain unchanged in `MysticalGarden_AssetReview/Incoming_Models/Enemies/Brambleknot/`. The rolled source SHA-256 is `a6a54127ce122fd3cd399e1867c1c90c8c917e55ce3dd3659858a632527aa060`; spread source `25b6774423d75d3d5c372653ebbe77b977b31e50f2fd087c8f23cf4441936feb`. In Blender 5.2.3 the former measured 44,659 vertices / 48,558 triangles, the latter 8,985 vertices / 7,902 triangles, each with one material and three 2048² textures. Their topology is independent.
 
