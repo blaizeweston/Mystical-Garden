@@ -372,21 +372,7 @@ static func _coilpod(model: Node3D) -> void:
 	preload("res://coilpod_presentation.gd").new().install(model)
 
 static func _lanternmaw(model: Node3D) -> void:
-	var pitcher := _pivot(model, "PitcherBody", Vector3(0, 0.38, -0.10))
-	_oval(pitcher, "EnemyCore", Vector3.ZERO, Vector3(0.89, 0.72, 0.93), Color("#64763e"))
-	var mouth := _pivot(pitcher, "Mouth", Vector3(0, 0.11, 0.37))
-	_oval(mouth, "Throat", Vector3.ZERO, Vector3(0.53, 0.37, 0.10), Color("#302b24"))
-	for side in [-1.0, 1.0]:
-		var jaw := _pivot(mouth, "JawUpper" if side > 0.0 else "JawLower", Vector3(0, side * 0.12, 0))
-		_oval(jaw, "JawRim", Vector3(0, 0, 0.08), Vector3(0.65, 0.16, 0.32), ROOT_TIP)
-		for i in 4:
-			var at := Vector3(-0.22 + i * 0.14, 0, 0.19)
-			_segment(jaw, "Ridge", at, at - Vector3.UP * side * 0.11, 0.04, THORN, 0.0)
-	var lure := _pivot(model, "LureStalk", Vector3(0, 0.43, -0.35))
-	_cane(lure, "Stalk", [Vector3.ZERO, Vector3(0.12, 0.83, 0.05),
-		Vector3(0.20, 1.01, 0.55), Vector3(0.23, 0.61, 0.80)], 0.055, BARK)
-	_oval(lure, "Lantern", Vector3(0.23, 0.59, 0.80), Vector3(0.28, 0.36, 0.28), SPORE, 0.48)
-	_pivot(lure, "LureOrigin", Vector3(0.23, 0.59, 0.80))
+	preload("res://lanternmaw_presentation.gd").new().install(model)
 
 
 static func _seamroot(model: Node3D) -> void:
@@ -534,15 +520,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			model.get_node("IvoryRift").sample(action_key=="coil_lash_right",w,
 				retract*.65 if r>0. and w<=0. else -1.,roll_radians)
 		"lantern_lure":
-			var mouth := model.get_node("PitcherBody/Mouth") as Node3D
-			var bite_tell := w if action_key == "bite" else 0.0
-			mouth.get_node("JawUpper").rotation.x = -0.65 * bite_tell
-			mouth.get_node("JawLower").rotation.x = 0.70 * bite_tell
-			var lure:=model.get_node("LureStalk") as Node3D
-			var pulse_tell:=0.0 if action_key in ["bite","bite_recovery"] else w
-			lure.rotation.x = 0.32 * pulse_tell - (0.0 if action_key=="bite_recovery" else 0.23 * r)
-			lure.get_node("Lantern").scale=Vector3(.28,.36,.28)*(1.0+.45*pulse_tell)
-			model.get_node("PitcherBody").rotation.x=.16*r if action_key=="bite_recovery" else -.12*bite_tell
+			var bite := action_key == "bite" or action_key == "bite_recovery"
+			model.get_node("PitcherBody").sample(1.,0. if bite else w,w if bite else 0.,.1 if r>0. else -1.,bite,roll_radians)
 		"seamroot":
 			model.get_node("RootBundle").sample(action_key=="lash",w,.125 if r>0. else -1.,roll_radians)
 		"spore_widow":

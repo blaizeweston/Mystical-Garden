@@ -1,5 +1,11 @@
 # Asset credits
 
+## Lanternmaw · Split Husk
+
+Original Mystical Garden Blender 5.2.3 study of the owner-selected concept C. The editable master in the local review collection is `Incoming_Models/Enemies/Lanternmaw/Blender Study/Lanternmaw - Split Husk.blend` (SHA-256 `3E6B844287F22B8C591FE4ACD498CA72F5B0D03853C2BDD2E0CAF3A086C5B36E`). The hidden imitation reuses the game's own mature Lantern Moss. No external mesh or texture licenses.
+
+Run [the exporter](../../tools/author_lanternmaw.py) with the master and [output directory](../enemies/lanternmaw_presentation/) after `--`. Five single-surface meshes retain the separate hinges, rootstock, arch and lamp. Only the arch uses nine morph targets. The [shader](../shaders/lanternmaw.gdshader) uses vertex pigments and two UV channels to keep the lacquered husk, teal margins, hooks and lamp distinct. The runtime mesh uses 8,166 triangles, down from 248,588 in the study. Two exports of `split_husk.glb` matched SHA-256 `0B3CE829D4BF51E2CEA350A4536DAD889BF4F9F08E91955D7CFF94E102B19B28`.
+
 ## Seamroot · Copper and Plum
 
 Original Mystical Garden Blender 5.2.3 modeling and animation from the owner-selected concept C palette revision. No outside meshes or textures. The editable study in the local review collection is `Incoming_Models/Enemies/Seamroot/Blender Study/Seamroot - Copper and Plum.blend` (SHA-256 `6981C664D103E3A7B4EB68038CE68B31B34380F57E1E41FA7DA2AEECAF40DA5A`).

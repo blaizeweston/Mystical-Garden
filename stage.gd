@@ -472,32 +472,21 @@ func show_lantern_lures(views:Array,observer:Vector3,wild:bool)->void:
 			var actor:Dictionary=scout_models[index]
 			if actor.get("kind",-1)!=12 or not actor.get("botanical",false):continue
 			var model:Node3D=actor.model
-			model.get_node("LureStalk").visible=false
 			var body:Node3D=model.get_node("PitcherBody")
-			body.position.y=.10 if bool(view.concealed) else .38
 			var at:Vector3=view.position
+			var offset:Vector3=at-Vector3(view.body)
+			body.observe(key,view.concealed,offset)
 			if not at.is_finite():continue
 			present.append(key)
-			var visible_now:=at.distance_to(observer)<=sight and visual_field.clear_line(observer,at)
+			var visible_now:bool=at.distance_to(observer)<=sight and visual_field.clear_line(observer,at)
 			if not _lantern_visuals.has(key) and visible_now:
 				_lantern_visuals[key]=make_lantern_lure(int(view.species))
 			if not _lantern_visuals.has(key):continue
 			var parts:Dictionary=_lantern_visuals[key]
 			parts.root.visible=visible_now
 			if not visible_now:continue
-			parts.crop.visible=bool(view.concealed)
-			parts.bulb.visible=not bool(view.concealed)
-			parts.crop.position=WILD_OFFSET+at
-			parts.bulb.position=WILD_OFFSET+at+Vector3.UP*.53
-			var glow:float=float(actor.get("windup",0.0)) if actor.get("lantern_pose","")=="lure" else 0.0
-			parts.bulb.scale=Vector3.ONE*(1.0+.45*glow)
-			parts.bulb.material_override.emission_energy_multiplier=.45+.40*glow
-			var from:Vector3=WILD_OFFSET+Vector3(view.body)+Vector3.UP*(.20 if view.concealed else .48)
-			var end:Vector3=WILD_OFFSET+at+Vector3.UP*.16
-			var delta:=end-from
-			var bend:=from.lerp(end,.48)+Vector3.UP*(.06 if view.concealed else .48)+delta.cross(Vector3.UP).normalized()*.22
-			lantern_segment(parts.first,from,bend)
-			lantern_segment(parts.second,bend,end)
+			parts.root.position=WILD_OFFSET+Vector3(view.body)
+			body.pose_appendage(parts,offset,view.concealed)
 	for key in _lantern_visuals.keys():
 		if not key in present:
 			_lantern_visuals[key].root.queue_free()
@@ -505,27 +494,11 @@ func show_lantern_lures(views:Array,observer:Vector3,wild:bool)->void:
 
 
 func make_lantern_lure(species:int)->Dictionary:
-	var root:=Node3D.new()
-	root.name="LanternmawAppendage"
-	add_child(root)
-	var crop:=build_crop(species,3,false)
-	crop.reparent(root,false);crop.scale=Vector3.ONE*1.25
-	var bulb_shape:=SphereMesh.new();bulb_shape.radius=.19;bulb_shape.height=.42
-	var bulb:=mesh(bulb_shape,Vector3.ZERO,Color("#c8d67b"))
-	bulb.reparent(root,false)
-	bulb.material_override.emission_enabled=true
-	bulb.material_override.emission=Color("#d5c77d")
-	bulb.material_override.emission_energy_multiplier=.45
-	var stem:=CylinderMesh.new();stem.top_radius=.038;stem.bottom_radius=.066;stem.height=1.0;stem.radial_segments=7
-	var first:=mesh(stem,Vector3.ZERO,Color("#586137"));first.reparent(root,false)
-	var second:=mesh(stem,Vector3.ZERO,Color("#6c7441"));second.reparent(root,false)
-	return {"root":root,"crop":crop,"bulb":bulb,"first":first,"second":second}
+	var crop:=preload("res://plant_growth_models.gd").build(Seeds.DEFINITIONS[species].id,3,false)
+	var parts:=preload("res://lanternmaw_presentation.gd").make_appendage(crop)
+	add_child(parts.root)
+	return parts
 
-
-static func lantern_segment(segment:MeshInstance3D,from:Vector3,to:Vector3)->void:
-	var axis:=to-from
-	segment.position=from.lerp(to,.5)
-	segment.basis=Basis(Quaternion(Vector3.UP,axis.normalized()))*Basis.from_scale(Vector3(1.0,axis.length(),1.0))
 
 func landmark_climate() -> Vector3:
 	return visual_field.generated.get("climate", {}).get("weights", Vector3.RIGHT)
@@ -875,10 +848,12 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 			elif not actor.botanical_recovery:actor.erase("grave_pose")
 			action_key=str(actor.get("grave_pose","grave_idle"))
 		if int(actor.kind)==12:
-			if winding:actor.lantern_pose=cue.get("mode","lure")
-			elif not actor.botanical_recovery:actor.erase("lantern_pose")
-			var biting:bool=actor.get("lantern_pose","")=="bite"
-			action_key=("bite" if winding else "bite_recovery") if biting else "lantern_pull"
+			model.scale=Vector3.ONE*(1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)/root.scale.x
+			model.position=Vector3.ZERO
+			model.rotation.x=0.
+			model.rotation.z=0.
+			model.get_node("PitcherBody").live(cue if winding else {},world_position-WILD_OFFSET,actor.botanical_recovery,brace,int(actor.get("hit_until",0))>preload("res://combat_clock.gd").now())
+			return
 		var recovery_pose:float=actor.recovery_pose
 		var retract:=0.0
 		if int(actor.kind)==2:

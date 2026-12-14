@@ -86,7 +86,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -122,6 +122,21 @@ func run() -> void:
 					and bell.surface_get_array_index_len(0)+stem.surface_get_array_index_len(0)<=6200*3,"Blightbell shares one skin over two bounded surfaces")
 				check(flower.bell.get_blend_shape_value(0)>.98 and -flower.bell.basis.y.y>.8
 					and flower.stem.get_blend_shape_value(3)>.98,"Blightbell gathers and raises the closed bud above the roots")
+			"lantern_lure":
+				var rig:Node3D=actor.get_node("PitcherBody")
+				var parts:Dictionary=rig.make_appendage(Node3D.new())
+				actor.add_child(parts.root)
+				var indices:=0
+				for mesh in [rig.stock,rig.cap,rig.lower,parts.runner,parts.bulb]:
+					check(mesh.mesh.get_surface_count()==1,"Split Husk single-surface piece")
+					indices+=mesh.mesh.surface_get_array_index_len(0)
+				check(indices<=8200*3 and parts.runner.get_blend_shape_count()==9,"bounded split jaws and keyed runner")
+				rig.live({"mode":"bite","target":Vector3.BACK,"remaining":.04},Vector3.ZERO,false,1.,false)
+				check(rig.upper.rotation.x<-.6,"bite anticipates before impact")
+				rig.live({},Vector3.ZERO,false,0.,false)
+				rig.live({},Vector3.ZERO,true,0.,false)
+				check(rig.released==-1 and rig.cap.rotation.x<-.5,"cancelling a warning never fabricates a snap")
+				parts.root.free()
 			"seamroot":
 				var rig:Node3D=actor.get_node("RootBundle")
 				var skin:ArrayMesh=rig.body.mesh

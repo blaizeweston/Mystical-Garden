@@ -43,6 +43,14 @@ static func exercise(arena:Node) -> String:
 	arena.stage.ensure_enemy(arena.stage.support_models[0],arena.stage.scout_models[0],arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.show_lantern_lures(arena.lantern_lures_view(1),player.pos,true)
 	if not arena.stage._lantern_visuals.has(id) or not arena.stage._lantern_visuals[id].crop.visible or arena.stage._lantern_visuals[id].bulb.visible:return "same mature crop silhouette at separate lure"
+	var parts:Dictionary=arena.stage._lantern_visuals[id]
+	var rig:Node3D=arena.stage.scout_models[0].model.get_node("PitcherBody")
+	if rig.stock.material_override!=rig.skin or not rig.concealed:return "live rootstock retains its own shader and folded pose"
+	if not (parts.root.position+parts.crop.position).is_equal_approx(arena.stage.WILD_OFFSET+lure_point):return "imitation stays at the real lure"
+	arena.stage.show_lantern_lures(arena.lantern_lures_view(1),player.pos+Vector3.RIGHT*25.,true)
+	if parts.root.visible:return "out-of-sight lure disappears"
+	arena.stage.show_lantern_lures(arena.lantern_lures_view(1),player.pos,true)
+	if not parts.root.visible or arena.stage._lantern_visuals[id].root!=parts.root:return "same appendage returns with sight"
 	if not arena.harvest_wild_flora(1,id) or Lure.concealed(scout) or player.pos.distance_to(before_ambush)<.65 or Vitals.current_hp(player)!=ambush_hp or player.carried_items!=carried or arena.expedition_statistics.savepoint()!=statistics:return "real harvest ambush reveals and pulls without rewards, damage or stats"
 	if arena.harvest_wild_flora(1,id):return "same imitation cannot be harvested twice"
 	player.pos=lure_point+outward*1.0
@@ -72,6 +80,8 @@ static func exercise(arena:Node) -> String:
 	var lantern:Node3D=arena.stage._lantern_visuals[id].bulb
 	var jaw:Node3D=visual.model.get_node("PitcherBody/Mouth/JawUpper")
 	if lantern.scale.y<1.29 or absf(jaw.rotation.x)>.02:return "actual separate bulb gathers energy without preparing the bite"
+	var error:Vector3=parts.root.position+lantern.position-arena.stage.WILD_OFFSET-lure_point
+	if parts.crop.visible or not lantern.visible or Vector2(error.x,error.z).length()>.001 or parts.skin.get_shader_parameter("charge")<.6:return "pull charges the lamp over the contact point"
 	player.pos=Lob.at_range(arena,origin,point)
 	if not player.pos.is_finite():return "clear alternate aim point"
 	arena.enemy_framework.invalidate()
@@ -134,6 +144,7 @@ static func exercise(arena:Node) -> String:
 	arena.stage.ensure_enemy(arena.stage.support_models[0],visual,arena.encounter.scout_codes(Clock.now())[0])
 	arena.stage.animate_enemy(arena.stage.support_models[0],visual,arena.stage.WILD_OFFSET+scout.pos,false,.2)
 	if not is_zero_approx(jaw.rotation.x):return "bite snaps shut and recovers"
+	if rig.released!=Clock.now() or absf(rig.cap.rotation.x-rig.lower.rotation.x)>.06:return "both lids meet on witnessed release"
 	hp=Vitals.current_hp(player)
 	Lob.advance_to(arena,int(scout.ready))
 	if not lock_attack(arena,scout,"lantern_lure_bite"):return "another independently warned bite before pull reopens"

@@ -19,9 +19,12 @@ static func harvest_position(game:Node,scout:Dictionary)->Vector3:
 
 ## Actual Wilds floor generation, genuine independent flora, composed
 ## roster and a terrain-certified concealed actor.
-static func generate(game:Node,actor:Dictionary,need_flora:=true)->Dictionary:
+static func generate(game:Node,actor:Dictionary,need_flora:=true,between_attempts:=Callable())->Dictionary:
 	Case.set_world(game,{"destination":1,"encounter_number":7,"depth":1})
 	for candidate in range(1,180):
+		# The connected fixture can spend seconds searching real floors while
+		# the scene loop is blocked. Service its peer between failed candidates.
+		if candidate>1 and between_attempts.is_valid():between_attempts.call()
 		game.map_rng.seed=candidate
 		game.start_encounter()
 		var flora:Dictionary=game.wild_flora_view(1)

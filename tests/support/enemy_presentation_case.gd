@@ -153,6 +153,22 @@ static func verify(arena:Node)->String:
 		if bundle.body.get_blend_shape_value(key)>0.:return "rewind clears the root pose"
 		lab.seek(t)
 		if preview.body.get_blend_shape_value(key)<.99:return "reproducible root pose"
+	if not select(lab.enemy,"lanternmaw"):return "Lanternmaw selectable"
+	for action in ["rise","pull","bite"]:
+		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "independent Lanternmaw actions"
+		var left:Node3D=lab.panels[0].fixture
+		var right:Node3D=lab.panels[1].fixture
+		if left.rig.cap.mesh!=right.rig.cap.mesh or left.rig.skin==right.rig.skin or left.parts.skin==right.parts.skin:return "shared husk, independent shaders"
+		var time:float=.5+left.rig.windup(action=="bite")-.01 if action!="rise" else 1.32
+		lab.seek(time)
+		if not left.parts.bulb.visible or left.parts.crop.visible or left.parts.skin.get_shader_parameter("energy")!=1. or right.parts.skin.get_shader_parameter("energy")!=0.:return "isolated lamp styles"
+		var lamp_pose:Transform3D=left.parts.bulb.transform
+		if action=="pull" and left.rig.swelling<.95:return "lure gathers"
+		if action=="bite" and left.rig.upper.rotation.x>-.62:return "hinge opens for bite"
+		lab.seek(0.)
+		if left.parts.crop.visible!=(action=="rise") or left.rig.swelling>0.:return "rewind returns to the correct lure state"
+		lab.seek(time)
+		if not right.parts.bulb.transform.is_equal_approx(lamp_pose):return "frame-matched stem and lamp"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

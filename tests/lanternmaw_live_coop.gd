@@ -49,7 +49,7 @@ func host_run()->void:
 		Case.set_membership(game,p,true);p[Life.STATE]=p[Life.STATE].clear_inactive();p[Vitals.STATE]=p[Vitals.STATE].with_hp(100);p[Cond.STATE]=p[Cond.STATE].clear_all()
 	var own:Dictionary=game.players[1];var peer:int=game.players.keys().filter(func(id):return id!=1)[0];var guest:Dictionary=game.players[peer]
 	Clock.begin_stepped(26000)
-	var found:=World.generate(game,own)
+	var found:=World.generate(game,own,true,game.multiplayer.poll)
 	if not require(not found.is_empty(),"actual generated concealed Lanternmaw and real flora"):return
 	var slot:int=found.slot;var scout:Dictionary=game.encounter.scout(slot)
 	guest.pos=found.harvest_at;own.pos=game.battlefield.entry
@@ -88,8 +88,14 @@ func guest_run()->void:
 		return not view.is_empty() and view.concealed and Vector3(view.position).is_equal_approx(expected.contact) and Vector3(view.body).is_equal_approx(expected.origin) and game.stage._lantern_visuals.has(expected.identity) and game.stage._lantern_visuals[expected.identity].crop.visible
 	),"guest sees actual separate mimic and ordinary botanical body"):return
 	var expected:Dictionary=read("bait")
+	var parts:Dictionary=game.stage._lantern_visuals[expected.identity]
+	var contact:Vector3=game.stage.WILD_OFFSET+expected.contact
+	if not require(parts.root.visible and not parts.bulb.visible and (parts.root.position+parts.crop.position).is_equal_approx(contact),"guest sees the crop alone at its harvest point"):return
 	game.send_wild_flora_harvest(expected.identity)
 	if not require(await until(func():return marked("revealed") and not lure(peer,expected.identity).get("concealed",true) and game.players[peer].pos.is_equal_approx(read("revealed")) and game.stage._lantern_visuals.has(expected.identity) and not game.stage._lantern_visuals[expected.identity].crop.visible),"guest reveal replaces crop with actual appendage"):return
+	var exposed:Dictionary=game.stage._lantern_visuals[expected.identity]
+	var offset:Vector3=exposed.root.position+exposed.bulb.position-contact
+	if not require(exposed.root.visible and exposed.bulb.visible and Vector2(offset.x,offset.z).length()<.001,"guest sees the lamp over the same contact point"):return
 	mark("revealed-seen")
 	if not require(await until(func():return marked("contact") and game.players[peer].pos.is_equal_approx(read("contact")) and Vitals.current_hp(game.players[peer])==100),"guest receives actual farther contact without damage"):return
 	mark("contact-seen")
