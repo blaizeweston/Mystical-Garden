@@ -1,5 +1,7 @@
 extends Node3D
 
+signal trophy_lifted
+
 const WeaponMotion=preload("res://weapon_motion.gd")
 const GardenScenery=preload("res://garden_scenery.gd")
 const Frames = preload("res://weapon_frames.gd")
@@ -837,7 +839,16 @@ func animate_enemy(root: Node3D, actor: Dictionary, world_position: Vector3, win
 		model.rotation.z = sin(phase * 0.35) * 0.035
 		model.scale = Vector3.ONE * (1.0 + int(actor.growth) * 0.07)
 		actor.recovery_pose = lerpf(float(actor.get("recovery_pose",0.0)),float(actor.botanical_recovery),minf(1.0,12.0*delta))
-		var action_key: String="grab" if cue.get("mode","")=="trophy_grab" else "rake" if int(actor.kind)==16 else ""
+		if int(actor.kind)==16:
+			model.position=Vector3.ZERO
+			model.rotation.x=0.
+			model.rotation.z=0.
+			var size:= (1.+int(actor.growth)*.07)*(1.08 if root==foe else 1.)
+			model.scale=Vector3.ONE*size/root.scale.x
+			var now:int=preload("res://combat_clock.gd").now()
+			model.get_node("LowBody").live(cue,winding,actor.botanical_recovery,actor.botanical_carry,world_position-WILD_OFFSET,motion,size,now,int(actor.get("hit_until",0))>now)
+			return
+		var action_key: String=""
 		if int(actor.kind)==18:
 			action_key="copy" if actor.get("wilt_copy",false) else "wilt_manifest" if winding and (cue.get("mode","")=="wilt_manifest" or cue.has("manifest_sites")) else "wilt_link" if winding and cue.get("mode","")=="wilt_link" else "wilt_windup" if winding else "wilt_recovery"
 		if int(actor.kind)==19:
@@ -995,7 +1006,10 @@ func ensure_enemy(parent: Node3D, actor: Dictionary, code: int) -> void:
 			actor.botanical_core_tint=core_tint
 		actor.tint = tint_mesh(actor.model, "EnemyCore", core_tint)
 	actor.botanical_recovery = (code & Enemies.BOTANICAL_RECOVERY) != 0
-	actor.botanical_carry = (code & Enemies.BOTANICAL_CARRY) != 0
+	var carrying := (code & Enemies.BOTANICAL_CARRY) != 0
+	if botanical and int(data.kind)==16 and carrying and not actor.get("botanical_carry",false):
+		trophy_lifted.emit()
+	actor.botanical_carry = carrying
 	if botanical and int(data.kind)==3:
 		var strain:int=((code&Enemies.BOTANICAL_POLLEN_MASK)>>Enemies.BOTANICAL_POLLEN_SHIFT)-1
 		if strain>=0 and strain<3 and actor.get("pollen_strain",-1)!=strain:

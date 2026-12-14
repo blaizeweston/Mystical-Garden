@@ -1,5 +1,11 @@
 # Asset credits
 
+## Hookthief · Devil’s Purse
+
+Original Mystical Garden model, pigment, animation and shader based on the owner’s choice of concept C. Editable Blender 5.2.3 master in the local review collection at `Incoming_Models/Enemies/Hookthief/Blender Study/Hookthief - Devils Purse.blend` (SHA-256 `D295A49814700A41CCA1614146F599A22FA3434DFD0BFF5DDAA5C4266D9750C2`). No external meshes or textures.
+
+Run [the background Blender exporter](../../tools/author_hookthief.py) with the master and [output directory](../enemies/hookthief_presentation/) after `--`. The 119,898-triangle study becomes four single-surface meshes totaling 5,142 triangles. Keep both UV sets, vertex colors, the 13 hook and 22 walking-root morphs and WalkingRoots node extras. The floor pivot faces Godot +Z. [Runtime poses](../../hookthief_presentation.gd) sample the body and cargo transforms from the GLB. The [shader](../shaders/hookthief.gdshader) adjusts the hooks to the committed reach. The amber in the pod is a visual proxy for confirmed cargo. The loose trophy remains a world drop until the encounter resolves the grab.
+
 ## Gravegraft · Pallveil
 
 Original Mystical Garden geometry, animation, vertex pigments and shader, based on the owner's choice of concept A. The editable Blender 5.2.3 master is `Incoming_Models/Enemies/Gravegraft/Blender Study/Gravegraft - Pallveil.blend` in the local review collection (SHA-256 `F36CCDE76425F3C23DA78C94469BF8C960CEB6B9A743AB098C4C037A1C3478BB`). No external models, textures or third-party licenses.

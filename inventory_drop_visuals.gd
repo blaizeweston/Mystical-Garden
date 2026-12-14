@@ -11,6 +11,9 @@ var elapsed:=0.0
 
 func configure(stage: Node3D) -> void:
  _stage=stage
+ # A confirmed pickup can happen between ordinary refreshes. Recheck the
+ # same detached drop list before drawing the carried trophy.
+ if stage.has_signal("trophy_lifted"):stage.connect("trophy_lifted",_refresh)
 
 func present(facts: Dictionary) -> void:
  _facts=facts.duplicate(true)
@@ -18,6 +21,9 @@ func present(facts: Dictionary) -> void:
 func _process(delta: float) -> void:
  elapsed+=delta
  if elapsed<.2 or _stage==null: return
+ _refresh()
+
+func _refresh() -> void:
  elapsed=0
  refresh_requested.emit()
  if _facts.is_empty():return
@@ -26,7 +32,9 @@ func _process(delta: float) -> void:
  var next_key:=str(wild)+str(drops)
  if next_key!=key:
   key=next_key
-  for model in models.values(): model.queue_free()
+  for model in models.values():
+   model.hide()
+   model.queue_free()
   models.clear()
   for entry in drops:
    var values: Array=entry.position

@@ -18,7 +18,7 @@ const FLIGHT:=.5
 const RELEASE:=.85
 const BURST:=.42
 const RADIUS:=1.45
-const WALKERS:=["orchid","graft_thief"] # Blightbell and Hookthief stand-ins.
+const WALKERS:=["orchid","graft_thief"]
 const PROPS:=[["res://assets/root_tree.glb",Vector3(8.,0,-3.5),.4],["res://assets/root_stone.glb",Vector3(-4.,0,-6.),2.2],["res://assets/root_snag.glb",Vector3(-6.,0,6.),-1.1],["res://assets/root_stone.glb",Vector3(5.5,0,6.6),.9]]
 var rng:=RandomNumberGenerator.new()
 var time:=0.
@@ -109,6 +109,11 @@ func _step_walker(walker:Dictionary,delta:float)->void:
 		move=_approach(model,walker.goal,.6,delta)
 		if model.position.distance_to(walker.goal)<.05:walker.goal=_spot();walker.rest=rng.randf_range(1.,3.)
 	_turn(model,move,delta,3.)
+	if model.has_node("LowBody"):
+		var rig:Node3D=model.get_node("LowBody")
+		walker.stride=fposmod(walker.get("stride",0.)+move.length(),rig.STRIDE)
+		rig.sample("",0.,-1.,false,time,walker.stride/rig.STRIDE if move.length()>.0001 else -1.)
+		return
 	model.position.y=.05*maxf(0.,sin(time*5.+walker.phase)) if move.length()>.0001 else 0.
 
 func _step_bloom(delta:float)->void:

@@ -4,11 +4,19 @@ Updated 2026-12-13 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Hookthief · December 13 · approved for local integration
+
+The owner approved concept C, Devil’s Purse. `feature/hookthief-devils-purse` follows local main `0a33b987f1d1a877cfd9c7cf622bd030093cd777`. [Art and export](../assets/source/ART_CREDITS.md) cover the 5,142-triangle model. [Presentation](../hookthief_presentation.gd) follows the existing `graft_thief` warning and carry bit. Walking roots follow travel even during the toss. A new carry edge asks the existing drop view to refresh immediately to prevent a stale ground marker. The encounter and thief owners still decide contested grabs, escape and item recovery.
+
+**Review.** Open `Incoming_Models/Enemies/Hookthief/Godot Review/Hookthief Review.html` in the local asset review collection for ordinary floor 7, the 1100 × 720 Testing Arena film and the four Workbench → Enemy Presentation → Hookthief actions. Early close-ups caught a flattened amber prop from studio bevel topology and a lingering blue pickup. Use the final PlaySequence and ArenaDetail frames. The two corrected Blender exports matched (GLB SHA-256 `A102D0FF39118DCC9555E010089694598249FA66AE946618D1C1E41B822FBD2B`).
+
+**Checks.** Disposable runs under `.godot/validation/runs/hookthief-1213-<batch>-<fixture>/<fixture>/verdict.json`. All 23 invocations passed across 12 distinct fixtures during development. Initial batch a covered the six b cases plus elites, world presentation and readability. Batch b repeated `enemy_redesign_models`, `dev02_lifecycle`, `hookthief_live`, `hookthief_suspend`, `look_lab` and `enemy_framework_mixed_party` (four peers plus overflow). Batch c checked the marker fix in `hookthief_live`, `actor_presentation`, `loot_revival` and `loot_revival_coop` (two peers). Batch d repeated `enemy_redesign_models`, `world_presentation`, `combat_readability` and `botanical_elites`. Both plans generated, with 287 Focused and 418 Connected checks and no reusable baseline. Only targeted fixtures ran. No package, performance or separate-PC acceptance.
+
+**Next · Wiltshade concept review.** Fifteen of nineteen regular enemy model passes including Hookthief. Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden remain. Root Shepherd stays reserved.
+
 ### December 13 · Integrated enemy art, encounters, first expedition and Look Lab
 
 Local main took Gravegraft `220e051` from `04adb0f`. The combined source at `cbcc547` includes the [boss cues](#boss-encounter-visual-tells) (`57041ef`), [Field Study and floor changes](#first-expedition-and-floor-transitions) (`a8d7662`), [Look Lab packs](LOOK_LAB.md#presets) (`9aaccdd`, `348f1cf`, `69506f2`) and the earlier card design baseline (`c2fc741`, already applied as `ab2e82e`). Moonwater remains the gameplay default. The Lab references the same shader. Boss attacks use visual tells while actionable prompts, including revival, use the current world interaction cue.
-
-**Next · Hookthief concept review.** Fourteen of nineteen regular enemy model passes are integrated. Compare A Burrbasket, B Ghost Orchid and C Devil’s Purse in `Incoming_Models/Enemies/Hookthief/` in the local asset review collection. Wait for the owner’s choice before the Blender study. Preserve the `graft_thief` grab, trophy visibility and escape contract. Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden follow. Root Shepherd stays reserved.
 
 **Integration evidence.** Godot 4.7.2 imported the isolated checkout. All 18 disposable checks passed on tree `8a7ad86da536a8cb78120e161cd9d312234089a5` in the integration worktree. See `.godot/validation/runs/dec13-integration-a-<fixture>/<fixture>/verdict.json`. The fixtures were `world_guidance`, `combat_readability`, `boss_health_hud`, `boss_phase_fights`, `look_lab`, `enemy_redesign_models`, `gravegraft_live`, `gravegraft_live_coop`, `botanical_elites`, `garden_offerings_preview`, `heart_foundation`, `garden_returns`, `garden_returns_coop`, `wilds_play_floor`, `expedition_statistics`, `network_contract`, `menu_coop`, `combat_readability_coop`. The four `_coop` checks used loopback process pairs. A separate headless pass loaded all 24 preset files through Look Lab without skipped settings (`Gravegraft/Godot Review/Integration/packs.log`). The planner regenerated the mechanics map. Fresh Focused and Connected plans selected 287 and 418 checks with no reusable baseline. Only targeted checks ran. Packaging, separate PCs and fresh rendering performance remain unverified.
 
@@ -44,7 +52,7 @@ Local main fast-forwarded from `37baa045ec4b0f424b1a1534ca77820da51f1408` throug
 
 Five disposable main-checkout checks passed at the integrated gameplay commit. See `.godot/validation/runs/lanternmaw-main/<fixture>/verdict.json` with run IDs `lanternmaw-1213-main-<fixture>` for `enemy_redesign_models`, `seamroot_live`, `lanternmaw_live`, `seamroot_live_coop` and `lanternmaw_live_coop`. Both co-op fixtures used independent local host and guest processes. No packaged, separate-PC or performance acceptance is implied.
 
-Thirteen of nineteen regular enemy models were integrated at this checkpoint. Gravegraft followed on December 13. Hookthief, Wiltshade, Rootwrought Colossus, Chorusreed and Sporemidden remain for later art passes. Root Shepherd stays reserved.
+Thirteen of nineteen regular enemy models were integrated at this checkpoint. Gravegraft and Hookthief followed on December 13. See the latest handoff above for remaining art passes. Root Shepherd stays reserved.
 
 ### Lanternmaw · December 13 · feature evidence
 

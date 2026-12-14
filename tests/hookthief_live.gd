@@ -183,6 +183,11 @@ func exercise(game: Node, player: Dictionary, slot: int) -> void:
 	check(scout.get("stolen",[]).is_empty(),"a drop picked up before the grab does not reappear")
 	check(start_grab(game,scout,"fixture-cargo"),"next accepted grab locks the next exact drop")
 	if failed: return
+	var drops:Node=game.get_node("InventoryDrops")
+	drops._process(.21)
+	var loose:Node3D=drops.models.get("fixture-cargo")
+	check(loose!=null,"the original trophy is present during the warning")
+	if failed: return
 	due=int(scout.windup)
 	save=Codec.new().encode(game.encounter.savepoint())
 	game.encounter.restore_savepoint(Codec.new().decode(save))
@@ -197,6 +202,7 @@ func exercise(game: Node, player: Dictionary, slot: int) -> void:
 	game.stage.ensure_enemy(game.stage.support_models[slot],visual,carry_code)
 	game.stage.animate_enemy(game.stage.support_models[slot],visual,game.stage.WILD_OFFSET+scout.pos,false,.1)
 	check(visual.model.get_node("LowBody/CarrySocket").visible,"visible cargo follows the real carried trophy state")
+	check(not loose.visible and not drops.models.has("fixture-cargo"),"confirmed theft retires the ground marker on the same frame")
 	var before:Vector3=scout.pos
 	for _i in 20: step(game)
 	check(not scout.pos.is_equal_approx(before) or int(scout.escape.burrow_until)>0,"existing chase advances on the canonical route")

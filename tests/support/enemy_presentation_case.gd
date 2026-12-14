@@ -185,6 +185,20 @@ static func verify(arena:Node)->String:
 		if left.thread.get_surface_count()!=0 or left.rig.pose>=25.:return "rewind clears ritual"
 		lab.seek(1.35)
 		if not right.rig.socket.position.is_equal_approx(point):return "same-frame amber drop"
+	if not select(lab.enemy,"hookthief"):return "Hookthief selectable"
+	for action in ["grab","miss","escape","rake"]:
+		if not select(lab.action,action) or not select(lab.shader_choice,"off"):return "Hookthief exhibition actions"
+		var left:Node3D=lab.panels[0].fixture
+		var right:Node3D=lab.panels[1].fixture
+		lab.seek(1.45)
+		if left.rig.skin==right.rig.skin or left.rig.hooks.mesh!=right.rig.hooks.mesh:return "Hookthief meshes shared, uniforms private"
+		if left.rig.skin.get_shader_parameter("energy")!=1. or right.rig.skin.get_shader_parameter("energy")!=0.:return "separate Hookthief resin light"
+		if left.prop.visible or left.rig.socket.visible!=(action!="miss"):return "only a successful theft or carrier can show resin"
+		var pos:Vector3=left.rig.socket.global_position
+		lab.seek(0.)
+		if right.prop.visible!=(action in ["grab","miss"]) or right.rig.socket.visible!=(action in ["escape","rake"]):return "rewind restores loose versus held cargo"
+		lab.seek(1.45)
+		if not pos.is_equal_approx(right.rig.socket.global_position):return "deterministic Hookthief attachment"
 	if not select(lab.enemy,"nightbloom"):return "Nightbloom remains independently selectable"
 	if arena.encounter.savepoint()!=encounter or arena.round_stats()!=stats:return "visual-only sample, replay and style mutations leave combat and statistics unchanged"
 	wb.toggle();await arena.get_tree().process_frame

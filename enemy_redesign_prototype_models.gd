@@ -390,23 +390,7 @@ static func _gravegraft(model: Node3D) -> void:
 
 
 static func _hookthief(model: Node3D) -> void:
-	var body := _pivot(model, "LowBody", Vector3(0, 0.32, 0))
-	_oval(body, "EnemyCore", Vector3(0, 0, -0.08), Vector3(0.64, 0.41, 0.78), BARK)
-	for i in 4:
-		var side := -1.0 if i < 2 else 1.0
-		var z := -0.26 if i % 2 == 0 else 0.21
-		var leg := _pivot(body, "Root%d" % i, Vector3(side * 0.18, 0, z))
-		_cane(leg, "Leg", [Vector3.ZERO, Vector3(side * 0.27, 0.14, -0.05),
-			Vector3(side * 0.33, -0.28, 0.12)], 0.055, ROOT_TIP)
-	var grab := _pivot(body, "GrabClaw", Vector3(0, 0.04, 0.30))
-	for side in [-1.0, 1.0]:
-		_cane(grab, "Hook", [Vector3(side * 0.09, 0, 0.04),
-			Vector3(side * 0.21, 0.09, 0.29), Vector3(side * 0.10, -0.07, 0.43)],
-			0.062, ROOT_TIP)
-	var cargo := _pivot(body, "CarrySocket", Vector3(0, 0.39, -0.06))
-	_oval(cargo,"TrophyCradle",Vector3(0,-.07,0),Vector3(.41,.16,.34),Color("#3b2d23"))
-	_oval(cargo,"Trophy",Vector3.ZERO,Vector3(.34,.29,.31),Color("#da742d"))
-	cargo.hide()
+	preload("res://hookthief_presentation.gd").new().install(model)
 
 
 static func _cinderbole(model: Node3D) -> void:
@@ -517,10 +501,8 @@ static func pose(model: Node3D, windup: float, recovery: float, roll_radians: fl
 			model.get_node("FungalBody").sample("lash" if action_key=="grave_lash" else "rite" if w+r>0. else "",
 				w,.58 if r>0. and w<=0. else -1.,roll_radians)
 		"graft_thief":
-			var claw := model.get_node("LowBody/GrabClaw") as Node3D
-			claw.rotation.x = -0.5 * w + 0.32 * r
-			claw.position.z = 0.30 + (0.12 * w if action_key == "grab" else 0.0)
-			(model.get_node("LowBody/CarrySocket") as Node3D).visible=active_field
+			var pose_key := "grab" if action_key=="grab" else "rake"
+			model.get_node("LowBody").sample(pose_key if w+r>0. else "",w,.25 if r>0. else -1.,active_field,roll_radians)
 		"ashen_hart":
 			model.get_node("CinderbolePresentation").static_pose(w,r,roll_radians,spore_index,action_key)
 		"glasscap":

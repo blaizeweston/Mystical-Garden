@@ -87,7 +87,7 @@ func run() -> void:
 			continue
 		root.add_child(actor)
 		check(actor.get_meta("prototype_enemy_id") == id, "%s preserves catalog identity" % id)
-		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "FungalLobes" if id=="pallbearer" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
+		check(actor.find_child("NightbloomBody" if id=="nightbloom" else "MouldmassBody" if id=="gallhorn" else "BrambleBody" if id=="rootbound" else "WickerthornBody" if id=="thornmaw" else "HuskwhorlSeed" if id=="wasp" else "CinderboleBody" if id=="ashen_hart" else "ThornweftBody" if id=="spore_widow" else "Veil" if id=="orchid" else "SeamrootBody" if id=="seamroot" else "CoilpodBody" if id=="hollowback" else "MantlefernBody" if id=="willow" else "SeedCase" if id=="graft_thief" else "FungalLobes" if id=="pallbearer" else "Rootstock" if id=="lantern_lure" else "Corolla" if id=="bellcap" else "EnemyCore", true, false) != null, "%s retains the appropriate body model convention" % id)
 		var mesh_count := actor.find_children("*", "MeshInstance3D", true, false).size()
 		check(mesh_count > 0, "%s has visible geometry" % id)
 		check(actor.find_children("*", "CollisionObject3D", true, false).is_empty(),
@@ -97,6 +97,28 @@ func run() -> void:
 		Models.pose(actor, 1.0, 0.0, 1.5, false, 0)
 		check(snapshot(actor) != rest, "%s has visible anticipation articulation" % id)
 		match id:
+			"graft_thief":
+				var rig:Node3D=actor.get_node("LowBody")
+				check(mesh_count==4 and rig.hooks.get_blend_shape_count()==13 and rig.roots.get_blend_shape_count()==22,"Devil’s Purse has separate hooks, walking roots, hull and cargo")
+				var resin:MeshInstance3D=rig.socket.get_node("Resin")
+				var extent:=resin.mesh.get_aabb().size
+				check(minf(extent.x,minf(extent.y,extent.z))>.2,"the carried resin retains a full silhouette on all axes")
+				var grab:={"mode":"trophy_grab","target":Vector3(1.1,0,0),"remaining":.01}
+				rig.live(grab,true,false,false,Vector3.ZERO,Vector3.ZERO,1.,100,false)
+				check(not rig.socket.visible and rig.hooks.get_blend_shape_value(1)>.9 and is_equal_approx(actor.rotation.y,PI/2),"committed grab aims and extends with no visible cargo")
+				rig.live({},false,true,false,Vector3.ZERO,Vector3.ZERO,1.,120,false)
+				check(not rig.socket.visible and rig.hooks.get_blend_shape_value(1)>.9,"a contested grab withdraws with empty hooks")
+				rig.live(grab,true,false,false,Vector3.ZERO,Vector3.ZERO,1.,200,false)
+				rig.live({},false,false,true,Vector3.ZERO,Vector3.ZERO,1.,220,false)
+				check(rig.socket.visible and rig.socket.position.z>.75,"confirmed pickup begins in the hooks")
+				rig.live({},false,false,true,Vector3.ZERO,Vector3(.1,0,0),1.,450,false)
+				check(rig.distance>0. and rig.roots.get_blend_shape_value(rig.WALK_START-1)>0.,"the feet start running during the toss as soon as the chase moves")
+				rig.live({},false,false,true,Vector3.ZERO,Vector3.ZERO,1.,650,false)
+				check(rig.socket.global_position.y>.9,"the trophy clears the front lip")
+				rig.live({},false,false,true,Vector3.ZERO,Vector3(.1,0,0),1.,1600,false)
+				check(rig.socket.visible and rig.socket.position==rig.HOLD and rig.distance>0.,"rediscovery restores the held trophy directly during movement")
+				rig.live({},false,false,false,Vector3.ZERO,Vector3.ZERO,1.,1700,false)
+				check(not rig.socket.visible,"losing carried state clears the prop immediately")
 			"pallbearer":
 				var rig:Node3D=actor.get_node("FungalBody")
 				var arch:ArrayMesh=rig.bloom.mesh
