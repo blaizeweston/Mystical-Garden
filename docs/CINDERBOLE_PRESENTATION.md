@@ -1,5 +1,17 @@
 # Cinderbole — connected burned trunk and ember motion
 
+## Root brace · December 15, 2026
+
+The owner requested a heavier walk and a planted sweep with a slower return. The [pose sampler](../cinderbole_presentation.gd) keeps the current six-bone skin, sockets, heat mask and ember cues. Stage still supplies the rendered movement and the encounter's committed facing and time. No model export or gameplay changes.
+
+- The three roots step at different points in the original 1.15 m local cycle. Each counters travel for 70% of the stride, then peels free, rotates and catches up while the other two bear the load. The crown banks across those supports. The shoulder compensates for the lean to keep the long bough just above the ground. Live travel accounts for visible model scale. The Workbench samples the same curves directly by distance.
+- The sweep blends out of locomotion, widens the stance and loads the trunk ahead of the bough. At contact the pose passes continuously to the existing recovery. The trunk unwinds before the tip settles. The same sector, release, heat thresholds, rupture and deposits still come from combat.
+- A flat, straight walk is the ground-contact reference. The rig has no terrain IK or persistent world anchors. Expect some slip on abrupt turns or stops. The original rupture still compresses the end of the bough into the floor during the brace.
+
+**Review evidence.** In `Incoming_Models/Enemies/Cinderbole/Motion Study 02/`, see `Cinderbole-Stride.mp4` for a fixed side view, `Cinderbole-Comparison.mp4` for the matched walk and sweep, `Cinderbole-Final.mp4` for the two-angle exhibit and `Cinderbole-Approach.mp4` for the scripted 1100 × 720 Testing Arena approach. The latter uses the fixture's damage helper to queue the rupture. `surfaces.gd` and `check.cjs` compare 241 poses per action with the previous source at `59913d8`. Over each root's first half-stride of support the sampled low skin vertices drifted at most 2.3 mm, previously about 895 mm. Rupture contact samples were identical. See [continuity](CONTINUITY.md) for verification and integration status.
+
+## Earlier presentation record · December 6, 2026
+
 **Subsequent owner-approved integration:** see [joint local integration](CONTINUITY_EVIDENCE.md#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026). The original isolated review record below describes its own inputs.
 
 2026-12-06 · Isolated `feature/cinderbole-presentation` from verified clean local main `6e26a47e9d2549efa77494badad11ad8745c90ab`. The owner approved the split-trunk concept and asked for the Godot motion/ember pass. This is a visual-review candidate, not an authorization to integrate, change balance or release.
