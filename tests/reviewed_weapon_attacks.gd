@@ -143,12 +143,78 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 		Avatar.animate(actor,true,.4,form,casting,.016)
 		Weapons.animate(actor,form,.4,true,0,3,casting)
 		check(is_equal_approx(weapon.global_basis.x.length(),Reviewed.BOW_SCALE),"class actions keep the enlarged bow")
+	if form in ["bell","censer"]: inspect_hanging(actor,form)
+	if form=="scythe": inspect_scythe_handoff(actor)
 	actor.model.scale=original_scale
 	weapon.free()
 	actor.erase("visual_weapon")
 	if actor.has("secondary_weapon"):
 		actor.secondary_weapon.free()
 		actor.erase("secondary_weapon")
+
+# Follow real meshes through the ready-to-relaxed transition and a full
+# standing loop. Measure clearance against the carrying leg in rig space.
+func inspect_hanging(actor: Dictionary, form: String) -> void:
+	var weapon: Node3D = actor.visual_weapon
+	var rig: Skeleton3D = actor.field_rig.skeleton
+	var points := PackedVector3Array()
+	for mesh: MeshInstance3D in weapon.find_children("*","MeshInstance3D",true,false):
+		var local := weapon.global_transform.affine_inverse()*mesh.global_transform
+		for surface in mesh.mesh.get_surface_count():
+			var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			points.append_array(local*vertices)
+	var clip: String = Motion.basic_variant(form,1).clip
+	var length: float = actor.field_rig.player.get_animation("Idle").length
+	var min_gap := INF
+	var rise := 1.
+	var samples := 0
+	pose(actor,form,clip,1.,true,1)
+	for frame in ceili((1.+length)*30.):
+		pose(actor,form,clip,0.,false,1,1./30.)
+		if not actor.field_rig.at_ease: continue
+		var held := rig.global_transform.affine_inverse()*weapon.global_transform
+		rise = minf(rise,held.basis.y.normalized().y)
+		var thigh := rig.get_bone_global_pose(rig.find_bone("thigh_r")).origin
+		var knee := rig.get_bone_global_pose(rig.find_bone("calf_r")).origin
+		var ankle := rig.get_bone_global_pose(rig.find_bone("foot_r")).origin
+		for p in held*points:
+			var near := Geometry3D.get_closest_point_to_segment(p,thigh,knee) if p.y>=knee.y else Geometry3D.get_closest_point_to_segment(p,knee,ankle)
+			min_gap = minf(min_gap,p.distance_to(near))
+		samples+=1
+	print("CARRY ",form," frames=",samples," axis clearance=",min_gap," upright=",rise)
+	check(not points.is_empty() and samples>=floori(length*30.) and min_gap>.115 and rise>.90,"hanging "+form+" clears the right leg through idle")
+
+# The two imported attacks have opposite entry poses. Include their real
+# recovery interval and the relaxed stance that a clip-only test skips.
+func inspect_scythe_handoff(actor: Dictionary) -> void:
+	var tip := actor.visual_weapon.get_node("WeaponTip") as Node3D
+	var worst := 0.
+	var jump := 0.
+	var frame_of_peak := -1
+	var duration := float(Motion.profile("scythe").duration)
+	var previous := Vector3.ZERO
+	var support := Vector3.ZERO
+	var reach_step := 0.
+	for tick in range(-75,323):
+		var step := clampi(1+floori(tick/58.),1,4)
+		var clip: String = Motion.basic_variant("scythe",step).clip
+		var elapsed := (tick-(step-1)*58)/60.
+		var active := elapsed>=0. and elapsed<duration
+		pose(actor,"scythe",clip,clampf(elapsed/duration,0.,1.),active,step,1./60.)
+		var distance := tip.global_position.distance_to(previous)
+		if tick>=0 and distance>worst:
+			worst=distance
+			frame_of_peak=tick
+		if is_zero_approx(elapsed): jump=maxf(jump,distance)
+		previous=tip.global_position
+		var rig: Skeleton3D = actor.field_rig.skeleton
+		var hand := rig.get_bone_global_pose(rig.find_bone("hand_l")).origin
+		if tick>=0: reach_step=maxf(reach_step,hand.distance_to(support))
+		support=hand
+	print("SCYTHE tip step=",worst," at=",frame_of_peak," first frame=",jump," support hand=",reach_step)
+	check(reach_step<.19,"free hand reaches the shaft without snapping")
+	check(jump<.08 and worst<.45,"no tip teleport from carry, between cuts or when lowering")
+	check(not actor.field_rig.reviewed.has("pickup"),"finished scythe pickup cleared")
 
 func inspect_scythe_arc(actor: Dictionary, step: int, clip: String) -> void:
 	var contact := float(Motion.profile("scythe").release)

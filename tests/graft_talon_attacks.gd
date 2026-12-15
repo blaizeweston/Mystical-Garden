@@ -61,6 +61,23 @@ func inspect_combat()->void:
 	check(marks().is_empty(),"unequip invalidates partial marks")
 	world.free()
 
+# The three paired strips must advance from the bracer, arch above
+# their chord and hook down into the swipe on either attacking arm.
+func inspect_curve(prop: Node3D, left: bool) -> void:
+	var previous := Vector3.ZERO
+	for i in 3:
+		var card: Dictionary = prop.get_meta("talon_cards")[2*i]
+		var frame: Transform3D = card.node.global_transform
+		var bend: Vector3 = frame.basis*Vector3(card.mat.get_shader_parameter("bend_local"))
+		var tip := frame.origin+frame.basis.y
+		var axis := Vector3(tip.x,0.,tip.z).normalized()
+		var swipe := Vector3.UP.cross(axis)*(-1. if left else 1.)
+		check(frame.origin.distance_to(prop.to_global(Talons.ROOTS[i]))<.001,"individual tine starts on its bracer")
+		check(bend.y>.14 and bend.dot(swipe)<-.01,"claw curves down into the swipe without flipping sideways")
+		check(tip.length_squared()>0. and Vector2(tip.x,tip.z).length()<=1.701,"claw fits captured reach")
+		if i>0:check((tip-previous).dot(swipe)>.12,"tips stay separate and in order")
+		previous=tip
+
 func inspect_visual()->void:
 	for body in 2:
 		for bracers in [false,true]:
@@ -69,13 +86,14 @@ func inspect_visual()->void:
 			model.visual_weapon=Weapons.build(model.model,3,0);model.secondary_weapon=Weapons.build(model.model,3,0,true)
 			for clip in ["Attack_knives_right","Attack_knives_left"]:
 				var action:={"equipped":true,"clip":clip,"aim_yaw":0.,"span":1.3}
-				for phase in [0.0,.36,.99]:
+				for phase in [0.0,.14,.24,.36,.52,.99]:
 					Avatar.animate(model,true,phase,"knives",action,.016);Weapons.animate(model,"knives",phase,true,0,1.7,action)
 					check(model.visual_weapon.global_transform.is_equal_approx(Talons.mount(model,false)) and model.secondary_weapon.global_transform.is_equal_approx(Talons.mount(model,true)),"mirrored forearm fits both bodies/bracer configurations")
 					var active_prop:Node3D=model.secondary_weapon if clip.ends_with("_left") else model.visual_weapon
 					var other:Node3D=model.visual_weapon if clip.ends_with("_left") else model.secondary_weapon
 					var count:int=active_prop.get_meta("talon_cards").filter(func(c):return c.node.visible).size()
-					check(count==(6 if phase==.36 else 0) and other.get_meta("talon_cards").all(func(c):return not c.node.visible),"three separate crossed-card claws appear only for the attacking arm")
+					check(count==(6 if phase>=.14 and phase<=.52 else 0) and other.get_meta("talon_cards").all(func(c):return not c.node.visible),"three separate crossed-card claws appear only for the attacking arm")
+					if count==6:inspect_curve(active_prop,clip.ends_with("_left"))
 					if phase==.36:check(active_prop.get_meta("talon_cards").all(func(c):return is_equal_approx(float(c.mat.get_shader_parameter("attack_reach")),1.7)),"shader is constrained to the captured visual reach")
 			Weapons.animate(model,"knives",.36,true,0,0.0,{"equipped":true})
 			check(not model.visual_weapon.get_node("TalonWake").visible

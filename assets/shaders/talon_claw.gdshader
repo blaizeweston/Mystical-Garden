@@ -16,15 +16,11 @@ uniform float attack_reach = 1.7;
 uniform float attack_half_span = 0.65;
 varying vec3 world_pos;
 
-// The shaft reaches the beginning of a real terminal hook. Its farthest
-// point is exactly the original extent, then its pointed end turns back.
+// A raised ridge and a downturned point. The longitudinal coordinate
+// always advances, even when looking straight down at the sweep.
 vec3 claw_path(float t) {
-	if (t < 0.67) {
-		float u = t / 0.67;
-		return vec3(0.0, 0.78 * u, 0.0) - bend_local * smoothstep(0.0, 1.0, u);
-	}
-	float theta = ((t - 0.67) / 0.33) * 2.72;
-	return vec3(0.0, 0.78 + 0.22 * sin(theta), 0.0) - bend_local * cos(theta);
+	float bow = t * (1.0 - t * t * t) * 1.9;
+	return vec3(0.0, t, 0.0) + bend_local * bow;
 }
 
 void vertex() {
@@ -54,11 +50,10 @@ void fragment() {
 	if (radius > attack_reach + 0.002) { discard; }
 	if (radius > attack_reach * 0.53 && dot(normalize(radial), attack_forward) < cos(attack_half_span)) { discard; }
 	float center = 0.5;
-	// Concentrate the width in the talon body, keep the curved distal section
-	// substantial, and narrow rapidly to a sharp hook rather than to a line.
-	float half_width = 0.30 * (0.45 + 0.55 * smoothstep(0.0, 0.15, t));
-	half_width *= (1.0 - 0.25 * smoothstep(0.30, 0.73, t));
-	half_width *= pow(max(0.0, 1.0 - clamp((t - 0.78) / 0.22, 0.0, 1.0)), 0.76);
+	// Leave fine gaps between the three luminous ridges at the cuff.
+	float half_width = mix(0.145, 0.32, smoothstep(0.0, 0.20, t));
+	half_width *= (1.0 - 0.38 * smoothstep(0.28, 0.87, t));
+	half_width *= 1.0 - smoothstep(0.76, 1.0, t);
 	float dist = abs(UV.x - center) / max(half_width, 0.001);
 	float body = 1.0 - smoothstep(0.85, 1.0, dist);
 	float inner = 1.0 - smoothstep(0.0, 0.28, dist);
@@ -67,7 +62,7 @@ void fragment() {
 	float base = smoothstep(0.0, 0.04, t);
 	float tip = 1.0 - smoothstep(0.975, 1.0, t);
 	vec3 color = mix(violet_deep.rgb, violet_rim.rgb, rim * 0.75 + inner * 0.28);
-	color = mix(color, spectral_core.rgb, inner * 0.50);
+	color = mix(color, spectral_core.rgb, inner * 0.78);
 	ALBEDO = color * flow;
 	ALPHA = (0.65 + inner * 0.25 + rim * 0.17) * body * base * tip * opacity;
 }

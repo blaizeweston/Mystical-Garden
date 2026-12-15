@@ -129,6 +129,8 @@ static func animate(actor: Dictionary, active: bool, phase: float, form: String,
 	var field: Dictionary = actor.field_rig
 	var skeleton: Skeleton3D = field.skeleton
 	var carry: Dictionary = field.carry
+	if active and form=="scythe" and field.carry_form==form and not motion.get("ability",false):
+		Reviewed.scythe_pickup(field,motion,phase)
 	if active or field.carry_form != form:
 		field.carry_form = form
 		field.ready_elapsed = 0.0
@@ -146,6 +148,8 @@ static func animate(actor: Dictionary, active: bool, phase: float, form: String,
 			if form!="knives" and side!=("l" if form=="bow" else "r"):
 				continue
 			var wrist := skeleton.find_bone("hand_"+side)
+			if form in ["bell","censer"]:
+				carry.ready_palm = skeleton.get_bone_global_pose(wrist).basis.orthonormalized()
 			grip_rotations[wrist] = skeleton.get_bone_pose_rotation(wrist)
 			var joints := skeleton.get_bone_children(wrist)
 			while not joints.is_empty():
@@ -290,10 +294,37 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 			rotation = native_action[index]
 		if (wand_basic or focus_basic or reviewed_basic) and bone_name=="spine_01":
 			rotation=(parent_basis.inverse()*(field.focus_pelvis_basis if focus_basic or reviewed_basic else field.wand.pelvis_basis)*Basis(rotation)).orthonormalized().get_rotation_quaternion()
+		if reviewed_basic and field.reviewed.has("pickup") and field.reviewed.pickup.bones.has(index):
+			var entry: Dictionary = field.reviewed.pickup
+			rotation = Quaternion(entry.bones[index]).slerp(rotation,entry.weight)
+		if field.at_ease and field.carry_form=="scythe" and WeaponAnimation.upper_body(bone_name):
+			rotation = old_pose[index].slerp(locomotion.rotations[index],1.-exp(-8.*maxf(delta,0.))).normalized()
 		if field.at_ease and carry_grip.has(index):rotation=carry_grip[index]
 		skeleton.set_bone_pose_rotation(index,rotation)
 		global_bases.append(parent_basis*Basis(rotation))
 	skeleton.force_update_all_bone_transforms()
+	# Keep the actual grip rigid. Relax the elbow outside the thigh and let
+	# the weight under the handle swing slightly with the walking arm.
+	if field.at_ease and field.carry_form in ["bell","censer"] and field.carry.has("primary_mount"):
+		for index in skeleton.get_bone_count():
+			old_pose[index] = skeleton.get_bone_pose_rotation(index)
+		field.gesture_base = {"rotations":old_pose,"hips":skeleton.get_bone_pose_position(field.pelvis)}
+		var wrist: int = field.right.bone
+		var rest := skeleton.get_bone_global_pose(wrist)
+		var grip: Transform3D = field.carry.primary_mount
+		var swing := clampf(rest.origin.z*.84,-.27,.31)
+		var axis := Basis(Vector3.RIGHT,swing)*Basis(Vector3.FORWARD,.105)
+		# Keep the ready grip's yaw, avoiding a twist about the loop.
+		var palm: Basis = field.carry.ready_palm
+		var hanging := (palm*grip.basis).y.normalized()
+		var goal := Basis(Quaternion(hanging,axis.y))*palm
+		set_world_rotation(skeleton,wrist,goal)
+		var point := rest.origin
+		point.x = minf(point.x,-.42)
+		point.y += .035
+		point.z += .13
+		pose_hand(skeleton,{"bone":wrist,"point":Vector3.ZERO},skeleton.to_global(point),Vector3(-.6,-.23,-1.),1.,true)
+		skeleton.force_update_all_bone_transforms()
 	if bulwark_basic:
 		var pressing: bool = active and motion.get("maintaining",true) and motion.get("equipped",true)
 		var elapsed := maxf(delta, 0.0)
@@ -360,7 +391,12 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 			var prop_scale := Reviewed.BOW_SCALE if form=="bow" else Reviewed.HELD_SCALE
 			local = Reviewed.sampled_point(field.reviewed,Reviewed.SUPPORT_HAND)/prop_scale
 		var target := mount * local
-		pose_hand(skeleton,{"bone":wrist,"point":socket_point},target,Vector3.ZERO,1.0,true)
+		# A relaxed scythe is carried one-handed. Let the other hand
+		# close on the shaft as it comes up, ahead of the cutting interval.
+		var support_weight := 1.
+		if form=="scythe" and field.reviewed.has("pickup") and field.reviewed.pickup.relaxed:
+			support_weight = smoothstep(0.,.25,phase)
+		pose_hand(skeleton,{"bone":wrist,"point":socket_point},target,Vector3.ZERO,support_weight,true)
 	if reviewed_basic and form=="fan" and active:
 		# Retarget the reviewed arm motion to a forward, upright instrument
 		# so the free hand can sweep the strings without crossing the torso.
@@ -547,11 +583,11 @@ const ATTACK_ACCENTS := {
 		Vector3(.09,.20,.15), Vector3(.19,-.27,-.11),
 		Vector3(-.06,.31,-.11), Vector3(.09,-.34,.12), Vector2(.06,.23)],
 	"Attack_scythe_crossing": [
-		Vector3(.21,-.35,-.16), Vector3(.08,.36,.17),
-		Vector3(-.08,-.22,.15), Vector3(.25,.26,-.15), Vector2(.14,.08)],
+		Vector3(.12,-.16,-.08), Vector3(.10,.14,.07),
+		Vector3(.22,-.10,.04), Vector3(.04,.09,-.05), Vector2(.13,.18)],
 	"Attack_scythe_return": [
-		Vector3(-.12,.29,.16), Vector3(.21,-.36,-.15),
-		Vector3(.22,.37,-.10), Vector3(-.09,-.24,.20), Vector2(-.14,.08)],
+		Vector3(.06,.17,.10), Vector3(.14,-.13,-.06),
+		Vector3(.17,.10,-.04), Vector3(.04,-.10,.05), Vector2(-.13,.18)],
 	"Attack_whip_forehand": [
 		Vector3(-.13,-.26,-.16), Vector3(.23,.27,.12),
 		Vector3(.18,-.15,.09), Vector3(-.12,.15,-.13), Vector2(.04,.18)],
@@ -620,6 +656,10 @@ static func attack_stance(form: String, clip: String, phase: float, second: bool
 			elif clip=="Attack_maul_sweep":
 				bend += Vector3(.12,-.21*turn,-.09*turn)*plant
 			return {"bend":bend}
+		"scythe":
+			# Keep the stance low through the whole cut. The feet and hips
+			# carry the change of direction without twisting the blade.
+			shift += Vector3(.085*signf(step.x)*turn,-.105,.092)*plant
 		"knives":
 			var side := signf(step.x)
 			bend += Vector3(.24,side*turn*-.21,-side*.14)*plant

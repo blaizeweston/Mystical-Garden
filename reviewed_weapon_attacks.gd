@@ -41,12 +41,47 @@ static func load_grips() -> Dictionary:
 	result.fan = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/fan_grips.json"))
 	return result
 
+# Pick up a scythe from the pose actually on screen. A returning cut can
+# start from the opposite guard, interrupted recovery or relaxed carry.
+static func scythe_pickup(field: Dictionary, action: Dictionary, phase: float) -> void:
+	var state: Dictionary = field.reviewed
+	var id := int(action.get("combo",0))
+	var clip := str(action.get("clip",""))
+	if phase>=.35 or clip not in ["Attack_scythe_crossing","Attack_scythe_return"]:
+		state.erase("pickup")
+		return
+	if state.has("pickup") and state.pickup.id==id and state.pickup.clip==clip:
+		state.pickup.weight = smoothstep(0.,.35,phase)
+		state.pickup.track = smoothstep(.23,.35,phase)
+		return
+	var rig: Skeleton3D = field.skeleton
+	var from_basis: Basis
+	if field.at_ease and field.carry.has("primary_mount"):
+		from_basis = rig.get_bone_global_pose(field.right.bone).basis * field.carry.primary_mount.basis
+	elif state.get("form","")=="scythe" and state.has("a"):
+		from_basis = (rig.global_transform.affine_inverse()*mount(field,false)).basis
+	else:
+		return
+	var bones := {}
+	for i in rig.get_bone_count():
+		if Native.upper_body(rig.get_bone_name(i)):
+			bones[i] = rig.get_bone_pose_rotation(i)
+	# Follow one fixed turn to the loaded pose. Chasing a moving key
+	# across 180 degrees can flip the apparent direction in one frame.
+	var impact_key := float(grips.scythe.impact_seconds)*FPS
+	var load_key := roundi(impact_key*.30/float(Motion.profile("scythe").release))
+	state.form = "scythe"
+	state.pickup = {"relaxed":field.at_ease,"id":id,"clip":clip,"bones":bones,"weight":smoothstep(0.,.35,phase),
+		"track":smoothstep(.23,.35,phase),"loaded":rotation(grips.scythe.clips[clip][load_key],3),
+		"rotation":from_basis.orthonormalized().get_rotation_quaternion()}
+
 static func sample(field: Dictionary, form: String, action: Dictionary, phase: float, active: bool, delta: float) -> Array[Quaternion]:
 	var player: AnimationPlayer = field.player
 	var state: Dictionary = field.reviewed
 	if state.get("form", "") != form:
 		state.clear()
 	state.form = form
+	if not active: state.erase("pickup")
 	var clip := "Ready_" + form + "_review"
 	var time := 0.0
 	if active:
@@ -125,6 +160,13 @@ static func mount(field: Dictionary, left: bool, index := 0) -> Transform3D:
 	var palm := grip_center(field,state.form,left)
 	var q := rotation(state.a,index+3).slerp(rotation(state.b,index+3),state.fraction)
 	var scale_factor := BOW_SCALE if state.form=="bow" else float(grips[state.form].get("scale",HELD_SCALE))
+	if state.has("pickup"):
+		# Rotate around the main grip, never interpolate the shaft endpoints
+		# separately. The other hand is fitted to this same transform.
+		var arc := Quaternion(state.pickup.rotation).slerp(state.pickup.loaded,state.pickup.weight)
+		q = arc.slerp(q,state.pickup.track)
+		var held := Basis(q).scaled(Vector3.ONE*scale_factor)
+		return rig.global_transform * Transform3D(held,palm-held*sampled_point(state,SCYTHE_MAIN))
 	if state.form in ["bell","censer","fan"]:
 		# Height changes the wrist position. The hand-held prop keeps its authored dimensions.
 		var basis := (rig.global_basis.orthonormalized()*(lyre_basis() if state.form=="fan" else Basis(q))).scaled(Vector3.ONE*scale_factor)

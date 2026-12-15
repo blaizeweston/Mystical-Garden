@@ -1,5 +1,5 @@
 extends RefCounted
-## Authored V4 forearm fit and the approved three hooked spectral claws.
+## Authored V4 forearm fit and the three curved spectral claws.
 ## Shared meshes; per-instance uniforms; no collision or gameplay timing owner.
 const Claw=preload("res://assets/shaders/talon_claw.gdshader")
 const Wake=preload("res://assets/shaders/talon_sweep.gdshader")
@@ -12,14 +12,12 @@ static func _card(cross:bool)->ArrayMesh:
 	if cards.has(cross):return cards[cross]
 	var across:=Vector3.BACK if cross else Vector3.RIGHT
 	var vertices:=PackedVector3Array();var uv:=PackedVector2Array();var indices:=PackedInt32Array()
-	var stations:Array[float]=[];var apex:=.67+.33*(PI*.5/2.72)
-	for i in 9:stations.append(.67*float(i)/8.)
-	for i in range(1,13):stations.append(lerpf(.67,apex,float(i)/12.))
-	for i in range(1,11):stations.append(lerpf(apex,1.,float(i)/10.))
-	for i in stations.size():
-		var t:float=stations[i];vertices.append(Vector3.UP*t-across*.5);vertices.append(Vector3.UP*t+across*.5)
+	# One shared strip per cross section. More samples at the tapered tip.
+	for i in 25:
+		var t:=1.0-pow(1.0-i/24.0,1.35)
+		vertices.append(Vector3.UP*t-across*.5);vertices.append(Vector3.UP*t+across*.5)
 		uv.append(Vector2(0,t));uv.append(Vector2(1,t))
-		if i<stations.size()-1:
+		if i<24:
 			var k:=i*2;indices.append_array(PackedInt32Array([k,k+2,k+1,k+1,k+2,k+3]))
 	var arrays:=[];arrays.resize(Mesh.ARRAY_MAX);arrays[Mesh.ARRAY_VERTEX]=vertices;arrays[Mesh.ARRAY_TEX_UV]=uv;arrays[Mesh.ARRAY_INDEX]=indices
 	var mesh:=ArrayMesh.new();mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays);cards[cross]=mesh
@@ -64,28 +62,6 @@ static func mount(actor:Dictionary,left:bool)->Transform3D:
 	var radial:=.058 if male and bracers else .043 if male else .055 if bracers else .035
 	return Transform3D(oriented,frame.origin.lerp(end,.52)+oriented.z*radial*frame.basis.x.length())
 
-static func _hook_profile(t:float)->Vector2:
-	if t<.67:
-		var u:=t/.67;return Vector2(.78*u,-smoothstep(0.0,1.0,u))
-	var theta:=(t-.67)/.33*2.72;return Vector2(.78+.22*sin(theta),-cos(theta))
-
-static func _fits(starts:Array[Vector3],tips:Array[Vector3],bend:Vector3,extent:float,origin:Vector3,forward:Vector3,reach:float,half_span:float)->bool:
-	for i in 3:
-		for step in 21:
-			var profile:=_hook_profile(float(step)/20.);var p:=starts[i].lerp(tips[i],extent*profile.x)+bend*extent*profile.y
-			var delta:=Vector3(p.x-origin.x,0,p.z-origin.z);var radius:=delta.length()
-			if radius>reach+.001 or (radius>reach*.53 and delta.normalized().dot(forward)<cos(half_span)-.0001):return false
-	return true
-
-static func _bend(starts:Array[Vector3],tips:Array[Vector3],desired:Vector3,extent:float,origin:Vector3,forward:Vector3,reach:float,half_span:float)->Vector3:
-	var planar:=Vector3(desired.x,0,desired.z);var vertical:=Vector3(0,desired.y,0)
-	for _attempt in 8:
-		for sign_value in [1.,-1.]:
-			var bend:Vector3=planar*float(sign_value)+vertical
-			if _fits(starts,tips,bend,extent,origin,forward,reach,half_span):return bend
-		planar*=.70
-	return vertical
-
 static func present(actor:Dictionary,phase:float,active:bool,reach:float,action:Dictionary)->void:
 	var right:Node3D=actor.get("visual_weapon");var left:Node3D=actor.get("secondary_weapon")
 	if not is_instance_valid(right):return
@@ -106,21 +82,29 @@ static func present(actor:Dictionary,phase:float,active:bool,reach:float,action:
 		wake.visible=shown and progress>.001
 		if wake.visible:
 			wake.mesh=_sweep(span);wake.global_transform=Transform3D(Basis(Vector3.UP,yaw).scaled_local(Vector3(reach,1,reach)),origin)
-			var mat:ShaderMaterial=wake.material_override;mat.set_shader_parameter("direction_sign",sign_side);mat.set_shader_parameter("sweep_progress",progress);mat.set_shader_parameter("fade",fade)
+			var mat:ShaderMaterial=wake.material_override;mat.set_shader_parameter("direction_sign",sign_side);mat.set_shader_parameter("sweep_progress",progress);mat.set_shader_parameter("fade",fade*.44)
 	for prop in [right,left]:
 		if not is_instance_valid(prop):continue
 		for card in prop.get_meta("talon_cards",[]):
 			card.node.hide();card.mat.set_shader_parameter("extension",0.0)
 	if not shown:return
 	var starts:Array[Vector3]=[];var tips:Array[Vector3]=[]
-	var spread:=minf(.24,half_span*.42);var margin:=minf(.12,maxf(0.0,half_span-spread-.04))
-	var turn:=lerpf(-half_span+spread+margin,half_span-spread-margin,progress)*sign_side
+	# Three slender tines follow the same swipe. Keep their roots in
+	# bracer order and the ends just inside the captured sector.
+	var spread:=minf(.12,half_span*.27)
+	var turn:=(progress*2.-1.)*(half_span-spread)*.84*sign_side
+	var axis:=forward.rotated(Vector3.UP,turn)
+	var across:=Vector3.UP.cross(axis)
+	var lift:=reach*.12
+	# Bow away from the leading edge, then curve down and into the swipe.
+	# Neither hand reverses its curve at the edge of the sector.
+	var bend:=Vector3.UP*lift-across*sign_side*reach*.052
 	for index in 3:
-		var angle:=turn+(index-1)*spread*sign_side
-		var target:=origin+forward.rotated(Vector3.UP,angle)*(reach*float([.82,1.,.91][index]));target.y=origin.y+float(profile.height)+(index-1)*.035
-		tips.append(target);starts.append(attack_prop.to_global(ROOTS[index]))
-	var desired:=forward.rotated(Vector3.UP,turn).cross(Vector3.UP).normalized()*sign_side*(reach*.14)+Vector3.DOWN*.12
-	var bend:=_bend(starts,tips,desired,extension,origin,forward,reach,half_span)
+		var angle:=(index-1)*spread*sign_side
+		var target:=origin+axis.rotated(Vector3.UP,angle)*(reach*float([.938,.995,.958][index]))
+		target.y=origin.y+float(profile.height)+(index-1)*.072-reach*.08
+		tips.append(target)
+		starts.append(attack_prop.to_global(ROOTS[index]))
 	for card:Dictionary in attack_prop.get_meta("talon_cards",[]):
 		var node:MeshInstance3D=card.node;var material:ShaderMaterial=card.mat;var i:int=card.index
 		var to_tip:=tips[i]-starts[i];var longitudinal:=to_tip.normalized()
@@ -128,9 +112,9 @@ static func present(actor:Dictionary,phase:float,active:bool,reach:float,action:
 		var up:=Vector3.UP-longitudinal*longitudinal.dot(Vector3.UP)
 		if up.length()<.01:up=Vector3.BACK-longitudinal*longitudinal.dot(Vector3.BACK)
 		up=up.normalized();var lateral:=longitudinal.cross(up).normalized()
-		var basis:=Basis(lateral,longitudinal,up).scaled_local(Vector3(reach*.105,maxf(.01,to_tip.length()),reach*.045))
+		var basis:=Basis(lateral,longitudinal,up).scaled_local(Vector3(reach*.062,maxf(.01,to_tip.length()),reach*.049))
 		node.global_transform=Transform3D(basis,starts[i]);node.show()
 		material.set_shader_parameter("extension",extension);material.set_shader_parameter("effect_time",phase*float(profile.duration))
-		material.set_shader_parameter("opacity",fade*(.63 if card.cross else .89));material.set_shader_parameter("bend_local",basis.inverse()*bend)
+		material.set_shader_parameter("opacity",fade*(.83 if card.cross else .96));material.set_shader_parameter("bend_local",basis.inverse()*(bend+(across*sign_side*.036+Vector3.UP*.018)*(i-1)))
 		material.set_shader_parameter("attack_origin",origin);material.set_shader_parameter("attack_forward",forward)
 		material.set_shader_parameter("attack_reach",reach);material.set_shader_parameter("attack_half_span",half_span)
