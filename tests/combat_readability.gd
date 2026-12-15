@@ -85,6 +85,22 @@ func run():
  fx.step(1);check(fx.feedback.labels.is_empty(),"damage text expires")
  fx.clear();fx.sync([impact],[],"fog",Vector3(25,0,25))
  check(fx.feedback.labels.is_empty() and fx.feedback.flashes.is_empty(),"unseen combat creates no text or flash through fog")
+ # A confirmed scythe cut can cross into the body. The glint stays
+ # between the recorded face and target, even with a very small target.
+ for sample in [[1.07,1.55],[1.13,1.22],[2.3,2.8]]:
+  var blade_contact: Dictionary=impact.duplicate(true)
+  blade_contact.form="scythe"
+  blade_contact.from=[0.,0.,0.]
+  blade_contact.strike_point=[0.,0.,sample[0]]
+  blade_contact.to=[0.,0.,sample[1]]
+  var original:=blade_contact.duplicate(true)
+  fx.sync([blade_contact,blade_contact],[],"scythe "+str(sample),Vector3.ZERO)
+  var glint:Vector3=fx.active[blade_contact.id].root.position-game.stage.WILD_OFFSET
+  check(glint.y>1. and glint.y<1.25 and glint.z>=sample[0]-.001 and glint.z<=sample[1]+.001,"scythe glint stays on the hit body at cutting height")
+  if sample[0]<1.1:check(glint.z>1.4,"close contact follows the hook past the shaft")
+  if sample[0]>2.:check(is_equal_approx(glint.z,sample[0]),"distant contact stays on the near surface")
+  check(fx.active.size()==1 and blade_contact==original,"glint uses a single unchanged receipt")
+ fx.clear()
  var nearby: Array=[]
  for index in 3:
   var x: float=[0.,.7,4.][index]

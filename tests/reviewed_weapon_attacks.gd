@@ -225,7 +225,8 @@ func inspect_scythe_handoff(actor: Dictionary) -> void:
 				low=minf(low,height)
 				high=maxf(high,height)
 				check(not actor.field_rig.reviewed.has("pickup"),"windup has cleared before cutting")
-				check(actor.visual_weapon.global_basis.z.normalized().y<-.99,"same face stays up during both level sweeps")
+				var normal := 1. if step%2==0 else -1.
+				check(actor.visual_weapon.global_basis.z.normalized().y*normal>.99,"flat blade turns over before each change of direction")
 			if phase>.78: check(high-low<.16 and low>.85,"stroke stays in one elevated band")
 		var hand := rig.get_bone_global_pose(rig.find_bone("hand_l")).origin
 		if tick>=0: reach_step=maxf(reach_step,hand.distance_to(support))
@@ -239,10 +240,14 @@ func inspect_scythe_handoff(actor: Dictionary) -> void:
 	# The next attack can be the return even after the avatar has
 	# lowered the shaft. A direct spherical blend sent the hook overhead.
 	check(actor.field_rig.at_ease,"paused before return")
+	var scythe: Node3D = actor.visual_weapon
+	var heel := scythe.to_global(Vector3(0.,1.1,0.))
+	check(tip.global_position.y<heel.y-.40 and tip.global_position.y<Field.hand(actor,false).y-.20,"relaxed hook hangs below both the head and the hand")
 	for tick in 15:
 		pose(actor,"scythe","Attack_scythe_return",tick/(60.*duration),true,2,1./60.)
 		var height: float = actor.field_rig.skeleton.to_local(tip.global_position).y
-		check(height<1.5 and height>.85,"return from relaxed carry stays elevated without popping up")
+		check(height<1.5 and height>.30,"pickup clears the ground without popping overhead")
+		if tick/(60.*duration)>=.35: check(height>.85,"return reaches cutting height before contact")
 		check(tip.global_position.distance_to(previous)<.45,"smooth return from relaxed carry")
 		previous=tip.global_position
 
@@ -273,8 +278,15 @@ func inspect_scythe_arc(actor: Dictionary, step: int, clip: String) -> void:
 		var tip := weapon.get_node("WeaponTip") as Node3D
 		var ray := tip.global_position-origin
 		ray.y=0
+		var heel := weapon.to_global(crown)-origin
+		heel.y=0
+		var lead := heel.signed_angle_to(ray,Vector3.UP)
+		check(lead*(1 if step==1 else -1)>.18,"hook leads the back of the blade during "+clip)
+		if is_equal_approx(phase,contact):
+			var axis := Vector3.BACK.rotated(Vector3.UP,float(variant.yaw_offset))
+			check(heel.signed_angle_to(axis,Vector3.UP)*lead>0 and ray.signed_angle_to(axis,Vector3.UP)*lead<0,"blade spans the sector centre at contact")
 		if not previous.is_zero_approx():
-			check(previous.signed_angle_to(ray,Vector3.UP)*(1 if step==1 else -1)>0,"hook leads the "+clip+" sweep")
+			check(previous.signed_angle_to(ray,Vector3.UP)*(1 if step==1 else -1)>0,"sweep follows the "+clip+" direction")
 			var travel := previous_tip.direction_to(tip.global_position)
 			check(absf(travel.dot(weapon.global_basis.z.normalized()))<.25,"cut follows the blade plane")
 		previous=ray

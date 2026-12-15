@@ -41,16 +41,15 @@ static func load_grips() -> Dictionary:
 	result.fan = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/fan_grips.json"))
 	return result
 
-# Take the shaft heading from the clip, keeping the same face up on the
-# draw back. Account for the curved head on the opposite side of the shaft.
+# Local +X runs from the neck to the hook. Each clip needs the
+# curved edge leading across its own sector.
 static func mowing_rotation(q: Quaternion, returning: bool) -> Quaternion:
 	var shaft := q*Vector3.UP
 	shaft.y = 0.
-	shaft = shaft.normalized()
-	# The return grip track was baked with the opposite face up.
-	# Recenter the hook in that clip's offset sector.
-	if returning: shaft = shaft.rotated(Vector3.UP,-.65)
-	return Basis(shaft.cross(Vector3.DOWN),shaft,Vector3.DOWN).get_rotation_quaternion()
+	# Centre the curved part of the mesh on the contact angle.
+	shaft = shaft.normalized().rotated(Vector3.UP,deg_to_rad(-6.))
+	var normal := Vector3.UP if returning else Vector3.DOWN
+	return Basis(shaft.cross(normal),shaft,normal).get_rotation_quaternion()
 
 # Pick up a scythe from the pose actually on screen. A returning cut can
 # start from the opposite guard, interrupted recovery or relaxed carry.
@@ -189,7 +188,7 @@ static func mount(field: Dictionary, left: bool, index := 0) -> Transform3D:
 			var ready := rotation(grips.scythe.clips.Ready_scythe_review[0],3)
 			q = flat.slerp(ready,1.-float(state.level))
 		if state.has("pickup"):
-			# Bring the hook up from carry without dipping it below the palm.
+			# Keep the tip on one continuous path as the blade turns over.
 			var entry: Dictionary = state.pickup
 			var start: Quaternion = entry.rotation
 			var finish: Quaternion = entry.loaded

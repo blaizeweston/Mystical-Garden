@@ -4,9 +4,17 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Harvest Scythe · Blade direction and idle · December 15, 2026
+
+**Review next.** Compare against `32f9e2529a9b3fd8b9a870143aa4c00537633f32` on `feature/living-bulwark-motion`. See `Documents/Codex/PlantReview/WeaponMotion/Scythe-Edge/Compare.mp4` and `Review.html` beside it. Choose Overhead, Inspect return, then V to compare the same frame. `Contact.mp4` shows a close Arena target and `Arena.mp4` uses the gameplay camera. Keep this pass isolated pending visual review.
+
+**Presentation.** The old fixed face made the back of the hook lead the return. Per owner feedback, `reviewed_weapon_attacks.gd` turns the blade over during pickup and centres the curved part across the sector at contact. `field_traveller.gd` turns the relaxed wrist to hang the blade below the hand. `combat_effects.gd` moves the confirmed Scythe glint toward the hook within the reported hit, up to 38 cm inward at the 1.12 m presentation height. Distant hits retain the reported ground position. The existing two attacks, damage, reach and echo keep their gameplay owners.
+
+**Evidence.** The first pass failed the superseded same-face assertion. Phase checks now require the correct leading edge in each direction and clearance during pickup from lowered idle. In tvine, `.godot/validation/runs/edge-1215-c-<fixture>/<fixture>/verdict.json` records eight passes for `reviewed_weapon_attacks`, `weapon_presentation`, `combat_readability`, `character_locomotion`, `scythe_echo_attacks`, `graft_talon_attacks`, `living_bulwark` and `weapon_actions_coop` (two local processes). Both models, four attacks each, settled tip height 0.52–0.60 m, matching clip, phase and sequence over 360 frames per view. Focused and Connected previews selected 280 and 411 of 418 suites through shared files. No full-suite, packaged or separate-PC run.
+
 ### Harvest Scythe · Elevated mowing stroke · December 15, 2026
 
-**Review next.** Compare with `c729b012c6a62015f785a40f29892b70f82ae952` on `feature/living-bulwark-motion`. Open `Documents/Codex/PlantReview/WeaponMotion/Harvest-Scythe/Compare.mp4` or `Review.html` beside it. V switches the same frame between versions in all four views. Keep the branch isolated pending owner review.
+**Previous review.** Compare with `c729b012c6a62015f785a40f29892b70f82ae952` on `feature/living-bulwark-motion`. Open `Documents/Codex/PlantReview/WeaponMotion/Harvest-Scythe/Compare.mp4` or `Review.html` beside it. V switches the same frame between versions in all four views. Keep the branch isolated pending owner review.
 
 **Presentation.** The owner requested the movement of traditional mowing at an elevated height. See [Scythe Supply](https://scythesupply.com/strokeworkshop.html) and [Scythe Cymru](https://www.scythecymru.co.uk/scything-guide/mowing-a-lawn-with-a-scythe/). `field_traveller.gd` transfers weight across the legs and keeps the support grip in reach. `reviewed_weapon_attacks.gd` keeps the same blade face up across both existing cuts, blends the pickup around the palm and lets recovery use the existing ready window. Both directions remain attacks. Keep both captured sectors, damage, contact timing, casts and delayed echo unchanged. The new level-sweep check supersedes the previous high-lift assertion.
 

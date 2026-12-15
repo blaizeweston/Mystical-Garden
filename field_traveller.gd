@@ -304,6 +304,20 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		skeleton.set_bone_pose_rotation(index,rotation)
 		global_bases.append(parent_basis*Basis(rotation))
 	skeleton.force_update_all_bone_transforms()
+	# With one hand free, let the curved head hang under the shaft.
+	# Turn the holding wrist so the grip stays fixed through locomotion.
+	if field.at_ease and field.carry_form=="scythe" and field.carry.has("primary_mount"):
+		var wrist: int = field.right.bone
+		var rest := skeleton.get_bone_global_pose(wrist)
+		var grip: Basis = field.carry.primary_mount.basis.orthonormalized()
+		var shaft := (rest.basis*grip).y
+		shaft.y = clampf(shaft.y*.4,.06,.24)
+		shaft = shaft.normalized()
+		var down := Vector3.DOWN.slide(shaft).normalized()
+		var palm := Basis(down,shaft,down.cross(shaft))*grip.transposed()
+		field.carry.lowering = minf(1.,float(field.carry.get("lowering",0.))+delta/.28)
+		set_world_rotation(skeleton,wrist,rest.basis.orthonormalized().slerp(palm,smoothstep(0.,1.,field.carry.lowering)))
+		skeleton.force_update_all_bone_transforms()
 	# Keep the actual grip rigid. Relax the elbow outside the thigh and let
 	# the weight under the handle swing slightly with the walking arm.
 	if field.at_ease and field.carry_form in ["bell","censer"] and field.carry.has("primary_mount"):

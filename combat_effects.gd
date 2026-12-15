@@ -128,6 +128,12 @@ func sync(events: Array,telegraphs: Array,key: String,world_position: Vector3,ra
 			if age>=float(contact_overrides.get(family+".lifetime",Contacts.DEFAULTS[family+".lifetime"])):continue
 			var strike:=point(event.strike_point) if event.has("strike_point") else at
 			effect=Contacts.create(self,family,stage.WILD_OFFSET+strike,strike-point(event.from),event.get("form",""),int(event.id),VisualPreferences.contact(contact_overrides,family,local_graphics),impact_emission,event.has("strike_point"))
+			if family=="impact" and event.get("form","")=="scythe" and event.has("strike_point"):
+				# The incoming face can sit over the shaft. Place the glint
+				# along the hit body towards the measured arc of the hook.
+				var inset := clampf(1.55-strike.distance_to(point(event.from)),0.,.38)
+				var blade_contact := strike.move_toward(at,inset)
+				effect.root.position=stage.WILD_OFFSET+blade_contact+Vector3.UP*1.12
 		elif event.kind=="ability" and event.shape in ["wildfire","flashover"]:
 			var root:=Node3D.new()
 			add_child(root)
