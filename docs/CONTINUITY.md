@@ -4,6 +4,14 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Approved weapon finishes · December 15, 2026
+
+**Local integration.** The [approved mix](BOTANICAL_ART_DIRECTION.md#held-weapon-finishes) follows the motion checkpoint at `7fb69ad7bd24588084fba86488af82c8ab3c2fad`. Seven Botanical and three Soft finishes apply to the held models. Five retain their original materials. The Lantern keeps its independent cast pulse. The existing grips, actions, combat rules and Moonwater scene grade are unchanged.
+
+**Evidence.** The scoped previews selected 279 Focused and 410 Connected suites through shared resources. Execution stayed on 18 targeted fixtures, all passed. See `.godot/validation/runs/wfinish-1215-check-<fixture>/<fixture>/verdict.json` in tvine, including both peers of `weapon_actions_coop`, both body rigs in `weapon_presentation`, `reviewed_weapon_attacks`, `dev02_lifecycle` and `look_lab`. The local review folder `Documents/Codex/PlantReview/WeaponArt/_studio` holds the model comparison (`flora-23fb10192a`, all 15 PNGs identical to the approved selections), paired poses (`flora-5ebc605a40`), staged Wilds lineups (`flora-fdb3ec0a73`), actual arena attacks (`flora-bfcaa12caa`) and shared material and Mirrorstep probe (`probe-feature.txt`).
+
+**Scope.** The isolated headless import logged 50 `get_multiple_md5` file errors, consistent with the [existing editor issue](TEXTURE_IMPORT_REVIEW.md). Generated sidecar edits were restored, all 803 tracked import records were checked for their cache targets and the four graphical runs completed cleanly. `production-import.log` and `production-import-churn.patch` retain the evidence. No packaged, full-suite or separate-PC validation.
+
 ### Weapon motion integration · December 15, 2026
 
 **Local main.** Owner approved the arsenal animation pass through `d27335d69c28f588ffa776ed60de31ad880d6da5` plus the Harvest Scythe contact correction. The integration is a local fast-forward from `4706a38097a2bdb783e5b50df73be89aff39d50f`. The weapon review notes below are historical. All 15 weapons have motion variations on both travellers and can be inspected in the solo Workbench. No further weapon changes are queued.

@@ -67,7 +67,7 @@ static func build(parent: Node3D,class_id: int,weapon_id: int,left_talon:=false)
   glow.mesh=sphere;glow.material_override=material;root.add_child(glow);glow.position=Vector3(0,0,.055)
  if form=="ring":preload("res://briar_disc_visuals.gd").attach(root)
  if form=="fan":build_lyre_strings(root)
- if form=="censer":prepare_omen_lantern(root)
+ Models.finish_held(root,form)
  if form in preload("res://weapon_motion_trail.gd").FORMS:
   preload("res://weapon_motion_trail.gd").attach_to(root)
  root.set_meta("handle",handle)
@@ -333,31 +333,14 @@ static func draw_reviewed(actor: Dictionary, form: String, phase: float, active:
  if form=="bow":
   var mesh: MeshInstance3D=weapon.get_meta("flex_mesh")
   mesh.set_blend_shape_value(0,Reviewed.scalar(state,Reviewed.FLEX))
-## The replacement is a rigid loop-held prop, with no Censer suspension rig.
-## Only its source-derived panel mask emits. Each actor owns its material.
-static func prepare_omen_lantern(weapon:Node3D)->void:
- var panels:Array=[]
- var model:Node3D=weapon.get_node("OmenLanternModel")
- for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-  for slot in mesh.mesh.get_surface_count():
-   var material:=mesh.get_active_material(slot) as StandardMaterial3D
-   if material==null or material.emission_texture==null:continue
-   var local:=material.duplicate() as StandardMaterial3D
-   local.emission_enabled=true;local.emission=Color("#81d6c7");local.emission_energy_multiplier=.28
-   # This prepared model has one surface. A mesh-wide instance override
-   # also follows the existing spectral material replacement boundary.
-   if mesh.mesh.get_surface_count()==1:mesh.material_override=local
-   else:mesh.set_surface_override_material(slot,local)
-   panels.append({"mesh":mesh,"slot":slot})
- weapon.set_meta("omen_panels",panels)
-
+## Only the original Lantern panel mask emits. Do not pulse a spectral replacement.
 static func pose_omen_lantern(weapon:Node3D,phase:float,active:bool)->void:
  var contact:=float(preload("res://weapon_motion.gd").profile("censer").release)
  var pulse:=smoothstep(0.0,contact,phase)*(1.0-smoothstep(contact,1.0,phase)) if active else 0.0
  for row in weapon.get_meta("omen_panels",[]):
-  # Spectral copies intentionally retain their own appearance shader.
-  var material:=row.mesh.get_active_material(row.slot) as StandardMaterial3D
-  if material!=null:material.emission_energy_multiplier=.28+.82*pulse
+  var material:=row.mesh.get_active_material(row.slot) as ShaderMaterial
+  if material!=null and material.shader==Models.BOTANICAL:
+   material.set_shader_parameter("lantern",Models.LANTERN_IDLE+.82*pulse)
 
 ## Each link inherits the reviewed rotation in grip space. Reach upgrades lengthen the released vine.
 static func draw_reviewed_lash(weapon: Node3D,state: Dictionary,reach: float,phase: float,active: bool) -> void:

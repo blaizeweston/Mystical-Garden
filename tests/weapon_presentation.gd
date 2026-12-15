@@ -42,6 +42,7 @@ func run() -> void:
 				check(not actor.visual_weapon.has_node("CoreSeed"),"weapon has no decorative Core marker: "+form)
 				if form=="fan":
 					check(actor.visual_weapon.scale.is_equal_approx(Vector3.ONE*.54),"Fan has its reviewed size on equip")
+				inspect_finish(actor.visual_weapon,form)
 				actor.visual_weapon.reparent(actor.model,false)
 				if form=="knives":
 					actor.secondary_weapon=Weapons.build(stage,class_id,weapon_id,true)
@@ -199,6 +200,30 @@ func inspect_carry(actor: Dictionary, form: String) -> void:
 		check(absf(weapon.global_basis.y.normalized().y)<.1,"spear stays level instead of lowering from a rifle pose")
 		check(right.x<-.14,"spear rear grip stays beside the body")
 
+func inspect_finish(weapon: Node3D, form: String) -> void:
+	# Check the actual held GLB on both travellers, including the five unchanged finishes.
+	var model: Node3D = weapon.get_child(0)
+	var mesh := model.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var original := mesh.mesh.surface_get_material(0) as StandardMaterial3D
+	var live := mesh.get_active_material(0)
+	var soft := {"spear":Color("#d6bba2"),"bell":Color("#e3cfb7"),"fan":Color("#e3cfb7")}
+	var palettes := {"bulwark":0,"staff":1,"threadbloom":1,"orb":1,"crossbow":2,"ring":2,"censer":3}
+	check(original!=null and original.albedo_texture!=null,"textured source preserved: "+form)
+	if soft.has(form):
+		var material := live as StandardMaterial3D
+		check(material!=null and material!=original and material.albedo_color.is_equal_approx(original.albedo_color*soft[form]),"soft tint on a separate material: "+form)
+		check(material!=null and is_equal_approx(material.normal_scale,original.normal_scale*.67) and is_equal_approx(material.metallic_specular,.25),"soft relief and shine: "+form)
+	elif palettes.has(form):
+		var material := live as ShaderMaterial
+		check(material!=null and material.shader==preload("res://assets/weapons/botanical_finish.gdshader") and material.get_shader_parameter("palette")==palettes[form],"approved botanical palette: "+form)
+		check(material!=null and material.get_shader_parameter("pigment")==original.albedo_texture and material.get_shader_parameter("veins")==original.normal_texture and material.get_shader_parameter("surface_map")==original.roughness_texture,"botanical uses the original maps: "+form)
+	else:
+		check(live==original,"original finish: "+form)
+	if form in ["crossbow","ring"]:
+		var extra := weapon.get_node("NockedArrow" if form=="crossbow" else "AwayDisc")
+		for piece:MeshInstance3D in extra.find_children("*","MeshInstance3D",true,false):
+			check(piece.get_active_material(0)==piece.mesh.surface_get_material(0),"secondary mesh keeps its own material: "+form)
+
 func inspect_attack(actor: Dictionary, form: String) -> void:
 	var contact := float(Motion.profile(form).release)
 	pose(actor,form,contact*.45,true)
@@ -226,10 +251,11 @@ func inspect_attack(actor: Dictionary, form: String) -> void:
 		var panels:Array=weapon.get_meta("omen_panels")
 		check(not panels.is_empty(),"the Lantern has a source-derived panel emission mask")
 		if not panels.is_empty():
-			var row:Dictionary=panels[0];var mask:=row.mesh.get_active_material(row.slot) as StandardMaterial3D
-			check(mask.emission_texture!=null and mask.emission_energy_multiplier>1.0,"the real pane brightens at the cast release")
+			var row:Dictionary=panels[0];var mask:=row.mesh.get_active_material(row.slot) as ShaderMaterial
+			var source_panel:StandardMaterial3D=row.mesh.mesh.surface_get_material(row.slot)
+			check(source_panel.emission_texture!=null and mask!=null and mask.get_shader_parameter("panel")==source_panel.emission_texture and mask.get_shader_parameter("lantern")>1.0,"the real pane brightens at the cast release")
 			pose(actor,form,0.0,false,0,.50)
-			check(is_equal_approx(mask.emission_energy_multiplier,.28),"the panel pulse returns to its idle baseline")
+			check(mask!=null and is_equal_approx(mask.get_shader_parameter("lantern"),.28),"the panel pulse returns to its idle baseline")
 	if form=="bow":
 		pose(actor,form,contact-.001,true)
 		check(actor.visual_weapon.get_node("NockedArrow").to_global(Vector3(0,.2,-.2)).distance_to(Field.hand(actor,false))<.035,"attack draw stays on the nock")

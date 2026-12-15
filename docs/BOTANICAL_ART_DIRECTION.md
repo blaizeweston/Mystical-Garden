@@ -14,6 +14,18 @@ December 15, 2026 · The owner approved the [Moonwater](LOOK_LAB.md#moonwater) p
 
 **Place.** Keep warmer bark around the Heart, moss and soil in the Outer Grove, wetter green-blue surfaces in the Sable Mire and cooler mineral shadow in the Hollow Below. Review living actors against each floor. A neutral model sheet alone can hide contrast problems.
 
+## Held weapon finishes
+
+December 15, 2026 · The owner approved the mixed Moonwater study. [Weapon assembly](../weapon_visuals.gd) asks [plant weapon models](../plant_weapon_models.gd) for a finish once per equip. Use the stable form, independent of class position, character rig or animation.
+
+| Finish | Approved weapons | Visual intent |
+|---|---|---|
+| Original | Heartwood Maul, Vine Bow, Graft Talons, Harvest Scythe, Grave Grasp | Keep the Maul's end grain and the Bow's narrow highlights. Preserve the Reaper's contrast. |
+| Soft | Briar Spear, Bloom Bell, Chorus Lyre | Tint the source material and reduce surface relief and glare. |
+| Botanical | Living Bulwark, Spore Staff, Threadbloom, Seed Focus, Bark Arbalest, Briar Disc, Omen Lantern | Bring out amber wood, lilac petals, green vines or carved ivory with a cool light behind it. |
+
+The project-authored [shader](../assets/weapons/botanical_finish.gdshader) reuses the GLB pigment, normals and packed roughness. The Lantern uses its original emission mask with a separate material per wearer for the cast pulse. Other finishes share a static material per form. Preserve the single textured surface on the primary model or revise the assignment and tests when replacing it. Keep strings, ammunition, the Disc sprite, spectral overrides and attack effects separate. No texture rebake, new geometry or change to the scene grade.
+
 ## Presentation changes
 
 - [Moonwater](../assets/shaders/moonwater.gdshader) retains the four existing controls and nine texture reads. It preserves some amber and green in the middle tones, lifts dark forms selectively and moderates broad, saturated highlights. It still runs below the HUD. World-space effects pass through the grade.

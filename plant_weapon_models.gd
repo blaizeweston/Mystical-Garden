@@ -28,6 +28,65 @@ const LYRE_STRUM_LAST := Vector3(.4209103,.4098849,.0253193)
 const SPELL_TIPS := {"staff":Vector3(.015,.68,.1128944612), "wand":Vector3(.037,.604,.021), "threadbloom":Vector3(.056,.285,.0024509988)}
 
 
+const BOTANICAL := preload("res://assets/weapons/botanical_finish.gdshader")
+enum Palette { HEARTWOOD, PETAL, VINE, IVORY }
+const PALETTES := {
+	"bulwark": Palette.HEARTWOOD,
+	"staff": Palette.PETAL, "threadbloom": Palette.PETAL, "orb": Palette.PETAL,
+	"crossbow": Palette.VINE, "ring": Palette.VINE,
+	"censer": Palette.IVORY,
+}
+const SOFT_TINT := {
+	"spear": Color("#d6bba2"), "bell": Color("#e3cfb7"), "fan": Color("#e3cfb7"),
+}
+const LANTERN_IDLE := 0.28
+static var shared_finishes: Dictionary = {}
+
+
+static func _finish(form: String, source: StandardMaterial3D) -> Material:
+	if SOFT_TINT.has(form):
+		var soft := source.duplicate() as StandardMaterial3D
+		soft.albedo_color *= SOFT_TINT[form]
+		soft.normal_scale *= 0.67
+		soft.metallic_specular = 0.25
+		return soft
+	var art := ShaderMaterial.new()
+	art.shader = BOTANICAL
+	art.set_shader_parameter("palette", PALETTES[form])
+	art.set_shader_parameter("pigment", source.albedo_texture)
+	art.set_shader_parameter("veins", source.normal_texture)
+	art.set_shader_parameter("surface_map", source.roughness_texture)
+	art.set_shader_parameter("normal_strength", source.normal_scale)
+	if form == "censer":
+		art.set_shader_parameter("panel", source.emission_texture)
+		art.set_shader_parameter("lantern", LANTERN_IDLE)
+	return art
+
+
+## Only the held model's single textured surface gets a finish. Ammunition,
+## strings, the away disc and effects are separate children of the weapon.
+static func finish_held(weapon: Node3D, form: String) -> void:
+	if not PALETTES.has(form) and not SOFT_TINT.has(form):
+		return
+	var definition: Dictionary = preload("res://plant_polearms.gd").WEAPONS[form] if form == "spear" else MODELS[form]
+	var model := weapon.get_node(NodePath(definition.name))
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if not mesh.mesh is ArrayMesh or mesh.mesh.get_surface_count() != 1:
+			continue
+		var source := mesh.get_active_material(0) as StandardMaterial3D
+		if source == null or source.albedo_texture == null:
+			continue
+		if form == "censer":
+			# Cast brightness belongs to the wearer. Spectral copies replace this override.
+			mesh.material_override = _finish(form, source)
+			weapon.set_meta("omen_panels", [{"mesh": mesh, "slot": 0}])
+		else:
+			if not shared_finishes.has(form):
+				shared_finishes[form] = _finish(form, source)
+			mesh.material_override = shared_finishes[form]
+		return
+
+
 static func attach(root: Node3D, form: String, left_talon:=false) -> void:
 	var definition: Dictionary = MODELS[form]
 	var model: Node3D = (TALON_LEFT if form=="knives" and left_talon else definition.scene).instantiate()
