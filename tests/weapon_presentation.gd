@@ -313,6 +313,9 @@ func inspect_variations(parent: Node3D, body: int, class_id: int, weapon_id: int
 		var windup := 0.
 		var follow := 0.
 		var error := 0.
+		var accents := [0.,0.]
+		var lead_travel := 0.
+		var peak_gather := 0.
 		for tick in range(-12,181 if held else 61):
 			var phase := fposmod(tick/60.,1.) if held else clampf(tick/60.,0.,1.)
 			for side in 2:
@@ -324,13 +327,22 @@ func inspect_variations(parent: Node3D, body: int, class_id: int, weapon_id: int
 					sample=2.*float(profile.release)-phase
 				Avatar.animate(pair[side],tick>=0,sample,form,actions[side],1./120.)
 				Weapons.animate(pair[side],form,sample,tick>=0,0.,weapon.reach,actions[side])
+				if tick<0 or form=="spear": continue
+				var field: Dictionary = pair[side].field_rig
+				var skeleton: Skeleton3D = field.skeleton
+				var base: Dictionary = field.gesture_base
+				accents[side] = maxf(accents[side],skeleton.get_bone_pose_rotation(spine).angle_to(base.rotations[spine]))
+				var transfer := skeleton.get_bone_pose_position(field.pelvis).distance_to(base.hips)
+				lead_travel = maxf(lead_travel,transfer)
+				if held:
+					peak_gather = maxf(peak_gather,bone_point(skeleton,"hand_l").y-bone_point(skeleton,"upperarm_l").y)
 			if tick<0: continue
 			if held:
 				if tick%60==30: peaks.append(pair[0].visual_weapon.get_node("WeaponTip").global_position)
 				continue
 			var rotation := rig.get_bone_global_pose(spine).basis.get_rotation_quaternion()
 			var difference := rotation.angle_to(other.get_bone_global_pose(spine).basis.get_rotation_quaternion())
-			if absf(phase-float(profile.release))<.06:
+			if absf(phase-float(profile.release))<.06 or (form=="scythe" and phase>=.36 and phase<=.74):
 				var prop: Transform3D=pair[0].visual_weapon.global_transform
 				var alt: Transform3D=pair[1].visual_weapon.global_transform
 				error=maxf(error,maxf(prop.origin.distance_to(alt.origin),difference))
@@ -339,7 +351,24 @@ func inspect_variations(parent: Node3D, body: int, class_id: int, weapon_id: int
 					error=maxf(error,rig.get_bone_global_pose(bone).origin.distance_to(other.get_bone_global_pose(bone).origin))
 			elif phase<profile.release: windup=maxf(windup,difference)
 			else: follow=maxf(follow,difference)
+		if form!="spear":
+			check(minf(accents[0],accents[1])>.15,"both passes carry through the torso "+str([form,body,accents]))
+			if form not in ["hammer","staff"]:
+				check(lead_travel>.05,"stationary weight transfer "+str([form,body,lead_travel]))
+			for side in 2:
+				var actor: Dictionary=pair[side]
+				actor.speed=3.5
+				actor.pace=1.
+				Avatar.animate(actor,true,.20,form,actions[side],1./120.)
+				var field: Dictionary=actor.field_rig
+				var skeleton: Skeleton3D=field.skeleton
+				var base: Dictionary=field.gesture_base
+				check(skeleton.get_bone_pose_position(field.pelvis).is_equal_approx(base.hips),"running hips kept "+form)
+				for joint in ["thigh_l","thigh_r","calf_l","calf_r","foot_l","foot_r"]:
+					var bone := skeleton.find_bone(joint)
+					check(skeleton.get_bone_pose_rotation(bone).is_equal_approx(base.rotations[bone]),"running gait kept "+form+" "+joint)
 		if held:
+			check(peak_gather>.12,"Threadbloom free hand lifts visibly above the shoulder")
 			for i in 3: check(peaks[i].distance_to(peaks[(i+1)%3])>.09,"three distinct Threadbloom beats")
 		else:
 			check(windup>.075 and follow>.075,"distinct attack load and recovery "+actions[0].clip)

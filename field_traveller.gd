@@ -321,8 +321,9 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		field.erase("bulwark_phase")
 		field.erase("bulwark_step")
 		field.erase("bulwark_plant")
+	var hand_travel := Vector3.ZERO
 	if active and not bulwark_basic and not motion.get("ability",false) and motion.get("equipped",true):
-		accent_attack(actor,form,phase,motion,old_pose)
+		hand_travel = accent_attack(actor,form,phase,motion,old_pose)
 	var lowest := INF
 	for sole in field.soles:
 		lowest = minf(lowest,(skeleton.get_bone_global_pose(sole.bone)*sole.point).y)
@@ -334,7 +335,7 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 	if not WeaponPoses.DEFINITIONS.has(form) or (active and bool(motion.get("ability",false))):
 		return
 	if staff_basic:
-		pose_staff_hands(skeleton,field)
+		pose_staff_hands(skeleton,field,hand_travel)
 		return
 	if maul_basic:
 		pose_maul_hands(skeleton,field)
@@ -497,96 +498,212 @@ static func shoulder_position(skeleton: Skeleton3D, palm: Dictionary) -> Vector3
 	var upper_arm := skeleton.get_bone_parent(skeleton.get_bone_parent(palm.bone))
 	return skeleton.to_global(skeleton.get_bone_global_pose(upper_arm).origin)
 
-# Second pass through each pair of authored clips. The load and follow-through
-# change with the grip. Pitch, twist and side bend are in rig space, in radians.
-# Use the received clip for handedness even if a cast advanced the pose sequence.
+# Each clip carries two approaches and recoveries. Keep the replicated clip's
+# handedness even when an intervening cast advances the pose sequence.
+# A pair of spine angles per pass (pitch, twist, bank in radians), and the
+# stationary lead step (width, forward distance in rig metres). Negative
+# width takes the step on the other boot.
 const ATTACK_ACCENTS := {
-	"Attack_maul_overhead":    [Vector3(-.26,-.08,-.08), Vector3(.32,.07,.06), .152],
-	"Attack_maul_sweep":       [Vector3(.11,.36,.18), Vector3(.14,-.35,-.18), .121],
-	"Attack_staff_forward":    [Vector3(-.19,.13,-.05), Vector3(.14,-.09,.08), .061],
-	"Attack_staff_side":       [Vector3(.08,-.22,-.16), Vector3(-.11,.26,.13), .064],
-	"Attack_focus_push":       [Vector3(.18,-.12,.05), Vector3(-.17,.12,-.08), .089],
-	"Attack_focus_gather":     [Vector3(-.09,.19,-.19), Vector3(.15,-.21,.10), .056],
-	"Attack_bow_upright":      [Vector3(.12,.09,-.13), Vector3(-.10,-.12,.03), .091],
-	"Attack_bow_canted":       [Vector3(.03,-.13,.19), Vector3(-.08,.11,-.14), .062],
-	"Attack_crossbow_raised":  [Vector3(.14,.09,.06), Vector3(-.17,-.11,-.04), .084],
-	"Attack_crossbow_low":     [Vector3(.08,-.13,-.11), Vector3(-.03,.19,.15), .102],
-	"Attack_ring_sidearm":     [Vector3(.09,-.25,-.13), Vector3(.07,.32,.14), .089],
-	"Attack_ring_rising":      [Vector3(.19,-.14,.15), Vector3(-.16,.16,-.12), .105],
-	"Attack_knives_right":     [Vector3(.05,-.09,-.06), Vector3(.14,.17,.10), .055],
-	"Attack_knives_left":      [Vector3(.05,.09,.06), Vector3(.14,-.17,-.10), .055],
-	"Attack_scythe_crossing":  [Vector3(.14,-.27,-.15), Vector3(.12,.31,.17), .109],
-	"Attack_scythe_return":    [Vector3(-.06,.26,.16), Vector3(.21,-.24,-.11), .085],
-	"Attack_whip_forehand":    [Vector3(-.13,-.17,-.10), Vector3(.17,.26,.07), .076],
-	"Attack_whip_backhand":    [Vector3(.07,.23,.13), Vector3(-.14,-.25,-.06), .064],
-	"Attack_bell_lift":        [Vector3(.17,-.07,-.11), Vector3(-.18,.12,.08), .092],
-	"Attack_bell_outward":     [Vector3(-.11,.14,.09), Vector3(.17,-.21,-.09), .059],
-	"Attack_censer_forward":   [Vector3(-.12,-.24,.05), Vector3(.21,.17,-.08), .072],
-	"Attack_censer_diagonal":  [Vector3(.07,.21,.18), Vector3(-.12,-.22,-.16), .076],
-	"Attack_fan_forehand":     [Vector3(.10,-.11,-.10), Vector3(-.07,.16,.13), .048],
-	"Attack_fan_backhand":     [Vector3(-.08,.14,.11), Vector3(.14,-.16,-.07), .045],
+	"Attack_maul_overhead": [
+		Vector3(-.23,.15,.08), Vector3(.24,.08,-.08),
+		Vector3(-.35,-.15,-.14), Vector3(.34,-.16,.11), Vector2.ZERO],
+	"Attack_maul_sweep": [
+		Vector3(.03,.31,.12), Vector3(.15,-.24,-.12),
+		Vector3(.18,.44,-.10), Vector3(.03,-.41,.10), Vector2.ZERO],
+	"Attack_staff_forward": [
+		Vector3(-.16,-.17,-.08), Vector3(.18,.13,.11),
+		Vector3(.09,.21,.15), Vector3(-.14,-.13,-.12), Vector2.ZERO],
+	"Attack_staff_side": [
+		Vector3(.08,-.29,-.14), Vector3(.08,.33,.16),
+		Vector3(-.20,-.12,.14), Vector3(.21,.13,-.14), Vector2.ZERO],
+	"Attack_focus_push": [
+		Vector3(.24,.11,-.05), Vector3(-.15,.16,-.07),
+		Vector3(-.17,.18,-.09), Vector3(.25,-.15,.14), Vector2(.05,.14)],
+	"Attack_focus_gather": [
+		Vector3(-.20,-.19,.14), Vector3(.17,-.19,-.16),
+		Vector3(.22,-.26,.12), Vector3(-.17,-.10,.12), Vector2(-.08,.10)],
+	"Attack_bow_upright": [
+		Vector3(.12,-.23,-.05), Vector3(-.14,.11,-.09),
+		Vector3(.23,.11,-.18), Vector3(-.04,-.21,.13), Vector2(.12,.08)],
+	"Attack_bow_canted": [
+		Vector3(-.09,-.15,.22), Vector3(.14,.15,-.17),
+		Vector3(.17,-.27,.09), Vector3(-.17,.04,.11), Vector2(.09,.14)],
+	"Attack_crossbow_raised": [
+		Vector3(.09,.17,-.11), Vector3(-.20,-.15,-.06),
+		Vector3(.18,-.14,.10), Vector3(-.11,.12,.14), Vector2(.06,.12)],
+	"Attack_crossbow_low": [
+		Vector3(.19,-.15,-.14), Vector3(-.11,.20,.13),
+		Vector3(.12,.15,.16), Vector3(-.22,-.07,-.17), Vector2(.11,.08)],
+	"Attack_ring_sidearm": [
+		Vector3(.10,-.43,-.18), Vector3(.14,.40,.19),
+		Vector3(-.13,-.31,.12), Vector3(.27,.27,-.10), Vector2(.10,.19)],
+	"Attack_ring_rising": [
+		Vector3(.29,-.19,.15), Vector3(-.24,.25,-.12),
+		Vector3(.14,-.39,-.19), Vector3(-.13,.39,.14), Vector2(.07,.21)],
+	"Attack_knives_right": [
+		Vector3(.09,-.20,-.15), Vector3(.19,.27,.11),
+		Vector3(-.06,-.31,.11), Vector3(.09,.34,-.12), Vector2(-.06,.23)],
+	"Attack_knives_left": [
+		Vector3(.09,.20,.15), Vector3(.19,-.27,-.11),
+		Vector3(-.06,.31,-.11), Vector3(.09,-.34,.12), Vector2(.06,.23)],
+	"Attack_scythe_crossing": [
+		Vector3(.21,-.35,-.16), Vector3(.08,.36,.17),
+		Vector3(-.08,-.22,.15), Vector3(.25,.26,-.15), Vector2(.14,.08)],
+	"Attack_scythe_return": [
+		Vector3(-.12,.29,.16), Vector3(.21,-.36,-.15),
+		Vector3(.22,.37,-.10), Vector3(-.09,-.24,.20), Vector2(-.14,.08)],
+	"Attack_whip_forehand": [
+		Vector3(-.13,-.26,-.16), Vector3(.23,.27,.12),
+		Vector3(.18,-.15,.09), Vector3(-.12,.15,-.13), Vector2(.04,.18)],
+	"Attack_whip_backhand": [
+		Vector3(.14,.30,.12), Vector3(-.10,-.31,-.12),
+		Vector3(-.17,.19,-.18), Vector3(.19,-.26,.10), Vector2(-.08,.13)],
+	"Attack_bell_lift": [
+		Vector3(.26,-.09,-.11), Vector3(-.23,.14,.14),
+		Vector3(.14,.22,.19), Vector3(.18,-.16,-.09), Vector2(.04,.11)],
+	"Attack_bell_outward": [
+		Vector3(-.17,.21,.11), Vector3(.19,-.24,-.12),
+		Vector3(.15,-.17,-.18), Vector3(-.09,.26,.13), Vector2(.12,.06)],
+	"Attack_censer_forward": [
+		Vector3(-.16,-.30,.17), Vector3(.22,.21,-.14),
+		Vector3(.19,-.19,-.10), Vector3(-.18,.29,.10), Vector2(.04,.17)],
+	"Attack_censer_diagonal": [
+		Vector3(.19,.29,.21), Vector3(-.15,-.30,-.18),
+		Vector3(-.16,.21,-.11), Vector3(.16,-.16,.15), Vector2(-.12,.06)],
+	"Attack_fan_forehand": [
+		Vector3(.10,-.22,-.16), Vector3(-.12,.19,.19),
+		Vector3(-.12,-.11,.13), Vector3(.13,.27,-.12), Vector2(.08,.04)],
+	"Attack_fan_backhand": [
+		Vector3(-.11,.22,.17), Vector3(.15,-.22,-.12),
+		Vector3(.18,.14,-.13), Vector3(-.09,-.26,.16), Vector2(-.08,.04)],
 }
 
-static func accent_attack(actor: Dictionary, form: String, phase: float, motion: Dictionary, old_pose: Array[Quaternion]) -> void:
+# Weight arrives ahead of the hands. Stay planted through release, then
+# unwind as the foot returns. Never drive actor displacement from the rig.
+static func attack_stance(form: String, clip: String, phase: float, second: bool) -> Dictionary:
+	var style: Array = ATTACK_ACCENTS.get(clip,[])
+	if style.is_empty(): return {}
+	var contact := float(Motion.profile(form).release)
+	var offset := phase-contact
+	var prepare := contact * (.57 if second else .43)
+	var loaded := smoothstep(0.,prepare,phase) * (1.-smoothstep(prepare,contact-.07,phase))
+	var settle := .40
+	match form:
+		"hammer","censer": settle = .54
+		"crossbow": settle = .21
+		"bow","knives": settle = .30
+	var tail := lerpf(contact,1.,settle)
+	var follow := smoothstep(contact+.07,tail,phase)*(1.-smoothstep(tail,1.,phase))
+	if form=="scythe":
+		# Frames 15–25 of the 30-frame clip sweep the authored cutting
+		# plane. Transfer the weight before and after that entire interval.
+		loaded = smoothstep(0.,.16,phase)*(1.-smoothstep(.16,.35,phase))
+		follow = smoothstep(.75,.87,phase)*(1.-smoothstep(.87,1.,phase))
+	var index := 2 if second else 0
+	var bend: Vector3 = style[index]*loaded + style[index+1]*follow
+	var plant := smoothstep(0.,contact*.78,phase)*(1.-smoothstep(tail,1.,phase))
+	var step: Vector2 = style[4]
+	var shift := Vector3(-.22*bend.z,-.08*loaded-.06*follow,.27*bend.x)
+	var turn := smoothstep(-.19,.19,offset)*2.-1.
+	match form:
+		"staff":
+			# Draw the flower out to one side or lift it before the push.
+			# Translate both palms together to keep the reviewed upright shaft.
+			var side_cast := clip=="Attack_staff_side"
+			var lift := .19 if side_cast == second else -.10
+			var spread := -.23 if side_cast else .08
+			return {"bend":bend,"grip":Vector3(spread,lift,.075)*loaded + Vector3(-spread*.65,-lift*.55,.08)*follow}
+		"hammer":
+			# Carry the weight through the strike instead of pulling up early.
+			if clip=="Attack_maul_overhead":
+				bend.x += .24*smoothstep(-.20,.04,offset)*(1.-smoothstep(.04,.45,offset))
+			elif clip=="Attack_maul_sweep":
+				bend += Vector3(.12,-.21*turn,-.09*turn)*plant
+			return {"bend":bend}
+		"knives":
+			var side := signf(step.x)
+			bend += Vector3(.24,side*turn*-.21,-side*.14)*plant
+			shift += Vector3(side*.085,-.115,.135)*plant
+		"whip":
+			bend.x += .19*plant
+			shift += Vector3(.04,-.072,.125)*plant
+		"bell":
+			shift.y -= .10*loaded
+		"orb":
+			shift += Vector3(-.10 if clip=="Attack_focus_gather" else .035,-.065,0.)*loaded
+		"ring":
+			shift.z += .10*(follow-loaded)
+		"crossbow","bow":
+			shift.z -= (.105 if form=="crossbow" else .045)*follow
+	var advance := Vector3(step.x,0.,step.y)*plant
+	advance.y = .05*sin(PI*plant)
+	return {"bend":bend,"plant":plant,"shift":shift,"lead":advance,"right":step.x<0.}
+
+static func accent_attack(actor: Dictionary, form: String, phase: float, motion: Dictionary, old_pose: Array[Quaternion]) -> Vector3:
 	var sequence := int(motion.get("combo",0))
 	var field: Dictionary = actor.field_rig
 	var rig: Skeleton3D = field.skeleton
 	var bend := Vector3.ZERO
-	var sink := 0.
+	var gesture := Vector3.ZERO
 	var gather := 0.
 	var stride := {}
 	if form == "spear":
-		if sequence <= 0 or not Spear.data.clips.has(motion.get("clip","")): return
+		if sequence <= 0 or not Spear.data.clips.has(motion.get("clip","")): return Vector3.ZERO
 		stride = Spear.stance(motion,phase)
 		bend = stride.bend
 	elif form == "threadbloom":
-		if not motion.get("maintaining",false): return
+		if not motion.get("maintaining",false): return Vector3.ZERO
 		# Draw in a loop, lift the strand, then pluck it low. Each gesture
 		# returns to the same hand position at the pulse boundary.
 		var wave := sin(PI * phase)
 		var amount := wave * wave
 		match posmod(sequence-1,3):
 			0:
-				bend = Vector3(.13,-.21,-.07) * amount
-				gather = amount * .52
+				bend = Vector3(.16,-.30,-.11) * amount
+				gesture = Vector3(.35,-.16,.34)
 			1:
-				bend = Vector3(-.20,.09,.15) * amount
-				gather = amount
+				bend = Vector3(-.26,.14,.21) * amount
+				gesture = Vector3(-.12,.23,.39)
 			2:
-				bend = Vector3(.19,.21,-.11) * amount
-				gather = amount * .25
-		sink = maxf(0.,bend.x) * .38
+				bend = Vector3(.24,.29,-.14) * amount
+				gesture = Vector3(.07,-.34,.35)
+		gather = amount
+		stride = {"plant":amount,"lead":Vector3.ZERO,
+			"shift":Vector3(-bend.z*.23,-maxf(0.,bend.x)*.42,bend.x*.27)}
 	else:
-		if sequence <= 0 or (sequence-1)%4 < 2: return
-		var style: Array = ATTACK_ACCENTS.get(motion.get("clip",""),[])
-		if style.is_empty(): return
-		var contact := float(Motion.profile(form).release)
-		# Keep the whole contact window exactly on the authored pose, including
-		# draw release, projectile sockets and the two-handed grip corrections.
-		var preload_end := contact - .07
-		var load_weight := smoothstep(0.,preload_end*.48,phase) * (1.-smoothstep(preload_end*.48,preload_end,phase))
-		var follow := smoothstep(contact+.07,lerpf(contact,1.,.52),phase) * (1.-smoothstep(lerpf(contact,1.,.52),1.,phase))
-		if load_weight + follow <= 0.: return
-		bend = style[0]*load_weight + style[1]*follow
-		sink = style[2]*(load_weight + follow*(.25 if style[1].x < 0. else 1.))
+		if sequence<=0: return Vector3.ZERO
+		stride = attack_stance(form,motion.get("clip",""),phase,(sequence-1)%4>=2)
+		if stride.is_empty(): return Vector3.ZERO
+		bend = stride.bend
+		if form in ["ring","whip","bell","censer"]:
+			# A free arm counterbalances the cast. Let the authored hand
+			# take over before release, including the disc's return.
+			var contact := float(Motion.profile(form).release)
+			var pull := smoothstep(0.,contact*.5,phase)*(1.-smoothstep(contact*.5,contact-.07,phase))
+			var reach := smoothstep(contact+.07,contact+.22,phase)*(1.-smoothstep(contact+.22,1.,phase))
+			gather = maxf(pull,reach)
+			match form:
+				"ring": gesture = Vector3(.31,-.10,.33) if pull>reach else Vector3(.38,-.20,-.19)
+				"whip": gesture = Vector3(.24,.08,.24) if pull>reach else Vector3(.12,-.06,.49)
+				"bell": gesture = Vector3(.11,-.27,.26) if pull>reach else Vector3(.31,.10,.29)
+				"censer": gesture = Vector3(.16,.01,.28) if pull>reach else Vector3(.38,-.24,.01)
 
 	for index in rig.get_bone_count():
 		old_pose[index] = rig.get_bone_pose_rotation(index)
 	field.gesture_base = {"rotations":old_pose, "hips":rig.get_bone_pose_position(field.pelvis)}
 	# A planted step offsets the animated ankle. Leave a moving gait alone.
 	var planted := 1.-smoothstep(.1,1.35,float(actor.get("speed",0.)))
-	var drop := sink * planted
-	if drop > .0001 or (not stride.is_empty() and planted > 0.):
+	if stride.has("lead") and planted > 0.:
 		var left := rig.find_bone("foot_l")
 		var right := rig.find_bone("foot_r")
 		var a := rig.get_bone_global_pose(left).origin
 		var b := rig.get_bone_global_pose(right).origin
-		var shift := Vector3(-bend.z*.18,-sink,bend.x*.24) * planted
-		var leg_weight := smoothstep(0.,.014,drop)
-		if not stride.is_empty():
+		if stride.get("right",false):
+			b += stride.lead * planted
+		else:
 			a += stride.lead * planted
-			shift = stride.shift * planted
-			leg_weight = smoothstep(0.,.08,stride.plant*planted)
+		var shift: Vector3 = stride.shift * planted
+		var leg_weight := smoothstep(0.,.08,stride.plant*planted)
 		var local := rig.get_bone_global_pose(rig.get_bone_parent(field.pelvis)).basis.inverse() * shift
 		rig.set_bone_pose_position(field.pelvis, field.gesture_base.hips + local)
 		pose_hand(rig, {"bone":left, "point":Vector3.ZERO}, rig.to_global(a), Vector3(.25,0,1), leg_weight, true)
@@ -600,9 +717,10 @@ static func accent_attack(actor: Dictionary, form: String, phase: float, motion:
 		var wrist: int = field.left.bone
 		var elbow := rig.get_bone_parent(wrist)
 		var anchor := rig.get_bone_global_pose(rig.get_bone_parent(elbow)).origin
-		var destination := anchor + Vector3(.09-.21*gather,-.25+.32*gather,.43)
+		var destination := anchor + gesture
 		pose_hand(rig, {"bone":wrist, "point":Vector3.ZERO}, rig.to_global(destination), Vector3(1,-.5,.1), gather, true)
 	rig.force_update_all_bone_transforms()
+	return stride.get("grip",Vector3.ZERO)
 
 
 ## A short plant at the start of a hold, then transfer weight over the same
@@ -749,7 +867,7 @@ static func set_world_rotation(skeleton: Skeleton3D, bone: int, rotation: Basis)
 	skeleton.set_bone_pose_rotation(bone,local.get_rotation_quaternion().normalized())
 
 
-static func pose_staff_hands(skeleton: Skeleton3D, field: Dictionary) -> void:
+static func pose_staff_hands(skeleton: Skeleton3D, field: Dictionary, travel := Vector3.ZERO) -> void:
 	var sample: Dictionary=field.staff_sample
 	var grips: Dictionary=field.staff
 	for side in ["right","left"]:
@@ -759,7 +877,7 @@ static func pose_staff_hands(skeleton: Skeleton3D, field: Dictionary) -> void:
 	var shoulder:=skeleton.get_bone_parent(elbow)
 	var arm_length:=skeleton.get_bone_global_rest(shoulder).origin.distance_to(skeleton.get_bone_global_rest(elbow).origin)+skeleton.get_bone_global_rest(elbow).origin.distance_to(skeleton.get_bone_global_rest(wrist).origin)
 	var center:=shoulder_position(skeleton,grips.right).lerp(shoulder_position(skeleton,grips.left),.5)
-	var palm: Vector3=center+skeleton.global_basis*(Vector3(sample.right_point)-Vector3(sample.shoulder_center))*arm_length/float(sample.arm_length)
+	var palm: Vector3=center+skeleton.global_basis*travel+skeleton.global_basis*(Vector3(sample.right_point)-Vector3(sample.shoulder_center))*arm_length/float(sample.arm_length)
 	# Weapons keep their model size when character height changes. Fit to that
 	# world-space shaft, not a stretched copy of the skeleton's Y axis.
 	var orientation: Basis=(skeleton.global_basis*Basis(sample.weapon)).orthonormalized()
