@@ -55,6 +55,10 @@ func sample(prop: Node3D, form: String, phase: float, running: bool, action: Dic
 	var life:=float(values.get("trail.fade",CONTROLS["trail.fade"][0]))
 	if form=="knives": life*=.66
 	var drawing:=running and phase>=contact-.23 and phase<=contact+.19
+	# The spear circles out to the side during preparation. Trace only
+	# the crossing, so the windup and the return to guard leave no false arc.
+	if form=="spear" and combo>0 and action.get("clip","")=="Attack_spear_sweep":
+		drawing=running and absf(phase-contact)<=.12
 	if times.is_empty() and not drawing: return
 	while not times.is_empty() and times[0]<clock-life:
 		times.pop_front()

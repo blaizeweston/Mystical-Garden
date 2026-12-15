@@ -317,8 +317,13 @@ func inspect_variations(parent: Node3D, body: int, class_id: int, weapon_id: int
 			var phase := fposmod(tick/60.,1.) if held else clampf(tick/60.,0.,1.)
 			for side in 2:
 				if held: actions[side].combo=1+floori(tick/60.)
-				Avatar.animate(pair[side],tick>=0,phase,form,actions[side],1./120.)
-				Weapons.animate(pair[side],form,phase,tick>=0,0.,weapon.reach,actions[side])
+				# The return sweep crosses the same arc in reverse. Compare
+				# matching points either side of the same exact contact key.
+				var sample := phase
+				if side==1 and actions[side].clip=="Attack_spear_sweep" and absf(phase-profile.release)<.06:
+					sample=2.*float(profile.release)-phase
+				Avatar.animate(pair[side],tick>=0,sample,form,actions[side],1./120.)
+				Weapons.animate(pair[side],form,sample,tick>=0,0.,weapon.reach,actions[side])
 			if tick<0: continue
 			if held:
 				if tick%60==30: peaks.append(pair[0].visual_weapon.get_node("WeaponTip").global_position)

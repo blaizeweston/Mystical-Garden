@@ -501,8 +501,6 @@ static func shoulder_position(skeleton: Skeleton3D, palm: Dictionary) -> Vector3
 # change with the grip. Pitch, twist and side bend are in rig space, in radians.
 # Use the received clip for handedness even if a cast advanced the pose sequence.
 const ATTACK_ACCENTS := {
-	"Attack_spear":            [Vector3(-.12,-.23,-.08), Vector3(.21,.07,.03), .094],
-	"Attack_spear_sweep":      [Vector3(.14,.29,.14), Vector3(.09,-.34,-.16), .077],
 	"Attack_maul_overhead":    [Vector3(-.26,-.08,-.08), Vector3(.32,.07,.06), .152],
 	"Attack_maul_sweep":       [Vector3(.11,.36,.18), Vector3(.14,-.35,-.18), .121],
 	"Attack_staff_forward":    [Vector3(-.19,.13,-.05), Vector3(.14,-.09,.08), .061],
@@ -536,7 +534,12 @@ static func accent_attack(actor: Dictionary, form: String, phase: float, motion:
 	var bend := Vector3.ZERO
 	var sink := 0.
 	var gather := 0.
-	if form == "threadbloom":
+	var stride := {}
+	if form == "spear":
+		if sequence <= 0 or not Spear.data.clips.has(motion.get("clip","")): return
+		stride = Spear.stance(motion,phase)
+		bend = stride.bend
+	elif form == "threadbloom":
 		if not motion.get("maintaining",false): return
 		# Draw in a loop, lift the strand, then pluck it low. Each gesture
 		# returns to the same hand position at the pulse boundary.
@@ -570,20 +573,24 @@ static func accent_attack(actor: Dictionary, form: String, phase: float, motion:
 	for index in rig.get_bone_count():
 		old_pose[index] = rig.get_bone_pose_rotation(index)
 	field.gesture_base = {"rotations":old_pose, "hips":rig.get_bone_pose_position(field.pelvis)}
-	# The feet follow their existing anchors. Leave a moving gait alone.
+	# A planted step offsets the animated ankle. Leave a moving gait alone.
 	var planted := 1.-smoothstep(.1,1.35,float(actor.get("speed",0.)))
 	var drop := sink * planted
-	if drop > .0001:
+	if drop > .0001 or (not stride.is_empty() and planted > 0.):
 		var left := rig.find_bone("foot_l")
 		var right := rig.find_bone("foot_r")
 		var a := rig.get_bone_global_pose(left).origin
 		var b := rig.get_bone_global_pose(right).origin
 		var shift := Vector3(-bend.z*.18,-sink,bend.x*.24) * planted
 		var leg_weight := smoothstep(0.,.014,drop)
+		if not stride.is_empty():
+			a += stride.lead * planted
+			shift = stride.shift * planted
+			leg_weight = smoothstep(0.,.08,stride.plant*planted)
 		var local := rig.get_bone_global_pose(rig.get_bone_parent(field.pelvis)).basis.inverse() * shift
 		rig.set_bone_pose_position(field.pelvis, field.gesture_base.hips + local)
 		pose_hand(rig, {"bone":left, "point":Vector3.ZERO}, rig.to_global(a), Vector3(.25,0,1), leg_weight, true)
-		pose_hand(rig, {"bone":right, "point":Vector3.ZERO}, rig.to_global(b), Vector3(-.25,0,1), leg_weight, true)
+		pose_hand(rig, {"bone":right, "point":Vector3.ZERO}, rig.to_global(b), Vector3(-.55 if form=="spear" else -.25,0,1), leg_weight, true)
 	var spine := rig.find_bone("spine_01")
 	var neck := rig.find_bone("neck_01")
 	var gaze := rig.get_bone_global_pose(neck).basis

@@ -2,7 +2,7 @@ extends RefCounted
 ## The approved Blender thrust/sweep, retargeted onto either visible character.
 ## Rotations come from imported clips; companion samples preserve authored wrist
 ## orientation, elbow planes and sliding contacts across different proportions.
-## No gameplay state, clock, damage, locomotion or procedural attack trajectory.
+## The extra step and arc timing are visual only. Both use the accepted action phase.
 const Native = preload("res://traveller_weapon_animation.gd")
 const Locomotion = preload("res://traveller_locomotion.gd")
 const THRUST = preload("res://assets/characters/spear_thrust.glb")
@@ -44,11 +44,67 @@ static func clip_name(motion: Dictionary) -> String:
 	var name: String=motion.get("clip","")
 	return name if data.clips.has(name) else "Attack_spear"
 
+# The host still selects a line or a sector. Use the replicated pose number
+# to choose a second performance of each, without another playback counter.
+static func alternate(motion: Dictionary) -> bool:
+	return (maxi(int(motion.get("combo",1)),1) - 1) % 4 >= 2
+
+static func stance(motion: Dictionary, phase: float) -> Dictionary:
+	var sweep := clip_name(motion) == "Attack_spear_sweep"
+	var returning := alternate(motion)
+	var contact := float(motion.get("contact",.42))
+	var offset := phase - contact
+	var load_in := smoothstep(0.,.18,phase) * (1. - smoothstep(-.24,-.07,offset))
+	var push := smoothstep(-.27,-.07,offset) * (1. - smoothstep(.105,.54,offset))
+	var after := smoothstep(.07,.30,offset) * (1. - smoothstep(.30,.57,offset))
+	var weight := smoothstep(0.,.24,phase) * (1.-smoothstep(.19,.56,offset))
+	var lean: Vector3
+	var shift: Vector3
+	var advance: Vector3
+	if sweep:
+		# Counterrotate into each sweep. The trailing shoulder catches up as
+		# the leading boot takes the weight, with a mirrored return.
+		var turn := (1. if not returning else -1.) * clampf(offset/.16,-1.,1.) * weight
+		lean = Vector3(.065*weight + .11*push, .21*turn, -.13*turn)
+		shift = Vector3(.115*turn, -.126*weight, .072*push)
+		advance = Vector3(.16,0.,.105)
+	else:
+		# One high preparation and one low gathering motion. Both drive
+		# through the same line and settle back onto the rear leg.
+		var high := -1. if returning else 1.
+		lean = Vector3(.25*push - .19*high*load_in + .11*high*after, -.21*load_in + .14*push, .115*high*(load_in-after))
+		shift = Vector3(.036*push,-.17*push - (.14 if returning else .055)*load_in - .09*after,.215*push-.058*load_in)
+		advance = Vector3(.05,0.,.37)
+	var step := smoothstep(.01,.34,phase) * (1.-smoothstep(.17,.56,offset))
+	return {"bend":lean, "shift":shift, "plant":weight,
+		"lead":advance * step + Vector3.UP * .077 * sin(PI * step)}
+
+# Both passes meet the same authored key on the exact release frame. Spend
+# more of the brief action crossing the arc and less time resting in guard.
+static func sweep_seconds(length: float, impact: float, offset: float, contact: float, reverse: bool) -> float:
+	var before := offset < 0.
+	var remaining := contact if before else 1. - contact
+	var end := 0. if before != reverse else length
+	var t := absf(offset)
+	var middle := minf(.087,remaining)
+	var span := absf(end - impact)
+	var speed := 2.65
+	var extra := maxf(0.,t-middle)
+	var progress := extra / maxf(.001, remaining-middle)
+	# Take up the quiet guard frames first, giving the sliding regrip
+	# enough time to settle on the way into the return arc.
+	if reverse and before:
+		progress = lerpf(progress,smoothstep(.73,1.,progress),.095)
+	var time := speed * t + (span - speed * remaining) * progress
+	return impact + signf(end - impact) * time
+
 static func seconds(player: AnimationPlayer, motion: Dictionary, phase: float, active: bool) -> float:
 	if not active:return 0.0
 	var name:=clip_name(motion)
 	var contact:=float(motion.get("contact",.42))
 	var impact:=float(data.clips[name].contact_seconds)
+	if name == "Attack_spear_sweep" and int(motion.get("combo",0)) > 0:
+		return sweep_seconds(player.get_animation(name).length,impact,phase-contact,contact,alternate(motion))
 	return lerpf(0,impact,clampf(phase/contact,0,1)) if phase<=contact else lerpf(impact,player.get_animation(name).length,clampf((phase-contact)/(1-contact),0,1))
 
 static func rotations(field: Dictionary, motion: Dictionary, phase: float, active: bool, baseline: Array[Quaternion]) -> Array[Quaternion]:
@@ -74,6 +130,15 @@ static func sample(field: Dictionary, motion: Dictionary, phase: float, active: 
 	result.rear_point=vector(a.rear_point).lerp(vector(b.rear_point),t)
 	result.shoulder_center=vector(a.shoulder_center).lerp(vector(b.shoulder_center),t)
 	result.arm_length=float(a.arm_length)
+	if active and clip_name(motion)=="Attack_spear" and int(motion.get("combo",0))>0:
+		# Tilt the model and both wrist frames together before fitting the hands.
+		var offset := phase - float(motion.get("contact",.42))
+		var windup := smoothstep(0.,.17,phase) * (1.-smoothstep(-.23,-.07,offset))
+		var settle := smoothstep(.07,.27,offset) * (1.-smoothstep(.27,.56,offset))
+		var sign_y := -1. if alternate(motion) else 1.
+		var tilt := Basis(Vector3.RIGHT,sign_y*(-.23*windup+.17*settle))
+		for key in ["weapon","right","left"]: result[key]=tilt*result[key]
+		result.rear_point += Vector3(0.,.067*sign_y*windup,0.)
 	return result
 
 static func quaternion(values: Array) -> Quaternion:

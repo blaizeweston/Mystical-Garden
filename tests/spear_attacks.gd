@@ -27,12 +27,14 @@ func run() -> void:
 	state=state.try_start(2720,650,420,3.1,"spear")
 	check(Motion.basic_variant("spear",state.basic_step()).clip=="Attack_spear","third attack is thrust again")
 	check(state.ready_at_ms()==3370 and state.duration_ms()==420,"original cadence and pose timing")
-	for body in 2:inspect_body(body)
+	for body in 2:
+		inspect_body(body)
+		for step in range(1,5): inspect_body(body,step)
 	await inspect_combat()
 	if not failed:print("PASS: approved spear clips on both bodies; locomotion/grips; thrust-sweep sequence, distinct authoritative hit geometry, footprint, terrain, once-only contact and rollback identity")
 	quit(1 if failed else 0)
 
-func inspect_body(body: int) -> void:
+func inspect_body(body: int, sequence := 0) -> void:
 	var parent:=Node3D.new();root.add_child(parent)
 	var stage:=preload("res://stage.gd").new()
 	var actor:=Avatar.build(parent)
@@ -52,14 +54,18 @@ func inspect_body(body: int) -> void:
 	var worst_clearance: Array=[]
 	var worst_step: Array=[]
 	for variant: Dictionary in Motion.profile("spear").basic_variants:
+		if sequence>0 and variant.clip!=Motion.basic_variant("spear",sequence).clip:continue
 		for speed in [0.0,1.4,3.5,7.0]:
 			actor.speed=speed;actor.pace=1.0 if speed>0 else 0.0
 			reference.speed=speed;reference.pace=actor.pace
 			var previous: Array[Quaternion]=[]
 			var across:=Vector2(INF,-INF)
+			var boot := rig.find_bone("foot_l")
+			var step_out := Vector3.ZERO
+			var tips: Array[Vector3]=[]
 			for step in 121:
 				var phase:=step/120.0
-				var action:={"equipped":true,"aim_yaw":0.0,"contact":.42,"clip":variant.clip}
+				var action:={"equipped":true,"aim_yaw":0.0,"contact":.42,"clip":variant.clip,"combo":sequence,"delivery":variant.delivery}
 				actor.gait_travel=speed*.0035;actor.gait_vector=Vector3.BACK*speed*.0035
 				reference.gait_travel=actor.gait_travel;reference.gait_vector=actor.gait_vector
 				Avatar.animate(actor,true,phase,"spear",action,.0035)
@@ -82,6 +88,14 @@ func inspect_body(body: int) -> void:
 							joint_step=previous[current.size()].angle_to(rotation);worst_step=[variant.clip,speed,phase,side,joint]
 						current.append(rotation)
 				previous=current
+				if sequence>0:
+					var ankle := rig.get_bone_global_pose(boot).origin
+					# Compare to this frame of the idle rig, including its startup blend.
+					var neutral:=lower_rig.get_bone_global_pose(boot).origin
+					if step==50:step_out=ankle-neutral
+					if speed==0. and step==64:check((ankle-neutral).distance_to(step_out)<.015,"boot stays planted through contact")
+					if speed==0. and step==120:check(ankle.distance_to(neutral)<.00001,"boot returns to guard")
+					tips.append(weapon.get_node("WeaponTip").global_position)
 				if variant.delivery=="sweep":
 					var tip: Vector3=weapon.get_node("WeaponTip").global_position
 					across=Vector2(minf(across.x,tip.x),maxf(across.y,tip.x))
@@ -89,12 +103,20 @@ func inspect_body(body: int) -> void:
 				# Compare against an independently animated locomotion-only character.
 				for bone in rig.get_bone_count():
 					check(rig.get_bone_global_pose(bone).is_finite(),"finite imported pose")
-					if not preload("res://traveller_weapon_animation.gd").upper_body(rig.get_bone_name(bone)):
+					if (sequence==0 or speed>0. or step==120) and not preload("res://traveller_weapon_animation.gd").upper_body(rig.get_bone_name(bone)):
 						lower_error=maxf(lower_error,(rig.get_bone_pose_rotation(bone)-lower_rig.get_bone_pose_rotation(bone)).length())
-				lower_error=maxf(lower_error,rig.get_bone_pose_position(actor.field_rig.pelvis).distance_to(lower_rig.get_bone_pose_position(reference.field_rig.pelvis)))
+				if sequence==0 or speed>0. or step==120:lower_error=maxf(lower_error,rig.get_bone_pose_position(actor.field_rig.pelvis).distance_to(lower_rig.get_bone_pose_position(reference.field_rig.pelvis)))
 				poses+=1
+			if sequence>0 and speed==0.:
+				if variant.delivery=="sweep":
+					check(step_out.x>.12,"lateral weight transfer")
+					var travel:=tips[59].x-tips[41].x
+					check(travel>2. if sequence==2 else travel< -2.,"opposite sweep paths cross through release")
+				else:
+					check(step_out.z>.30,"lead boot steps into thrust")
+					check(tips[21].y>tips[0].y+.18 if sequence==1 else tips[21].y<tips[0].y-.18,"high and low preparations")
 			if variant.delivery=="sweep":check(across.y-across.x>2.0,"sweep traverses the front instead of thrusting")
-	print("SPEAR BODY ",body," poses=",poses," grip_error_m=",grip_error," min_forearm_clearance_m=",clearance," max_arm_step_rad=",joint_step," lower_body_error=",lower_error)
+	print("SPEAR BODY ",body," sequence=",sequence," poses=",poses," grip_error_m=",grip_error," min_forearm_clearance_m=",clearance," max_arm_step_rad=",joint_step," lower_body_error=",lower_error)
 	print("SPEAR WORST: ",worst_clearance," / ",worst_step)
 	check(grip_error<.01,"both hands retain the sliding shaft on body "+str(body))
 	check(clearance>.14,"forearms stay outside the torso on body "+str(body))
@@ -123,7 +145,7 @@ func inspect_combat() -> void:
 		world.encounter.set_hp(target,1000);aligned.append(target)
 	var outside: int=world.encounter.register_scout(world.make_scout(0,Vector3(0,0,-2),10))
 	world.encounter.set_hp(outside,1000)
-	for step in 3:
+	for step in 4:
 		actor[Actions.STATE]=actor[Actions.STATE].with_ready_at(0)
 		for i in aligned.size():world.encounter.scout(aligned[i]).pos=Vector3(0,0,.65+.24*i)
 		world.encounter.scout(front).pos=Vector3(0,0,2.0)
@@ -134,7 +156,7 @@ func inspect_combat() -> void:
 		var shot: Dictionary=world.weapon_attacks.views()[0]
 		var event: Dictionary=world.combat_events.filter(func(e):return e.kind=="swing").back()
 		var shape:=Contact.describe("spear",shot.stats)
-		var sweeping:=step==1
+		var sweeping:=step%2==1
 		check(is_equal_approx(float(shape.reach),2.4 if sweeping else 3.1),"variant-specific reach is captured before contact")
 		check(shape.clip==("Attack_spear_sweep" if sweeping else "Attack_spear") and event.clip==shape.clip,"host freezes the selected clip for queue and event")
 		check(event.pattern==("sweep" if sweeping else "line") and is_equal_approx(event.span,shape.span),"matching authoritative footprint")

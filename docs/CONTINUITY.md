@@ -4,6 +4,14 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Weapon review · Briar Spear · December 15, 2026
+
+**Direction.** Living Bulwark is visually approved. Preserve its three pulses and connected roots. The other 14 weapons at `c881b26642e406e1a9ceca1c46f7a49128d26b2d` need individual revision. Start with Briar Spear. On `feature/living-bulwark-motion`, `spear_animation.gd` times a high preparation, crossing sweep, low preparation and reversed sweep against the existing host clip and release. `field_traveller.gd` adds a planted step only where the current gait permits it. `weapon_motion_trail.gd` omits the sweep preparation from the trail. Both directions use the same captured sector. The thrust line, gameplay position, timing, rewards and network schema are unchanged.
+
+**Evidence.** In the tvine checkout see `.godot/validation/runs/briar-1215-b-<fixture>/<fixture>/verdict.json`. Seven checks passed for `spear_attacks`, `weapon_presentation`, `living_bulwark`, `character_locomotion`, `combat_readability`, `weapon_actions_coop` and `dev02_lifecycle`. Batch A's new recovery assertion compared the boot to the starting rig blend. Batch B compares against the independent idle rig at the same frame. Both rigs cover all four attacks and the original unsequenced clips. Opposite sweeps compare corresponding phases about contact. Focused and Connected previews selected 279 and 410 of 418 suites through shared presentation. No package or separate-PC check.
+
+**Next.** Review `Documents/Codex/PlantReview/WeaponMotion/Briar-Spear/Spear-Review.html` or the adjacent `Briar-Spear.mp4` at 60 fps. Both rigs share the same practice snapshots. The arena take shows normal solo gameplay distance. Heartwood Maul is the next Warden review. No promotion requested.
+
 ### Weapon attack variations · December 15, 2026
 
 **Review on the feature branch.** `feature/living-bulwark-motion` continues from the three-pulse Bulwark checkpoint `e85685a44c608778fafa3ccdb11bea3c43bd9133`. All 15 weapons now vary on both rigs. In `field_traveller.gd` Threadbloom draws, lifts and plucks on successive tether pulses. The other 13 paired attacks keep their two authored clips, with distinct preparation and follow-through on the next pair. Motion layers read the existing pose sequence and clip. Casts can advance that sequence without advancing the basic clip pair. No extra attack state, timing or damage changes. All new variations preserve the contact window and live footprint. Keep any future change in swing shape tied to the captured variant in `weapon_attack_world.gd` and `weapon_contact.gd`, as for Briar Spear and Harvest Scythe.
