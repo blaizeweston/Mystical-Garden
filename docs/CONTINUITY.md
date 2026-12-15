@@ -12,7 +12,9 @@ On `feature/huskwhorl-turbine` from local main `0fbf55675fa3f2feeaac500d2e372d51
 
 **Review.** See `Incoming_Models/Enemies/Huskwhorl/Motion Study 04/` for the two runtime videos, `Mire/`, `Wilds/`, `RuntimeCheckB.console`, `BenchB.console`, and `Husk-{Focused,Connected}.txt`. The initial flat-floor test found one return tip below ground at 1× and 1.5×. Earlier hub lift cleared it and the permanent regression checks all three scales.
 
-**Next · Cinderbole.** Review the current gait, planted sweep and rupture before changing them. Thornweft follows. Root Shepherd stays reserved.
+**Local integration.** Main fast-forwarded to `fe9e9d22638ec9fed709f2404f58fc35225e8338`. All five post-merge verdicts in `.godot/validation/runs/hrt-1214-main-<fixture>/<fixture>/verdict.json` passed with matching script hashes for `huskwhorl_presentation`, `huskwhorl_live`, `huskwhorl_suspend`, `cinderbole_presentation` and `cinderbole_live`. The two title imports, project settings and temporary native-lock file retained their pre-merge hashes and status.
+
+**Next · Cinderbole.** Await owner direction on the existing motion. Under `Incoming_Models/Enemies/Cinderbole/Animation Review/`, see `Cinderbole-Motion.mp4` for two angles of the current exhibit and `Cinderbole-Testing-Arena.mp4` for scripted live approach, sweep and rupture excerpts with observer repositioning. The split trunk, planted swing and ember flare read well. At game distance the dark roots slide together. In the full-strength exhibit walk each root pivot moves forward 0.895 m during the zero-lift half of the 1.15 m stride (`Feet.console`, `measure.gd`). Consider planting the supporting roots, transferring weight and peeling the other roots out one at a time. Cinderbole is unchanged. Thornweft follows. Root Shepherd stays reserved.
 
 ### Brambleknot · Catch and Cast
 
