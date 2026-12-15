@@ -198,6 +198,9 @@ func inspect_scythe_handoff(actor: Dictionary) -> void:
 	var low := INF
 	var high := -INF
 	var lift := -INF
+	var cut_end := 0.
+	var pickup_angle := 0.
+	var windup := 0.
 	for tick in range(-75,323):
 		var step := clampi(1+floori(tick/58.),1,4)
 		var clip: String = Motion.basic_variant("scythe",step).clip
@@ -213,7 +216,20 @@ func inspect_scythe_handoff(actor: Dictionary) -> void:
 		var rig: Skeleton3D = actor.field_rig.skeleton
 		if active:
 			var phase := elapsed/duration
-			var height := rig.to_local(tip.global_position).y
+			var hook := rig.to_local(tip.global_position)
+			var height := hook.y
+			var angle := atan2(hook.x,hook.z)
+			if step%2==1 and phase<=.69:
+				cut_end=angle
+			elif step%2==0:
+				if is_zero_approx(elapsed):
+					pickup_angle=angle
+					windup=angle
+					check(pickup_angle-cut_end>deg_to_rad(25.),"crossing carries past the cut and stays turned until the return")
+				if phase<.2: windup=maxf(windup,angle)
+				if tick-(step-1)*58==ceili(.2*duration*60.):
+					check(windup-pickup_angle>deg_to_rad(10.),"return coils farther on the finishing side before reversing")
+					print("SCYTHE end of cut, pickup, peak (deg) ",Vector3(cut_end,pickup_angle,windup)*180./PI)
 			if is_zero_approx(elapsed):
 				if step>1:
 					var side := 1. if step%2==0 else -1.

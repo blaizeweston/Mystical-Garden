@@ -83,6 +83,7 @@ static func scythe_pickup(field: Dictionary, action: Dictionary, phase: float) -
 	var load_key := roundi(impact_key*.25/float(Motion.profile("scythe").release))
 	state.form = "scythe"
 	state.pickup = {"relaxed":field.at_ease,"id":id,"clip":clip,"bones":bones,"weight":smoothstep(0.,.35,phase),
+		"carry":float(state.get("level",0.)),
 		"phase":phase,"loaded":mowing_rotation(rotation(grips.scythe.clips[clip][load_key],3),clip=="Attack_scythe_return"),
 		"rotation":from_basis.orthonormalized().get_rotation_quaternion()}
 
@@ -111,7 +112,7 @@ static func sample(field: Dictionary, form: String, action: Dictionary, phase: f
 		if form=="scythe":
 			# A following stroke picks up on this side of the body. Only
 			# return to the central guard as the ready window runs out.
-			time = player.get_animation(clip).length * pow(ready_fraction,3.)
+			time = player.get_animation(clip).length * pow(ready_fraction,3.6 if clip=="Recover_scythe_crossing" else 3.)
 		else:
 			time = state.return_time + maxf(delta, 0) * float(state.rate)
 		if time >= player.get_animation(clip).length:
@@ -125,6 +126,18 @@ static func sample(field: Dictionary, form: String, action: Dictionary, phase: f
 		state.level = 1. if active else 0.
 		if not active and state.has("recovery"):
 			state.level = 1.-smoothstep(0.,1.,time/player.get_animation(clip).length)
+		# Carry the shoulders and hook beyond the cutting interval. Keep
+		# that pose through the first part of recovery so the next pickup
+		# can coil farther on the same side before the blade comes across.
+		state.sweep_turn = 0.
+		if clip=="Attack_scythe_crossing":
+			state.sweep_turn = .47*smoothstep(.69,1.,phase)
+		elif clip=="Recover_scythe_crossing":
+			state.sweep_turn = (.47+.20*smoothstep(0.,.65,ready_fraction))*float(state.level)
+		elif clip=="Attack_scythe_return":
+			# A lowered hook already has the full lift from idle to travel.
+			var coil := lerpf(.22,.70,state.pickup.carry) if state.has("pickup") else .70
+			state.sweep_turn = coil*smoothstep(0.,.15,phase)*(1.-smoothstep(.15,.35,phase))
 	var keys: Array = grips[form].clips[clip]
 	var cursor := clampf(time * FPS, 0, keys.size()-1)
 	var index := floori(cursor)
@@ -206,6 +219,7 @@ static func mount(field: Dictionary, left: bool, index := 0) -> Transform3D:
 			var arc := start.slerp(finish,blend)
 			arc = Quaternion(arc*ray,path)*arc
 			q = arc.slerp(q,smoothstep(.23,.35,entry.phase))
+		q = Quaternion(Vector3.UP,float(state.sweep_turn))*q
 		var held := Basis(q).scaled(Vector3.ONE*scale_factor)
 		return rig.global_transform * Transform3D(held,palm-held*main)
 	if state.form in ["bell","censer","fan"]:

@@ -298,6 +298,10 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		if reviewed_basic and field.reviewed.has("pickup") and field.reviewed.pickup.bones.has(index):
 			var entry: Dictionary = field.reviewed.pickup
 			rotation = Quaternion(entry.bones[index]).slerp(rotation,entry.weight)
+		if reviewed_basic and form=="scythe" and bone_name=="spine_01":
+			# Start on the previous shoulder pose, then turn with the hands.
+			var turn := Basis(Vector3.UP,.64*float(field.reviewed.sweep_turn))
+			rotation = (parent_basis.inverse()*turn*parent_basis*Basis(rotation)).orthonormalized().get_rotation_quaternion()
 		if field.at_ease and field.carry_form=="scythe" and WeaponAnimation.upper_body(bone_name):
 			rotation = old_pose[index].slerp(locomotion.rotations[index],1.-exp(-8.*maxf(delta,0.))).normalized()
 		if field.at_ease and carry_grip.has(index):rotation=carry_grip[index]

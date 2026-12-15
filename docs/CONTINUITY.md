@@ -4,9 +4,17 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Harvest Scythe · Follow-through and return · December 15, 2026
+
+**Review next.** Compare with `c3fd8333c2a7ab319b9cab3a244ca37d8a44b7fb` on `feature/living-bulwark-motion` in `Documents/Codex/PlantReview/WeaponMotion/Scythe-Follow-Through/Compare.mp4`. In the adjacent `Review.html`, choose Overhead, Inspect windup and V for the same frame of the previous pass. Keep this revision on the feature branch pending owner review.
+
+**Motion.** Per owner feedback, `reviewed_weapon_attacks.gd` and `field_traveller.gd` carry the shoulders and hook farther around after the first cut and wind up from that side. At the tested cadence the hook starts the return at 54–56° and winds to 70–72° on the two rigs. The first trial failed smooth pickup after a pause. The windup now scales with how far the scythe has settled. Both contact poses, attack clocks and damage sectors are unchanged.
+
+**Evidence.** In tvine, `.godot/validation/runs/swing-1215-f-<fixture>/<fixture>/verdict.json` records the same eight focused passes as the blade direction review below, including two-process co-op. `reviewed_weapon_attacks` now checks the follow-through and extra turn before reversal. Five 360-frame captures matched the previous attack phases, clips and sequence. Focused and Connected previews selected 275 and 406 of 418 suites through shared files. No full-suite, packaged or separate-PC run.
+
 ### Harvest Scythe · Blade direction and idle · December 15, 2026
 
-**Review next.** Compare against `32f9e2529a9b3fd8b9a870143aa4c00537633f32` on `feature/living-bulwark-motion`. See `Documents/Codex/PlantReview/WeaponMotion/Scythe-Edge/Compare.mp4` and `Review.html` beside it. Choose Overhead, Inspect return, then V to compare the same frame. `Contact.mp4` shows a close Arena target and `Arena.mp4` uses the gameplay camera. Keep this pass isolated pending visual review.
+**Previous review.** Compare against `32f9e2529a9b3fd8b9a870143aa4c00537633f32` on `feature/living-bulwark-motion`. See `Documents/Codex/PlantReview/WeaponMotion/Scythe-Edge/Compare.mp4` and `Review.html` beside it. Choose Overhead, Inspect return, then V to compare the same frame. `Contact.mp4` shows a close Arena target and `Arena.mp4` uses the gameplay camera. Keep this pass isolated pending visual review.
 
 **Presentation.** The old fixed face made the back of the hook lead the return. Per owner feedback, `reviewed_weapon_attacks.gd` turns the blade over during pickup and centres the curved part across the sector at contact. `field_traveller.gd` turns the relaxed wrist to hang the blade below the hand. `combat_effects.gd` moves the confirmed Scythe glint toward the hook within the reported hit, up to 38 cm inward at the 1.12 m presentation height. Distant hits retain the reported ground position. The existing two attacks, damage, reach and echo keep their gameplay owners.
 
