@@ -1,5 +1,20 @@
 # Huskwhorl — articulated split-seed motion
 
+## Outward cut · December 14
+
+The owner approved the vertical-axis flight from Motion Study 03 and the lengthwise roll from Motion Study 04. The existing 3,674-triangle model, source textures, three pivots and four sockets are unchanged. [The runtime sampler](../huskwhorl_presentation.gd) fits the two different crescents directly from their tip midpoints and upright axes. The original Blender study and its inward-facing `huskwhorl_calibration.json` remain historical preparation assets.
+
+- **Flight and landing.** The crescents cant in opposite directions around the upright seed. A captured drop gathers them in the air. Only an admitted landing plants the seed at the actual ground position. A short shell lag retains the approach direction.
+- **Shell ring.** The locked warning rolls each crescent around its own long axis with a slight stagger. The bright edges face outward at release. The approved dimensions are in world metres so elite scale cannot enlarge the attack. Recovery decelerates the cut and turns the blades back. Once the grounded flag clears, the hub rises ahead of the lower tip.
+- **Cost.** One indexed surface per actor connects the moving sockets. The same 200 triangles share 110 positions instead of submitting 600 vertices per frame. Only the position buffer streams during ordinary playback. The off style clears that surface. No additional actor, collision shape, particle emitter, texture or network field.
+- **Review.** Developer Garden → Testing Arena → Workbench → Enemy Presentation → Huskwhorl. Choose Vertical-axis flight, Outward roll and low spin, or the full cycle. The exhibit is seekable. Use a live spawn for the actual landing admission and eight-lobed damage check.
+
+Under `Incoming_Models/Enemies/Huskwhorl/Motion Study 04/`, see `Huskwhorl-Godot-Motion.mp4` for the shared exhibit rig, `Huskwhorl-Testing-Arena.mp4` for the live scripted practice encounter, and `Wilds/` and `Mire/` for ordinary floor 7 renders. The Grove canopy partly hides one crescent. The Mire crossing shows both. The flat-floor probe (`RuntimeCheckB.console`) sampled 1,009 poses each at 0.73×, 1× and 1.5×. After correcting lift clearance, all pieces stayed above ground. Full sweep radii were 1.073–1.897 m. See [continuity](CONTINUITY.md) for fixture evidence.
+
+In `BenchB.console`, two alternating pairs of old and new six-actor samples used 60 warmup and 240 recorded frames per mode on the RTX 5080. Median pose submission time across the six actors fell from 390–427 to 169–179 µs capped, 392–395 to 168–173 µs uncapped. The revised samples had capped frame p95 of 8.48–8.51 ms with a 20.16 ms peak, uncapped p95 of 11.47–12.02 ms with a 12.71 ms peak. This small scene ran alongside other checks. It cannot establish a gameplay FPS improvement.
+
+## Original integration · December 6
+
 **Subsequent owner-approved integration:** see [joint local integration](CONTINUITY_EVIDENCE.md#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026). The original isolated review record below describes its own inputs.
 
 2026-12-06 · Isolated `feature/huskwhorl-presentation`, from local main `6e26a47e9d2549efa77494badad11ad8745c90ab`. The owner approved the downloaded teal concept and supplied the animation handoff. This is a presentation candidate for review, not a merge, release, or change to the enemy's mechanics.

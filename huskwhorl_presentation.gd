@@ -3,26 +3,34 @@ const Sources = preload("res://enemy_scene_sources.gd")
 ## The three rigid meshes are purely presentation. Their placement is
 ## sampled from admitted flight, the captured warning and actual recovery.
 const ART="res://assets/enemies/huskwhorl_presentation/huskwhorl_review.glb"
-const CALIBRATION="res://assets/enemies/huskwhorl_presentation/huskwhorl_calibration.json"
 const SEAM_SHADER=preload("res://assets/shaders/huskwhorl_seed.gdshader")
-const SEED_PITCH:=1.22
 const SEED_SIZE:=1.08
 const TEAL:=Color("#79dfce")
 const SHELL_TONE:=Color(.78,.70,.60)
 const SEGMENTS:=10
 const SIDES:=5
-static var _ring:Array=[]
-static var _seed_support:=0.
+# Study 04. Align each imported tip pair vertically before pitching the rotor.
+const UPRIGHT:=[Basis(Vector3.BACK,1.722196),Basis(Vector3.BACK,1.799819)]
+const MIDPOINT:=[Vector3(-.186799,.327587,.000894),Vector3(.253223,-.308202,.000213)]
+# The two asymmetric shells fit the common part of the eight spots in world metres.
+const RADIUS:=[1.448,1.521]
+const WIDTH:=[.803,.737]
+const LENGTH:=[1.166,1.073]
+const EDGE_ANGLE:=.065
+const LIFT_SECONDS:=.83
+static var _support:=0.
 var seed:MeshInstance3D
 var shells:Array[MeshInstance3D]=[]
 var seed_sockets:Array[Node3D]=[]
 var shell_sockets:Array[Node3D]=[]
-var rests:Array[Vector3]=[]
 var seed_material:ShaderMaterial
 var shell_material:BaseMaterial3D
 var tendril_material:StandardMaterial3D
 var tendrils:MeshInstance3D
-var strands:ImmediateMesh
+var strands:=ArrayMesh.new()
+var _vertices:=PackedVector3Array()
+var _indices:=PackedInt32Array()
+var _curve:=PackedVector3Array()
 var starts:Array[Vector3]=[]
 var ends:Array[Vector3]=[]
 var mode:="hover"
@@ -32,6 +40,8 @@ var loaded:=false
 var _style:Dictionary={}
 var _last_grounded:=false
 var _lift:=1.
+var _yaw:=0.
+var _takeoff:=0.
 
 func _ready()->void:
 	var imported:Node3D=Sources.scene(ART).instantiate()
@@ -40,7 +50,7 @@ func _ready()->void:
 	seed.name="HuskwhorlSeed"
 	for suffix in ["A","B"]:
 		var shell:MeshInstance3D=imported.find_child("Shell"+suffix,true,false)
-		shells.append(shell);rests.append(shell.position)
+		shells.append(shell)
 		seed_sockets.append(seed.find_child("SeedSocket"+suffix,true,false))
 		shell_sockets.append(shell.find_child("ShellSocket"+suffix,true,false))
 	var base:BaseMaterial3D=seed.get_active_material(0)
@@ -56,13 +66,10 @@ func _ready()->void:
 	seed.material_override=seed_material
 	shell_material=base.duplicate();shell_material.albedo_color=SHELL_TONE
 	for shell in shells:shell.material_override=shell_material
-	if _ring.is_empty():
-		var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(CALIBRATION))
-		_ring=data.ring
-		var q:=Quaternion(Vector3.RIGHT,SEED_PITCH)
+	if _support==0.:
 		var vertices:PackedVector3Array=seed.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		for v in vertices:_seed_support=maxf(_seed_support,-(q*v).y)
-	strands=ImmediateMesh.new()
+		for v in vertices:_support=maxf(_support,-v.z*SEED_SIZE)
+	_prepare_strands()
 	tendril_material=StandardMaterial3D.new()
 	tendril_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	tendril_material.albedo_color=TEAL
@@ -72,8 +79,6 @@ func _ready()->void:
 	add_child(tendrils)
 	loaded=true
 	hover(0.,Vector3.ZERO,1.)
-
-static func _v3(data:Array)->Vector3:return Vector3(float(data[0]),float(data[1]),float(data[2]))
 
 func configure_styles(values:Dictionary)->void:
 	_style=values.duplicate()
@@ -89,78 +94,91 @@ func configure_styles(values:Dictionary)->void:
 func _position_piece(piece:MeshInstance3D,at:Vector3,rotation:Quaternion,factor:float)->void:
 	piece.transform=Transform3D(Basis(rotation).scaled(Vector3.ONE*factor),at)
 
-func _ground_seed(world_scale:float,yaw:float)->void:
-	_position_piece(seed,Vector3.UP*(_seed_support*SEED_SIZE+.035/maxf(.01,world_scale)),
-		Quaternion(Vector3.UP,yaw)*Quaternion(Vector3.RIGHT,SEED_PITCH),SEED_SIZE)
-
-func hover(time:float,travel:Vector3,world_scale:float,load_amount:=0.,lift:=1.)->void:
+# Both the Workbench and Stage sample these poses. Land age starts at zero
+# only on a confirmed drop. A blocked drop can never open the grounded ring.
+func hover(time:float,_travel:Vector3,world_scale:float,load_amount:=0.,lift:=1.,departure:=0.)->void:
 	mode="drop_tell" if load_amount>0. else "hover"
-	progress=load_amount;spread=0.
-	var scale_factor:=maxf(.01,world_scale)
-	var motion:=Vector3(travel.x,0,travel.z)
-	var bank:=Quaternion.IDENTITY
-	if motion.length()>.0001:bank=Quaternion(Vector3.UP.cross(motion.normalized()),clampf(motion.length()*1.8,0.,.13))
-	var hover_height:=maxf(1.23,.84+scale_factor*.44)+.085*sin(time*3.6)
-	# A compact upward gather before the real instantaneous ground release.
-	# Never visually leave the current xz or sink into the water during windup.
-	hover_height+=.22*sin(load_amount*PI)-.12*smoothstep(.7,1.,load_amount)
-	var minimum:=_seed_support*SEED_SIZE*scale_factor+.035
-	var hub:=Vector3.UP*(lerpf(minimum,hover_height,lift)/scale_factor)
-	_position_piece(seed,hub,bank*Quaternion(Vector3.UP,.22*sin(time*1.5))*Quaternion(Vector3.RIGHT,SEED_PITCH),SEED_SIZE)
-	for i in 2:
-		var orbit:=time*1.42+(.14 if i==1 else -.14)+.18*sin(time*2.3+i*PI)
-		var turn:=Quaternion(Vector3.UP,orbit)*Quaternion(Vector3.RIGHT,1.12+.16*sin(time*2.1+i*PI))
-		var stagger:=.13 if i==1 else -.065
-		var offset:=turn*rests[i]*lerpf(1.03,.87,load_amount)+Vector3.UP*(stagger/scale_factor)
-		_position_piece(shells[i],hub+bank*offset,bank*turn,1.0)
-	_update_tendrils(time,.23*(1.-.55*load_amount),load_amount*.30,scale_factor)
+	progress=load_amount
+	var yaw:=_flight_yaw(time,load_amount)
+	if lift<1.:
+		# Wind up in the same direction from the last real grounded orientation.
+		var end_angle:=_flight_yaw(time+(1.-lift)*LIFT_SECONDS,load_amount)
+		yaw=departure+fposmod(end_angle-departure,TAU)*lift*lift
+	_pose(time,world_scale,yaw,load_amount,lift)
+
+static func _flight_yaw(time:float,gather:float)->float:
+	return TAU*(.77*time+.17*gather*gather)+.16
 
 func grounded(time:float,world_scale:float,trail:Vector3=Vector3.ZERO,drop_age:=1.)->void:
 	mode="drop_land" if drop_age<.33 else "ground_pause"
-	progress=clampf(drop_age/.33,0.,1.);spread=.86
-	var scale_factor:=maxf(.01,world_scale)
-	_ground_seed(scale_factor,.06*sin(time*2.0))
-	var settle:=1.-smoothstep(0.,.33,drop_age)
-	var lag:=trail.limit_length(.75)*settle
-	for i in 2:
-		var yaw:=time*.26
-		var q:=Quaternion(Vector3.UP,yaw)
-		var at:=_v3(_ring[i].position)
-		at.x*=spread;at.z*=spread
-		at.y+=.10+settle*(.47 if i==0 else .73)
-		at=q*at+lag
-		_position_piece(shells[i],at/scale_factor,q*Quaternion(Vector3.RIGHT,PI*.5-.12*settle),
-			float(_ring[i].scale)*spread/scale_factor)
-	_update_tendrils(time,.10+settle*.12,.45,scale_factor)
+	progress=clampf(drop_age/.33,0.,1.)
+	var coast:=1.-pow(1.-progress,2.)
+	var yaw:=_flight_yaw(time-drop_age,1.)+1.15*coast
+	yaw=lerp_angle(yaw,0.,smoothstep(.33,.93,drop_age))
+	_pose(time,world_scale,yaw,0.,0.,drop_age,trail)
 
-## The two rigid crescents spin only inside the continuous part of the
-## real eight-spot band at full extension. Their independent pivots are
-## fitted against the actual source triangles, not an extra gameplay ring.
+# Integral of a smooth speed change. Match the sharp release and long
+# deceleration without depending on frame count or a previous playback seek.
+static func _ramp(t:float,start:float,finish:float)->float:
+	var u:=clampf((t-start)/(finish-start),0.,1.)
+	return (finish-start)*u*u*u*(1.-u*.5)+maxf(t-finish,0.)
+
+static func ring_yaw(heading:float,wind:float,age:float)->float:
+	var align:=wrapf(heading,-PI/8.,PI/8.) # equivalent spokes of the captured ring
+	var counter:=(align-.184*TAU)*smoothstep(0.,1.,wind)
+	var whip:=2.88*(_ramp(age,0.,.046)-_ramp(age,.317,.577))
+	var slow:=.51*(_ramp(age,.32,.57)-_ramp(age,1.08,1.40))
+	return counter+TAU*(whip+slow)
+
 func ring(time:float,world_scale:float,heading:float,winding:bool,amount:float,total:float)->void:
 	mode="ring_tell" if winding else "ring_recovery"
 	progress=clampf(amount if winding else amount/maxf(.001,total),0.,1.)
+	var wind:=progress if winding else 1.
+	var age:=0. if winding else progress*1.4
+	_pose(time,world_scale,ring_yaw(heading,wind,age),0.,0.,1.,Vector3.ZERO,wind,age)
+
+func _pose(time:float,world_scale:float,yaw:float,load_amount:float,lift:float,land_age:=1.,trail:=Vector3.ZERO,wind:=0.,age:=0.)->void:
+	_yaw=yaw
 	var scale_factor:=maxf(.01,world_scale)
-	_ground_seed(scale_factor,heading)
-	var extended:float
-	var yaw:float
-	if winding:
-		extended=lerpf(.86,1.,smoothstep(0.,.78,amount))
-		yaw=heading+.72*amount
-	else:
-		var age:=maxf(0.,amount)
-		# A sharp low cutting spin from the accepted event, then decelerate
-		# during the real recovery. No separate damage or contact timing.
-		var fast:=minf(age/.42,1.)
-		var settle:=clampf((age-.42)/maxf(.01,total-.42),0.,1.)
-		yaw=heading+.72+TAU*1.15*fast+TAU*.42*(1.-pow(1.-settle,3.))
-		extended=lerpf(1.,.86,smoothstep(.42,maxf(.43,total*.85),age))
-	spread=extended
-	var q:=Quaternion(Vector3.UP,yaw)
+	var spin:=Quaternion(Vector3.UP,yaw)
+	var gather:=sin(PI*load_amount)
+	var landing:=(load_amount-1.)*1.05 if load_amount>0. else land_age
+	var rise:=0. if load_amount>0. else lift
+	var planted:=1.-smoothstep(0.,.67,lift)
+	var bob:=.069*sin(time*2.244)+.04*sin(time*.748)
+	var height:=lerpf(_support*scale_factor+.015,maxf(1.23,1.19*scale_factor)+bob+.22*gather,1.-planted)
+	var fold:=smoothstep(-.34,0.,landing)*(1.-smoothstep(.14,.97,rise))
+	var attitude:=spin*Quaternion(Vector3.RIGHT,-PI*.5*fold)*Quaternion(Vector3.BACK,lerpf(2.26726,1.76,fold))
+	_position_piece(seed,Vector3.UP*height/scale_factor,attitude,SEED_SIZE)
+	var strike:=smoothstep(.53,.905,wind)*(1.-smoothstep(.48,.96,age))
+	spread=strike
+	var lag:=trail.limit_length(.75)*(1.-smoothstep(0.,.33,land_age))
 	for i in 2:
-		var at:=_v3(_ring[i].position);at.x*=extended;at.z*=extended
-		at.y+=.10*(1.-smoothstep(.86,1.,extended))
-		_position_piece(shells[i],q*at/scale_factor,q*Quaternion(Vector3.RIGHT,PI*.5),float(_ring[i].scale)*extended/scale_factor)
-	_update_tendrils(time,lerpf(.095,.018,smoothstep(.86,1.,extended)),smoothstep(.86,1.,extended),scale_factor)
+		var stagger:=float(i)*.055
+		var side:=1. if i==0 else -1.
+		var extend:=smoothstep(-.18+stagger,.36+stagger,landing)*(1.-smoothstep(0.,.59+stagger,rise))
+		var open:=smoothstep(-.26+stagger,.18+stagger,landing)*(1.-smoothstep(.12,.8+stagger,rise))
+		var cant:=-side*(.34+.12*gather+.032*sin(time*1.496))
+		var hinge:=Quaternion(Vector3.RIGHT,lerpf(cant,-PI*.5,open))
+		var delay:=float(i)*.036
+		var turn:=smoothstep(delay,.624+delay,wind)*(1.-smoothstep(.82+delay,1.32+delay,age))
+		# Roll about the tip-to-tip axis before spinning. The concave side faces out.
+		var roll:=Quaternion(Vector3.BACK,-EDGE_ANGLE*turn)*Quaternion(Vector3.UP,side*(PI*turn-.18*open*(1.-turn)))
+		var size0:=scale_factor*1.08
+		var width:=lerpf(size0,lerpf(.84,WIDTH[i],strike),extend)
+		var length:=lerpf(size0,lerpf(.94,LENGTH[i],strike),extend)
+		var stretch:=Basis.from_scale(Vector3(width,length,lerpf(size0,.92,extend)))
+		var center:=Vector3(side*.234*width,0.,0.)
+		var orbit:=lerpf(.85+.285*turn,RADIUS[i]-center.x*side*cos(EDGE_ANGLE),strike)
+		var anchor:=Vector3(side*orbit,0.,-center.x*sin(EDGE_ANGLE)*strike)
+		var radial:=(.359-.048*gather+.015*sin(time*2.244))*scale_factor/.73
+		var offset:=Vector3(side*radial,0.,0.).lerp(anchor,extend)-hinge*roll*center*extend
+		var blade_height:=height+.275*extend+.14*sin(PI*turn)-.17*strike
+		blade_height+=maxf(0.,1.23*maxf(1.,scale_factor)-height)*(1.-smoothstep(0.,.36+stagger,land_age))
+		var frame:=Basis(spin*hinge*roll)*stretch
+		var pos:=spin*offset+Vector3.UP*blade_height-frame*Vector3(MIDPOINT[i])+lag
+		shells[i].transform=Transform3D((frame*UPRIGHT[i]).scaled(Vector3.ONE/scale_factor),pos/scale_factor)
+	_update_tendrils(time,lerpf(.035,.014,strike),.13+.21*gather+.75*strike,scale_factor)
 
 func live_pose(time:float,travel:Vector3,world_scale:float,winding:bool,grounded_now:bool,cue:Dictionary,delta:float,hit:bool)->void:
 	if not loaded:return
@@ -180,9 +198,11 @@ func live_pose(time:float,travel:Vector3,world_scale:float,winding:bool,grounded
 			grounded(time,world_scale,lag,float(cue.get("elapsed",1.)))
 		else:grounded(time,world_scale)
 	else:
-		if _last_grounded:_lift=0.
-		_lift=minf(1.,_lift+delta/.19)
-		hover(time,travel,world_scale,fraction if winding and kind=="husk_drop" else 0.,smoothstep(0.,1.,_lift))
+		if _last_grounded:
+			_lift=0.
+			_takeoff=_yaw
+		_lift=minf(1.,_lift+delta/LIFT_SECONDS)
+		hover(time,travel,world_scale,fraction if winding and kind=="husk_drop" else 0.,_lift,_takeoff)
 		if winding and kind=="husk_drop":mode="drop_tell"
 	_last_grounded=grounded_now
 
@@ -191,35 +211,52 @@ func static_pose(w:float,r:float,time:float,grounded_now:bool,action:String)->vo
 	elif grounded_now:grounded(time,1.)
 	else:hover(time,Vector3.ZERO,1.,w)
 
+# Fixed topology. Share each cross-section between segments, and stream only
+# positions into one local, unshaded surface. No rebuilt triangles per frame.
+func _prepare_strands()->void:
+	_vertices.resize(2*(SEGMENTS+1)*SIDES)
+	_curve.resize(SEGMENTS+1)
+	for i in 2:
+		for j in SEGMENTS:
+			var offset:=(i*(SEGMENTS+1)+j)*SIDES
+			for k in SIDES:
+				var a:=offset+k
+				var b:=offset+(k+1)%SIDES
+				_indices.append_array(PackedInt32Array([a,b,b+SIDES,a,b+SIDES,a+SIDES]))
+	strands.custom_aabb=AABB(Vector3(-4,-2,-4),Vector3(8,7,8))
+
 func _update_tendrils(time:float,bow:float,tension:float,world_scale:float)->void:
 	seed_material.set_shader_parameter("tension",tension)
-	strands.clear_surfaces();starts.clear();ends.clear()
-	if not tendrils.visible:return
-	strands.surface_begin(Mesh.PRIMITIVE_TRIANGLES,tendril_material)
+	starts.clear()
+	ends.clear()
+	if not tendrils.visible:
+		if strands.get_surface_count()>0:strands.clear_surfaces()
+		return
+	var plane:=seed.basis.z.normalized()
+	var width:=.018*float(_style.get("width",1.))/world_scale
 	for i in 2:
-		var a:=to_local(seed_sockets[i].global_position)
-		var b:=to_local(shell_sockets[i].global_position)
-		starts.append(a);ends.append(b)
-		var span:=b-a
-		var side:=span.normalized().cross(Vector3.UP)
-		if side.length_squared()<.0001:side=Vector3.RIGHT
-		side=side.normalized()
-		var points:=PackedVector3Array()
+		var a:=seed.transform*seed_sockets[i].position
+		var b:=shells[i].transform*shell_sockets[i].position
+		starts.append(a)
+		ends.append(b)
+		var side:=(b-a).cross(plane).normalized()
 		for j in SEGMENTS+1:
 			var f:=float(j)/SEGMENTS
 			var wav:=sin(f*PI)*bow/world_scale
-			points.append(a.lerp(b,f)+side*wav*sin(time*4.0+i*PI+f*4.)+Vector3.UP*wav*.44)
-		var width:=.018*float(_style.get("width",1.))/world_scale
-		for j in SEGMENTS:
-			var start:Vector3=points[j];var end:Vector3=points[j+1]
-			var axis:Vector3=(end-start).normalized()
-			var normal:=axis.cross(Vector3.UP)
-			if normal.length_squared()<.0001:normal=Vector3.RIGHT
-			normal=normal.normalized()
-			var near:=width*(.78+.22*sin(float(j)*PI/SEGMENTS))
-			var far:=width*(.78+.22*sin(float(j+1)*PI/SEGMENTS))
-			for side_index in SIDES:
-				var x:=normal.rotated(axis,TAU*side_index/SIDES)
-				var y:=normal.rotated(axis,TAU*(side_index+1)/SIDES)
-				for v in [start+x*near,start+y*near,end+y*far,start+x*near,end+y*far,end+x*far]:strands.surface_add_vertex(v)
-	strands.surface_end()
+			_curve[j]=a.lerp(b,f)+side*wav*sin(time*4.+i*PI+f*4.)+Vector3.UP*wav*.44
+		for j in SEGMENTS+1:
+			var axis:=(_curve[mini(SEGMENTS,j+1)]-_curve[maxi(0,j-1)]).normalized()
+			var normal:=axis.cross(plane).normalized()
+			if normal.is_zero_approx():normal=axis.cross(seed.basis.x).normalized()
+			var radius:=width*(.7+.2*sin(PI*j/SEGMENTS))
+			for k in SIDES:
+				_vertices[(i*(SEGMENTS+1)+j)*SIDES+k]=_curve[j]+normal.rotated(axis,TAU*k/SIDES)*radius
+	if strands.get_surface_count()==0:
+		var arrays:=[]
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX]=_vertices
+		arrays[Mesh.ARRAY_INDEX]=_indices
+		strands.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE)
+		strands.surface_set_material(0,tendril_material)
+	else:
+		strands.surface_update_vertex_region(0,0,_vertices.to_byte_array())

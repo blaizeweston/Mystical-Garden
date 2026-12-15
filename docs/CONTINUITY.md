@@ -4,6 +4,16 @@ Updated 2026-12-14 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Huskwhorl · Outward cut
+
+On `feature/huskwhorl-turbine` from local main `0fbf55675fa3f2feeaac500d2e372d51ad9ef5aa`, the [approved flight and cutting motion](HUSKWHORL_PRESENTATION.md#outward-cut--december-14) runs through the existing live presentation and Workbench. Two upright shells orbit the seed, roll outward during the warning and return to flight after the grounded interval. No changes to combat, saves, networking or model assets.
+
+**Verification.** The hrotor worktree has `.godot/validation/runs/hrt-1214-a-<fixture>/<fixture>/verdict.json`. Passed `huskwhorl_presentation`, `huskwhorl_live`, `huskwhorl_live_coop`, `huskwhorl_suspend`, `enemy_redesign_models`, `botanical_elites`, `botanical_elites_coop`, `network_contract`, `world_presentation`, `combat_readability`, `dev02_lifecycle` and `cinderbole_presentation`. The Focused and Connected previews selected 287 and 418 checks with no cached results here. This is targeted source evidence, including two independent-process pairs, without packaged or separate-PC acceptance.
+
+**Review.** See `Incoming_Models/Enemies/Huskwhorl/Motion Study 04/` for the two runtime videos, `Mire/`, `Wilds/`, `RuntimeCheckB.console`, `BenchB.console`, and `Husk-{Focused,Connected}.txt`. The initial flat-floor test found one return tip below ground at 1× and 1.5×. Earlier hub lift cleared it and the permanent regression checks all three scales.
+
+**Next · Cinderbole.** Review the current gait, planted sweep and rupture before changing them. Thornweft follows. Root Shepherd stays reserved.
+
 ### Brambleknot · Catch and Cast
 
 The [optimized twelve-cane weave](BRAMBLEKNOT_PRESENTATION.md#catch-and-cast--december-14) follows Wickerthorn at `eb3538a22b2a8d401d26fc6567479a9674a47c27` on `feature/brambleknot-catch-and-cast`. Local main fast-forwarded to `4d086e38a3f9b13dcd74d747a7da57d0cb6a3539`. Live rolls use the committed travel and recovery for the six-hook brake. The longer hold and staggered airborne net are Workbench studies only.
@@ -14,7 +24,7 @@ The [optimized twelve-cane weave](BRAMBLEKNOT_PRESENTATION.md#catch-and-cast--de
 
 **Main smoke.** Under the same run naming scheme on main, batch `main` passed Brambleknot presentation, live and restart, plus Huskwhorl presentation and live. Godot initially resolved the new grain texture by path. After refreshing the generated UID cache with all previous mappings preserved, batch `cache` repeated both presentation checks and the live Brambleknot roll without warnings. The three existing unstaged files and untracked native lock temporary file retained their hashes and status.
 
-**Next · Huskwhorl motion review.** Review the [current split seed](HUSKWHORL_PRESENTATION.md#developer-review) before editing. Under `Incoming_Models/Enemies/Huskwhorl/Animation Review/`, `Huskwhorl-Motion.mp4` shows two angles of the existing exhibit and `Huskwhorl-Arena.mp4` shows the live drop and ring with scripted player positioning. Cinderbole and Thornweft follow. Root Shepherd stays reserved.
+**Prior review · superseded by Outward cut.** Review the [current split seed](HUSKWHORL_PRESENTATION.md#developer-review) before editing. Under `Incoming_Models/Enemies/Huskwhorl/Animation Review/`, `Huskwhorl-Motion.mp4` shows two angles of the existing exhibit and `Huskwhorl-Arena.mp4` shows the live drop and ring with scripted player positioning. Cinderbole and Thornweft follow. Root Shepherd stays reserved.
 
 ### Wickerthorn · Unspool · local integration
 
