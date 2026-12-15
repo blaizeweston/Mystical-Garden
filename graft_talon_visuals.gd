@@ -62,15 +62,55 @@ static func mount(actor:Dictionary,left:bool)->Transform3D:
 	var radial:=.058 if male and bracers else .043 if male else .055 if bracers else .035
 	return Transform3D(oriented,frame.origin.lerp(end,.52)+oriented.z*radial*frame.basis.x.length())
 
+static func striking_left(action:Dictionary)->bool:
+	var clip:=str(action.get("clip",""))
+	if clip.is_empty():clip=Motion.basic_variant("knives",maxi(1,int(action.get("combo",1)))).clip
+	return clip.ends_with("_left")
+
+static func swipe_span(action:Dictionary)->float:
+	var span:=float(action.get("span",0.))
+	return span if span>0. else float(Motion.profile("knives").span)
+
+# Use the reviewed elbow motion to carry the swipe. Turn the forearm and
+# fist together before mounting the cuffs. The claw shader never aims the arm.
+static func lead_swipe(actor:Dictionary,phase:float,action:Dictionary)->void:
+	var weight:=smoothstep(0.,.13,phase)*(1.-smoothstep(.74,.97,phase))
+	if weight<=0.:return
+	var profile:=Motion.profile("knives")
+	var left:=striking_left(action)
+	var rig:Skeleton3D=actor.field_rig.skeleton
+	var wrist:=rig.find_bone("hand_l" if left else "hand_r")
+	var elbow:=rig.get_bone_parent(wrist)
+	var frame:=rig.get_bone_global_pose(elbow)
+	var shaft:=frame.origin.direction_to(rig.get_bone_global_pose(wrist).origin)
+	var span:=swipe_span(action)
+	var yaw:=float(action.get("aim_yaw",actor.model.rotation.y))
+	var progress:=swipe_progress(phase)
+	# The elbow starts wide of the body. Leave room for the outside
+	# claw at half reach, especially on the deeper second pair of swipes.
+	var angle:=lerpf(-.115,.265,progress)*span*(-1. if left else 1.)
+	var distance:=float(action.get("reach",Motion.Classes.DEFINITIONS[3].weapons[0].reach))
+	if distance<=0.:return
+	var target:Vector3=actor.model.get_parent_node_3d().global_position+Vector3.BACK.rotated(Vector3.UP,yaw+angle)*distance
+	target.y+=float(profile.height)+lerpf(.34,.05,progress)
+	var desired:=frame.origin.direction_to(rig.to_local(target))
+	var turn:=Quaternion.IDENTITY.slerp(Quaternion(shaft,desired),weight)
+	var parent:=rig.get_bone_global_pose(rig.get_bone_parent(elbow)).basis.orthonormalized()
+	var local:=parent.transposed()*Basis(turn)*frame.basis.orthonormalized()
+	rig.set_bone_pose_rotation(elbow,local.get_rotation_quaternion().normalized())
+
+static func swipe_progress(phase:float)->float:
+	var contact:=float(Motion.profile("knives").release)
+	return smoothstep(contact-.25,contact+.23,phase)
+
 static func present(actor:Dictionary,phase:float,active:bool,reach:float,action:Dictionary)->void:
 	var right:Node3D=actor.get("visual_weapon");var left:Node3D=actor.get("secondary_weapon")
 	if not is_instance_valid(right):return
 	right.global_transform=mount(actor,false)
 	if is_instance_valid(left):left.global_transform=mount(actor,true)
 	var profile:=Motion.profile("knives");var contact:=float(profile.release)
-	var clip:=str(action.get("clip",Motion.basic_variant("knives",maxi(1,int(action.get("combo",1)))).clip))
-	var left_attack:=clip.ends_with("_left");var attack_prop:Node3D=left if left_attack else right
-	var extension:=smoothstep(.025,contact*.72,phase);var progress:=smoothstep(.05,contact,phase);var fade:=1.0-smoothstep(contact+.08,.88,phase)
+	var left_attack:=striking_left(action);var attack_prop:Node3D=left if left_attack else right
+	var extension:=smoothstep(.025,contact*.72,phase);var progress:=swipe_progress(phase);var fade:=1.0-smoothstep(contact+.08,.83,phase)
 	var shown:bool=active and reach>0.0 and bool(action.get("equipped",true)) and not action.get("ability",false) and bool(actor.get("living_in_wilds",true)) and extension>.001 and fade>.001 and is_instance_valid(attack_prop)
 	var origin:Vector3=actor.model.get_parent_node_3d().global_position
 	var yaw:=float(action.get("aim_yaw",actor.model.rotation.y));var forward:=Vector3.BACK.rotated(Vector3.UP,yaw)
@@ -88,33 +128,27 @@ static func present(actor:Dictionary,phase:float,active:bool,reach:float,action:
 		for card in prop.get_meta("talon_cards",[]):
 			card.node.hide();card.mat.set_shader_parameter("extension",0.0)
 	if not shown:return
-	var starts:Array[Vector3]=[];var tips:Array[Vector3]=[]
-	# Three slender tines follow the same swipe. Keep their roots in
-	# bracer order and the ends just inside the captured sector.
-	var spread:=minf(.12,half_span*.27)
-	var turn:=(progress*2.-1.)*(half_span-spread)*.84*sign_side
-	var axis:=forward.rotated(Vector3.UP,turn)
-	var across:=Vector3.UP.cross(axis)
-	var lift:=reach*.12
-	# Bow away from the leading edge, then curve down and into the swipe.
-	# Neither hand reverses its curve at the edge of the sector.
-	var bend:=Vector3.UP*lift-across*sign_side*reach*.052
-	for index in 3:
-		var angle:=(index-1)*spread*sign_side
-		var target:=origin+axis.rotated(Vector3.UP,angle)*(reach*float([.938,.995,.958][index]))
-		target.y=origin.y+float(profile.height)+(index-1)*.072-reach*.08
-		tips.append(target)
-		starts.append(attack_prop.to_global(ROOTS[index]))
+	# Each shaft leaves its cuff parallel to the forearm. Fan the tips only
+	# after they clear the fist. Trim each ray against the captured radius.
+	var shaft:=attack_prop.global_basis.y.normalized()
+	var flat:=Vector3(shaft.x,0.,shaft.z)
+	var across:=Vector3.UP.cross(flat).normalized() if flat.length_squared()>.001 else Vector3.UP.cross(forward)
+	var bend:=(Vector3.UP*.19-across*sign_side*.047)*reach
 	for card:Dictionary in attack_prop.get_meta("talon_cards",[]):
 		var node:MeshInstance3D=card.node;var material:ShaderMaterial=card.mat;var i:int=card.index
-		var to_tip:=tips[i]-starts[i];var longitudinal:=to_tip.normalized()
-		if longitudinal.is_zero_approx():longitudinal=forward
-		var up:=Vector3.UP-longitudinal*longitudinal.dot(Vector3.UP)
-		if up.length()<.01:up=Vector3.BACK-longitudinal*longitudinal.dot(Vector3.BACK)
-		up=up.normalized();var lateral:=longitudinal.cross(up).normalized()
-		var basis:=Basis(lateral,longitudinal,up).scaled_local(Vector3(reach*.062,maxf(.01,to_tip.length()),reach*.049))
-		node.global_transform=Transform3D(basis,starts[i]);node.show()
+		var start:=attack_prop.to_global(ROOTS[i])
+		var fan:=(across*sign_side*.109+Vector3.UP*.051)*reach*(i-1)
+		var radial:=start+fan-bend-origin
+		radial.y=0.
+		var radius:=reach*float([.938,.995,.958][i])
+		var a:=flat.length_squared()
+		var b:=radial.dot(flat)
+		var c:=radial.length_squared()-radius*radius
+		var length:=clampf((sqrt(maxf(0.,b*b-a*c))-b)/maxf(.001,a),.01,reach*1.15)
+		var basis:=attack_prop.global_basis.orthonormalized().scaled_local(Vector3(reach*.062,length,reach*.049))
+		node.global_transform=Transform3D(basis,start);node.show()
+		material.set_shader_parameter("fan_local",basis.inverse()*fan)
 		material.set_shader_parameter("extension",extension);material.set_shader_parameter("effect_time",phase*float(profile.duration))
-		material.set_shader_parameter("opacity",fade*(.83 if card.cross else .96));material.set_shader_parameter("bend_local",basis.inverse()*(bend+(across*sign_side*.036+Vector3.UP*.018)*(i-1)))
+		material.set_shader_parameter("opacity",fade*(.83 if card.cross else .96));material.set_shader_parameter("bend_local",basis.inverse()*bend)
 		material.set_shader_parameter("attack_origin",origin);material.set_shader_parameter("attack_forward",forward)
 		material.set_shader_parameter("attack_reach",reach);material.set_shader_parameter("attack_half_span",half_span)

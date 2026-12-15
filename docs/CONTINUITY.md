@@ -4,9 +4,17 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Reaper review · Forearm alignment and Scythe windup · December 15, 2026
+
+**Review next.** Compare the two weapons with `4f7ea40d3234c2d0edd1a75833029da476ecd162` on `feature/living-bulwark-motion`. Open `Documents/Codex/PlantReview/WeaponMotion/Reaper-Motions/Compare.mp4` or use `Review.html` beside it. Select Side view for the Talons, then Inspect pose and V to compare the same frame. Keep this pass on the feature branch pending visual approval.
+
+**Presentation.** In `graft_talon_visuals.gd` the attacking elbow leads the fist and all three claws leave the cuff along the forearm. `talon_claw.gdshader` separates and hooks the tips. Early left swipes initially clipped the outer claw. The revised wrist path keeps the existing sector mask. `field_traveller.gd` and `reviewed_weapon_attacks.gd` load the hips and raise the Scythe around its primary grip, clearing the windup by phase 0.35. Retain the existing contact timing, blade plane, reach and echo.
+
+**Evidence.** In tvine, `.godot/validation/runs/coil-1215-d-<fixture>/<fixture>/verdict.json` records eight passes for `reviewed_weapon_attacks`, `graft_talon_attacks`, `weapon_presentation`, `scythe_echo_attacks`, `character_locomotion`, `combat_readability`, `living_bulwark` and `weapon_actions_coop` (two local processes). Four attacks per weapon on both rigs. Clip, phase and sequence matched the previous 360 frames per weapon in each view, including the solo Arena. Focused and Connected previews selected 279 and 410 of 418 suites through shared presentation files. No full suite, packaged or separate-PC test.
+
 ### Weapon review · Claws, Scythe and hanging props · December 15, 2026
 
-**Review next.** On `feature/living-bulwark-motion`, compare against `7ca5abdc6d49706b5a0d1692d72621556cdea742` in `Documents/Codex/PlantReview/WeaponMotion/Four-Motions/Review.html`. Inspect pose pauses on the change. V compares matched frames. The adjacent `Compare.mp4` shows previous on the left, revised on the right. The solo Arena view uses the ordinary gameplay camera. Keep the branch separate for visual review.
+**Previous review.** On `feature/living-bulwark-motion`, compare against `7ca5abdc6d49706b5a0d1692d72621556cdea742` in `Documents/Codex/PlantReview/WeaponMotion/Four-Motions/Review.html`. Inspect pose pauses on the change. V compares matched frames. The adjacent `Compare.mp4` shows previous on the left, revised on the right. The solo Arena view uses the ordinary gameplay camera. Keep the branch separate for visual review.
 
 **Changes.** The owner's direction is three long, curved magical claws. `graft_talon_visuals.gd` and `talon_claw.gdshader` now arch them down and into each swipe with no sideways bend reversal. `field_traveller.gd` keeps the Bell and Lantern outside the leg by posing the carrying arm and wrist. `reviewed_weapon_attacks.gd` picks up the Scythe from the displayed grip and turns toward a fixed preparation key. The relaxed hand reaches the shaft before the cut. Preserve the cutting window, captured geometry, combat timing and the approved Living Bulwark.
 

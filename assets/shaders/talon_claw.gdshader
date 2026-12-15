@@ -8,6 +8,7 @@ uniform vec4 spectral_core : source_color = vec4(0.96, 0.90, 1.0, 1.0);
 uniform float extension : hint_range(0.0, 1.0) = 1.0;
 uniform float opacity : hint_range(0.0, 1.0) = 0.86;
 uniform float effect_time = 0.0;
+uniform vec3 fan_local = vec3(0.0);
 uniform vec3 bend_local = vec3(0.0);
 uniform bool cross_card = false;
 uniform vec3 attack_origin = vec3(0.0);
@@ -19,8 +20,9 @@ varying vec3 world_pos;
 // A raised ridge and a downturned point. The longitudinal coordinate
 // always advances, even when looking straight down at the sweep.
 vec3 claw_path(float t) {
-	float bow = t * (1.0 - t * t * t) * 1.9;
-	return vec3(0.0, t, 0.0) + bend_local * bow;
+	// Zero lateral slope at the cuff. Curl only toward the far end.
+	float hook = t * t * t * t * t;
+	return vec3(0.0, t, 0.0) + fan_local * smoothstep(0.0, 1.0, t) - bend_local * hook;
 }
 
 void vertex() {

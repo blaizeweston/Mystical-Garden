@@ -195,6 +195,8 @@ func inspect_scythe_handoff(actor: Dictionary) -> void:
 	var previous := Vector3.ZERO
 	var support := Vector3.ZERO
 	var reach_step := 0.
+	var loaded_height := [0.,0.,0.,0.]
+	var contact_height := [0.,0.,0.,0.]
 	for tick in range(-75,323):
 		var step := clampi(1+floori(tick/58.),1,4)
 		var clip: String = Motion.basic_variant("scythe",step).clip
@@ -208,10 +210,18 @@ func inspect_scythe_handoff(actor: Dictionary) -> void:
 		if is_zero_approx(elapsed): jump=maxf(jump,distance)
 		previous=tip.global_position
 		var rig: Skeleton3D = actor.field_rig.skeleton
+		if active:
+			var phase := elapsed/duration
+			var height := rig.to_local(tip.global_position).y
+			if phase<=.25: loaded_height[step-1]=maxf(loaded_height[step-1],height)
+			if absf(phase-float(Motion.profile("scythe").release))<.015: contact_height[step-1]=height
+			if phase>=.35: check(not actor.field_rig.reviewed.has("pickup"),"windup has cleared before cutting")
 		var hand := rig.get_bone_global_pose(rig.find_bone("hand_l")).origin
 		if tick>=0: reach_step=maxf(reach_step,hand.distance_to(support))
 		support=hand
 	print("SCYTHE tip step=",worst," at=",frame_of_peak," first frame=",jump," support hand=",reach_step)
+	for cut in 4:
+		check(contact_height[cut]>0. and loaded_height[cut]-contact_height[cut]>.48,"each cut lifts the hook distinctly above its strike")
 	check(reach_step<.19,"free hand reaches the shaft without snapping")
 	check(jump<.08 and worst<.45,"no tip teleport from carry, between cuts or when lowering")
 	check(not actor.field_rig.reviewed.has("pickup"),"finished scythe pickup cleared")

@@ -13,6 +13,7 @@ const Reviewed := preload("res://reviewed_weapon_attacks.gd")
 const SeedFocus := preload("res://seed_focus_animation.gd")
 const Rootblade := preload("res://rootblade_animation.gd")
 const Motion := preload("res://weapon_motion.gd")
+const Talons := preload("res://graft_talon_visuals.gd")
 const Bulwark := preload("res://living_bulwark_visuals.gd")
 
 # Seconds the traveller stays ready for a follow-up after an attack or equipment change.
@@ -363,6 +364,8 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 	field.floor_lift=maxf(penetration,move_toward(float(field.get("floor_lift",0.0)),0.0,3.5*delta))
 	actor.model.position.y=field.floor_lift
 	if bulwark_basic: return
+	if reviewed_basic and form=="knives" and active and motion.get("equipped",true):
+		Talons.lead_swipe(actor,phase,motion)
 	if not WeaponPoses.DEFINITIONS.has(form) or (active and bool(motion.get("ability",false))):
 		return
 	if staff_basic:
@@ -583,11 +586,11 @@ const ATTACK_ACCENTS := {
 		Vector3(.09,.20,.15), Vector3(.19,-.27,-.11),
 		Vector3(-.06,.31,-.11), Vector3(.09,-.34,.12), Vector2(.06,.23)],
 	"Attack_scythe_crossing": [
-		Vector3(.12,-.16,-.08), Vector3(.10,.14,.07),
-		Vector3(.22,-.10,.04), Vector3(.04,.09,-.05), Vector2(.13,.18)],
+		Vector3(-.17,-.50,-.16), Vector3(.10,.14,.07),
+		Vector3(-.08,-.64,-.08), Vector3(.04,.09,-.05), Vector2(.13,.18)],
 	"Attack_scythe_return": [
-		Vector3(.06,.17,.10), Vector3(.14,-.13,-.06),
-		Vector3(.17,.10,-.04), Vector3(.04,-.10,.05), Vector2(-.13,.18)],
+		Vector3(-.16,.52,.17), Vector3(.14,-.13,-.06),
+		Vector3(-.07,.64,.09), Vector3(.04,-.10,.05), Vector2(-.13,.18)],
 	"Attack_whip_forehand": [
 		Vector3(-.13,-.26,-.16), Vector3(.23,.27,.12),
 		Vector3(.18,-.15,.09), Vector3(-.12,.15,-.13), Vector2(.04,.18)],
@@ -633,7 +636,7 @@ static func attack_stance(form: String, clip: String, phase: float, second: bool
 	if form=="scythe":
 		# Frames 15–25 of the 30-frame clip sweep the authored cutting
 		# plane. Transfer the weight before and after that entire interval.
-		loaded = smoothstep(0.,.16,phase)*(1.-smoothstep(.16,.35,phase))
+		loaded = Reviewed.scythe_coil(phase)
 		follow = smoothstep(.75,.87,phase)*(1.-smoothstep(.87,1.,phase))
 	var index := 2 if second else 0
 	var bend: Vector3 = style[index]*loaded + style[index+1]*follow
@@ -660,6 +663,7 @@ static func attack_stance(form: String, clip: String, phase: float, second: bool
 			# Keep the stance low through the whole cut. The feet and hips
 			# carry the change of direction without twisting the blade.
 			shift += Vector3(.085*signf(step.x)*turn,-.105,.092)*plant
+			shift += Vector3(-.10*signf(step.x),-.055,-.065)*loaded
 		"knives":
 			var side := signf(step.x)
 			bend += Vector3(.24,side*turn*-.21,-side*.14)*plant

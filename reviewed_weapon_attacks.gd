@@ -41,6 +41,10 @@ static func load_grips() -> Dictionary:
 	result.fan = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/fan_grips.json"))
 	return result
 
+# Lift, hold the weight briefly, then unwind before the first cutting key.
+static func scythe_coil(phase: float) -> float:
+	return smoothstep(0.,.17,phase)*(1.-smoothstep(.19,.35,phase))
+
 # Pick up a scythe from the pose actually on screen. A returning cut can
 # start from the opposite guard, interrupted recovery or relaxed carry.
 static func scythe_pickup(field: Dictionary, action: Dictionary, phase: float) -> void:
@@ -53,6 +57,7 @@ static func scythe_pickup(field: Dictionary, action: Dictionary, phase: float) -
 	if state.has("pickup") and state.pickup.id==id and state.pickup.clip==clip:
 		state.pickup.weight = smoothstep(0.,.35,phase)
 		state.pickup.track = smoothstep(.23,.35,phase)
+		state.pickup.coil = scythe_coil(phase)
 		return
 	var rig: Skeleton3D = field.skeleton
 	var from_basis: Basis
@@ -72,7 +77,7 @@ static func scythe_pickup(field: Dictionary, action: Dictionary, phase: float) -
 	var load_key := roundi(impact_key*.30/float(Motion.profile("scythe").release))
 	state.form = "scythe"
 	state.pickup = {"relaxed":field.at_ease,"id":id,"clip":clip,"bones":bones,"weight":smoothstep(0.,.35,phase),
-		"track":smoothstep(.23,.35,phase),"loaded":rotation(grips.scythe.clips[clip][load_key],3),
+		"coil":scythe_coil(phase),"track":smoothstep(.23,.35,phase),"loaded":rotation(grips.scythe.clips[clip][load_key],3),
 		"rotation":from_basis.orthonormalized().get_rotation_quaternion()}
 
 static func sample(field: Dictionary, form: String, action: Dictionary, phase: float, active: bool, delta: float) -> Array[Quaternion]:
@@ -165,7 +170,11 @@ static func mount(field: Dictionary, left: bool, index := 0) -> Transform3D:
 		# separately. The other hand is fitted to this same transform.
 		var arc := Quaternion(state.pickup.rotation).slerp(state.pickup.loaded,state.pickup.weight)
 		q = arc.slerp(q,state.pickup.track)
-		var held := Basis(q).scaled(Vector3.ONE*scale_factor)
+		var crossing: bool = state.pickup.clip=="Attack_scythe_crossing"
+		var wind := Vector3(-.12,-.36,-.54) if crossing else Vector3(-.49,.40,-.25)
+		# Coming out of relaxed carry already lifts the blade behind the shoulder.
+		if state.pickup.relaxed and crossing: wind = Vector3(-.15,-.16,-.28)
+		var held := (Basis.from_euler(wind*float(state.pickup.coil))*Basis(q)).scaled(Vector3.ONE*scale_factor)
 		return rig.global_transform * Transform3D(held,palm-held*sampled_point(state,SCYTHE_MAIN))
 	if state.form in ["bell","censer","fan"]:
 		# Height changes the wrist position. The hand-held prop keeps its authored dimensions.
