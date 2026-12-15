@@ -252,6 +252,7 @@ func guest_run():
  var pulses:Array[int]=[]
  var front_seen:=false
  var connected_seen:=false
+ var shown_pulses:={}
  game.submit_charge_edge.rpc_id(1,Vector2(0,1),"press",stamp,3)
  ready_at=Time.get_ticks_msec()+1800;send_at=0
  while Time.get_ticks_msec()<ready_at and pulses.size()<3:
@@ -267,6 +268,8 @@ func guest_run():
     front_seen=front_seen or root_front.visible
     var seed:=view.visual_weapon.find_child("EffectOrigin",true,false) as Node3D
     if root_front.visible and seed!=null:
+     var projected:int=view.field_rig.get("bulwark_step",-1)
+     if pulses.has(projected):shown_pulses[projected]=true
      for lane:MeshInstance3D in root_front.get_children():
       if not lane.visible:continue
       var source:Vector3=lane.get_instance_shader_parameter("seed")
@@ -277,11 +280,12 @@ func guest_run():
  game.submit_combat.rpc_id(1,Vector2(0,1),false,3)
  check(pulses.size()>=2 and front_seen,"guest sees multiple authoritative pulses and the maintained root front")
  check(connected_seen,"guest renders extended roots anchored to the presented forearm")
+ check(shown_pulses.size()>=2,"guest poses track distinct host pulse numbers")
  check(await until(func():return not game.players[id].get("attack_anim",{}).get("maintaining",false) and not game.stage.avatar_models[id].visual_weapon.get_node("MaintainedRootFront").visible),"release clears the replicated front")
  var released_combo:int=game.players[id].get("attack_anim",{}).get("combo",0)
  await create_timer(.55).timeout
  check(game.players[id].get("attack_anim",{}).get("combo",0)==released_combo,"no subsequent pulse after release")
- print("BULWARK GUEST pulses=",pulses," front=",front_seen," connected=",connected_seen)
+ print("BULWARK GUEST pulses=",pulses," front=",front_seen," connected=",connected_seen," posed=",shown_pulses.keys())
  mark("bulwark-checked")
 
  for form in Field.Reviewed.FORMS:

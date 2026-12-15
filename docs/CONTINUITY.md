@@ -4,15 +4,23 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Living Bulwark · Three sustained motions · December 15, 2026
+
+On `feature/living-bulwark-motion`, the connected roots at `8b301e60d28fc4177cb5529cb76ad26a57e25b71` are the single-motion reference. The Warden now drives forward, lifts and presses low. `field_traveller.gd` derives each pose directly from the existing pulse number and phase, even on late guest frames. All three drive the same living front. No new action, hit area, cooldown or network field.
+
+**Checks.** The Focused and Connected previews selected 275 and 406 of 418 suites through shared files. Seven targeted checks passed in the tvine checkout under `.godot/validation/runs/bul-1215-cycle-<fixture>/<fixture>/verdict.json` for `living_bulwark`, `weapon_presentation`, `weapon_actions_coop`, `combat_animation`, `character_locomotion`, `world_snapshot_codec` and `character_rig`. Both rigs completed the loop and jumped to later pulses. The two-process guest received pulses 1–3 and demonstrated distinct poses. No packaged or separate-PC test.
+
+**Review.** Compare the previous roots to the three motions in `Documents/Codex/PlantReview/WeaponMotion/Living-Bulwark/Bulwark-Cycle.mp4` and `Cycle-Review.html` beside it. Includes both rigs, moving aim and solo Arena play. Keep the motion pass isolated for owner review.
+
 ### Living Bulwark · Motion review · December 15, 2026
 
 `feature/living-bulwark-motion` starts at local main `4706a38097a2bdb783e5b50df73be89aff39d50f`. The owner requested one weapon first. `field_traveller.gd` layers a planted step and pulsing shoulder drive onto both bodies, preserving the moving gait. `living_bulwark_visuals.gd` uses the same attack phase for the seed and root tips. Combat timing, collision, damage, movement authority and the other weapons are unchanged.
 
 **Verification.** Focused and Connected previews selected 279 and 410 suites through shared presentation dependencies. Ten targeted checks passed. See `.godot/validation/runs/bul-1215-a-<fixture>/<fixture>/verdict.json` in the tvine checkout for `living_bulwark`, `weapon_presentation`, `character_locomotion`, `reviewed_weapon_attacks`, `combat_animation`, `weapon_actions`, `character_rig`, `world_snapshot_codec`, `combat_readability`, `weapon_actions_coop`. The local two-process guest saw pulses 1–3 and the active front. No packaged or separate-PC checks.
 
-**Next · Review the roots.** The owner liked the character movement at `60582f3fd8165b21dcbc729d866d09967e007bf1` and requested a continuous mass growing from the Bulwark. `living_bulwark_visuals.gd` anchors all eleven branches to the forearm's animated seed. `assets/shaders/bulwark_roots.gdshader` grows the center first, then the sides. The rising connection is decorative. The real strikes still use the terrain-checked crescent and the first pulse remains immediate.
+**Connected roots.** The owner liked the character movement at `60582f3fd8165b21dcbc729d866d09967e007bf1` and requested a continuous mass growing from the Bulwark. `living_bulwark_visuals.gd` anchors all eleven branches to the forearm's animated seed. `assets/shaders/bulwark_roots.gdshader` grows the center first, then the sides. The rising connection is decorative. The real strikes still use the terrain-checked crescent and the first pulse remains immediate.
 
-**Evidence.** Compare that pose with and without the new growth using `Documents/Codex/PlantReview/WeaponMotion/Living-Bulwark/Root-Review.html` or `Living-Roots.mp4` beside it. All four matched takes ran at 1100 × 720 in Godot 4.7.2 GL Compatibility with clean playback logs. The last eight seconds show the opening in slow motion. The earlier `Bulwark-Review.html` compares the stance to main. Await owner review before promotion or further weapons.
+**Evidence.** Compare that pose with and without the new growth using `Documents/Codex/PlantReview/WeaponMotion/Living-Bulwark/Root-Review.html` or `Living-Roots.mp4` beside it. All four matched takes ran at 1100 × 720 in Godot 4.7.2 GL Compatibility with clean playback logs. The last eight seconds show the opening in slow motion. The earlier `Bulwark-Review.html` compares the stance to main. This is the single-motion reference.
 
 **Follow-up verification.** Focused and Connected previews selected 279 and 410 suites. The same ten targeted fixtures passed under `bul-1215-roots-<fixture>`, including the guest's seed attachment check. The initial headless project import emitted 40 `get_multiple_md5` file errors. Generated import changes were reverted and the 16 affected texture cache paths checked. The import log and diff remain in the review folder as `roots-import.log` and `auto-import-only.patch`. No source texture changes or release validation.
 

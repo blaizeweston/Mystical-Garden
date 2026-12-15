@@ -296,7 +296,9 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		field.bulwark_present = amount
 		# Release unwinds the last visible push, never a new phase from a
 		# pending swing. Fade the stance out separately when taking a stride.
-		if pressing: field.bulwark_phase = phase
+		if pressing:
+			field.bulwark_phase = phase
+			field.bulwark_step = maxi(1, int(motion.get("combo",1)))
 		if amount > 0.0:
 			var still := 1.0 - smoothstep(.10, 1.35, float(actor.get("speed",0.0)))
 			field.bulwark_plant = move_toward(float(field.get("bulwark_plant",still)), still, elapsed * 7.0)
@@ -307,10 +309,12 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 			skeleton.force_update_all_bone_transforms()
 		else:
 			field.erase("bulwark_phase")
+			field.erase("bulwark_step")
 			field.erase("bulwark_plant")
 	elif field.has("bulwark_present"):
 		field.erase("bulwark_present")
 		field.erase("bulwark_phase")
+		field.erase("bulwark_step")
 		field.erase("bulwark_plant")
 	var lowest := INF
 	for sole in field.soles:
@@ -496,6 +500,12 @@ static func pose_bulwark(actor: Dictionary, weight: float, phase: float) -> void
 	var load_leg := Bulwark.pulse(phase + .115)
 	var drive := Bulwark.pulse(phase + .055)
 	var reach := Bulwark.pulse(phase)
+	# Drive, lift the roots, then pull them across the body. Use the replicated
+	# pulse number so a late frame or guest can go straight to the right pose.
+	# Anticipate the next push during the previous recovery.
+	var beat := float((int(field.bulwark_step) - 1) % 3) + phase
+	var rise := smoothstep(.84,1.27,beat) * (1.0 - smoothstep(1.32,1.85,beat))
+	var cross_pull := smoothstep(1.80,2.28,beat) * (1.0 - smoothstep(2.32,2.85,beat))
 	var planted: float = weight * field.bulwark_plant
 	if planted > 0.0:
 		var lead := rig.find_bone("foot_l")
@@ -505,6 +515,7 @@ static func pose_bulwark(actor: Dictionary, weight: float, phase: float) -> void
 		step += Vector3(.055, 0.0, .195) * planted
 		step.y += .072 * sin(PI * weight) * float(field.bulwark_plant)
 		var shift := Vector3(.032 + .026 * load_leg, -.112 - .051 * load_leg, .042 + .078 * load_leg) * planted
+		shift += (Vector3(.018,.097,-.066)*rise + Vector3(-.084,-.032,.032)*cross_pull) * planted
 		var parent := rig.get_bone_parent(field.pelvis)
 		var local := rig.get_bone_global_pose(parent).basis.inverse() * shift
 		rig.set_bone_pose_position(field.pelvis, rig.get_bone_pose_position(field.pelvis) + local)
@@ -516,7 +527,10 @@ static func pose_bulwark(actor: Dictionary, weight: float, phase: float) -> void
 	# visible skeleton leans. The stage and damage sector retain the actor origin.
 	var twist := (-.17 - .34 * drive) * weight
 	var pitch := (.165 + .17 * drive) * weight
-	var brace := Basis(Vector3.RIGHT,pitch) * Basis(Vector3.UP,twist)
+	twist += (.63*rise + .31*cross_pull) * weight
+	pitch += (-.29*rise + .098*cross_pull) * weight
+	var bank := (.14*rise - .13*cross_pull) * weight
+	var brace := Basis(Vector3.BACK,bank) * Basis(Vector3.RIGHT,pitch) * Basis(Vector3.UP,twist)
 	var spine := rig.find_bone("spine_01")
 	var neck := rig.find_bone("neck_01")
 	var gaze := rig.get_bone_global_pose(neck).basis
@@ -526,7 +540,10 @@ static func pose_bulwark(actor: Dictionary, weight: float, phase: float) -> void
 	# The free fist draws back to the ribs as the seed pushes out.
 	var back := Vector3(-.065 - .125 * reach, -.195 - .10 * drive, .235 - .235 * reach)
 	var shield := Vector3(-.185, -.054 - .054 * drive, .224 + .135 * reach)
-	bulwark_arm(rig, field.right, back, Vector3(-.55,-.65,-.88), weight, false)
+	# Open the free arm to balance the lift, then tuck it under the low press.
+	shield += Vector3(.18,.25,-.042)*rise + Vector3(-.108,-.115,-.028)*cross_pull
+	back += Vector3(-.16,.14,.14)*rise + Vector3(.185,.061,.30)*cross_pull
+	bulwark_arm(rig, field.right, back, Vector3(-.55,-.65,-.88 + .67 * cross_pull), weight, false)
 	bulwark_arm(rig, field.left, shield, Vector3(1,-.75,.20), weight, true)
 
 

@@ -21,8 +21,9 @@ func run()->void:
 	for body in 2:
 		inspect_model(body)
 		inspect_weight_transfer(body)
+		inspect_cycle(body)
 	await inspect_combat()
-	if not failed:print("PASS: Living Bulwark forearm fit, seed-to-crescent roots, terrain clipping, six direct contacts, pulse timing, moving aim, Form receipts, input identity, cancellation and rollback")
+	if not failed:print("PASS: Living Bulwark forearm fit, seed-to-crescent roots, terrain clipping, three pulse poses, six direct contacts, pulse timing, moving aim, Form receipts, input identity, cancellation and rollback")
 	quit(int(failed))
 
 func inspect_model(body:int)->void:
@@ -117,6 +118,44 @@ func inspect_weight_transfer(body:int)->void:
 	check(not actor.field_rig.has("bulwark_base") and not actor.field_rig.has("bulwark_present"),"cast interrupts the pose without leaving a held action")
 	for i in rig.get_bone_count():
 		check(rig.get_bone_global_pose(i).is_equal_approx(reference.get_bone_global_pose(i)),"cast starts on the same underlying pose after a hold")
+	parent.free()
+
+func inspect_cycle(body:int)->void:
+	var parent:=Node3D.new()
+	root.add_child(parent)
+	var actor:=Avatar.build(parent,body)
+	var rig:Skeleton3D=actor.field_rig.skeleton
+	actor.visual_weapon=Weapons.build(parent,0,0)
+	actor.visual_weapon.reparent(actor.model,false)
+	var feet:=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+	var boots:=[Vector3.ZERO,Vector3.ZERO]
+	var peaks:Array[Vector3]=[]
+	var previous:=Vector3.ZERO
+	var seed:=actor.visual_weapon.find_child("EffectOrigin",true,false) as Node3D
+	for tick in range(-20,217):
+		var held:=tick>=0
+		var phase:=fposmod(tick/54.,1.)
+		var motion:={"maintaining":held,"combo":1+floori(tick/54.)}
+		Avatar.animate(actor,held,phase,"bulwark",motion,1./120.)
+		Weapons.animate(actor,"bulwark",phase,held,0.,1.7,motion)
+		Bulwark.update_front(actor,Vector3.ZERO,Vector3.BACK,1.7,phase,held)
+		if tick==25:
+			for i in 2:boots[i]=rig.get_bone_global_pose(feet[i]).origin
+		if tick>=25:
+			for i in 2:check(boots[i].distance_to(rig.get_bone_global_pose(feet[i]).origin)<.022,"pulse cycle keeps boots planted")
+			check(seed.global_position.distance_to(previous)<.09,"smooth connection through changes of pose")
+		if tick%54==15:peaks.append(seed.global_position)
+		previous=seed.global_position
+	check(peaks[1].y>peaks[0].y+.21,"second pulse lifts the Bulwark")
+	check(peaks[2].y<peaks[0].y-.055 and peaks[2].x<peaks[0].x-.045,"third pulse drives low across the body")
+	check(peaks[3].distance_to(peaks[0])<.055,"fourth pulse returns to the original push")
+	# A guest can join partway through a hold without playing every earlier beat.
+	for sequence in [17,18,19]:
+		Avatar.animate(actor,true,15./54.,"bulwark",{"maintaining":true,"combo":sequence},1./120.)
+		Weapons.animate(actor,"bulwark",15./54.,true,0.,1.7,{})
+		check(seed.global_position.distance_to(peaks[(sequence-1)%3])<.06,"pose follows the received sequence")
+	Avatar.animate(actor,false,0.,"bulwark",{"maintaining":false},.3)
+	check(not actor.field_rig.has("bulwark_step"),"release clears the stored pose")
 	parent.free()
 
 func inspect_combat()->void:
