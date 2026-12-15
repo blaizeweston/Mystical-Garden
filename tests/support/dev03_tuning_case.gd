@@ -233,6 +233,8 @@ static func arena(world: Node) -> String:
 	lab.mode.select(0)
 	for i in 15:
 		lab.weapon_choice.select(i)
+		lab.refresh_motion_choices()
+		lab.variant_choice.select(0)
 		lab.play(false)
 		var example=lab.weapon_exhibit
 		lab.seek(example.duration*float(example.profile.release))
@@ -246,8 +248,35 @@ static func arena(world: Node) -> String:
 			if not example.flight.mesh.visible: return "missing preview flight "+example.form
 		lab.seek(lab.duration())
 		if example.form in example.Trail.FORMS and example.actor.visual_weapon.get_node("MotionTrail").visible: return "edge survived recovery "+example.form
+		var held:bool=example.beat_seconds>0.
+		if lab.variant_choice.item_count!=(3 if held else 4): return "motion count "+example.form
+		lab.stop()
+		lab.variant_choice.select(lab.variant_choice.item_count-1)
+		lab.play(false)
+		example=lab.weapon_exhibit
+		var at:float=(example.beat_seconds if held else example.duration)*.18
+		lab.seek(at)
+		if example.action.combo!=(3 if held else 4):return "motion selection "+example.form
+		var actor:Dictionary=example.actor
+		var model:Node3D=actor.model
+		var pose:Transform3D=actor.visual_weapon.global_transform
+		var rig:Skeleton3D=actor.field_rig.skeleton
+		var spine:Transform3D=rig.get_bone_global_pose(rig.find_bone("spine_01"))
+		if not held and not actor.field_rig.has("gesture_base"):return "missing alternate windup "+example.form
+		lab.seek(example.duration*.84)
+		if model!=example.actor.model:return "remounted during forward playback"
+		if held:
+			var effect:Node3D=actor.visual_weapon.get_node("MaintainedRootFront" if example.form=="bulwark" else "ThreadbloomConnection")
+			if not effect.visible or example.action.combo!=5:return "held preview cycle "+example.form
+			lab.seek(lab.duration())
+			if effect.visible:return "held preview did not release "+example.form
+		lab.seek(at)
+		rig=example.actor.field_rig.skeleton
+		if not pose.is_equal_approx(example.actor.visual_weapon.global_transform) or not spine.is_equal_approx(rig.get_bone_global_pose(rig.find_bone("spine_01"))): return "alternate rewind "+example.form
 		lab.stop()
 	lab.weapon_choice.select(0)
+	lab.refresh_motion_choices()
+	lab.variant_choice.select(0)
 	lab.play(false)
 	lab.seek(.14)
 	if not tune.request(world,"trail.opacity",.32): return "trail tuning"

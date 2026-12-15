@@ -4,6 +4,14 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Weapon attack variations · December 15, 2026
+
+**Review on the feature branch.** `feature/living-bulwark-motion` continues from the three-pulse Bulwark checkpoint `e85685a44c608778fafa3ccdb11bea3c43bd9133`. All 15 weapons now vary on both rigs. In `field_traveller.gd` Threadbloom draws, lifts and plucks on successive tether pulses. The other 13 paired attacks keep their two authored clips, with distinct preparation and follow-through on the next pair. Motion layers read the existing pose sequence and clip. Casts can advance that sequence without advancing the basic clip pair. No extra attack state, timing or damage changes. All new variations preserve the contact window and live footprint. Keep any future change in swing shape tied to the captured variant in `weapon_attack_world.gd` and `weapon_contact.gd`, as for Briar Spear and Harvest Scythe.
+
+**How to compare.** In solo Testing Arena → Workbench → Visuals → Reviewed weapon sequence, select attacks 1–4 or the starting pulse for a three-pulse hold. Held previews use catalog intervals and a display anchor for the tether. Live play still uses the real target and resolved interval. `Documents/Codex/PlantReview/WeaponMotion/Living-Bulwark/Arsenal-Review.html` and `Arsenal-Motion.mp4` show two rigs rendered from the same solo practice snapshots. Check 1 against 3 and 2 against 4. The final Maul and Bow releases include a full charge. The hooded rig shows some shoulder skin through its clothing on both the original and varied scythe contact. Mesh fitting is separate follow-up work.
+
+**Verification.** Focused and Connected previews selected 275 and 406 of 418 through shared files. Thirteen targeted suites passed in the tvine checkout at `.godot/validation/runs/bul-1215-<batch>-<fixture>/<fixture>/verdict.json`. Batch `gest2` covers `weapon_presentation` including hand and prop alignment, `gestlab` covers `dev02_lifecycle` including held effects and rewind, and `arsenal` covers `living_bulwark`, `threadbloom`, `reviewed_weapon_attacks`, `spear_attacks`, `maul_attacks`, `weapon_actions`, `character_locomotion`, `combat_animation`, `weapon_actions_coop`, `threadbloom_coop` and `maul_attacks_coop`. The last three ran in local host/guest processes. No package or separate-PC checks. Next is owner review before promotion, including whether any melee strikes should receive new gameplay footprints.
+
 ### Living Bulwark · Three sustained motions · December 15, 2026
 
 On `feature/living-bulwark-motion`, the connected roots at `8b301e60d28fc4177cb5529cb76ad26a57e25b71` are the single-motion reference. The Warden now drives forward, lifts and presses low. `field_traveller.gd` derives each pose directly from the existing pulse number and phase, even on late guest frames. All three drive the same living front. No new action, hit area, cooldown or network field.

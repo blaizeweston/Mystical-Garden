@@ -54,6 +54,7 @@ func run() -> void:
 					inspect_carry(actor,form)
 				actor.pace=0.0
 				actor.speed=0.0
+				inspect_variations(parent,body,class_id,weapon_id,form)
 				inspect_attack(actor,form)
 				inspect_continuity(actor,form)
 				inspect_body_clearance(actor,form)
@@ -73,7 +74,7 @@ func run() -> void:
 	stage.free()
 	await process_frame
 	if not failed:
-		print("PASS: 30 weapon/body pairs, moving carries, elevated focus, bow string, cutting planes, alternating upper-body clips, utility sweeps and fixed release markers")
+		print("PASS: 30 weapon/body pairs, moving carries, elevated focus, bow string, cutting planes, attack variations with matched contact, utility sweeps and fixed release markers")
 	quit(1 if failed else 0)
 
 func pose(actor: Dictionary, form: String, phase: float, active: bool, combo := 0, delta := 1.0) -> void:
@@ -286,6 +287,62 @@ func inspect_body_clearance(actor: Dictionary, form: String) -> void:
 func WeaponModelStrum(actor:Dictionary,phase:float)->Vector3:
 	var models=preload("res://plant_weapon_models.gd")
 	return Field.Reviewed.mount(actor.field_rig,false)*models.LYRE_STRUM_FIRST.lerp(models.LYRE_STRUM_LAST,smoothstep(.23,.52,phase))
+
+# Compare the actual equipped rig and prop with the same authored clip. Only
+# the pose sequence differs. Release and hand placement must stay matched.
+func inspect_variations(parent: Node3D, body: int, class_id: int, weapon_id: int, form: String) -> void:
+	if form=="bulwark": return # Full three-pulse walk, plant and late join in living_bulwark.
+	var weapon: Dictionary=Classes.DEFINITIONS[class_id].weapons[weapon_id]
+	var profile := Motion.profile(form)
+	var held := form=="threadbloom"
+	var peaks: Array[Vector3]=[]
+	for variant in (1 if held else 2):
+		var pair := [Avatar.build(parent,body),Avatar.build(parent,body)]
+		var actions: Array[Dictionary]=[]
+		for side in 2:
+			var actor: Dictionary=pair[side]
+			actor.visual_weapon=Weapons.build(actor.model,class_id,weapon_id)
+			if form=="knives": actor.secondary_weapon=Weapons.build(actor.model,class_id,weapon_id,true)
+			var seq := 1+variant+2*side
+			var action := Motion.basic_variant(form,seq)
+			action.merge({"clip":profile.clip,"equipped":true,"combo":seq,"aim_yaw":0.,"delivery":profile.delivery,"contact":profile.release,"maintaining":held})
+			actions.append(action)
+		var rig: Skeleton3D=pair[0].field_rig.skeleton
+		var other: Skeleton3D=pair[1].field_rig.skeleton
+		var spine := rig.find_bone("spine_01")
+		var windup := 0.
+		var follow := 0.
+		var error := 0.
+		for tick in range(-12,181 if held else 61):
+			var phase := fposmod(tick/60.,1.) if held else clampf(tick/60.,0.,1.)
+			for side in 2:
+				if held: actions[side].combo=1+floori(tick/60.)
+				Avatar.animate(pair[side],tick>=0,phase,form,actions[side],1./120.)
+				Weapons.animate(pair[side],form,phase,tick>=0,0.,weapon.reach,actions[side])
+			if tick<0: continue
+			if held:
+				if tick%60==30: peaks.append(pair[0].visual_weapon.get_node("WeaponTip").global_position)
+				continue
+			var rotation := rig.get_bone_global_pose(spine).basis.get_rotation_quaternion()
+			var difference := rotation.angle_to(other.get_bone_global_pose(spine).basis.get_rotation_quaternion())
+			if absf(phase-float(profile.release))<.06:
+				var prop: Transform3D=pair[0].visual_weapon.global_transform
+				var alt: Transform3D=pair[1].visual_weapon.global_transform
+				error=maxf(error,maxf(prop.origin.distance_to(alt.origin),difference))
+				error=maxf(error,prop.basis.get_rotation_quaternion().angle_to(alt.basis.get_rotation_quaternion()))
+				for bone in [rig.find_bone("hand_l"),rig.find_bone("hand_r")]:
+					error=maxf(error,rig.get_bone_global_pose(bone).origin.distance_to(other.get_bone_global_pose(bone).origin))
+			elif phase<profile.release: windup=maxf(windup,difference)
+			else: follow=maxf(follow,difference)
+		if held:
+			for i in 3: check(peaks[i].distance_to(peaks[(i+1)%3])>.09,"three distinct Threadbloom beats")
+		else:
+			check(windup>.075 and follow>.075,"distinct attack load and recovery "+actions[0].clip)
+			check(error<.002,"contact pose and mounted release "+str([actions[0].clip,body,error]))
+		for actor in pair:
+			Avatar.animate(actor,false,0.,form,{"maintaining":false},.2)
+			check(not actor.field_rig.has("gesture_base"),"released pose cleared "+form)
+			actor.model.free()
 
 func inspect_sampling_independence(actor: Dictionary) -> void:
 	var field: Dictionary=actor.field_rig

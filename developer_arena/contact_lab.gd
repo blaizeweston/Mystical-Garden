@@ -91,9 +91,9 @@ func setup(panel: Control, legacy_controls: Control) -> void:
 	for role in WeaponExhibit.Classes.DEFINITIONS:
 		for weapon in role.weapons: weapon_choice.add_item(weapon.name)
 	options.add_child(weapon_choice)
-	for name_text in ["First attack","Follow-up"]: variant_choice.add_item(name_text)
+	refresh_motion_choices()
 	options.add_child(variant_choice)
-	weapon_choice.item_selected.connect(func(_index): rebuild_at_phase())
+	weapon_choice.item_selected.connect(func(_index): refresh_motion_choices(); rebuild_at_phase())
 	variant_choice.item_selected.connect(func(_index): rebuild_at_phase())
 	water.text="Water supplied"
 	water.button_pressed=true
@@ -121,6 +121,18 @@ func setup(panel: Control, legacy_controls: Control) -> void:
 	arrange_targets()
 	select_effect()
 	update_visibility()
+
+func refresh_motion_choices() -> void:
+	var index := weapon_choice.selected
+	var weapon: Dictionary = WeaponExhibit.Classes.DEFINITIONS[index/3].weapons[index%3]
+	var held := not WeaponExhibit.Motion.maintained_profile(weapon.visual).is_empty()
+	var previous := maxi(0,variant_choice.selected)
+	variant_choice.clear()
+	if held:
+		for n in 3: variant_choice.add_item("Start on pulse %d" % (n+1))
+	else:
+		for n in 4: variant_choice.add_item("Attack %d" % (n+1))
+	variant_choice.select(mini(previous,variant_choice.item_count-1))
 
 func select_effect() -> void:
 	stop()
