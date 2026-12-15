@@ -14,6 +14,17 @@ func _initialize()->void:call_deferred("run")
 func run()->void:
 	var carrier:=Node3D.new();root.add_child(carrier)
 	var model:Node3D=Model.make();carrier.add_child(model)
+	var finishes:Dictionary={}
+	var isolated:=true
+	for tree:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		var imported:=tree.mesh.surface_get_material(0) as StandardMaterial3D
+		var finish:=tree.get_active_material(0) as StandardMaterial3D
+		if imported==null or finish==null or imported==finish or imported.albedo_texture!=finish.albedo_texture:
+			isolated=false
+			continue
+		if finishes.has(imported) and finishes[imported]!=finish:isolated=false
+		finishes[imported]=finish
+	check(isolated and finishes.size()==4,"ten crowns and one island share four local finishes without editing imported maps")
 	var actor:Dictionary={"model":model,"orchard_phase":0,"phase":0.0}
 	Model.pose(actor,{},Vector3.ZERO,Vector3.ZERO,.016)
 	var state:Dictionary=actor.orchard_motion

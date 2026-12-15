@@ -15,6 +15,21 @@ static func make()->Node3D:
 	holder.name="OrchardMotion"
 	var art:Node3D=Model.instantiate()
 	holder.add_child(art)
+	# The baked grove carries the original ungraded tree maps. Temper the
+	# ten crowns like the standing trees, retaining a warmer autumn edge.
+	# Reuse one local finish per source material and leave the GLB intact.
+	var finishes:Dictionary={}
+	for branch:MeshInstance3D in art.find_children("*","MeshInstance3D",true,false):
+		var source:=branch.get_active_material(0) as StandardMaterial3D
+		if source==null:continue
+		if not finishes.has(source):
+			var finish:=source.duplicate() as StandardMaterial3D
+			var tree:=source.resource_name.begins_with("tree_")
+			finish.albedo_color*=Color("#bd9f77") if tree else Color("#d8b69b")
+			finish.normal_scale*=.57 if tree else .84
+			finish.metallic_specular=.24
+			finishes[source]=finish
+		branch.material_override=finishes[source]
 	art.scale=Vector3.ONE*Rules.MODEL_SCALE
 	return holder
 

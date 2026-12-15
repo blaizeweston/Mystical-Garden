@@ -24,12 +24,16 @@ static func resources()->void:
 		var p:=positions[i];var angle:=atan2(p.x,p.z);var height:=p.y*2.0
 		var fold:=sin(angle*5.0+height*3.7)*(.5+.5*cos(height*PI));var noise:=cos(p.x*21.0+p.z*17.0)*sin(p.y*16.0-p.x*9.0)
 		positions[i]*=.97+.056*fold+.032*noise
-		var tint:=clampf(.83+.12*fold+.08*noise,.60,1.0);colors.append(Color(tint,tint,tint,1))
+		# Darker kelp folds and pale veins share the same pigment with
+		# every lobe, including those stretched by the final animation.
+		var tint:=clampf(.81+.16*fold+.13*noise,.56,1.)
+		var vein:=smoothstep(.52,.97,noise+.2*fold)
+		colors.append(Color(.59*tint,.96*tint,.82*tint).lerp(Color(.98,1.,.72),vein*.78))
 	arrays[Mesh.ARRAY_VERTEX]=positions;arrays[Mesh.ARRAY_COLOR]=colors
 	organic=ArrayMesh.new();organic.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	limb=CylinderMesh.new();limb.top_radius=.35;limb.bottom_radius=.5;limb.height=1;limb.radial_segments=8
-	skin=material(Color("#364e48"),.56);pale=material(Color("#78817a"),.57);dark=material(Color("#21302f"),.78)
-	membrane=material(Color("#4d6862"),.47);membrane.rim_enabled=true;membrane.rim=.17;membrane.rim_tint=.16
+	skin=material(Color("#40655b"),.56);pale=material(Color("#78817a"),.57);dark=material(Color("#21302f"),.78)
+	membrane=material(Color("#597469"),.47);membrane.rim_enabled=true;membrane.rim=.17;membrane.rim_tint=.16
 	skin.vertex_color_use_as_albedo=true;membrane.vertex_color_use_as_albedo=true
 
 static func shape(parent:Node3D,mat:Material,at:Vector3,size:Vector3)->MeshInstance3D:

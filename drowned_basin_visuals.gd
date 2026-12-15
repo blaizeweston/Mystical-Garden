@@ -73,7 +73,7 @@ static func build(stage:Node,parent:Node,field:RefCounted)->void:
 	var basin:=Node3D.new();basin.name="DrownedBasin";parent.add_child(basin);basin.position=stage.WILD_OFFSET
 	basin.set_meta("map_key",field.configured_key);basin.set_meta("phase",field.boss_phase)
 	var layout:Dictionary=field.generated.layout
-	var bank:=dirt(Color("#74685e"));var mud:=dirt(Color("#4b4238"));var crossing:=dirt(Color("#b2ab91"))
+	var bank:=dirt(Color("#697466"));var mud:=dirt(Color("#443e33"))
 	var water:=ShaderMaterial.new();water.shader=preload("res://assets/shaders/drowned_basin_water.gdshader")
 	for pool in layout.water:top(basin,Shape.boundary(pool),-.24,water)
 	if Rules.final_basin(field.boss_phase):
@@ -94,6 +94,12 @@ static func build(stage:Node,parent:Node,field:RefCounted)->void:
 				if upper.length()>Rules.ARENA_RADIUS-.12:continue
 				inner.append(point);outer.append(upper)
 			strip(basin,outer,inner,.073,-.23,mud,false)
+		# A wet moss-and-earth finish on the exact certified crossing.
+		const Banks=preload("res://assets/terrain_m02/revised/landform_art.gd")
+		var crossing:=Banks.coat(Vector3.UP)
+		crossing.set_shader_parameter("deck",true)
+		crossing.set_shader_parameter("earth",preload("res://assets/terrain_m02/revised/ground/B.png"))
+		crossing.set_shader_parameter("tint",Color("#856644"))
 		for deck in layout.crossings:
 			var outline:=Shape.boundary(deck)
 			# Low, continuous raised edges let players read where the actual deck ends.

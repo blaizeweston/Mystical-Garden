@@ -4,6 +4,14 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Botanical continuity · December 15, 2026
+
+Review `feature/botanical-art-continuity` from `cd64c037533eca1988ea0208c5ccd1fc23330886`. The [art direction and evidence](BOTANICAL_ART_DIRECTION.md) cover Moonwater color, canopy sightlines, the Orchard's local finishes and the Drowned basin. The live combat, generation and save owners are unchanged.
+
+**Verification.** All 19 targeted source checks passed, including four two-process co-op fixtures. See `.godot/validation/runs/bca-1215-a-<fixture>/<fixture>/verdict.json` in the tvine worktree. The original and revised 1100 × 720 captures, plus the closer studies, are in `Documents/Codex/PlantReview/WorldContinuity/Moonwater-Review.html`.
+
+**Next · Visual review.** Compare the Garden, dense boundary foliage, three biome groups and boss frames before promoting. Review the Drowned crossing, Orchard root contrast and canopy in motion. Keep the existing boss prototypes pending separate model direction.
+
 ### Thornweft · Living weave
 
 [Motion study and captures](THORNWEFT_PRESENTATION.md#living-weave--december-15-2026) on `feature/thornweft-living-weave` from local main `098ee594b4781bcc05e3e3033bcbff24b982ad56`. The crown loads back and springs forward above the lifting mantle. Paired shoots open staggered hooks along the same captured path and fold during harmless retreat. Combat, rewards, networking and the neural framework are unchanged.
@@ -12,7 +20,7 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 **Local integration.** The owner approved the sixth and final original Meshy review. Local main fast-forwarded to `5f0b51186deabbcde5d6a0a03396038b8640c70b`. The two title imports, project settings and temporary native-lock file retained their original hashes and status. The post-merge checks passed for `thornweft_presentation`, `thornweft_live`, `thornweft_suspend`, `thornweft_live_coop` and `enemy_redesign_models` under `.godot/validation/runs/tvn-1215-main-<fixture>/<fixture>/verdict.json`. Find the comparison and practice clips in `Incoming_Models/Enemies/Thornweft/Motion Study 02/`.
 
-**Next · Art continuity.** Compare the 19 regular enemies, four bosses, landscape and 24 plant species together under the default Moonwater lighting and grade. Preserve distinct silhouettes, danger cues and botanical identities. Root Shepherd remains reserved.
+**Follow-up · Art continuity.** Compare the 19 regular enemies, four bosses, landscape and 24 plant species together under the default Moonwater lighting and grade. Preserve distinct silhouettes, danger cues and botanical identities. Root Shepherd remains reserved.
 
 ### Cinderbole · Root brace
 

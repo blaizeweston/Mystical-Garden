@@ -37,7 +37,10 @@ void fragment(){
 	leaf=mix(leaf,1.,leaf_bias);
 	ALBEDO=base*mix(bark_color,leaf_color,leaf)*COLOR.rgb*tint_scale;
 	NORMAL_MAP=texture(normal_map,UV).rgb;
-	NORMAL_MAP_DEPTH=.8;
+	// Let foliage read as clusters at play distance. Keep the ridges on roots and stone.
+	float foliage=(stone || woody) ? 0. : leaf;
+	NORMAL_MAP_DEPTH=mix(.8,.49,foliage);
+	SPECULAR=mix(.5,.23,foliage);
 	vec3 orm=texture(packed_surface,UV).rgb;
 	ROUGHNESS=clamp(orm.g,.63,1.);
 	METALLIC=0.;
@@ -46,11 +49,16 @@ void fragment(){
 		ALBEDO=mix(ALBEDO,ALBEDO*.55,seam*min(wound,1.)*.32);
 	}
 	if (crown && sight!=0. && veil>0.){
-		vec2 offset=site.xz-observer;
-		vec2 towards=normalize(INV_VIEW_MATRIX[2].xz);
-		float along=dot(offset,towards);
-		float across=abs(dot(offset,vec2(-towards.y,towards.x)));
-		float cut=(1.-smoothstep(1.1,3.2,across))*smoothstep(-.2,.8,along)*(1.-smoothstep(3.,7.,along))*upper*leaf*veil;
+		// Project high growth along the orthographic view ray. Several layers
+		// of boundary trees can lie between the player and the camera.
+		vec3 view_axis=INV_VIEW_MATRIX[2].xyz;
+		vec2 ground=site.xz-view_axis.xz*(site.y-.58)/max(view_axis.y,.25);
+		// Follow the edge of each crown through the transition. The clear
+		// inner opening covers the traveller and a nearby interaction.
+		float edge=length(ground-observer)+.42*(base.g-.45);
+		float proximity=1.-smoothstep(2.82,5.3,edge);
+		float overhead=smoothstep(1.0,2.05,site.y-origin.y);
+		float cut=proximity*overhead*veil*1.34;
 		ivec2 px=ivec2(FRAGCOORD.xy)%4;
 		int order[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 		if (cut>(float(order[px.x+4*px.y])+.5)/16.) discard;
