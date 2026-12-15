@@ -10,7 +10,9 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 **Verification.** The uncached Focused and Connected previews selected 287 and 418 checks. The targeted source run covers `thornweft_presentation`, `thornweft_live`, `thornweft_suspend`, `thornweft_live_coop`, `dev02_lifecycle`, `enemy_redesign_models`, `botanical_elites`, `botanical_elites_coop`, `world_presentation`, `combat_readability`, `network_contract`, `cinderbole_presentation`. Find per-fixture evidence under `.godot/validation/runs/tvn-1215-a-<fixture>/<fixture>/verdict.json` in the tvine checkout. All 12 passed, including two local process pairs. No packaged or separate-PC validation.
 
-**Next · Owner review.** Review the side-by-side and scripted practice footage in `Incoming_Models/Enemies/Thornweft/Motion Study 02/` before promoting this branch. This is the last of the six original Meshy animation reviews. All 19 regular models are present. Root Shepherd remains reserved.
+**Local integration.** The owner approved the sixth and final original Meshy review. Local main fast-forwarded to `5f0b51186deabbcde5d6a0a03396038b8640c70b`. The two title imports, project settings and temporary native-lock file retained their original hashes and status. The post-merge checks passed for `thornweft_presentation`, `thornweft_live`, `thornweft_suspend`, `thornweft_live_coop` and `enemy_redesign_models` under `.godot/validation/runs/tvn-1215-main-<fixture>/<fixture>/verdict.json`. Find the comparison and practice clips in `Incoming_Models/Enemies/Thornweft/Motion Study 02/`.
+
+**Next · Art continuity.** Compare the 19 regular enemies, four bosses, landscape and 24 plant species together under the default Moonwater lighting and grade. Preserve distinct silhouettes, danger cues and botanical identities. Root Shepherd remains reserved.
 
 ### Cinderbole · Root brace
 
