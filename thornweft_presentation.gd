@@ -71,20 +71,33 @@ func pose_event(event:Dictionary,travel:Vector3,delta:float,hit:=false,idle_time
 	surface.albedo_color=Color(.83,.72,.61) if hit else BARK
 	gait=fposmod(gait+travel.length()*5.0,TAU)
 	var moving:=clampf(travel.length()/maxf(.001,delta),0.,1.)
-	var sway:=sin(gait-.65)*.16*moving+.025*sin(idle_time*1.35)*(1.-moving)
+	var sway:=sin(gait-.65)*.082*moving+.024*sin(idle_time*1.35)*(1.-moving)
 	var state:int=event.get("runner_phase",-1)
 	var progress:float=clampf(float(event.get("runner_progress",0.)),0.,1.)
+	# Lean the crown away from the committed path, whip over the mouth
+	# and spend the rest of the advance damping the bend. The ends of
+	# each curve match the next phase, including a direct seek on rejoin.
 	match state:
 		0:
-			var ready:=smoothstep(0.,.85,progress)
-			sample("warn",ready,ready,0.,0.,-.38*ready)
+			var lift:=smoothstep(.02,.78,progress)
+			var gather:=smoothstep(.16,.85,progress)
+			var load_back:=.98*smoothstep(.04,.83,progress)-.04*smoothstep(.83,1.,progress)
+			sample("warn",lift,gather,0.,0.,-load_back)
 		1:
-			var uncoil:=smoothstep(0.,.18,progress)
-			sample("extend",lerpf(1.,.34,uncoil),1.-uncoil,uncoil,0.,lerpf(-.38,.40,uncoil))
+			var feed:=smoothstep(0.,.205,progress)
+			var snap:=smoothstep(0.,.22,progress)
+			var spring:=smoothstep(.22,.50,progress)
+			var rebound:=smoothstep(.50,.75,progress)
+			var settle:=smoothstep(.75,1.,progress)
+			var bend:=-.94+1.91*snap-.88*spring+.15*rebound-.09*settle
+			sample("extend",1.-.66*feed-.05*spring+.04*rebound-.03*settle,1.-feed,feed,0.,bend)
 		2:
-			sample("hold",.34,0.,1.,0.,.09*cos(progress*TAU))
+			var tension:=.5-.5*cos(progress*TAU)
+			sample("hold",.30+.04*tension,0.,1.,0.,.15+.06*tension)
 		3:
-			var pull:=smoothstep(0.,1.,progress)
-			sample("retract",.34*(1.-pull),0.,1.-pull,sin(pull*PI)*.92,.16*sin(pull*TAU))
+			var pull:=smoothstep(.02,.91,progress)
+			var tuck:=sin(pull*PI) if pull<1. else 0.
+			var lift:=.30*(1.-pull)+.27*tuck
+			sample("retract",lift,0.,1.-pull,.92*tuck,.15*(1.-pull)-.32*tuck)
 		_:
 			sample("idle",0.,0.,0.,0.,sway)

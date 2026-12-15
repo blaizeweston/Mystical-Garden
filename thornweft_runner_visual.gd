@@ -2,10 +2,10 @@ extends Node3D
 ## One bounded mesh per actual runner hint. Its only input is the captured
 ## polyline and current visible length. No gameplay mutation or timer.
 const Runner=preload("res://mob_sim/abilities/runner_path.gd")
-const SIDES:=6
-const BARK=Color("#4e3020")
-const RIDGE=Color("#79533a")
-const TIP=Color("#b99b72")
+const SIDES:=5
+const BARK=Color("#31190d")
+const RIDGE=Color("#5e311b")
+const TIP=Color("#c6884f")
 var geometry:=ImmediateMesh.new()
 var visual:MeshInstance3D
 var segments:=0
@@ -45,25 +45,53 @@ func vertex(at:Vector3,normal:Vector3,tint:Color)->void:
 	geometry.surface_set_color(tint);geometry.surface_set_normal(normal)
 	geometry.surface_add_vertex(at)
 
-func tube(a:Vector3,b:Vector3,r0:float,r1:float,c0:Color,c1:Color,observer:Vector3,sight:float)->void:
+func tube(a:Vector3,b:Vector3,r0:float,r1:float,c0:Color,c1:Color,observer:Vector3,sight:float,
+		start_axis:Vector3,end_axis:Vector3)->void:
 	if a.distance_squared_to(b)<.000001:return
 	var span:=clipped(a,b,observer,maxf(0.,sight-maxf(r0,r1)))
 	if span.y<=span.x:return
 	if segments==0:geometry.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var aa:=a.lerp(b,span.x);var bb:=a.lerp(b,span.y)
 	var left:=lerpf(r0,r1,span.x);var right:=lerpf(r0,r1,span.y)
-	var direction:Vector3=(b-a).normalized()
-	var side:=direction.cross(Vector3.UP).normalized()
-	if side.is_zero_approx():side=Vector3.RIGHT
-	var up:=side.cross(direction).normalized()
+	# Adjacent sections share their joint ring even around tight bends.
+	var side0:=start_axis.cross(Vector3.UP).normalized()
+	var side1:=end_axis.cross(Vector3.UP).normalized()
+	var up0:=side0.cross(start_axis)
+	var up1:=side1.cross(end_axis)
+	var n:=side0
+	var m:=side1
 	for i in SIDES:
-		var ang:=TAU*i/SIDES;var end:=TAU*(i+1)/SIDES
-		var n:=side*cos(ang)+up*sin(ang);var m:=side*cos(end)+up*sin(end)
+		var angle:=TAU*(i+1)/SIDES
+		var x:=cos(angle);var y:=sin(angle)
+		var next_n:=side0*x+up0*y
+		var next_m:=side1*x+up1*y
 		var ca:=c0.lerp(RIDGE,.2 if i%2==0 else 0.);var cb:=c1
-		vertex(aa+n*left,n,ca);vertex(aa+m*left,m,ca);vertex(bb+m*right,m,cb)
-		vertex(aa+n*left,n,ca);vertex(bb+m*right,m,cb);vertex(bb+n*right,n,cb)
+		vertex(aa+n*left,n,ca);vertex(aa+next_n*left,next_n,ca);vertex(bb+next_m*right,next_m,cb)
+		vertex(aa+n*left,n,ca);vertex(bb+next_m*right,next_m,cb);vertex(bb+m*right,m,cb)
+		n=next_n;m=next_m
 	segments+=1
 
+# The hook folds alongside the cane, then the elbow opens and the point
+# follows. All offsets are relative to the one captured capsule radius.
+func _hook(base:Vector3,side:Vector3,forward:Vector3,width:float,index:int,
+		growth:float,bark:Color,tip:Color,observer:Vector3,sight:float)->void:
+	if growth<.025:return
+	var vigour:=.5+.5*sin(index*4.27)
+	var height:=lerpf(.38,.65,vigour)
+	var length:=lerpf(.28,.51,.5+.5*cos(index*1.74))
+	var spread:=side*width*length
+	var lift:=Vector3.UP*width*height
+	var elbow:=base+growth*(spread*.72+lift*.38-forward*width*.17)
+	var unfurl:=smoothstep(.13,.96,growth)
+	var point:=elbow+growth*((spread*.28+lift*.62)*unfurl+forward*width*lerpf(-.18,.13,unfurl))
+	var radius:=width*(.085+.034*vigour)*growth
+	var wood:=bark.lerp(tip,.31)
+	var hinge:=base.direction_to(point)
+	tube(base,elbow,radius,radius*.64,bark,wood,observer,sight,base.direction_to(elbow),hinge)
+	tube(elbow,point,radius*.64,.002,wood,tip,observer,sight,hinge,elbow.direction_to(point))
+
+# Two shoots weave around the exact path. Use fixed stations on the full
+# path so existing hooks stay rooted when the front moves in either direction.
 func sample(event:Dictionary,observer:Vector3,sight:float)->bool:
 	clear()
 	last_phase=int(event.get("runner_phase",0))
@@ -71,37 +99,59 @@ func sample(event:Dictionary,observer:Vector3,sight:float)->bool:
 	var path:=PackedVector2Array()
 	for at in event.runner_points:path.append(Vector2(at[0],at[2]))
 	var full:=Runner.length(path)
-	var visible_length:=clampf(float(event.runner_length),0.,full)
-	var shown:=Runner.slice(path,0.,visible_length)
-	if shown.size()<2:return false
-	last_front=shown[-1]
+	var shown:=clampf(float(event.runner_length),0.,full)
+	if shown<.0001:return false
 	var width:float=event.width
-	var shrink:=.52 if last_phase==3 else 1.
-	var bark:=BARK.darkened(.27) if last_phase==3 else BARK
-	var pale:=TIP.darkened(.36) if last_phase==3 else TIP
+	var pull:=float(event.get("runner_progress",0.)) if last_phase==3 else 0.
+	var dim:=smoothstep(0.,.20,pull)
+	var tip:=TIP.darkened(dim*.47)
 	var walked:=0.
-	for i in range(1,shown.size()):
-		var a2:=shown[i-1];var b2:=shown[i];var span:=a2.distance_to(b2)
+	var previous:=[Vector3.ZERO,Vector3.ZERO]
+	var previous_axis:=Vector3.ZERO
+	var previous_radius:=[0.,0.]
+	var shades:=[BARK.darkened(dim*.33),RIDGE.darkened(dim*.38)]
+	for i in range(1,path.size()):
+		var edge:=path[i]-path[i-1]
+		var span:=edge.length()
 		if span<.0001:continue
-		var dir:=(b2-a2).normalized()
-		var side:=Vector3(-dir.y,0,dir.x)
-		var a:=Vector3(a2.x,.065+.045*shrink,a2.y)
-		var b:=Vector3(b2.x,.065+.045*shrink,b2.y)
-		# Thick at the botanical opening, tapering precisely to the front.
-		var radius:=minf(.15,width*.29)*shrink
-		var r0:=radius*lerpf(1.,.57,walked/maxf(.001,full))
-		var tip_factor:=minf(1.,maxf(.06,(visible_length-walked-span)/.18))
-		var r1:=radius*lerpf(1.,.57,(walked+span)/maxf(.001,full))*tip_factor
-		tube(a,b,r0,r1,bark,bark,observer,sight)
-		# Short lateral hooked thorns, strictly behind the advancing front
-		# and inside the existing capsule. No interpolated contact event.
-		if span>.10 and walked>.28 and visible_length-walked-span>.07:
-			var middle:=a.lerp(b,.48)
-			for sign_ in [-1.,1.]:
-				var outer:Vector3=middle+side*float(sign_)*width*.48+Vector3.UP*.09*shrink
-				var hook:Vector3=outer+side*float(sign_)*width*.16+Vector3.UP*.12*shrink-Vector3(dir.x,0,dir.y)*.055
-				tube(middle,outer,r0*.59,r0*.35,bark,RIDGE,observer,sight)
-				tube(outer,hook,r0*.35,.004,RIDGE,pale,observer,sight)
+		var along:=edge/span
+		for part in range(0 if i==1 else 1,3):
+			var station_end:=walked+.5*part*span
+			var distance:=minf(station_end,shown)
+			var at:=path[i-1].lerp(path[i],clampf((distance-walked)/span,0.,1.))
+			var direction:=along
+			if part==2 and i+1<path.size():
+				direction=(along+path[i].direction_to(path[i+1])).normalized()
+			var forward:=Vector3(direction.x,0.,direction.y)
+			var side:=Vector3(-direction.y,0.,direction.x)
+			var left:=maxf(0.,shown-distance)
+			var station:=2*(i-1)+part
+			var angle:=distance*5.5+.46*sin(distance*3.1)
+			var coil:=smoothstep(0.,.32,left)
+			var fold:=dim*(1.-smoothstep(0.,.86,left))
+			var scale_here:=(1.-.46*distance/full)*(1.-.38*dim-.30*fold)
+			var center:=Vector3(at.x,.13*scale_here+.10*fold,at.y)
+			var braid:=(side*cos(angle)*.19+Vector3.UP*sin(angle)*.093)*width*coil*scale_here
+			for lane in 2:
+				var shoot:=center+braid*(1. if lane==0 else -1.)
+				var girth:=.155 if lane==0 else .128
+				var radius:=width*girth*scale_here*lerpf(.025,1.,smoothstep(0.,.22,left))
+				if station>0:
+					tube(previous[lane],shoot,previous_radius[lane],radius,shades[lane],shades[lane].lerp(tip,.6*(1.-coil)),observer,sight,previous_axis,forward)
+				previous[lane]=shoot
+				previous_radius[lane]=radius
+			previous_axis=forward
+			if station_end>=shown:
+				last_front=at
+				if segments>0:geometry.surface_end()
+				return segments>0
+			# Vary spacing, side, emergence and size without touching gameplay RNG.
+			if station>=3 and station%5!=0:
+				var sign_:=-1. if (station+floori(station/7.))%2==0 else 1.
+				var outer:=0 if cos(angle)*sign_>0. else 1
+				var opening:=smoothstep(.025,.36+.13*sin(station*2.7),left)
+				var growth:=opening*(1.-.47*dim)*(1.-fold)
+				_hook(previous[outer],side*sign_,forward,width,station,growth,shades[outer],tip,observer,sight)
 		walked+=span
 	if segments>0:geometry.surface_end()
 	return segments>0

@@ -1,5 +1,9 @@
 # Asset credits
 
+## Thornweft · Living weave
+
+Owner-supplied Raised Crown mesh and texture maps, originally generated with Meshy. The revised Blender shape keys, motion study and woven runner geometry are original Mystical Garden work. [Source and runtime details](../../docs/THORNWEFT_PRESENTATION.md#living-weave--december-15-2026).
+
 ## Brambleknot · Catch and Cast
 
 The twelve-cane outer weave, thorns, leaves, longitudinal grain and motion are original Mystical Garden work. The existing Open Weave body and its owner-supplied texture maps are unchanged. [Source and bake notes](../../docs/BRAMBLEKNOT_PRESENTATION.md#catch-and-cast--december-14).

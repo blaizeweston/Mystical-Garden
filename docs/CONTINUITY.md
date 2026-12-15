@@ -4,6 +4,14 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Thornweft · Living weave
+
+[Motion study and captures](THORNWEFT_PRESENTATION.md#living-weave--december-15-2026) on `feature/thornweft-living-weave` from local main `098ee594b4781bcc05e3e3033bcbff24b982ad56`. The crown loads back and springs forward above the lifting mantle. Paired shoots open staggered hooks along the same captured path and fold during harmless retreat. Combat, rewards, networking and the neural framework are unchanged.
+
+**Verification.** The uncached Focused and Connected previews selected 287 and 418 checks. The targeted source run covers `thornweft_presentation`, `thornweft_live`, `thornweft_suspend`, `thornweft_live_coop`, `dev02_lifecycle`, `enemy_redesign_models`, `botanical_elites`, `botanical_elites_coop`, `world_presentation`, `combat_readability`, `network_contract`, `cinderbole_presentation`. Find per-fixture evidence under `.godot/validation/runs/tvn-1215-a-<fixture>/<fixture>/verdict.json` in the tvine checkout. All 12 passed, including two local process pairs. No packaged or separate-PC validation.
+
+**Next · Owner review.** Review the side-by-side and scripted practice footage in `Incoming_Models/Enemies/Thornweft/Motion Study 02/` before promoting this branch. This is the last of the six original Meshy animation reviews. All 19 regular models are present. Root Shepherd remains reserved.
+
 ### Cinderbole · Root brace
 
 On `feature/cinderbole-root-brace` from `59913d8ddc3bb984099d5d9d1ba6b0942434c3e7`, [Cinderbole's walk and sweep](CINDERBOLE_PRESENTATION.md#root-brace--december-15-2026) use planted, alternating supports and a delayed bough return. Model and combat ownership are unchanged. See `Incoming_Models/Enemies/Cinderbole/Motion Study 02/` for the matched comparisons and scripted practice recording.
@@ -12,7 +20,7 @@ On `feature/cinderbole-root-brace` from `59913d8ddc3bb984099d5d9d1ba6b0942434c3e
 
 **Local integration.** Main fast-forwarded to `d77c0030804c1952de8028c45100736af3c8033d`. The two title imports, project settings and temporary native-lock file retained their status and original hashes. The five post-merge smoke checks passed with matching script hashes in `.godot/validation/runs/cbr-1215-main-<fixture>/<fixture>/verdict.json` for `cinderbole_presentation`, `cinderbole_live`, `cinderbole_suspend`, `thornweft_presentation` and `thornweft_live`.
 
-**Next · Thornweft.** The [Raised Crown](THORNWEFT_PRESENTATION.md) is the last of the six original Meshy animation reviews. Nightbloom, Wickerthorn, Brambleknot, Huskwhorl and Cinderbole are integrated. All 19 models are present. Root Shepherd remains reserved. Await owner feedback before editing Thornweft.
+**Initial Thornweft review.** The [Raised Crown](THORNWEFT_PRESENTATION.md) is the last of the six original Meshy animation reviews. Nightbloom, Wickerthorn, Brambleknot, Huskwhorl and Cinderbole are integrated. All 19 models are present. Root Shepherd remains reserved. The subsequent approved revision is recorded above.
 
 Under `Incoming_Models/Enemies/Thornweft/Animation Review/`, see `Thornweft-Motion.mp4` for the paired exhibit views, `Thornweft-Testing-Arena.mp4` for all three scripted attacks, and `Wilds/` for ordinary floor 7 frames. The exhibit gives a one-second warning. Actual practice warnings had 1.323 s remaining at capture. Both use a 900 ms advance, 2 s hold and 650 ms harmless retreat. The warning reads well in foliage. The small crown movement is hard to see. The body finishes uncoiling after 162 ms and the crown tip jumps about 4 cm going into the hold (`Measure.console`). Consider a stronger windup and a continuous release into staggered barb growth along the single committed path. The Wilds capture logged long first-use intervals (`Wilds.console`), without a performance diagnosis.
 

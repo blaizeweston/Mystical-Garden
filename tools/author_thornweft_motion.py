@@ -36,27 +36,37 @@ def weights(p):
     low = 1.-smooth(-.62, -.40, z)
     tip = front * low
     center = 1.-smooth(.16, .39, abs(x))
-    mantle = (1.-smooth(-.19, .06, y))*smooth(-.77,-.57,z)*(1.-smooth(-.41,-.21,z))
-    crown = smooth(-.22, .63, z)
-    return tip, center, mantle, crown
+    crown = smooth(.32, .95, (z-origin.z)*scale)
+    return tip, center, crown
 
 # Local masks are continuous across the source's UV splits. Preserve all
 # source triangles and materials, and articulate the connected mantle/tips.
 def displacement(p, name):
     x,y,z=p
-    tip,center,mantle,crown=weights(p)
+    tip,center,crown=weights(p)
     if name=="MantleLift":
-        return Vector((0, .028*mantle, .13*mantle))
+        # Arch the opening above the gathering runners. Leave the grounded
+        # belt and the released centre tip alone.
+        arch = (1. - smooth(-.25,.14,y))*smooth(.05,.34,z-origin.z)*(1.-smooth(.36,.88,z-origin.z))
+        return Vector((.09*x*arch, .064*arch, .225*arch))
     if name=="Gather":
-        return Vector((-.09*x*tip, .14*tip, .065*tip))
+        return Vector((-.17*x*tip, .14*tip, (.085+.035*math.sin(9*x))*tip))
     if name=="Reach":
         return Vector((-x*tip*center*.91, -.105*tip*center, -.045*tip*center))
     if name=="Curl":
-        return Vector((.06*tip*math.sin(x*9), .11*tip, .035*tip))
-    if name=="CrownLeft":
-        return Vector((-.13*crown, .035*crown, -.035*crown))
-    if name=="CrownRight":
-        return Vector((.13*crown, -.045*crown, -.035*crown))
+        return Vector((.08*tip*math.sin(x*9), .18*tip, (.078+.034*math.sin(9*x))*tip))
+    if name in ("CrownLeft","CrownRight") and crown>0.:
+        # Keep the two original channels. Their diagonal flex now hinges
+        # above the root belt, back to load and forward over the opening.
+        loaded = name=="CrownLeft"
+        bend = (-.59 if loaded else .81)*crown
+        twist = (-.18 if loaded else .22)*crown
+        h = z-origin.z-.34
+        dy = y-origin.y
+        sweep = dy*math.cos(bend)-h*math.sin(bend)
+        return Vector((x*math.cos(twist)-sweep*math.sin(twist)-x + (-.16 if loaded else .09)*crown,
+                       x*math.sin(twist)+sweep*math.cos(twist)-dy,
+                       dy*math.sin(bend)+h*(math.cos(bend)-1.)))
     return Vector()
 
 names=["MantleLift","Gather","Reach","Curl","CrownLeft","CrownRight"]
@@ -74,17 +84,21 @@ print("Morph coverage", {n:sum(displacement(p,n).length>.015 for p in raw) for n
 # runtime samples these same local shapes from actual encounter phases.
 bpy.context.scene.render.fps=60
 bpy.context.scene.frame_start=1
-bpy.context.scene.frame_end=286
+bpy.context.scene.frame_end=274
 poses=[
-    (1, (0,0,0,0,0,0)),
-    (25,(.45,.32,0,0,.12,0)),
-    (61,(1,1,0,0,.40,0)),
-    (73,(.85,.1,1,0,0,.58)),
-    (115,(.32,0,1,0,.16,0)),
-    (235,(.32,0,1,0,0,.12)),
-    (250,(.18,0,.55,.8,.12,0)),
-    (274,(0,0,0,.4,0,.08)),
-    (286,(0,0,0,0,0,0)),
+    (1,   (0,0,0,0,0,0)),
+    (22,  (.45,.20,0,0,.31,0)),
+    (52,  (1,1,0,0,.98,0)),
+    (61,  (1,1,0,0,.94,0)),
+    (72,  (.34,0,1,0,0,.97)),
+    (87,  (.29,0,1,0,0,.09)),
+    (101, (.33,0,1,0,0,.24)),
+    (115, (.30,0,1,0,0,.15)),
+    (175, (.34,0,1,0,0,.21)),
+    (235, (.30,0,1,0,0,.15)),
+    (253, (.43,0,.56,.91,.24,0)),
+    (265, (.12,0,.03,.38,.10,0)),
+    (274, (0,0,0,0,0,0)),
 ]
 for frame,values in poses:
     for key,value in zip(keys,values):

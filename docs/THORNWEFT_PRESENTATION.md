@@ -1,5 +1,24 @@
 # Thornweft — Raised Crown model and runner presentation
 
+## Living weave · December 15, 2026
+
+Review branch `feature/thornweft-living-weave` from local main `098ee594b4781bcc05e3e3033bcbff24b982ad56`. The material, base geometry, UVs, three texture images and 13,542 triangles match the earlier runtime asset. [Blender authoring](../tools/author_thornweft_motion.py) keeps all six channel names. The two crown keys now hinge and twist above the root belt. The mantle lifts and gathers the tips on the draw, then drops as the crown whips over and springs back. The fully extended center tip and scaled heading calibration are unchanged.
+
+- [Pose](../thornweft_presentation.gd) comes from the captured phase and progress. At warning progress 0.85, maximum upper-crown displacement in local model space rose from about 0.048 m to 0.586 m. The former 0.040 m jump into the hold is below measurement precision (0.0001 m). See the previous and current `Measure.console` files.
+- [Two winding shoots](../thornweft_runner_visual.gd) share one reusable mesh. Their joint rings meet around turns. Fixed stations on the committed path keep hooks from sliding as they open behind the front. The harmless retreat darkens and folds them toward the stem. The original warning, moving contact, settled hazard, sight checks and authoritative path remain in their existing owners. No extra actors, collisions, clocks or random rolls.
+- The private preview uses a one-second warning. The filmed practice casts had 1,323 ms of warning remaining at the start of each clip. Both use the existing 900 ms advance, two-second hold and 650 ms harmless return. Use **F4 → Enemy Presentation → Thornweft** in the Developer Testing Arena. Pause or step Straight, Arc and Wave, or use **Enemies** for live combat.
+
+### Reproduction and review
+
+Under `Incoming_Models/Enemies/Thornweft/` the untouched intake is `Thornweft.glb` and the previous footage is in `Animation Review/`. New local material lives under `Motion Study 02/`.
+
+- `Canes/Thornweft.blend` SHA-256 `5121a499327bc6cee6ae5e730d2c0ebd9e1b691d0f26ec67c4d6bedb017ccc02`. The derived `assets/enemies/thornweft_presentation/thornweft_review.glb` is 13,691,968 bytes, SHA-256 `b9cbff8786f67ec6ce39806512a81aabc3a5f96b8d27237c2e7ceb303f0aa552`. Blender 5.2.3 reproduced the previous runtime file before reauthoring. See `Canes/compare.log`. A clean Godot 4.7.2 import supersedes an incremental import with MD5 errors. No unrelated import edits are included.
+- `Thornweft-Comparison.mp4` pairs previous and revised motion. `Thornweft-Motion.mp4` shows the crown and captured footprint together. `Thornweft-Testing-Arena.mp4` shows three scripted practice releases. `Wilds/` contains the ordinary floor 7 captures. At 1100 × 720 the outer warning still does most of the work in foliage. Fine barbs read best in close-up.
+- `Survey.console` records 1,440 advancing and retracting samples over three paths in both orientations. Maximum draw size was 2,460 vertices. All 578,800 sampled points were within the 0.56 m path radius. The [fixture](../tests/thornweft_presentation.gd) also checks crown direction, phase continuity, sampled geometry, retraction, seek and reuse.
+- The footage is stepped. Capture logs contain long initial intervals, including 12,542 ms in practice and 9,059 ms in the Wilds, during concurrent checks. They do not establish real-time frame rates or isolate the cause. See `Testing-Arena.console` and `Wilds.console`. No packaged, remote-PC or performance sign-off.
+
+## Original integration · December 6, 2026
+
 **Subsequent owner-approved integration:** see [joint local integration](CONTINUITY_EVIDENCE.md#huskwhorl-cinderbole-and-thornweft-local-integration--december-6-2026). The original isolated review record below describes its own inputs.
 
 2026-12-06 · isolated `feature/thornweft-presentation` from verified clean main `6e26a47e9d2549efa77494badad11ad8745c90ab`. The approved owner handoff is the Thornweft Animation and Runner Handoff in the asset review intake. This is a review candidate, not an integrated or released checkpoint. The independent Huskwhorl and Cinderbole candidates were not incorporated.

@@ -10,6 +10,50 @@ func check(ok:bool,msg:String)->void:
 	if not ok:
 		failed=true;printerr("FAIL: ",msg)
 
+func check_crown(art:Node3D)->void:
+	var mesh:Mesh=art.body.mesh
+	var rest:PackedVector3Array=mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var shapes:=mesh.surface_get_blend_shape_arrays(0)
+	var top:=0
+	for i in rest.size():
+		if rest[i].y>rest[top].y:top=i
+	var back:Vector3=shapes[art.indices[4]][Mesh.ARRAY_VERTEX][top]
+	var strike:Vector3=shapes[art.indices[5]][Mesh.ARRAY_VERTEX][top]
+	check(back.z<rest[top].z-.35 and strike.z>rest[top].z+.45,"crown flexes back then forward along the attack")
+	for phase in 3:
+		art.pose_event({"runner_phase":phase,"runner_progress":1.},Vector3.ZERO,.016)
+		var before:PackedFloat32Array=art.weights
+		art.pose_event({"runner_phase":phase+1,"runner_progress":0.},Vector3.ZERO,.016)
+		for i in before.size():
+			check(absf(before[i]-art.weights[i])<.0001,"continuous body pose at phase boundary")
+	art.pose_event({"runner_phase":1,"runner_progress":.22},Vector3.ZERO,.016)
+	check(art.weights[5]>.95 and art.weights[2]>.99,"forward snap and unfurl coincide")
+	art.pose_event({"runner_phase":0,"runner_progress":.85},Vector3.ZERO,.016)
+	check(art.weights[4]>.95 and art.weights[5]==0.,"backward seek loads crown without stale flex")
+
+func check_weave(ground:Node3D,route:PackedVector2Array,warning:Dictionary)->void:
+	var event:=warning.duplicate()
+	event.runner_phase=2
+	if not ground.sample(event,Vector3.ZERO,8.):
+		check(false,"missing full weave")
+		return
+	var active:PackedVector3Array=ground.geometry.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	check(active.size()>Path.SAMPLES*4*Ground.SIDES*6 and active.size()<3000,"two woven stems with bounded hooks")
+	var height:=0.
+	for v in active:
+		height=maxf(height,v.y)
+		check(Path.contact(route,0.,event.runner_length,Vector2(v.x,v.z),event.width,func(_a,_b):return true).is_finite(),"open hooks respect settled footprint")
+	event.runner_phase=3;event.runner_progress=.5
+	# Hold length constant to isolate the fold from the retreat of the front.
+	ground.sample(event,Vector3.ZERO,8.)
+	var folded:=0.
+	for v in ground.geometry.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:folded=maxf(folded,v.y)
+	check(folded<height*.8,"hooks fold down when harmless")
+	ground.sample(warning,Vector3.ZERO,8.)
+	event.runner_phase=2
+	ground.sample(event,Vector3.ZERO,8.)
+	check(active==ground.geometry.surface_get_arrays(0)[Mesh.ARRAY_VERTEX],"seek rebuilds the same braid")
+
 func run()->void:
 	var app:=OS.get_environment("APPDATA").replace("\\","/").simplify_path()
 	var user:=ProjectSettings.globalize_path("user://").replace("\\","/").simplify_path()
@@ -18,6 +62,7 @@ func run()->void:
 	var art:=Art.new();root.add_child(art)
 	var ground:=Ground.new();root.add_child(ground)
 	check(art.loaded and art.indices.size()==6 and art.body.mesh.get_faces().size()/3==13542,"all six local morphs on the source triangles")
+	check_crown(art)
 	var shape:PackedVector3Array=art.body.mesh.surface_get_blend_shape_arrays(0)[art.indices[2]][Mesh.ARRAY_VERTEX]
 	var tip:=Vector3(0.,0.,Art.CENTRAL_TIP)
 	var nearest:=INF
@@ -29,6 +74,7 @@ func run()->void:
 		var route:=Path.points(Vector2.ZERO,Vector2(0,3.7),pattern,3.7,false)
 		var full:=Path.length(route)
 		var event:={"runner_points":Paths.transport(route),"runner_length":full,"runner_phase":0,"width":.56,"runner_progress":.8}
+		check_weave(ground,route,event)
 		for size in [.73,1.,1.45]:
 			var target:=Art.path_heading(event,size)*Art.CENTRAL_TIP*float(size)
 			check(Path.contact(route,0.,full,Vector2(target.x,target.z),.003,func(_a,_b):return true).is_finite(),"actual scaled central tip meets the captured centerline")
