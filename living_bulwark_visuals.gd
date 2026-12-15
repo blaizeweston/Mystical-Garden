@@ -21,6 +21,12 @@ static func forearm_transform(actor:Dictionary)->Transform3D:
 static func mount(actor:Dictionary)->void:
 	actor.visual_weapon.global_transform=forearm_transform(actor)
 
+## The combat snapshot rolls phase over at each real pulse. A quick push,
+## a longer yield and a small wind-up keep the seed and shoulder together.
+static func pulse(phase:float)->float:
+	var t:=fposmod(phase+.14,1.0)
+	return smoothstep(0.0,.29,t) * (1.0-smoothstep(.29,.92,t))
+
 ## The authored emission marker sits on the central amber seed. This small
 ## accent uses a per-instance material, so another shield cannot change it.
 static func _seed_pulse(prop:Node3D,phase:float,active:bool)->void:
@@ -38,7 +44,7 @@ static func _seed_pulse(prop:Node3D,phase:float,active:bool)->void:
 		marker.add_child(glow);glow.position=Vector3(0,0,.016)
 	glow.visible=active
 	if active:
-		var energy:=.5+.5*cos(phase*TAU)
+		var energy:=pulse(phase)
 		glow.scale=Vector3.ONE*lerpf(.72,1.15,energy)
 		(glow.material_override as StandardMaterial3D).albedo_color=Color(1.0,.76,.29,lerpf(.25,.60,energy))
 
@@ -114,5 +120,8 @@ static func update_front(actor:Dictionary,origin:Vector3,direction:Vector3,reach
 		clump.visible=end>inner+.025
 		if not clump.visible:continue
 		var stretch:=(end-inner)/maxf(.01,1.0-float(profile.maintained.inner_fraction))
-		clump.basis=Basis(Vector3.UP,angle).scaled_local(Vector3(reach,.72+.27*sin(phase*TAU+index*.47),stretch))
+		# Only lift the tips. The clipped endpoints and inner edge stay fixed.
+		var lift:=pulse(phase-.24*absf(t-.5))
+		var height:=.66+.68*lift+.08*sin(phase*TAU+index*.47)
+		clump.basis=Basis(Vector3.UP,angle).scaled_local(Vector3(reach,height,stretch))
 		clump.position=axis*(inner-stretch*float(profile.maintained.inner_fraction))

@@ -4,6 +4,14 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Living Bulwark · Motion review · December 15, 2026
+
+`feature/living-bulwark-motion` starts at local main `4706a38097a2bdb783e5b50df73be89aff39d50f`. The owner requested one weapon first. `field_traveller.gd` layers a planted step and pulsing shoulder drive onto both bodies, preserving the moving gait. `living_bulwark_visuals.gd` uses the same attack phase for the seed and root tips. Combat timing, collision, damage, movement authority and the other weapons are unchanged.
+
+**Verification.** Focused and Connected previews selected 279 and 410 suites through shared presentation dependencies. Ten targeted checks passed. See `.godot/validation/runs/bul-1215-a-<fixture>/<fixture>/verdict.json` in the tvine checkout for `living_bulwark`, `weapon_presentation`, `character_locomotion`, `reviewed_weapon_attacks`, `combat_animation`, `weapon_actions`, `character_rig`, `world_snapshot_codec`, `combat_readability`, `weapon_actions_coop`. The local two-process guest saw pulses 1–3 and the active front. No packaged or separate-PC checks.
+
+**Next · Owner motion review.** Open `Documents/Codex/PlantReview/WeaponMotion/Living-Bulwark/Bulwark-Review.html` or the 24-second `Living-Bulwark.mp4` alongside it. Compare the original and revised pose in profile, from the front, in motion and against a solo Testing Arena target. Each pair matched on attack state for all 120 recorded frames. Close views use both rigs. At normal camera distance damage numbers can overlap the forearm. Review the weight and recovery before integration or further weapons.
+
 ### Botanical continuity · December 15, 2026
 
 The owner approved `feature/botanical-art-continuity`. Local main fast-forwarded from `cd64c037533eca1988ea0208c5ccd1fc23330886` to `d78175d744069b9aa6f6da47a4b1ff64b92c9608`. The [art direction and evidence](BOTANICAL_ART_DIRECTION.md) cover Moonwater color, canopy sightlines, the Orchard's local finishes and the Drowned basin. The live combat, generation and save owners are unchanged.
@@ -12,7 +20,7 @@ The owner approved `feature/botanical-art-continuity`. Local main fast-forwarded
 
 **After integration.** Eight local source checks passed. In `.godot/validation/runs/bca-1215-<batch>-<fixture>/<fixture>/verdict.json`, use `main` for `orchard_model` and `drowned_basin`. Use `post` for `terrain_botanical_art`, `plant_growth_models`, `look_lab`, `wild_flora_coop` (local host and guest), `reviewed_weapon_attacks` and `weapon_presentation`. An app restart interrupted the initial terrain run before a verdict. The two title imports, project settings and temporary native-lock file retained their hashes. No export or push.
 
-**Next · Character animation review.** The owner is reviewing ordinary attacks for all 15 weapons before any animation changes. Open `Documents/Codex/PlantReview/WeaponMotion/Weapon-Review.html` locally or watch the two-minute half-speed `Weapon-Motion.mp4` in the same folder. The two close views use the [current rigs](CHARACTER_MODELS.md) with the same attack snapshots. Arena shows a solo traveller at normal gameplay distance against a stationary target. The three recordings match on attack state for all 120 sampled frames per weapon. These scripted takes cover basic, sustained and charged actions without upgrades. They do not test every body customization or ability. Keep the boss prototypes pending separate model direction.
+**Character animation baseline.** The original review covers ordinary attacks for all 15 weapons. Open `Documents/Codex/PlantReview/WeaponMotion/Weapon-Review.html` locally or watch the two-minute half-speed `Weapon-Motion.mp4` in the same folder. The two close views use the [current rigs](CHARACTER_MODELS.md) with the same attack snapshots. Arena shows a solo traveller at normal gameplay distance against a stationary target. The three recordings match on attack state for all 120 sampled frames per weapon. These scripted takes cover basic, sustained and charged actions without upgrades. They do not test every body customization or ability. Keep the boss prototypes pending separate model direction.
 
 ### Thornweft · Living weave
 

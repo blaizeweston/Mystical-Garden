@@ -12,6 +12,7 @@ const Wand := preload("res://wand_animation.gd")
 const Reviewed := preload("res://reviewed_weapon_attacks.gd")
 const SeedFocus := preload("res://seed_focus_animation.gd")
 const Rootblade := preload("res://rootblade_animation.gd")
+const Bulwark := preload("res://living_bulwark_visuals.gd")
 
 # Seconds the traveller stays ready for a follow-up after an attack or equipment change.
 const READY_HOLD_SECONDS := 0.65
@@ -166,9 +167,16 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 			var joint := skeleton.find_bone(skill.track_get_path(track).get_subname(0))
 			skill_rotations[joint] = skill.rotation_track_interpolate(track, clampf(phase, 0.0, 1.0))
 	var old_pose: Array[Quaternion] = []
-	for index in skeleton.get_bone_count():
-		old_pose.append(skeleton.get_bone_pose_rotation(index))
 	var old_hips := skeleton.get_bone_pose_position(field.pelvis)
+	# The Bulwark pass runs after gait blending. Never blend the planted pose
+	# back into the next input, even on a cast or weapon swap.
+	if field.has("bulwark_base"):
+		old_pose = field.bulwark_base.rotations
+		old_hips = field.bulwark_base.hips
+		field.erase("bulwark_base")
+	else:
+		for index in skeleton.get_bone_count():
+			old_pose.append(skeleton.get_bone_pose_rotation(index))
 	var locomotion := Locomotion.pose(actor,field,delta)
 	var carry_grip: Dictionary = field.carry.get("grip_rotations",{})
 	var spear_basic := form=="spear" and not bool(motion.get("ability",false))
@@ -281,6 +289,29 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		skeleton.set_bone_pose_rotation(index,rotation)
 		global_bases.append(parent_basis*Basis(rotation))
 	skeleton.force_update_all_bone_transforms()
+	if bulwark_basic:
+		var pressing: bool = active and motion.get("maintaining",true) and motion.get("equipped",true)
+		var elapsed := maxf(delta, 0.0)
+		var amount := move_toward(float(field.get("bulwark_present",0.0)), float(pressing), elapsed / (.15 if pressing else .26))
+		field.bulwark_present = amount
+		# Release unwinds the last visible push, never a new phase from a
+		# pending swing. Fade the stance out separately when taking a stride.
+		if pressing: field.bulwark_phase = phase
+		if amount > 0.0:
+			var still := 1.0 - smoothstep(.10, 1.35, float(actor.get("speed",0.0)))
+			field.bulwark_plant = move_toward(float(field.get("bulwark_plant",still)), still, elapsed * 7.0)
+			for index in skeleton.get_bone_count():
+				old_pose[index] = skeleton.get_bone_pose_rotation(index)
+			field.bulwark_base = {"rotations":old_pose, "hips":skeleton.get_bone_pose_position(field.pelvis)}
+			pose_bulwark(actor, smoothstep(0.,1.,amount), field.bulwark_phase)
+			skeleton.force_update_all_bone_transforms()
+		else:
+			field.erase("bulwark_phase")
+			field.erase("bulwark_plant")
+	elif field.has("bulwark_present"):
+		field.erase("bulwark_present")
+		field.erase("bulwark_phase")
+		field.erase("bulwark_plant")
 	var lowest := INF
 	for sole in field.soles:
 		lowest = minf(lowest,(skeleton.get_bone_global_pose(sole.bone)*sole.point).y)
@@ -288,12 +319,7 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 	var penetration := maxf(0.0,-lowest*actor.model.scale.y)
 	field.floor_lift=maxf(penetration,move_toward(float(field.get("floor_lift",0.0)),0.0,3.5*delta))
 	actor.model.position.y=field.floor_lift
-	if bulwark_basic:
-		var presenting:bool=active and (motion.get("maintaining",false) or not motion.has("maintaining"))
-		field.bulwark_present=move_toward(float(field.get("bulwark_present",0.0)),1.0 if presenting else 0.0,maxf(0.0,delta)*8.0)
-		if float(field.bulwark_present)>0.0:pose_bulwark_hand(actor,float(field.bulwark_present))
-		return
-	field.erase("bulwark_present")
+	if bulwark_basic: return
 	if not WeaponPoses.DEFINITIONS.has(form) or (active and bool(motion.get("ability",false))):
 		return
 	if staff_basic:
@@ -460,27 +486,65 @@ static func shoulder_position(skeleton: Skeleton3D, palm: Dictionary) -> Vector3
 	var upper_arm := skeleton.get_bone_parent(skeleton.get_bone_parent(palm.bone))
 	return skeleton.to_global(skeleton.get_bone_global_pose(upper_arm).origin)
 
-## Hold the shield in front without replacing lower-body locomotion or class casts.
-static func pose_bulwark_hand(actor:Dictionary,amount:float)->void:
-	var field:Dictionary=actor.field_rig
-	var skeleton:Skeleton3D=field.skeleton
-	var body:Basis=actor.model.global_basis.orthonormalized()
-	var forearm:int=skeleton.find_bone("lowerarm_l")
-	var wrist:int=skeleton.find_bone("hand_l")
-	var shoulder:=shoulder_position(skeleton,field.left)
-	var target:=shoulder+body.z*.35-body.x*.14-body.y*.075
-	pose_hand(skeleton,field.left,target,Vector3(1,-.8,-.16),amount,true)
-	var pose:=skeleton.get_bone_global_pose(forearm).basis.orthonormalized()
-	var axis:=pose.y
-	var forward:Vector3=(skeleton.global_basis.orthonormalized().inverse()*body.z).normalized()
-	var outward:Vector3=(forward-axis*forward.dot(axis)).normalized()
-	if outward.length_squared()<.001:return
-	var x:Vector3=-outward
-	var goal:=Basis(x,axis,x.cross(axis).normalized()).orthonormalized()
-	var hand_basis:=skeleton.get_bone_global_pose(wrist).basis
-	set_world_rotation(skeleton,forearm,pose.slerp(goal,amount))
-	set_world_rotation(skeleton,wrist,hand_basis)
-	skeleton.force_update_all_bone_transforms()
+## A short plant at the start of a hold, then transfer weight over the same
+## planted boots. While travelling, leave both legs to the locomotion clips.
+static func pose_bulwark(actor: Dictionary, weight: float, phase: float) -> void:
+	var field: Dictionary = actor.field_rig
+	var rig: Skeleton3D = field.skeleton
+	# Lead with the knee, then the shoulder, then the forearm. Sample the
+	# same normalized phase on both peers, including at higher attack rates.
+	var load_leg := Bulwark.pulse(phase + .115)
+	var drive := Bulwark.pulse(phase + .055)
+	var reach := Bulwark.pulse(phase)
+	var planted: float = weight * field.bulwark_plant
+	if planted > 0.0:
+		var lead := rig.find_bone("foot_l")
+		var rear := rig.find_bone("foot_r")
+		var step := rig.get_bone_global_pose(lead).origin
+		var pivot := rig.get_bone_global_pose(rear).origin
+		step += Vector3(.055, 0.0, .195) * planted
+		step.y += .072 * sin(PI * weight) * float(field.bulwark_plant)
+		var shift := Vector3(.032 + .026 * load_leg, -.112 - .051 * load_leg, .042 + .078 * load_leg) * planted
+		var parent := rig.get_bone_parent(field.pelvis)
+		var local := rig.get_bone_global_pose(parent).basis.inverse() * shift
+		rig.set_bone_pose_position(field.pelvis, rig.get_bone_pose_position(field.pelvis) + local)
+		# Solve the chains to the animated ankle anchors, retaining boot rotation.
+		pose_hand(rig, {"bone":lead, "point":Vector3.ZERO}, rig.to_global(step), Vector3(.17,0,1), 1.0, true)
+		pose_hand(rig, {"bone":rear, "point":Vector3.ZERO}, rig.to_global(pivot), Vector3(-.64,0,1), 1.0, true)
+
+	# Roll the left shoulder forward and keep the gaze over the rim. Only the
+	# visible skeleton leans. The stage and damage sector retain the actor origin.
+	var twist := (-.17 - .34 * drive) * weight
+	var pitch := (.165 + .17 * drive) * weight
+	var brace := Basis(Vector3.RIGHT,pitch) * Basis(Vector3.UP,twist)
+	var spine := rig.find_bone("spine_01")
+	var neck := rig.find_bone("neck_01")
+	var gaze := rig.get_bone_global_pose(neck).basis
+	set_world_rotation(rig,spine,brace * rig.get_bone_global_pose(spine).basis)
+	set_world_rotation(rig,neck,Basis(Vector3.RIGHT,.065 * weight) * gaze)
+
+	# The free fist draws back to the ribs as the seed pushes out.
+	var back := Vector3(-.065 - .125 * reach, -.195 - .10 * drive, .235 - .235 * reach)
+	var shield := Vector3(-.185, -.054 - .054 * drive, .224 + .135 * reach)
+	bulwark_arm(rig, field.right, back, Vector3(-.55,-.65,-.88), weight, false)
+	bulwark_arm(rig, field.left, shield, Vector3(1,-.75,.20), weight, true)
+
+
+static func bulwark_arm(rig: Skeleton3D, hand_socket: Dictionary, offset: Vector3, pole: Vector3, weight: float, shield: bool) -> void:
+	var hand_bone: int = hand_socket.bone
+	var forearm := rig.get_bone_parent(hand_bone)
+	var shoulder := rig.get_bone_parent(forearm)
+	var target := rig.get_bone_global_pose(shoulder).origin + offset
+	var wrist := rig.get_bone_pose_rotation(hand_bone)
+	pose_hand(rig, {"bone":hand_bone, "point":Vector3.ZERO}, rig.to_global(target), pole, weight, true)
+	if shield:
+		# Keep the seed facing down the attack direction as the elbow bends.
+		var pose := rig.get_bone_global_pose(forearm).basis.orthonormalized()
+		var outward := Vector3.BACK.slide(pose.y).normalized()
+		if not outward.is_zero_approx():
+			var goal := Basis(-outward, pose.y, (-outward).cross(pose.y))
+			set_world_rotation(rig,forearm,pose.slerp(goal,weight))
+	rig.set_bone_pose_rotation(hand_bone,wrist)
 
 
 static func pose_hand(skeleton: Skeleton3D, socket_data: Dictionary, target: Vector3, preferred_elbow: Vector3, weight: float, preserve_roll := false) -> void:

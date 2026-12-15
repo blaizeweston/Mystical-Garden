@@ -18,7 +18,9 @@ func check(ok:bool,label:String)->void:
 func run()->void:
 	if OS.get_environment("MYSTICAL_VALIDATION_RUN").is_empty() or not DirAccess.dir_exists_absolute("user://release-fixtures"):
 		printerr("FAIL: disposable validation profile required");quit(2);return
-	for body in 2:inspect_model(body)
+	for body in 2:
+		inspect_model(body)
+		inspect_weight_transfer(body)
 	await inspect_combat()
 	if not failed:print("PASS: Living Bulwark forearm fit, live crescent, six direct contacts, pulse timing, moving aim, Form receipts, input identity, cancellation and rollback")
 	quit(int(failed))
@@ -53,6 +55,58 @@ func inspect_model(body:int)->void:
 	check(front.get_child_count()==Bulwark.CLUMPS and front.global_position.distance_to(Vector3(.23,0,0))<.001,"front follows movement without growing resources")
 	Bulwark.update_front(actor,Vector3.ZERO,Vector3.BACK,1.7,.1,false)
 	check(not front.visible and not seed_glow.visible,"front and seed accent hide immediately on release")
+	parent.free()
+
+## Match an unarmed twin on the same gait clock. The new weight transfer
+## belongs to the visible rig only and must never leak into the next pose.
+func inspect_weight_transfer(body:int)->void:
+	var parent:=Node3D.new()
+	root.add_child(parent)
+	var actor:=Avatar.build(parent,body)
+	var twin:=Avatar.build(parent,body)
+	var rig:Skeleton3D=actor.field_rig.skeleton
+	var reference:Skeleton3D=twin.field_rig.skeleton
+	var hips:=rig.find_bone("pelvis")
+	var lead:=rig.find_bone("foot_l")
+	var rear:=rig.find_bone("foot_r")
+	var head:=rig.find_bone("Head")
+	var start:Transform3D=actor.model.transform
+	var push:=Vector3.ZERO
+	var feet:=[]
+	for tick in range(-20,96):
+		var held:=tick>=0 and tick<68
+		var phase:=fposmod(tick/27.0,1.0)
+		Avatar.animate(actor,held,phase,"bulwark",{"maintaining":held},1./60.)
+		Avatar.animate(twin,false,0.0,"bulwark",{"maintaining":false},1./60.)
+		var mount:=Bulwark.forearm_transform(actor)
+		if tick==31:
+			push=mount.origin
+			check(rig.get_bone_global_pose(hips).origin.y<reference.get_bone_global_pose(hips).origin.y-.10,"committed hold sinks through the hips")
+			check(rig.get_bone_global_pose(lead).origin.z>reference.get_bone_global_pose(lead).origin.z+.15,"lead boot steps toward the front")
+			check(rig.get_bone_global_pose(rear).origin.distance_to(reference.get_bone_global_pose(rear).origin)<.012,"rear boot anchors the weight shift")
+			check(rig.get_bone_global_pose(head).origin.y>push.y+.16,"gaze stays above the raised forearm")
+			feet=[rig.get_bone_global_pose(lead).origin,rig.get_bone_global_pose(rear).origin]
+		if tick==47:
+			check(push.z-mount.origin.z>.15,"forearm drives and yields within each real pulse")
+			check(rig.get_bone_global_pose(lead).origin.distance_to(feet[0])<.022 and rig.get_bone_global_pose(rear).origin.distance_to(feet[1])<.022,"held pulses do not repeatedly step")
+		check(actor.model.position.z==start.origin.z and actor.model.position.x==start.origin.x and actor.model.basis==start.basis,"no horizontal root motion or heading change")
+	for i in rig.get_bone_count():
+		check(rig.get_bone_global_pose(i).is_equal_approx(reference.get_bone_global_pose(i)),"release restores underlying gait without residual IK")
+	for tick in 60:
+		for sample in [actor,twin]:
+			sample.speed=3.5
+			sample.pace=1.0
+			sample.gait_travel=3.5/60.
+			sample.gait_vector=Vector3.RIGHT*sample.gait_travel
+		Avatar.animate(actor,true,tick/60.,"bulwark",{"maintaining":true},1./60.)
+		Avatar.animate(twin,false,0.,"bulwark",{},1./60.)
+		for foot in [lead,rear]:
+			check(rig.get_bone_global_pose(foot).is_equal_approx(reference.get_bone_global_pose(foot)),"strafe keeps both boots on the imported gait")
+	for sample in [actor,twin]:
+		Avatar.animate(sample,true,.34,"bulwark",{"ability":true,"clip":"Cast"},1./60.)
+	check(not actor.field_rig.has("bulwark_base") and not actor.field_rig.has("bulwark_present"),"cast interrupts the pose without leaving a held action")
+	for i in rig.get_bone_count():
+		check(rig.get_bone_global_pose(i).is_equal_approx(reference.get_bone_global_pose(i)),"cast starts on the same underlying pose after a hold")
 	parent.free()
 
 func inspect_combat()->void:
