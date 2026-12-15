@@ -32,6 +32,9 @@ func run()->void:
 	var targets:Array[int]=[-1]
 	for i in 5:
 		var id:int=world.encounter.register_scout(world.make_scout(0,center+Vector3((i-2)*.13,0,0),i+1));world.encounter.set_hp(id,1000);targets.append(id)
+	# Exercise the outer part of the follow-through at both damage times.
+	var wing:=original+Vector3.BACK.rotated(Vector3.UP,deg_to_rad(50.))*2.35
+	world.encounter.scout(targets.back()).pos=wing
 	var entering:int=world.encounter.register_scout(world.make_scout(0,original+Vector3(7,0,7),6));world.encounter.set_hp(entering,1000)
 	var receipts:Array=[];world.set_meta(Events.RECORD,func(row):
 		if row.kind=="weapon_contact":receipts.append(row))
@@ -40,7 +43,7 @@ func run()->void:
 	check(targets.all(func(t):return world.encounter.hp(t)==1000-roll) and world.encounter.hp(entering)==1000,"six actual direct sector contacts")
 	check(world.weapon_attacks.pending_count()==1 and receipts.size()==6,"one independent delayed record and only one direct event per target")
 	var echo:Dictionary=world.weapon_attacks.views()[0];check(echo.weapon_echo and echo.origin.is_equal_approx(original) and echo.due-int(first.release)==450,"capture actual release origin and deadline")
-	actor.pos=Vector3(7,0,6);world.tactics.position=Vector3(8,0,8);world.encounter.scout(entering).pos=center
+	actor.pos=Vector3(7,0,6);world.tactics.position=Vector3(8,0,8);world.encounter.scout(entering).pos=wing
 	for id in targets.slice(1):world.encounter.scout(id).pos=center
 	Case.advance(world,int(echo.due)-1);check(world.encounter.hp(entering)==1000 and receipts.size()==6,"genuine warning with no early damage")
 	var saved:Dictionary=world.weapon_attacks.savepoint();world.weapon_attacks.clear();world.weapon_attacks.restore_savepoint(saved)
@@ -51,7 +54,12 @@ func run()->void:
 	actor.pos=original;actor[Actions.STATE]=actor[Actions.STATE].with_ready_at(0);world.tactics.position=center
 	var next_at:=int(echo.due)+900
 	check(world.weapon_attacks.try_start(world.weapon_attack_world,1,actor.pos,next_at),"next legal attack remains independent")
-	var next:Dictionary=world.weapon_attacks.views()[0];Case.advance(world,int(next.release));echo=world.weapon_attacks.views()[0]
+	var next:Dictionary=world.weapon_attacks.views()[0]
+	world.tactics.position=original+Vector3.BACK.rotated(Vector3.UP,deg_to_rad(-111.))*2.58
+	var before:int=world.enemy_health()
+	Case.advance(world,int(next.release));echo=world.weapon_attacks.views()[0]
+	check(next.stats.weapon_variant=="Attack_scythe_return" and world.enemy_health()==before-int(next.stats.preview_strike_hp),"return reaches the far hook once")
+	check(echo.stats.weapon_variant==next.stats.weapon_variant,"delayed echo retains the return footprint")
 	actor[Life.STATE]=Life.start_life();var hp:int=world.enemy_health();Case.advance(world,int(echo.due))
 	check(world.weapon_attacks.is_empty() and world.enemy_health()==hp,"old life cancels pending echo without damage")
 	world.remove_meta(Events.RECORD);world.free();await process_frame

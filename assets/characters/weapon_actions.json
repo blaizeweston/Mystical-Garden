@@ -249,8 +249,8 @@
 	  "line": "Attack_scythe_line"
 	},
 	"basic_variants": [
-	  {"clip": "Attack_scythe_crossing", "delivery": "sweep", "span": 1.745329252, "yaw_offset": -0.453785606},
-	  {"clip": "Attack_scythe_return", "delivery": "sweep", "span": 1.815142422, "yaw_offset": -0.767944871}
+	  {"clip": "Attack_scythe_crossing", "delivery": "sweep", "span": 2.303834613, "yaw_offset": -0.174532925},
+	  {"clip": "Attack_scythe_return", "delivery": "sweep", "span": 3.036872898, "yaw_offset": -0.471238898}
 	]
   },
   "whip": {

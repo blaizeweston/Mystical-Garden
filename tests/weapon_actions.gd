@@ -252,11 +252,16 @@ func scythe_contacts(game: Node) -> void:
   var outline:=Contact.outline(shape,Vector3.ZERO,facing)
   var polygon:=PackedVector2Array()
   for point in outline:polygon.append(Vector2(point.x,point.z))
-  # These positions distinguish the two cutting arcs even after accounting for the enemy's radius.
-  for degrees in [22,-95,-35,90]:
+  var limits:=Vector2(-76,56) if step==1 else Vector2(-114,60)
+  for edge in [1,outline.size()-1]:
+   var angle:=rad_to_deg(facing.signed_angle_to(outline[edge],Vector3.UP))
+   check(absf(angle-(limits.x if edge==1 else limits.y))<.01 and is_equal_approx(outline[edge].length(),reach),"Scythe sector ends at the measured angle and full reach")
+  # Include the newly covered follow-through and the far side of the return.
+  # Miss probes leave room for the target's hurt radius at the boundary.
+  for degrees in [-136,-107,-95,-74,-35,22,50,55,80,90]:
    game.tactics.position=facing.rotated(Vector3.UP,deg_to_rad(degrees))*reach*.98
    var at: Vector3=game.tactics.position
    var inside:=Geometry2D.is_point_in_polygon(Vector2(at.x,at.z),polygon)
-   check(inside==(degrees==-35 or (step==1 and degrees==22) or (step==2 and degrees==-95)),"Scythe footprint follows "+str(variant.clip))
+   check(inside==(degrees>=limits.x and degrees<=limits.y),"Scythe footprint follows "+str(variant.clip))
    check(Contact.accepts(game,-1,Vector3.ZERO,facing,"scythe",stats)==inside,"host and indicator agree on "+str([variant.clip,degrees]))
  game.tactics.position=previous

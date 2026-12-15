@@ -4,9 +4,17 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Weapon motion integration · December 15, 2026
+
+**Local main.** Owner approved the arsenal animation pass through `d27335d69c28f588ffa776ed60de31ad880d6da5` plus the Harvest Scythe contact correction. The integration is a local fast-forward from `4706a38097a2bdb783e5b50df73be89aff39d50f`. The weapon review notes below are historical. All 15 weapons have motion variations on both travellers and can be inspected in the solo Workbench. No further weapon changes are queued.
+
+**Harvest Scythe.** The old 100° and 104° footprints missed the new follow-through. Measured from aim, crossing now covers −76° to +56° and return covers +60° to −114°. The host, visible outline and delayed echo share `scythe.basic_variants` in `assets/characters/weapon_actions.json`. Both strokes retain the 48% release pose independently of the new arc centres. Keep the existing resolved reach, timing, crafted line and echo rules. Both peers need matching combat profiles.
+
+**Evidence.** The old shapes failed the new blade, footprint and flank tests (`swath-1215-before-*`). In tvine, `.godot/validation/runs/swath-1215-check-<fixture>/<fixture>/verdict.json` records 22 focused passes including `weapon_actions`, `scythe_echo_attacks`, `reviewed_weapon_attacks`, `dev02_lifecycle` and the host and guest of `weapon_actions_coop`. After a comment clarification, `swath-1215-final-reviewed_weapon_attacks` passed again. The combined file previews selected 287 Focused and 418 Connected through shared resources. Execution stayed on the weapon interactions. Look for post-merge smoke results under `swath-1215-main-<fixture>` in main’s own run directory. The local Testing Arena captures are `Documents/Codex/PlantReview/WeaponMotion/Scythe-Contact/Contact.mp4` and `Close.mp4`. No packaged, full-suite or separate-PC check.
+
 ### Harvest Scythe · Follow-through and return · December 15, 2026
 
-**Review next.** Compare with `c3fd8333c2a7ab319b9cab3a244ca37d8a44b7fb` on `feature/living-bulwark-motion` in `Documents/Codex/PlantReview/WeaponMotion/Scythe-Follow-Through/Compare.mp4`. In the adjacent `Review.html`, choose Overhead, Inspect windup and V for the same frame of the previous pass. Keep this revision on the feature branch pending owner review.
+**Approved.** Compare with `c3fd8333c2a7ab319b9cab3a244ca37d8a44b7fb` on `feature/living-bulwark-motion` in `Documents/Codex/PlantReview/WeaponMotion/Scythe-Follow-Through/Compare.mp4`. In the adjacent `Review.html`, choose Overhead, Inspect windup and V for the same frame of the previous pass.
 
 **Motion.** Per owner feedback, `reviewed_weapon_attacks.gd` and `field_traveller.gd` carry the shoulders and hook farther around after the first cut and wind up from that side. At the tested cadence the hook starts the return at 54–56° and winds to 70–72° on the two rigs. The first trial failed smooth pickup after a pause. The windup now scales with how far the scythe has settled. Both contact poses, attack clocks and damage sectors are unchanged.
 

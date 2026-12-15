@@ -282,6 +282,20 @@ func inspect_scythe_arc(actor: Dictionary, step: int, clip: String) -> void:
 				if local.y>crown.y:crown=local
 				if local.y>.6 and local.x>outer.x:outer=local
 	check(crown.is_finite() and outer.is_finite(),"actual new blade geometry is sampled")
+	# Measure the committed stroke on each rig. The return starts as
+	# the rolled hook comes back from its coil, before it is fully flat.
+	if step==2:
+		pose(actor,"scythe","Attack_scythe_crossing",1.,true,1)
+		pose(actor,"scythe","Attack_scythe_crossing",0.,false,1,.38)
+		pose(actor,"scythe",clip,0.,true,step)
+	var direction := 1. if step==1 else -1.
+	var half_span := float(variant.span)*.5
+	for finish in [false,true]:
+		pose(actor,"scythe",clip,1. if finish else (.35 if step==1 else .21),true,step)
+		var edge := weapon.to_global(crown) if not finish else (weapon.get_node("WeaponTip") as Node3D).global_position
+		var boundary := float(variant.yaw_offset)+direction*(half_span if finish else -half_span)
+		var angle := atan2(edge.x-origin.x,edge.z-origin.z)
+		check(absf(angle-boundary)<deg_to_rad(4.),"sector follows the visible blade at both ends of "+clip)
 	var previous := Vector3.ZERO
 	var previous_tip := Vector3.ZERO
 	var minimum := 180.0
@@ -299,8 +313,10 @@ func inspect_scythe_arc(actor: Dictionary, step: int, clip: String) -> void:
 		var lead := heel.signed_angle_to(ray,Vector3.UP)
 		check(lead*(1 if step==1 else -1)>.18,"hook leads the back of the blade during "+clip)
 		if is_equal_approx(phase,contact):
-			var axis := Vector3.BACK.rotated(Vector3.UP,float(variant.yaw_offset))
-			check(heel.signed_angle_to(axis,Vector3.UP)*lead>0 and ray.signed_angle_to(axis,Vector3.UP)*lead<0,"blade spans the sector centre at contact")
+			# Contact still uses the original pose. The longer follow-through
+			# shifts the sector centre away from the original contact angle.
+			var axis := Vector3.BACK.rotated(Vector3.UP,deg_to_rad(-26. if step==1 else -44.))
+			check(heel.signed_angle_to(axis,Vector3.UP)*lead>0 and ray.signed_angle_to(axis,Vector3.UP)*lead<0,"blade crosses its authored direction at contact")
 		if not previous.is_zero_approx():
 			check(previous.signed_angle_to(ray,Vector3.UP)*(1 if step==1 else -1)>0,"sweep follows the "+clip+" direction")
 			var travel := previous_tip.direction_to(tip.global_position)
