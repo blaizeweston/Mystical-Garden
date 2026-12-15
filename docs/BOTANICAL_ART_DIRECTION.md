@@ -1,6 +1,6 @@
 # Botanical art direction · Moonwater study
 
-December 15, 2026 · Candidate on `feature/botanical-art-continuity` from main `cd64c037533eca1988ea0208c5ccd1fc23330886`. Review under the [Moonwater gameplay grade](LOOK_LAB.md#moonwater) before promotion. The following recommendations are provisional.
+December 15, 2026 · The owner approved the [Moonwater](LOOK_LAB.md#moonwater) pass. Local main now includes `feature/botanical-art-continuity` at `d78175d744069b9aa6f6da47a4b1ff64b92c9608`. See [continuity](CONTINUITY.md#establish-the-actual-baseline) for the post-merge checks. Further art recommendations remain provisional.
 
 ## One world, three roles
 

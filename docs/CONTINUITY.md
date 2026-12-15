@@ -6,11 +6,13 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ### Botanical continuity · December 15, 2026
 
-Review `feature/botanical-art-continuity` from `cd64c037533eca1988ea0208c5ccd1fc23330886`. The [art direction and evidence](BOTANICAL_ART_DIRECTION.md) cover Moonwater color, canopy sightlines, the Orchard's local finishes and the Drowned basin. The live combat, generation and save owners are unchanged.
+The owner approved `feature/botanical-art-continuity`. Local main fast-forwarded from `cd64c037533eca1988ea0208c5ccd1fc23330886` to `d78175d744069b9aa6f6da47a4b1ff64b92c9608`. The [art direction and evidence](BOTANICAL_ART_DIRECTION.md) cover Moonwater color, canopy sightlines, the Orchard's local finishes and the Drowned basin. The live combat, generation and save owners are unchanged.
 
 **Verification.** All 19 targeted source checks passed, including four two-process co-op fixtures. See `.godot/validation/runs/bca-1215-a-<fixture>/<fixture>/verdict.json` in the tvine worktree. The original and revised 1100 × 720 captures, plus the closer studies, are in `Documents/Codex/PlantReview/WorldContinuity/Moonwater-Review.html`.
 
-**Next · Visual review.** Compare the Garden, dense boundary foliage, three biome groups and boss frames before promoting. Review the Drowned crossing, Orchard root contrast and canopy in motion. Keep the existing boss prototypes pending separate model direction.
+**After integration.** Eight local source checks passed. In `.godot/validation/runs/bca-1215-<batch>-<fixture>/<fixture>/verdict.json`, use `main` for `orchard_model` and `drowned_basin`. Use `post` for `terrain_botanical_art`, `plant_growth_models`, `look_lab`, `wild_flora_coop` (local host and guest), `reviewed_weapon_attacks` and `weapon_presentation`. An app restart interrupted the initial terrain run before a verdict. The two title imports, project settings and temporary native-lock file retained their hashes. No export or push.
+
+**Next · Character animation review.** The owner is reviewing ordinary attacks for all 15 weapons before any animation changes. Open `Documents/Codex/PlantReview/WeaponMotion/Weapon-Review.html` locally or watch the two-minute half-speed `Weapon-Motion.mp4` in the same folder. The two close views use the [current rigs](CHARACTER_MODELS.md) with the same attack snapshots. Arena shows a solo traveller at normal gameplay distance against a stationary target. The three recordings match on attack state for all 120 sampled frames per weapon. These scripted takes cover basic, sustained and charged actions without upgrades. They do not test every body customization or ability. Keep the boss prototypes pending separate model direction.
 
 ### Thornweft · Living weave
 
