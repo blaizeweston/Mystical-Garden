@@ -39,7 +39,7 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 		var clip: String=Motion.basic_variant(form,step).clip
 		check(Snapshot.CLIPS.has(clip),"compact snapshot supports "+clip)
 		pose(actor,form,clip,0,true,step)
-		pose(actor,form,clip,0,false,step,.50)
+		pose(actor,form,clip,0,false,step,Field.READY_HOLD_SECONDS if form=="scythe" else .50)
 		var ready := weapon.global_transform.orthonormalized()
 		for frame in 51:
 			var phase := frame/50.0
@@ -129,7 +129,7 @@ func inspect(stage: Node3D, actor: Dictionary, body: int, form: String, class_id
 		pose(actor,form,clip,1,true,step)
 		pose(actor,form,clip,0,false,step,.005)
 		check(actor.field_rig.player.current_animation==clip.replace("Attack_","Recover_"),"individual recovery")
-		pose(actor,form,clip,0,false,step,.50)
+		pose(actor,form,clip,0,false,step,Field.READY_HOLD_SECONDS if form=="scythe" else .50)
 		check(actor.field_rig.player.current_animation=="Ready_"+form+"_review","attack returns to ready")
 		if form!="whip":check(ready.basis.get_rotation_quaternion().angle_to(weapon.global_transform.orthonormalized().basis.get_rotation_quaternion())<.01,"ready orientation recovered")
 		if form=="bow":check(weapon.get_node("NockedArrow").visible,"ready arrow is nocked")
@@ -195,8 +195,9 @@ func inspect_scythe_handoff(actor: Dictionary) -> void:
 	var previous := Vector3.ZERO
 	var support := Vector3.ZERO
 	var reach_step := 0.
-	var loaded_height := [0.,0.,0.,0.]
-	var contact_height := [0.,0.,0.,0.]
+	var low := INF
+	var high := -INF
+	var lift := -INF
 	for tick in range(-75,323):
 		var step := clampi(1+floori(tick/58.),1,4)
 		var clip: String = Motion.basic_variant("scythe",step).clip
@@ -213,18 +214,37 @@ func inspect_scythe_handoff(actor: Dictionary) -> void:
 		if active:
 			var phase := elapsed/duration
 			var height := rig.to_local(tip.global_position).y
-			if phase<=.25: loaded_height[step-1]=maxf(loaded_height[step-1],height)
-			if absf(phase-float(Motion.profile("scythe").release))<.015: contact_height[step-1]=height
-			if phase>=.35: check(not actor.field_rig.reviewed.has("pickup"),"windup has cleared before cutting")
+			if is_zero_approx(elapsed):
+				if step>1:
+					var side := 1. if step%2==0 else -1.
+					check(rig.to_local(tip.global_position).x*side>0., "follow-up begins on the side where the previous cut finished")
+				low=INF
+				high=-INF
+			lift=maxf(lift,height)
+			if phase>=.35 and phase<=.78:
+				low=minf(low,height)
+				high=maxf(high,height)
+				check(not actor.field_rig.reviewed.has("pickup"),"windup has cleared before cutting")
+				check(actor.visual_weapon.global_basis.z.normalized().y<-.99,"same face stays up during both level sweeps")
+			if phase>.78: check(high-low<.16 and low>.85,"stroke stays in one elevated band")
 		var hand := rig.get_bone_global_pose(rig.find_bone("hand_l")).origin
 		if tick>=0: reach_step=maxf(reach_step,hand.distance_to(support))
 		support=hand
 	print("SCYTHE tip step=",worst," at=",frame_of_peak," first frame=",jump," support hand=",reach_step)
-	for cut in 4:
-		check(contact_height[cut]>0. and loaded_height[cut]-contact_height[cut]>.48,"each cut lifts the hook distinctly above its strike")
+	print("SCYTHE highest active hook=",lift)
+	check(lift<1.5,"no overhead pickup between mowing strokes")
 	check(reach_step<.19,"free hand reaches the shaft without snapping")
 	check(jump<.08 and worst<.45,"no tip teleport from carry, between cuts or when lowering")
 	check(not actor.field_rig.reviewed.has("pickup"),"finished scythe pickup cleared")
+	# The next attack can be the return even after the avatar has
+	# lowered the shaft. A direct spherical blend sent the hook overhead.
+	check(actor.field_rig.at_ease,"paused before return")
+	for tick in 15:
+		pose(actor,"scythe","Attack_scythe_return",tick/(60.*duration),true,2,1./60.)
+		var height: float = actor.field_rig.skeleton.to_local(tip.global_position).y
+		check(height<1.5 and height>.85,"return from relaxed carry stays elevated without popping up")
+		check(tip.global_position.distance_to(previous)<.45,"smooth return from relaxed carry")
+		previous=tip.global_position
 
 func inspect_scythe_arc(actor: Dictionary, step: int, clip: String) -> void:
 	var contact := float(Motion.profile("scythe").release)

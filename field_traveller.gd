@@ -212,7 +212,7 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 	var body_pose := WeaponPoses.body_pose(form,phase,active) if not bool(motion.get("ability",false)) else Vector2.ZERO
 	var native_action: Array[Quaternion] = []
 	if reviewed_basic:
-		native_action = Reviewed.sample(field,form,motion,phase,active,delta)
+		native_action = Reviewed.sample(field,form,motion,phase,active,delta,field.ready_elapsed/READY_HOLD_SECONDS)
 		body_pose = Vector2.ZERO
 	if focus_basic:
 		native_action = SeedFocus.sample(field, motion, phase, active, delta)
@@ -398,7 +398,21 @@ static func pose_equipped(actor: Dictionary, active: bool, phase: float, form: S
 		# close on the shaft as it comes up, ahead of the cutting interval.
 		var support_weight := 1.
 		if form=="scythe" and field.reviewed.has("pickup") and field.reviewed.pickup.relaxed:
-			support_weight = smoothstep(0.,.25,phase)
+			support_weight = smoothstep(0.,.28,phase)
+		if form=="scythe" and field.reviewed.returning:
+			# Let the moving hand yield as the rear arm nears full extension.
+			# Translate the rigid shaft with it, keeping both grips on the wood.
+			var elbow := skeleton.get_bone_parent(wrist)
+			var pivot := skeleton.get_bone_global_pose(skeleton.get_bone_parent(elbow)).origin
+			var joint := skeleton.get_bone_global_pose(elbow).origin
+			var hand := skeleton.get_bone_global_pose(wrist)
+			var reach := pivot.distance_to(joint)+joint.distance_to(hand.origin)-.005
+			var offset := skeleton.to_local(target)-hand.basis*socket_point-pivot
+			if offset.length()>reach:
+				var primary: int = field.right.bone
+				var point := skeleton.get_bone_global_pose(primary).origin+offset.limit_length(reach)-offset
+				pose_hand(skeleton,{"bone":primary,"point":Vector3.ZERO},skeleton.to_global(point),Vector3.ZERO,support_weight,true)
+				target = Reviewed.mount(field,false)*local
 		pose_hand(skeleton,{"bone":wrist,"point":socket_point},target,Vector3.ZERO,support_weight,true)
 	if reviewed_basic and form=="fan" and active:
 		# Retarget the reviewed arm motion to a forward, upright instrument
@@ -586,11 +600,11 @@ const ATTACK_ACCENTS := {
 		Vector3(.09,.20,.15), Vector3(.19,-.27,-.11),
 		Vector3(-.06,.31,-.11), Vector3(.09,-.34,.12), Vector2(.06,.23)],
 	"Attack_scythe_crossing": [
-		Vector3(-.17,-.50,-.16), Vector3(.10,.14,.07),
-		Vector3(-.08,-.64,-.08), Vector3(.04,.09,-.05), Vector2(.13,.18)],
+		Vector3(.07,-.26,-.04), Vector3(.07,.13,.025),
+		Vector3(.13,-.39,-.03), Vector3(.03,.235,.01), Vector2(.095,.095)],
 	"Attack_scythe_return": [
-		Vector3(-.16,.52,.17), Vector3(.14,-.13,-.06),
-		Vector3(-.07,.64,.09), Vector3(.04,-.10,.05), Vector2(-.13,.18)],
+		Vector3(.07,.26,.04), Vector3(.07,-.13,-.025),
+		Vector3(.13,.39,.03), Vector3(.03,-.235,-.01), Vector2(-.095,.095)],
 	"Attack_whip_forehand": [
 		Vector3(-.13,-.26,-.16), Vector3(.23,.27,.12),
 		Vector3(.18,-.15,.09), Vector3(-.12,.15,-.13), Vector2(.04,.18)],
@@ -636,7 +650,7 @@ static func attack_stance(form: String, clip: String, phase: float, second: bool
 	if form=="scythe":
 		# Frames 15–25 of the 30-frame clip sweep the authored cutting
 		# plane. Transfer the weight before and after that entire interval.
-		loaded = Reviewed.scythe_coil(phase)
+		loaded = smoothstep(0.,.16,phase)*(1.-smoothstep(.16,.36,phase))
 		follow = smoothstep(.75,.87,phase)*(1.-smoothstep(.87,1.,phase))
 	var index := 2 if second else 0
 	var bend: Vector3 = style[index]*loaded + style[index+1]*follow
@@ -660,10 +674,11 @@ static func attack_stance(form: String, clip: String, phase: float, second: bool
 				bend += Vector3(.12,-.21*turn,-.09*turn)*plant
 			return {"bend":bend}
 		"scythe":
-			# Keep the stance low through the whole cut. The feet and hips
-			# carry the change of direction without twisting the blade.
-			shift += Vector3(.085*signf(step.x)*turn,-.105,.092)*plant
-			shift += Vector3(-.10*signf(step.x),-.055,-.065)*loaded
+			# Settle into the starting leg, then carry the weight across
+			# ahead of the hands. Keep the knees flexed on both sides.
+			plant = smoothstep(0.,.21,phase)*(1.-smoothstep(.78,1.,phase))
+			var across := smoothstep(.18,.69,phase)*2.-1.
+			shift = Vector3(.115*signf(step.x)*across,-.115,.065)*plant
 		"knives":
 			var side := signf(step.x)
 			bend += Vector3(.24,side*turn*-.21,-side*.14)*plant

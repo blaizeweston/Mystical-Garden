@@ -41,9 +41,16 @@ static func load_grips() -> Dictionary:
 	result.fan = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/fan_grips.json"))
 	return result
 
-# Lift, hold the weight briefly, then unwind before the first cutting key.
-static func scythe_coil(phase: float) -> float:
-	return smoothstep(0.,.17,phase)*(1.-smoothstep(.19,.35,phase))
+# Take the shaft heading from the clip, keeping the same face up on the
+# draw back. Account for the curved head on the opposite side of the shaft.
+static func mowing_rotation(q: Quaternion, returning: bool) -> Quaternion:
+	var shaft := q*Vector3.UP
+	shaft.y = 0.
+	shaft = shaft.normalized()
+	# The return grip track was baked with the opposite face up.
+	# Recenter the hook in that clip's offset sector.
+	if returning: shaft = shaft.rotated(Vector3.UP,-.65)
+	return Basis(shaft.cross(Vector3.DOWN),shaft,Vector3.DOWN).get_rotation_quaternion()
 
 # Pick up a scythe from the pose actually on screen. A returning cut can
 # start from the opposite guard, interrupted recovery or relaxed carry.
@@ -51,13 +58,13 @@ static func scythe_pickup(field: Dictionary, action: Dictionary, phase: float) -
 	var state: Dictionary = field.reviewed
 	var id := int(action.get("combo",0))
 	var clip := str(action.get("clip",""))
+	if clip.is_empty(): clip = Motion.basic_variant("scythe",maxi(1,id)).clip
 	if phase>=.35 or clip not in ["Attack_scythe_crossing","Attack_scythe_return"]:
 		state.erase("pickup")
 		return
 	if state.has("pickup") and state.pickup.id==id and state.pickup.clip==clip:
 		state.pickup.weight = smoothstep(0.,.35,phase)
-		state.pickup.track = smoothstep(.23,.35,phase)
-		state.pickup.coil = scythe_coil(phase)
+		state.pickup.phase = phase
 		return
 	var rig: Skeleton3D = field.skeleton
 	var from_basis: Basis
@@ -74,13 +81,13 @@ static func scythe_pickup(field: Dictionary, action: Dictionary, phase: float) -
 	# Follow one fixed turn to the loaded pose. Chasing a moving key
 	# across 180 degrees can flip the apparent direction in one frame.
 	var impact_key := float(grips.scythe.impact_seconds)*FPS
-	var load_key := roundi(impact_key*.30/float(Motion.profile("scythe").release))
+	var load_key := roundi(impact_key*.25/float(Motion.profile("scythe").release))
 	state.form = "scythe"
 	state.pickup = {"relaxed":field.at_ease,"id":id,"clip":clip,"bones":bones,"weight":smoothstep(0.,.35,phase),
-		"coil":scythe_coil(phase),"track":smoothstep(.23,.35,phase),"loaded":rotation(grips.scythe.clips[clip][load_key],3),
+		"phase":phase,"loaded":mowing_rotation(rotation(grips.scythe.clips[clip][load_key],3),clip=="Attack_scythe_return"),
 		"rotation":from_basis.orthonormalized().get_rotation_quaternion()}
 
-static func sample(field: Dictionary, form: String, action: Dictionary, phase: float, active: bool, delta: float) -> Array[Quaternion]:
+static func sample(field: Dictionary, form: String, action: Dictionary, phase: float, active: bool, delta: float, ready_fraction: float) -> Array[Quaternion]:
 	var player: AnimationPlayer = field.player
 	var state: Dictionary = field.reviewed
 	if state.get("form", "") != form:
@@ -102,13 +109,23 @@ static func sample(field: Dictionary, form: String, action: Dictionary, phase: f
 		state.rate = length / float(Motion.profile(form).duration)
 	elif state.has("recovery"):
 		clip = state.recovery
-		time = state.return_time + maxf(delta, 0) * float(state.rate)
+		if form=="scythe":
+			# A following stroke picks up on this side of the body. Only
+			# return to the central guard as the ready window runs out.
+			time = player.get_animation(clip).length * pow(ready_fraction,3.)
+		else:
+			time = state.return_time + maxf(delta, 0) * float(state.rate)
 		if time >= player.get_animation(clip).length:
 			state.erase("recovery")
 			clip = "Ready_" + form + "_review"
 			time = 0.0
 		else:
 			state.return_time = time
+	if form=="scythe":
+		state.returning = clip.ends_with("_return")
+		state.level = 1. if active else 0.
+		if not active and state.has("recovery"):
+			state.level = 1.-smoothstep(0.,1.,time/player.get_animation(clip).length)
 	var keys: Array = grips[form].clips[clip]
 	var cursor := clampf(time * FPS, 0, keys.size()-1)
 	var index := floori(cursor)
@@ -165,17 +182,33 @@ static func mount(field: Dictionary, left: bool, index := 0) -> Transform3D:
 	var palm := grip_center(field,state.form,left)
 	var q := rotation(state.a,index+3).slerp(rotation(state.b,index+3),state.fraction)
 	var scale_factor := BOW_SCALE if state.form=="bow" else float(grips[state.form].get("scale",HELD_SCALE))
-	if state.has("pickup"):
-		# Rotate around the main grip, never interpolate the shaft endpoints
-		# separately. The other hand is fitted to this same transform.
-		var arc := Quaternion(state.pickup.rotation).slerp(state.pickup.loaded,state.pickup.weight)
-		q = arc.slerp(q,state.pickup.track)
-		var crossing: bool = state.pickup.clip=="Attack_scythe_crossing"
-		var wind := Vector3(-.12,-.36,-.54) if crossing else Vector3(-.49,.40,-.25)
-		# Coming out of relaxed carry already lifts the blade behind the shoulder.
-		if state.pickup.relaxed and crossing: wind = Vector3(-.15,-.16,-.28)
-		var held := (Basis.from_euler(wind*float(state.pickup.coil))*Basis(q)).scaled(Vector3.ONE*scale_factor)
-		return rig.global_transform * Transform3D(held,palm-held*sampled_point(state,SCYTHE_MAIN))
+	if state.form=="scythe":
+		var main := sampled_point(state,SCYTHE_MAIN)
+		if state.level>0.:
+			var flat := mowing_rotation(q,state.returning)
+			var ready := rotation(grips.scythe.clips.Ready_scythe_review[0],3)
+			q = flat.slerp(ready,1.-float(state.level))
+		if state.has("pickup"):
+			# Bring the hook up from carry without dipping it below the palm.
+			var entry: Dictionary = state.pickup
+			var start: Quaternion = entry.rotation
+			var finish: Quaternion = entry.loaded
+			var ray: Vector3 = (preload("res://plant_polearms.gd").WEAPONS.scythe.tip-main).normalized()
+			var blend := lerpf(entry.phase/.35,entry.weight,.55)
+			# A return after a pause can start almost across the body from
+			# the new heading. Interpolate azimuth separately so the hook
+			# travels around the player even when the guard was tilted.
+			var a := start*ray
+			var b := finish*ray
+			var yaw := lerp_angle(atan2(a.x,a.z),atan2(b.x,b.z),blend)
+			var height := lerpf(a.y,b.y,blend)
+			var radial := sqrt(maxf(0.,1.-height*height))
+			var path := Vector3(sin(yaw)*radial,height,cos(yaw)*radial)
+			var arc := start.slerp(finish,blend)
+			arc = Quaternion(arc*ray,path)*arc
+			q = arc.slerp(q,smoothstep(.23,.35,entry.phase))
+		var held := Basis(q).scaled(Vector3.ONE*scale_factor)
+		return rig.global_transform * Transform3D(held,palm-held*main)
 	if state.form in ["bell","censer","fan"]:
 		# Height changes the wrist position. The hand-held prop keeps its authored dimensions.
 		var basis := (rig.global_basis.orthonormalized()*(lyre_basis() if state.form=="fan" else Basis(q))).scaled(Vector3.ONE*scale_factor)

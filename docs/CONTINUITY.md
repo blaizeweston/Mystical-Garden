@@ -4,9 +4,17 @@ Updated 2026-12-15 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Harvest Scythe · Elevated mowing stroke · December 15, 2026
+
+**Review next.** Compare with `c729b012c6a62015f785a40f29892b70f82ae952` on `feature/living-bulwark-motion`. Open `Documents/Codex/PlantReview/WeaponMotion/Harvest-Scythe/Compare.mp4` or `Review.html` beside it. V switches the same frame between versions in all four views. Keep the branch isolated pending owner review.
+
+**Presentation.** The owner requested the movement of traditional mowing at an elevated height. See [Scythe Supply](https://scythesupply.com/strokeworkshop.html) and [Scythe Cymru](https://www.scythecymru.co.uk/scything-guide/mowing-a-lawn-with-a-scythe/). `field_traveller.gd` transfers weight across the legs and keeps the support grip in reach. `reviewed_weapon_attacks.gd` keeps the same blade face up across both existing cuts, blends the pickup around the palm and lets recovery use the existing ready window. Both directions remain attacks. Keep both captured sectors, damage, contact timing, casts and delayed echo unchanged. The new level-sweep check supersedes the previous high-lift assertion.
+
+**Evidence.** The first level return with the same blade face up failed grip and support travel checks (mow-1215-b). After correcting hand reach and pickup, `.godot/validation/runs/mow-1215-f-<fixture>/<fixture>/verdict.json` in tvine records eight passes for `reviewed_weapon_attacks`, `weapon_presentation`, `character_locomotion`, `scythe_echo_attacks`, `combat_readability`, `graft_talon_attacks`, `living_bulwark` and `weapon_actions_coop` (two local processes). Across four attacks on each rig the tip varied 1.9–5.3 cm vertically within each cutting interval. Checked a return after idle and matched 360 frames per view to the previous attack sequence. Focused and Connected previews selected 275 and 406 of 418 suites. No full-suite, packaged or separate-PC run.
+
 ### Reaper review · Forearm alignment and Scythe windup · December 15, 2026
 
-**Review next.** Compare the two weapons with `4f7ea40d3234c2d0edd1a75833029da476ecd162` on `feature/living-bulwark-motion`. Open `Documents/Codex/PlantReview/WeaponMotion/Reaper-Motions/Compare.mp4` or use `Review.html` beside it. Select Side view for the Talons, then Inspect pose and V to compare the same frame. Keep this pass on the feature branch pending visual approval.
+**Previous review.** Compare the two weapons with `4f7ea40d3234c2d0edd1a75833029da476ecd162` on `feature/living-bulwark-motion`. Open `Documents/Codex/PlantReview/WeaponMotion/Reaper-Motions/Compare.mp4` or use `Review.html` beside it. Select Side view for the Talons, then Inspect pose and V to compare the same frame. Keep this pass on the feature branch pending visual approval.
 
 **Presentation.** In `graft_talon_visuals.gd` the attacking elbow leads the fist and all three claws leave the cuff along the forearm. `talon_claw.gdshader` separates and hooks the tips. Early left swipes initially clipped the outer claw. The revised wrist path keeps the existing sector mask. `field_traveller.gd` and `reviewed_weapon_attacks.gd` load the hips and raise the Scythe around its primary grip, clearing the windup by phase 0.35. Retain the existing contact timing, blade plane, reach and echo.
 
