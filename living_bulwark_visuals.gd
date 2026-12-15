@@ -2,9 +2,10 @@ extends RefCounted
 ## One rigid prepared forearm prop and a bounded, purely decorative root front.
 ## There are no collision shapes or combat decisions in this presentation owner.
 const Motion=preload("res://weapon_motion.gd")
+const RootShader=preload("res://assets/shaders/bulwark_roots.gdshader")
 const CLUMPS:=11
 static var root_meshes:Array[ArrayMesh]=[]
-static var root_material:StandardMaterial3D
+static var root_material:ShaderMaterial
 static var seed_mesh:SphereMesh
 
 static func forearm_transform(actor:Dictionary)->Transform3D:
@@ -29,9 +30,7 @@ static func pulse(phase:float)->float:
 
 ## The authored emission marker sits on the central amber seed. This small
 ## accent uses a per-instance material, so another shield cannot change it.
-static func _seed_pulse(prop:Node3D,phase:float,active:bool)->void:
-	var marker:=prop.find_child("EffectOrigin",true,false) as Node3D
-	if marker==null:return
+static func _seed_pulse(marker:Node3D,phase:float,active:bool)->void:
 	var glow:=marker.get_node_or_null("BulwarkSeedGlow") as MeshInstance3D
 	if glow==null and not active:return
 	if glow==null:
@@ -48,50 +47,62 @@ static func _seed_pulse(prop:Node3D,phase:float,active:bool)->void:
 		glow.scale=Vector3.ONE*lerpf(.72,1.15,energy)
 		(glow.material_override as StandardMaterial3D).albedo_color=Color(1.0,.76,.29,lerpf(.25,.60,energy))
 
-static func _branch(tool:SurfaceTool,points:PackedVector3Array,width:float,color:Color)->void:
-	for i in range(points.size()-1):
-		var a:=points[i];var b:=points[i+1]
-		var direction:Vector3=(b-a).normalized()
-		var side:=direction.cross(Vector3.UP).normalized()
-		var up:=side.cross(direction).normalized()
-		var ra:=width*(1.0-float(i)/points.size());var rb:=width*(1.0-float(i+1)/points.size())
-		for j in 5:
-			var angle:=TAU*j/5.0;var next:=TAU*(j+1)/5.0
-			var u:=side*cos(angle)+up*sin(angle);var v:=side*cos(next)+up*sin(next)
-			for vertex:Vector3 in [a+u*ra,b+u*rb,b+v*rb,a+u*ra,b+v*rb,a+v*ra]:
-				tool.set_color(color.lerp(Color("#d7ac62"),.18*float(i)/points.size()));tool.add_vertex(vertex)
+## Store offsets from the curved spine in the mesh. UV.x locates each ring
+## on the spine so the fine roots and short forks stay joined as it bends.
+static func _strand(tool:SurfaceTool,first:int,points:PackedVector3Array,from:float,to:float,radius:float,sides:int,bark:Color)->int:
+	for i in points.size():
+		var f:=float(i)/(points.size()-1)
+		var t:=lerpf(from,to,f)
+		var width:=radius * pow(1.0-f,.54) * (1.0+.135*sin(t*21.0)+.075*cos(t*59.0))
+		for j in sides:
+			var angle:=TAU*j/sides+t*4.0+.16*sin(t*23.0)
+			var normal:=Vector3(cos(angle),sin(angle),0.0)
+			var ridge:=1.0 if j==1 else .45+.31*cos(3.6*j)
+			tool.set_color(bark.lerp(Color("#dba450"),.15*ridge+.60*f*f))
+			tool.set_uv(Vector2(t,ridge))
+			tool.set_normal(normal)
+			tool.add_vertex(points[i]+normal*width*(.72+.41*ridge))
+			if i==0:continue
+			var a:=first+(i-1)*sides+j
+			var b:=first+(i-1)*sides+(j+1)%sides
+			for vertex:int in [a,a+sides,b+sides,a,b+sides,b]:tool.add_index(vertex)
+	return first+points.size()*sides
+
+static func _root_mesh(variant:int)->ArrayMesh:
+	var tool:=SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var twist:=variant*TAU/3.0
+	var stem:=PackedVector3Array()
+	var runner:=PackedVector3Array()
+	for i in 33:
+		var t:=i/32.0
+		var spin:=twist+t*8.5
+		var curl:=Vector3(cos(spin),sin(spin),0.)
+		stem.append(curl*.054*sin(t*PI))
+		runner.append(stem[i] - curl*.11*sin(t*PI) + Vector3(.064*cos(twist),.12,-.075)*smoothstep(.66,1.,t))
+	var first:=_strand(tool,0,stem,0.,1.,.068,8,Color("#714c31"))
+	first=_strand(tool,first,runner,0.,1.,.036,5,Color("#895d30"))
+	for i:int in [8+variant,15+variant,22,26]:
+		var base:=stem[i]
+		var side:=1.0 if (i+variant)%2==0 else -1.0
+		var branch:=PackedVector3Array([
+			base,base+Vector3(.059*side,.058,-.031),base+Vector3(.118*side,.093,-.052),
+			base+Vector3(.165*side,.087,-.095),base+Vector3(.202*side,.051,-.109)])
+		first=_strand(tool,first,branch,i/32.0,(i+5)/32.0,.029,5,Color("#926334"))
+	return tool.commit()
 
 static func _build_meshes()->void:
 	if not root_meshes.is_empty():return
 	for variant in 3:root_meshes.append(_root_mesh(variant))
-	root_material=StandardMaterial3D.new();root_material.vertex_color_use_as_albedo=true;root_material.roughness=.85
-	root_material.cull_mode=BaseMaterial3D.CULL_DISABLED
-
-static func _root_mesh(variant:int)->ArrayMesh:
-	var tool:=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 3:
-		var x:=float(i-1)*.033
-		var phase:=float(i)*1.8+float(variant)*1.31
-		var start:=.515+.11*(.5+.5*sin(phase))
-		var finish:=.97-.10*(.5+.5*cos(phase*1.8))
-		var points:=PackedVector3Array()
-		for j in 8:
-			var t:=float(j)/7.0
-			points.append(Vector3(x+sin(phase+t*5.8)*.028*sin(t*PI),.018+sin(t*PI)*(.11+.038*sin(phase)),lerpf(start,finish,t)))
-		_branch(tool,points,.034 if i==1 else .022,Color("#6c4b2b") if i==1 else Color("#4e3c26"))
-		for j in [2,5]:
-			var at:=points[j]
-			var side:=1.0 if (i+j)%2==0 else -1.0
-			var height:=.045+.095*(.5+.5*cos(phase+float(j)))
-			_branch(tool,PackedVector3Array([at,at+Vector3(.018*side,height*.78,.021),at+Vector3(.039*side,height,.043)]),.016,Color("#8f7349"))
-	tool.generate_normals()
-	return tool.commit()
+	root_material=ShaderMaterial.new()
+	root_material.shader=RootShader
 
 static func update_front(actor:Dictionary,origin:Vector3,direction:Vector3,reach:float,phase:float,active:bool,field:Variant=null,world_offset:=Vector3.ZERO)->void:
 	var prop:Node3D=actor.visual_weapon
-	_seed_pulse(prop,phase,active)
+	var marker:=prop.find_child("EffectOrigin",true,false) as Node3D
+	if marker!=null:_seed_pulse(marker,phase,active)
 	var front:=prop.get_node_or_null("MaintainedRootFront") as Node3D
-	if not active:
+	if not active or marker==null:
 		if front!=null:front.hide()
 		return
 	if front==null:
@@ -100,6 +111,8 @@ static func update_front(actor:Dictionary,origin:Vector3,direction:Vector3,reach
 		for i in CLUMPS:
 			var clump:=MeshInstance3D.new();clump.mesh=root_meshes[(i*7)%root_meshes.size()];clump.material_override=root_material
 			clump.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;front.add_child(clump)
+			# Golden angle offsets neighbouring roots without random per-frame noise.
+			clump.set_instance_shader_parameter("braid",i*2.39996)
 	front.show()
 	direction.y=0;direction=direction.normalized()
 	if direction.is_zero_approx():direction=Vector3.BACK
@@ -107,10 +120,11 @@ static func update_front(actor:Dictionary,origin:Vector3,direction:Vector3,reach
 	var profile:=Motion.profile("bulwark")
 	var inner:=reach*float(profile.maintained.inner_fraction)
 	var span:=float(profile.span)
+	var extension:=float(actor.field_rig.get("bulwark_present",1.0))
+	var source:=front.to_local(marker.global_position)
 	for index in CLUMPS:
 		var t:=float(index+.5)/CLUMPS
 		var angle:=lerpf(-span*.5,span*.5,t)
-		var axis:=Vector3.BACK.rotated(Vector3.UP,angle)
 		var ray:=direction.rotated(Vector3.UP,angle)
 		var end:=reach
 		if field!=null:
@@ -119,9 +133,11 @@ static func update_front(actor:Dictionary,origin:Vector3,direction:Vector3,reach
 		var clump:=front.get_child(index) as MeshInstance3D
 		clump.visible=end>inner+.025
 		if not clump.visible:continue
-		var stretch:=(end-inner)/maxf(.01,1.0-float(profile.maintained.inner_fraction))
-		# Only lift the tips. The clipped endpoints and inner edge stay fixed.
-		var lift:=pulse(phase-.24*absf(t-.5))
-		var height:=.66+.68*lift+.08*sin(phase*TAU+index*.47)
-		clump.basis=Basis(Vector3.UP,angle).scaled_local(Vector3(reach,height,stretch))
-		clump.position=axis*(inner-stretch*float(profile.maintained.inner_fraction))
+		clump.basis=Basis(Vector3.UP,angle)
+		var seed:=clump.basis.inverse()*source
+		# Center roots lead the spreading fan. The stance only gates the first
+		# extension, never the repeated combat pulses or their hit tests.
+		var growth:=smoothstep(0.0,.66+.68*absf(t-.5),extension)
+		clump.custom_aabb=AABB(Vector3(0.,0.,end),Vector3.ZERO).expand(seed).expand(Vector3(0.,0.,inner)).grow(.53)
+		clump.set_instance_shader_parameter("seed",seed)
+		clump.set_instance_shader_parameter("front",Vector4(inner,end,phase,growth))

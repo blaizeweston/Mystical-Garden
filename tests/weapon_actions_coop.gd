@@ -251,6 +251,7 @@ func guest_run():
  var stamp:String=game.ActionIdentity.current_stamp(game,game.players[id])
  var pulses:Array[int]=[]
  var front_seen:=false
+ var connected_seen:=false
  game.submit_charge_edge.rpc_id(1,Vector2(0,1),"press",stamp,3)
  ready_at=Time.get_ticks_msec()+1800;send_at=0
  while Time.get_ticks_msec()<ready_at and pulses.size()<3:
@@ -262,16 +263,25 @@ func guest_run():
    if not pulses.has(int(anim.combo)):pulses.append(int(anim.combo))
    var view:Dictionary=game.stage.avatar_models.get(id,{})
    if not view.is_empty() and view.visual_weapon.has_node("MaintainedRootFront"):
-    front_seen=front_seen or view.visual_weapon.get_node("MaintainedRootFront").visible
+    var root_front:Node3D=view.visual_weapon.get_node("MaintainedRootFront")
+    front_seen=front_seen or root_front.visible
+    var seed:=view.visual_weapon.find_child("EffectOrigin",true,false) as Node3D
+    if root_front.visible and seed!=null:
+     for lane:MeshInstance3D in root_front.get_children():
+      if not lane.visible:continue
+      var source:Vector3=lane.get_instance_shader_parameter("seed")
+      var limits:Vector4=lane.get_instance_shader_parameter("front")
+      if limits.w>.99 and lane.to_global(source).distance_to(seed.global_position)<.002:connected_seen=true
   await process_frame
  game.submit_charge_edge.rpc_id(1,Vector2(0,1),"release",stamp,3)
  game.submit_combat.rpc_id(1,Vector2(0,1),false,3)
  check(pulses.size()>=2 and front_seen,"guest sees multiple authoritative pulses and the maintained root front")
+ check(connected_seen,"guest renders extended roots anchored to the presented forearm")
  check(await until(func():return not game.players[id].get("attack_anim",{}).get("maintaining",false) and not game.stage.avatar_models[id].visual_weapon.get_node("MaintainedRootFront").visible),"release clears the replicated front")
  var released_combo:int=game.players[id].get("attack_anim",{}).get("combo",0)
  await create_timer(.55).timeout
  check(game.players[id].get("attack_anim",{}).get("combo",0)==released_combo,"no subsequent pulse after release")
- print("BULWARK GUEST pulses=",pulses," front=",front_seen)
+ print("BULWARK GUEST pulses=",pulses," front=",front_seen," connected=",connected_seen)
  mark("bulwark-checked")
 
  for form in Field.Reviewed.FORMS:

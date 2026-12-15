@@ -22,7 +22,7 @@ func run()->void:
 		inspect_model(body)
 		inspect_weight_transfer(body)
 	await inspect_combat()
-	if not failed:print("PASS: Living Bulwark forearm fit, live crescent, six direct contacts, pulse timing, moving aim, Form receipts, input identity, cancellation and rollback")
+	if not failed:print("PASS: Living Bulwark forearm fit, seed-to-crescent roots, terrain clipping, six direct contacts, pulse timing, moving aim, Form receipts, input identity, cancellation and rollback")
 	quit(int(failed))
 
 func inspect_model(body:int)->void:
@@ -45,6 +45,16 @@ func inspect_model(body:int)->void:
 					var marker:Node3D=prop.find_child("ForearmMount",true,false)
 					var expected:=Bulwark.forearm_transform(actor)
 					check(prop.global_transform.is_finite() and marker!=null and marker.global_position.distance_to(expected.origin)<.001,"calibrated forearm mount on both bodies/heights")
+					if active and step in [3,12,17]:
+						Bulwark.update_front(actor,Vector3.ZERO,Vector3.BACK,1.7,step/24.0,true)
+						var seed:=prop.find_child("EffectOrigin",true,false) as Node3D
+						for lane:MeshInstance3D in prop.get_node("MaintainedRootFront").get_children():
+							var source:Vector3=lane.get_instance_shader_parameter("seed")
+							var limits:Vector4=lane.get_instance_shader_parameter("front")
+							check(lane.to_global(source).distance_to(seed.global_position)<.001,"each strand follows the actual moving shield seed")
+							check(lane.custom_aabb.has_point(source) and lane.material_override==Bulwark.root_material,"bounds include seed and lanes reuse the shared material")
+							check(is_equal_approx(limits.x,.85) and is_equal_approx(limits.y,1.7),"visible feet use the real crescent")
+							check(limits.w<1.0 if step==3 else is_equal_approx(limits.w,1.0),"roots extend once and remain connected through subsequent pulses")
 					if step==17:check(prop.global_basis.z.normalized().dot(Vector3.BACK)>.45,"presented shield faces the actual forward aim")
 	Bulwark.update_front(actor,Vector3.ZERO,Vector3.BACK,1.7,.1,true)
 	var front:Node3D=actor.visual_weapon.get_node("MaintainedRootFront")
@@ -133,6 +143,24 @@ func inspect_combat()->void:
 	var shape:=Contact.describe("bulwark",stats)
 	check(shape.pattern=="crescent" and Contact.outline(shape,Vector3.ZERO,Vector3.BACK).size()==66,"same annular sector for contact and outline")
 	check(not Contact.accepts(world,center,Vector3.ZERO,Vector3.BACK,"bulwark",stats),"inner excluded area is real")
+	Terrain.add_wall(world.battlefield,Rect2(-.22,.45,.44,.15))
+	var offset:=Vector3(80,0,20)
+	var holder:=Node3D.new()
+	world.add_child(holder)
+	holder.position=offset
+	var rig:=Avatar.build(holder,0)
+	rig.visual_weapon=Weapons.build(holder,0,0)
+	Bulwark.update_front(rig,offset,Vector3.BACK,1.7,.1,true,world.battlefield,offset)
+	var wall_front:Node3D=rig.visual_weapon.get_node("MaintainedRootFront")
+	var middle:=wall_front.get_child(Bulwark.CLUMPS>>1) as MeshInstance3D
+	check(not middle.visible and wall_front.get_child(0).visible,"near wall clips the blocked branches and leaves open lanes")
+	Terrain.walls(world.battlefield,[])
+	Terrain.add_wall(world.battlefield,Rect2(-.22,1.15,.44,.15))
+	Bulwark.update_front(rig,offset,Vector3.BACK,1.7,.1,true,world.battlefield,offset)
+	var clipped:Vector4=middle.get_instance_shader_parameter("front")
+	check(middle.visible and clipped.y>.85 and clipped.y<=1.15,"roots end at the presentation terrain in the active sector")
+	holder.free()
+	Terrain.walls(world.battlefield,[])
 	Terrain.add_wall(world.battlefield,Rect2(-.22,.45,.44,.15))
 	check(not Contact.accepts(world,targets[2],Vector3.ZERO,Vector3.BACK,"bulwark",stats),"terrain blocks actual contact")
 	Terrain.walls(world.battlefield,[])
