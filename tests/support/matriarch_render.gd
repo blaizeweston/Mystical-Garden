@@ -94,6 +94,9 @@ func exercise(game:Node)->bool:
 	for index in 4:
 		Common.advance(game,Clock.now()+400)
 		if not await capture(game,"stride-%02d"%index,5):return false
+	# The earlier pursuit and stride shots can already fill the solo
+	# brood allowance. Film the hatch with its normal limit on a fresh floor.
+	if not Case.start(game):return false
 	actor.pos=Vector3.ZERO;Common.reset_hp(actor)
 	if not Case.request_cast(game,"matriarch_hatch",1):return false
 	var site:Dictionary=game.tactics.memory.phase_plan.hatches[0]

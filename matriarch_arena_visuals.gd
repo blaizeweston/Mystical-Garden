@@ -4,16 +4,23 @@ extends RefCounted
 const Rules=preload("res://matriarch_moves.gd")
 const Model=preload("res://matriarch_model.gd")
 const Draw=preload("res://bloom_arena_visuals.gd")
-const Petals=preload("res://bloom_model.gd")
+const GROWTH=preload("res://assets/shaders/matriarch_nursery_growth.gdshader")
 const Props=preload("res://assets/terrain_m02/terrain_prop_geometry.gd")
 const FLOOR=preload("res://assets/shaders/matriarch_nursery_floor.gdshader")
 const ROLE:=["matriarch_ribs","matriarch_rake","matriarch_hatch","matriarch_scream",Rules.LANCE,Rules.CRUSH]
-static var dormant:StandardMaterial3D
-static var awake:StandardMaterial3D
-static var socket_dark:StandardMaterial3D
-static var socket_awake:StandardMaterial3D
-static var rootwood:StandardMaterial3D
-static var buried_wood:StandardMaterial3D
+static var cradle:Mesh
+static var pith:Mesh
+static var shelter:Mesh
+static var mulch:Mesh
+static var bower:Mesh
+static var bells:Mesh
+static var underleaf:Mesh
+static var dormant:ShaderMaterial
+static var awake:ShaderMaterial
+static var socket_dark:ShaderMaterial
+static var socket_awake:ShaderMaterial
+static var rootwood:ShaderMaterial
+static var buried_wood:ShaderMaterial
 static var root_forms:Array[PackedScene]=[]
 static var cup_mesh:Mesh
 const RAISED_ANGLE:=1.36
@@ -21,14 +28,22 @@ const RAISED_ANGLE:=1.36
 static func resources()->void:
 	if dormant!=null:return
 	Model.resources()
-	dormant=Model.material(Color("#59443b"));dormant.albedo_texture=preload("res://assets/terrain_m02/revised/ground/B.png");dormant.cull_mode=BaseMaterial3D.CULL_DISABLED
-	awake=Model.material(Color("#ab778a"),.08);awake.albedo_texture=dormant.albedo_texture;awake.cull_mode=BaseMaterial3D.CULL_DISABLED
-	socket_dark=Model.material(Color("#77695d"));socket_awake=Model.material(Color("#b584a0"),.22)
-	rootwood=Model.wood.duplicate() as StandardMaterial3D
-	rootwood.albedo_color=Color("#b59b81");rootwood.cull_mode=BaseMaterial3D.CULL_DISABLED
-	rootwood.albedo_texture=preload("res://assets/enemies/orchard_walking_grove_Bark albedo.png")
-	rootwood.emission_enabled=true;rootwood.emission=Color("#5d4942");rootwood.emission_energy_multiplier=.10
-	buried_wood=rootwood.duplicate() as StandardMaterial3D;buried_wood.albedo_color=Color("#b4a38c")
+	dormant=ShaderMaterial.new();dormant.shader=GROWTH
+	# The headless renderer cannot infer the shader's default parameter.
+	dormant.set_shader_parameter("awake",false)
+	awake=dormant.duplicate() as ShaderMaterial;awake.set_shader_parameter("awake",true)
+	socket_dark=dormant;socket_awake=awake
+	rootwood=dormant.duplicate() as ShaderMaterial;rootwood.set_shader_parameter("ground_root",true)
+	buried_wood=rootwood.duplicate() as ShaderMaterial;buried_wood.set_shader_parameter("burial",1.)
+	var garden:Node=load("res://assets/enemies/hollow_matriarch/nursery_beds.glb").instantiate()
+	cradle=(garden.get_node("Cradle") as MeshInstance3D).mesh
+	pith=(garden.get_node("Pith") as MeshInstance3D).mesh
+	bower=(garden.get_node("Bower") as MeshInstance3D).mesh
+	bells=(garden.get_node("Bells") as MeshInstance3D).mesh
+	underleaf=(garden.get_node("Underleaf") as MeshInstance3D).mesh
+	shelter=(garden.get_node("Shelter") as MeshInstance3D).mesh
+	mulch=(garden.get_node("Mulch") as MeshInstance3D).mesh
+	garden.free()
 	# Keep one shared mesh and skin per variant. Only the pose belongs
 	# to the individual root, including on a reconstructed bank.
 	var study:Node=load("res://assets/enemies/hollow_matriarch/nursery_ribs.glb").instantiate()
@@ -49,7 +64,7 @@ static func root_path(slot:int)->Array[Vector3]:
 		at*.72+side*.52,at*.86-side*.30,at-direction*.54]
 	var result:Array[Vector3]=[]
 	for i in controls.size()-1:
-		for j in 4:result.append(controls[i].cubic_interpolate(controls[i+1],controls[maxi(i-1,0)],controls[mini(i+2,controls.size()-1)],float(j)/4.0))
+		for j in 8:result.append(controls[i].cubic_interpolate(controls[i+1],controls[maxi(i-1,0)],controls[mini(i+2,controls.size()-1)],float(j)/8.0))
 	result.append(controls.back());return result
 
 static func ground(root:Node3D,field:RefCounted)->void:
@@ -62,6 +77,7 @@ static func ground(root:Node3D,field:RefCounted)->void:
 	mat.set_shader_parameter("bed_radius",Rules.BED_RADIUS);mat.set_shader_parameter("arena_radius",Rules.ARENA_RADIUS)
 	mat.set_shader_parameter("rib_distance",Rules.RIB_DISTANCE);mat.set_shader_parameter("rib_length",Rules.RIB_LENGTH)
 	mat.set_shader_parameter("rib_width",Rules.RIB_WIDTH);mat.set_shader_parameter("rib_thickness",Rules.RIB_THICKNESS)
+	mat.set_shader_parameter("hatch_offset",Rules.hatch(0,1).distance_to(Rules.bed(0)))
 	mat.set_shader_parameter("seed_phase",float(posmod(field.configured_key.z,997))*.011)
 	mat.set_shader_parameter("awake_mask",0)
 	var surface:=Model.mesh(root,tool.commit(),mat,Vector3.ZERO);surface.name="TurnedEarth";surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -81,24 +97,49 @@ static func growth_sites(seed_value:int)->Array[Dictionary]:
 	return result
 
 static func growth(root:Node3D,seed_value:int)->void:
-	Petals.resources()
-	var branches:Array[Transform3D]=[];var pale:Array[Transform3D]=[];var muted:Array[Transform3D]=[]
+	# The bower clasps the far side, leaving the approach clear. Scatter
+	# drooping bells and dark fronds in uneven drifts along its shoulders.
+	var rims:Array[Transform3D]=[]
+	for slot in Rules.BED_COUNT:
+		var at:=Rules.bed(slot)
+		rims.append(Transform3D(Basis(Vector3.UP,atan2(at.x,at.z)),at))
+	Draw.batch(root,"Bowers",bower,dormant,rims)
+	var pale:Array[Transform3D]=[];var muted:Array[Transform3D]=[]
 	for site in growth_sites(seed_value):
 		var at:Vector3=site.at;var h:float=site.height;var yaw:float=site.yaw
-		var base:=at+Vector3.UP*.024;var dir:=Vector3(sin(yaw),0,cos(yaw))
-		var knee:=base+Vector3.UP*h*.52+dir*.035;var top:=base+Vector3.UP*h+dir*.075
-		branches.append(Draw.pose_segment(base,knee,.037));branches.append(Draw.pose_segment(knee,top,.021))
-		for i in 3:
-			var turn:=yaw+i*2.39996;var size:=h*(.72+float(i)*.07)
-			var leaf_at:=knee.lerp(top,float(i)/3.0)
-			var pose:=Transform3D((Basis(Vector3.UP,turn)*Basis(Vector3.RIGHT,-.27)).scaled_local(Vector3(size*.57,size*.45,size)),leaf_at)
-			if i==1:muted.append(pose)
-			else:pale.append(pose)
-	var leaf:=Model.material(Color("#afa392"));leaf.cull_mode=BaseMaterial3D.CULL_DISABLED
-	var dry:=Model.material(Color("#7f7864"));dry.cull_mode=BaseMaterial3D.CULL_DISABLED
-	Draw.batch(root,"StuntedStems",Model.limb_mesh,rootwood,branches)
-	Draw.batch(root,"PaleFronds",Petals.petal_mesh,leaf,pale)
-	Draw.batch(root,"WitheredLeaves",Petals.petal_mesh,dry,muted)
+		var basis:=Basis(Vector3.UP,yaw)
+		var base:=at+Vector3.UP*.024
+		if sin(yaw*1.41+float(site.slot))>.12:
+			pale.append(Transform3D(basis.scaled_local(Vector3(1.34,1.,1.34)*h),base))
+		else:
+			muted.append(Transform3D(basis.scaled_local(Vector3(2.18,1.59,2.18)*h),base))
+	# Shelter roots frame the edge of the slope. Skip the gate axes and
+	# keep the plants inside the boundary low enough to see over.
+	var hedge:Array[Transform3D]=[];var drift:Array[Transform3D]=[]
+	for i in 24:
+		if i%12==0:continue
+		var yaw:=TAU*float(i)/24.
+		var scale_y:=.89+.22*sin(float(i)*2.4)
+		var axis:=Vector3(sin(yaw),0,cos(yaw))
+		var basis:=Basis(Vector3.UP,yaw).scaled_local(Vector3(1.12,scale_y,.78))
+		hedge.append(Transform3D(basis,axis*(Rules.ARENA_RADIUS+.11)+Vector3.UP*.40))
+	for i in 192:
+		var phase:=float(i)*2.39996+float(posmod(seed_value,97))*.011
+		var axis:=Vector3(sin(phase),0,cos(phase))
+		var basis:=Basis(Vector3.UP,phase*12.3)
+		var size:=.64+.25*sin(phase*1.76)
+		var radius:=Rules.ARENA_RADIUS-.09-.63*absf(cos(phase*2.41))
+		if absf(axis.x)*radius>1.54:
+			muted.append(Transform3D(basis.scaled_local(Vector3(1.51,.94,1.51)*size),axis*radius+Vector3.UP*.03))
+		if i>=156:continue
+		var slot:=i%Rules.BED_COUNT
+		var at:=Rules.bed(slot)+axis*(1.26+.94*cos(phase*3.76)+float(i%4)*.46)
+		if at.distance_to(Rules.hatch(slot,-1))<.86 or at.distance_to(Rules.hatch(slot,1))<.86:continue
+		drift.append(Transform3D(basis.scaled_local(Vector3(size,1.,size)),at+Vector3.UP*.021))
+	Draw.batch(root,"Shelter",shelter,dormant,hedge)
+	Draw.batch(root,"ShedScales",mulch,dormant,drift)
+	Draw.batch(root,"PaleFronds",bells,dormant,pale)
+	Draw.batch(root,"WitheredLeaves",underleaf,dormant,muted)
 
 static func scenery_sites(seed_value:int)->Array[Dictionary]:
 	var phase:=float(posmod(seed_value,1009))*.009
@@ -125,7 +166,7 @@ static func scenery_dressing(stage:Node,root:Node3D,scenery,seed_value:int)->voi
 	for id:String in groups:
 		var group:Dictionary=groups[id];var model:Dictionary=scenery.entry(id,group.role,false)
 		var mat:=model.material.duplicate() as ShaderMaterial
-		mat.set_shader_parameter("bark_color",Vector3(.92,.80,.65));mat.set_shader_parameter("leaf_color",Vector3(.94,.83,.66))
+		mat.set_shader_parameter("bark_color",Vector3(.92,.80,.65));mat.set_shader_parameter("leaf_color",Vector3(.81,.67,.61))
 		var poses:Array[Transform3D]=[];poses.assign(group.poses)
 		Draw.batch(root,"Nursery_"+id,model.mesh,mat,poses)
 		stage.wilds_air.materials["nursery_"+id]=mat
@@ -152,32 +193,36 @@ static func build(stage:Node,parent:Node,field:RefCounted)->void:
 		var direction:=at.normalized();var tangent:=direction.cross(Vector3.UP)
 		var path:=root_path(slot)
 		for side:float in [-1.0,1.0]:
+			# The runners plait over and under one another, dipping into
+			# the soil before they fork toward the two actual emergence sites.
 			var points:Array[Vector3]=[]
 			for j in path.size():
-				points.append(path[j]+tangent*(side*(.05+.16*sin(float(j)/float(path.size()-1)*PI))+.075*sin(slot+j*.43+side))+Vector3.UP*.007)
-			Draw.root_tube(roots,points,.024,.104)
-			for j in [7,15]:
-				var sidebranch:Array[Vector3]=[points[j],points[j]+direction*.20+tangent*side*.16,points[j]+direction*.41+tangent*side*.36+Vector3.DOWN*.036]
-				Draw.root_tube(roots,sidebranch,.054,.012)
-		var rim:Array[Vector3]=[]
-		for i in 25:
-			var angle:=lerpf(-2.20,2.20,float(i)/24.0)
-			rim.append(at+direction*cos(angle)*(1.63+.15*sin(i*.54+slot))+tangent*sin(angle)*(1.98+.12*cos(i*.48+slot))+Vector3.UP*.032)
-		Draw.root_tube(roots,rim,.12,.095)
-		for i in [3,8,15,21]:
-			var outward:=(rim[i]-at).normalized();var branch:Array[Vector3]=[rim[i],rim[i]+outward*.24+Vector3.UP*.035,rim[i]+outward*.53+Vector3.DOWN*.01]
-			Draw.root_tube(roots,branch,.085,.018)
+				var t:=float(j)/float(path.size()-1)
+				var coil:=float(j)*.42+slot*1.28
+				var spread:=lerpf(.13*sin(coil),.73,smoothstep(.69,1.,t))
+				var height:=.009+.044*sin(coil+side*1.47)-.094*(1.-t)**3
+				points.append(path[j]+tangent*side*spread+Vector3.UP*height)
+			Draw.root_tube(roots,points,.034,.138)
+			for j in [15,22,29,35]:
+				var twig:Array[Vector3]=[]
+				for k in 7:
+					var t:=float(k)/6.
+					twig.append(points[j]+direction*(.62*t+.11*sin(6.*t))+tangent*side*t*.53+Vector3.UP*(.07*sin(PI*t)-.12*t))
+				Draw.root_tube(roots,twig,.059,.008)
 		for side in [-1,1]:
-			var hatch_at:=Rules.hatch(slot,side)-at
-			var socket:=Node3D.new();socket.name="Hatch%d"%side;bed.add_child(socket);socket.position=hatch_at
-			var marker:=Model.mesh(socket,Draw.bed(),dormant,Vector3.UP*.046,Vector3(.37,1,.34));marker.name="Socket";marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			# A low curled sprout beside each actual emergence point. It never
-			# replaces the authoritative growing sapling or marks a hit zone.
-			var base:=direction*.32+Vector3.UP*.04
-			Model.branch(socket,base,base+Vector3.UP*.19+tangent*.045,.058,rootwood)
-			var tip:=Model.branch(socket,base+Vector3.UP*.19+tangent*.045,base+Vector3.UP*.31-tangent*.07,.037,socket_dark);tip.name="Bud"
+			var socket:=Node3D.new();socket.name="Hatch%d"%side;bed.add_child(socket)
+			socket.position=Rules.hatch(slot,side)-at
+			socket.rotation.y=slot*2.4+side*.97
+			Model.mesh(socket,cradle,dormant,Vector3.UP*.026).name="Socket"
+			Model.mesh(socket,pith,socket_dark,Vector3.UP*.037).name="Bud"
 	for slot in Rules.RIB_COUNT:
-		for row in Rules.rows(slot):Draw.root_tube(seams,seam_path(slot,row),.065,.052)
+		for row in Rules.rows(slot):
+			# Broken bark shows through the scuff. Only a committed warning
+			# draws the full lengths and the actual gaps.
+			var line:=seam_path(slot,row)
+			for j in line.size():
+				line[j].y-=.067+.018*sin(slot+j*2.13+line[j].x*.62)
+			Draw.root_tube(seams,line,.083,.072)
 	var root_mesh:=Model.mesh(root,roots.commit(),rootwood,Vector3.ZERO);root_mesh.name="RootwoodBeds";root_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var seam_mesh:=Model.mesh(root,seams.commit(),buried_wood,Vector3.ZERO);seam_mesh.name="BuriedRibSeams";seam_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	growth(root,field.configured_key.z)
@@ -199,10 +244,15 @@ static func update_beds(root:Node3D,phase:int)->void:
 		var bed:=root.get_node("Bed%d"%slot)
 		var is_awake:=slot in active
 		if bed.get_meta("awake",not is_awake)==is_awake:continue
+		var unfolding:=is_awake and bed.has_meta("awake") and bed.is_inside_tree()
 		bed.set_meta("awake",is_awake)
 		for side in [-1,1]:
 			(bed.get_node("Hatch%d/Socket"%side) as MeshInstance3D).material_override=awake if is_awake else dormant
-			(bed.get_node("Hatch%d/Bud"%side) as MeshInstance3D).material_override=socket_awake if is_awake else socket_dark
+			var bud:=bed.get_node("Hatch%d/Bud"%side) as MeshInstance3D
+			bud.material_override=socket_awake if is_awake else socket_dark
+			# Initial construction and rejoin set the state immediately.
+			if unfolding:
+				bud.create_tween().tween_property(bud,"scale",Vector3.ONE,.36).from(Vector3(.41,.26,.41)).set_trans(Tween.TRANS_SINE)
 
 static func row_group(slot:int,pattern:=0)->Node3D:
 	resources()

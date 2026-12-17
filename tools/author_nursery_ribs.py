@@ -26,7 +26,6 @@ HEEL = -number("RIB_THICKNESS") / 2
 TIP = number("RIB_WIDTH")
 BASE = number("BASE_HALF")
 END = number("TIP_HALF")
-bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def clamp(x):
@@ -259,12 +258,14 @@ def calyx():
     return cut.bake("RootCup")
 
 
-parts = [rib(i) for i in range(3)] + [calyx()]
-bpy.ops.export_scene.gltf(filepath=str(DEST), export_format='GLB', export_yup=True,
-                          export_materials='NONE', export_vertex_color='ACTIVE',
-                          export_all_vertex_colors=True, export_texcoords=True,
-                          export_normals=True, export_animations=False, export_cameras=False)
-if "--" in sys.argv:
-    for i, item in enumerate(parts):
-        item.location.x = (i - 1) * 1.2
-    bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--") + 1])
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    parts = [rib(i) for i in range(3)] + [calyx()]
+    bpy.ops.export_scene.gltf(filepath=str(DEST), export_format='GLB', export_yup=True,
+                              export_materials='NONE', export_vertex_color='ACTIVE',
+                              export_all_vertex_colors=True, export_texcoords=True,
+                              export_normals=True, export_animations=False, export_cameras=False)
+    if "--" in sys.argv:
+        for i, item in enumerate(parts):
+            item.location.x = (i - 1) * 1.2
+        bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--") + 1])

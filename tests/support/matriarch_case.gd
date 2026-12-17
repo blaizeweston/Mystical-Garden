@@ -93,8 +93,9 @@ static func nursery_view(stage:Node,phase:int,mask:int)->bool:
 	if not boss.has_meta("sapling") or boss.get_meta("sapling") or boss.find_children("*","Skeleton3D",true,false).size()!=1:return false
 	var nursery:Node=stage.terrain.get_node_or_null("MatriarchNursery")
 	if nursery==null or nursery.get_meta("map_key",Vector3i.ZERO)!=stage.visual_field.configured_key or nursery.get_meta("phase",-1)!=phase or nursery.get_meta("rib_mask",-1)!=mask:return false
-	for name in ["TurnedEarth","RootwoodBeds","BuriedRibSeams","PaleFronds","Nursery_fern_e","Nursery_fungus_a"]:
+	for name in ["TurnedEarth","RootwoodBeds","BuriedRibSeams","PaleFronds","Bowers","ShedScales","WitheredLeaves","Shelter","Nursery_fern_e","Nursery_fungus_a"]:
 		if not nursery.has_node(name):return false
+	if nursery.get_node("Bowers").multimesh.instance_count!=Rules.BED_COUNT:return false
 	var wake_mask:=0
 	for slot in Rules.active_beds(phase):wake_mask|=1<<slot
 	if int(nursery.get_node("TurnedEarth").material_override.get_shader_parameter("awake_mask"))!=wake_mask:return false
@@ -105,6 +106,8 @@ static func nursery_view(stage:Node,phase:int,mask:int)->bool:
 		for side in [-1,1]:
 			var socket:Node3D=bed.get_node_or_null("Hatch%d"%side)
 			if socket==null or not (bed.position+socket.position).is_equal_approx(Rules.hatch(slot,side)):return false
+			if socket.get_node("Socket").mesh!=Art.cradle or socket.get_node("Bud").mesh!=Art.pith:return false
+			if socket.get_node("Socket").material_override.get_shader_parameter("awake")!=awake:return false
 			if socket.get_node("Socket").material_override!=(Art.awake if awake else Art.dormant):return false
 			if socket.get_node("Bud").material_override!=(Art.socket_awake if awake else Art.socket_dark):return false
 	for slot in Rules.RIB_COUNT:

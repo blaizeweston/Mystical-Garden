@@ -4,9 +4,13 @@ Updated 2026-12-17 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Nursery art review · December 17, 2026
+
+**Awaiting review.** `feature/matriarch-nursery-art` starts at the verified local integration record `98186e649146a6a348c2ec54b27fee42a2233ec1`. [Nursery art and review evidence](MATRIARCH_ARENA_STATUS.md#living-nursery-review) cover eight woven beds with two cradles each, the trampled floor and root-lined perimeter. The cue for an imminent hatch is still the committed warning. Preserve the distinction between an available bed and an actual spawn. No change to combat, collision, sight, persistence or reward rules. The Drowned art choice remains deferred.
+
 ### Matriarch living roots · December 17, 2026
 
-**Integrated.** The owner approved [the three braided roots](../assets/source/ART_CREDITS.md#the-hollow-matriarch-and-nursery-brood). Local main fast-forwarded from `d3c845fdbd29272a22a85047aa67b0fda73aceca` to `feature/matriarch-rib-art` at `b6f3a5c7c1c84028390da5e5890062aa5aec106c`. All four pending files kept their original hashes. On main, `mr17-rootmain-<fixture>` passed for `matriarch_model`, `matriarch_live` and `matriarch_coop`. No push or package. Next up is a visual pass on the Matriarch arena and its nursery beds. Preserve all hatch sites, routes, warnings and combat rules. The Drowned art choice is deferred.
+**Integrated.** The owner approved [the three braided roots](../assets/source/ART_CREDITS.md#the-hollow-matriarch-and-nursery-brood). Local main fast-forwarded from `d3c845fdbd29272a22a85047aa67b0fda73aceca` to `feature/matriarch-rib-art` at `b6f3a5c7c1c84028390da5e5890062aa5aec106c`. All four pending files kept their original hashes. On main, `mr17-rootmain-<fixture>` passed for `matriarch_model`, `matriarch_live` and `matriarch_coop`. No push or package. Preserve all hatch sites, routes, warnings and combat rules. The Drowned art choice is deferred.
 
 **Review evidence.** The local asset review folder `Incoming_Models/Enemies/The Hollow Matriarch/Rib study/Review/` contains `Living roots - comparison.mp4` (previous left, new right, layout 40 in two orientations at 1100 × 720, then one-third speed), `Living roots - close up.mp4` and `Living roots - expedition.mp4`. The latter two skip part of the upright hold to show withdrawal.
 

@@ -1,5 +1,16 @@
 # The Hollow Matriarch — corrupted nursery environment
 
+## Living nursery review
+
+December 17, 2026 · `feature/matriarch-nursery-art` follows the approved living roots on local main. The earlier arena report below records the original prototype.
+
+- [Arena presentation](../matriarch_arena_visuals.gd) lays the new [Blender cradles and growth](../assets/source/ART_CREDITS.md#the-hollow-matriarch-and-nursery-brood) over the existing bed and hatch points. Two, four and finally all eight beds open from the existing phase. The glow indicates a bed is awake. Each committed spawn still has its own warning, and an awake bed may remain empty when the brood cap is full.
+- The middle and gate axes stay open. Rootwood follows the warning paths and dips through scuffed soil at the rib banks. The [floor](../assets/shaders/matriarch_nursery_floor.gdshader) uses the same hatch offset and active mask. The [plant material](../assets/shaders/matriarch_nursery_growth.gdshader) varies by plant position. Local sway and light do not feed gameplay.
+- Open `Incoming_Models/Enemies/The Hollow Matriarch/Nursery review/Nursery.html` in the local asset review collection. Drag across each of ten matched views or switch between full frames. `Review/Nursery - final.mp4` shows a hatch, a volley and the final awakening in separate controlled shots at 1100 × 720. `Postfix/` covers entry through victory on the final source. The renderer uses fresh disposable storage. The earlier stride photos can already have two living saplings, so the capture fixture starts a fresh encounter for the hatch sequence. It never overrides the brood limit.
+- In this review checkout, check `.godot/validation/executions/mr17-beds-<fixture>/<fixture>/verdict.json` for the passing `matriarch_model`, `matriarch_live`, `matriarch_suspend`, `matriarch_coop`, `matriarch_party` and `dev02_lifecycle` fixtures. The four-player run includes rejoin and refusal of an extra client. Initially `mr17-nursery-*` passed the model but failed four checks of the displayed bed state. In headless Godot an unset dormant shader parameter read back as null. Explicit initialization preserves the same rendered value and the same assertions. Plan previews cover selection only. No full suite, package or hardware performance campaign.
+
+## December 4 prototype
+
 2026-12-04 · `feature/matriarch-arena` from the verified integrated main checkpoint `6d66e6bf708b44fd74e54fbdc4d419a96a8d59b9`. The owner separately authorized this nursery pass through the [boss arena brief](<C:/Users/sutte/Documents/Codex/2026-12-01/we-are-continuing-the-artistic-and/Mystical_Garden_Boss_Arena_Pass_Brief.md>) and the Matriarch section of the [prototype handoff](<C:/Users/sutte/Documents/Codex/2026-12-01/we-are-continuing-the-artistic-and/Mystical_Garden_Matriarch_and_Drowned_Implementation_Handoff.md>). The commit containing this record is the isolated visual checkpoint, not integration or a release.
 
 Subsequent owner approval: [local main integration and smoke verification](CONTINUITY_EVIDENCE.md#matriarch-arena-local-integration--december-4-2026). The remainder of this record describes the verified isolated checkpoint, not the post-integration main state.
