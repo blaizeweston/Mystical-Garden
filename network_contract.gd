@@ -31,7 +31,7 @@ const CAPABILITIES := {
 	"orchard_walking_grove": preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION,
 	"brambleknot_motion": 1,
 	"nameless_root_garden": 2,
-	"hollow_nursery": 2,
+	"hollow_nursery": 3,
 	"drowned_basin": 1,
 	"boss_health_discovery": 1,
 	"botanical_elite": 1,

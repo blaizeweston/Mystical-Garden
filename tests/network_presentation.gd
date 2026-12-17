@@ -92,17 +92,24 @@ func movement_checks():
  check(client.players[2].pos==waiting_pos,"prediction waits for the matching generated collision field")
  var nursery=preload("res://matriarch_moves.gd")
  field.configure(0,1,0,nursery.KIND,nursery.OPENING)
- client.tactics.boss_kind=nursery.KIND;client.tactics.boss_phase=nursery.OPENING;client.tactics.memory.matriarch_mask=1
- var row:Rect2=nursery.rows(0)[0]
- var row_at:Vector3=field.world(row.get_center())
+ client.tactics.boss_kind=nursery.KIND;client.tactics.boss_phase=nursery.OPENING
  var normal:Vector3=nursery.transverse(0)
- client.players[2].pos=row_at-normal*1.5
- var start_at:Vector3=client.players[2].pos
- cm.predict_step(client,client.players[2],Vector2(normal.x,normal.z),1.0/60)
- check(client.players[2].pos==start_at,"prediction waits when host row mask is newer than rendered nursery")
- field.configure(0,1,0,nursery.KIND,nursery.view_word(nursery.OPENING,1))
- for i in 65:cm.predict_step(client,client.players[2],Vector2(normal.x,normal.z),1.0/60)
- check(client.players[2].pos.distance_to(start_at)>.4 and (Vector3(client.players[2].pos)-row_at).dot(normal)<-.34 and not field.occupied(client.players[2].pos,.34),"matching nursery prediction resumes and cannot cross its actual raised row")
+ var rib_input:=Vector2(normal.x,normal.z)
+ # Legacy split bases, then a full-width volley covering the old center.
+ for mask:int in [1,nursery.raised_mask(0,40)]:
+  client.tactics.memory.matriarch_mask=mask
+  var row_at:Vector3=field.world(nursery.legacy_rows(0)[0].get_center()) if mask==1 else nursery.rib_center(0)-normal*nursery.RIB_WIDTH
+  var start_at:=row_at-normal*1.5
+  client.players[2].pos=start_at
+  cm.predict_step(client,client.players[2],rib_input,1.0/60)
+  check(client.players[2].pos==start_at,"prediction waits when host row mask is newer than rendered nursery")
+  field.configure(0,1,0,nursery.KIND,nursery.view_word(nursery.OPENING,mask))
+  for i in 65:cm.predict_step(client,client.players[2],rib_input,1.0/60)
+  check(client.players[2].pos.distance_to(start_at)>.4 and (Vector3(client.players[2].pos)-row_at).dot(normal)<-.34 and not field.occupied(client.players[2].pos,.34),"matching nursery prediction resumes and cannot cross its actual raised row")
+ var opening:Vector3=nursery.socket(0,3,40)
+ client.players[2].pos=opening-normal*1.5
+ for i in 65:cm.predict_step(client,client.players[2],rib_input,1.0/60)
+ check((Vector3(client.players[2].pos)-opening).dot(normal)>.34,"guest prediction crosses the omitted rib next to center")
  hm.frame(1.0/60,{})
  check(hm.servers.is_empty(),"disconnected peers release queued input state")
  client.free();host.free()

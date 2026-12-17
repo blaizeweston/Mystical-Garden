@@ -17,7 +17,7 @@ const RIB_DISTANCE:=6.8
 const RIB_LENGTH:=8.0
 const RIB_WIDTH:=1.85 # Distance from each hinge to the meeting line.
 const RIB_THICKNESS:=.46
-const RIB_GAP:=2.20
+const LEGACY_GAP:=2.20 # Only unpatterned commitments from old saves.
 const RIB_WINDUP_MS:=2050
 const RIB_LIFE_MS:=12500
 const RIB_SINK_MS:=650
@@ -34,7 +34,7 @@ const CRUSH_MS:=1450
 const CRUSH_RADIUS:=3.85
 const TEETH:=12
 const BASE_HALF:=.34
-const TIP_HALF:=.045
+const TIP_HALF:=.09
 const SECTIONS:=12
 const PATTERNS:=42
 const RAKE_RECOVERY_MS:=2450
@@ -112,20 +112,40 @@ static func rect(center:Vector3,long_size:float,short_size:float,slot:int)->Rect
 
 static func rows(slot:int)->Array[Rect2]:
 	var result:Array[Rect2]=[]
+	for side:float in [-1.,1.]:
+		var at:=rib_center(slot)+transverse(slot)*RIB_WIDTH*side
+		result.append(rect(at,RIB_LENGTH,RIB_THICKNESS,slot))
+	return result
+
+static func legacy_rows(slot:int)->Array[Rect2]:
+	var result:Array[Rect2]=[]
 	var center:=rib_center(slot);var direction:=longitudinal(slot);var normal:=transverse(slot)
-	var length:=(RIB_LENGTH-RIB_GAP)*.5
+	var length:=(RIB_LENGTH-LEGACY_GAP)*.5
 	for side:float in [-1.0,1.0]:
 		for end:float in [-1.0,1.0]:
-			var at:=center+normal*(RIB_WIDTH*side)+direction*(end*(RIB_GAP+length)*.5)
+			var at:=center+normal*(RIB_WIDTH*side)+direction*(end*(LEGACY_GAP+length)*.5)
 			result.append(rect(at,length,RIB_THICKNESS,slot))
 	return result
 
-# Each tooth has a fixed socket and a tapered strike running inward to
-# the strip midline. Its grounded mesh and warning sample this same width.
-static func socket(slot:int,tooth:int)->Vector3:
+# Six hinges per bank, committed once and reconstructed from the same
+# pattern by damage, warnings, raised terrain and guest presentation.
+static func socket(slot:int,tooth:int,pattern:int)->Vector3:
 	var column:=tooth%6
-	var offset:=lerpf(RIB_GAP*.5+BASE_HALF,RIB_LENGTH*.5-BASE_HALF,float(column%3)*.5)
-	return rib_center(slot)+longitudinal(slot)*offset*(-1. if column<3 else 1.)-inward(slot,tooth)*RIB_WIDTH
+	var offset:float
+	if pattern==0:
+		offset=lerpf(LEGACY_GAP*.5+BASE_HALF,RIB_LENGTH*.5-BASE_HALF,float(column%3)*.5)
+		if column<3:offset=-offset
+	else:
+		# Even layouts put a column on the centerline, alternating flanks.
+		# Others slide both banks together by a fraction of one pitch so
+		# the space between tapered tips cannot become a fixed safe lane.
+		var pitch:=(RIB_LENGTH*.5-BASE_HALF)/3.
+		var center:=2. if pattern%4==0 else 3.
+		if pattern%2==1:
+			# Stride five permutes the offsets independently of the six omissions.
+			center=2.+float((pattern*5)%PATTERNS)/PATTERNS
+		offset=(column-center)*pitch
+	return rib_center(slot)+longitudinal(slot)*offset-inward(slot,tooth)*RIB_WIDTH
 
 static func inward(slot:int,tooth:int)->Vector3:return transverse(slot)*(1. if tooth<6 else -1.)
 # Interpolate the actual straight edges between successive mesh rings.
@@ -137,10 +157,10 @@ static func half_width(t:float)->float:
 static func along(t:float)->float:return lerpf(-RIB_THICKNESS*.5,RIB_WIDTH,t)
 
 static func bases(slot:int,pattern:int)->Array[Rect2]:
-	if pattern==0:return rows(slot)
+	if pattern==0:return legacy_rows(slot)
 	var result:Array[Rect2]=[]
 	for tooth in TEETH:
-		if enabled(pattern,tooth):result.append(rect(socket(slot,tooth),BASE_HALF*2.,RIB_THICKNESS,slot))
+		if enabled(pattern,tooth):result.append(rect(socket(slot,tooth,pattern),BASE_HALF*2.,RIB_THICKNESS,slot))
 	return result
 
 static func ribs(mask:int)->Array[Rect2]:
@@ -159,7 +179,7 @@ static func rib_hit(slot:int,pattern:int,at:Vector3,margin:=0.0)->bool:
 	var low:=along(0.);var high:=along(1.)
 	for tooth in TEETH:
 		if not enabled(pattern,tooth):continue
-		var offset:=at-socket(slot,tooth)
+		var offset:=at-socket(slot,tooth,pattern)
 		var depth:=offset.dot(inward(slot,tooth))
 		if depth<low-margin-.00001 or depth>high+margin+.00001:continue
 		var t:=clampf((depth-margin-low)/(high-low),0.,1.)

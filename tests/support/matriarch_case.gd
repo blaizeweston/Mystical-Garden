@@ -56,6 +56,25 @@ static func request_cast(game:Node,mode:String,target:int)->bool:
 	while Clock.now()<game.tactics.ready_at:Clock.step()
 	return Fight.commit(game,mode,target,Clock.now())
 
+# Follow the actual holes on each bank. The player may have to turn in
+# the space between the two raised rows rather than crossing straight.
+static func opening(rib:Dictionary,bank:int)->Vector3:
+	for i in 6:
+		var tooth:=bank*6+i
+		if not Rules.enabled(rib.pattern,tooth):return Rules.socket(rib.slot,tooth,rib.pattern)
+	return Vector3.INF
+
+static func cross_rows(game:Node,rib:Dictionary)->bool:
+	var normal:=Rules.transverse(rib.slot)
+	var front:=opening(rib,0)
+	var back:=opening(rib,1)
+	if not front.is_finite() or not back.is_finite():return false
+	game.players[1].pos=front-normal*.9
+	var deadline:int=rib.activate+2600
+	for at in [front+normal*Rules.RIB_WIDTH,back-normal*Rules.RIB_WIDTH,back+normal*.9]:
+		if not Common.walk(game,1,at,deadline):return false
+	return true
+
 static func contact_at(entry_value:Dictionary)->Vector3:
 	if entry_value.kind==Hazards.RIB:return preload("res://battlefield.gd").world(Rules.bases(entry_value.slot,entry_value.get("pattern",0))[0].get_center())
 	return entry_value.point+(Vector3(entry_value.face)-Vector3(entry_value.point)).normalized()*3.9
@@ -95,5 +114,5 @@ static func nursery_view(stage:Node,phase:int,mask:int)->bool:
 			for tooth in Rules.TEETH:
 				var pivot:=strip.get_node_or_null("Socket%d"%tooth) as Node3D
 				if (pivot!=null)!=Rules.enabled(pattern,tooth):return false
-				if pivot!=null and not pivot.position.is_equal_approx(Rules.socket(slot,tooth)):return false
+				if pivot!=null and not pivot.position.is_equal_approx(Rules.socket(slot,tooth,pattern)):return false
 	return nursery.find_children("*","PhysicsBody3D",true,false).is_empty()

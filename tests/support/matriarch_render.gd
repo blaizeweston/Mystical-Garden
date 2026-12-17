@@ -70,7 +70,7 @@ func exercise(game:Node)->bool:
 	actor.pos=approach
 	Common.advance(game,int(rib.launch)+560)
 	if not await capture(game,"04a-same-approach-warning"):return false
-	actor.pos=Rules.rib_center(slot)+Rules.longitudinal(slot)*1.4
+	actor.pos=Rules.rib_center(slot)
 	Common.advance(game,int(rib.launch)+600)
 	if not await capture(game,"04-rib-strip-warning"):return false
 	for index in 4:
@@ -81,11 +81,11 @@ func exercise(game:Node)->bool:
 	Common.reset_hp(actor)
 	actor.pos=approach
 	if not await capture(game,"05b-same-approach-raised"):return false
-	var normal:=Rules.transverse(slot);var center:=Rules.rib_center(slot);actor.pos=center-normal*2.5
-	if not Common.walk(game,1,center+normal*2.5,int(rib.activate)+1800) or not await capture(game,"06-live-gap-walk"):return false
+	var normal:=Rules.transverse(slot);var center:=Rules.rib_center(slot)
+	if not Case.cross_rows(game,rib) or not await capture(game,"06-live-gap-walk"):return false
 	var end_route:=center+Rules.longitudinal(slot)*5.0
 	actor.pos=end_route-normal*2.65
-	if not Common.walk(game,1,end_route+normal*2.65,int(rib.activate)+3600) or not (game.battlefield.matriarch_mask&(1<<slot)) or not await capture(game,"06b-walk-around-live-row-end"):return false
+	if not Common.walk(game,1,end_route+normal*2.65,int(rib.activate)+4400) or not (game.battlefield.matriarch_mask&(1<<slot)) or not await capture(game,"06b-walk-around-live-row-end"):return false
 	Case.recover(game)
 	# Actual stride through one live physical row.
 	var row:Vector3=game.Battlefield.world(Rules.bases(slot,rib.pattern)[0].get_center())

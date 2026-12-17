@@ -29,13 +29,13 @@ func run()->void:
 			check(field.can_spawn(Rules.hatch(slot,1)) and field.can_spawn(Rules.hatch(slot,-1)),"both bed sites attached to live routes")
 		for slot in Rules.RIB_COUNT:
 			if not mask&(1<<slot):continue
-			for row in Rules.rows(slot):
+			for row in Rules.legacy_rows(slot):
 				var p:=Field.world(row.get_center());var direction:=Rules.transverse(slot)
 				var a:=p-direction*1.1;var b:=p+direction*1.1
 				check(field.occupied(p,.34) and not field.clear_line(a,b,.34) and field.combat_sight(a,b) and field.nursery_stride(a,b,3.0).is_equal_approx(b),"row blocks feet, not sight or Matriarch")
 				check(Art.seam_path(slot,row).all(func(v):return row.has_point(Vector2(v.x,v.z)) and v.y<.04),"dormant root seam runs inside each actual split collision rectangle")
 			var at:=Rules.rib_center(slot);var axis:=Rules.transverse(slot)
-			check(field.clear_line(at-axis*3.1,at+axis*3.1,.64),"marked central gap is wide enough for brood and players")
+			check(field.clear_line(at-axis*3.1,at+axis*3.1,.64),"unpatterned historical terrain retains its marked gap")
 			var open_ends:=0
 			for side in [-1.0,1.0]:
 				var end_route:Vector3=at+Rules.longitudinal(slot)*float(side)*5.0
@@ -51,7 +51,7 @@ func run()->void:
 		check(scenery==Art.scenery_sites(seed_value) and scenery.size()==32 and scenery.all(func(s):return s.size.y<.34 or is_equal_approx(s.size.y,.34)) and scenery.all(func(s):return s.at.length()+.6<Rules.ARENA_RADIUS),"bounded reused low nursery scenery retains original arena edge")
 	check(not Rules.valid_word(Rules.KIND,Rules.view_word(Rules.FINAL,7)) and not Rules.valid_word(Rules.KIND,6),"invalid or too many mask bits rejected")
 	check(Enemies.matriarch_presentation(Enemies.encode(22,0,0)|Enemies.MATRIARCH_PRESENTATION) and Enemies.matriarch_presentation(Enemies.encode(24,0,0)|Enemies.MATRIARCH_PRESENTATION) and not Enemies.matriarch_presentation(Enemies.encode(24,0,0)|Enemies.MATRIARCH_PRESENTATION|Enemies.BOTANICAL_PRESENTATION),"presentation bit distinguishes old and marked bodies")
-	var ribs:=Art.row_group(0);root.add_child(ribs);check(ribs.get_child_count()==12,"twelve sockets in two split rows")
+	var ribs:=Art.row_group(0,2);root.add_child(ribs);check(ribs.get_child_count()==10,"ten active sockets in two banks")
 	Art.pose_ribs(ribs,.72,false,0.)
 	var tip:=Vector3(0,0,Rules.RIB_WIDTH)
 	var first:=ribs.get_child(0).get_node("Rib") as MeshInstance3D
@@ -63,16 +63,20 @@ func run()->void:
 	var vertices:PackedVector3Array=first.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for vertex in vertices:
 		var at:=tooth_world.transform*(first.transform*vertex)
-		check(Rules.rib_hit(0,0,at),"grounded rib is inside its contact footprint")
+		check(Rules.rib_hit(0,2,at),"grounded rib is inside its contact footprint")
 		var t:=inverse_lerp(Rules.along(0.),Rules.along(1.),vertex.z)
 		if is_equal_approx(absf(vertex.x),Rules.half_width(t)):
-			check(not Rules.rib_hit(0,0,at+Vector3.RIGHT*signf(vertex.x)*.003),"no invisible hit beyond the model edge")
+			check(not Rules.rib_hit(0,2,at+Vector3.RIGHT*signf(vertex.x)*.003),"no invisible hit beyond the model edge")
 	Art.pose_ribs(ribs,1.,true,1.)
 	check((first.transform*tip).y>1.82,"the raised rib now blocks only its socket")
 	var patterns:={}
 	for serial in 64:patterns[Rules.chosen_pattern(31,serial,0)]=true
 	check(patterns.size()>1,"separate casts vary")
 	for slot in Rules.RIB_COUNT:
+		var center_hits:=0
+		var tips:=[[],[]]
+		for row in Rules.rows(slot):
+			check(Art.seam_path(slot,row).all(func(v):return row.has_point(Vector2(v.x,v.z)) and v.y<.04),"seams cover both full banks")
 		for pattern in range(1,Rules.PATTERNS+1):
 			var mask:=Rules.raised_mask(slot,pattern)
 			var word:=Rules.view_word(Rules.FINAL,mask)
@@ -81,19 +85,34 @@ func run()->void:
 			check(rows.size() in [8,10],"partial volley")
 			var layout:=Art.row_group(slot,pattern)
 			for j in Rules.TEETH:
-				var point:=Rules.socket(slot,j)
+				var point:=Rules.socket(slot,j,pattern)
 				var active:=Rules.enabled(pattern,j)
+				if active:
+					var offset:float=(point-Rules.rib_center(slot)).dot(Rules.longitudinal(slot))
+					tips[int(j>=6)].append(offset)
+					check(absf(offset)+Rules.BASE_HALF<=Rules.RIB_LENGTH*.5+.0001,"the row stays within its seams")
 				var center:=point+Rules.inward(slot,j)*.82
 				check(layout.has_node("Socket%d"%j)==active and Rules.blocked(mask,point,.34)==active and Rules.rib_hit(slot,pattern,center)==active,"individual sockets agree for damage, terrain and model")
 				check(not Rules.rib_hit(slot,pattern,center+Rules.longitudinal(slot)*.40),"no invisible damage between teeth")
 			layout.free()
-			for depth in [-1.95,-1.,0.,.85,1.95]:
-				check(not Rules.rib_hit(slot,pattern,Rules.rib_center(slot)+Rules.transverse(slot)*float(depth),.40),"whole middle aisle stays safe")
-			if pattern in [2,14,37,41]:
-				var field:=Field.new();field.configure(1,4,12345,Rules.KIND,word)
-				check(field.connected() and field.barriers==rows,"raised socket terrain stays connected")
-				for j in Rules.TEETH:
-					check(field.occupied(Rules.socket(slot,j),.34)==Rules.enabled(pattern,j),"missing tooth is walkable")
+			if Rules.rib_hit(slot,pattern,Rules.rib_center(slot)):center_hits+=1
+			var field:=Field.new();field.configure(1,4,12345,Rules.KIND,word)
+			check(field.connected() and field.barriers==rows and not field.occupied(field.leader,.64),"raised socket terrain and leader marker stay connected")
+			for j in Rules.TEETH:
+				var socket:=Rules.socket(slot,j,pattern)
+				var across:=Rules.transverse(slot)*1.10
+				check(field.occupied(socket,.34)==Rules.enabled(pattern,j),"missing tooth is walkable")
+				check(field.clear_line(socket-across,socket+across,.64)!=Rules.enabled(pattern,j),"each opening fits both players and brood")
+		check(center_hits>0 and center_hits<Rules.PATTERNS,"center is dangerous or open according to the volley")
+		# Even at the narrowest tip, the union of possible strikes must
+		# cover the entire old 2.2 m lane on both sides without a sliver.
+		for bank in tips:
+			bank.sort()
+			var edge:float=-Rules.LEGACY_GAP*.5
+			for x:float in bank:
+				if x-Rules.TIP_HALF>edge+.0001:break
+				edge=maxf(edge,x+Rules.TIP_HALF)
+			check(edge>=Rules.LEGACY_GAP*.5,"no permanent lane survives next to center")
 	check(not Rules.valid_word(Rules.KIND,Rules.view_word(Rules.FINAL,Rules.raised_mask(3,43))) and not Rules.valid_word(Rules.KIND,Rules.view_word(Rules.OPENING,16)),"reject impossible and unbound patterns")
 	ribs.free();sapling.free();model.free()
 	if not failed:print("PASS: all 42 volleys at four sites, grounded mesh, historical masks, joint poses, bed access, collision and stride")

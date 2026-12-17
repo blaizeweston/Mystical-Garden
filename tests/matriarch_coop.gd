@@ -17,6 +17,20 @@ func fill_health(at:Vector3)->void:
 	for actor in game.players.values():
 		actor.pos=at;Case.reset_hp(actor)
 
+func approach_for_phase_hit()->bool:
+	# A center strike can leave the Matriarch standing on her own rib.
+	# Keep players on open terrain until she can take an ordinary stride.
+	if game.battlefield.occupied(game.tactics.position,.42):
+		fill_health(Vector3.ZERO)
+		NurseryCase.recover(game)
+		for frame in 60:
+			if not game.battlefield.occupied(game.tactics.position,.42):break
+			Case.step(game)
+	var approach:=Case.at_range(game,game.tactics.position,3.8)
+	if not require(approach.is_finite(),"legal melee setup after crossing raised center ribs"):return false
+	fill_health(approach)
+	return true
+
 func ranged_approach()->Vector3:
 	# The ribs deliberately allow projectiles even when melee clearance
 	# is blocked. Check the real projectile corridor and avoid the live
@@ -59,11 +73,11 @@ func host_run()->void:
 	var rib:=NurseryCase.entry(game,NurseryHazards.RIB)
 	var slot:int=rib.slot;var row:Rect2=Nursery.bases(slot,rib.pattern)[0];var at:Vector3=game.Battlefield.world(row.get_center())
 	fill_health(at)
-	guest.pos=Nursery.rib_center(slot)
+	guest.pos=NurseryCase.opening(rib,0)
 	mark("rib",{"slot":slot,"at":at,"pattern":rib.pattern})
 	if not require(await until(func():return all_marked("rib")),"all warning footprints agree while old floor is open"):return
 	Case.advance(game,rib.activate)
-	if not require(Case.hp(guest)==100 and Case.hp(own)<100 and rib.wave.contacts.size()==count-1,"center guest spared while active teeth hit others once"):return
+	if not require(Case.hp(guest)==100 and Case.hp(own)<100 and rib.wave.contacts.size()==count-1,"guest in an omitted socket spared while active teeth hit others once"):return
 	if not require(rib.raised and game.players.values().all(func(p):return not game.battlefield.occupied(p.pos,.40)) and game.battlefield.occupied(at,.34),"raised row is real collision, trapped party safely cleared"):return
 	mark("raised",game.battlefield.matriarch_mask)
 	if not require(await until(func():return all_marked("raised")),"each guest has same raised collision mask and model"):return
@@ -83,11 +97,11 @@ func host_run()->void:
 		var point:Vector3=game.encounter.position(brood_slot)
 		Outgoing.hit_world(game,1,brood_slot,point,{"affinity_hp":game.encounter.hp(brood_slot),"damage":0.0,"knockback":0.0},Clock.now())
 	if not require(NurseryFight.count_brood(game)==0,"brood room opens before wakeup"):return
-	fill_health(Case.at_range(game,game.tactics.position,3.8))
+	if not approach_for_phase_hit():return
 	if not require(Case.hit_to(game,1,floori(game.encounter_health()*.64)) and NurseryCase.lock(game,"matriarch_rake",Nursery.MIDDLE),"actual damage crosses middle at legal phase boundary"):return
 	Case.advance(game,game.tactics.strike_at);NurseryCase.recover(game)
 	var max_hp:int=game.encounter_health()
-	fill_health(Case.at_range(game,game.tactics.position,3.8))
+	if not approach_for_phase_hit():return
 	if not require(Case.hit_to(game,1,floori(max_hp*.29)) and NurseryCase.lock(game,"matriarch_scream",Nursery.MIDDLE),"final scream commits"):return
 	var hatches:Array=game.tactics.memory.phase_plan.hatches
 	var brood_before_scream:=NurseryFight.count_brood(game)
@@ -131,14 +145,15 @@ func host_run()->void:
 	var ranged_won:=Case.strike(game,primary,-1)
 	print("Ranged contact result ",ranged_before," -> ",game.enemy_health()," position ",guest.pos," boss ",game.tactics.position)
 	if not require(ranged_won,"guest ranged contact through legal projectile corridor"):return
-	own.pos=Case.at_range(game,game.tactics.position,3.1);Case.reset_hp(own)
-	if not own.pos.is_finite():
+	var melee:=Case.at_range(game,game.tactics.position,3.1)
+	if not melee.is_finite():
 		# If a rib rose under the Matriarch, let her walk off it and
 		# commit the next ordinary rake before testing the melee opening.
 		fill_health(Vector3.ZERO)
 		if not require(NurseryCase.lock(game,"matriarch_rake",Nursery.FINAL),"boss strides out of melee cover after snap"):return
-		own.pos=Case.at_range(game,game.tactics.position,3.1);Case.reset_hp(own)
-	if not require(own.pos.is_finite(),"legal final melee approach"):return
+		melee=Case.at_range(game,game.tactics.position,3.1)
+	if not require(melee.is_finite(),"legal final melee approach"):return
+	own.pos=melee;Case.reset_hp(own)
 	if not require(Case.hit_to(game,1,5),"low final HP through accepted owner"):return
 	var catalog:Dictionary=game.Enemies.get_kind(Nursery.KIND);var chance:float=catalog.trophy_chance;catalog.trophy_chance=1.0
 	var won:=Case.strike(game,1,-1);catalog.trophy_chance=chance

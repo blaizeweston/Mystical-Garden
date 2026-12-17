@@ -80,11 +80,27 @@ static func build(kind: int, phase: int, seed_value: int, floor_number: int, pra
 		for index in 8:
 			var point:=Vector2.from_angle(TAU*index/8.0)*3.65
 			nodes["nursery_inner_%d"%index]=point
-		# Immutable authored approaches to the center gap and both outer
-		# ends of each strip. No full raster scan/rebake on a snap or sink.
+		# The southern inner bank can now cover the original leader marker.
+		# Shift only the obstructed navigation anchor. The live boss has its
+		# own position and still strides over ribs.
+		if not surface.walkable(nodes.leader,Navigation.RADIUS+.02):
+			nodes.leader=Vector2(0,Matriarch.RIB_DISTANCE-Matriarch.RIB_WIDTH-1.2)
+		# Connect the actual gaps to the space between the rows and keep
+		# both end approaches. No full raster scan on a snap or sink.
+		var mask:=Matriarch.view_mask(kind,phase)
 		for slot in Matriarch.RIB_COUNT:
 			var center:=Matriarch.rib_center(slot)
 			var axis:=Matriarch.longitudinal(slot);var normal:=Matriarch.transverse(slot)
+			var pattern:=Matriarch.pattern_at(mask,slot)
+			if pattern!=0:
+				for tooth in Matriarch.TEETH:
+					if Matriarch.enabled(pattern,tooth):continue
+					var gap:=Matriarch.socket(slot,tooth,pattern)
+					for side:float in [-1.,1.]:
+						var approach:=gap+normal*side*1.10
+						var point:=Vector2(approach.x,approach.z)
+						if surface.walkable(point,Navigation.RADIUS+.02):
+							nodes["nursery_gap_%d_%d_%s"%[slot,tooth,str(side)]]=point
 			for side:float in [-1.0,1.0]:
 				for lateral:float in [-5.0,0.0,5.0]:
 					var at:=center+normal*side*2.95+axis*lateral

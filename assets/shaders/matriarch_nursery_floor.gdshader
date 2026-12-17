@@ -9,7 +9,6 @@ uniform float arena_radius;
 uniform float rib_distance;
 uniform float rib_length;
 uniform float rib_width;
-uniform float rib_gap;
 uniform float rib_thickness;
 uniform float seed_phase;
 uniform int awake_mask=0;
@@ -34,8 +33,8 @@ void fragment() {
 	float bed_shape=length(local/vec2(2.12,1.86))+.10*sin(atan(local.y,local.x+.00001)*5.0+a)+.06*sin(p.x*2.8+p.y*3.1);
 	float bed=1.0-smoothstep(.84,1.16,bed_shape);
 
-	// Eight radial walking aisles sit between the eight bed centers. The
-	// cardinal aisles cross the actual center gaps, not the rib bases.
+	// Radial trails lead to the beds. Only a committed warning indicates
+	// which sections of a nursery seam are safe to cross.
 	float aisle_angle=floor(az/.7853981634+.5)*.7853981634;
 	float aisle_distance=abs(sin(az-aisle_angle))*r;
 	float aisle=1.0-smoothstep(.62,1.86,aisle_distance+.32*roughness_noise);
@@ -43,17 +42,12 @@ void fragment() {
 	float outer_loop=1.0-smoothstep(.68,1.52,abs(r-(bed_radius+2.75))+.17*roughness_noise);
 	float middle=1.0-smoothstep(5.0,9.3,r+.37*roughness_noise);
 
-	// A cardinal strip's two rows are split along its true length. The
-	// three certified crossings are centered on the gap and beyond either
-	// end. Worn earth continues through those routes, even while raised.
+	// A continuous buried seam spans all possible rib placements.
 	bool east_west=abs(p.x)>abs(p.y);
-	float longitudinal=east_west?abs(p.y):abs(p.x);
+	float row_along=east_west?abs(p.y):abs(p.x);
 	float transverse=east_west?abs(p.x):abs(p.y);
-	float row_length=(rib_length-rib_gap)*.5;
-	float row_offset=(rib_gap+row_length)*.5;
-	float row_along=abs(longitudinal-row_offset);
 	float row_across=abs(abs(transverse-rib_distance)-rib_width);
-	float route_end=abs(longitudinal-(rib_length*.5+1.0));
+	float route_end=abs(row_along-(rib_length*.5+1.0));
 	float end_track=(1.0-smoothstep(.66,1.63,route_end+.14*roughness_noise))*(1.0-smoothstep(3.0,4.5,abs(transverse-rib_distance)));
 	float worn=clamp(max(max(middle,aisle*.81),max(max(inner_loop,outer_loop)*.85,end_track)),0.0,1.0);
 	vec3 packed=vec3(.42,.31,.23)*texture_variation;
@@ -68,8 +62,8 @@ void fragment() {
 	float broken_furrows=smoothstep(.08,.78,.55+.37*roughness_noise+(grain-.30)*.80);
 	vec3 turned=mix(vec3(.165,.102,.082),vec3(.249,.145,.158),awake?1.0:0.0)*texture_variation*mix(.84,1.13,smoothstep(.28,.79,furrows)*broken_furrows);
 	base=mix(base,turned,bed);
-	float seam=(1.0-smoothstep(row_length*.5-.04,row_length*.5+.30,row_along+.035*roughness_noise))*(1.0-smoothstep(rib_thickness*.5-.03,rib_thickness*.5+.20,row_across+.045*roughness_noise));
-	float scuff=(1.0-smoothstep(row_length*.5+.10,row_length*.5+.75,row_along))*(1.0-smoothstep(rib_thickness*.5+.10,rib_thickness*.5+.58,row_across));
+	float seam=(1.0-smoothstep(rib_length*.5-.04,rib_length*.5+.30,row_along+.035*roughness_noise))*(1.0-smoothstep(rib_thickness*.5-.03,rib_thickness*.5+.20,row_across+.045*roughness_noise));
+	float scuff=(1.0-smoothstep(rib_length*.5+.10,rib_length*.5+.75,row_along))*(1.0-smoothstep(rib_thickness*.5+.10,rib_thickness*.5+.58,row_across));
 	base=mix(base,vec3(.29,.225,.165)*texture_variation,scuff*.47);
 	base=mix(base,vec3(.175,.128,.095)*texture_variation,seam*.62);
 	ALBEDO=base;

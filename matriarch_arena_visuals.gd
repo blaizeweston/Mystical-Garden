@@ -81,7 +81,7 @@ static func ground(root:Node3D,field:RefCounted)->void:
 	mat.set_shader_parameter("soil",preload("res://assets/terrain_m02/revised/ground/B.png"));mat.set_shader_parameter("litter",preload("res://assets/terrain_m02/revised/ground/D.png"))
 	mat.set_shader_parameter("bed_radius",Rules.BED_RADIUS);mat.set_shader_parameter("arena_radius",Rules.ARENA_RADIUS)
 	mat.set_shader_parameter("rib_distance",Rules.RIB_DISTANCE);mat.set_shader_parameter("rib_length",Rules.RIB_LENGTH)
-	mat.set_shader_parameter("rib_width",Rules.RIB_WIDTH);mat.set_shader_parameter("rib_gap",Rules.RIB_GAP);mat.set_shader_parameter("rib_thickness",Rules.RIB_THICKNESS)
+	mat.set_shader_parameter("rib_width",Rules.RIB_WIDTH);mat.set_shader_parameter("rib_thickness",Rules.RIB_THICKNESS)
 	mat.set_shader_parameter("seed_phase",float(posmod(field.configured_key.z,997))*.011)
 	mat.set_shader_parameter("awake_mask",0)
 	var surface:=Model.mesh(root,tool.commit(),mat,Vector3.ZERO);surface.name="TurnedEarth";surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -232,7 +232,7 @@ static func row_group(slot:int,pattern:=0)->Node3D:
 		if not Rules.enabled(pattern,tooth):continue
 		var pivot:=Node3D.new();group.add_child(pivot)
 		pivot.name="Socket%d"%tooth
-		pivot.position=Rules.socket(slot,tooth)
+		pivot.position=Rules.socket(slot,tooth,pattern)
 		var inward:=Rules.inward(slot,tooth)
 		pivot.rotation.y=atan2(inward.x,inward.z)
 		var rib:=Model.mesh(pivot,rib_mesh,Model.wood,Vector3.UP*.038)
@@ -275,7 +275,7 @@ static func rib_warning(fx:Node,lines:Array,fill:Array,slot:int,pattern:int,prog
 	var axis:=Rules.longitudinal(slot)
 	for tooth in Rules.TEETH:
 		if not Rules.enabled(pattern,tooth):continue
-		var stem:=Rules.socket(slot,tooth)+Vector3.UP*.08
+		var stem:=Rules.socket(slot,tooth,pattern)+Vector3.UP*.08
 		var normal:=Rules.inward(slot,tooth)
 		var a:=stem+normal*Rules.along(0.)-axis*Rules.BASE_HALF
 		var b:=a+axis*Rules.BASE_HALF*2.

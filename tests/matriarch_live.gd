@@ -46,7 +46,7 @@ func exercise(game:Node)->void:
 	actor.pos=Rules.rib_center(2);Common.reset_hp(actor)
 	if not check(Case.lock(game,"matriarch_ribs",Rules.OPENING),"two rows warn the selected strip"):return
 	var rib:=Case.entry(game,Hazards.RIB);var slot:int=rib.slot
-	if not check(not Hazards.covers(rib,Rules.rib_center(slot)) and Hazards.hint(rib,Clock.now()).pattern==rib.pattern,"the center is safe and the warned pattern is committed"):return
+	if not check(Hazards.hint(rib,Clock.now()).pattern==rib.pattern and not Hazards.covers(rib,Case.opening(rib,0)),"the warning commits a real opening"):return
 	var row:Rect2=Rules.bases(slot,rib.pattern)[0]
 	var middle:Vector3=game.Battlefield.world(row.get_center())
 	actor.pos=middle;Common.reset_hp(actor)
@@ -59,9 +59,8 @@ func exercise(game:Node)->void:
 	if not check(is_same(nursery,game.stage.terrain.get_node("MatriarchNursery")) and Case.nursery_view(game.stage,Rules.OPENING,Rules.raised_mask(slot,rib.pattern)),"snap raises the exact visible row bases from dormant seams without rebuilding nursery decor"):return
 	var normal:=Rules.transverse(slot);var a:=middle-normal*1.3;var b:=middle+normal*1.3
 	if not check(game.battlefield.dash(a,b).distance_to(b)>1.0 and game.battlefield.nursery_stride(a,b,4.0).distance_to(b)<.01,"rows block normal movement but allow boss stride"):return
-	var gap:=Rules.rib_center(slot)
-	Common.reset_hp(actor);actor.pos=gap-normal*2.7
-	if not check(Common.walk(game,1,gap+normal*2.7,int(rib.activate)+1450),"ordinary player walks through central gap while raised"):return
+	Common.reset_hp(actor)
+	if not check(Case.cross_rows(game,rib),"ordinary player crosses both banks via the selected openings"):return
 	if not check(Common.hp(actor)==100 and rib.wave.contacts.size()==1,"raised rows are no repeated damage zone"):return
 	# The actual pursuit ticks also traverse a row, without moving the player
 	# across the obstacle or increasing Matriarch's authored pace.
@@ -80,7 +79,7 @@ func exercise(game:Node)->void:
 	for i in game.encounter.scout_count():
 		if not check(game.encounter.scout(i).summoned and game.encounter.scout(i).get("matriarch_sapling",{}).has("bed"),"actual targetable encounter-only nursery brood"):return
 	# Exercise the ordinary sapling pursuit across a currently blocking
-	# row. It must route around an end or via the center opening.
+	# row. It must route around an end or via an omitted socket.
 	actor.pos=Rules.rib_center((slot+2)%Rules.RIB_COUNT);Common.reset_hp(actor)
 	if not check(Case.request_cast(game,"matriarch_ribs",1),"additional actual strip for brood navigation"):return
 	var route_rib:=Case.entry(game,Hazards.RIB);Common.advance(game,route_rib.activate)
@@ -148,6 +147,12 @@ func openings(game:Node)->void:
 	for slot in [0,2]:
 		actor.pos=Rules.rib_center(slot)
 		Common.reset_hp(actor)
+		# Exercise a real center strike under a reproducible host commitment.
+		if slot==0:
+			for i in 128:
+				var pattern:=Rules.chosen_pattern(game.participation.seed(),game.enemy_hazard_serial+1,slot)
+				if Rules.rib_hit(slot,pattern,actor.pos):break
+				game.enemy_hazard_serial+=1
 		if not check(Case.request_cast(game,Hazards.RIB,1),"commit a volley around the player"):return
 		var rib:=Case.entry(game,Hazards.RIB)
 		if not check(rib.slot==slot,"target the occupied sector"):return
@@ -156,14 +161,16 @@ func openings(game:Node)->void:
 		if not check(Hazards.valid(old) and not Hazards.covers(old,actor.pos),"unpatterned old casts load without restoring invisible center damage"):return
 		old.pattern=Rules.PATTERNS+1
 		if not check(not Hazards.valid(old),"reject invalid saved layout"):return
-		if slot==2:
-			for tooth in Rules.TEETH:
-				if not Rules.enabled(rib.pattern,tooth):
-					actor.pos=Rules.socket(slot,tooth)
-					break
-		var safe:Vector3=actor.pos
-		Common.advance(game,int(rib.activate)+150)
-		if not check(rib.raised and Common.hp(actor)==100 and rib.wave.contacts.is_empty() and actor.pos.is_equal_approx(safe) and not game.battlefield.occupied(safe,.40),"center or omitted socket takes neither damage nor displacement"):return
+		if slot==0:
+			Common.advance(game,int(rib.activate)-40)
+			if not check(Common.hp(actor)==100 and not rib.started,"center is safe until the slam"):return
+			Common.advance(game,int(rib.activate)+150)
+			if not check(rib.raised and Common.hp(actor)<100 and rib.wave.contacts.size()==1,"standing at exact center takes one committed hit"):return
+		else:
+			var safe:=Case.opening(rib,0)
+			actor.pos=safe
+			Common.advance(game,int(rib.activate)+150)
+			if not check(rib.raised and Common.hp(actor)==100 and rib.wave.contacts.is_empty() and actor.pos.is_equal_approx(safe) and not game.battlefield.occupied(safe,.40),"omitted socket takes neither damage nor displacement"):return
 
 func extra_attacks(game:Node)->void:
 	if not check(Case.start(game),"fresh nursery for root attacks"):return
