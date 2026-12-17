@@ -88,7 +88,7 @@ func exercise(game:Node)->bool:
 	if not Common.walk(game,1,end_route+normal*2.65,int(rib.activate)+3600) or not (game.battlefield.matriarch_mask&(1<<slot)) or not await capture(game,"06b-walk-around-live-row-end"):return false
 	Case.recover(game)
 	# Actual stride through one live physical row.
-	var row:Vector3=game.Battlefield.world(Rules.rows(slot)[0].get_center())
+	var row:Vector3=game.Battlefield.world(Rules.bases(slot,rib.pattern)[0].get_center())
 	game.tactics.position=row-normal*1.15
 	actor.pos=row+normal*6.8
 	for index in 4:

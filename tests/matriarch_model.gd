@@ -51,7 +51,50 @@ func run()->void:
 		check(scenery==Art.scenery_sites(seed_value) and scenery.size()==32 and scenery.all(func(s):return s.size.y<.34 or is_equal_approx(s.size.y,.34)) and scenery.all(func(s):return s.at.length()+.6<Rules.ARENA_RADIUS),"bounded reused low nursery scenery retains original arena edge")
 	check(not Rules.valid_word(Rules.KIND,Rules.view_word(Rules.FINAL,7)) and not Rules.valid_word(Rules.KIND,6),"invalid or too many mask bits rejected")
 	check(Enemies.matriarch_presentation(Enemies.encode(22,0,0)|Enemies.MATRIARCH_PRESENTATION) and Enemies.matriarch_presentation(Enemies.encode(24,0,0)|Enemies.MATRIARCH_PRESENTATION) and not Enemies.matriarch_presentation(Enemies.encode(24,0,0)|Enemies.MATRIARCH_PRESENTATION|Enemies.BOTANICAL_PRESENTATION),"presentation bit distinguishes old and marked bodies")
-	var ribs:=Art.row_group(0);root.add_child(ribs);check(ribs.get_child_count()==4,"two split raised rows match actual geometry")
+	var ribs:=Art.row_group(0);root.add_child(ribs);check(ribs.get_child_count()==12,"twelve sockets in two split rows")
+	Art.pose_ribs(ribs,.72,false,0.)
+	var tip:=Vector3(0,0,Rules.RIB_WIDTH)
+	var first:=ribs.get_child(0).get_node("Rib") as MeshInstance3D
+	check((first.transform*tip).y>1.82,"lifted above the ground during warning")
+	Art.pose_ribs(ribs,1.,true,0.)
+	check((first.transform*tip).y<.05,"tooth meets dirt on the deadline")
+	# Check actual grounded mesh vertices rather than just the socket centers.
+	var tooth_world:Node3D=ribs.get_child(0)
+	var vertices:PackedVector3Array=first.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vertex in vertices:
+		var at:=tooth_world.transform*(first.transform*vertex)
+		check(Rules.rib_hit(0,0,at),"grounded rib is inside its contact footprint")
+		var t:=inverse_lerp(Rules.along(0.),Rules.along(1.),vertex.z)
+		if is_equal_approx(absf(vertex.x),Rules.half_width(t)):
+			check(not Rules.rib_hit(0,0,at+Vector3.RIGHT*signf(vertex.x)*.003),"no invisible hit beyond the model edge")
+	Art.pose_ribs(ribs,1.,true,1.)
+	check((first.transform*tip).y>1.82,"the raised rib now blocks only its socket")
+	var patterns:={}
+	for serial in 64:patterns[Rules.chosen_pattern(31,serial,0)]=true
+	check(patterns.size()>1,"separate casts vary")
+	for slot in Rules.RIB_COUNT:
+		for pattern in range(1,Rules.PATTERNS+1):
+			var mask:=Rules.raised_mask(slot,pattern)
+			var word:=Rules.view_word(Rules.FINAL,mask)
+			check(Rules.valid_word(Rules.KIND,word) and Rules.view_mask(Rules.KIND,word)==mask and Rules.pattern_at(mask,slot)==pattern,"bounded pattern round trip")
+			var rows:=Rules.bases(slot,pattern)
+			check(rows.size() in [8,10],"partial volley")
+			var layout:=Art.row_group(slot,pattern)
+			for j in Rules.TEETH:
+				var point:=Rules.socket(slot,j)
+				var active:=Rules.enabled(pattern,j)
+				var center:=point+Rules.inward(slot,j)*.82
+				check(layout.has_node("Socket%d"%j)==active and Rules.blocked(mask,point,.34)==active and Rules.rib_hit(slot,pattern,center)==active,"individual sockets agree for damage, terrain and model")
+				check(not Rules.rib_hit(slot,pattern,center+Rules.longitudinal(slot)*.40),"no invisible damage between teeth")
+			layout.free()
+			for depth in [-1.95,-1.,0.,.85,1.95]:
+				check(not Rules.rib_hit(slot,pattern,Rules.rib_center(slot)+Rules.transverse(slot)*float(depth),.40),"whole middle aisle stays safe")
+			if pattern in [2,14,37,41]:
+				var field:=Field.new();field.configure(1,4,12345,Rules.KIND,word)
+				check(field.connected() and field.barriers==rows,"raised socket terrain stays connected")
+				for j in Rules.TEETH:
+					check(field.occupied(Rules.socket(slot,j),.34)==Rules.enabled(pattern,j),"missing tooth is walkable")
+	check(not Rules.valid_word(Rules.KIND,Rules.view_word(Rules.FINAL,Rules.raised_mask(3,43))) and not Rules.valid_word(Rules.KIND,Rules.view_word(Rules.OPENING,16)),"reject impossible and unbound patterns")
 	ribs.free();sapling.free();model.free()
-	if not failed:print("PASS: all eleven nursery mask combinations, joint poses, bed access, collision and stride")
+	if not failed:print("PASS: all 42 volleys at four sites, grounded mesh, historical masks, joint poses, bed access, collision and stride")
 	quit(1 if failed else 0)

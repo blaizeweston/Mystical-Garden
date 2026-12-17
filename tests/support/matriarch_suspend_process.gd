@@ -45,16 +45,16 @@ func run()->void:
 		actor.pos=Rules.rib_center(2);Common.reset_hp(actor)
 		if not check(Case.request_cast(game,"matriarch_ribs",1),"actual strip commitment"):return
 		var rib:=Case.entry(game,Hazards.RIB)
-		actor.pos=game.Battlefield.world(Rules.rows(rib.slot)[0].get_center())
+		actor.pos=game.Battlefield.world(Rules.bases(rib.slot,rib.pattern)[0].get_center())
 		actor[Cond.STATE]=actor[Cond.STATE].clear_all();actor[Vitals.STATE]=actor[Vitals.STATE].with_hp(1)
 		game.set_meta(&"guarded_gameplay_test_fault",func(step:String,path:String):return ERR_FILE_CANT_WRITE if step=="stage" and path==G+".txn_stage" else OK)
 		Common.advance(game,rib.activate);actor=game.players[1];rib=Case.entry(game,Hazards.RIB,false)
 		if not check(game.participation.active() and Common.hp(actor)==1 and not rib.is_empty() and rib.wave.pending.size()==1 and rib.wave.contacts.is_empty() and not rib.raised and game.battlefield.matriarch_mask==0,"verified lethal snap rollback retains unspent receipt and old terrain"):return
 		game.remove_meta(&"guarded_gameplay_test_fault");Common.reset_hp(actor);Common.step(game);rib=Case.entry(game,Hazards.RIB,false)
-		if not check(Common.hp(actor)<100 and rib.wave.contacts.size()==1 and rib.wave.pending.is_empty() and rib.raised and game.battlefield.matriarch_mask==1<<int(rib.slot),"retry consumes snap once and raises only its actual rows"):return
+		if not check(Common.hp(actor)<100 and rib.wave.contacts.size()==1 and rib.wave.pending.is_empty() and rib.raised and game.battlefield.matriarch_mask==Rules.raised_mask(rib.slot,rib.pattern),"retry consumes snap once and raises only its actual rows"):return
 		actor.pos=Rules.rib_center((int(rib.slot)+2)%Rules.RIB_COUNT);Common.reset_hp(actor)
 		if not check(Case.request_cast(game,"matriarch_ribs",1) and game.battlefield.matriarch_mask!=0,"second strip pending while former row raised"):return
-		var second:=Case.entry(game,Hazards.RIB);actor.pos=game.Battlefield.world(Rules.rows(second.slot)[0].get_center())
+		var second:=Case.entry(game,Hazards.RIB);actor.pos=game.Battlefield.world(Rules.bases(second.slot,second.pattern)[0].get_center())
 		actor.carried_items["seed_thorn_bloom"]=2
 		game.tactics.memory.nursery_suspend_expected={"mask":game.battlefield.matriarch_mask,"hazards":game.enemy_hazards.duplicate(true),"brood":game.encounter.scout_views(),"position":actor.pos,"hp":Common.hp(actor),"boss_hp":game.enemy_health(),"second":second.id}
 		var now:=Clock.now();Clock.end_stepped();Clock.resume_at(now)

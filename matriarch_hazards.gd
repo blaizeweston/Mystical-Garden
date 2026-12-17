@@ -1,5 +1,5 @@
 extends RefCounted
-## The real rake and snapping strip are single-contact encounter records.
+## The Matriarch attacks are single-contact encounter records.
 ## Existing receipt delivery handles guarded rollback and participant identity.
 const Rules=preload("res://matriarch_moves.gd")
 const Wave=preload("res://mob_sim/abilities/expanding_wave.gd")
@@ -9,7 +9,7 @@ const RIB:="matriarch_ribs"
 const RAKE:="matriarch_rake"
 const FLASH_MS:=310
 
-static func owns(entry:Dictionary)->bool:return entry.get("kind","") in [RIB,RAKE]
+static func owns(entry:Dictionary)->bool:return entry.get("kind","") in [RIB,RAKE,Rules.LANCE,Rules.CRUSH]
 static func base(game:Node,kind:String,at:Vector3,now:int,windup:int,duration:int,damage:float)->Dictionary:
 	game.enemy_hazard_serial+=1
 	return {"id":game.enemy_hazard_serial,"kind":kind,"point":at,"radius":Rules.RAKE_RADIUS if kind==RAKE else Rules.RIB_LENGTH*.5,
@@ -19,10 +19,18 @@ static func base(game:Node,kind:String,at:Vector3,now:int,windup:int,duration:in
 static func ribs(game:Node,slot:int,now:int,damage:float)->Dictionary:
 	var entry:=base(game,RIB,Rules.rib_center(slot),now,Rules.RIB_WINDUP_MS,Rules.RIB_LIFE_MS,damage)
 	entry.slot=slot;entry.raised=false
+	entry.pattern=Rules.chosen_pattern(game.participation.seed(),entry.id,slot)
 	return entry
 
 static func rake(game:Node,origin:Vector3,face:Vector3,now:int,damage:float)->Dictionary:
 	var entry:=base(game,RAKE,origin,now,Rules.RAKE_WINDUP_MS,FLASH_MS,damage)
+	entry.face=face
+	return entry
+
+static func roots(game:Node,mode:String,origin:Vector3,face:Vector3,now:int,damage:float)->Dictionary:
+	var lance:=mode==Rules.LANCE
+	var entry:=base(game,mode,origin,now,Rules.LANCE_MS if lance else Rules.CRUSH_MS,FLASH_MS,damage)
+	entry.radius=Rules.LANCE_REACH if lance else Rules.CRUSH_RADIUS
 	entry.face=face
 	return entry
 
@@ -40,8 +48,14 @@ static func valid(entry:Dictionary)->bool:
 	for key in ["slot","token","epoch","target","target_life"]:
 		if not source.get(key) is int:return false
 	if source.slot!=-1 or source.token!=0 or source.epoch<0 or source.target!=0 or source.target_life!=-1:return false
-	if entry.kind==RAKE:
-		return entry.get("face") is Vector3 and entry.face.is_finite() and entry.face.distance_squared_to(entry.point)>.01 and entry.activate-entry.launch==Rules.RAKE_WINDUP_MS and entry.until-entry.activate==FLASH_MS and is_equal_approx(float(entry.radius),Rules.RAKE_RADIUS)
+	if entry.kind!=RIB:
+		if not entry.get("face") is Vector3 or not entry.face.is_finite() or entry.face.distance_squared_to(entry.point)<=.01 or entry.until-entry.activate!=FLASH_MS:return false
+		var delay:int=entry.activate-entry.launch
+		match entry.kind:
+			Rules.LANCE:return delay==Rules.LANCE_MS and is_equal_approx(entry.radius,Rules.LANCE_REACH)
+			Rules.CRUSH:return delay==Rules.CRUSH_MS and is_equal_approx(entry.radius,Rules.CRUSH_RADIUS)
+			RAKE:return delay in [Rules.RAKE_WINDUP_MS,Rules.OLD_RAKE_MS] and is_equal_approx(entry.radius,Rules.RAKE_RADIUS)
+	if entry.has("pattern") and (not entry.pattern is int or entry.pattern<1 or entry.pattern>Rules.PATTERNS):return false
 	return entry.get("slot") is int and entry.slot>=0 and entry.slot<Rules.RIB_COUNT and entry.point==Rules.rib_center(entry.slot) and entry.get("raised") is bool and (not entry.raised or (entry.started and entry.wave.pending.is_empty())) and entry.activate-entry.launch==Rules.RIB_WINDUP_MS and entry.until-entry.activate==Rules.RIB_LIFE_MS and is_equal_approx(float(entry.radius),Rules.RIB_LENGTH*.5)
 
 static func valid_saved(game:Node)->bool:
@@ -57,14 +71,22 @@ static func valid_saved(game:Node)->bool:
 static func mask(game:Node)->int:
 	var result:=0
 	for entry in game.enemy_hazards:
-		if entry.kind==RIB and entry.get("raised",false):result|=1<<int(entry.slot)
+		if entry.kind==RIB and entry.get("raised",false):result|=Rules.raised_mask(entry.slot,entry.get("pattern",0))
 	return result
 
 static func occupied_slot(game:Node,slot:int)->bool:
 	return game.enemy_hazards.any(func(entry):return entry.kind==RIB and entry.slot==slot)
 
-static func covers(entry:Dictionary,at:Vector3)->bool:
-	return Rules.in_strip(entry.slot,at) if entry.kind==RIB else preload("res://boss_lair_fights.gd").inside_sweep(Rules.rake(entry.point,entry.face),at)
+static func covers(entry:Dictionary,at:Vector3,margin:=0.0)->bool:
+	match entry.kind:
+		RIB:return Rules.rib_hit(entry.slot,entry.get("pattern",0),at,margin)
+		Rules.CRUSH:return at.distance_to(entry.point)<=Rules.CRUSH_RADIUS+margin
+		Rules.LANCE:
+			var delta:Vector3=at-entry.point
+			var aim:Vector3=entry.point.direction_to(entry.face)
+			var depth:=delta.dot(aim)
+			return depth>=-margin and depth<=Rules.LANCE_REACH+margin and absf(delta.dot(aim.cross(Vector3.UP)))<=Rules.LANCE_HALF+margin
+		_:return preload("res://boss_lair_fights.gd").inside_sweep(Rules.rake(entry.point,entry.face),at,margin)
 
 static func append(game:Node,entry:Dictionary)->bool:
 	if not game.multiplayer.is_server() or not game.participation.active() or not game.persistence_session.can_simulate() or game.Bosses.free_hazard_slots(game)<=0 or not valid(entry) or not Hits.commitment_is_current(game,entry.source_commitment):return false
@@ -79,12 +101,12 @@ static func tick(game:Node,entry:Dictionary,now:int)->bool:
 		for peer in game.players:
 			var actor:Dictionary=game.players[peer]
 			var life:=Delivery.eligible(actor,peer,entry.source_commitment)
-			# Ribs damage within their exact snapped strip; the tall Matriarch's
+			# Ribs hit only beneath selected teeth; the tall Matriarch's
 			# rake can reach across her own low, movement-only ribs.
 			if life>0 and covers(entry,actor.pos) and game.battlefield.combat_sight(entry.point,actor.pos):Wave.queue(entry.wave,life,true)
 		game.Journal.event("combat","matriarch_impact",{"kind":entry.kind,"slot":entry.get("slot",-1),"hazard":entry.id,"scheduled_ms":entry.activate})
 	if not Delivery.deliver_pending(game,entry,now):return true
-	if entry.kind==RAKE:return now<int(entry.until)
+	if entry.kind!=RIB:return now<int(entry.until)
 	if not entry.raised:
 		if now<int(entry.until):
 			entry.raised=true
@@ -101,12 +123,15 @@ static func hint(entry:Dictionary,now:int)->Dictionary:
 		"active":entry.started,"remaining":maxf(0.0,float(entry.activate-now)*.001),
 		"elapsed":clampf(float(now-int(entry.launch))/float(maxi(1,int(entry.activate)-int(entry.launch))),0,1)}
 	if entry.kind==RIB:
-		result.slot=entry.slot;result.raised=entry.raised
+		result.slot=entry.slot;result.raised=entry.raised;result.pattern=entry.get("pattern",0)
 		result.remaining=maxf(0.0,float((entry.until if entry.raised else entry.activate)-now)*.001)
 		result.cue="Snapping ribs" if not entry.started else ""
 		result.decay=clampf(float(now-int(entry.activate))/FLASH_MS,0,1)
 	else:
-		result.face=Rules.pack(entry.face);result.span=Rules.RAKE_SPAN;result.inner=0.0
+		result.face=Rules.pack(entry.face)
+		if entry.kind==RAKE:
+			result.span=Rules.RAKE_SPAN;result.inner=0.0
 		result.remaining=maxf(0.0,float(entry.activate-now)*.001)
-		result.decay=clampf(float(now-int(entry.activate))/FLASH_MS,0,1);result.cue="Wide rake" if not entry.started else ""
+		result.decay=clampf(float(now-int(entry.activate))/FLASH_MS,0,1)
+		result.cue="" if entry.started else {RAKE:"Wide rake",Rules.LANCE:"Taproot",Rules.CRUSH:"Cradle crush"}[entry.kind]
 	return result

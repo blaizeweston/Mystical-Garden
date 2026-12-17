@@ -7,14 +7,16 @@ const Draw=preload("res://bloom_arena_visuals.gd")
 const Petals=preload("res://bloom_model.gd")
 const Props=preload("res://assets/terrain_m02/terrain_prop_geometry.gd")
 const FLOOR=preload("res://assets/shaders/matriarch_nursery_floor.gdshader")
-const ROLE:=["matriarch_ribs","matriarch_rake","matriarch_hatch","matriarch_scream"]
+const ROLE:=["matriarch_ribs","matriarch_rake","matriarch_hatch","matriarch_scream",Rules.LANCE,Rules.CRUSH]
 static var dormant:StandardMaterial3D
 static var awake:StandardMaterial3D
 static var socket_dark:StandardMaterial3D
 static var socket_awake:StandardMaterial3D
 static var rootwood:StandardMaterial3D
 static var buried_wood:StandardMaterial3D
-static var rib_meshes:Array[ArrayMesh]=[]
+static var rib_mesh:ArrayMesh
+static var ridge_mesh:ArrayMesh
+const RAISED_ANGLE:=1.36
 
 static func resources()->void:
 	if dormant!=null:return
@@ -27,13 +29,39 @@ static func resources()->void:
 	rootwood.albedo_texture=preload("res://assets/enemies/orchard_walking_grove_Bark albedo.png")
 	rootwood.emission_enabled=true;rootwood.emission=Color("#5d4942");rootwood.emission_energy_multiplier=.10
 	buried_wood=rootwood.duplicate() as StandardMaterial3D;buried_wood.albedo_color=Color("#b4a38c")
-	for i in 4:
-		var points:Array[Vector3]=[];var radii:Array[float]=[]
-		for j in 13:
-			var t:=float(j)/12.0
-			points.append(Vector3(.04*sin(t*TAU+i),1.43*sin(t*PI*.76)*(1.0+.045*sin(i*2.1)),1.10*pow(sin(t*PI*.5),1.75)))
-			radii.append(lerpf(.19,.03,t)*(.95+.04*cos(i*1.9)))
-		rib_meshes.append(Model.tube(points,radii))
+	# Local +Z is the strike direction. At impact the widest vertices
+	# are exactly on the tapered boundary used by the host.
+	var surface:=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var previous:=PackedVector3Array()
+	var spine:Array[Vector3]=[]
+	var widths:Array[float]=[]
+	for j in Rules.SECTIONS+1:
+		var t:=float(j)/Rules.SECTIONS
+		var ring:=PackedVector3Array()
+		var arch:=sin(PI*t)
+		var radius:=.023+.16*(1.-t)
+		var height:=radius+.37*arch
+		var width:=Rules.half_width(t)
+		for k in 12:
+			var angle:=TAU*k/12.
+			ring.append(Vector3(width*cos(angle),height+radius*sin(angle),Rules.along(t)))
+		# A dark winding seam in the back of each ivory hook.
+		if j>0 and j<Rules.SECTIONS:
+			spine.append(Vector3(.12*arch*sin(6.*t),height+radius*.89,Rules.along(t)))
+			widths.append(lerpf(.079,.015,t))
+		if j>0:
+			for k in 12:
+				var next:=(k+1)%12
+				for point:Vector3 in [previous[k],ring[next],previous[next],previous[k],ring[k],ring[next]]:
+					surface.set_uv(Vector2(point.x+.5,point.z));surface.add_vertex(point)
+		if j in [0,Rules.SECTIONS]:
+			for k in range(1,11):
+				for index in ([0,k,k+1] if j==0 else [0,k+1,k]):
+					surface.set_uv(Vector2(.5,.5));surface.add_vertex(ring[index])
+		previous=ring
+	surface.index();surface.generate_normals()
+	rib_mesh=surface.commit()
+	ridge_mesh=Model.tube(spine,widths)
 
 static func root_path(slot:int)->Array[Vector3]:
 	var at:=Rules.bed(slot);var direction:=at.normalized();var side:=direction.cross(Vector3.UP)
@@ -196,27 +224,31 @@ static func update_beds(root:Node3D,phase:int)->void:
 			(bed.get_node("Hatch%d/Socket"%side) as MeshInstance3D).material_override=awake if is_awake else dormant
 			(bed.get_node("Hatch%d/Bud"%side) as MeshInstance3D).material_override=socket_awake if is_awake else socket_dark
 
-static func row_group(slot:int)->Node3D:
+static func row_group(slot:int,pattern:=0)->Node3D:
 	resources()
 	var group:=Node3D.new();group.name="Strip%d"%slot
-	var forward:=Rules.longitudinal(slot);var side:=Rules.transverse(slot)
-	for row in Rules.rows(slot):
-		var center:=Vector3(row.get_center().x,0,row.get_center().y)
-		var segment:=Node3D.new();group.add_child(segment);segment.position=center
-		var inward:Vector3=(Rules.rib_center(slot)-center).dot(side)*side
-		inward=inward.normalized()
-		# The base strand and four individually rising hooks occupy the
-		# actual thin row. Their higher tips lean into the warned strip.
-		var roots:Array[Vector3]=[];var widths:Array[float]=[]
-		for index in 8:
-			roots.append(forward*lerpf(-1.43,1.43,index/7.0)+inward*.045*sin(index*2.0)+Vector3.UP*(.08+.03*cos(index*2.6)))
-			widths.append(.14 if index in [0,7] else .19)
-		Model.mesh(segment,Model.tube(roots,widths),Model.wood,Vector3.ZERO)
-		for tooth in 4:
-			var anchor:=forward*((tooth-1.5)*.70)
-			var bone:=Model.mesh(segment,rib_meshes[(tooth+slot)%4],Model.ivory,anchor)
-			bone.rotation.y=atan2(inward.x,inward.z)
+	group.set_meta("pattern",pattern)
+	for tooth in Rules.TEETH:
+		if not Rules.enabled(pattern,tooth):continue
+		var pivot:=Node3D.new();group.add_child(pivot)
+		pivot.name="Socket%d"%tooth
+		pivot.position=Rules.socket(slot,tooth)
+		var inward:=Rules.inward(slot,tooth)
+		pivot.rotation.y=atan2(inward.x,inward.z)
+		var rib:=Model.mesh(pivot,rib_mesh,Model.wood,Vector3.UP*.038)
+		rib.name="Rib"
+		Model.mesh(rib,ridge_mesh,rootwood,Vector3.ZERO)
+		Model.joint(pivot,Vector3.UP*.10,Vector3(Rules.BASE_HALF*2,.49,Rules.RIB_THICKNESS),rootwood)
+	pose_ribs(group,1.,true,1.)
 	return group
+
+static func pose_ribs(group:Node3D,t:float,active:bool,decay:float)->void:
+	# Rise, hold high, accelerate down into the dirt, pause at impact and rebound.
+	var angle:=RAISED_ANGLE*(1.-pow(smoothstep(.76,1.,t),2.))
+	if active:angle=RAISED_ANGLE*smoothstep(.28,1.,decay)
+	group.position.y=0. if active else lerpf(-2.22,0.,smoothstep(.21,.62,t))
+	for pivot in group.get_children():
+		pivot.get_node("Rib").rotation.x=-angle
 
 static func update_rows(root:Node3D,mask:int)->void:
 	root.set_meta("rib_mask",mask)
@@ -224,10 +256,13 @@ static func update_rows(root:Node3D,mask:int)->void:
 		var name:="Strip%d"%slot
 		var old:=root.get_node_or_null(name) as Node3D
 		if mask&(1<<slot):
-			if old==null:root.add_child(row_group(slot))
+			var pattern:=Rules.pattern_at(mask,slot)
+			if old!=null and old.get_meta("pattern")!=pattern:
+				root.remove_child(old);old.queue_free();old=null
+			if old==null:root.add_child(row_group(slot,pattern))
 		elif old!=null:
 			old.name="Sinking%d"%slot
-			var tween:=old.create_tween();tween.tween_property(old,"position:y",-1.45,Rules.RIB_SINK_MS*.001)
+			var tween:=old.create_tween();tween.tween_property(old,"position:y",-2.22,Rules.RIB_SINK_MS*.001)
 			tween.tween_callback(old.queue_free)
 
 static func update(stage:Node,field:RefCounted)->bool:
@@ -236,17 +271,60 @@ static func update(stage:Node,field:RefCounted)->bool:
 	update_beds(root,field.boss_phase);update_rows(root,field.matriarch_mask)
 	return true
 
-static func segment_point(rect:Rect2,u:float,v:float,height:float)->Vector3:
-	return Vector3(rect.position.x+rect.size.x*u,height,rect.position.y+rect.size.y*v)
+static func rib_warning(fx:Node,lines:Array,fill:Array,slot:int,pattern:int,progress:float,impact:float)->void:
+	var axis:=Rules.longitudinal(slot)
+	for tooth in Rules.TEETH:
+		if not Rules.enabled(pattern,tooth):continue
+		var stem:=Rules.socket(slot,tooth)+Vector3.UP*.08
+		var normal:=Rules.inward(slot,tooth)
+		var a:=stem+normal*Rules.along(0.)-axis*Rules.BASE_HALF
+		var b:=a+axis*Rules.BASE_HALF*2.
+		Draw.line(fx,lines,a,b,.06)
+		for n in range(1,Rules.SECTIONS+1):
+			var t:=float(n)/Rules.SECTIONS
+			var center:=stem+normal*Rules.along(t)
+			var c:=center+axis*Rules.half_width(t);var d:=center-axis*Rules.half_width(t)
+			Draw.quad(fx,fill,a,b,c,d)
+			Draw.line(fx,lines,a,d,.052);Draw.line(fx,lines,b,c,.052)
+			a=d;b=c
+		Draw.line(fx,lines,a,b,.06)
+		var tip:=stem+normal*Rules.along(progress)
+		var dash:=axis*Rules.half_width(progress)
+		Draw.line(fx,lines,tip-dash,tip+dash,.095)
+		if impact>0.:
+			# Brief splinters along the individual impact, never across an opening.
+			for j in 3:
+				var origin:=stem+normal*(.36+j*.60)
+				var drift:=axis*(.15*sin(tooth*9.+j*2.)) + Vector3.UP*(.4+.29*cos(j+tooth))
+				Draw.line(fx,lines,origin+drift*(1.-impact),origin+drift*(1.-impact*.47),.07*impact)
 
-static func rect_draw(fx:Node,segments:Array,fill:Array,rect:Rect2)->void:
-	var a:=segment_point(rect,0.0,0.0,.10);var b:=segment_point(rect,1.0,0.0,.10)
-	var c:=segment_point(rect,1.0,1.0,.10);var d:=segment_point(rect,0.0,1.0,.10)
-	for edge in [[a,b],[b,c],[c,d],[d,a]]:Draw.line(fx,segments,edge[0],edge[1],.10)
-	for x in 8:
-		for z in 8:
-			Draw.quad(fx,fill,segment_point(rect,x/8.0,z/8.0,.065),segment_point(rect,(x+1)/8.0,z/8.0,.065),
-				segment_point(rect,(x+1)/8.0,(z+1)/8.0,.065),segment_point(rect,x/8.0,(z+1)/8.0,.065))
+static func lance_warning(fx:Node,lines:Array,fill:Array,start:Vector3,aim:Vector3,t:float,force:float)->void:
+	var edge:=aim.cross(Vector3.UP)*Rules.LANCE_HALF
+	var origin:=start+Vector3.UP*.085
+	var end:=origin+aim*Rules.LANCE_REACH
+	for side:float in [-1.,1.]:Draw.line(fx,lines,origin+edge*side,end+edge*side,.095)
+	for point in [origin,origin.lerp(end,t),end]:Draw.line(fx,lines,point-edge,point+edge,.11)
+	for j in 16:
+		var a:=origin.lerp(end,j/16.);var b:=origin.lerp(end,(j+1)/16.)
+		Draw.quad(fx,fill,a-edge,b-edge,b+edge,a+edge)
+		var stem:=a+edge*.36*sin(j*4.)
+		var tip:=b+edge*.36*sin((j+1)*4.)
+		Draw.line(fx,lines,stem,tip,.065)
+		if force>0.:Draw.line(fx,lines,stem,tip+Vector3.UP*force*(.77+.4*cos(j*2.)),.17*force)
+
+static func crush_warning(fx:Node,lines:Array,fill:Array,start:Vector3,t:float,force:float)->void:
+	var center:=start+Vector3.UP*.09
+	Draw.ring_outline(fx,lines,center,Rules.CRUSH_RADIUS,.11)
+	Draw.ring_outline(fx,lines,center,Rules.CRUSH_RADIUS*t,.07,true)
+	for i in 36:
+		var a:=Draw.ray(i*TAU/36.)*Rules.CRUSH_RADIUS
+		var b:=Draw.ray((i+1)*TAU/36.)*Rules.CRUSH_RADIUS
+		for j in 4:
+			Draw.quad(fx,fill,center+a*(j/4.),center+b*(j/4.),center+b*((j+1)/4.),center+a*((j+1)/4.))
+		if i%3==0:
+			var root:=center+a*.38
+			Draw.line(fx,lines,root,center+b*.8,.08)
+			Draw.line(fx,lines,center+b*.8,center+a+Vector3.UP*force,.09+.12*force)
 
 static func sector(fx:Node,lines:Array,fill:Array,from:Vector3,face:Vector3,radius:float,span:float,progress:float,active:bool)->void:
 	var center:=from+Vector3.UP*.085;var direction:=(face-from).normalized()
@@ -284,27 +362,25 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	match str(event.role):
 		"matriarch_ribs":
 			var slot:int=event.slot
-			if not active or fade>0.0:
-				rect_draw(fx,lines,fill,Rules.strip(slot))
-				var axis:=Rules.longitudinal(slot);var normal:=Rules.transverse(slot)
-				for sign_value:float in [-1.0,1.0]:
-					for i in 4:
-						var p:=at+axis*((i-1.5)*1.65)+normal*sign_value*(Rules.RIB_WIDTH-.28)+Vector3.UP*.12
-						var end:=p-normal*sign_value*1.13
-						Draw.line(fx,lines,p,end,.09)
-						Draw.line(fx,lines,end,end+normal*sign_value*.35+axis*.32,.07)
-						Draw.line(fx,lines,end,end+normal*sign_value*.35-axis*.32,.07)
-				show_preview=not active and t>.36 and at.distance_to(fx.observer)<fx.sight+Rules.RIB_LENGTH*.5
-				if show_preview:
-					if not hint.has("ribs"):
-						hint.ribs=row_group(slot);hint.root.add_child(hint.ribs)
-					for part:Node3D in hint.ribs.get_children():
-						var inward:=normal*(at-part.position).dot(normal)
-						var turn:=-.48*(1.0-smoothstep(.78,1.0,t))*signf(inward.dot(normal))
-						part.basis=Basis(axis,turn)
-						part.visible=part.position.distance_to(fx.observer)<=fx.sight+1.0
-					hint.ribs.position.y=lerpf(-1.6,0.0,smoothstep(.36,.84,t));hint.ribs.show()
-			# Persistent raised rows are projected by the same mask as collision.
+			var pattern:int=event.get("pattern",0)
+			var raised:bool=event.get("raised",false)
+			if not active or fade>0.:
+				rib_warning(fx,lines,fill,slot,pattern,t,fade if active else 0.)
+			show_preview=not raised and t>.21 and at.distance_to(fx.observer)<fx.sight+Rules.RIB_LENGTH*.6
+			if show_preview:
+				if not hint.has("ribs"):
+					hint.ribs=row_group(slot,pattern);hint.root.add_child(hint.ribs)
+				pose_ribs(hint.ribs,t,active,1.-fade)
+				for part:Node3D in hint.ribs.get_children():
+					part.visible=part.position.distance_to(fx.observer)<=fx.sight+1.
+				hint.ribs.show()
+			if raised:
+				var strip:=fx.stage.terrain.get_node_or_null("MatriarchNursery/Strip%d"%slot) as Node3D
+				if strip!=null:pose_ribs(strip,1.,true,1.-fade)
+		Rules.LANCE:
+			lance_warning(fx,lines,fill,start,start.direction_to(fx.point(event.face)),t,fade if active else 0.)
+		Rules.CRUSH:
+			crush_warning(fx,lines,fill,start,t,fade if active else 0.)
 		"matriarch_rake":
 			sector(fx,lines,fill,start,fx.point(event.face),float(event.radius),float(event.span),t,active)
 		"matriarch_hatch":

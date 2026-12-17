@@ -169,6 +169,15 @@ static func pose(model:Node3D,cue:Dictionary,gait:float,pace:float,phase:int)->v
 				var reach:=lerpf(2.2,6.05,smoothstep(.60,1.0,progress)) if rake else lerpf(6.05,1.2,smoothstep(0.0,.76,progress))
 				palm=Vector3(sin(angle)*reach,.26+(.45 if rake else .18),cos(angle)*reach)
 				elbow=shoulder.lerp(palm,.43)+Vector3.UP*.45
+		elif not sapling and mode in [Rules.LANCE,Rules.CRUSH]:
+			var slam:=smoothstep(.72,1.,progress)
+			var reach:=1.70 if mode==Rules.CRUSH else .56
+			elbow=Vector3(side*(reach+.31),2.6-1.15*slam,.32)
+			palm=Vector3(side*reach,lerpf(1.75+1.83*smoothstep(0.,.63,progress),.38,slam),.77 if mode==Rules.CRUSH else 1.84)
+		elif not sapling and mode=="matriarch_ribs":
+			var lift:=smoothstep(.21,.62,progress)*(1.-pow(smoothstep(.76,1.,progress),2.))
+			elbow=Vector3(side*1.17,1.48+1.38*lift,.29)
+			palm=Vector3(side*(1.00+.54*lift),.38+3.18*lift,.97)
 		elif cast or scream:
 			elbow=Vector3(side*1.04,2.5-crouch,.31);palm=Vector3(side*1.22,3.05 if scream else .12,.65)
 		var index:Dictionary=arms[i]

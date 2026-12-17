@@ -57,7 +57,7 @@ static func request_cast(game:Node,mode:String,target:int)->bool:
 	return Fight.commit(game,mode,target,Clock.now())
 
 static func contact_at(entry_value:Dictionary)->Vector3:
-	if entry_value.kind==Hazards.RIB:return Rules.rib_center(entry_value.slot)
+	if entry_value.kind==Hazards.RIB:return preload("res://battlefield.gd").world(Rules.bases(entry_value.slot,entry_value.get("pattern",0))[0].get_center())
 	return entry_value.point+(Vector3(entry_value.face)-Vector3(entry_value.point)).normalized()*3.9
 
 static func cut(game:Node,peer:int,slot:int)->bool:
@@ -90,9 +90,10 @@ static func nursery_view(stage:Node,phase:int,mask:int)->bool:
 		var strip:Node3D=nursery.get_node_or_null("Strip%d"%slot)
 		if bool(mask&(1<<slot))!=(strip!=null):return false
 		if strip!=null:
-			var rows:=Rules.rows(slot)
-			if strip.get_child_count()!=rows.size():return false
-			for i in rows.size():
-				var center:=rows[i].get_center()
-				if not strip.get_child(i).position.is_equal_approx(Vector3(center.x,0,center.y)):return false
+			var pattern:=Rules.pattern_at(mask,slot)
+			if strip.get_meta("pattern",-1)!=pattern:return false
+			for tooth in Rules.TEETH:
+				var pivot:=strip.get_node_or_null("Socket%d"%tooth) as Node3D
+				if (pivot!=null)!=Rules.enabled(pattern,tooth):return false
+				if pivot!=null and not pivot.position.is_equal_approx(Rules.socket(slot,tooth)):return false
 	return nursery.find_children("*","PhysicsBody3D",true,false).is_empty()

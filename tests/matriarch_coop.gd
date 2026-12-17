@@ -57,11 +57,13 @@ func host_run()->void:
 	NurseryCase.recover(game);fill_health(Nursery.rib_center(2))
 	if not require(NurseryCase.request_cast(game,"matriarch_ribs",1),"real strip committed"):return
 	var rib:=NurseryCase.entry(game,NurseryHazards.RIB)
-	var slot:int=rib.slot;var row:Rect2=Nursery.rows(slot)[0];var at:Vector3=game.Battlefield.world(row.get_center())
+	var slot:int=rib.slot;var row:Rect2=Nursery.bases(slot,rib.pattern)[0];var at:Vector3=game.Battlefield.world(row.get_center())
 	fill_health(at)
-	mark("rib",{"slot":slot,"at":at})
+	guest.pos=Nursery.rib_center(slot)
+	mark("rib",{"slot":slot,"at":at,"pattern":rib.pattern})
 	if not require(await until(func():return all_marked("rib")),"all warning footprints agree while old floor is open"):return
 	Case.advance(game,rib.activate)
+	if not require(Case.hp(guest)==100 and Case.hp(own)<100 and rib.wave.contacts.size()==count-1,"center guest spared while active teeth hit others once"):return
 	if not require(rib.raised and game.players.values().all(func(p):return not game.battlefield.occupied(p.pos,.40)) and game.battlefield.occupied(at,.34),"raised row is real collision, trapped party safely cleared"):return
 	mark("raised",game.battlefield.matriarch_mask)
 	if not require(await until(func():return all_marked("raised")),"each guest has same raised collision mask and model"):return
@@ -99,7 +101,7 @@ func host_run()->void:
 	NurseryCase.recover(game);fill_health(Nursery.rib_center(0))
 	if not require(NurseryCase.request_cast(game,"matriarch_ribs",1),"final rib strip"):return
 	rib=NurseryCase.entry(game,NurseryHazards.RIB);slot=rib.slot
-	at=game.Battlefield.world(Nursery.rows(slot)[0].get_center())
+	at=game.Battlefield.world(Nursery.bases(slot,rib.pattern)[0].get_center())
 	guest.pos=at;guest.carried_parts[game.Parts.monster_part(0)]=2
 	mark("park")
 	if not require(await until(func():return not game.players.has(primary) and game.parked_explorers.has(identity)),"guest parks with carried trophy before row raises"):return
@@ -158,7 +160,7 @@ func guest_run()->void:
 	mark("rake-"+role)
 	if not require(await until(func():return marked("rake-hit") and Case.hp(game.players[game.local_player_id()])<100),"authoritative HP hit received"):return
 	mark("rake-hit-"+role)
-	if not require(await until(func():return marked("rib") and game.stage.visual_field.matriarch_mask==0 and hints().any(func(h):return h.role=="matriarch_ribs" and h.slot==read("rib").slot and not h.active) and not game.stage.visual_field.occupied(read("rib").at,.34)),"future strip warns before changing old floor"):return
+	if not require(await until(func():return marked("rib") and game.stage.visual_field.matriarch_mask==0 and hints().any(func(h):return h.role=="matriarch_ribs" and h.slot==read("rib").slot and h.pattern==read("rib").pattern and not h.active) and not game.stage.visual_field.occupied(read("rib").at,.34)),"future strip warns before changing old floor"):return
 	mark("rib-"+role)
 	if not require(await until(func():return marked("raised") and game.stage.visual_field.matriarch_mask==int(read("raised")) and game.stage.visual_field.occupied(read("rib").at,.34) and NurseryCase.nursery_view(game.stage,Nursery.OPENING,int(read("raised"))) and not game.stage.visual_field.occupied(game.players[game.local_player_id()].pos,.40)),"raised visual strip bases match collision and legal party positions"):return
 	mark("raised-"+role)

@@ -17,7 +17,10 @@ func run()->void:
 	var base:="user://release-fixtures/nursery-"+Crypto.new().generate_random_bytes(6).hex_encode()
 	game.progress.path=base+".garden";game.local_character.path=base+".character";game.guest_character.path=base+".guest";game.settings_path=base+".settings"
 	root.add_child(game);game.set_process(false);game.set_physics_process(false)
-	Clock.begin_stepped(30000);exercise(game);Clock.end_stepped();game.free()
+	Clock.begin_stepped(30000);exercise(game)
+	if not failed:openings(game)
+	if not failed:extra_attacks(game)
+	Clock.end_stepped();game.free()
 	if not failed:print("PASS: ordinary nursery pursuit, rake, real route changes, brood cap and final escalation")
 	quit(1 if failed else 0)
 
@@ -43,16 +46,17 @@ func exercise(game:Node)->void:
 	actor.pos=Rules.rib_center(2);Common.reset_hp(actor)
 	if not check(Case.lock(game,"matriarch_ribs",Rules.OPENING),"two rows warn the selected strip"):return
 	var rib:=Case.entry(game,Hazards.RIB);var slot:int=rib.slot
-	var row:Rect2=Rules.rows(slot)[0]
+	if not check(not Hazards.covers(rib,Rules.rib_center(slot)) and Hazards.hint(rib,Clock.now()).pattern==rib.pattern,"the center is safe and the warned pattern is committed"):return
+	var row:Rect2=Rules.bases(slot,rib.pattern)[0]
 	var middle:Vector3=game.Battlefield.world(row.get_center())
 	actor.pos=middle;Common.reset_hp(actor)
 	var retreat:=Fight.escape(game,rib,actor.pos,Rules.RIB_WINDUP_MS)
 	if not check(retreat.is_finite() and not Hazards.covers(rib,retreat) and game.battlefield.matriarch_mask==0 and not game.battlefield.occupied(middle,.34),"warned future row stays passable and offers an actual walking escape"):return
 	Common.advance(game,int(rib.activate)-35);hp=Common.hp(actor)
 	Common.advance(game,rib.activate)
-	if not check(Common.hp(actor)<hp and rib.wave.contacts.size()==1 and game.battlefield.matriarch_mask==1<<slot and game.battlefield.occupied(middle,.34) and not game.battlefield.occupied(actor.pos,.40),"snap hits once, raises exact collision and clears a trapped body"):return
+	if not check(Common.hp(actor)<hp and rib.wave.contacts.size()==1 and game.battlefield.matriarch_mask==Rules.raised_mask(slot,rib.pattern) and game.battlefield.occupied(middle,.34) and not game.battlefield.occupied(actor.pos,.40),"snap hits once, raises exact collision and clears a trapped body"):return
 	game._process(.05)
-	if not check(is_same(nursery,game.stage.terrain.get_node("MatriarchNursery")) and Case.nursery_view(game.stage,Rules.OPENING,1<<slot),"snap raises the exact visible row bases from dormant seams without rebuilding nursery decor"):return
+	if not check(is_same(nursery,game.stage.terrain.get_node("MatriarchNursery")) and Case.nursery_view(game.stage,Rules.OPENING,Rules.raised_mask(slot,rib.pattern)),"snap raises the exact visible row bases from dormant seams without rebuilding nursery decor"):return
 	var normal:=Rules.transverse(slot);var a:=middle-normal*1.3;var b:=middle+normal*1.3
 	if not check(game.battlefield.dash(a,b).distance_to(b)>1.0 and game.battlefield.nursery_stride(a,b,4.0).distance_to(b)<.01,"rows block normal movement but allow boss stride"):return
 	var gap:=Rules.rib_center(slot)
@@ -81,7 +85,7 @@ func exercise(game:Node)->void:
 	if not check(Case.request_cast(game,"matriarch_ribs",1),"additional actual strip for brood navigation"):return
 	var route_rib:=Case.entry(game,Hazards.RIB);Common.advance(game,route_rib.activate)
 	var route_normal:=Rules.transverse(route_rib.slot)
-	var obstruction:Vector3=game.Battlefield.world(Rules.rows(route_rib.slot)[0].get_center())
+	var obstruction:Vector3=game.Battlefield.world(Rules.bases(route_rib.slot,route_rib.pattern)[0].get_center())
 	var sapling:Dictionary=game.encounter.scout(0)
 	sapling.pos=obstruction-route_normal*1.30;sapling.windup=0;sapling.ready=Clock.now();sapling.erase("attack")
 	actor.pos=obstruction+route_normal*3.2;Common.reset_hp(actor)
@@ -137,3 +141,47 @@ func exercise(game:Node)->void:
 	if not check(won and game.encounter.cleared() and game.enemy_hazards.is_empty() and game.battlefield.matriarch_mask==0,"ordinary victory retires surviving brood and temporary rows"):return
 	game.flush_kill_rewards()
 	if not check(game.inventory_floor_snapshot(actor).any(func(drop):return drop.item=="boss_mystery_seed") and game.inventory_floor_snapshot(actor).any(func(drop):return drop.item==game.Items.part_id(game.Parts.monster_part(Rules.KIND))),"original trophy and seed reward identity preserved"):return
+
+func openings(game:Node)->void:
+	if not check(Case.start(game),"fresh nursery for snap checks"):return
+	var actor:Dictionary=game.players[1]
+	for slot in [0,2]:
+		actor.pos=Rules.rib_center(slot)
+		Common.reset_hp(actor)
+		if not check(Case.request_cast(game,Hazards.RIB,1),"commit a volley around the player"):return
+		var rib:=Case.entry(game,Hazards.RIB)
+		if not check(rib.slot==slot,"target the occupied sector"):return
+		var old:=rib.duplicate(true)
+		old.erase("pattern")
+		if not check(Hazards.valid(old) and not Hazards.covers(old,actor.pos),"unpatterned old casts load without restoring invisible center damage"):return
+		old.pattern=Rules.PATTERNS+1
+		if not check(not Hazards.valid(old),"reject invalid saved layout"):return
+		if slot==2:
+			for tooth in Rules.TEETH:
+				if not Rules.enabled(rib.pattern,tooth):
+					actor.pos=Rules.socket(slot,tooth)
+					break
+		var safe:Vector3=actor.pos
+		Common.advance(game,int(rib.activate)+150)
+		if not check(rib.raised and Common.hp(actor)==100 and rib.wave.contacts.is_empty() and actor.pos.is_equal_approx(safe) and not game.battlefield.occupied(safe,.40),"center or omitted socket takes neither damage nor displacement"):return
+
+func extra_attacks(game:Node)->void:
+	if not check(Case.start(game),"fresh nursery for root attacks"):return
+	var actor:Dictionary=game.players[1]
+	game.tactics.position=Vector3.ZERO
+	for attack:String in [Rules.CRUSH,Rules.LANCE]:
+		actor.pos=Vector3.RIGHT*3.;Common.reset_hp(actor)
+		if not check(Case.request_cast(game,attack,1),"actual cast "+attack):return
+		var root_hit:=Case.entry(game,attack)
+		if not check(Fight.valid_saved(game) and Hazards.valid_saved(game) and Hazards.covers(root_hit,actor.pos),"valid exact root commitment "+attack):return
+		var exit_point:=Fight.escape(game,root_hit,actor.pos,int(root_hit.activate)-int(root_hit.launch))
+		if not check(exit_point.is_finite() and Common.walk(game,1,exit_point,int(root_hit.activate)-25),"walk out of "+attack):return
+		Common.advance(game,int(root_hit.activate)+40)
+		if not check(root_hit.wave.contacts.is_empty() and Common.hp(actor)==100,"no tracking after warning "+attack):return
+		actor.pos=Vector3.RIGHT*2.
+		if not check(Case.request_cast(game,attack,1),"repeat "+attack):return
+		root_hit=Case.entry(game,attack)
+		Common.advance(game,root_hit.activate-40)
+		if not check(Common.hp(actor)==100,"no early contact "+attack):return
+		Common.advance(game,root_hit.activate+120)
+		if not check(Common.hp(actor)<100 and root_hit.wave.contacts.size()==1,"one real contact "+attack):return

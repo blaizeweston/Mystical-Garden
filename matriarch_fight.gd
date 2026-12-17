@@ -76,9 +76,9 @@ static func escape(game:Node,entry:Dictionary,at:Vector3,windup:int)->Vector3:
 		if float(distance)>budget:continue
 		for index in 24:
 			var candidate:=at+Vector3(cos(TAU*index/24.0),0,sin(TAU*index/24.0))*float(distance)
-			var margin:bool=Rules.strip(entry.slot).grow(.40).has_point(Vector2(candidate.x,candidate.z)) if entry.kind==Hazards.RIB else preload("res://boss_lair_fights.gd").inside_sweep(Rules.rake(entry.point,entry.face),candidate,.40)
+			var margin:=Hazards.covers(entry,candidate,.40)
 			if margin or game.battlefield.occupied(candidate,.48) or not game.battlefield.clear_line(at,candidate,game.Battlefield.CLEARANCE):continue
-			if entry.kind==Hazards.RIB and Rules.blocked(1<<int(entry.slot),candidate,.48):continue
+			if entry.kind==Hazards.RIB and Rules.blocked(Rules.raised_mask(entry.slot,entry.get("pattern",0)),candidate,.48):continue
 			return candidate
 	return Vector3.INF
 
@@ -116,6 +116,12 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 		"matriarch_rake":
 			entry=Hazards.rake(game,origin,face,now,damage)
 			plan.windup=Rules.RAKE_WINDUP_MS;plan.recovery=Rules.RAKE_RECOVERY_MS
+			if not safe_for_party(game,entry,plan.windup):return false
+		Rules.LANCE,Rules.CRUSH:
+			var lance:=mode==Rules.LANCE
+			if victim.distance_to(origin)>(Rules.LANCE_REACH if lance else Rules.CRUSH_RADIUS):return false
+			entry=Hazards.roots(game,mode,origin,face,now,damage)
+			plan.windup=entry.activate-now;plan.recovery=1650 if lance else 2050
 			if not safe_for_party(game,entry,plan.windup):return false
 		"matriarch_ribs":
 			var route:=victim
@@ -193,13 +199,13 @@ static func tick(game:Node,delta:float,now:int)->void:
 	# bounds are used, with only the new temporary rows omitted for her stride.
 	if distance>Rules.RAKE_RADIUS-1.0 or game.battlefield.occupied(game.tactics.position,.42):
 		# Her rake still needs reach. At range alternate between threatening
-		# the route and waking a bed, only from a legal planting position.
+		# the route, striking a lane and waking a bed, only from a legal planting position.
 		var pursuit:float=memory.get("nursery_chase",0.)+delta
 		memory.nursery_chase=pursuit
 		if pursuit>=2.1 and not game.battlefield.occupied(game.tactics.position,.42):
-			var first:=int(memory.nursery_cursor)%2
-			for offset in 2:
-				var remote:="matriarch_ribs" if (first+offset)%2==0 else "matriarch_hatch"
+			var ranged:=["matriarch_ribs",Rules.LANCE,"matriarch_hatch"]
+			for offset in ranged.size():
+				var remote:String=ranged[(int(memory.nursery_cursor)+offset)%ranged.size()]
 				if commit(game,remote,target,now):return
 			memory.nursery_chase=1.6
 		if now>=game.tactics.rooted_until:
@@ -207,7 +213,12 @@ static func tick(game:Node,delta:float,now:int)->void:
 			if distance<1.0 and game.battlefield.occupied(game.tactics.position,.42):goal=legal_point(game.battlefield,game.tactics.position,.68)
 			game.tactics.position=game.battlefield.nursery_stride(game.tactics.position,goal,pace*delta)
 		return
-	var rotation:=["matriarch_ribs","matriarch_rake","matriarch_ribs","matriarch_hatch"] if game.tactics.boss_phase==Rules.FINAL else ["matriarch_rake","matriarch_ribs","matriarch_hatch","matriarch_rake"]
+	# Mix changes of direction with real melee openings. Beyond the crush
+	# radius the same beat becomes a committed, sidesteppable root strike.
+	var close:=Rules.CRUSH if distance<=Rules.CRUSH_RADIUS else Rules.LANCE
+	var rotation:=["matriarch_rake","matriarch_ribs","matriarch_hatch",close,"matriarch_rake",Rules.LANCE]
+	if game.tactics.boss_phase==Rules.FINAL:
+		rotation=["matriarch_ribs","matriarch_rake",close,"matriarch_hatch",Rules.LANCE,"matriarch_ribs","matriarch_rake"]
 	var mode:String=rotation[posmod(int(memory.nursery_cursor),rotation.size())]
 	if commit(game,mode,target,now):return
 	# A blocked bed, two already raised strips or a no-escape rake doesn't
@@ -268,8 +279,8 @@ static func valid_saved(game:Node)->bool:
 	if game.tactics.winding_up:
 		var plan:Dictionary=memory.get("phase_plan",{})
 		if plan.get("mode","")!=game.tactics.attack_mode or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int or plan.began+plan.windup!=game.tactics.strike_at or not plan.get("from") is Vector3 or plan.from!=game.tactics.position or not plan.get("face") is Vector3 or not plan.face.is_finite() or not plan.get("hatches") is Array:return false
-		if plan.mode in ["matriarch_rake","matriarch_ribs"]:
-			if not game.enemy_hazards.any(func(entry):return entry.kind==plan.mode and entry.id==plan.get("hazard") and entry.activate==game.tactics.strike_at):return false
+		if plan.mode in ["matriarch_rake","matriarch_ribs",Rules.LANCE,Rules.CRUSH]:
+			if not game.enemy_hazards.any(func(entry):return entry.kind==plan.mode and entry.id==plan.get("hazard") and entry.activate==game.tactics.strike_at and entry.launch==plan.began and (entry.kind==Hazards.RIB or (entry.point==plan.from and entry.face==plan.face))):return false
 		elif plan.mode in ["matriarch_scream","matriarch_hatch"]:
 			if plan.windup!=(Rules.SCREAM_MS if plan.mode=="matriarch_scream" else Rules.HATCH_MS) or plan.hatches.size()>4:return false
 			if plan.mode=="matriarch_scream" and game.tactics.boss_phase!=Rules.MIDDLE:return false
