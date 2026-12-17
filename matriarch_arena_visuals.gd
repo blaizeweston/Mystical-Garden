@@ -14,7 +14,7 @@ static var socket_dark:StandardMaterial3D
 static var socket_awake:StandardMaterial3D
 static var rootwood:StandardMaterial3D
 static var buried_wood:StandardMaterial3D
-static var rib_meshes:Array[Mesh]=[]
+static var root_forms:Array[PackedScene]=[]
 static var cup_mesh:Mesh
 const RAISED_ANGLE:=1.36
 
@@ -29,11 +29,17 @@ static func resources()->void:
 	rootwood.albedo_texture=preload("res://assets/enemies/orchard_walking_grove_Bark albedo.png")
 	rootwood.emission_enabled=true;rootwood.emission=Color("#5d4942");rootwood.emission_energy_multiplier=.10
 	buried_wood=rootwood.duplicate() as StandardMaterial3D;buried_wood.albedo_color=Color("#b4a38c")
-	# The imported hooks are baked in the grounded pose. Keep a single
-	# copy of the carved surfaces for previews, raised rows and rejoin.
+	# Keep one shared mesh and skin per variant. Only the pose belongs
+	# to the individual root, including on a reconstructed bank.
 	var study:Node=load("res://assets/enemies/hollow_matriarch/nursery_ribs.glb").instantiate()
 	for i in 3:
-		rib_meshes.append((study.get_node("Ivory%d"%i) as MeshInstance3D).mesh)
+		var spine:=study.get_node("Root%d/Skeleton3D"%i) as Skeleton3D
+		var rib:=spine.get_node("Ivory%d"%i) as MeshInstance3D
+		spine.name="Spine";rib.name="Rib";rib.owner=spine
+		var form:=PackedScene.new()
+		var error:=form.pack(spine)
+		assert(error==OK)
+		root_forms.append(form)
 	cup_mesh=(study.get_node("RootCup") as MeshInstance3D).mesh
 	study.free()
 
@@ -213,26 +219,69 @@ static func row_group(slot:int,pattern:=0)->Node3D:
 		var inward:=Rules.inward(slot,tooth)
 		pivot.rotation.y=atan2(inward.x,inward.z)
 		# Derive variation from the committed sockets, including after a rejoin.
-		var variant:=(tooth+int(tooth>=6)+slot+pattern)%rib_meshes.size()
-		var rib:=Model.mesh(pivot,rib_meshes[variant],bark,Vector3.UP*.038)
-		rib.name="Rib"
-		rib.set_meta("lean",.078*sin(tooth*4.1+slot+pattern*.47))
+		var variant:=(tooth+int(tooth>=6)+slot+pattern)%root_forms.size()
+		var spine:=root_forms[variant].instantiate() as Skeleton3D
+		pivot.add_child(spine)
+		(spine.get_node("Rib") as MeshInstance3D).material_override=bark
+		spine.set_meta("phase",tooth*4.1+slot+pattern*.47)
 		Model.mesh(pivot,cup_mesh,bark,Vector3.ZERO).name="RootCup"
-	pose_ribs(group,1.,true,1.)
+	pose_ribs(group,1.,1.,1.)
 	return group
 
-static func pose_ribs(group:Node3D,t:float,active:bool,decay:float)->void:
-	# Rise, hold high, accelerate down into the dirt, pause at impact and rebound.
-	var angle:=RAISED_ANGLE*(1.-pow(smoothstep(.76,1.,t),2.))
-	if active:angle=RAISED_ANGLE*smoothstep(.28,1.,decay)
+# The skin is authored in the exact impact pose. Propagate the bend from
+# heel to tip in encounter time, so a late observer sees the same gesture.
+static func flex_root(spine:Skeleton3D,t:float,age:float,sink:float)->float:
+	var phase:float=spine.get_meta("phase")
+	var delay:=.5+.5*sin(phase)
+	var growing:=age<0.
+	var growth:=smoothstep(.21+.145*delay,.57+.115*delay,t)
+	var withdraw:=smoothstep(.12*delay,.84+.16*delay,sink)
+	var length:=growth*(1.-withdraw)
+	var angle:=RAISED_ANGLE
+	var clock:=t*Rules.RIB_WINDUP_MS*.001 if growing else age
+	var fold:=1.-growth+withdraw
+	var flex:float
+	if growing:
+		# Gather, then lash. The tip holds the backswing after the heel
+		# starts down, but every link arrives on the committed frame.
+		angle*=1.-smoothstep(.72+.045*delay,.99,t)
+		flex=1.-smoothstep(.84,1.,t)
+	else:
+		angle*=smoothstep(.085+.09*delay,.56+.12*delay,age)
+		flex=angle/RAISED_ANGLE
+	var sway:=.102*sin(phase+clock*2.8)*flex
+	spine.position.y=.038-.23*(1.-length)
+	spine.basis=(Basis(Vector3.BACK,sway)*Basis(Vector3.RIGHT,-angle)).scaled_local(
+		Vector3(.5+.5*length,.12+.88*length,.04+.96*length))
+
+	var previous:=Quaternion.IDENTITY
+	for i in spine.get_bone_count():
+		var u:=float(i)/float(spine.get_bone_count()-1)
+		var wave:=phase+clock*3.8-4.8*u
+		var curl:=1.93*fold+.4*sin(wave)+.17*cos(phase+clock*1.5)
+		var pitch:=(curl*u-.13*sin(PI*u))*flex
+		if growing:
+			pitch+=angle-RAISED_ANGLE*(1.-smoothstep(.72+.045*delay+.115*u,.99+.01*u,t))
+			pitch+=u*(.68*(1.-smoothstep(.37,.65,t))-.32*smoothstep(.58,.79,t))*flex
+		else:
+			pitch+=angle-RAISED_ANGLE*smoothstep(.085+.09*delay+.16*u,.56+.12*delay+.18*u,age)
+		var bend:=Quaternion(Vector3.RIGHT,pitch)*Quaternion(Vector3.UP,.29*cos(wave)*u*flex)
+		# Convert absolute tangent angles to local bends along the chain.
+		spine.set_bone_pose_rotation(i,previous.inverse()*bend)
+		previous=bend
+	return length
+
+static func pose_ribs(group:Node3D,t:float,decay:float,age:=-1.,sink:=0.)->void:
 	var bark:ShaderMaterial=group.get_meta("bark")
-	bark.set_shader_parameter("charge",1.-smoothstep(.0,.65,decay) if active else smoothstep(.52,1.,t))
-	group.position.y=0. if active else lerpf(-2.22,0.,smoothstep(.21,.62,t))
-	for pivot in group.get_children():
-		# Uneven growth while upright. Return squarely to the host footprint at impact.
-		var rib:=pivot.get_node("Rib") as MeshInstance3D
-		var lean:float=rib.get_meta("lean")
-		rib.basis=Basis(Vector3.BACK,lean*angle/RAISED_ANGLE)*Basis(Vector3.RIGHT,-angle)
+	bark.set_shader_parameter("charge",1.-smoothstep(.0,.65,decay) if age>=0. else smoothstep(.52,1.,t))
+	for pivot:Node3D in group.get_children():
+		var spine:=pivot.get_node("Spine") as Skeleton3D
+		var extension:=flex_root(spine,t,age,sink)
+		(pivot.get_node("RootCup") as Node3D).scale=Vector3.ONE*maxf(extension,.001)
+		spine.visible=extension>.001
+
+static func withdraw_roots(progress:float,group:Node3D)->void:
+	pose_ribs(group,1.,1.,Rules.RIB_LIFE_MS*.001+progress*Rules.RIB_SINK_MS*.001,progress)
 
 static func update_rows(root:Node3D,mask:int)->void:
 	root.set_meta("rib_mask",mask)
@@ -246,7 +295,7 @@ static func update_rows(root:Node3D,mask:int)->void:
 			if old==null:root.add_child(row_group(slot,pattern))
 		elif old!=null:
 			old.name="Sinking%d"%slot
-			var tween:=old.create_tween();tween.tween_property(old,"position:y",-2.22,Rules.RIB_SINK_MS*.001)
+			var tween:=old.create_tween();tween.tween_method(withdraw_roots.bind(old),0.,1.,Rules.RIB_SINK_MS*.001)
 			tween.tween_callback(old.queue_free)
 
 static func update(stage:Node,field:RefCounted)->bool:
@@ -354,13 +403,15 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 			if show_preview:
 				if not hint.has("ribs"):
 					hint.ribs=row_group(slot,pattern);hint.root.add_child(hint.ribs)
-				pose_ribs(hint.ribs,t,active,1.-fade)
+				pose_ribs(hint.ribs,t,1.-fade,0. if active else -1.)
 				for part:Node3D in hint.ribs.get_children():
 					part.visible=part.position.distance_to(fx.observer)<=fx.sight+1.
 				hint.ribs.show()
 			if raised:
 				var strip:=fx.stage.terrain.get_node_or_null("MatriarchNursery/Strip%d"%slot) as Node3D
-				if strip!=null:pose_ribs(strip,1.,true,1.-fade)
+				if strip!=null:
+					var age:=maxf(0.,Rules.RIB_LIFE_MS*.001-float(event.remaining))
+					pose_ribs(strip,1.,1.-fade,age)
 		Rules.LANCE:
 			lance_warning(fx,lines,fill,start,start.direction_to(fx.point(event.face)),t,fade if active else 0.)
 		Rules.CRUSH:

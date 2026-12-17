@@ -75,19 +75,30 @@ func run()->void:
 	check(not Rules.valid_word(Rules.KIND,Rules.view_word(Rules.FINAL,7)) and not Rules.valid_word(Rules.KIND,6),"invalid or too many mask bits rejected")
 	check(Enemies.matriarch_presentation(Enemies.encode(22,0,0)|Enemies.MATRIARCH_PRESENTATION) and Enemies.matriarch_presentation(Enemies.encode(24,0,0)|Enemies.MATRIARCH_PRESENTATION) and not Enemies.matriarch_presentation(Enemies.encode(24,0,0)|Enemies.MATRIARCH_PRESENTATION|Enemies.BOTANICAL_PRESENTATION),"presentation bit distinguishes old and marked bodies")
 	var ribs:=Art.row_group(0,2);root.add_child(ribs);check(ribs.get_child_count()==10,"ten active sockets in two banks")
-	Art.pose_ribs(ribs,.72,false,0.)
+	var first:=ribs.get_child(0).get_node("Spine") as Skeleton3D
+	var last:=first.get_bone_count()-1
 	var tip:=Vector3(0,0,Rules.RIB_WIDTH)
-	var first:=ribs.get_child(0).get_node("Rib") as MeshInstance3D
+	Art.pose_ribs(ribs,.41,0.)
+	var neighbor:=ribs.get_child(1).get_node("Spine") as Skeleton3D
+	check(not is_equal_approx(first.scale.z,neighbor.scale.z),"neighboring roots emerge at different rates")
+	Art.pose_ribs(ribs,.72,0.)
 	check((first.transform*tip).y>1.82,"lifted above the ground during warning")
-	Art.pose_ribs(ribs,1.,true,0.)
+	check(not first.get_bone_global_pose(last).basis.is_equal_approx(first.get_bone_global_rest(last).basis),"the tip bends relative to the planted heel")
+	Art.pose_ribs(ribs,.88,0.)
+	check(not first.get_bone_pose_rotation(last-1).is_equal_approx(Quaternion.IDENTITY),"bend travels through the spine on the downswing")
+	Art.pose_ribs(ribs,1.,0.,0.)
 	check((first.transform*tip).y<.05,"tooth meets dirt on the deadline")
 	# Test both width rails at each rule section and every vertex on
-	# each imported carving, including the small flanges and barbs.
+	# each imported root, including the forked secondary tips.
 	var carvings:Dictionary={}
 	var rebuilt:=Art.row_group(0,2)
 	for pivot:Node3D in ribs.get_children():
-		var tooth:=pivot.get_node("Rib") as MeshInstance3D
-		var restored:=rebuilt.get_node(str(pivot.name)+"/Rib") as MeshInstance3D
+		var spine:=pivot.get_node("Spine") as Skeleton3D
+		var tooth:=spine.get_node("Rib") as MeshInstance3D
+		check(tooth.get_node(tooth.skeleton)==spine and tooth.skin.get_bind_count()==Rules.SECTIONS,"every root has its own bound spine")
+		for joint in spine.get_bone_count():
+			check(spine.get_bone_global_pose(joint).is_equal_approx(spine.get_bone_global_rest(joint)),"no residual skin deflection at impact")
+		var restored:=rebuilt.get_node(str(pivot.name)+"/Spine/Rib") as MeshInstance3D
 		check(tooth.mesh==restored.mesh and tooth.material_override!=restored.material_override,"stable carving after rebuild, independent charge per row")
 		var cup:=pivot.get_node("RootCup") as MeshInstance3D
 		var bounds:=cup.get_aabb()
@@ -97,7 +108,7 @@ func run()->void:
 		var rails:Dictionary={}
 		var vertices:PackedVector3Array=tooth.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		for vertex in vertices:
-			var at:=pivot.transform*(tooth.transform*vertex)
+			var at:=pivot.transform*spine.transform*tooth.transform*vertex
 			check(Rules.rib_hit(0,2,at),"grounded rib is inside its contact footprint")
 			var t:=inverse_lerp(Rules.along(0.),Rules.along(1.),vertex.z)
 			if is_equal_approx(absf(vertex.x),Rules.half_width(t)):
@@ -107,8 +118,18 @@ func run()->void:
 					rails[Vector2i(roundi(t*Rules.SECTIONS),int(signf(vertex.x)))]=true
 		check(rails.size()==2*(Rules.SECTIONS+1),"both edges meet every warning section")
 	check(carvings.size()==3,"all three rib carvings in a single volley")
+	Art.pose_ribs(ribs,1.,1.,1.)
+	var rebound:=first.get_bone_global_pose(last)
+	Art.pose_ribs(ribs,1.,1.,3.4)
+	Art.pose_ribs(rebuilt,1.,1.,3.4)
+	var rejoined:=rebuilt.get_child(0).get_node("Spine") as Skeleton3D
+	check(not first.get_bone_global_pose(last).is_equal_approx(rebound),"an upright root stays alive")
+	check(first.transform.is_equal_approx(rejoined.transform) and first.get_bone_global_pose(last).is_equal_approx(rejoined.get_bone_global_pose(last)),"rejoin recovers the same pose without playing the slam")
+	Art.withdraw_roots(.6,rebuilt)
+	check(rejoined.scale.z<.7 and not first.scale.is_equal_approx(rejoined.scale),"expiring roots curl back independently")
+	Art.withdraw_roots(1.,rebuilt)
+	check(not rejoined.visible,"tip retracts below ground")
 	rebuilt.free()
-	Art.pose_ribs(ribs,1.,true,1.)
 	check((first.transform*tip).y>1.82,"the raised rib now blocks only its socket")
 	var patterns:={}
 	for serial in 64:patterns[Rules.chosen_pattern(31,serial,0)]=true
