@@ -1,5 +1,9 @@
 # Asset credits
 
+## The Hollow Matriarch and nursery brood
+
+The owner approved the original Briar Widow study with its hollow cradle, bent rake and crown fanning behind the face on December 17, 2026. The local editable file is `Incoming_Models/Enemies/The Hollow Matriarch/Blender Study 02/The Briar Widow.blend` in the asset review collection (SHA-256 `0c37c04af4fa8bca44b3008492fec5b906867b9926fc2f66831820ac3062ebff`). Run the [Blender 5.2 exporter](../../tools/author_hollow_matriarch.py) from that scene to rebuild the [runtime pair](../enemies/hollow_matriarch). It bakes one mother and one reusable sapling in place, with vertex pigments and a tissue mask for the project-authored cambium shader. Preserve the mother's AnimationPlayer import override. Dropping key 182 shortens the wrist reach at impact. No external models, materials or animations.
+
 ## The Nameless Bloom and bed guardians
 
 Original project-authored Mourning Star study, approved with translucent petal layering on December 17, 2026. The editable source is in the local asset review collection under `Incoming_Models/Enemies/The Nameless Bloom/Blender Study/The Nameless Bloom.blend` (SHA-256 `1f1064e8e5d5f7ae9b6f1fcb524bf907ee8eb10802c2adfacfd3e3942d1d15f2`). [Blender exporter](../../tools/author_nameless_bloom.py) resamples the approved surface grids and pose keys into [runtime meshes](../enemies/nameless_bloom) with vertex pigments and a dedicated translucent layer. The material and motion playback are project-authored. No third-party assets.

@@ -12,15 +12,38 @@ func check(ok:bool,detail:String)->void:
 func run()->void:
 	if not Common.isolated("matriarch_model"):quit(1);return
 	var model:=Models.make();root.add_child(model)
-	var tendrils:Array=model.get_meta("tendrils");var arms:Array=model.get_meta("arms")
-	var rest:Vector3=tendrils[0].rotation
+	var rig:=model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var sap:ShaderMaterial=model.get_meta("sap")
+	var crown:=rig.find_bone("Catkin_00")
+	var rest:=rig.get_bone_global_pose(crown)
 	Models.pose(model,{"mode":"matriarch_scream","elapsed":1.0},0,0,Rules.MIDDLE)
-	check(tendrils.size()==10 and arms.size()==2 and tendrils[0].rotation.distance_to(rest)>.7,"independent pale limbs and hair rising during scream")
-	check(model.get_meta("cracks").filter(func(item):return item.visible).size()==5,"middle cracks are visibly progressive")
+	var lifted:=rig.get_bone_global_pose(crown)
+	check(rig.find_bone("Catkin_11")>=0 and lifted.basis.get_rotation_quaternion().angle_to(rest.basis.get_rotation_quaternion())>.7,"twelve independent stems rise during scream")
+	check(is_equal_approx(sap.get_shader_parameter("fractures"),.5),"middle fissures")
 	Models.pose(model,{"mode":"matriarch_braced","elapsed":0.0},0,0,Rules.FINAL)
-	check(model.get_meta("cracks").filter(func(item):return item.visible).size()==8 and Vector3(arms[1].fore.position).length()>3.0 and Vector3(arms[0].palm.position).y<.40,"one planted hand, extended rake and final fissures")
+	var finger:=rig.find_bone("Root_hook_3_001")
+	var rest_axes:=rig.get_bone_global_rest(finger).basis
+	var claw_tip:=rig.get_bone_global_pose(finger)*(rest_axes.inverse()*Vector3(.047,-.31,1.29))
+	check(is_equal_approx(sap.get_shader_parameter("fractures"),1.) and absf(claw_tip.x)<.4 and absf(claw_tip.z-Rules.RAKE_RADIUS)<.25 and claw_tip.y<.4,"rake reaches ground near the warned edge at contact, final fissures")
+	var arm:=rig.find_bone("R_Bough")
+	var elbow:=rig.find_bone("R_Forearm")
+	var hand:=rig.find_bone("Rake_pivot")
+	# The study uses sibling pivots under Anchor. Compare in skeleton space.
+	var rest_joint:=rig.get_bone_global_rest(elbow).origin
+	var lower:=rest_joint.distance_to(rig.get_bone_global_rest(hand).origin)
+	var upper:=rest_joint.distance_to(rig.get_bone_global_rest(arm).origin)
+	for i in 37:
+		Models.pose(model,{"mode":"matriarch_rake","elapsed":i/36.},0,0,Rules.OPENING)
+		var joint:=rig.get_bone_global_pose(elbow).origin
+		check(absf(joint.distance_to(rig.get_bone_global_pose(arm).origin)-upper)<.01 and absf(joint.distance_to(rig.get_bone_global_pose(hand).origin)-lower)<.01,"no stretch in planted rake")
 	var sapling:=Models.make(true);root.add_child(sapling);Models.bud(sapling,.5)
 	check(sapling.scale.x>0.1 and sapling.scale.x<1.0,"sapling rises from actual bed point")
+	var sibling:=Models.make(true);root.add_child(sibling)
+	Models.pose(sibling,{},PI,.8,Rules.OPENING)
+	var young:=sapling.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var twin:=sibling.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	check(young.mesh==twin.mesh and young.material_override!=twin.material_override and young.mesh.get_surface_count()==1 and sapling.get_meta("player").current_animation_position!=sibling.get_meta("player").current_animation_position,"brood share one surface but retain independent pose and light")
+	sibling.free()
 	for mask in 16:
 		if Rules.count_bits(mask)>2:continue
 		var field:=Field.new();field.configure(1,4,12345,Rules.KIND,Rules.view_word(Rules.FINAL,mask))

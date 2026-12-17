@@ -76,7 +76,9 @@ func exercise(game:Node)->void:
 	if not check(hatches.size()==2 and hatches[0].bed==hatches[1].bed and hatches[0].bed in Rules.active_beds(Rules.OPENING),"opening saplings emerge as a group"):return
 	Common.advance(game,game.tactics.strike_at)
 	if not check(Fight.count_brood(game)==2 and Fight.brood_limit(game)==2 and Fight.sites(game,Rules.OPENING).is_empty(),"solo brood cap enforced; no extra hatch at cap"):return
+	game._process(.05)
 	for i in game.encounter.scout_count():
+		if not check(game.stage.scout_models[i].model.get_meta("sapling",false),"bed hatch becomes a live animated sapling"):return
 		if not check(game.encounter.scout(i).summoned and game.encounter.scout(i).get("matriarch_sapling",{}).has("bed"),"actual targetable encounter-only nursery brood"):return
 	# Exercise the ordinary sapling pursuit across a currently blocking
 	# row. It must route around an end or via an omitted socket.

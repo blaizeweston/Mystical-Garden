@@ -89,6 +89,8 @@ static func cut(game:Node,peer:int,slot:int)->bool:
 	return not game.encounter.alive(slot)
 
 static func nursery_view(stage:Node,phase:int,mask:int)->bool:
+	var boss:Node3D=stage.foe_model.model
+	if not boss.has_meta("sapling") or boss.get_meta("sapling") or boss.find_children("*","Skeleton3D",true,false).size()!=1:return false
 	var nursery:Node=stage.terrain.get_node_or_null("MatriarchNursery")
 	if nursery==null or nursery.get_meta("map_key",Vector3i.ZERO)!=stage.visual_field.configured_key or nursery.get_meta("phase",-1)!=phase or nursery.get_meta("rib_mask",-1)!=mask:return false
 	for name in ["TurnedEarth","RootwoodBeds","BuriedRibSeams","PaleFronds","Nursery_fern_e","Nursery_fungus_a"]:
