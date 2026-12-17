@@ -81,15 +81,33 @@ func run()->void:
 	check((first.transform*tip).y>1.82,"lifted above the ground during warning")
 	Art.pose_ribs(ribs,1.,true,0.)
 	check((first.transform*tip).y<.05,"tooth meets dirt on the deadline")
-	# Check actual grounded mesh vertices rather than just the socket centers.
-	var tooth_world:Node3D=ribs.get_child(0)
-	var vertices:PackedVector3Array=first.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	for vertex in vertices:
-		var at:=tooth_world.transform*(first.transform*vertex)
-		check(Rules.rib_hit(0,2,at),"grounded rib is inside its contact footprint")
-		var t:=inverse_lerp(Rules.along(0.),Rules.along(1.),vertex.z)
-		if is_equal_approx(absf(vertex.x),Rules.half_width(t)):
-			check(not Rules.rib_hit(0,2,at+Vector3.RIGHT*signf(vertex.x)*.003),"no invisible hit beyond the model edge")
+	# Test both width rails at each rule section and every vertex on
+	# each imported carving, including the small flanges and barbs.
+	var carvings:Dictionary={}
+	var rebuilt:=Art.row_group(0,2)
+	for pivot:Node3D in ribs.get_children():
+		var tooth:=pivot.get_node("Rib") as MeshInstance3D
+		var restored:=rebuilt.get_node(str(pivot.name)+"/Rib") as MeshInstance3D
+		check(tooth.mesh==restored.mesh and tooth.material_override!=restored.material_override,"stable carving after rebuild, independent charge per row")
+		var cup:=pivot.get_node("RootCup") as MeshInstance3D
+		var bounds:=cup.get_aabb()
+		check(bounds.position.x>=-Rules.BASE_HALF and bounds.end.x<=Rules.BASE_HALF and bounds.position.z>=Rules.along(0.) and bounds.end.z<=Rules.RIB_THICKNESS*.5,"root cup stays in its socket")
+		if carvings.has(tooth.mesh):continue
+		carvings[tooth.mesh]=true
+		var rails:Dictionary={}
+		var vertices:PackedVector3Array=tooth.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for vertex in vertices:
+			var at:=pivot.transform*(tooth.transform*vertex)
+			check(Rules.rib_hit(0,2,at),"grounded rib is inside its contact footprint")
+			var t:=inverse_lerp(Rules.along(0.),Rules.along(1.),vertex.z)
+			if is_equal_approx(absf(vertex.x),Rules.half_width(t)):
+				var outward:=pivot.basis.x*signf(vertex.x)
+				check(not Rules.rib_hit(0,2,at+outward*.003),"no invisible hit beyond the model edge")
+				if absf(t*Rules.SECTIONS-roundf(t*Rules.SECTIONS))<.0001:
+					rails[Vector2i(roundi(t*Rules.SECTIONS),int(signf(vertex.x)))]=true
+		check(rails.size()==2*(Rules.SECTIONS+1),"both edges meet every warning section")
+	check(carvings.size()==3,"all three rib carvings in a single volley")
+	rebuilt.free()
 	Art.pose_ribs(ribs,1.,true,1.)
 	check((first.transform*tip).y>1.82,"the raised rib now blocks only its socket")
 	var patterns:={}

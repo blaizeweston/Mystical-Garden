@@ -14,8 +14,8 @@ static var socket_dark:StandardMaterial3D
 static var socket_awake:StandardMaterial3D
 static var rootwood:StandardMaterial3D
 static var buried_wood:StandardMaterial3D
-static var rib_mesh:ArrayMesh
-static var ridge_mesh:ArrayMesh
+static var rib_meshes:Array[Mesh]=[]
+static var cup_mesh:Mesh
 const RAISED_ANGLE:=1.36
 
 static func resources()->void:
@@ -29,39 +29,13 @@ static func resources()->void:
 	rootwood.albedo_texture=preload("res://assets/enemies/orchard_walking_grove_Bark albedo.png")
 	rootwood.emission_enabled=true;rootwood.emission=Color("#5d4942");rootwood.emission_energy_multiplier=.10
 	buried_wood=rootwood.duplicate() as StandardMaterial3D;buried_wood.albedo_color=Color("#b4a38c")
-	# Local +Z is the strike direction. At impact the widest vertices
-	# are exactly on the tapered boundary used by the host.
-	var surface:=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var previous:=PackedVector3Array()
-	var spine:Array[Vector3]=[]
-	var widths:Array[float]=[]
-	for j in Rules.SECTIONS+1:
-		var t:=float(j)/Rules.SECTIONS
-		var ring:=PackedVector3Array()
-		var arch:=sin(PI*t)
-		var radius:=.023+.16*(1.-t)
-		var height:=radius+.37*arch
-		var width:=Rules.half_width(t)
-		for k in 12:
-			var angle:=TAU*k/12.
-			ring.append(Vector3(width*cos(angle),height+radius*sin(angle),Rules.along(t)))
-		# A dark winding seam in the back of each ivory hook.
-		if j>0 and j<Rules.SECTIONS:
-			spine.append(Vector3(.12*arch*sin(6.*t),height+radius*.89,Rules.along(t)))
-			widths.append(lerpf(.079,.015,t))
-		if j>0:
-			for k in 12:
-				var next:=(k+1)%12
-				for point:Vector3 in [previous[k],ring[next],previous[next],previous[k],ring[k],ring[next]]:
-					surface.set_uv(Vector2(point.x+.5,point.z));surface.add_vertex(point)
-		if j in [0,Rules.SECTIONS]:
-			for k in range(1,11):
-				for index in ([0,k,k+1] if j==0 else [0,k+1,k]):
-					surface.set_uv(Vector2(.5,.5));surface.add_vertex(ring[index])
-		previous=ring
-	surface.index();surface.generate_normals()
-	rib_mesh=surface.commit()
-	ridge_mesh=Model.tube(spine,widths)
+	# The imported hooks are baked in the grounded pose. Keep a single
+	# copy of the carved surfaces for previews, raised rows and rejoin.
+	var study:Node=load("res://assets/enemies/hollow_matriarch/nursery_ribs.glb").instantiate()
+	for i in 3:
+		rib_meshes.append((study.get_node("Ivory%d"%i) as MeshInstance3D).mesh)
+	cup_mesh=(study.get_node("RootCup") as MeshInstance3D).mesh
+	study.free()
 
 static func root_path(slot:int)->Array[Vector3]:
 	var at:=Rules.bed(slot);var direction:=at.normalized();var side:=direction.cross(Vector3.UP)
@@ -228,6 +202,9 @@ static func row_group(slot:int,pattern:=0)->Node3D:
 	resources()
 	var group:=Node3D.new();group.name="Strip%d"%slot
 	group.set_meta("pattern",pattern)
+	var bark:=ShaderMaterial.new()
+	bark.shader=Model.CAMBIUM
+	group.set_meta("bark",bark)
 	for tooth in Rules.TEETH:
 		if not Rules.enabled(pattern,tooth):continue
 		var pivot:=Node3D.new();group.add_child(pivot)
@@ -235,10 +212,12 @@ static func row_group(slot:int,pattern:=0)->Node3D:
 		pivot.position=Rules.socket(slot,tooth,pattern)
 		var inward:=Rules.inward(slot,tooth)
 		pivot.rotation.y=atan2(inward.x,inward.z)
-		var rib:=Model.mesh(pivot,rib_mesh,Model.wood,Vector3.UP*.038)
+		# Derive variation from the committed sockets, including after a rejoin.
+		var variant:=(tooth+int(tooth>=6)+slot+pattern)%rib_meshes.size()
+		var rib:=Model.mesh(pivot,rib_meshes[variant],bark,Vector3.UP*.038)
 		rib.name="Rib"
-		Model.mesh(rib,ridge_mesh,rootwood,Vector3.ZERO)
-		Model.joint(pivot,Vector3.UP*.10,Vector3(Rules.BASE_HALF*2,.49,Rules.RIB_THICKNESS),rootwood)
+		rib.set_meta("lean",.078*sin(tooth*4.1+slot+pattern*.47))
+		Model.mesh(pivot,cup_mesh,bark,Vector3.ZERO).name="RootCup"
 	pose_ribs(group,1.,true,1.)
 	return group
 
@@ -246,9 +225,14 @@ static func pose_ribs(group:Node3D,t:float,active:bool,decay:float)->void:
 	# Rise, hold high, accelerate down into the dirt, pause at impact and rebound.
 	var angle:=RAISED_ANGLE*(1.-pow(smoothstep(.76,1.,t),2.))
 	if active:angle=RAISED_ANGLE*smoothstep(.28,1.,decay)
+	var bark:ShaderMaterial=group.get_meta("bark")
+	bark.set_shader_parameter("charge",1.-smoothstep(.0,.65,decay) if active else smoothstep(.52,1.,t))
 	group.position.y=0. if active else lerpf(-2.22,0.,smoothstep(.21,.62,t))
 	for pivot in group.get_children():
-		pivot.get_node("Rib").rotation.x=-angle
+		# Uneven growth while upright. Return squarely to the host footprint at impact.
+		var rib:=pivot.get_node("Rib") as MeshInstance3D
+		var lean:float=rib.get_meta("lean")
+		rib.basis=Basis(Vector3.BACK,lean*angle/RAISED_ANGLE)*Basis(Vector3.RIGHT,-angle)
 
 static func update_rows(root:Node3D,mask:int)->void:
 	root.set_meta("rib_mask",mask)

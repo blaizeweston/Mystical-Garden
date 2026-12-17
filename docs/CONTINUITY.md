@@ -4,6 +4,12 @@ Updated 2026-12-17 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Matriarch rib art review · December 17, 2026
+
+**Awaiting owner review.** `feature/matriarch-rib-art` starts at local main `d3c845fdbd29272a22a85047aa67b0fda73aceca`. [Three carved hooks and a root cup](../assets/source/ART_CREDITS.md#the-hollow-matriarch-and-nursery-brood) replace the original smooth ribs in the review checkout. Preserve the existing footprint, slam timing, per-socket gaps, terrain and damage. The Drowned art choice is deferred.
+
+**Review evidence.** In the local asset review collection, open `Incoming_Models/Enemies/The Hollow Matriarch/Rib study/Review/Rib slam - before and after.mp4`. Left is unchanged main and right is the revision. Both controlled expeditions use layout 40 in two orientations at 1100 × 720. The end repeats contact at one-third speed. See `.godot/validation/executions/mr17-carved-<fixture>/<fixture>/verdict.json` in the review checkout for `matriarch_model`, `matriarch_live`, `matriarch_coop` and `dev02_lifecycle`. These focused checks cover the actual contact edges, 168 layout/site combinations, solo and two-player combat and practice reset.
+
 ### Hollow Matriarch and brood · December 17, 2026
 
 **Integrated.** Local main fast-forwarded from `e1e9f12f52691919dc21c373d6fce4ea5355635d` to `feature/matriarch-rib-slam` at `8694a2370199bb34de7e2b7c5da06355f19989e8`. The owner approved the [Briar Widow and saplings](../assets/source/ART_CREDITS.md#the-hollow-matriarch-and-nursery-brood) with the faster [rake, rib volleys, Taproot and Cradle Crush](ARCHITECTURE.md#the-hollow-matriarch). Preserve matching peers, historical nests, rewards, damage tables and brood limits. The Drowned Congregation and its minions are next for art review.
