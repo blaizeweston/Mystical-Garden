@@ -19,6 +19,8 @@ const REGROW_BUD_MS:=1800
 const RESTORE_MS:=3200
 const RINGS:=[0.0,4.2,7.0,9.65,12.4]
 const RING_BEAT_MS:=1750
+const PETAL_STEP:=TAU/ANCHOR_COUNT
+const RESTORE_FRACTION:=.44
 const RING_SCALE:=.92
 const LANE_WINDUP_MS:=1800
 const LANE_WIDTH:=1.50
@@ -79,6 +81,12 @@ static func contains_ring(inner:float,outer:float,at:Vector3)->bool:
 	# Half-open partition: a shared boundary belongs to the inner band;
 	# the degenerate first annulus also admits the central stem.
 	return (distance>inner or is_zero_approx(inner)) and distance<=outer
+
+# Two complementary sets of six petals. Exactly one set owns each seam.
+static func contains_petal(axis:float,half:int,at:Vector3)->bool:
+	if not contains_ring(0.,ARENA_RADIUS,at):return false
+	var angle:=atan2(at.z,at.x) if not at.is_zero_approx() else 0.
+	return (cos((angle-axis)*ANCHOR_COUNT)>=0.)==(half==0)
 
 static func pack(at:Vector3)->Array:
 	return [at.x,0,at.z]

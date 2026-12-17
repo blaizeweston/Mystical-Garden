@@ -62,6 +62,11 @@ static func safe_from(game:Node,at:Vector3,entries:Array,windup_ms:int)->Vector3
 			var candidate:=at+direction*float(distance)
 			if game.battlefield.occupied(candidate,.50) or not game.battlefield.clear_line(at,candidate,game.Battlefield.CLEARANCE):continue
 			if entries.any(func(entry):return Hazards.covers(entry,candidate)):continue
+			# The actor may stop short. Require a landing comfortably inside a
+			# petal gap, even when its center is just across an angular seam.
+			if entries.size()==1 and entries[0].kind==Hazards.PETAL_KIND:
+				var offset:=fposmod(atan2(candidate.z,candidate.x)-float(entries[0].axis),Rules.PETAL_STEP*.5)
+				if candidate.length()*sin(absf(offset-Rules.PETAL_STEP*.25))<.32:continue
 			var overlaps:=false
 			for slot in Rules.ANCHOR_COUNT:
 				if game.encounter.alive(slot) and candidate.distance_to(Rules.anchor(slot))<Rules.GUARDIAN_RADIUS+.35:overlaps=true;break
@@ -73,19 +78,35 @@ static func can_escape(game:Node,entries:Array,windup_ms:int)->bool:
 		if game.Life.alive(actor) and not safe_from(game,actor.pos,entries,windup_ms).is_finite():return false
 	return true
 
-static func commit(game:Node,mode:String,now:int)->bool:
+static func commit(game:Node,mode:String,now:int,focus:=Vector3.ZERO)->bool:
 	var memory:Dictionary=game.tactics.memory
 	var phase:int=game.tactics.boss_phase
 	var damage:float=game.Director.Balance.boss_hit(game,game.Enemies.get_kind(Rules.KIND),mode)
 	var plan:Dictionary={"mode":mode,"from":Vector3.ZERO,"to":Vector3.ZERO,"origin":Vector3.ZERO,"face":Vector3.ZERO,"began":now,"windup":0,"recovery":1850,"areas":[],"lanes":[],"sites":[]}
 	var entries:Array[Dictionary]=[]
 	if mode=="bloom_rings":
-		for band in Rules.RINGS.size()-1:entries.append(Hazards.ring(game,band,now,damage))
+		var inward:=int(memory.get("bloom_cycles",0))%2==1
+		for i in Rules.RINGS.size()-1:
+			var band:=Rules.RINGS.size()-2-i if inward else i
+			entries.append(Hazards.ring(game,band,now,damage,inward))
 		plan.windup=(Rules.RINGS.size()-1)*Rules.RING_BEAT_MS;plan.recovery=2200
 		if not can_escape(game,[entries[0]],Rules.RING_BEAT_MS):return false
+	elif mode=="bloom_petals":
+		var axis:=atan2(focus.z,focus.x) if not focus.is_zero_approx() else 0.
+		for half in 2:
+			var petal:=Hazards.petals(game,axis,half,now,damage)
+			if not can_escape(game,[petal],Rules.RING_BEAT_MS):return false
+			entries.append(petal)
+		plan.windup=2*Rules.RING_BEAT_MS;plan.recovery=1100
 	elif mode=="bloom_cones":
 		var beat:int=memory.bloom_beat
-		var slots:=Rules.pattern(phase,beat)
+		var lead:=beat
+		# Alternate the rotation with an occupied sector, only at commitment.
+		# A cut bed still leaves its assigned lane empty.
+		if phase!=Rules.OPENING and beat%2==0 and not focus.is_zero_approx():
+			var closest:=roundi((atan2(focus.x,focus.z)-PI/6.)/Rules.PETAL_STEP)
+			if game.encounter.alive(posmod(closest,Rules.ANCHOR_COUNT)):lead=closest
+		var slots:=Rules.pattern(phase,lead)
 		var first:Array[Dictionary]=[];var repeats:Array[Dictionary]=[]
 		for index in slots.size():
 			var slot:=slots[index]
@@ -109,6 +130,7 @@ static func commit(game:Node,mode:String,now:int)->bool:
 	else:return false
 	if not entries.is_empty() and not Hazards.append(game,entries):return false
 	if mode=="bloom_cones":memory.bloom_beat+=1
+	if mode=="bloom_rings":memory.bloom_cycles=int(memory.get("bloom_cycles",0))+1
 	if mode!="bloom_restore":
 		memory.bloom_cursor=posmod(int(memory.bloom_cursor)+1,4)
 		if phase==Rules.MIDDLE:memory.bloom_middle_casts+=1
@@ -145,11 +167,13 @@ static func tick(game:Node,_delta:float,now:int)->void:
 		memory.bloom_cursor=1;memory.bloom_middle_casts=0;game.tactics.ready_at=now+750
 		game.Journal.event("combat","bloom_middle",{"floor":game.participation.floor()})
 		return
-	if wanted>=2 and game.tactics.boss_phase==Rules.MIDDLE and int(memory.bloom_middle_casts)>0:
+	if game.encounter.hp(-1)<=game.encounter_health()*Rules.RESTORE_FRACTION and game.tactics.boss_phase==Rules.MIDDLE and int(memory.bloom_middle_casts)>0:
 		if not commit(game,"bloom_restore",now):game.tactics.ready_at=now+400
 		return
 	var mode:="bloom_rings" if int(memory.bloom_cursor)==0 else "bloom_cones"
-	if not commit(game,mode,now):game.tactics.ready_at=now+400
+	var split_at:=2 if game.tactics.boss_phase==Rules.MIDDLE else 3
+	if int(memory.bloom_cursor)==split_at:mode="bloom_petals"
+	if not commit(game,mode,now,game.players[target].pos):game.tactics.ready_at=now+400
 
 static func finish(game:Node,now:int)->void:
 	var memory:Dictionary=game.tactics.memory
@@ -171,7 +195,7 @@ static func finish(game:Node,now:int)->void:
 				game.encounter.set_hp(slot,body.max_hp)
 		memory.bloom_cursor=1;memory.bloom_pulse_until=now+650
 		game.Journal.event("combat","bloom_final_restoration",{"floor":game.participation.floor(),"restored":restored,"guardians":Rules.ANCHOR_COUNT})
-	else:memory.lair_open={"kind":"bloom_recovery","until":game.tactics.ready_at}
+	else:memory.lair_open={"kind":"bloom_recovery","until":game.tactics.ready_at,"duration":game.tactics.ready_at-now}
 	Audio.enemy(game,plan,true)
 
 static func defeated(game:Node)->void:
@@ -187,11 +211,13 @@ static func valid_saved(game:Node)->bool:
 	var memory:Dictionary=game.tactics.memory
 	for key in ["bloom_beat","bloom_cursor","bloom_middle_casts"]:
 		if not memory.get(key) is int or int(memory[key])<0:return false
+	if not memory.get("bloom_cycles",0) is int or int(memory.get("bloom_cycles",0))<0:return false
 	if int(memory.bloom_cursor)>3:return false
 	var plan:Dictionary=memory.get("phase_plan",{})
 	if game.tactics.winding_up:
-		if plan.get("mode","") not in ["bloom_rings","bloom_cones","bloom_restore"] or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int or plan.windup<=0 or game.tactics.strike_at!=plan.began+plan.windup:return false
+		if plan.get("mode","") not in ["bloom_rings","bloom_cones","bloom_restore","bloom_petals"] or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int or plan.windup<=0 or game.tactics.strike_at!=plan.began+plan.windup:return false
 		if plan.mode=="bloom_restore" and (game.tactics.boss_phase!=Rules.MIDDLE or plan.windup!=Rules.RESTORE_MS):return false
+		if plan.mode=="bloom_petals" and plan.windup!=2*Rules.RING_BEAT_MS:return false
 		if plan.mode=="bloom_rings" and plan.windup!=(Rules.RINGS.size()-1)*Rules.RING_BEAT_MS:return false
 		if plan.mode=="bloom_cones" and plan.windup not in [Rules.LANE_WINDUP_MS,Rules.LANE_WINDUP_MS+Rules.REPEAT_DELAY_MS]:return false
 	for slot in Rules.ANCHOR_COUNT:
@@ -225,7 +251,7 @@ static func hints(game:Node,now:int)->Array:
 		result.append({"id":HINT_BASE-1,"role":"bloom_restore","from":Rules.pack(Vector3.ZERO),"to":Rules.pack(Vector3.ZERO),"radius":Rules.ANCHOR_RADIUS,"elapsed":1.0,"remaining":float(memory.bloom_pulse_until-now)*.001,"active":true,"cue":"Restored • enhanced"})
 	elif int(memory.get("lair_open",{}).get("until",0))>now:
 		var recovery:float=float(memory.lair_open.until-now)*.001
-		result.append(pose_hint(HINT_BASE,-1,"bloom_recovery",Vector3.ZERO,Vector3.ZERO,0,recovery))
+		result.append(pose_hint(HINT_BASE,-1,"bloom_recovery",Vector3.ZERO,Vector3.ZERO,maxf(0.,float(memory.lair_open.get("duration",0))*.001-recovery),recovery))
 	for slot in Rules.ANCHOR_COUNT:
 		var body:Dictionary=game.encounter.scout(slot)
 		if not body.has("bloom_guardian") or game.encounter.alive(slot):continue

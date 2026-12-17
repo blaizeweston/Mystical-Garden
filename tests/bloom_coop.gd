@@ -62,6 +62,18 @@ func host_run()->void:
 		if name!=guests[0] and not require(Case.hp(game.players[peer_of(name)])<100,"remaining guest in lane takes contact"):return
 	mark("cone-hit",Case.hp(guest))
 	if not require(await until(func():return all_marked("cone-hit")),"guest receives dodge outcome"):return
+	if not require(BloomCase.lock_phase(game,"bloom_petals",Bloom.OPENING),"alternating petals lock once"):return
+	var petals:Array=game.enemy_hazards.filter(func(h):return h.kind==BloomHazards.PETAL_KIND)
+	if not require(petals.size()==2,"two distinct contact receipts"):return
+	for peer in game.players:
+		Case.reset_hp(game.players[peer])
+		game.players[peer].pos=Vector3(cos(petals[0].axis),0,sin(petals[0].axis))*4.
+	for half in 2:
+		mark("petals"+str(half),petals[half].axis)
+		if not require(await until(func():return all_marked("petals"+str(half))),"party sees committed petal half "+str(half)):return
+		Case.advance(game,petals[half].activate)
+		var contacts:int=petals[half].wave.contacts.size()
+		if not require(contacts==(game.players.size() if half==0 else 0),"party hit only in occupied half"):return
 	for peer in game.players:Case.reset_hp(game.players[peer]);game.players[peer].pos=Vector3(0,0,-4.0)
 	if not require(Case.hit_to(game,1,floori(float(max_hp)*.64)) and BloomCase.lock_phase(game,"bloom_cones",Bloom.MIDDLE),"middle opposing pair locks"):return
 	var pair:=BloomCase.lanes(game);var slot:int=pair[0].source_commitment.slot;var other:int=pair[1].source_commitment.slot
@@ -120,6 +132,10 @@ func guest_run()->void:
 	mark("cone-"+role)
 	if not require(await until(func():return marked("cone-hit") and ((Case.hp(game.players[game.local_player_id()])==int(read("cone-hit"))) if role==guests[0] else Case.hp(game.players[game.local_player_id()])<100)),"guest sees actual dodge or contact"):return
 	mark("cone-hit-"+role)
+	for half in 2:
+		var key:="petals"+str(half)
+		if not require(await until(func():return marked(key) and hints().any(func(h):return h.role=="bloom_petal" and not h.active and h.half==half and is_equal_approx(h.axis,read(key)) and is_equal_approx(h.radius,Bloom.ARENA_RADIUS))),"host petal axis, radius and half "+str(half)):return
+		mark(key+"-"+role)
 	if not require(await until(func():return marked("pair") and game.tactics.boss_phase==Bloom.MIDDLE and hints().filter(func(h):return h.role=="bloom_lane").map(func(h):return h.slot)==read("pair")),"opposing middle lane pair arrives"):return
 	mark("pair-"+role)
 	if not require(await until(func():return marked("cut") and game.enemy_health(int(read("cut").slot))==0 and not game.stage.support_models[int(read("cut").slot)].visible and BloomCase.bed_state(game.stage,int(read("cut").slot),0) and not hints().any(func(h):return h.role=="bloom_lane" and h.slot==read("cut").slot) and hints().any(func(h):return h.role=="bloom_lane" and h.slot==read("cut").other)),"guardian death opens the same bed and clears only its matching warned lane"):return

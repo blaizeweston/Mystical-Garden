@@ -89,6 +89,8 @@ static func draft(game:Node,mode:String,target:Vector3,now:int)->Dictionary:
 static func commit(game:Node,mode:String,target:Vector3,now:int)->bool:
 	var plan:=draft(game,mode,target,now)
 	if plan.is_empty():return false
+	game.tactics.memory.erase("orchard_chase")
+	game.tactics.memory.erase("orchard_start_range")
 	game.tactics.memory.lair_plan=plan
 	game.tactics.attack_mode=mode;game.tactics.landing=plan.to;game.tactics.active_radius=plan.radius
 	game.tactics.strike_at=now+int(plan.windup);game.tactics.winding_up=true
@@ -164,7 +166,16 @@ static func tick(game:Node,delta:float,now:int)->void:
 	if phase==Rules.CAGED_PHASE:move="root_sweep" if step==0 else "orchard_slam"
 	if phase==1 and wanted>=2 and not memory.get("orchard_middle_slam",false):move="orchard_slam"
 	if phase!=Rules.CAGED_PHASE and distance>Rules.SPIN_RADIUS-.35:
-		if walk_toward(game,victim.move_toward(game.tactics.position,Rules.SPIN_RADIUS-.55),delta,now):return
+		# Stop a fruitless pursuit, but give a closing grove room to reach a
+		# stationary target. Only committed slams and spins can hurt players.
+		var chase:float=memory.get("orchard_chase",0.)
+		var limit:=2.45+.4*posmod(game.tactics.boss_moves,3)
+		if not memory.has("orchard_start_range"):memory.orchard_start_range=distance
+		var closing:bool=float(memory.orchard_start_range)-distance>chase*.7
+		if chase<limit or (closing and chase<6.5):
+			if walk_toward(game,victim.move_toward(game.tactics.position,Rules.SPIN_RADIUS-.55),delta,now):
+				memory.orchard_chase=chase+delta
+				return
 		if move=="orchard_spin" and distance>Rules.SPIN_RADIUS:move="orchard_slam"
 	if move=="root_sweep" and distance>Rules.FINAL_SWEEP_RADIUS:move="orchard_slam"
 	if not commit(game,move,victim,now):
@@ -365,6 +376,9 @@ static func valid_saved(game:Node)->bool:
 	if not Rules.modern(game):
 		return game.tactics.boss_kind!=20 or game.tactics.boss_phase<=2
 	if game.tactics.boss_phase not in [0,1,Rules.CAGED_PHASE,Rules.RELEASED_PHASE]:return false
+	for key in ["orchard_chase","orchard_start_range"]:
+		var value:Variant=game.tactics.memory.get(key,0.)
+		if not value is float or not is_finite(value) or value<0.:return false
 	var plan:Dictionary=game.tactics.memory.get("lair_plan",{})
 	if game.tactics.winding_up:
 		if plan.get("mode","") not in ["orchard_drag","root_sweep","orchard_spin","orchard_slam","orchard_cage_rise"] or not plan.get("origin") is Vector3 or not plan.origin.is_finite() or not plan.get("to") is Vector3 or not plan.to.is_finite() or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int:return false

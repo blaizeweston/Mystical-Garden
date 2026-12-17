@@ -4,7 +4,7 @@ extends RefCounted
 const Rules=preload("res://bloom_moves.gd")
 const Model=preload("res://bloom_model.gd")
 const FLOOR=preload("res://assets/shaders/bloom_garden_floor.gdshader")
-const ROLE:=["bloom_ring","bloom_lane","bloom_restore","bloom_regrow"]
+const ROLE:=["bloom_ring","bloom_petal","bloom_lane","bloom_restore","bloom_regrow"]
 const SOCKET_LIVE=Color("#63535f")
 const SOCKET_EMPTY=Color("#383239")
 const SOCKET_ENHANCED=Color("#50736e")
@@ -259,13 +259,38 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var tint:=Color("#e7c5fa");var segments:Array=[];var fill:Array=[];var fronts:Array=[];var channel:Array=[]
 	var show_bud:=false
 	match role:
+		"bloom_petal":
+			tint=Color("#ffac65") if event.half==0 else Color("#ff92ce")
+			var radius:float=event.radius
+			for index in Rules.ANCHOR_COUNT:
+				var axis:float=event.axis+Rules.PETAL_STEP*(index+.5*event.half)
+				var start:=axis-Rules.PETAL_STEP*.25
+				for side in [-1.,1.]:
+					var edge:=ray(axis+Rules.PETAL_STEP*.25*float(side))
+					line(fx,segments,center,center+edge*radius,.11)
+				for arc in 6:
+					var a:=ray(start+Rules.PETAL_STEP*arc/12.)
+					var b:=ray(start+Rules.PETAL_STEP*(arc+1)/12.)
+					for k in 10:
+						var r0:=radius*k*.1;var r1:=radius*(k+1)*.1
+						quad(fx,fill,center+a*r0,center+b*r0,center+b*r1,center+a*r1)
+					line(fx,segments,center+a*radius,center+b*radius,.10)
+					var distance:=progress*radius
+					if not active:line(fx,segments,center+a*distance,center+b*distance,.085)
+				# Interior lines keep the threatened side clear near the rim.
+				for d in [3.,5.,7.,9.,11.]:
+					var mid:=center+ray(axis)*float(d)
+					var tip:=mid+ray(axis)*.45+Vector3.UP*(.65 if active else .02)
+					var side:=ray(axis+PI*.5)*.24
+					line(fx,segments,mid-side,tip,.085)
+					line(fx,segments,mid+side,tip,.085)
 		"bloom_ring":
 			var inner:float=event.inner;var outer:float=event.radius
 			tint=Color("#f2b5de") if active else Color("#e7c5fa")
 			ring_outline(fx,segments,center,inner,.13 if active else .095)
 			ring_outline(fx,segments,center,outer,.13 if active else .095)
 			ring_fill(fx,fill,center-Vector3.UP*.015,inner,outer)
-			var crest:=lerpf(inner,outer,progress)
+			var crest:=lerpf(inner,outer,1.-progress if event.get("inward",false) else progress)
 			if not active:ring_outline(fx,segments,center+Vector3.UP*.02,crest,.065,true)
 			else:
 				for i in maxi(20,ceili(outer*4.0)):
@@ -328,7 +353,7 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var stroke_tint:=tint;stroke_tint.a=(.95-.80*decay) if active and role!="bloom_restore" else .88
 	mat.albedo_color=stroke_tint;mat.emission=stroke_tint
 	paint_lines(fx,stroke,segments)
-	paint_triangles(surface(hint,"fill",fx,.26*(1.0-decay) if active else .105,tint),fill)
+	paint_triangles(surface(hint,"fill",fx,(.32 if role=="bloom_petal" else .26)*(1.0-decay) if active else (.27 if role=="bloom_petal" else .105),tint),fill)
 	paint_triangles(surface(hint,"fronts",fx,.31*(1.0-decay) if active else .21,tint),fronts)
 	if not channel.is_empty() or hint.has("channel"):
 		paint_lines(fx,surface(hint,"channel",fx,.46,Color("#dc9ab8")),channel)

@@ -118,7 +118,12 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 			plan.windup=Rules.RAKE_WINDUP_MS;plan.recovery=Rules.RAKE_RECOVERY_MS
 			if not safe_for_party(game,entry,plan.windup):return false
 		"matriarch_ribs":
-			entry=select_rib(game,victim,now,damage)
+			var route:=victim
+			if victim.distance_to(origin)>Rules.RAKE_RADIUS-1.:
+				var travel:Vector3=game.combat_velocity.get(target,Vector3.ZERO)
+				route+=travel.limit_length(game.WALK_SPEED)*1.35
+			entry=select_rib(game,route,now,damage)
+			if entry.is_empty() and route!=victim:entry=select_rib(game,victim,now,damage)
 			if entry.is_empty():return false
 			plan.windup=Rules.RIB_WINDUP_MS;plan.recovery=1150 if game.tactics.boss_phase==Rules.FINAL else 1800
 			plan.face=entry.point;plan.to=entry.point
@@ -131,6 +136,7 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 	if not entry.is_empty():
 		if not Hazards.append(game,entry):return false
 		plan.hazard=entry.id
+	memory.erase("nursery_chase")
 	game.tactics.memory.phase_plan=plan
 	game.tactics.attack_mode=mode;game.tactics.active_radius=0.0;game.tactics.landing=plan.to
 	game.tactics.strike_at=now+int(plan.windup);game.tactics.winding_up=true
@@ -186,6 +192,16 @@ static func tick(game:Node,delta:float,now:int)->void:
 	# Do not stop or brace on top of one of her own ribs. The same terrain
 	# bounds are used, with only the new temporary rows omitted for her stride.
 	if distance>Rules.RAKE_RADIUS-1.0 or game.battlefield.occupied(game.tactics.position,.42):
+		# Her rake still needs reach. At range alternate between threatening
+		# the route and waking a bed, only from a legal planting position.
+		var pursuit:float=memory.get("nursery_chase",0.)+delta
+		memory.nursery_chase=pursuit
+		if pursuit>=2.1 and not game.battlefield.occupied(game.tactics.position,.42):
+			var first:=int(memory.nursery_cursor)%2
+			for offset in 2:
+				var remote:="matriarch_ribs" if (first+offset)%2==0 else "matriarch_hatch"
+				if commit(game,remote,target,now):return
+			memory.nursery_chase=1.6
 		if now>=game.tactics.rooted_until:
 			var goal:=victim
 			if distance<1.0 and game.battlefield.occupied(game.tactics.position,.42):goal=legal_point(game.battlefield,game.tactics.position,.68)
@@ -240,6 +256,7 @@ static func valid_saved(game:Node)->bool:
 	if not Rules.modern(game):return game.tactics.boss_kind!=Rules.KIND or game.tactics.boss_phase<=2
 	if not Rules.modern_phase(Rules.KIND,game.tactics.boss_phase) or not game.tactics.position.is_finite() or not game.battlefield.inside_floor(game.tactics.position,game.Battlefield.CLEARANCE):return false
 	var memory:Dictionary=game.tactics.memory
+	if not memory.get("nursery_chase",0.) is float or not is_finite(memory.get("nursery_chase",0.)) or memory.get("nursery_chase",0.)<0.:return false
 	for key in ["nursery_cursor","nursery_bed_cursor","nursery_middle_casts"]:
 		if not memory.get(key) is int or memory[key]<0:return false
 	if game.encounter_party_size<1 or game.encounter_party_size>4 or count_brood(game)>brood_limit(game):return false

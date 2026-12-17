@@ -147,7 +147,17 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 		Hazards.SLAM:
 			if phase!=Rules.FINAL:return false
 			var point:=face.normalized()*Rules.BODY_RADIUS;point.y=0
-			entry=Hazards.make(game,mode,origin,point,point,-1,now,damage*1.18)
+			var life:int=preload("res://player_lifecycle.gd").generation(game.players[target])
+			var turn:float=memory.get("bank_turns",{}).get(life,0.)
+			if not memory.get("last_intercept",false) and absf(turn)>=.55:
+				var velocity:Vector3=game.combat_velocity.get(target,Vector3.ZERO)
+				var angular:float=Vector3.UP.cross(face.normalized()).dot(velocity)/maxf(Rules.BODY_RADIUS,face.length())
+				var lead:=point.rotated(Vector3.UP,clampf(angular*Rules.SLAM_WINDUP*.001,-1.5,1.5))
+				var ahead:=Hazards.make(game,mode,origin,lead,lead,-1,now,damage*1.18)
+				if safe_for_party(game,ahead,Rules.SLAM_WINDUP):
+					point=lead;entry=ahead
+					plan.intercept=true
+			if entry.is_empty():entry=Hazards.make(game,mode,origin,point,point,-1,now,damage*1.18)
 			plan.to=point;plan.face=point;plan.recovery=2950
 		HATCH:
 			if phase==Rules.WHIRLPOOL:return false
@@ -163,6 +173,7 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 		if not safe_for_party(game,entry,plan.windup) or not Hazards.append(game,entry):return false
 		plan.hazard=entry.id
 	install(game,plan,now)
+	if mode==Hazards.SLAM:memory.last_intercept=plan.get("intercept",false)
 	memory.drowned_cursor+=1
 	game.tactics.boss_moves+=1
 	game.Journal.event("combat","drowned_cast",{"floor":game.participation.floor(),"phase":phase,"mode":mode,"due":game.tactics.strike_at,"slot":entry.get("slot",-1)})
@@ -198,10 +209,29 @@ static func finish(game:Node,now:int)->void:
 	if plan.mode in [Hazards.BREACH,Hazards.SWEEP,Hazards.SLAM,VORTEX]:memory.lair_open={"kind":"drowned_settle","until":game.tactics.ready_at}
 	Audio.enemy(game,plan,true)
 
-static func tick(game:Node,_delta:float,now:int)->void:
+# Measure only normal host travel on the bank. A dodge, stop or reversal
+# clears the prediction. A committed strike never consults these samples.
+static func sample_bank(game:Node,delta:float)->void:
+	var memory:Dictionary=game.tactics.memory
+	var previous:Dictionary=memory.get("bank_turns",{})
+	var turns:Dictionary={}
+	for peer in game.players:
+		var actor:Dictionary=game.players[peer]
+		if not game.Life.alive(actor):continue
+		var velocity:Vector3=game.combat_velocity.get(peer,Vector3.ZERO)
+		var tangent:float=Vector3.UP.cross(actor.pos.normalized()).dot(velocity)
+		if absf(tangent)<2.5:continue
+		var life:int=preload("res://player_lifecycle.gd").generation(actor)
+		var duration:float=previous.get(life,0.)
+		if signf(tangent)!=signf(duration):duration=0.
+		turns[life]=signf(tangent)*minf(.7,absf(duration)+delta)
+	memory.bank_turns=turns
+
+static func tick(game:Node,delta:float,now:int)->void:
 	if game.encounter.hp(-1)<=0:return
 	var memory:Dictionary=game.tactics.memory
 	if game.is_practice_world() and not game.session.settings.attacks:return
+	if game.tactics.boss_phase==Rules.FINAL:sample_bank(game,delta)
 	if game.tactics.winding_up:
 		if now>=game.tactics.strike_at:game.tactics.resolve_attack_from(-1,finish.bind(game,now))
 		return
@@ -234,6 +264,9 @@ static func valid_saved(game:Node)->bool:
 	if not Rules.modern(game):return game.tactics.boss_kind!=Rules.KIND or game.tactics.boss_phase in [0,1,2]
 	var phase:int=game.tactics.boss_phase;var memory:Dictionary=game.tactics.memory
 	if not Rules.modern_phase(Rules.KIND,phase) or game.battlefield.boss_phase!=phase:return false
+	if not memory.get("last_intercept",false) is bool or not memory.get("bank_turns",{}) is Dictionary:return false
+	for duration in memory.get("bank_turns",{}).values():
+		if not duration is float or not is_finite(duration) or absf(duration)>.701:return false
 	for key in ["drowned_lobe","drowned_cursor","drowned_hatch_cursor"]:
 		if not memory.get(key) is int or memory[key]<0:return false
 	if memory.drowned_lobe>=Rules.LOBES.size() or game.tactics.position!=(Vector3.ZERO if Rules.final_basin(phase) else Rules.lobe(memory.drowned_lobe)):return false

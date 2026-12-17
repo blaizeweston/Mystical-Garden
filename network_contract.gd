@@ -30,7 +30,7 @@ const CAPABILITIES := {
 	"graft_altar_spawn": 1,
 	"orchard_walking_grove": preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION,
 	"brambleknot_motion": 1,
-	"nameless_root_garden": 1,
+	"nameless_root_garden": 2,
 	"hollow_nursery": 1,
 	"drowned_basin": 1,
 	"boss_health_discovery": 1,

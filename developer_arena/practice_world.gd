@@ -175,11 +175,11 @@ func capture_round(mode: String) -> Dictionary:
 		if preload("res://orchard_moves.gd").modern(self):
 			saved.orchard={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"start":tactics.memory.get("orchard_phase_start",0),"middle":tactics.memory.get("orchard_middle_slam",false)}
 		if preload("res://bloom_moves.gd").modern(self):
-			saved.bloom={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"beat":tactics.memory.bloom_beat,"cursor":tactics.memory.bloom_cursor,"middle":tactics.memory.bloom_middle_casts}
+			saved.bloom={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"beat":tactics.memory.bloom_beat,"cursor":tactics.memory.bloom_cursor,"middle":tactics.memory.bloom_middle_casts,"cycles":tactics.memory.get("bloom_cycles",0)}
 		if preload("res://matriarch_moves.gd").modern(self):
 			saved.matriarch={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"cursor":tactics.memory.nursery_cursor,"bed":tactics.memory.nursery_bed_cursor,"middle":tactics.memory.nursery_middle_casts}
 		if preload("res://drowned_moves.gd").modern(self):
-			saved.drowned={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"lobe":tactics.memory.drowned_lobe,"cursor":tactics.memory.drowned_cursor,"hatch":tactics.memory.drowned_hatch_cursor}
+			saved.drowned={"phase":tactics.boss_phase,"moves":tactics.boss_moves,"lobe":tactics.memory.drowned_lobe,"cursor":tactics.memory.drowned_cursor,"hatch":tactics.memory.drowned_hatch_cursor,"intercept":tactics.memory.get("last_intercept",false)}
 		saved.statistics=expedition_statistics.savepoint()
 		saved.elapsed=round_elapsed_ms
 		saved.roster=[]
@@ -216,6 +216,7 @@ func restore_round(saved: Dictionary) -> void:
 		if saved.has("bloom") and preload("res://bloom_moves.gd").modern(self):
 			tactics.boss_phase=int(saved.bloom.phase);tactics.boss_moves=int(saved.bloom.moves)
 			tactics.memory.bloom_beat=saved.bloom.beat;tactics.memory.bloom_cursor=saved.bloom.cursor;tactics.memory.bloom_middle_casts=saved.bloom.middle
+			tactics.memory.bloom_cycles=saved.bloom.get("cycles",0)
 			battlefield.boss_phase=tactics.boss_phase
 		if saved.has("matriarch") and preload("res://matriarch_moves.gd").modern(self):
 			tactics.boss_phase=int(saved.matriarch.phase);tactics.boss_moves=int(saved.matriarch.moves)
@@ -227,6 +228,7 @@ func restore_round(saved: Dictionary) -> void:
 			# it never leaves an unattackable, planless transitional colony.
 			tactics.boss_phase=Drowned.FINAL if saved.drowned.phase==Drowned.WHIRLPOOL else int(saved.drowned.phase)
 			tactics.boss_moves=int(saved.drowned.moves);tactics.memory.drowned_lobe=int(saved.drowned.lobe);tactics.memory.drowned_cursor=int(saved.drowned.cursor);tactics.memory.drowned_hatch_cursor=int(saved.drowned.hatch)
+			tactics.memory.last_intercept=saved.drowned.get("intercept",false)
 			battlefield.configure(participation.route(),participation.depth(),participation.seed(),tactics.boss_kind,tactics.boss_phase)
 		expedition_statistics.restore_savepoint(saved.statistics)
 		round_elapsed_ms=saved.elapsed

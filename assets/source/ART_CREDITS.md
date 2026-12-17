@@ -1,5 +1,9 @@
 # Asset credits
 
+## The Nameless Bloom and bed guardians
+
+Original project-authored Mourning Star study, approved with translucent petal layering on December 17, 2026. The editable source is in the local asset review collection under `Incoming_Models/Enemies/The Nameless Bloom/Blender Study/The Nameless Bloom.blend` (SHA-256 `1f1064e8e5d5f7ae9b6f1fcb524bf907ee8eb10802c2adfacfd3e3942d1d15f2`). [Blender exporter](../../tools/author_nameless_bloom.py) resamples the approved surface grids and pose keys into [runtime meshes](../enemies/nameless_bloom) with vertex pigments and a dedicated translucent layer. The material and motion playback are project-authored. No third-party assets.
+
 ## Thornweft · Living weave
 
 Owner-supplied Raised Crown mesh and texture maps, originally generated with Meshy. The revised Blender shape keys, motion study and woven runner geometry are original Mystical Garden work. [Source and runtime details](../../docs/THORNWEFT_PRESENTATION.md#living-weave--december-15-2026).

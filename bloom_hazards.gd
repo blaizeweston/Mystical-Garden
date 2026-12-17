@@ -1,5 +1,5 @@
 extends RefCounted
-## A ring or paired cone is one scheduled single-sample contact in the
+## A ring, petal set or paired cone is one scheduled single-sample contact in the
 ## existing floor hazard list. The wave receipt owner supplies rollback-safe
 ## recipient claims; no visual front or independent damage timer applies HP.
 const Rules=preload("res://bloom_moves.gd")
@@ -7,10 +7,11 @@ const Wave=preload("res://mob_sim/abilities/expanding_wave.gd")
 const Delivery=preload("res://enemy_expanding_waves.gd")
 const Hits=preload("res://enemy_attack_hits.gd")
 const RING_KIND:="bloom_ring"
+const PETAL_KIND:="bloom_petal"
 const LANE_KIND:="bloom_lane"
 
 static func owns(entry:Dictionary)->bool:
-	return entry.get("kind","") in [RING_KIND,LANE_KIND]
+	return entry.get("kind","") in [RING_KIND,LANE_KIND,PETAL_KIND]
 
 static func base(game:Node,kind:String,slot:int,launch:int,activate:int,damage:float)->Dictionary:
 	game.enemy_hazard_serial+=1
@@ -19,10 +20,17 @@ static func base(game:Node,kind:String,slot:int,launch:int,activate:int,damage:f
 		"damage":damage,"heavy_damage":damage,"started":false,"wave":Wave.begin(0.0,0.0),
 		"source_commitment":{"slot":slot,"token":game.encounter.token(slot) if slot>=0 else 0,"epoch":game.participation.epoch(),"target":0,"target_life":-1}}
 
-static func ring(game:Node,band:int,now:int,damage:float)->Dictionary:
-	var launch:=now+band*Rules.RING_BEAT_MS
+static func ring(game:Node,band:int,now:int,damage:float,inward:=false)->Dictionary:
+	var launch:=now+(Rules.RINGS.size()-2-band if inward else band)*Rules.RING_BEAT_MS
 	var entry:=base(game,RING_KIND,-1,launch,launch+Rules.RING_BEAT_MS,damage*Rules.RING_SCALE)
+	entry.inward=inward
 	entry.band=band;entry.inner=Rules.RINGS[band];entry.radius=Rules.RINGS[band+1]
+	return entry
+
+static func petals(game:Node,axis:float,half:int,now:int,damage:float)->Dictionary:
+	var launch:=now+half*Rules.RING_BEAT_MS
+	var entry:=base(game,PETAL_KIND,-1,launch,launch+Rules.RING_BEAT_MS,damage*Rules.RING_SCALE)
+	entry.axis=axis;entry.half=half;entry.radius=Rules.ARENA_RADIUS
 	return entry
 
 static func cone(game:Node,slot:int,enhancement:String,now:int,damage:float)->Dictionary:
@@ -48,7 +56,12 @@ static func valid(entry:Dictionary)->bool:
 	for key in ["slot","token","epoch","target","target_life"]:
 		if not source.get(key) is int:return false
 	if source.epoch<0 or source.target!=0 or source.target_life!=-1:return false
+	if entry.kind==PETAL_KIND:
+		if not entry.get("axis") is float or not is_finite(entry.axis) or absf(entry.axis)>PI+.0001:return false
+		if not entry.get("half") is int or entry.half not in [0,1]:return false
+		return source.slot==-1 and source.token==0 and entry.point==Vector3.ZERO and entry.activate-entry.launch==Rules.RING_BEAT_MS and is_equal_approx(float(entry.radius),Rules.ARENA_RADIUS)
 	if entry.kind==RING_KIND:
+		if not entry.get("inward",false) is bool:return false
 		if not entry.get("band") is int or int(entry.band)<0 or int(entry.band)>=Rules.RINGS.size()-1:return false
 		if not (entry.get("inner") is float or entry.get("inner") is int) or not is_finite(float(entry.inner)):return false
 		return source.slot==-1 and source.token==0 and entry.point==Vector3.ZERO and entry.activate-entry.launch==Rules.RING_BEAT_MS and is_equal_approx(float(entry.inner),float(Rules.RINGS[entry.band])) and is_equal_approx(float(entry.radius),float(Rules.RINGS[entry.band+1]))
@@ -79,6 +92,7 @@ static func append(game:Node,entries:Array[Dictionary])->bool:
 	return true
 
 static func covers(entry:Dictionary,point:Vector3)->bool:
+	if entry.kind==PETAL_KIND:return Rules.contains_petal(entry.axis,entry.half,point)
 	return Rules.contains_ring(float(entry.inner),float(entry.radius),point) if entry.kind==RING_KIND else Rules.contains_lane(entry.shape,point)
 
 static func tick(game:Node,entry:Dictionary,now:int)->bool:
@@ -108,7 +122,12 @@ static func hint(entry:Dictionary,now:int)->Dictionary:
 		"total":float(int(entry.activate)-int(entry.launch))*.001,
 		"decay":clampf(float(now-int(entry.activate))/Rules.IMPACT_VISUAL_MS,0.0,1.0)}
 	if entry.kind==RING_KIND:
+		result.inward=entry.get("inward",false)
 		result.inner=entry.inner;result.band=entry.band;result.cue="Ring %d / %d"%[int(entry.band)+1,Rules.RINGS.size()-1]
+		if result.inward:result.cue="Inward · "+result.cue
+	elif entry.kind==PETAL_KIND:
+		result.axis=entry.axis;result.half=entry.half
+		result.cue="Split petals" if entry.half==0 else "Petals switch"
 	else:
 		result.meet=entry.shape.meet;result.width=entry.shape.width;result.tip=entry.shape.tip;result.enhancement=entry.enhancement;result.slot=entry.source_commitment.slot
 		result.cue="Extended cone" if entry.enhancement=="extended" else "Echo cone" if entry.enhancement=="repeat_hit" else "Second charge" if entry.enhancement=="repeat" else "Cones meet"
