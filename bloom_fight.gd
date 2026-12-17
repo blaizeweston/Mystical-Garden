@@ -82,7 +82,7 @@ static func commit(game:Node,mode:String,now:int,focus:=Vector3.ZERO)->bool:
 	var memory:Dictionary=game.tactics.memory
 	var phase:int=game.tactics.boss_phase
 	var damage:float=game.Director.Balance.boss_hit(game,game.Enemies.get_kind(Rules.KIND),mode)
-	var plan:Dictionary={"mode":mode,"from":Vector3.ZERO,"to":Vector3.ZERO,"origin":Vector3.ZERO,"face":Vector3.ZERO,"began":now,"windup":0,"recovery":1850,"areas":[],"lanes":[],"sites":[]}
+	var plan:Dictionary={"mode":mode,"cadence":Rules.CADENCE,"from":Vector3.ZERO,"to":Vector3.ZERO,"origin":Vector3.ZERO,"face":Vector3.ZERO,"began":now,"windup":0,"recovery":1850,"areas":[],"lanes":[],"sites":[]}
 	var entries:Array[Dictionary]=[]
 	if mode=="bloom_rings":
 		var inward:=int(memory.get("bloom_cycles",0))%2==1
@@ -120,7 +120,7 @@ static func commit(game:Node,mode:String,now:int,focus:=Vector3.ZERO)->bool:
 			if enhancement=="repeat":repeats.append(Hazards.cone(game,slot,"repeat_hit",now,damage))
 		if not can_escape(game,first,Rules.LANE_WINDUP_MS):return false
 		# Every repeat is a narrower subset of an already warned ordinary
-		# lane. Its own 1.35s tell grants a second independent crossing.
+		# lane. Its own shorter tell grants a second independent crossing.
 		entries.append_array(first);entries.append_array(repeats)
 		plan.windup=Rules.LANE_WINDUP_MS+(Rules.REPEAT_DELAY_MS if not repeats.is_empty() else 0)
 		plan.recovery=1500 if posmod(int(memory.bloom_cursor),4)==3 else 850
@@ -216,10 +216,12 @@ static func valid_saved(game:Node)->bool:
 	var plan:Dictionary=memory.get("phase_plan",{})
 	if game.tactics.winding_up:
 		if plan.get("mode","") not in ["bloom_rings","bloom_cones","bloom_restore","bloom_petals"] or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int or plan.windup<=0 or game.tactics.strike_at!=plan.began+plan.windup:return false
+		var timing:=Rules.timing(plan)
+		if timing.is_empty():return false
 		if plan.mode=="bloom_restore" and (game.tactics.boss_phase!=Rules.MIDDLE or plan.windup!=Rules.RESTORE_MS):return false
-		if plan.mode=="bloom_petals" and plan.windup!=2*Rules.RING_BEAT_MS:return false
-		if plan.mode=="bloom_rings" and plan.windup!=(Rules.RINGS.size()-1)*Rules.RING_BEAT_MS:return false
-		if plan.mode=="bloom_cones" and plan.windup not in [Rules.LANE_WINDUP_MS,Rules.LANE_WINDUP_MS+Rules.REPEAT_DELAY_MS]:return false
+		if plan.mode=="bloom_petals" and plan.windup!=2*timing.beat:return false
+		if plan.mode=="bloom_rings" and plan.windup!=(Rules.RINGS.size()-1)*timing.beat:return false
+		if plan.mode=="bloom_cones" and plan.windup not in [timing.lane,timing.lane+timing.repeat_delay]:return false
 	for slot in Rules.ANCHOR_COUNT:
 		var body:Dictionary=game.encounter.scout(slot)
 		if not body.get("bloom_guardian") is Dictionary or int(body.get("kind",-1))!=Rules.GUARDIAN_KIND or not body.get("summoned",false):return false
@@ -242,7 +244,8 @@ static func hints(game:Node,now:int)->Array:
 	var memory:Dictionary=game.tactics.memory
 	var plan:Dictionary=memory.get("phase_plan",{})
 	var restoring:bool=game.tactics.winding_up and plan.get("mode","")=="bloom_restore"
-	if game.tactics.winding_up and not plan.is_empty():
+	var linking:bool=game.tactics.winding_up and plan.get("mode","")=="bloom_cones"
+	if game.tactics.winding_up and not plan.is_empty() and not linking:
 		var elapsed:=maxf(0.0,float(now-int(plan.began))*.001)
 		result.append(pose_hint(HINT_BASE,-1,plan.mode,Vector3.ZERO,plan.face,elapsed,float(plan.windup)*.001))
 		if restoring:
@@ -264,5 +267,11 @@ static func hints(game:Node,now:int)->Array:
 		var slot:int=entry.source_commitment.slot
 		if not game.encounter.alive(slot):continue
 		var kind:String="bloom_lane_"+entry.enhancement
-		result.append(pose_hint(HINT_BASE-40-slot,slot,kind,Rules.anchor(slot),Vector3.ZERO,maxf(0,float(now-entry.launch)*.001),float(entry.activate-entry.launch)*.001))
+		var age:=maxf(0,float(now-entry.launch)*.001)
+		var duration:=float(entry.activate-entry.launch)*.001
+		# The center answers each live volley once, including the shorter echo.
+		if linking:
+			result.append(pose_hint(HINT_BASE,-1,"bloom_cones",Vector3.ZERO,plan.face,age,duration))
+			linking=false
+		result.append(pose_hint(HINT_BASE-40-slot,slot,kind,Rules.anchor(slot),Vector3.ZERO,age,duration))
 	return result

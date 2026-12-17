@@ -18,21 +18,33 @@ const REGROW_MS:=9500
 const REGROW_BUD_MS:=1800
 const RESTORE_MS:=3200
 const RINGS:=[0.0,4.2,7.0,9.65,12.4]
-const RING_BEAT_MS:=1750
+const RING_BEAT_MS:=1350
 const PETAL_STEP:=TAU/ANCHOR_COUNT
 const RESTORE_FRACTION:=.44
 const RING_SCALE:=.92
-const LANE_WINDUP_MS:=1800
+const LANE_WINDUP_MS:=1000
 const LANE_WIDTH:=1.50
 const LANE_MEET:=.50
 const EXTENDED_WIDTH:=2.05
 const EXTENDED_MEET:=.34
 const TIP_WIDTH:=.23
 const REPEAT_WIDTH:=.88
-const REPEAT_DELAY_MS:=1800
-const REPEAT_WARNING_MS:=1350
+const REPEAT_DELAY_MS:=1100
+const REPEAT_WARNING_MS:=800
 const REPEAT_SCALE:=.48
 const IMPACT_VISUAL_MS:=260
+
+# Suspended commitments keep their exact tells. Only newly scheduled casts
+# use the faster cadence, even when resuming a pre-change encounter.
+const CADENCE:=2
+const OLD_TIMING:={"beat":1750,"lane":1800,"repeat_delay":1800,"warning":1350}
+const TIMING:={"beat":RING_BEAT_MS,"lane":LANE_WINDUP_MS,"repeat_delay":REPEAT_DELAY_MS,"warning":REPEAT_WARNING_MS}
+
+static func timing(record:Dictionary)->Dictionary:
+	match record.get("cadence",1):
+		1:return OLD_TIMING
+		CADENCE:return TIMING
+		_:return {}
 
 static func modern(game:Node)->bool:
 	return game.tactics.boss_kind==KIND and game.tactics.memory.get("bloom_version","")==VERSION

@@ -15,7 +15,7 @@ static func owns(entry:Dictionary)->bool:
 
 static func base(game:Node,kind:String,slot:int,launch:int,activate:int,damage:float)->Dictionary:
 	game.enemy_hazard_serial+=1
-	return {"id":game.enemy_hazard_serial,"kind":kind,"point":Vector3.ZERO if slot<0 else Rules.anchor(slot),
+	return {"id":game.enemy_hazard_serial,"kind":kind,"cadence":Rules.CADENCE,"point":Vector3.ZERO if slot<0 else Rules.anchor(slot),
 		"launch":launch,"activate":activate,"until":activate+Rules.IMPACT_VISUAL_MS,"next":activate,
 		"damage":damage,"heavy_damage":damage,"started":false,"wave":Wave.begin(0.0,0.0),
 		"source_commitment":{"slot":slot,"token":game.encounter.token(slot) if slot>=0 else 0,"epoch":game.participation.epoch(),"target":0,"target_life":-1}}
@@ -52,6 +52,8 @@ static func valid(entry:Dictionary)->bool:
 	if not is_equal_approx(float(entry.damage),float(entry.heavy_damage)) or not Wave.valid(entry.wave,0.0,0.0):return false
 	if entry.wave.contacts.size()+entry.wave.pending.size()>4 or not entry.wave.contacts.all(func(life):return life>0) or not entry.wave.pending.all(func(row):return row.life>0):return false
 	if not entry.started and (not entry.wave.contacts.is_empty() or not entry.wave.pending.is_empty()):return false
+	var timing:=Rules.timing(entry)
+	if timing.is_empty():return false
 	var source:Dictionary=entry.source_commitment
 	for key in ["slot","token","epoch","target","target_life"]:
 		if not source.get(key) is int:return false
@@ -59,12 +61,12 @@ static func valid(entry:Dictionary)->bool:
 	if entry.kind==PETAL_KIND:
 		if not entry.get("axis") is float or not is_finite(entry.axis) or absf(entry.axis)>PI+.0001:return false
 		if not entry.get("half") is int or entry.half not in [0,1]:return false
-		return source.slot==-1 and source.token==0 and entry.point==Vector3.ZERO and entry.activate-entry.launch==Rules.RING_BEAT_MS and is_equal_approx(float(entry.radius),Rules.ARENA_RADIUS)
+		return source.slot==-1 and source.token==0 and entry.point==Vector3.ZERO and entry.activate-entry.launch==timing.beat and is_equal_approx(float(entry.radius),Rules.ARENA_RADIUS)
 	if entry.kind==RING_KIND:
 		if not entry.get("inward",false) is bool:return false
 		if not entry.get("band") is int or int(entry.band)<0 or int(entry.band)>=Rules.RINGS.size()-1:return false
 		if not (entry.get("inner") is float or entry.get("inner") is int) or not is_finite(float(entry.inner)):return false
-		return source.slot==-1 and source.token==0 and entry.point==Vector3.ZERO and entry.activate-entry.launch==Rules.RING_BEAT_MS and is_equal_approx(float(entry.inner),float(Rules.RINGS[entry.band])) and is_equal_approx(float(entry.radius),float(Rules.RINGS[entry.band+1]))
+		return source.slot==-1 and source.token==0 and entry.point==Vector3.ZERO and entry.activate-entry.launch==timing.beat and is_equal_approx(float(entry.inner),float(Rules.RINGS[entry.band])) and is_equal_approx(float(entry.radius),float(Rules.RINGS[entry.band+1]))
 	if source.slot<0 or source.slot>=Rules.ANCHOR_COUNT or source.token<=0 or not entry.point.is_equal_approx(Rules.anchor(source.slot)):return false
 	if entry.get("enhancement","") not in ["ordinary","extended","repeat","repeat_hit"] or not entry.get("shape") is Dictionary:return false
 	var shape:Dictionary=entry.shape
@@ -72,7 +74,7 @@ static func valid(entry:Dictionary)->bool:
 	if not shape.get("from") is Vector3 or not shape.get("to") is Vector3 or not shape.from.is_equal_approx(expected.from) or not shape.to.is_equal_approx(expected.to):return false
 	for key in ["meet","width","tip"]:
 		if not (shape.get(key) is float or shape.get(key) is int) or not is_equal_approx(float(shape[key]),float(expected[key])):return false
-	return is_equal_approx(float(entry.radius),Rules.ANCHOR_RADIUS) and entry.activate-entry.launch==(Rules.REPEAT_WARNING_MS if entry.enhancement=="repeat_hit" else Rules.LANE_WINDUP_MS)
+	return is_equal_approx(float(entry.radius),Rules.ANCHOR_RADIUS) and entry.activate-entry.launch==(timing.warning if entry.enhancement=="repeat_hit" else timing.lane)
 
 static func current_source(game:Node,entry:Dictionary)->bool:
 	if not Hits.commitment_is_current(game,entry.source_commitment):return false
@@ -82,7 +84,9 @@ static func current_source(game:Node,entry:Dictionary)->bool:
 
 static func valid_saved(game:Node)->bool:
 	for entry in game.enemy_hazards:
-		if owns(entry) and (not Rules.modern(game) or not valid(entry) or not current_source(game,entry)):return false
+		if not owns(entry):continue
+		if not Rules.modern(game) or not valid(entry) or not current_source(game,entry):return false
+		if game.tactics.winding_up and entry.get("cadence",1)!=game.tactics.memory.get("phase_plan",{}).get("cadence",1):return false
 	return true
 
 static func append(game:Node,entries:Array[Dictionary])->bool:

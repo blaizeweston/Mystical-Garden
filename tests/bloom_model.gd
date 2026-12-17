@@ -18,7 +18,8 @@ func run()->void:
 	check(p.mesh==other.mesh and p.material_override.shader==other.material_override.shader and p.material_override!=other.material_override,"guardian geometry and shader shared, charge independent")
 	var core:MeshInstance3D=guardian.find_child("EnemyCore",true,false)
 	var actor:Dictionary={"model":guardian,"kind":Rules.GUARDIAN_KIND,"phase":0.0,"bloom_phase":Rules.FINAL,"tint":core.material_override}
-	Model.pose(actor,{"mode":"bloom_lane_extended","elapsed":1.8,"total":1.8,"target":Vector3.ZERO},Rules.anchor(0),Vector3.ZERO)
+	var charge:=Rules.LANE_WINDUP_MS*.001
+	Model.pose(actor,{"mode":"bloom_lane_extended","elapsed":charge,"total":charge,"target":Vector3.ZERO},Rules.anchor(0),Vector3.ZERO)
 	check(p.get_blend_shape_value(2)>.95 and core.get_blend_shape_value(2)>.95 and other.get_blend_shape_value(2)==0. and p.material_override.get_shader_parameter("restored")==1. and (guardian.basis*Vector3.LEFT).normalized().dot(-Rules.anchor(0).normalized())>.99,"restored guardian bends towards the center with its seed independently")
 	Model.bud(second,0.0,false);var small:=second.scale.x
 	check(other.get_blend_shape_value(4)>.99 and small<.2,"bud folded into bed")

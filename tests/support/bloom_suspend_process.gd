@@ -53,7 +53,14 @@ func run()->void:
 		if not check(Common.hit_to(game,1,floori(float(game.encounter_health())*.64)) and Case.lock_phase(game,"bloom_cones",Rules.MIDDLE),"opposed middle cone stage"):return
 		var lanes:=Case.lanes(game);var slot:int=lanes[0].source_commitment.slot;var token:int=game.encounter.token(slot)
 		if not check(Case.cut(game,1,slot) and Case.lanes(game).size()==1,"cut guardian removes its pending lane before suspension"):return
-		actor.pos=Case.midpoint(Case.lanes(game)[0]);Common.reset_hp(actor);actor.carried_items["seed_thorn_bloom"]=2
+		# Reproduce a pre-cadence save. Its outstanding link must keep 1.8 s,
+		# then the resumed encounter must schedule its next cast at the new rate.
+		var plan:Dictionary=game.tactics.memory.phase_plan
+		plan.erase("cadence");plan.windup=1800
+		game.tactics.strike_at=plan.began+plan.windup
+		var old:Dictionary=Case.lanes(game)[0]
+		old.erase("cadence");old.activate=old.launch+1800;old.next=old.activate;old.until=old.activate+Rules.IMPACT_VISUAL_MS
+		actor.pos=Case.midpoint(old);Common.reset_hp(actor);actor.carried_items["seed_thorn_bloom"]=2
 		set_expectation(game,{"slot":slot,"token":token,"deadline":game.encounter.scout(slot).bloom_guardian.regrow_at,"lane":Case.lanes(game)[0].id})
 		var now:=Clock.now();Clock.end_stepped();Clock.resume_at(now)
 		game.set_meta(&"guarded_gameplay_test_fault",func(step:String,path:String):return ERR_FILE_CANT_WRITE if step=="stage" and path==G+".txn_stage" else OK)
@@ -66,6 +73,8 @@ func run()->void:
 		Clock.begin_stepped(Clock.now())
 		var lane:Dictionary=Case.lanes(game)[0];var hp:=Common.hp(actor)
 		if not check(lane.id==expected.lane and lane.wave.contacts.is_empty() and game.encounter.hp(expected.slot)==0 and game.encounter.scout(expected.slot).bloom_guardian.regrow_at==expected.deadline,"resumed same live lane and individually timed dead anchor"):return
+		Common.advance(game,lane.launch+1100)
+		if not check(Common.hp(actor)==hp and not lane.started and lane.activate-lane.launch==1800,"loaded legacy link cannot strike at the new deadline"):return
 		Common.advance(game,lane.activate)
 		if not check(Common.hp(actor)<hp and lane.wave.contacts.size()==1,"resumed lane resolves once at original deadline"):return
 		hp=Common.hp(actor);Common.advance(game,int(lane.until)+30)
@@ -76,6 +85,7 @@ func run()->void:
 		if not check(game.tactics.boss_phase==Rules.FINAL and game.encounter.living_scout_count()==6 and game.encounter.token(expected.slot)!=expected.token,"pulse creates fresh enhanced life at cut anchor"):return
 		if not check(Case.lock_phase(game,"bloom_cones",Rules.FINAL),"final mixed enhancement cast"):return
 		var repeat:Dictionary=Case.lanes(game,true)[0]
+		if not check(repeat.activate-repeat.launch==800 and repeat.activate-game.tactics.memory.phase_plan.began==2100,"fresh volley after legacy resume uses the faster cadence"):return
 		actor.pos=Case.midpoint(repeat);Common.advance(game,int(repeat.launch)+50);Common.reset_hp(actor)
 		set_expectation(game,{"repeat":repeat.id,"slot":expected.slot,"token":game.encounter.token(expected.slot)})
 		var now:=Clock.now();Clock.end_stepped();Clock.resume_at(now)

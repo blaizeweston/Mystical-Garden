@@ -32,6 +32,10 @@ func advance_alive(game:Node,due:int)->void:
 		if Common.hp(game.players[1])<45:Common.reset_hp(game.players[1])
 		Common.step(game)
 
+func center_matches(game:Node,lane:Dictionary)->bool:
+	var cues:Array=game.attack_hints_snapshot().filter(func(h):return h.role=="bloom_pose" and h.actor==-1)
+	return cues.size()==1 and cues[0].pose=="bloom_cones" and is_equal_approx(cues[0].total,(lane.activate-lane.launch)*.001) and is_equal_approx(cues[0].elapsed,(Clock.now()-lane.launch)*.001)
+
 func exercise(game:Node)->void:
 	if not check(Case.start(game),"normal rare boss selector enters rooted Bloom floor"):return
 	var actor:Dictionary=game.players[1]
@@ -82,6 +86,9 @@ func exercise(game:Node)->void:
 	var lanes:=Case.lanes(game)
 	if not check(lanes.size()==1 and lanes[0].source_commitment.slot==0,"one committed lane uses the first stable anchor"):return
 	var lane:Dictionary=lanes[0];actor.pos=Case.midpoint(lane)
+	if not check(lane.activate-lane.launch==1000 and center_matches(game,lane),"one-second link and center share a deadline"):return
+	var invalid:=lane.duplicate(true);invalid.erase("cadence")
+	if not check(not Hazards.valid(invalid),"old timing cannot be mixed with a new deadline"):return
 	Common.advance(game,int(lane.activate)-40);before=Common.hp(actor)
 	if not check(before==100 and not lane.started and not lane.wave.contacts.size(),"moving cone fronts are countdown only"):return
 	Common.advance(game,lane.activate)
@@ -95,8 +102,9 @@ func exercise(game:Node)->void:
 	lanes=Case.lanes(game)
 	if not check(lanes.size()==2 and (int(lanes[0].source_commitment.slot)+3)%6==int(lanes[1].source_commitment.slot),"two actual opposite anchors remain fixed"):return
 	actor.pos=Case.midpoint(lanes[0]);Common.reset_hp(actor)
-	var route:=Fight.safe_from(game,actor.pos,lanes,Rules.LANE_WINDUP_MS)
-	if not check(route.is_finite() and Common.walk(game,1,route,int(lanes[0].activate)-60),"reachable lateral retreat from combined opposite lanes using ordinary input"):return
+	Common.advance(game,int(lanes[0].launch)+300)
+	var route:=Fight.safe_from(game,actor.pos,lanes,Rules.LANE_WINDUP_MS-300)
+	if not check(route.is_finite() and Common.walk(game,1,route,int(lanes[0].activate)-60),"walk clear of opposed lanes after 300 ms of reaction time"):return
 	before=Common.hp(actor);Common.advance(game,int(lanes[0].activate)+40)
 	if not check(Common.hp(actor)==before,"safe lateral route receives no meeting-time contact"):return
 	game._process(.05)
@@ -151,6 +159,7 @@ func exercise(game:Node)->void:
 	if not check(lanes.size()==3 and repeats.size()>=1 and (int(lanes[0].source_commitment.slot)+2)%6==int(lanes[1].source_commitment.slot) and (int(lanes[1].source_commitment.slot)+2)%6==int(lanes[2].source_commitment.slot),"three 120-degree anchors with independent enhancement mix"):return
 	var extended:Dictionary=lanes.filter(func(e):return e.enhancement=="extended")[0]
 	var repeated:Dictionary=repeats[0]
+	if not check(repeated.activate-extended.activate==1100 and repeated.activate-repeated.launch==800 and center_matches(game,extended),"first charge ends before the separately warned echo"):return
 	var side:Vector3=Vector3(extended.shape.to).normalized().cross(Vector3.UP)
 	actor.pos=Case.midpoint(extended)+side*1.78
 	if not check(Hazards.covers(extended,actor.pos) and not Rules.contains_lane(Rules.lane(extended.source_commitment.slot),actor.pos) and extended.shape.meet<Rules.LANE_MEET,"extended inward cone really enlarges reach and changes meeting point"):return
@@ -160,6 +169,7 @@ func exercise(game:Node)->void:
 	if not check(Common.hp(actor)<before and extended.wave.contacts.size()==1,"actual extended-only footprint applies accepted HP contact"):return
 	Common.reset_hp(actor);actor.pos=Case.midpoint(repeated)
 	Common.advance(game,int(repeated.launch)+40)
+	if not check(center_matches(game,repeated),"center restarts its charge on the echo deadline"):return
 	if not check(game.attack_hints_snapshot().any(func(h):return h.role=="bloom_lane" and h.enhancement=="repeat_hit" and h.width==Rules.REPEAT_WIDTH) and repeated.damage<extended.damage,"smaller delayed echo has its independent captured warning and damage"):return
 	Common.advance(game,int(repeated.activate)-40);before=Common.hp(actor)
 	Common.advance(game,repeated.activate)

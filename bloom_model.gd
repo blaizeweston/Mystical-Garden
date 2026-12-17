@@ -105,7 +105,7 @@ static func pose(actor:Dictionary,cue:Dictionary,world_position:Vector3,world_of
 	var recoil:=0.
 	var answer:=0.
 	if mode in ["bloom_rings","bloom_petals"]:
-		var beat:=Rules.RING_BEAT_MS*.001
+		var beat:=total/(2.0 if mode=="bloom_petals" else float(Rules.RINGS.size()-1))
 		var t:=fmod(elapsed,beat)
 		gather=smoothstep(.28,beat,t)
 		if elapsed>=beat:recoil=1.-smoothstep(0.,.36,t)
