@@ -4,9 +4,9 @@ Updated 2026-12-17 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
-### Matriarch rib art review · December 17, 2026
+### Matriarch living roots · December 17, 2026
 
-**Awaiting owner review.** `feature/matriarch-rib-art` starts at local main `d3c845fdbd29272a22a85047aa67b0fda73aceca`. [Three braided, skinned roots](../assets/source/ART_CREDITS.md#the-hollow-matriarch-and-nursery-brood) supersede the rigid hooks in `c7bd559`. Review staggered emergence, tip follow-through and recoil. Preserve the existing footprint, slam timing, per-socket gaps, terrain and damage. The Drowned art choice is deferred.
+**Integrated.** The owner approved [the three braided roots](../assets/source/ART_CREDITS.md#the-hollow-matriarch-and-nursery-brood). Local main fast-forwarded from `d3c845fdbd29272a22a85047aa67b0fda73aceca` to `feature/matriarch-rib-art` at `b6f3a5c7c1c84028390da5e5890062aa5aec106c`. All four pending files kept their original hashes. On main, `mr17-rootmain-<fixture>` passed for `matriarch_model`, `matriarch_live` and `matriarch_coop`. No push or package. Next up is a visual pass on the Matriarch arena and its nursery beds. Preserve all hatch sites, routes, warnings and combat rules. The Drowned art choice is deferred.
 
 **Review evidence.** The local asset review folder `Incoming_Models/Enemies/The Hollow Matriarch/Rib study/Review/` contains `Living roots - comparison.mp4` (previous left, new right, layout 40 in two orientations at 1100 × 720, then one-third speed), `Living roots - close up.mp4` and `Living roots - expedition.mp4`. The latter two skip part of the upright hold to show withdrawal.
 
