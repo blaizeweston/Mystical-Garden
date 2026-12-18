@@ -1,5 +1,45 @@
 # The Orchard That Walks — reviewed combat motion
 
+## Root spin and ranged response
+
+December 18, 2026 · `feature/orchard-root-spin` from local main `4fcea58782b08d78d438ce8e53cacf983e3fef85`. Follow-up to the [four-boss comparison](BOSS_ENCOUNTER_REVIEW.md). The December 6 source and evidence below describe the original motion pass.
+
+### What the camera showed
+
+The Bloom commits its flower and guardians together. Matriarch's ribs plant and then recoil. The Congregation gathers its whole body before a slam. In the Orchard, the crown and rim turned together, the low roots released almost in unison and the base slid sideways at the brake. The damage tell did most of the work. Keep the reviewed walking and body-contact clips and let the roots carry the turn.
+
+| Sample from spin commitment | Original | Revised |
+|---|---|---|
+| 0.50 s, body yaw | about 0° | −6° |
+| 1.50 s, body yaw | −16° | −38° with weight over one side |
+| 2.65 s, front left terminal joint height | 0.67 m | 0.28 m |
+| 2.65 s, horizontal body offset | 0.29 m | below 0.01 m |
+| 4.95 s, horizontal body offset | 0.30 m | below 0.01 m |
+
+The [motion owner](../orchard_motion.gd) retimes the inside of the coil and samples all poses from the existing warning and recovery clocks. A 60 Hz rig trace puts peak lift of the six terminal joints between frames 88 and 129 and the recovery lows between 212 and 246. Crown flex follows each tree's radial position. Root hooks catch before the crowns finish moving. These measurements describe joints rather than mesh bounds. The circular strike still resolves once at 2.65 s, radius 4.20 m. The opening starts 878 ms later. The heavy wave still starts at underside contact. No gameplay collision comes from the skeleton.
+
+The [earth effects](../orchard_earth.gd) reuse a surface for broken soil and leaves and one for the low dust at the sampled root tips. Rockfall tumbles toward the fixed mark with satellite clods and a growing shadow. The near rim has lower arches during contraction and after closure. The 48-sided collision outline and continuous inward push are unchanged.
+
+### Encounter decisions
+
+- [Host selection and checks](../orchard_fight.gd) retain the opening slam, mandatory middle sequence and return to center. When another ranged slam would repeat, the Orchard can commit to a furrow fan. The provisional sector spans 0.92 radians from 2.55 to 10.50 m with a 1.80 s warning and 2.20 s base recovery. Party escape checks must pass. Sidestep either edge or close inside its inner arc.
+- The entire announced sector resolves once through [existing life receipts](../orchard_hazards.gd). Five branched roots lift together, then settle for 0.86 s without more hits. [The shader](../assets/shaders/orchard_furrow.gdshader) clips against the observer in fan-local space, including the translated Arena. A surviving tendril may turn up to 1.15 radians before lock. Existing reach, arc, recovery, one-at-a-time commitment and hazard exclusions remain. Destroying a tendril removes its attack.
+- Use matching builds with `orchard_walking_grove=4`. No added packet words, new reward owner, model export or save writer. Existing pre-redesign encounters keep their original route.
+
+### Comparison and verification
+
+The four-boss player in `Four.html` uses this revision beside prior captures of the other three encounters. The local Asset Review library has `Incoming_Models/Enemies/The Walking Orchard/Root spin review/Review.html`. Compare spins frame by frame, play the second angle at 60 fps or jump to the fan and wall lash. `Gameplay/` has 665 frames, `Motion60/` has 398. The comparison uses the first 120 frames from the preceding review. Both new recordings use solo Testing Arena, the 1100 × 720 gameplay view and Godot 4.7.2 Compatibility on RTX 5080. Positions, HP threshold and practice invincibility were staged. Playback rates are capture sampling rates. No GPU benchmark. Both recordings returned to title with zero orphan nodes. Existing native GL shutdown leak diagnostics persist. The canopy can still pass under the HUD at some angles.
+
+See `before.txt`, `third.txt`, `chains.txt` and the accompanying rig probes. The matched `turn-physics.gd` sample repeated nine 45 s floor-10 Warden circling runs on seed 1083275937. Six medium/far traces now mixed fans and slams. The three melee traces retained their move order, total incoming damage and exposure windows. For the farther orbit, opening/middle/final incoming damage changed from 88/147/198 to 66/114/160. Middle-phase exposure rose from 3.70 to 6.50 seconds. The probe tops up HP. This measures pressure under a specific input pattern. Test real ranged play before considering further timing changes.
+
+Focused and Connected previews completed with 288 and 419 selections on this cold worktree. Direct verification only. Inspect `.godot/validation/executions/<run-id>/<fixture>/verdict.json` in the feature checkout.
+
+- Passed `og18-spin-<fixture>` for `orchard_arena`, `orchard_suspend`, `boss_pressure`, `network_contract`, `boss_health_hud`, `orchard_coop` and `orchard_party`. Both independent-process sizes checked the committed sector, guest damage and host escape. The guarded restart sample covered the existing committed spin, cage and wave receipts. It did not suspend during the new fan.
+- The first model assertion measured only the X component of tilt. The first solo flank setup sampled a tendril 750 ms before its cooldown ended. The corrected tests measure actual inclination and use the tendril's ready tick. Passed `og18-check-<fixture>` for `orchard_model` and `orchard_live`. No production timing changed between these runs.
+- `og18-check-dev02_lifecycle` stopped on Brambleknot in the new worktree because the ignored navigation binary was absent. After restoring the verified main copy of `mob_nav.dll` (SHA-256 `cbf16757a3a447652e290f7f16b57ab407e6ce987136b0a35c98402ae8c22edb`), `og18-native-<fixture>` passed for `dev02_lifecycle`, `orchard_live`, `orchard_coop` and `orchard_party`. The library remains untracked.
+
+## Original motion pass
+
 December 6, 2026 · isolated `feature/orchard-combat-motion` from local and origin main `21baa7f678259c19ebb823793e160f90a928ce8e`. Owner approved the rendered review and local integration of source `f64deae733af75139c5926a3f77789a43e22b08b`; see [actual-main verification](CONTINUITY_EVIDENCE.md#orchard-combat-motion-local-integration--december-6-2026). No package or push was authorized. The owner-approved **Orchard Combat Motion Handoff** supersedes the original prototype's walk, mobile sweep and slam art; the [original encounter](ORCHARD_IMPLEMENTATION_STATUS.md) and [arena pass](ORCHARD_ARENA_STATUS.md) still own progression, root-wall movement, reward identity and historical compatibility.
 
 ## Source, calibration and ownership

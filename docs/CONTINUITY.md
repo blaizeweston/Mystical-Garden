@@ -4,6 +4,10 @@ Updated 2026-12-18 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Orchard spin review · December 18, 2026
+
+**Awaiting owner review.** `feature/orchard-root-spin` starts at integrated main `4fcea58782b08d78d438ce8e53cacf983e3fef85`. See [motion, encounter decisions and checks](ORCHARD_COMBAT_MOTION.md#root-spin-and-ranged-response) and open `Incoming_Models/Enemies/The Walking Orchard/Root spin review/Review.html` in Asset Review. Ten targeted checks passed, including both party sizes. Use matching co-op builds (`orchard_walking_grove=4`). Review the spin and the ranged escape window before integration. Keep the other bosses' difficulty review separate. Renderer shutdown diagnostics remain open. No package or push.
+
 ### Drowned integration and Orchard review · December 18, 2026
 
 **Integrated.** Local main fast-forwarded from `b7a3ad19531b340845f36be5ecc13da5c62bcc49` to the approved `feature/drowned-living-tide` at `fcc738c8aff863e7fa6111553fb1b908d271abb0`. All four pending files kept their hashes. Use matching co-op builds (`drowned_basin` 3). The [colony and brood](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#living-tide-model-review), [basin and undertow](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#water-garden-and-undertow), [bank attacks](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#pressure-on-the-banks) and [rising Tidal Lash](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#tidal-lash-motion) are all on main. The Rising tide video supersedes the limb in the earlier Bank attacks reel.

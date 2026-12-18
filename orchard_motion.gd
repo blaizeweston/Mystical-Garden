@@ -3,6 +3,7 @@ extends RefCounted
 ## attack animation. These poses do not own movement, hit geometry or damage.
 const Rules=preload("res://orchard_moves.gd")
 const Model=preload("res://assets/enemies/orchard_motion.glb")
+const Earth=preload("res://orchard_earth.gd")
 const SPIN:="OrchardSpin"
 const SLAM:="OrchardSlam"
 const WALK:="OrchardWalk"
@@ -42,7 +43,7 @@ static func sample(state:Dictionary,clip:String,at:float)->void:
 
 static func bind(model:Node3D)->Dictionary:
 	var player:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0]
-	var state:Dictionary={"player":player,"nodes":[],"rigs":[]}
+	var state:Dictionary={"player":player,"nodes":[],"rigs":[],"roots":[]}
 	sample(state,SPIN,0.0)
 	for node:Node3D in model.find_children("*","Node3D",true,false):
 		state.nodes.append({"node":node,"rest":node.transform})
@@ -56,6 +57,19 @@ static func bind(model:Node3D)->Dictionary:
 			var rest_model:=model.global_transform.affine_inverse()*rig.global_transform*rig.get_bone_global_pose(index)
 			bones.append({"name":rig.get_bone_name(index),"rest":rig.get_bone_pose(index),"rest_model":rest_model,"direction":Vector3(at.x,0,at.z).normalized()})
 		state.rigs.append({"rig":rig,"bones":bones,"island":island})
+		if island:
+			state.island=state.rigs.back()
+			state.body=rig.find_bone("Island body")
+			for index in bones.size():
+				if index==state.body:continue
+				var number:=int(String(bones[index].name).right(2))
+				bones[index].joint=number
+				if number==1:
+					var order:int=state.roots.size()
+					state.roots.append({"joints":[],"delay":posmod(order*5,7)*.046})
+				state.roots.back().joints.append(index)
+	state.earth=Earth.surface(model)
+	state.dust=Earth.dust(state.earth)
 	return state
 
 ## A partial pose keeps the island and tree anchors fixed. Only the relevant
@@ -104,10 +118,81 @@ static func anchor_root_tips(state:Dictionary,model:Node3D)->void:
 			rig.set_bone_global_pose(index,rig.get_bone_global_pose(index).interpolate_with(fixed,influence))
 		rig.force_update_all_bone_transforms()
 
+## Preserve the authored release and brake. Add torsion in the rotating
+## island's own space, before converting the independent GLB joints back.
+static func spin(state:Dictionary,model:Node3D,t:float)->void:
+	var root:Node3D=state.nodes[0].node
+	var load_up:=smoothstep(-2.65,-1.06,t)*(1.-smoothstep(-.95,-.12,t))
+	var unwind:=smoothstep(-.75,-.03,t)*(1.-smoothstep(.0,.88,t))
+	var catch:=smoothstep(.39,.88,t)*(1.-smoothstep(.88,1.62,t))
+	# Same contact time, but early purchase, a held coil, then a fast release.
+	if t<=0.:
+		var p:=1.+t/(Rules.SPIN_WINDUP_MS*.001)
+		sample(state,SPIN,SPIN_HIT*(p+.049*sin(p*TAU)))
+	else:
+		sample(state,SPIN,SPIN_HIT+t*(119./24.-SPIN_HIT)/2.3)
+		if t>1.05:settle(state,smoothstep(1.05,2.26,t))
+	var rig:Skeleton3D=state.island.rig
+	var local:=model.global_transform.affine_inverse()*rig.global_transform
+	var center:Vector3=(local*rig.get_bone_global_pose(state.body)).origin
+	# Bear down on one side of the rim, then rock over the planted roots.
+	var bank:=Basis(Vector3(.45,0,1).normalized(),.091*load_up-.048*unwind+.057*catch)
+	var roll:=bank*Basis(Vector3.UP,-.39*load_up+.14*unwind+.095*catch)
+	root.basis=roll*state.nodes[0].rest.basis
+	root.position=Vector3(0.,center.y,0.)-roll*center
+	var tips:Array[Vector3]=[]
+	var to_local_rig:=model.global_transform.affine_inverse()*rig.global_transform
+	var to_skeleton:=to_local_rig.affine_inverse()
+	for chain in state.roots:
+		var offset:float=chain.delay
+		var lift:=smoothstep(-2.32+offset,-1.22+offset,t)*(1.-smoothstep(-.75+offset*.35,-.12,t))
+		var rake:=smoothstep(-.47+offset*.5,-.01,t)*(1.-smoothstep(.08,.61+offset*.4,t))
+		var dig:=smoothstep(.34+offset,.75+offset,t)*(1.-smoothstep(1.+offset,1.65+offset,t))
+		for index in chain.joints:
+			var bone:Dictionary=state.island.bones[index]
+			var f:float=(float(bone.joint)-1.)/3.
+			var at:Transform3D=to_local_rig*rig.get_bone_global_pose(index)
+			var twist:=Basis(Vector3.UP,(lift*.28-unwind*.16+dig*.17)*f*f)
+			at.basis=twist*at.basis
+			at.origin=twist*at.origin
+			var radial:=Vector3(at.origin.x,0,at.origin.z).normalized()
+			at.origin+=radial*f*(.20*rake-.09*lift)
+			# Bend from the shoulder. The tips bite into the ground while
+			# adjacent chains are still peeling free or settling.
+			at.origin.y+=sin(PI*f)*(.30*lift+.24*dig)+f*(.24*lift-.24*rake-.22*dig)
+			rig.set_bone_global_pose(index,to_skeleton*at)
+			if bone.joint==4:tips.append(at.origin)
+	rig.force_update_all_bone_transforms()
+	flex_crowns(state,t,load_up,unwind,catch)
+	Earth.spin(state.earth,state.dust.mesh,tips,t)
+
+static func flex_crowns(state:Dictionary,t:float,coil:float,speed:float,brake:float)->void:
+	var n:=0
+	for entry in state.rigs:
+		if entry.island:continue
+		var rig:Skeleton3D=entry.rig
+		var sway:=.82+.17*sin(n*4.26)
+		var lag:=clampf(t-.055*posmod(n,4)-.69,0.,1.32)
+		var recoil:=sin(lag*7.8)*(1.-smoothstep(.1,1.32,lag))
+		var bend:float=(.21*coil-.35*speed+.22*brake+.16*recoil)*sway
+		var origin:=state.nodes[0].node as Node3D
+		var axis:Vector3=rig.global_basis.inverse()*(rig.global_position-origin.global_position)
+		axis.y=0.
+		if axis.length_squared()<.001:continue
+		for index in [1,2]:
+			var base:=rig.get_bone_parent(index)
+			var local_axis:=rig.get_bone_global_pose(base).basis.inverse()*axis
+			var drag:=Quaternion(local_axis.normalized(),bend*(.62 if index==1 else .38))
+			rig.set_bone_pose_rotation(index,drag*rig.get_bone_pose_rotation(index))
+		n+=1
+
 static func pose(actor:Dictionary,cue:Dictionary,world_position:Vector3,world_offset:Vector3,delta:float)->void:
 	var model:Node3D=actor.model
 	if not actor.has("orchard_motion"):actor.orchard_motion=bind(model)
 	var state:Dictionary=actor.orchard_motion
+	var mount:Node3D=state.nodes[0].node
+	mount.transform=state.nodes[0].rest
+	state.earth.hide()
 	var previous:Vector3=state.get("position",world_position)
 	var movement:=world_position-previous;movement.y=0.0
 	state.position=world_position
@@ -132,14 +217,23 @@ static func pose(actor:Dictionary,cue:Dictionary,world_position:Vector3,world_of
 	var local_face:Vector3=model.global_basis.inverse()*face
 	match mode:
 		"orchard_spin":
-			sample(state,SPIN,SPIN_HIT*progress)
+			spin(state,model,(progress-1.)*(Rules.SPIN_WINDUP_MS*.001))
 		"orchard_spin_recover":
-			sample(state,SPIN,lerpf(SPIN_HIT,119.0/24.0,progress))
+			spin(state,model,progress*2.3)
 		"root_sweep","root_sweep_recover":
 			# Retain the old final directional strike, not a mobile turn.
 			var at:=SPIN_HIT*progress if mode=="root_sweep" else lerpf(SPIN_HIT,119.0/24.0,progress)
 			sample(state,SPIN,at)
 			partial(state,local_face,.90,Rules.sweep_span(int(actor.get("orchard_phase",0))))
+		Rules.FURROW,"orchard_furrow_recover":
+			var impact:=mode=="orchard_furrow_recover"
+			var time:=minf(elapsed,1.65) if impact else 0.
+			var press:=smoothstep(0.,1.,progress) if not impact else 1.-smoothstep(.0,1.5,time)
+			sample(state,SLAM,SLAM_HIT+time if impact else SLAM_HIT*progress)
+			partial(state,local_face,.95,1.55)
+			# Wind away from the committed cut and pitch into the ground.
+			var lean:=(-.15*sin(progress*PI)+.09*press) if not impact else .09*press
+			mount.basis=Basis(Vector3.UP.cross(local_face).normalized(),lean)*mount.basis
 		"orchard_slam":
 			sample(state,SLAM,SLAM_HIT*progress)
 		"orchard_slam_small","orchard_wave_small":

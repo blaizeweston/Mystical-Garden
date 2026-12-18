@@ -10,7 +10,13 @@ const RELEASED_PHASE := 4
 const CAGE_RADIUS := 13.8
 const CAGE_START_RADIUS := 26.5 # Encloses even the corners of the original approaches.
 const CAGE_EDGES := 48 # The authored final floor's exact polygon.
-const CAGE_NETWORK_VERSION := 3 # Includes the new motion and committed spin semantics.
+const CAGE_NETWORK_VERSION := 4 # Committed furrow sectors and aimed wall lashes.
+const FURROW := "orchard_furrow"
+const FURROW_RADIUS := 10.5
+const FURROW_SPAN := .92
+const FURROW_WINDUP_MS := 1800
+const FURROW_RECOVERY_MS := 2200
+const WALL_TURN := 1.15 # Maximum deflection from inward, in radians.
 const BODY_RADIUS := 2.65
 # Reviewed island body radius .74446 at 3.56×; low-spin root reach 1.169.
 const MODEL_SCALE := 3.56

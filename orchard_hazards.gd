@@ -40,7 +40,7 @@ static func valid(entry:Dictionary)->bool:
 	var direct:bool=entry.kind==SECTOR_KIND
 	var spec:=Orchard.wave_spec(str(entry.get("profile","")))
 	if (rock and entry.get("profile","")!="rock") or (not rock and not direct and spec.is_empty()):return false
-	var direct_radius:float=Orchard.WALL_REACH if entry.get("profile")=="wall" else Orchard.SPIN_RADIUS if entry.get("profile")=="spin" else Orchard.FINAL_SWEEP_RADIUS if entry.get("profile")=="final_motion" else Orchard.SWEEP_RADIUS
+	var direct_radius:float=Orchard.FURROW_RADIUS if entry.get("profile")=="furrow" else Orchard.WALL_REACH if entry.get("profile")=="wall" else Orchard.SPIN_RADIUS if entry.get("profile")=="spin" else Orchard.FINAL_SWEEP_RADIUS if entry.get("profile")=="final_motion" else Orchard.SWEEP_RADIUS
 	var inner:float=Orchard.ROCK_RADIUS if rock else direct_radius if direct else spec.inner
 	var outer:float=inner if rock or direct else spec.outer
 	var duration:int=0 if rock or direct else spec.duration
@@ -58,7 +58,7 @@ static func valid(entry:Dictionary)->bool:
 		if not entry.get("face") is Vector3 or not entry.face.is_finite() or entry.face.distance_to(entry.point)<.01:return false
 		for key in ["span","inner"]:
 			if not (entry.get(key) is float or entry.get(key) is int) or not is_finite(float(entry[key])):return false
-		var expected_span:float=TAU if entry.profile=="spin" else Orchard.WALL_SPAN if entry.profile=="wall" else Orchard.OPENING_SWEEP_SPAN if entry.profile=="opening" else Orchard.MIDDLE_SWEEP_SPAN if entry.profile=="middle" else Orchard.FINAL_SWEEP_SPAN if entry.profile in ["final","final_motion"] else -1.0
+		var expected_span:float=Orchard.FURROW_SPAN if entry.profile=="furrow" else TAU if entry.profile=="spin" else Orchard.WALL_SPAN if entry.profile=="wall" else Orchard.OPENING_SWEEP_SPAN if entry.profile=="opening" else Orchard.MIDDLE_SWEEP_SPAN if entry.profile=="middle" else Orchard.FINAL_SWEEP_SPAN if entry.profile in ["final","final_motion"] else -1.0
 		if expected_span<0.0 or not is_equal_approx(float(entry.get("span",-1.0)),expected_span) or not is_equal_approx(float(entry.get("inner",-1.0)),0.0 if entry.profile in ["wall","spin"] else Orchard.SWEEP_INNER):return false
 		if entry.profile=="wall":
 			if source.slot<0 or source.token<=0:return false
@@ -96,7 +96,8 @@ static func tick(game:Node,entry:Dictionary,now:int)->bool:
 			if life>0 and inside and game.battlefield.combat_sight(at,actor.pos):Wave.queue(state,life,true)
 		game.Journal.event("combat","orchard_impact",{"profile":entry.profile,"hazard":entry.id,"floor":game.participation.floor(),"scheduled_ms":entry.activate})
 		if entry.kind==SECTOR_KIND:
-			preload("res://enemy_move_feedback.gd").release(game,"orchard_spin" if entry.profile=="spin" else "orchard_sweep",at,entry.face,float(entry.radius),Color("#dc9a61"),float(entry.inner),float(entry.span))
+			# The fan breaks the whole marked sector simultaneously in the recovery hint.
+			if entry.profile!="furrow":preload("res://enemy_move_feedback.gd").release(game,"orchard_spin" if entry.profile=="spin" else "orchard_sweep",at,entry.face,float(entry.radius),Color("#dc9a61"),float(entry.inner),float(entry.span))
 		elif entry.kind==ROCK_KIND:
 			preload("res://enemy_move_feedback.gd").release(game,"boulder_center",entry.origin,at,float(entry.radius),Color("#c6a986"))
 		else:

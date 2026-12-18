@@ -26,7 +26,7 @@ func run() -> void:
 	check(Contract.CAPABILITIES.get("drowned_basin") == 3,"peers negotiate the new Drowned bank attack tells and the existing undertow")
 	check(Contract.CAPABILITIES.get("boss_health_discovery") == 1,"peers negotiate encounter-local boss discovery before admitting a session")
 	check(Contract.CAPABILITIES.get("wickerthorn_motion") == 1,"peers negotiate Wickerthorn authored recovery pose hints")
-	check(Contract.CAPABILITIES.get("orchard_walking_grove") == preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION and int(Contract.CAPABILITIES.get("orchard_walking_grove"))==3,"peers must negotiate the closing Orchard boundary and authored motion")
+	check(Contract.CAPABILITIES.get("orchard_walking_grove") == preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION and int(Contract.CAPABILITIES.get("orchard_walking_grove"))==4,"peers must negotiate Orchard furrows, aimed tendrils and authored motion")
 	check(Contract.CAPABILITIES.get("brambleknot_motion")==1,"peers negotiate exact roll and brake presentation")
 	check(not signature.is_empty() and signature.begins_with("session-1/"),"actual Game satisfies explicit versioned contract")
 	check(Settings.PROTOCOL == 41 and Snapshot.PAYLOAD_BUDGET == 1200,"snapshot transport remains protocol 41 with its existing payload budget")

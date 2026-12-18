@@ -181,6 +181,30 @@ func exercise(game:Node)->void:
 	if not check(Case.hp(actor)==before,"safe retreat receives no rockfall contact"):return
 	Case.advance(game,cast+Rules.FINISHER_DELAY_MS+Rules.HEAVY_WAVE.duration+60)
 	Case.reset_hp(actor);actor.pos=Vector3(0,0,-4.0)
+	# Keep outside the sweep after a slam. Wait for a real ranged decision.
+	actor.pos=Vector3(5.65,0,-.75)
+	if not check(Case.lock(game,Rules.FURROW,1140),"ranged fallback interrupts consecutive anchored slams"):return
+	plan=game.tactics.memory.lair_plan
+	var aim:Vector3=plan.to
+	if not check(Fight.valid_saved(game) and Lair.covered(plan,actor.pos) and not Lair.covered(plan,aim.normalized()*(Rules.FURROW_RADIUS+.2)) and not Lair.covered(plan,aim.normalized()*(Rules.SWEEP_INNER-.3)),"committed fan has fixed inner and outer limits"):return
+	plan.span=TAU
+	if not check(not Fight.valid_saved(game),"invalid saved fan span rejected"):return
+	plan.span=Rules.FURROW_SPAN
+	var exit:Vector3=actor.pos.rotated(Vector3.UP,.71)
+	if not check(Case.walk(game,1,exit,game.tactics.strike_at-40) and not Lair.covered(plan,actor.pos) and plan.to==aim,"lateral movement clears the committed fan without retargeting"):return
+	Case.advance(game,game.tactics.strike_at+70)
+	if not check(Case.hp(actor)==100 and Fight.valid_saved(game) and game.attack_hints_snapshot().any(func(h):return h.role==Rules.FURROW and h.has("elapsed") and h.to==Fight.point(aim)),"missed fan bursts in the warned direction during recovery"):return
+	var flank:Dictionary=game.encounter.scout(Case.wall_slots(game)[0])
+	actor.pos=flank.pos-Vector3(flank.pos).normalized().rotated(Vector3.UP,1.03)*3.71
+	# Wait for this particular tendril’s previous cooldown to finish.
+	Case.advance(game,maxi(Clock.now(),int(flank.ready))+17)
+	if not check(int(flank.windup)>0 and Fight.valid_saved(game) and Lair.covered(flank.attack,actor.pos) and (-Vector3(flank.pos)).angle_to(flank.attack.to-flank.pos)>.9,"surviving tendril turns to cover a flank before committing"):return
+	var locked_lash:Vector3=flank.attack.to
+	actor.pos=Vector3(0,0,-4.0)
+	Case.advance(game,int(flank.windup)-45)
+	if not check(flank.attack.to==locked_lash and not Lair.covered(flank.attack,actor.pos),"lash warning cannot follow a retreating player"):return
+	Case.advance(game,int(flank.windup)+30)
+	if not check(Case.hp(actor)==100,"missed lash does not hit outside the warned sector"):return
 	if not check(Case.hit_to(game,1,6),"final recovery remains reachable for normal melee"):return
 	if not check(Case.strike(game,1,-1) and not game.encounter.alive(-1),"actual queued spear confirms boss defeat"):return
 	if not check(game.encounter.cleared() and game.tactics.boss_phase==Rules.RELEASED_PHASE and game.battlefield.inside_floor(old,.34) and Case.wall_slots(game).is_empty(),"confirmed victory retires cage and harmlessly releases surviving wall tendrils"):return

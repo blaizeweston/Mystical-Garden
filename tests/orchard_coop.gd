@@ -186,6 +186,20 @@ func host_run()->void:
 	if not require(not game.encounter.alive(wall_slot) and game.wild_item_drops.size()==drops and game.tactics.position==Vector3.ZERO,"destroyed tendril is permanent and no extra personal reward"):return
 	mark("wall-dead",wall_slot)
 	if not require(await until(func():return all_marked("wall-dead")),"clients remove defeated lash without altering permanent ring"):return
+	# Range gives a slam, then a locked sector. Keep every guest in the
+	# lane and move the host out after all receivers see the same aim.
+	for actor in game.players.values():actor.pos=Vector3(5.65,0,-.75);Case.reset_hp(actor)
+	if not require(Case.lock(game,"orchard_slam"),"first ranged choice is still the heavy sequence"):return
+	Case.advance(game,game.tactics.strike_at+Rules.FINISHER_DELAY_MS+Rules.HEAVY_WAVE.duration+60)
+	for actor in game.players.values():Case.reset_hp(actor)
+	if not require(Case.lock(game,Rules.FURROW,1140),"shared ranged follow-up is the new furrow sector"):return
+	mark("fan",Fight.point(game.tactics.memory.lair_plan.to))
+	if not require(await until(func():return all_marked("fan")),"all guests receive the same locked fan before contact"):return
+	own.pos=Vector3(0,0,-5)
+	Case.advance(game,game.tactics.strike_at+60)
+	if not require(Case.hp(own)==100 and guests.all(func(name):return Case.hp(game.players[peer_of(name)])<100),"only guests in the committed sector are hit"):return
+	mark("fan-hit")
+	if not require(await until(func():return all_marked("fan-hit")),"clients receive the same impact and recovery"):return
 	# Real ranged contact with the Ranger's usual bow queue, then actual
 	# boss defeat. Test-only threshold narrowing skips a prolonged DPS run.
 	guest.pos=Vector3(0,0,6.5);Case.reset_hp(guest)
@@ -256,6 +270,10 @@ func guest_run()->void:
 	mark("cage-"+role)
 	if not require(await until(func():return marked("wall-dead") and game.enemy_health(int(read("wall-dead")))==0 and not game.stage.support_models[int(read("wall-dead"))].visible and game.stage.terrain.has_node("OrchardRootCage")),"wall enemy disappears while ring persists"):return
 	mark("wall-dead-"+role)
+	if not require(await until(func():return marked("fan") and hints().any(func(h):return h.role==Rules.FURROW and h.to==read("fan") and h.radius==Rules.FURROW_RADIUS and is_equal_approx(h.span,Rules.FURROW_SPAN) and not h.has("elapsed"))),"same furrow fan sector and direction"):return
+	mark("fan-"+role)
+	if not require(await until(func():return marked("fan-hit") and Case.hp(game.players[game.local_player_id()])<100 and hints().any(func(h):return h.role==Rules.FURROW and h.to==read("fan") and h.has("elapsed"))),"same furrow damage and recovery"):return
+	mark("fan-hit-"+role)
 	if not require(await until(func():return marked("victory") and game.tactics.boss_phase==Rules.RELEASED_PHASE and game.stage.visual_field.boss_phase==Rules.RELEASED_PHASE and game.stage.terrain.has_node("TornOrchard/TornEarth") and not game.stage.terrain.has_node("OrchardRootCage") and not game.stage.terrain.has_node("TornOrchard/EmergingRoots") and game.players[game.local_player_id()].get("ground_items",[]).any(func(drop):return drop.item=="boss_mystery_seed") and game.players[game.local_player_id()].get("ground_items",[]).any(func(drop):return drop.item==game.Items.part_id(game.Parts.monster_part(20)))),"private boss seed and catalog trophy survive real fight; old orchard visibly reopens"):return
 	mark("reward-"+role)
 	if not require(await until(func():return marked("done") and marked("leave-"+role)),"host verified party victory and confirms departure"):return

@@ -3,9 +3,8 @@ extends RefCounted
 ## mesh is not a second collision map, and the crest never advances itself.
 const Rules=preload("res://orchard_moves.gd")
 const Model=preload("res://orchard_model.gd")
-const ROLE:=["orchard_wave","orchard_wave_pending","orchard_drag","orchard_rockfall","orchard_cage_rise"]
-static var stone_mesh:SphereMesh
-static var stone_material:StandardMaterial3D
+const ROLE:=["orchard_wave","orchard_wave_pending","orchard_drag","orchard_rockfall","orchard_cage_rise",Rules.FURROW]
+const Earth=preload("res://orchard_earth.gd")
 
 static func rim_point(rim:PackedVector2Array,edge:float)->Vector2:
 	var at:=posmod(floori(edge),rim.size())
@@ -13,27 +12,10 @@ static func rim_point(rim:PackedVector2Array,edge:float)->Vector2:
 
 ## Batched tapered wood. Bark grain follows the length of the root, not the
 ## cross section. Nothing here owns collision or a destructible life.
-static func root_tube(tool:SurfaceTool,points:Array[Vector3],widths:Array[float],offset:float)->void:
-	const SIDES:=9
-	var rings:Array[PackedVector3Array]=[];var normals:Array[PackedVector3Array]=[];var lengths:Array[float]=[0.0]
-	for i in points.size():
-		var axis:Vector3=(points[mini(i+1,points.size()-1)]-points[maxi(0,i-1)]).normalized()
-		var side:=axis.cross(Vector3.UP).normalized()
-		if side.length_squared()<.001:side=Vector3(points[i].x,0,points[i].z).normalized()
-		var up:=side.cross(axis).normalized()
-		var ring:=PackedVector3Array();var directions:=PackedVector3Array()
-		for j in SIDES+1:
-			var a:=TAU*float(j)/SIDES
-			var normal:=side*cos(a)+up*sin(a)
-			var width:=widths[i]*(1.0+.10*sin(a*3.0+offset+i*.61))
-			ring.append(points[i]+normal*width);directions.append(normal)
-		rings.append(ring);normals.append(directions)
-		if i>0:lengths.append(lengths.back()+points[i].distance_to(points[i-1]))
-	for i in range(points.size()-1):
-		for j in SIDES:
-			for pair:Vector2i in [Vector2i(i,j),Vector2i(i,j+1),Vector2i(i+1,j),Vector2i(i,j+1),Vector2i(i+1,j+1),Vector2i(i+1,j)]:
-				tool.set_uv(Vector2(float(pair.y)/SIDES+offset,lengths[pair.x]*.48))
-				tool.set_normal(normals[pair.x][pair.y]);tool.add_vertex(rings[pair.x][pair.y])
+# The camera looks past the southern rim. Keep this lip low enough to
+# see the player's boots during the push, including while closing.
+static func lip(normal:Vector2)->float:
+	return 1.-.50*smoothstep(.34,.92,normal.y)
 
 static func wall_mesh(rim:PackedVector2Array)->ArrayMesh:
 	var tool:=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -46,8 +28,8 @@ static func wall_mesh(rim:PackedVector2Array)->ArrayMesh:
 			var p:=rim_point(rim,float(index)*.5);var a:=TAU*float(index)/float(rim.size()*2)
 			var radial:=p.normalized();var depth:=.07+.14*sin(a*11.0+strand*PI)
 			var height:=.24+.09*sin(a*9.0) if strand==0 else .57+.25*sin(a*6.0)+.14*cos(a*11.0)
-			points.append(Vector3(p.x+radial.x*depth,height,p.y+radial.y*depth));widths.append(.39+.035*cos(a*13.0) if strand==0 else .28+.04*sin(a*17.0))
-		root_tube(tool,points,widths,float(strand)*.32)
+			points.append(Vector3(p.x+radial.x*depth,height*lip(radial),p.y+radial.y*depth));widths.append(.39+.035*cos(a*13.0) if strand==0 else .28+.04*sin(a*17.0))
+		Earth.root_tube(tool,points,widths,float(strand)*.32)
 	for i in 26:
 		var start:=float(i)*float(rim.size())/26.0+.23*sin(i*1.2)
 		var length:=2.7+.70*sin(i*3.7)
@@ -57,9 +39,9 @@ static func wall_mesh(rim:PackedVector2Array)->ArrayMesh:
 			var t:=float(j)/12.0;var p:=rim_point(rim,start+length*t);var radial:=p.normalized()
 			var height:float=-.12+peak*pow(maxf(0.0,sin(PI*t)),.75)+.15*sin(TAU*t)
 			var depth:float=.15+.22*sin(PI*t)*sin(i*2.6)
-			points.append(Vector3(p.x+radial.x*depth,height,p.y+radial.y*depth));widths.append(lerpf(.40,.07,t)*(.76+.24*sin(PI*t)))
-		root_tube(tool,points,widths,float(i)*.19)
-	tool.generate_tangents()
+			points.append(Vector3(p.x+radial.x*depth,height*lip(radial),p.y+radial.y*depth));widths.append(lerpf(.40,.07,t)*(.76+.24*sin(PI*t)))
+		Earth.root_tube(tool,points,widths,float(i)*.19)
+	tool.generate_tangents() # Continuous bark grain.
 	return tool.commit()
 
 static func build(stage:Node,parent:Node,field:RefCounted)->void:
@@ -104,7 +86,8 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var radius:float=event.radius
 	var segments:Array=[]
 	var tint:=Color("#f1bf88")
-	var show_rock:=false
+	var show_earth:=false
+	if role in [Rules.FURROW,"orchard_rockfall"] and not hint.has("loam"):hint.loam=Earth.surface(hint.root)
 	match role:
 		"orchard_wave":
 			segments=line_segments(fx,event,at,radius,"crest")
@@ -143,6 +126,8 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 				var middle:=direction*(radius-.8)+Vector3.UP*.075
 				var side:=direction.cross(Vector3.UP)
 				segments.append([middle+side*.5,middle-direction*.65,.13]);segments.append([middle-side*.5,middle-direction*.65,.13])
+		Rules.FURROW:
+			show_earth=Earth.draw_fan(fx,hint,event,from,(at-from).normalized(),segments)
 		"orchard_rockfall":
 			tint=Color("#ffbe83")
 			segments=line_segments(fx,event,at,radius,"solid")
@@ -150,17 +135,9 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 				for turn in [Vector3.RIGHT,Vector3.FORWARD]:segments.append([at-turn*radius*.40,at+turn*radius*.40,.10])
 			var launch:Vector3=fx.point(event.launch)
 			var t:float=event.flight
-			var rock:=launch.lerp(at,t)+Vector3.UP*(sin(t*PI)*5.7+.22*(1-t))
-			show_rock=local(rock,fx.observer,fx.sight)
-			if show_rock:
-				if not hint.has("rock"):
-					if stone_mesh==null:
-						stone_mesh=SphereMesh.new();stone_mesh.radius=.53;stone_mesh.height=1.06;stone_mesh.radial_segments=7;stone_mesh.rings=3
-						stone_material=StandardMaterial3D.new();stone_material.albedo_color=Color("#87765c");stone_material.roughness=1.0
-					var node:=MeshInstance3D.new();node.mesh=stone_mesh;node.material_override=stone_material;node.scale=Vector3(1.0,.77,1.23)
-					hint.root.add_child(node);hint.rock=node
-				hint.rock.position=rock;hint.rock.rotation=Vector3(t*5.0,t*12.0,t*3.0);hint.rock.show()
-	if hint.has("rock") and not show_rock:hint.rock.hide()
+			show_earth=Earth.rock(fx,hint.loam,launch,at,t)
+	if hint.has("loam") and not show_earth:hint.loam.hide()
+	if hint.has("fan") and role!=Rules.FURROW:hint.fan.hide()
 	var mesh:ImmediateMesh=hint.mesh.mesh;mesh.clear_surfaces()
 	if not segments.is_empty():
 		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -168,4 +145,4 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 		mesh.surface_end()
 	var material:=hint.mesh.material_override as StandardMaterial3D
 	tint.a=.88;material.albedo_color=tint;material.emission=tint
-	hint.root.visible=not segments.is_empty() or show_rock
+	hint.root.visible=not segments.is_empty() or show_earth

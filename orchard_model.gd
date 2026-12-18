@@ -20,35 +20,48 @@ static func bark_material()->StandardMaterial3D:
 		bark.normal_enabled=true;bark.normal_texture=load("res://assets/enemies/orchard_walking_grove_Bark normal.png")
 	return bark
 
-static func root_segment(parent:Node3D,a:Vector3,b:Vector3,base:float,tip:float)->MeshInstance3D:
-	var branch:=CylinderMesh.new();branch.bottom_radius=base;branch.top_radius=tip;branch.height=a.distance_to(b);branch.radial_segments=9;branch.rings=3
-	var node:=MeshInstance3D.new();node.mesh=branch;node.material_override=bark_material();parent.add_child(node)
-	node.position=(a+b)*.5;node.basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))
-	return node
-
 static func make_wall()->Node3D:
 	var model:=Node3D.new();model.name="OrchardWallTendril"
-	root_segment(model,Vector3(0,.16,-2.30),Vector3(0,.52,0),.35,.57)
-	var pivot:=Node3D.new();pivot.name="LashPivot";model.add_child(pivot);pivot.position=Vector3(0,.40,0)
-	root_segment(pivot,Vector3.ZERO,Vector3(.08,1.1,-.08),.53,.41)
-	root_segment(pivot,Vector3(.08,1.1,-.08),Vector3(.22,2.05,.20),.41,.29)
-	root_segment(pivot,Vector3(.22,2.05,.20),Vector3(.35,2.53,.84),.29,.19)
-	root_segment(pivot,Vector3(.35,2.53,.84),Vector3(.27,2.55,1.60),.19,.10)
-	root_segment(pivot,Vector3(.27,2.55,1.60),Vector3(.07,2.21,2.07),.10,.025)
-	for index in 3:
-		var side:float=-1.0 if index%2==0 else 1.0
-		root_segment(pivot,Vector3(0,.38+index*.45,.06),Vector3(side*.6,.53+index*.65,.38),.18,.035)
+	var pivot:=Node3D.new();pivot.name="LashPivot";model.add_child(pivot);pivot.position=Vector3.UP*.34
+	var tool:=SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	Motion.Earth.root_tube(tool,[Vector3(0,-.24,-2.30),Vector3(-.16,.12,-1.3),Vector3(.13,.16,-.48),Vector3(0,.33,0)],[.24,.43,.54,.48],.65)
+	attach_wood(model,tool)
+	tool=SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var line:Array[Vector3]=[Vector3(0,-.22,0),Vector3(-.11,.47,-.12),Vector3(.07,1.13,-.05),Vector3(.20,1.63,.11),Vector3(.15,2.02,.37),Vector3(.08,2.24,.84),Vector3(-.12,2.36,1.34),Vector3(-.22,2.34,1.78),Vector3(-.13,2.16,2.18)]
+	for strand in 3:
+		var points:Array[Vector3]=[]
+		var widths:Array[float]=[]
+		for i in line.size():
+			var phase:=strand*TAU/3.+i*.97
+			var u:=i/8.
+			points.append(line[i]+Vector3(cos(phase),-u*sin(phase),sin(phase)*(1.-u))*(.22-.13*u))
+			widths.append(.26*(1.-u)+.017)
+		Motion.Earth.root_tube(tool,points,widths,strand*.37)
+		var side:=1. if strand%2==0 else -1.
+		var base:=points[2+strand]
+		Motion.Earth.root_tube(tool,[base,base+Vector3(side*.38,.21,.13),base+Vector3(side*.6,.38,.45),base+Vector3(side*.59,.36,.76)],[.14,.115,.07,.009],strand*.46)
+	attach_wood(pivot,tool)
 	return model
 
-static func pose_wall(actor:Dictionary,cue:Dictionary,world_position:Vector3,world_offset:Vector3,delta:float)->void:
+static func attach_wood(parent:Node3D,tool:SurfaceTool)->void:
+	var node:=MeshInstance3D.new()
+	node.mesh=tool.commit()
+	node.material_override=bark_material()
+	parent.add_child(node)
+
+static func pose_wall(actor:Dictionary,cue:Dictionary,world_position:Vector3,world_offset:Vector3,_delta:float)->void:
 	var model:Node3D=actor.model
-	var toward:Vector3=world_offset-world_position;toward.y=0
-	model.rotation=Vector3(0,angle_to(toward),0);model.position=Vector3.ZERO;model.scale=Vector3.ONE
+	var inward:=world_offset-world_position;inward.y=0.
+	model.rotation=Vector3(0,angle_to(inward),0);model.position=Vector3.ZERO;model.scale=Vector3.ONE
 	var pivot:Node3D=model.get_node("LashPivot")
 	var winding:bool=cue.get("mode","")=="orchard_wall"
-	var p:=1.0-clampf(float(cue.get("remaining",Rules.WALL_WINDUP_MS*.001))/(Rules.WALL_WINDUP_MS*.001),0,1)
-	var reach:=smoothstep(.65,1.0,p) if winding else 0.0
-	if cue.get("mode","")=="orchard_wall_recover":reach=1.0-smoothstep(0.0,.62,float(cue.get("elapsed",0.0)))
-	var bend:=lerpf(-.50,1.20,reach) if winding else 1.20*reach
-	pivot.rotation.x=lerpf(pivot.rotation.x,bend,minf(1.0,delta*14))
-	pivot.scale=Vector3(1,1.0+reach*.58,1.0+reach*.58)
+	var recoil:bool=cue.get("mode","")=="orchard_wall_recover"
+	var p:=1.-clampf(float(cue.get("remaining",1.3))/(Rules.WALL_WINDUP_MS*.001),0,1)
+	var reach:=smoothstep(.66,1.,p) if winding else 1.-smoothstep(.0,.62,float(cue.elapsed)) if recoil else 0.
+	var tension:=sin(PI*p) if winding else 0.
+	var ray:=world_offset+Vector3(cue.get("target",Vector3.ZERO))-world_position;ray.y=0.
+	var yaw:=inward.signed_angle_to(ray,Vector3.UP) if ray.length_squared()>.001 else 0.
+	pivot.rotation=Vector3(.83*reach-.5*tension,yaw*(smoothstep(.0,.46,p) if winding else reach),.19*tension)
+	pivot.scale=Vector3(1.,1.+reach*.64,1.+reach*.64)

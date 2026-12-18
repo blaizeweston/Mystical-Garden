@@ -47,8 +47,21 @@ func run()->void:
 	var spin:Dictionary={"mode":"orchard_spin","target":Vector3.BACK*3.0,"total":Rules.SPIN_WINDUP_MS*.001,"elapsed":Rules.SPIN_WINDUP_MS*.001}
 	Model.pose(actor,spin,Vector3.ZERO,Vector3.ZERO,.016)
 	check(is_equal_approx(player.current_animation_position,Motion.SPIN_HIT),"circle strike uses flare frame 65")
+	var plant:=island.find_bone("Front Left root 04")
+	var strike_tip:=island.get_bone_global_pose(plant)
+	var grit:MeshInstance3D=state.earth
+	check(grit.visible and grit.mesh.get_surface_count()==1 and state.dust.mesh.get_surface_count()==1,"spin throws one batched earth wake and one dust surface")
+	spin.elapsed=1.5
+	Model.pose(actor,spin,Vector3.ZERO,Vector3.ZERO,.016)
+	var load_pose:=island.global_transform*island.get_bone_global_pose(body)
+	check(load_pose.basis.get_euler().y<-.53 and Vector3.UP.angle_to(load_pose.basis.y)>.09 and not grit.visible,"island loads weight across the rim before release")
+	spin.elapsed=spin.total
+	Model.pose(actor,spin,Vector3.ZERO,Vector3.ZERO,.016)
+	check(island.get_bone_global_pose(plant).is_equal_approx(strike_tip) and state.earth==grit and grit.mesh.get_surface_count()==1,"resampling the same hit restores the same tip and replaces the wake")
 	Model.pose(actor,{"mode":"orchard_spin_recover","target":Vector3.BACK,"total":2.3,"elapsed":2.3},Vector3.ZERO,Vector3.ZERO,.016)
 	check(player.current_animation_position>4.8,"complete brake and replant sampled")
+	var reset:=island.to_global(island.get_bone_global_pose(body).origin)
+	check(reset.distance_to(Vector3.UP*rest_height)<.01 and not grit.visible and grit.mesh.get_surface_count()==0,"roots brake back onto the hit center without a lingering trail")
 	Model.pose(actor,{},Vector3.ZERO,Vector3.ZERO,.016)
 	carrier.position=Vector3.BACK*.35
 	Model.pose(actor,{},carrier.position,Vector3.ZERO,.016)
