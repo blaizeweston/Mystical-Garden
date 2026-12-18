@@ -4,13 +4,19 @@ Updated 2026-12-17 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Drowned living tide · December 17, 2026
+
+**Awaiting owner review.** On `feature/drowned-living-tide` from local main `b7a3ad19531b340845f36be5ecc13da5c62bcc49`, the owner approved the single amorphous colony and shore brood study for a Godot trial. See [model notes and camera evidence](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#living-tide-model-review) and [rebuild instructions](../assets/source/ART_CREDITS.md#the-drowned-congregation-and-shore-brood). Open `Incoming_Models/Enemies/The Drowned Congregation/Arena review/Review.html` in the local asset library. Switch between gameplay and study views at the same frame. Review the pounce, visible bank, whirlpool, contact and recoil before any promotion. The four main checkout edits remain separate.
+
+**Targeted evidence.** In the review checkout, see `.godot/validation/executions/dc17-tide-<fixture>/<fixture>/verdict.json`. Passed `drowned_basin`, `drowned_live`, `drowned_suspend`, `drowned_coop`, `drowned_party`, `dev02_lifecycle`, `boss_health_hud`. This includes separate two- and four-participant processes and fifth-client refusal. The Connected plan had zero blockers and zero reusable suites here. All 419 were proposed, so the seven relevant fixtures ran directly. Full, package and release checks remain outside this trial. Native capture shutdown errors also occurred with the empty Arena. The new meshes left cache before shutdown.
+
 ### Nursery art review · December 17, 2026
 
 **Integrated.** Local main fast-forwarded from `98186e649146a6a348c2ec54b27fee42a2233ec1` to the approved `feature/matriarch-nursery-art` at `cc8c9f696ebf52f4056fd3346ab9ba32ca519f11`. [Nursery art and evidence](MATRIARCH_ARENA_STATUS.md#living-nursery-review) cover the eight woven beds, paired cradles and worn paths. An open bed can hatch brood. Only the committed warning signals an imminent spawn. All four pending files retained their hashes. No push or package.
 
 **Main checks.** `mr17-nurmain-<fixture>` passed for `matriarch_model`, `matriarch_live` and `matriarch_coop` under `.godot/validation/executions/`. The Connected preview of the proposed file list flagged `tests/support/matriarch_render.gd` as an unknown standalone input despite its inclusion in the encounter map. The actual Focused preview flags only the pre-existing untracked `assets/native/persistence_lock/~b0_native_lock.dll~RF38a991c.TMP`. Leave it intact pending owner review. The three direct fixture verdicts are targeted evidence only.
 
-**Next decision.** Review the [Drowned encounter](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md) before choosing A (Reed Choir), B (Mourning Veil), C (The Sunken Choir) or a combination. Open `Incoming_Models/Enemies/The Drowned Congregation/Concepts/Compare.html` in the local asset review collection for the original art beside 35 controlled gameplay samples from this checkpoint. Preserve the visible bank, warning edge, single shared colony and distinct shore minions. Wait for owner selection before modeling.
+**Superseded.** The owner approved the amorphous colony study for Arena review. The earlier options and 35 blockout samples remain in the local asset library under `Incoming_Models/Enemies/The Drowned Congregation/Concepts/Compare.html`.
 
 ### Matriarch living roots · December 17, 2026
 

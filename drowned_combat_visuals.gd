@@ -78,7 +78,7 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 			show_bud=Draw.local(fx,at)
 			if show_bud:
 				if not hint.has("bud"):hint.bud=Model.make(true);hint.root.add_child(hint.bud)
-				hint.bud.position=at+Vector3.DOWN*lerpf(.85,.08,smoothstep(.12,.98,t));hint.bud.scale=Vector3.ONE*lerpf(.32,.95,t);hint.bud.show()
+				hint.bud.position=at;Model.hatch(hint.bud,t);hint.bud.show()
 		"drowned_crest":
 			if not active:
 				Draw.ring_outline(fx,lines,at+Vector3.UP*.15,Rules.SLAM_RADIUS,.12,true)

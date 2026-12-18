@@ -1,5 +1,20 @@
 # The Drowned Congregation — playable flooded basin prototype
 
+## Living tide model review
+
+2026-12-17 · `feature/drowned-living-tide` from local main `b7a3ad19531b340845f36be5ecc13da5c62bcc49`. The owner approved an amorphous colony and the Blender animation for a Godot trial. Awaiting visual review. The December 4 prototype notes below describe the original basin and superseded blockout.
+
+[Asset provenance and rebuild](../assets/source/ART_CREDITS.md#the-drowned-congregation-and-shore-brood) · [runtime pose selection](../drowned_model.gd) · [hatch cue](../drowned_combat_visuals.gd)
+
+- One visible surface per actor. The colony has 9,450 indexed vertices, 17,282 triangles and 84 poses. A brood member has 2,256 vertices, 3,940 triangles and 37 poses. The two resources total 8,575,556 bytes on disk. Position and normal atlases occupy about 10.44 MiB combined before pigment, mesh or driver overhead. Each actor has its own playback material. The textures and geometry are shared. These counts are resource budgets, not a performance measurement.
+- One membrane carries the faces and water lilies from a surfacing lobe through the 1.9 s vortex and the final reach. The 2.1 s windup plays frames 396–459 toward the existing committed point. The leading underside reaches water at 459. The active crest and settle cue take over for splash and recoil. The bank warning and traveling front remain the encounter's existing effects. The brood emerges on the marked shore and animates in place around the live actor position.
+- The old test inspected the scale and translation of an extra placeholder sphere. The new regression checks the vortex, committed direction, exact baked key at contact, recoil, independent brood poses, shared atlas and material release. The Blender sampler checks actual reach, height and lip contact on the reduced mesh. Historical encounters, sight rules, boss ID 21, temporary kind 24, damage, payouts and save paths are unchanged.
+- Local media lives in `Incoming_Models/Enemies/The Drowned Congregation/Arena review/`. Open `Review.html` beside `Testing Arena.mp4` and `Colony and brood.mp4`. Solo Testing Arena, 1100 × 720, Godot 4.7.2 Compatibility on RTX 5080. The clips use selected attack windows, stepped combat time, invincibility, controlled positioning and a phase threshold hit. Both have 540 frames at 30 fps. The study view changes camera and hides the HUD and sight mask only for capture. The default view shows how the bank and ordinary sight crop the large body. Compare frames 225, 336, 455, 465 and 484. The first extended brood take reached the automatic surge before a second scripted request. The final fixture observes the already scheduled surge.
+- Both captures returned to title with zero orphan nodes and both meshes out of cache. Native renderer shutdown still reports resource leaks in the capture process, including the separate empty Arena control. See `Gameplay/`, `Study camera/` and `Empty control/` under the review directory for run and error logs. Do not treat this as a clean shutdown or a verified fix.
+- The standalone `Shore brood.mp4` follows a hatch and pounce without the character nameplate. The two review scripts and encoding helper are alongside the videos. For fixture IDs see [the review checkpoint](CONTINUITY.md#drowned-living-tide--december-17-2026).
+
+## Original prototype
+
 2026-12-04 · Isolated `feature/drowned-congregation`, based on the exact verified Hollow Matriarch checkpoint `3a52ae8f71bbca3e959bdfc99c30104a84553148`. The primary main was `b0669fc9a1cf6f83b0de9138fb1a4bc91621e390`; the prior Orchard, Bloom and Matriarch checkpoints are preserved. This is a provisional source-playable prototype, not a final model, package, migration or integration decision.
 
 ## Approved direction and implementation
