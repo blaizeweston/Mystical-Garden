@@ -17,38 +17,77 @@ static func rim_point(rim:PackedVector2Array,edge:float)->Vector2:
 static func lip(normal:Vector2)->float:
 	return 1.-.50*smoothstep(.34,.92,normal.y)
 
+static var cached_rim:PackedVector2Array
+static var wood:ArrayMesh
+
 static func wall_mesh(rim:PackedVector2Array)->ArrayMesh:
+	if wood!=null and cached_rim==rim:return wood
 	var tool:=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# An unbroken low root mass makes the boundary readable from either side.
-	# A second irregular crossing root and individual arches break the old
-	# fence silhouette, so the player sees the wood push out of the seams.
-	for strand in 2:
+	# Two outer braids and tapering, split arches keep the low seam
+	# continuous even where higher shoots have not broken through yet.
+	for strand in 3:
+		tool.set_uv2(Vector2(float(strand),.14))
 		var points:Array[Vector3]=[];var widths:Array[float]=[]
 		for index in range(rim.size()*2+1):
 			var p:=rim_point(rim,float(index)*.5);var a:=TAU*float(index)/float(rim.size()*2)
-			var radial:=p.normalized();var depth:=.07+.14*sin(a*11.0+strand*PI)
-			var height:=.24+.09*sin(a*9.0) if strand==0 else .57+.25*sin(a*6.0)+.14*cos(a*11.0)
-			points.append(Vector3(p.x+radial.x*depth,height*lip(radial),p.y+radial.y*depth));widths.append(.39+.035*cos(a*13.0) if strand==0 else .28+.04*sin(a*17.0))
+			var radial:=p.normalized();var depth:=.18+.27*sin(a*11.0+strand*TAU/3.)
+			var height:=.20+.08*sin(a*9.0) if strand==0 else .52+.35*cos(a*11.+strand*TAU/3.)+.12*sin(a*6.)
+			points.append(Vector3(p.x+radial.x*depth,height*lip(radial),p.y+radial.y*depth));widths.append(.36+.062*cos(a*13.0) if strand==0 else .239+.059*sin(a*17.0+strand))
 		Earth.root_tube(tool,points,widths,float(strand)*.32)
-	for i in 26:
-		var start:=float(i)*float(rim.size())/26.0+.23*sin(i*1.2)
+	for i in 32:
+		tool.set_uv2(Vector2(i*.74,1.))
+		var start:=float(i)*float(rim.size())/32.0+.23*sin(i*1.2)
 		var length:=2.7+.70*sin(i*3.7)
-		var peak:=.88+.67*absf(sin(i*2.31+.6))
+		var peak:=1.04+.95*absf(sin(i*2.31+.6))
 		var points:Array[Vector3]=[];var widths:Array[float]=[]
-		for j in 13:
-			var t:=float(j)/12.0;var p:=rim_point(rim,start+length*t);var radial:=p.normalized()
-			var height:float=-.12+peak*pow(maxf(0.0,sin(PI*t)),.75)+.15*sin(TAU*t)
-			var depth:float=.15+.22*sin(PI*t)*sin(i*2.6)
-			points.append(Vector3(p.x+radial.x*depth,height*lip(radial),p.y+radial.y*depth));widths.append(lerpf(.40,.07,t)*(.76+.24*sin(PI*t)))
+		for j in 19:
+			var t:=float(j)/18.0;var p:=rim_point(rim,start+length*t);var radial:=p.normalized()
+			var height:float=peak*pow(maxf(0.0,sin(PI*t)),.89)+.22*sin(TAU*t+i)*sin(PI*t)
+			var depth:float=.21+.39*sin(TAU*t+i*2.6)
+			points.append(Vector3(p.x+radial.x*depth,height*lip(radial)-.12-.50*pow(1.-t,10.),p.y+radial.y*depth));widths.append(lerpf(.47,.026,t)*(.82+.18*sin(PI*t)))
 		Earth.root_tube(tool,points,widths,float(i)*.19)
-	tool.generate_tangents() # Continuous bark grain.
-	return tool.commit()
+		# Split woody hooks turn out of the weave, with fine tips tucked
+		# back into the earth. Keep the camera-facing lip low.
+		for j in 3:
+			var base:=points[4+j*4]
+			var out:=Vector3(base.x,0,base.z).normalized()
+			var axis:=out.cross(Vector3.UP) * (-1. if j==1 else 1.)
+			var lift:=Vector3.UP*lip(Vector2(out.x,out.z))
+			var tip:=base+axis*(.8+.28*cos(i+j))+out*(.25+.37*sin(i*2.+j))
+			if j==1:
+				tip.y=-.13
+			else:
+				tip.y+=lift.y*.49
+			var twig:Array[Vector3]=[]
+			var taper:Array[float]=[]
+			for k in 8:
+				var t:=k/7.
+				var arc:=lift*(.43+.18*cos(i+j))+out*.15*sin(t*TAU+i)
+				twig.append(base.lerp(tip,t)+arc*sin(PI*t))
+				taper.append(.156*(1.-t)+.006)
+			Earth.root_tube(tool,twig,taper,j*.31)
+	tool.index()
+	wood=tool.commit()
+	cached_rim=rim.duplicate()
+	return wood
+
+static func wall_view(rim:PackedVector2Array)->MeshInstance3D:
+	var mesh:=MeshInstance3D.new()
+	mesh.mesh=wall_mesh(rim)
+	var finish:=ShaderMaterial.new()
+	finish.shader=preload("res://assets/shaders/orchard_cage.gdshader")
+	finish.set_shader_parameter("bark",Model.BARK)
+	finish.set_shader_parameter("rest_radius",Rules.CAGE_RADIUS)
+	finish.set_shader_parameter("radius",Rules.CAGE_RADIUS)
+	mesh.material_override=finish
+	return mesh
 
 static func build(stage:Node,parent:Node,field:RefCounted)->void:
 	var rim:PackedVector2Array=field.generated.layout.boundary.playable.outline
 	var wall:=Node3D.new();wall.name="OrchardRootCage";parent.add_child(wall);wall.position=stage.WILD_OFFSET
 	wall.set_meta("rim",rim.duplicate())
-	var mesh:=MeshInstance3D.new();mesh.mesh=wall_mesh(rim);mesh.material_override=Model.bark_material();wall.add_child(mesh)
+	wall.add_child(wall_view(rim))
 
 static func local(point:Vector3,observer:Vector3,sight:float)->bool:
 	return Vector2(point.x,point.z).distance_to(Vector2(observer.x,observer.z))<=sight
@@ -75,6 +114,45 @@ static func line_segments(fx:Node,event:Dictionary,center:Vector3,radius:float,s
 			if index%3==0:result.append([left-ray*.44,left+Vector3.UP*.07,.075])
 	return result
 
+## Buds are children of the warning, never scouts. The same crown and
+## position replace each bud on the first actual frame of the closed cage.
+static func sprouts(fx:Node,hint:Dictionary,event:Dictionary)->void:
+	var sites:Array=event.get("sites",[])
+	if not hint.has("buds"):hint.buds=[]
+	var growth:=clampf(1.-float(event.remaining)/1.15,0.,1.)
+	for i in sites.size():
+		var at:Vector3=fx.point(sites[i])
+		if hint.buds.size()<=i:
+			var shoot:=Model.make_wall()
+			hint.root.add_child(shoot)
+			hint.buds.append(shoot)
+		var bud:MeshInstance3D=hint.buds[i]
+		bud.visible=growth>0. and local(at,fx.observer,fx.sight)
+		if not bud.visible:continue
+		bud.position=at
+		Model.set_anchor(bud,at)
+		bud.material_override.set_shader_parameter("sprout",growth)
+
+static func displaced_soil(fx:Node,soil:MeshInstance3D,radius:float)->bool:
+	var mesh:ImmediateMesh=soil.mesh
+	mesh.clear_surfaces()
+	var drawn:=false
+	var front:=Rules.CAGE_START_RADIUS-radius
+	var weight:=smoothstep(.45,2.7,front)*smoothstep(.02,.69,radius-Rules.CAGE_RADIUS)
+	if weight<.01 or absf(fx.observer.length()-radius)>fx.sight+1.:return false
+	for i in 216:
+		var angle:=i*TAU/216.+sin(i*9.38)*.021
+		var axis:=Vector3(cos(angle),0,sin(angle))
+		var p:=fposmod(i*.61+front*(.37+.13*sin(i*2.32)),1.)
+		var point:=axis*(radius-.38-.68*p)+Vector3.UP*weight*sin(p*PI)*(.59+.36*cos(i*4.81))
+		if not local(point,fx.observer,fx.sight-.14):continue
+		if not drawn:mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES);drawn=true
+		Earth.clod(mesh,point,axis,(.084+.04*sin(i))*sin(p*PI)*weight,Color("#98694c"))
+		if i%3==0:Earth.leaf(mesh,point+Vector3.UP*.24,axis,.13*weight*sin(p*PI),p*9.+i,Color("#b98b48"))
+	if drawn:mesh.surface_end()
+	soil.visible=drawn
+	return drawn
+
 static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var role:String=event.role
 	# The snapshot retains every scheduled wave for recovery and network
@@ -87,7 +165,7 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var segments:Array=[]
 	var tint:=Color("#f1bf88")
 	var show_earth:=false
-	if role in [Rules.FURROW,"orchard_rockfall"] and not hint.has("loam"):hint.loam=Earth.surface(hint.root)
+	if role in [Rules.FURROW,"orchard_rockfall","orchard_cage_rise"] and not hint.has("loam"):hint.loam=Earth.surface(hint.root)
 	match role:
 		"orchard_wave":
 			segments=line_segments(fx,event,at,radius,"crest")
@@ -118,6 +196,9 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 				var ray:=Vector3(cos(TAU*i/96.0),0,sin(TAU*i/96.0))
 				var middle:=at+ray*radius
 				if local(middle,fx.observer,fx.sight):segments.append([middle,middle+ray*.13+Vector3.UP*(.22+growth*.65),.12])
+			sprouts(fx,hint,event)
+			var front:MeshInstance3D=fx.stage.terrain.get_node_or_null("TornOrchard/EmergingRoots")
+			if front!=null:show_earth=displaced_soil(fx,hint.loam,front.get_meta("radius"))
 			for packed in event.get("sites",[]):
 				var site:Vector3=fx.point(packed)+Vector3.UP*.075
 				segments.append_array(line_segments(fx,event,site,.82,"dashes"))
@@ -136,6 +217,8 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 			var launch:Vector3=fx.point(event.launch)
 			var t:float=event.flight
 			show_earth=Earth.rock(fx,hint.loam,launch,at,t)
+	if role!="orchard_cage_rise" and hint.has("buds"):
+		for bud in hint.buds:bud.hide()
 	if hint.has("loam") and not show_earth:hint.loam.hide()
 	if hint.has("fan") and role!=Rules.FURROW:hint.fan.hide()
 	var mesh:ImmediateMesh=hint.mesh.mesh;mesh.clear_surfaces()

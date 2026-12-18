@@ -99,6 +99,7 @@ func escape_and_melee(game:Node,index:int)->void:
 	Case.advance(game,Clock.now()+500);game._process(.016)
 	var rise:Node3D=orchard.get_node_or_null("EmergingRoots")
 	if not check(rise!=null and is_equal_approx(float(rise.get_meta("radius")),game.battlefield.orchard_cage_radius) and game.battlefield.inside_floor(actor.pos,.34),"visible root front shares the active movement radius %d"%index):return
+	if not check(is_equal_approx(rise.material_override.get_shader_parameter("radius"),game.battlefield.orchard_cage_radius),"shader uses the same moving boundary %d"%index):return
 	if index in [1,3]:
 		if not check(Case.walk(game,1,ray*11.45,due),"actual walking escapes before closure from old perimeter angle %d"%index):return
 	else:
@@ -121,6 +122,11 @@ func escape_and_melee(game:Node,index:int)->void:
 	var wall:Node3D=stage.terrain.get_node_or_null("OrchardRootCage")
 	var field:RefCounted=game.battlefield
 	if not check(wall!=null and wall.get_meta("rim")==field.generated.layout.boundary.playable.outline and wall.get_child_count()==1 and field.boss_phase==Rules.CAGED_PHASE and field.orchard_cage_radius==0.0 and Case.wall_slots(game).size()==3 and not field.inside_floor(origin,.34) and not field.occupied(actor.pos,.34) and Case.hp(actor)==100,"exact final cage, no premature damage, outer route blocked, actual tendrils %d"%index):return
+	var tendril:MeshInstance3D=stage.scout_models[Case.wall_slots(game)[0]].model
+	var finish:ShaderMaterial=tendril.material_override
+	var other:MeshInstance3D=stage.scout_models[Case.wall_slots(game)[1]].model
+	if not check(tendril.mesh==other.mesh and finish!=other.material_override,"targetable roots share geometry with independent movement %d"%index):return
+	if not check(tendril.global_basis.get_scale().is_equal_approx(Vector3.ONE) and is_equal_approx(float(finish.get_shader_parameter("half_span"))*2.,Rules.WALL_SPAN) and is_equal_approx(float(finish.get_shader_parameter("reach")),Rules.WALL_REACH),"actual scout mount preserves full lash reach and sector %d"%index):return
 	var now_orchard:Node3D=stage.terrain.get_node_or_null("TornOrchard")
 	if not check(now_orchard!=null and now_orchard.has_node("OldPerimeter") and not now_orchard.has_node("EmergingRoots"),"former floor remains visible and rise preview is removed %d"%index):return
 	if not check(Case.walk(game,1,ray*4.1,Clock.now()+2600) and Case.strike(game,1,-1),"actual Warden melee access and contact from angle %d"%index):return

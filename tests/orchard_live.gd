@@ -165,15 +165,23 @@ func exercise(game:Node)->void:
 	var lash_due:int=game.encounter.scout(active_slot).windup
 	if not check(game.attack_hints_snapshot().any(func(h):return h.get("actor",-1)==active_slot and h.get("pose","")=="orchard_wall" and h.span==Rules.WALL_SPAN),"wall warning exactly matches inward lash footprint"):return
 	actor.pos=lash.from.move_toward(Vector3.ZERO,Rules.WALL_REACH-1.0);actor[Conditions.STATE]=actor[Conditions.STATE].clear_grace();before=Case.hp(actor)
+	game._process(.016)
+	var crown:MeshInstance3D=game.stage.scout_models[active_slot].model
+	if not check(float(crown.material_override.get_shader_parameter("beat"))<0.,"wall winds up from the committed tell"):return
 	Case.advance(game,lash_due)
+	game._process(.016)
+	if not check(absf(float(crown.material_override.get_shader_parameter("beat")))<.02 and crown.get_node("LoosenedEarth").visible,"full lash and dirt contact coincide with actual hit"):return
 	if not check(Case.hp(actor)<before,"actual wall lash damages its marked target"):return
 	Case.reset_hp(actor);actor.pos=wall_pos.move_toward(Vector3.ZERO,2.5)
 	var reward_count:int=game.wild_item_drops.size();var kill_count:int=game.encounter_kill_records.size()
 	# Fire an ordinary queued spear; the remaining damage is a focused
 	# deterministic lethal contact through the same accepted owner.
 	if not check(Case.strike(game,1,slots[0]),"tendril is independently targetable by normal spear contacts"):return
+	game._process(.016)
 	Outgoing.hit_world(game,1,slots[0],actor.pos,{"affinity_hp":game.encounter.hp(slots[0]),"damage":0.0,"knockback":3.0},Clock.now())
 	if not check(not game.encounter.alive(slots[0]) and game.encounter.position(slots[0])==wall_pos and Case.wall_slots(game).size()==2 and game.wild_item_drops.size()==reward_count and game.encounter_kill_records.size()==kill_count,"destroyed wall remains gone, anchored and no collectible reward or familiarity"):return
+	game._process(.016)
+	if not check(game.stage.terrain.has_node("TornOrchard/WitheringWood") and game.stage.terrain.has_node("OrchardRootCage") and not game.stage.support_models[slots[0]].visible,"only the cut root wilts after a lethal hit"):return
 	# Both native push and Bramble Rebound leave the central anchor intact.
 	actor.pos=Vector3(0,0,-4.0);var locked:Vector3=game.tactics.position
 	Outgoing.hit_world(game,1,-1,actor.pos,{"affinity_hp":1,"damage":0.0,"knockback":10.0},Clock.now())
@@ -211,6 +219,9 @@ func exercise(game:Node)->void:
 	# Wait for this particular tendril’s previous cooldown to finish.
 	Case.advance(game,maxi(Clock.now(),int(flank.ready))+17)
 	if not check(int(flank.windup)>0 and Fight.valid_saved(game) and Lair.covered(flank.attack,actor.pos) and (-Vector3(flank.pos)).angle_to(flank.attack.to-flank.pos)>.9,"surviving tendril turns to cover a flank before committing"):return
+	game._process(.016)
+	var survivor:MeshInstance3D=game.stage.scout_models[Case.wall_slots(game)[0]].model
+	if not check(not game.stage.terrain.has_node("TornOrchard/WitheringWood") and absf(float(survivor.material_override.get_shader_parameter("turn")))>.9,"cut root has cleared and the next fan aims at the flank"):return
 	var locked_lash:Vector3=flank.attack.to
 	actor.pos=Vector3(0,0,-4.0)
 	Case.advance(game,int(flank.windup)-45)
@@ -220,5 +231,10 @@ func exercise(game:Node)->void:
 	if not check(Case.hit_to(game,1,6),"final recovery remains reachable for normal melee"):return
 	if not check(Case.strike(game,1,-1) and not game.encounter.alive(-1),"actual queued spear confirms boss defeat"):return
 	if not check(game.encounter.cleared() and game.tactics.boss_phase==Rules.RELEASED_PHASE and game.battlefield.inside_floor(old,.34) and Case.wall_slots(game).is_empty(),"confirmed victory retires cage and harmlessly releases surviving wall tendrils"):return
+	game._process(.016)
+	if not check(not game.stage.terrain.has_node("OrchardRootCage") and game.stage.terrain.has_node("TornOrchard/WitheringWood"),"retreating roots carry no arena boundary"):return
+	Case.advance(game,Clock.now()+1200)
+	game._process(.016)
+	if not check(not game.stage.terrain.has_node("TornOrchard/WitheringWood"),"wood sinks completely on victory"):return
 	game.flush_kill_rewards()
 	if not check(game.encounter_kill_records.any(func(kill):return int(kill.kind)==20) and game.wild_item_drops.any(func(drop):return drop.stack.item=="boss_mystery_seed"),"ordinary boss identity and seed reward still settle"):return

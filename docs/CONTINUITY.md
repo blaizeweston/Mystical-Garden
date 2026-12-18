@@ -4,6 +4,10 @@ Updated 2026-12-18 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Orchard enclosure review · December 18, 2026
+
+**Awaiting owner review.** The latest pass on `feature/orchard-root-spin` follows `e7803f9`. Open `Incoming_Models/Enemies/The Walking Orchard/Root spin review/Rootwork.html` in Asset Review. Compare the canopy, cage growth and seven-root lash using B. The [new evidence](ORCHARD_COMBAT_MOTION.md#root-cage-and-tendril-follow-up) supersedes the old final-phase footage. Keep the [three pulses](ORCHARD_COMBAT_MOTION.md#three-pulse-follow-up) and [spin](ORCHARD_COMBAT_MOTION.md#root-spin-and-ranged-response) with this branch. Review before promotion to main. No balance or protocol change, export or push.
+
 ### Orchard pulse follow-up · December 18, 2026
 
 **Awaiting owner review.** On `feature/orchard-root-spin` after `1afbcb9`, use [the updated pulse evidence](ORCHARD_COMBAT_MOTION.md#three-pulse-follow-up) and `Incoming_Models/Enemies/The Walking Orchard/Root spin review/Pulses.html` in Asset Review. This replaces the small-wave sequence in the earlier reel. The rig, solo and two-player checks passed. Review the three impacts and their contrast with the heavy finisher before local integration. Main remains unchanged.

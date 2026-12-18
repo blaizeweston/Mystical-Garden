@@ -338,6 +338,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	# The same authoritative marker distinguishes the old Orchard from the
 	# walking grove; historical phase 0/1/2 expeditions retain their view.
 	var orchard_environment:=boss==20 and campaign.size()>18 and Enemies.orchard_presentation(campaign[18])
+	var retreating:=orchard_environment and phase==preload("res://orchard_moves.gd").RELEASED_PHASE and terrain_key==map_key and terrain.has_node("OrchardRootCage")
 	var orchard_changed:bool=get_meta("orchard_environment",false)!=orchard_environment
 	set_meta("orchard_environment",orchard_environment)
 	if terrain_key != map_key or get_meta("rendered_lair",Vector2i(-2,-2)) != rendered_lair or orchard_changed:
@@ -377,7 +378,7 @@ func draw_state(players: Dictionary, local_id: int, enemy: Vector3, hp: int,
 	var attack_poses: Dictionary=get_meta("enemy_attack_poses",{})
 	var closing_radius:=preload("res://orchard_moves.gd").projected_radius(boss,phase,orchard_environment,winding_up,campaign[6]/100.0)
 	if not multiplayer.is_server():visual_field.orchard_cage_radius=closing_radius
-	if orchard_environment:preload("res://orchard_arena_environment.gd").update_rise(self,closing_radius)
+	if orchard_environment:preload("res://orchard_arena_environment.gd").update_rise(self,closing_radius,pack,retreating)
 	if preload("res://bloom_moves.gd").modern_phase(boss,phase):preload("res://bloom_arena_visuals.gd").update_beds(terrain,phase,pack,PACK_STRIDE)
 	foe_model.orchard_phase=phase
 	foe_model.bloom_phase=phase

@@ -1,5 +1,19 @@
 # The Orchard That Walks — reviewed combat motion
 
+## Root Cage and tendril follow-up
+
+December 18, 2026 · Owner-approved presentation pass on `feature/orchard-root-spin` after `e7803f9`. The Testing Arena reproduced an edge hit 2.71 m beside the lash center line. The previous single pivot missed the player visually while the marked sector correctly dealt 15 damage. The shared scout mount also applied a 0.73 scale to geometry authored in metres.
+
+[OrchardModel](../orchard_model.gd) now compensates for the mount and shares one seven-finger mesh across the sprouts and combat actors. Each instance owns its [deformation material](../assets/shaders/orchard_lash.gdshader). It coils, fans and recoils using the committed turn and signed time from the existing warning and recovery. The 5.1 m reach, 1.65 radian span and 1.30 s windup still come from OrchardMoves. Sprouts use the warning's actual sites. A player can only target the existing live scouts.
+
+[The wall](../orchard_arena_visuals.gd) uses one cached mesh and the [moving radius](../assets/shaders/orchard_cage.gdshader). Soil and leaves come from OrchardEarth. The closed wall continues to use the playable rim. Defeat opens routes immediately. [Withering wood](../orchard_arena_environment.gd) is a short local visual remnant of a displayed transition, with no collision, reward or saved life. Defeated tendrils fold for 0.79 s and the wall recedes for 1.01 s. Existing project bark and GLB textures are unchanged. The provisional crown and root finish uses muted olive and warm wood on local material copies.
+
+### Review and verification
+
+Open `Incoming_Models/Enemies/The Walking Orchard/Root spin review/Rootwork.html` in the local Asset Review library. Press B for the previous view, or step with the arrow keys. The 60 fps movie and 20 fps reference use 1100 × 720 GL Compatibility renders from solo practice. Positions and HP were staged between views, including two scripted lethal contacts through the existing hit owner. At 10.20 s the revised outer finger reaches the player on the damage frame. The flank dodge cleared the fan with 100 HP. The player near the perimeter moved from 20.8 m to 13.0 m without damage. The ring has 27,648 triangles and each shared tendril mesh has 6,066. These are geometry counts. The stepped capture does not measure live frame rate. Zero orphan nodes on return, with the pre-existing renderer resource diagnostics still present at shutdown.
+
+All ten focused fixtures passed from the feature worktree. Inspect `.godot/validation/executions/og18-twig1-<fixture>/<fixture>/verdict.json` for `orchard_model`, `orchard_arena`, `orchard_live`, `orchard_suspend`, `orchard_coop`, `orchard_party`, `actor_presentation`, `world_presentation`, `boss_health_hud` and `dev02_lifecycle`. These include four push and melee routes, closure and recovery checks, actual two- and four-player host/guest processes, fifth refusal and a parked guest rejoin. Co-op checks establish synchronized state. Human multiplayer visual review remains open. This is direct fixture evidence on an isolated checkout with no reusable suite cache. The previews selected 288 Focused and 419 Connected suites. They are kept in `cage-Focused.txt` and `cage-Connected.txt` next to the movie. No broad campaign, package or integration.
+
 ## Three-pulse follow-up
 
 December 18, 2026 · The previous partial pose kept the island at a constant 0.34 m and the mean crown height at 2.92 m. Ground rings could appear to launch by themselves. [OrchardMotion](../orchard_motion.gd) now samples a short full-body lift, downward stroke and recoil from each existing crest's signed time. A different root pair leads each plant while four tips stay braced. The [soil burst](../orchard_earth.gd) starts at contact. Its geometry carries no gameplay state.

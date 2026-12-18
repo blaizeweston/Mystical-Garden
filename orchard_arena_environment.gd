@@ -132,21 +132,67 @@ static func dress_bank(bank:MeshInstance3D,weights:Vector3)->void:
 	bank.material_override=Landforms.coat(weights)
 	bank.material_override.set_shader_parameter("tint",Color("#6c553a"))
 
-static func update_rise(stage:Node,radius:float)->void:
+## Only the visible remains of the previous draw can wilt. Never restore a
+## dead scout or revive a wall when loading an already completed floor.
+static func withdraw(stage:Node,orchard:Node3D,pack:PackedFloat32Array,release_wall:bool)->void:
+	var now:=Model.Clock.now()
+	var debris:Node3D=orchard.get_node_or_null("WitheringWood")
+	if release_wall:
+		debris=Node3D.new()
+		debris.name="WitheringWood"
+		orchard.add_child(debris)
+		var rim:=Cage.wall_view(Layout.inner_outline(Rules.CAGE_RADIUS))
+		rim.set_meta("fell",now)
+		rim.set_meta("rim",true)
+		debris.add_child(rim)
+	for slot in stage.scout_models.size():
+		if stage.support_hp[slot]<=0 or not stage.support_models[slot].visible:continue
+		var actor:Dictionary=stage.scout_models[slot]
+		if not actor.get("orchard_presentation",false):continue
+		var index:int=slot*stage.PACK_STRIDE+2
+		if not release_wall and (index>=pack.size() or pack[index]>0.):continue
+		if debris==null:
+			debris=Node3D.new()
+			debris.name="WitheringWood"
+			orchard.add_child(debris)
+		var shed:=Model.make_wall()
+		shed.transform=stage.support_models[slot].transform*actor.model.transform
+		shed.position-=stage.WILD_OFFSET
+		shed.material_override=actor.model.material_override.duplicate()
+		shed.material_override.set_shader_parameter("bruised",0.)
+		shed.set_meta("fell",now)
+		debris.add_child(shed)
+	if debris==null:return
+	for part:MeshInstance3D in debris.get_children():
+		var wall:=part.has_meta("rim")
+		var amount:float=(now-int(part.get_meta("fell")))/(1010. if wall else 790.)
+		if amount>=1. or amount<0.:
+			debris.remove_child(part)
+			part.queue_free()
+		else:
+			part.material_override.set_shader_parameter("release_amount" if wall else "fall",amount)
+	if debris.get_child_count()==0:
+		orchard.remove_child(debris)
+		debris.queue_free()
+
+static func update_rise(stage:Node,radius:float,pack:PackedFloat32Array,release_wall:bool)->void:
 	var orchard:Node3D=stage.terrain.get_node_or_null("TornOrchard")
 	if orchard==null:return
+	if orchard.get_meta("phase") in [Rules.CAGED_PHASE,Rules.RELEASED_PHASE]:
+		withdraw(stage,orchard,pack,release_wall)
+		return
 	var rise:MeshInstance3D=orchard.get_node_or_null("EmergingRoots")
 	if radius<=0.0:
 		if rise!=null:orchard.remove_child(rise);rise.queue_free()
 		return
 	var progress:=clampf((Rules.CAGE_START_RADIUS-radius)/(Rules.CAGE_START_RADIUS-Rules.CAGE_RADIUS),0.0,1.0)
 	if rise==null:
-		rise=MeshInstance3D.new();rise.name="EmergingRoots";rise.mesh=Cage.wall_mesh(Layout.inner_outline(Rules.CAGE_RADIUS))
-		rise.material_override=Model.bark_material();orchard.add_child(rise)
-	# The roots emerge from the surroundings and contract at the very same
-	# authoritative radius used for movement. They are fully raised at closure.
-	var size:=radius/Rules.CAGE_RADIUS
-	rise.scale=Vector3(size,lerpf(.13,1.0,smoothstep(0.0,.25,progress)),size)
+		rise=Cage.wall_view(Layout.inner_outline(Rules.CAGE_RADIUS))
+		rise.name="EmergingRoots"
+		rise.extra_cull_margin=Rules.CAGE_START_RADIUS-Rules.CAGE_RADIUS
+		orchard.add_child(rise)
+	rise.material_override.set_shader_parameter("radius",radius)
+	rise.material_override.set_shader_parameter("growth",progress)
 	rise.set_meta("radius",radius)
 
 static func build(stage:Node,parent:Node3D,field:RefCounted)->void:

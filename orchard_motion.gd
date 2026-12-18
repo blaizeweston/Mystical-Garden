@@ -26,7 +26,7 @@ static func make()->Node3D:
 		if not finishes.has(source):
 			var finish:=source.duplicate() as StandardMaterial3D
 			var tree:=source.resource_name.begins_with("tree_")
-			finish.albedo_color*=Color("#bd9f77") if tree else Color("#d8b69b")
+			finish.albedo_color*=Color("#a48c70") if tree else Color("#b9947a")
 			finish.normal_scale*=.57 if tree else .84
 			finish.metallic_specular=.24
 			finishes[source]=finish
