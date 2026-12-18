@@ -1,0 +1,39 @@
+# Four expedition bosses · December 18, 2026
+
+Reviewed on local main at `fcc738c8aff863e7fa6111553fb1b908d271abb0` after the Drowned fast-forward. These are design recommendations for owner review. No combat values changed during this review.
+
+## The Orchard That Walks
+
+Start with the local asset library at `Incoming_Models/Enemies/The Walking Orchard/Encounter review/Review.html`. Choose Orchard for the new Testing Arena recording. The other four video options are earlier visual references, including the Bloom timing comparison and the current Drowned Tidal Lash.
+
+- At 0 s the moving island settles into a full spin. The low roots convey reach and the brake leaves a clear approach. At 6 s the heavy slam begins. The wave leaves when the underside hits the ground. Keep both motions. The foliage and upper silhouette can slip under the HUD when viewed from the south.
+- At 10 s the middle sequence starts. Three short waves, the delayed rock and the large finisher punish steady circling. At 13.7 s the rock warning begins. The rock itself reads as a pale ball. Churned clods, pebbles and a sharper landing shadow would better match the orchard floor.
+- At 20.2 s the cage closes around a player staged 16.2 m from the center. It pushes them inside the 13.8 m boundary. The near wall briefly covers the feet. At 25.15 s the camera cuts back to melee for the shorter directional sweep. Preserve the safe push, approach lanes, destructible tendrils and reopening after defeat.
+
+[Attack selection](../orchard_fight.gd) alternates spin and slam, then sweep and slam once anchored. Pursuit can time out into another slam. Beyond the final 4.2 m sweep the fallback is always slam. A [sequence](../orchard_moves.gd) occupies at least 13.15 s including recovery. The independent wall attacks wait for hazards to clear. Every moving middle- and long-range sample selected only slams for the boss's own casts across all three phases.
+
+**First trial to approve.** Keep the full sequence as a payoff. In a repeated ranged slot, try a short, visibly aimed fan of roots tearing along the drag furrows that leaves a lateral exit. In the cage, give one surviving tendril a clearly signaled turn when it has reach. Keep the reward for destroying tendrils, avoid overlapping compulsory dodges, and preserve an exposed return to melee. Compare against the current spin brake and post-wave openings before considering damage changes.
+
+## How the four fights compare
+
+The table shows cumulative HP lost in 45 s with basic circling and direction reversal after ten ticks of poor progress. Each cell gives the close / far results at target gaps of 1.25 / 5.50 m beyond the body. HP was restored after damage so values can exceed 100. The Drowned opening can include its scheduled flood. The review page also exposes the 3.50 m route, stationary control, one-direction control, actual travel, vulnerability time, cast order and damage times.
+
+| Boss | Solo HP | Opening | Middle | Final | Decision to test |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Orchard](../orchard_fight.gd) | 600 | 176 / 88 | 197 / 147 | 160 / 198 | Vary the response to distance. The waves already force a change of movement. |
+| [Bloom](../bloom_fight.gd) | 590 | 142 / 120 | 132 / 132 | 210 / 120 | Use as the spacing reference. Keep the one-second guardian link and the alternating ring direction. Check the final melee return after repeats. |
+| [Matriarch](../matriarch_fight.gd) | 570 | 97 / 0 | 40 / 0 | 66 / 0 | Ribs, rake, crush, lance and brood put pressure on close players. Try a readable lead on the occasional lance against sustained circling. Lock aim before release and leave reversal viable. |
+| [Drowned](../drowned_fight.gd) | 550 | 76 / 16 | 72 / 18 | 56 / 114 | Banks produced up to seven different boss casts in one run. Watch the shift to crest and undertow when the brood cap is full. Check escape space before shortening pauses. |
+
+**Terrain caveat.** A fixed circle against the early Drowned bank stalled for over 42 s. Even the reversing input spent 35.8 and 43.1 s nearly stationary on the 3.50 m opening and middle routes. The review page flags constrained travel. Test these crossings with human steering. One angle, steering policy or HP-loss total cannot establish relative player win rates.
+
+**Basic attacks with normal HP.** Two starting directions per boss and weapon, up to 60 s each, no skills, dodges or HP top-ups. The spear at 1.25 m cleared Matriarch and Drowned twice each. The bow at 5.50 m cleared Drowned once and fell once after stalling. Both weapons fell both ways against Orchard and Bloom. Against Matriarch both archers took zero damage while dealing only 0 and 8 HP. At 4.75 m they dealt 306 and 365 HP in a minute. At 4.05 m both fell around 41 s. Test a human archer leading shots before treating the outer stalemate as a safe winning strategy. The 4.75 m bow controls cleared Drowned twice and fell twice each against Orchard and Bloom.
+
+**Next human comparison.** Use equal progression and normal controls across melee and ranged runs. Track first meaningful threat, distance where the rotation repeats, required changes of direction, safe counterattacks after a payoff, add management, time to each phase and falls. Repeat with a split party in ordinary co-op before setting tuning targets. Judge each fight by which decisions it forces.
+
+## Evidence and limits
+
+- On merged main, all 12 `dc18-main-<fixture>` verdicts passed under `.godot/validation/executions/<run-id>/<fixture>/verdict.json`. Fixtures were `drowned_live`, `drowned_basin`, `drowned_coop`, `drowned_party` (four seats and overflow refusal), `orchard_live`, `orchard_arena`, `orchard_model`, `orchard_coop`, `bloom_live`, `matriarch_live`, `boss_pressure` and `boss_health_hud`. These are targeted source checks with disposable storage. The Connected preview registered 419 and blocked on the existing untracked `assets/native/persistence_lock/~b0_native_lock.dll~RF38a991c.TMP`. Preserve it for separate owner review. No Full or packaged claim.
+- Local files beside the page include `The Orchard That Walks.mp4` (556 frames at 20 fps, 1100 × 720, Godot 4.7.2 Compatibility, RTX 5080), `Gameplay/run.txt` and `Gameplay/errors.txt`. Practice used invincibility, staged positions, a threshold hit to 22%, ordinary boss choices and edited waits. No orphan nodes were reported before exit. Native GLES3 resources still reported leaks on shutdown as in earlier captures. This recording cannot establish frame-time performance.
+- Use the paired local `.gd` and `.txt` files for `hold-physics`, `walk-physics`, `turn-physics`, `basic-attacks` and `bow-check`. The first three use 36 observations each on the ordinary [expedition fixture path](../tests/support/orchard_case.gd), a solo Warden, floor-10 seeds 1083275937 (Orchard), 1008271248 (Drowned), 1295251148 (Matriarch) and 1325824252 (Bloom), random seed 45613 and 60 Hz physics. Phase setup uses actual threshold hits to 54% or 23% and waits for the transition. The 16 attack runs and ten bow follow-ups use seeds 45613 and 45614, spear or bow aim at the current center and no explicit leading. Use clear, fall and elapsed time on departure. Terminal HP fields can already describe the returned Garden.
+- Early instrumentation logs `observations` and `comparison` are invalid for damage. The first probe lacked the validation run identity required by [fixture persistence](../legacy_persistence.gd). Creating the fixture directory alone still failed the spin damage control. The retained runs checked the disposable path and validation identity, then observed 22 HP on the first stationary spin. Preliminary `stationary` and `circling` used partial ticks. The comparison uses full physics including target velocity tracking. No production persistence or test expectations were changed.

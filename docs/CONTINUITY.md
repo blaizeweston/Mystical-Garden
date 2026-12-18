@@ -4,21 +4,11 @@ Updated 2026-12-18 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
-### Tidal Lash motion review · December 18, 2026
+### Drowned integration and Orchard review · December 18, 2026
 
-**Awaiting owner review.** On `feature/drowned-living-tide` above `71fa84b2c1a3d36c078e0f69f58eac679fc1cd6c`, Tidal Lash now lifts and folds the surfaced colony into the committed lane. The earlier Bank attacks recording shows the superseded limb. Use `Incoming_Models/Enemies/The Drowned Congregation/Rising tide/Review.html` for the current slam and [motion evidence](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#tidal-lash-motion). Nine targeted checks passed. Main and its existing work remain separate.
+**Integrated.** Local main fast-forwarded from `b7a3ad19531b340845f36be5ecc13da5c62bcc49` to the approved `feature/drowned-living-tide` at `fcc738c8aff863e7fa6111553fb1b908d271abb0`. All four pending files kept their hashes. Use matching co-op builds (`drowned_basin` 3). The [colony and brood](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#living-tide-model-review), [basin and undertow](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#water-garden-and-undertow), [bank attacks](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#pressure-on-the-banks) and [rising Tidal Lash](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#tidal-lash-motion) are all on main. The Rising tide video supersedes the limb in the earlier Bank attacks reel.
 
-### Drowned ranged pressure · December 18, 2026
-
-**Awaiting owner playtest.** On `feature/drowned-living-tide`, the follow-up to `713c4623db6a977ae90b99227881199624a4efa9` gives the colony before its final phase three attacks against players holding a bank. Brood now get a turn at range and Breach selects a useful relocation. Main and its four pending files remain separate. Co-op peers need matching builds (`drowned_basin` 3).
-
-**Start here.** Open `Incoming_Models/Enemies/The Drowned Congregation/Bank attacks/Review.html` in the local asset library. Check windups, safe exits and recovery in actual play before promotion. All ten targeted checks passed. See [timings, test evidence and limits](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#pressure-on-the-banks). The basin review below documents the preceding pass.
-
-### Drowned basin and combat review · December 18, 2026
-
-**Previous basin checkpoint.** The approved colony and brood are on `feature/drowned-living-tide` at `75318c2c906b4fe92ea2bb45b98e3b09f64781d8` above main `b7a3ad19531b340845f36be5ecc13da5c62bcc49`. The follow-up on that branch dresses the banks, threatens the surviving crossing and adds a three-lane inward attack. Open `Incoming_Models/Enemies/The Drowned Congregation/Basin pass/Review.html` in the local asset library. Review the escape windows and contrast before promotion. Use matching builds for co-op. Main and its four pending files remain separate.
-
-**Evidence.** All nine targeted `dc18-water-<fixture>` checks passed, including two and four players and guarded restarts. See [basin review and timings](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#water-garden-and-undertow), [previous model review](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#living-tide-model-review) and [asset source](../assets/source/ART_CREDITS.md#the-drowned-congregation-and-shore-brood). The native renderer shutdown warnings remain open. No Full campaign, package, release or push.
+**Review next.** All four expedition bosses have integrated encounter and model passes. Open `Incoming_Models/Enemies/The Walking Orchard/Encounter review/Review.html` in the local asset library. The [comparison, constraints and verification](BOSS_ENCOUNTER_REVIEW.md) cover the Orchard's repeated ranged slams and the Matriarch's range dependence. Twelve direct checks passed on merged main. Connected still flags the pre-existing native lock temporary file. The renderer shutdown diagnostics remain open. The owner is reviewing options for variation and difficulty. No new tuning, package or push.
 
 ### Nursery art review · December 17, 2026
 
