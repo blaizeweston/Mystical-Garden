@@ -73,6 +73,13 @@ func exercise(game:Node)->void:
 	game.tactics.ready_at=Clock.now()+60000
 	if not check(Common.walk(game,1,north_b,Clock.now()+10000),"ordinary player input walks the alternate actual causeway"):return
 	game.tactics.ready_at=Clock.now();actor.pos=Vector3(0,0,Rules.CROSSING_Z[1]);Common.reset_hp(actor)
+	if not check(Case.cast(game,Hazards.BREACH),"breach before holding surviving causeway"):return
+	if not check(Case.lock(game,Hazards.SURGE,Rules.FLOODED,400),"camping the surviving causeway draws a counter-surge"):return
+	var counter:=Case.entry(game,Hazards.SURGE)
+	if not check(counter.slot==1 and Hazards.valid_saved(game) and Fight.valid_saved(game),"committed to the surviving route"):return
+	Common.advance(game,int(counter.until)+25)
+	if not check(counter.wave.contacts.size()==1 and counter.shoved.size()==1 and game.battlefield.boss_phase==Rules.FLOODED and game.battlefield.dash(north_a,north_b).is_equal_approx(north_b),"second surge pushes once and leaves the crossing open"):return
+	actor.pos=Vector3(0,0,Rules.CROSSING_Z[1]);Common.reset_hp(actor)
 	if not check(Common.hit_to(game,1,floori(game.encounter_health()*.29)) and Case.lock(game,Fight.COLLAPSE,Rules.FLOODED),"actual health threshold starts collapse warning"):return
 	var retreat:=Fight.escape(game,{},actor.pos,Rules.COLLAPSE_WINDUP,true)
 	if not check(retreat.is_finite() and Common.walk(game,1,retreat,game.tactics.strike_at-80),"solo melee walks out before ground collapse"):return
@@ -92,6 +99,18 @@ func exercise(game:Node)->void:
 	if not check(Common.hp(actor)<100 and crest.wave.contacts.size()==1,"wide outward crest arrives once at real bank position"):return
 	before=Common.hp(actor);Common.advance(game,int(crest.until)+25)
 	if not check(Common.hp(actor)==before and crest.wave.contacts.size()==1,"crest decay cannot replay a hit"):return
+	actor.pos=Vector3.LEFT*8.7;Common.reset_hp(actor)
+	if not check(Case.lock(game,Hazards.EBB,Rules.FINAL,120),"normal final rotation answers the slam with undertow"):return
+	var ebb:=Case.entry(game,Hazards.EBB)
+	var gap:Vector3=actor.pos.rotated(Vector3.UP,deg_to_rad(24.))
+	var invalid:=ebb.duplicate(true);invalid.face=Vector3.ZERO
+	if not check(not Hazards.valid(invalid) and Hazards.valid_saved(game) and Fight.valid_saved(game),"undertow requires a fixed validated heading"):return
+	for angle:float in Rules.EBB_ANGLES:
+		var lane:Vector3=actor.pos.rotated(Vector3.UP,angle)
+		if not check(Hazards.covers(ebb,lane) and Fight.escape(game,ebb,lane.normalized()*15.9,Rules.EBB_WINDUP).is_finite(),"each undertow arm covers its axis and leaves an outer escape"):return
+	if not check(not Hazards.covers(ebb,gap,.45) and Common.walk(game,1,gap,ebb.activate-50),"walk between the two nearest arms at melee range"):return
+	Common.advance(game,int(ebb.until)+25)
+	if not check(Common.hp(actor)==100 and ebb.wave.contacts.is_empty() and Common.strike(game,1,-1),"gap stays safe for a real melee counterattack"):return
 	Case.recover(game);actor.pos=Vector3(-11.7,0,0);Common.reset_hp(actor)
 	if not check(Case.cast(game,Hazards.SLAM),"second final stretch and crest commitment"):return
 	var avoid:=Case.entry(game,Hazards.SLAM);actor.pos=avoid.point.normalized()*11.7

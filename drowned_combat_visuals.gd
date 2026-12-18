@@ -4,7 +4,7 @@ extends RefCounted
 const Rules=preload("res://drowned_moves.gd")
 const Draw=preload("res://bloom_arena_visuals.gd")
 const Model=preload("res://drowned_model.gd")
-const ROLE:=["drowned_breach","drowned_bank_sweep","drowned_crossing_surge","drowned_collapse","drowned_whirlpool","drowned_minions","drowned_crest"]
+const ROLE:=["drowned_breach","drowned_bank_sweep","drowned_crossing_surge","drowned_collapse","drowned_whirlpool","drowned_minions","drowned_crest","drowned_undertow"]
 
 static func rect_point(rect:Rect2,u:float,v:float,y:=.13)->Vector3:
 	return Vector3(rect.position.x+rect.size.x*u,y,rect.position.y+rect.size.y*v)
@@ -31,6 +31,33 @@ static func sector(fx:Node,lines:Array,fill:Array,center:Vector3,face:Vector3,ra
 	var sweep:=dir.rotated(Vector3.UP,lerpf(-span*.5,span*.5,t))
 	Draw.line(fx,lines,center+sweep*radius*.55,center+sweep*radius,.20)
 
+# Keep the gaps unpainted and clear the spent ground behind the advancing lip.
+static func undertow(fx:Node,lines:Array,fill:Array,foam:Array,bearing:Vector3,front:float,t:float,active:bool)->void:
+	var low:=Rules.INNER_WATER_RADIUS
+	var floor_y:=Vector3.UP*.14
+	for angle:float in Rules.EBB_ANGLES:
+		var axis:=bearing.rotated(Vector3.UP,angle)
+		for side:float in [-1.,1.]:
+			var edge:=axis.rotated(Vector3.UP,side*Rules.EBB_HALF)
+			Draw.line(fx,lines,floor_y+edge*low,floor_y+edge*front,.095)
+		for i in 10:
+			var a:=axis.rotated(Vector3.UP,Rules.EBB_HALF*(i*.2-1.))
+			var b:=axis.rotated(Vector3.UP,Rules.EBB_HALF*(i*.2-.8))
+			for j in 9:
+				var r:=lerpf(low,front,j/9.)
+				var s:=lerpf(low,front,(j+1)/9.)
+				Draw.quad(fx,fill,floor_y+a*r,floor_y+b*r,floor_y+b*s,floor_y+a*s)
+			if active:
+				Draw.line(fx,foam,floor_y+a*front,floor_y+b*front,.21)
+				var spray:=floor_y+Vector3.UP*(.18+.10*sin(3.*i+front*4.))
+				Draw.quad(fx,fill,floor_y+a*front,floor_y+b*front,spray+b*(front+.18),spray+a*(front+.18))
+				Draw.line(fx,foam,spray+a*(front+.18),spray+b*(front+.18),.085)
+		if not active:
+			for j in 4:
+				var tip:=floor_y+axis*(low+.18+2.12*(j+1.-fposmod(t*2.,1.)))
+				for side:float in [-1.,1.]:
+					Draw.line(fx,foam,tip,tip+axis*.42+axis.cross(Vector3.UP)*side*.48,.095)
+
 static func swirl(fx:Node,foam:Array,center:Vector3,radius:float,t:float)->void:
 	# Slow inward spirals are the transition's decorative water motion.
 	for arm in 3:
@@ -43,7 +70,7 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var from:Vector3=fx.point(event.from);var at:Vector3=fx.point(event.to)
 	var active:bool=bool(event.get("active",false));var t:float=float(event.get("elapsed",0));var fade:float=1.0-float(event.get("decay",0))
 	var lines:Array=[];var fill:Array=[];var foam:Array=[]
-	var show_bud:=false;var color:=Color("#d7f0ee")
+	var show_bud:=false;var color:=Color("#ffcb81")
 	match str(event.role):
 		"drowned_breach":
 			Draw.ring_outline(fx,lines,at+Vector3.UP*.145,float(event.radius),.105,not active)
@@ -79,6 +106,8 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 			if show_bud:
 				if not hint.has("bud"):hint.bud=Model.make(true);hint.root.add_child(hint.bud)
 				hint.bud.position=at;Model.hatch(hint.bud,t);hint.bud.show()
+		"drowned_undertow":
+			undertow(fx,lines,fill,foam,fx.point(event.face).normalized(),float(event.front),t,active)
 		"drowned_crest":
 			if not active:
 				Draw.ring_outline(fx,lines,at+Vector3.UP*.15,Rules.SLAM_RADIUS,.12,true)
@@ -92,11 +121,12 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	if hint.has("bud") and not show_bud:hint.bud.hide()
 	var stroke:MeshInstance3D=hint.mesh;var mat:=stroke.material_override as StandardMaterial3D
 	color.a=.92 if not active else .86*maxf(.1,fade);mat.albedo_color=color;mat.emission=color
+	mat.render_priority=2
 	var backing: Array = []
 	for edge in lines:
 		backing.append([Vector3(edge[0])-Vector3.UP*.009,Vector3(edge[1])-Vector3.UP*.009,float(edge[2])+.070])
-	Draw.paint_lines(fx,Draw.surface(hint,"drowned_edge",fx,.86 if not active else .78*fade,Color("#14363c")),backing)
+	Draw.paint_lines(fx,Draw.surface(hint,"drowned_edge",fx,.86 if not active else .78*fade,Color("#112532")),backing)
 	Draw.paint_lines(fx,stroke,lines)
-	Draw.paint_triangles(Draw.surface(hint,"drowned_fill",fx,.19 if not active else .12*fade,Color("#397987")),fill)
-	Draw.paint_lines(fx,Draw.surface(hint,"drowned_foam",fx,.85,Color("#a9e3e1")),foam)
+	Draw.paint_triangles(Draw.surface(hint,"drowned_fill",fx,.235 if not active else .34*fade,Color("#c27048")),fill)
+	Draw.paint_lines(fx,Draw.surface(hint,"drowned_foam",fx,.91,Color("#b6ffef")),foam)
 	hint.root.visible=not lines.is_empty() or not fill.is_empty() or not foam.is_empty() or show_bud

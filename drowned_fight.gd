@@ -140,10 +140,16 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 			if Rules.final_basin(phase):return false
 			entry=Hazards.make(game,mode,origin,origin,face,-1,now,damage*.92);plan.recovery=2100
 		Hazards.SURGE:
-			if phase!=Rules.OPENING:return false
-			var point:=Vector3(0,0,Rules.CROSSING_Z[0])
-			entry=Hazards.make(game,mode,origin,point,point+Vector3.RIGHT,0,now,damage*.82)
+			if phase not in [Rules.OPENING,Rules.FLOODED]:return false
+			var slot:=0 if phase==Rules.OPENING else 1
+			var point:=Vector3(0,0,Rules.CROSSING_Z[slot])
+			entry=Hazards.make(game,mode,origin,point,point+Vector3.RIGHT,slot,now,damage*.82)
 			plan.to=point;plan.face=point;plan.recovery=2200
+		Hazards.EBB:
+			if phase!=Rules.FINAL:return false
+			var bearing:=face.normalized()*Rules.BODY_RADIUS
+			entry=Hazards.make(game,mode,origin,Vector3.ZERO,bearing,-1,now,damage*.80)
+			plan.face=bearing;plan.to=bearing;plan.recovery=2800
 		Hazards.SLAM:
 			if phase!=Rules.FINAL:return false
 			var point:=face.normalized()*Rules.BODY_RADIUS;point.y=0
@@ -206,7 +212,7 @@ static func finish(game:Node,now:int)->void:
 			# No second terrain rebuild on body emergence; the lake already opened.
 			game.tactics.boss_phase=Rules.FINAL;game.battlefield.boss_phase=Rules.FINAL
 			memory.drowned_cursor=0
-	if plan.mode in [Hazards.BREACH,Hazards.SWEEP,Hazards.SLAM,VORTEX]:memory.lair_open={"kind":"drowned_settle","until":game.tactics.ready_at}
+	if plan.mode in [Hazards.BREACH,Hazards.SWEEP,Hazards.SLAM,Hazards.EBB,VORTEX]:memory.lair_open={"kind":"drowned_settle","until":game.tactics.ready_at}
 	Audio.enemy(game,plan,true)
 
 # Measure only normal host travel on the bank. A dodge, stop or reversal
@@ -245,11 +251,14 @@ static func tick(game:Node,delta:float,now:int)->void:
 	var mode:String
 	if phase==Rules.OPENING and (game.Bosses.phase(game)>=1 or cursor>=3):mode=Hazards.SURGE
 	elif phase==Rules.FLOODED and game.Bosses.phase(game)>=2:mode=COLLAPSE
-	elif phase==Rules.FINAL:mode=[Hazards.SLAM,HATCH,Hazards.SLAM][posmod(cursor,3)]
+	elif phase==Rules.FLOODED and game.tactics.attack_mode!=Hazards.SURGE and Rules.crossing(1).has_point(Vector2(victim.x,victim.z)):
+		# Punish camping the remaining deck without severing the last route.
+		mode=Hazards.SURGE
+	elif phase==Rules.FINAL:mode=[Hazards.SLAM,Hazards.EBB,HATCH][posmod(cursor,3)]
 	elif victim.distance_to(game.tactics.position)>Rules.SWEEP_RADIUS-.30:mode=Hazards.BREACH
 	else:mode=[Hazards.SWEEP,Hazards.BREACH,HATCH][posmod(cursor,3)]
 	if commit(game,mode,target,now):return
-	if mode!=COLLAPSE and mode!=Hazards.SURGE:
+	if mode!=COLLAPSE and (mode!=Hazards.SURGE or phase==Rules.FLOODED):
 		memory.drowned_cursor+=1
 		if commit(game,Hazards.SLAM if phase==Rules.FINAL else Hazards.BREACH,target,now):return
 	game.tactics.ready_at=now+240
@@ -278,9 +287,9 @@ static func valid_saved(game:Node)->bool:
 	if not game.tactics.winding_up:return phase!=Rules.WHIRLPOOL or game.encounter.hp(-1)<=0
 	var plan:Dictionary=memory.get("phase_plan",{})
 	if plan.get("mode")!=game.tactics.attack_mode or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int or not plan.get("hazard") is int or plan.began+plan.windup!=game.tactics.strike_at or plan.get("from")!=game.tactics.position or not plan.get("face") is Vector3 or not plan.face.is_finite() or not plan.get("to") is Vector3 or not plan.to.is_finite() or not plan.get("hatches") is Array or plan.get("areas")!=[]:return false
-	if plan.mode in [Hazards.BREACH,Hazards.SURGE,Hazards.SWEEP,Hazards.SLAM]:
-		if phase==Rules.WHIRLPOOL or (plan.mode==Hazards.SLAM)!=(phase==Rules.FINAL) or (plan.mode==Hazards.SURGE and phase!=Rules.OPENING) or plan.windup!=Hazards.spec(plan.mode).windup or not plan.hatches.is_empty() or plan.hazard<=0:return false
-		return game.enemy_hazards.any(func(entry):return entry.kind==plan.mode and entry.id==plan.get("hazard") and entry.activate==game.tactics.strike_at and entry.origin==plan.from)
+	if plan.mode in [Hazards.BREACH,Hazards.SURGE,Hazards.SWEEP,Hazards.SLAM,Hazards.EBB]:
+		if phase==Rules.WHIRLPOOL or (plan.mode in [Hazards.SLAM,Hazards.EBB])!=(phase==Rules.FINAL) or plan.windup!=Hazards.spec(plan.mode).windup or not plan.hatches.is_empty() or plan.hazard<=0:return false
+		return game.enemy_hazards.any(func(entry):return entry.kind==plan.mode and entry.id==plan.get("hazard") and entry.activate==game.tactics.strike_at and entry.origin==plan.from and (plan.mode!=Hazards.EBB or (entry.face==plan.face and plan.face==plan.to)))
 	if plan.hazard!=0:return false
 	if plan.mode==COLLAPSE:return phase==Rules.FLOODED and plan.windup==Rules.COLLAPSE_WINDUP and plan.to==Vector3.ZERO
 	if plan.mode==VORTEX:return phase==Rules.WHIRLPOOL and plan.windup==Rules.VORTEX_DURATION and plan.to==Vector3.ZERO

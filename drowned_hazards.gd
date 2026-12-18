@@ -10,15 +10,17 @@ const BREACH:="drowned_breach"
 const SWEEP:="drowned_bank_sweep"
 const SURGE:="drowned_crossing_surge"
 const SLAM:="drowned_crest"
+const EBB:="drowned_undertow"
 const FLASH:=330
 
-static func owns(entry:Dictionary)->bool:return entry.get("kind","") in [BREACH,SWEEP,SURGE,SLAM]
+static func owns(entry:Dictionary)->bool:return entry.get("kind","") in [BREACH,SWEEP,SURGE,SLAM,EBB]
 
 static func spec(kind:String)->Dictionary:
 	match kind:
 		BREACH:return {"windup":Rules.BREACH_WINDUP,"life":FLASH,"inner":0.0,"outer":0.0,"radius":Rules.BREACH_RADIUS}
 		SWEEP:return {"windup":Rules.SWEEP_WINDUP,"life":FLASH,"inner":0.0,"outer":0.0,"radius":Rules.SWEEP_RADIUS}
 		SURGE:return {"windup":Rules.SURGE_WINDUP,"life":Rules.SURGE_TRAVEL,"inner":0.0,"outer":Rules.CROSSING_HALF_LENGTH*2.0,"radius":Rules.CROSSING_HALF_WIDTH}
+		EBB:return {"windup":Rules.EBB_WINDUP,"life":Rules.EBB_TRAVEL,"inner":0.0,"outer":Rules.ARENA_RADIUS-Rules.INNER_WATER_RADIUS,"radius":Rules.ARENA_RADIUS}
 		SLAM:return {"windup":Rules.SLAM_WINDUP,"life":Rules.CREST_DURATION,"inner":Rules.SLAM_RADIUS,"outer":Rules.CREST_RADIUS,"radius":Rules.CREST_RADIUS}
 	return {}
 
@@ -56,6 +58,7 @@ static func valid(entry:Dictionary)->bool:
 		SWEEP:return entry.slot==-1 and entry.point==entry.origin and Rules.LOBES.has(entry.point) and entry.face.distance_squared_to(entry.point)>.01
 		SURGE:
 			return entry.slot in [0,1] and entry.point==Vector3(0,0,Rules.CROSSING_Z[entry.slot]) and Rules.LOBES.has(entry.origin) and entry.get("shoved") is Array and entry.shoved.size()<=entry.wave.contacts.size() and entry.shoved.all(func(life):return life is int and entry.wave.contacts.has(life)) and entry.shoved.size()==entry.shoved.duplicate().filter(func(life):return entry.shoved.count(life)==1).size()
+		EBB:return entry.slot==-1 and entry.origin==Vector3.ZERO and entry.point==Vector3.ZERO and is_equal_approx(entry.face.length(),Rules.BODY_RADIUS)
 		SLAM:return entry.slot==-1 and entry.origin==Vector3.ZERO and is_equal_approx(entry.point.length(),Rules.BODY_RADIUS) and entry.face==entry.point
 	return false
 
@@ -64,8 +67,8 @@ static func valid_saved(game:Node)->bool:
 	for entry in game.enemy_hazards:
 		if not owns(entry):continue
 		if not Rules.modern(game) or not valid(entry) or not Hits.commitment_is_current(game,entry.source_commitment) or seen.has(entry.kind):return false
-		if entry.kind==SLAM and game.tactics.boss_phase!=Rules.FINAL:return false
-		if entry.kind==SURGE and game.tactics.boss_phase!=Rules.OPENING:return false
+		if entry.kind in [SLAM,EBB] and game.tactics.boss_phase!=Rules.FINAL:return false
+		if entry.kind==SURGE and game.tactics.boss_phase!=(Rules.OPENING if entry.slot==0 else Rules.FLOODED):return false
 		if entry.kind in [BREACH,SWEEP] and Rules.final_basin(game.tactics.boss_phase):return false
 		seen[entry.kind]=true
 	return true
@@ -79,6 +82,14 @@ static func covers(entry:Dictionary,at:Vector3,margin:=0.0)->bool:
 		BREACH:return at.distance_to(entry.point)<=Rules.BREACH_RADIUS+margin
 		SWEEP:return preload("res://boss_lair_fights.gd").inside_sweep({"from":entry.point,"face":entry.face,"radius":Rules.SWEEP_RADIUS,"span":Rules.SWEEP_SPAN,"inner":0.0},at,margin)
 		SURGE:return Rules.crossing(entry.slot).grow(margin).has_point(Delivery.xz(at))
+		EBB:
+			var radius:=at.length()
+			if radius<Rules.INNER_WATER_RADIUS-margin or radius>Rules.ARENA_RADIUS+margin:return false
+			var limit:=cos(Rules.EBB_HALF+asin(clampf(margin/radius,0.,1.)))
+			var bearing:Vector3=entry.face.normalized()
+			for angle:float in Rules.EBB_ANGLES:
+				if bearing.rotated(Vector3.UP,angle).dot(at)>=radius*limit:return true
+			return false
 		SLAM:return at.distance_to(entry.point)<=Rules.SLAM_RADIUS+margin
 	return false
 
@@ -105,7 +116,7 @@ static func tick(game:Node,entry:Dictionary,now:int)->bool:
 		entry.started=true
 		for peer in game.players:
 			var actor:Dictionary=game.players[peer];var life:=Delivery.eligible(actor,peer,entry.source_commitment)
-			var contact:=covers(entry,actor.pos)
+			var contact:bool=entry.kind!=EBB and covers(entry,actor.pos)
 			if entry.kind==SURGE:contact=contact and actor.pos.x<=-Rules.CROSSING_HALF_LENGTH+.03
 			if life>0 and contact and game.battlefield.combat_sight(at,actor.pos):Wave.queue(state,life,true)
 		game.Journal.event("combat","drowned_release",{"kind":entry.kind,"floor":game.participation.floor(),"hazard":entry.id,"scheduled_ms":entry.activate})
@@ -121,6 +132,9 @@ static func tick(game:Node,entry:Dictionary,now:int)->bool:
 			if entry.kind==SURGE:
 				var along:float=actor.pos.x+Rules.CROSSING_HALF_LENGTH
 				contact=covers(entry,actor.pos) and along>=float(state.front) and along<=front
+			elif entry.kind==EBB:
+				var inward:float=Rules.ARENA_RADIUS-actor.pos.length()
+				contact=inward>=float(state.front) and inward<=front and covers(entry,actor.pos)
 			else:contact=Wave.intersects(state,Delivery.xz(at),Delivery.xz(actor.pos),front)
 			if contact and game.battlefield.combat_sight(at,actor.pos):Wave.queue(state,life,entry.kind==SURGE)
 		state.front=front
@@ -137,6 +151,11 @@ static func hint(entry:Dictionary,now:int)->Dictionary:
 	match entry.kind:
 		BREACH:result.cue="Breaching colony" if not entry.started else ""
 		SWEEP:result.cue="Bank sweep" if not entry.started else "";result.span=Rules.SWEEP_SPAN
-		SURGE:result.cue="Causeway surge" if not entry.started else "";result.front=entry.wave.front
+		SURGE:
+			result.cue=("Causeway breaking" if entry.slot==0 else "Crossing surge") if not entry.started else ""
+			result.front=entry.wave.front
+		EBB:
+			result.cue="Undertow" if not entry.started else ""
+			result.front=Rules.ARENA_RADIUS-float(entry.wave.front)
 		SLAM:result.cue="Stretching slam" if not entry.started else "";result.inner=Rules.SLAM_RADIUS;result.front=entry.wave.front
 	return result

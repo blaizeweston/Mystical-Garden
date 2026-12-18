@@ -47,7 +47,9 @@ static func present_phase(root: Node3D, phase: int) -> void:
 	if root.get_meta("minion",false): return
 	var full := Rules.final_basin(phase)
 	root.get_node("SurfaceLobe").visible = not full
-	root.get_node("MainCongregation").visible = full
+	var colony: Node3D = root.get_node("MainCongregation")
+	colony.visible = full
+	colony.scale.y = 1.0
 	sample(root,376.0 if full else 70.0)
 
 static func hatch(root: Node3D, progress: float) -> void:
@@ -87,7 +89,9 @@ static func pose(root: Node3D, cue: Dictionary, clock: float, pace: float, phase
 	var small: Node3D = root.get_node("SurfaceLobe")
 	var full := Rules.final_basin(phase)
 	small.visible = not full
-	root.get_node("MainCongregation").visible = full
+	var colony: Node3D = root.get_node("MainCongregation")
+	colony.visible = full
+	colony.scale.y = 1.
 	small.position.y = 0
 	small.scale = Vector3.ONE
 	var frame := 375.0+14.0*sin(clock*.55) if full else 69.0+10.0*sin(clock*.64)
@@ -97,7 +101,11 @@ static func pose(root: Node3D, cue: Dictionary, clock: float, pace: float, phase
 	if phase == Rules.WHIRLPOOL:
 		frame = lerpf(286.0,343.0,t)
 	elif phase == Rules.FINAL:
-		if mode == "drowned_crest":
+		if mode == "drowned_undertow":
+			colony.scale.y = 1.0-.24*smoothstep(.0,1.,t)
+		elif mode == "drowned_settle" and last == "drowned_undertow":
+			colony.scale.y = .76+.24*smoothstep(0.,1.,t)
+		elif mode == "drowned_crest":
 			var aim: Vector3 = cue.get("target",Vector3.BACK)
 			if aim.length_squared() > .01:
 				root.rotation.y = atan2(aim.x,aim.z)

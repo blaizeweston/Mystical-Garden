@@ -98,6 +98,19 @@ func host_run()->void:
 	if not require(Case.hp(own)==100 and Case.hp(guest)<100 and crest.wave.contacts.size()==1 and await until(func():return all_marked("crest")),"one real crest receipt, host dodges, guest health and active front synchronize"):return
 	Case.advance(game,int(crest.until)+25);Case.reset_hp(guest);guest.pos=crest.point.normalized()*10.4
 	if not require(Case.strike(game,primary,-1),"guest actual ranged projectile hits final body across water"):return
+	own.pos=Vector3.LEFT*11.;guest.pos=own.pos
+	if not require(BasinCase.cast(game,BasinHazards.EBB,1),"actual bank undertow"):return
+	var ebb:=BasinCase.entry(game,BasinHazards.EBB)
+	own.pos=own.pos.rotated(Vector3.UP,deg_to_rad(24.))
+	mark("undertow",{"bearing":ebb.face})
+	if not require(await until(func():return all_marked("undertow")),"party receives the same locked bearing"):return
+	Case.advance(game,int(ebb.activate)+450)
+	if not require(Case.hp(guest)==100 and ebb.wave.contacts.is_empty(),"no early undertow contact"):return
+	Case.advance(game,int(ebb.activate)+1150)
+	mark("inward")
+	if not require(Case.hp(own)==100 and Case.hp(guest)<100 and ebb.wave.contacts.size()==1 and await until(func():return all_marked("inward")),"inward front reaches the exposed guest only"):return
+	var caught:=Case.hp(guest);Case.advance(game,int(ebb.until)+25)
+	if not require(Case.hp(guest)==caught and ebb.wave.contacts.size()==1,"no duplicate wave contact"):return
 	own.pos=BasinCase.melee(game);Case.reset_hp(own)
 	if not require(Case.hit_to(game,1,5),"bring final life to actual melee defeat"):return
 	var catalog:Dictionary=game.Enemies.get_kind(Basin.KIND);var chance:float=catalog.trophy_chance;catalog.trophy_chance=1.0
@@ -150,6 +163,10 @@ func guest_run()->void:
 	mark("slam-"+role)
 	if not require(await until(func():return marked("crest") and hints().any(func(h):return h.role==BasinHazards.SLAM and h.active and h.front>Basin.SLAM_RADIUS) and (role!=guests[0] or Case.hp(game.players[game.local_player_id()])<100)),"active traveling crest and health received"):return
 	mark("crest-"+role)
+	if not require(await until(func():return marked("undertow") and hints().any(func(h):return h.role==BasinHazards.EBB and not h.active and h.face==Basin.pack(read("undertow").bearing))),"same undertow lanes on each peer"):return
+	mark("undertow-"+role)
+	if not require(await until(func():return marked("inward") and hints().any(func(h):return h.role==BasinHazards.EBB and h.active and h.front<11.0 and h.front>Basin.INNER_WATER_RADIUS) and (role!=guests[0] or Case.hp(game.players[game.local_player_id()])<100)),"guest sees inward front and health change"):return
+	mark("inward-"+role)
 	if not require(await until(func():return marked("victory") and game.enemy_health()==0 and game.living_scout_count()==0 and not game.ui._player_hud.boss_panel.visible and game.players[game.local_player_id()].get("ground_items",[]).any(func(drop):return drop.item=="boss_mystery_seed") and game.players[game.local_player_id()].get("ground_items",[]).any(func(drop):return drop.item==game.Items.part_id(game.Parts.monster_part(Basin.KIND)))),"actual clear hides boss HUD and historical private rewards remain"):return
 	mark("reward-"+role)
 	if not require(await until(func():return marked("done") and marked("leave-"+role)),"host confirms final departure"):return

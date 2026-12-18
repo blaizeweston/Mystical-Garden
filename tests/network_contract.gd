@@ -23,7 +23,7 @@ func run() -> void:
 	# The growth owner now declares version 3; compare the actual negotiated
 	# capability to that authoritative schema rather than the historical v2.
 	check(Contract.CAPABILITIES.get("garden_growth_events") == preload("res://garden_growth_state.gd").NETWORK_VERSION,"peers negotiate current Garden expansion playback and acknowledgement")
-	check(Contract.CAPABILITIES.get("drowned_basin") == 1,"peers negotiate the authored Drowned basin phase and presentation contract")
+	check(Contract.CAPABILITIES.get("drowned_basin") == 2,"peers negotiate the Drowned undertow and surviving causeway tells")
 	check(Contract.CAPABILITIES.get("boss_health_discovery") == 1,"peers negotiate encounter-local boss discovery before admitting a session")
 	check(Contract.CAPABILITIES.get("wickerthorn_motion") == 1,"peers negotiate Wickerthorn authored recovery pose hints")
 	check(Contract.CAPABILITIES.get("orchard_walking_grove") == preload("res://orchard_moves.gd").CAGE_NETWORK_VERSION and int(Contract.CAPABILITIES.get("orchard_walking_grove"))==3,"peers must negotiate the closing Orchard boundary and authored motion")

@@ -67,7 +67,7 @@ func run()->void:
 		if not check(Common.hit_to(game,1,floori(game.encounter_health()*.29)) and Case.lock(game,Fight.COLLAPSE,Rules.FLOODED),"actual health threshold commits future collapse"):return
 		store_expected(game)
 		if not suspend(game,false):return
-	else:
+	elif phase=="resume_collapse":
 		if not verify(game):return
 		Clock.begin_stepped(Clock.now());var retreat:=Fight.escape(game,{},actor.pos,Rules.COLLAPSE_WINDUP,true)
 		if not check(retreat.is_finite() and Common.walk(game,1,retreat,game.tactics.strike_at-50),"resumed warning offers real escape"):return
@@ -75,6 +75,19 @@ func run()->void:
 		if not check(game.tactics.boss_phase==Rules.WHIRLPOOL and game.battlefield.connected() and game.battlefield.occupied(Vector3(0,0,Rules.CROSSING_Z[1]),.34),"resumed collapse opens the actual lake"):return
 		Common.advance(game,game.tactics.strike_at)
 		if not check(Fight.valid_saved(game) and game.tactics.boss_phase==Rules.FINAL and actor.carried_items.get("seed_thorn_bloom",0)==2,"final emergence retains carried resources and one boss life"):return
+		actor.pos=Vector3.LEFT*10.;Common.reset_hp(actor)
+		if not check(Case.cast(game,Hazards.EBB),"guarded undertow cast"):return
+		var ebb:=Case.entry(game,Hazards.EBB)
+		Common.advance(game,int(ebb.activate)+450)
+		store_expected(game)
+		if not suspend(game,false):return
+	else:
+		if not verify(game):return
+		Clock.begin_stepped(Clock.now())
+		var ebb:=Case.entry(game,Hazards.EBB)
+		if not check(ebb.started and ebb.wave.contacts.is_empty() and ebb.wave.front>0.,"resumed partway through inward travel"):return
+		Common.advance(game,int(ebb.until)+25)
+		if not check(Common.hp(actor)<100 and ebb.wave.contacts.size()==1,"resumed undertow finishes once"):return
 		Clock.end_stepped();game.expedition_transitions.abandon(1);game.return_to_main_menu()
 	for i in 8:await process_frame
 	print("verified Drowned ",phase);quit(0)

@@ -4,6 +4,10 @@ const Field=preload("res://battlefield.gd")
 const Common=preload("res://tests/support/orchard_case.gd")
 const Model=preload("res://drowned_model.gd")
 const Enemies=preload("res://enemy_catalog.gd")
+const Basin=preload("res://drowned_basin_visuals.gd")
+class TestStage:
+	extends Node3D
+	const WILD_OFFSET:=Vector3.ZERO
 var failed:=false
 func _initialize()->void:call_deferred("run")
 func check(ok:bool,detail:String)->void:
@@ -62,6 +66,10 @@ func run()->void:
 	check(is_equal_approx(float(skin.get_shader_parameter("pose")),float(frames.find(459))),"first crest receipt plays the authored water contact")
 	Model.pose(model,{"mode":"drowned_settle","elapsed":.25},0,0,Rules.FINAL)
 	check(float(skin.get_shader_parameter("pose"))>frames.find(475),"the wave advances into recoil")
+	Model.pose(model,{"mode":"drowned_undertow","elapsed":1.0},0,0,Rules.FINAL)
+	check(main.scale.y<.80 and main.scale.x==1. and main.scale.z==1.,"undertow draws down the body without widening the bank footprint")
+	Model.pose(model,{},0,0,Rules.FINAL)
+	check(main.scale.is_equal_approx(Vector3.ONE),"body returns to resting height after undertow")
 	var larva:=Model.make(true);var runner:=Model.make(true)
 	Model.hatch(larva,.42)
 	Model.pose(runner,{"mode":"pounce","remaining":.08},0,0,Rules.OPENING)
@@ -71,5 +79,37 @@ func run()->void:
 	leg=null;larva.free();runner.free()
 	check(watched.get_ref()==null,"discarding a brood actor releases its material")
 	model.free()
+	await shoreline(field)
 	if not failed:print("PASS: drowned basin topology, real crossing closure, alternate route and continuous final bank")
 	quit(1 if failed else 0)
+
+func shoreline(field:RefCounted)->void:
+	var stage:=TestStage.new()
+	root.add_child(stage)
+	var previous:Node3D
+	for phase in [Rules.OPENING,Rules.FLOODED,Rules.WHIRLPOOL]:
+		field.configure(1,4,12345,Rules.KIND,phase)
+		var prepared:ArrayMesh
+		if previous:
+			check(previous.has_meta("next_planting"),"upcoming shoreline prepared on the live basin")
+			if previous.has_meta("next_planting"):prepared=previous.get_meta("next_planting")
+			stage.remove_child(previous)
+			previous.queue_free()
+		Basin.build(stage,stage,field)
+		previous=stage.get_node("DrownedBasin")
+		var active:ArrayMesh=previous.get_node("WaterGarden").mesh
+		if prepared:check(active==prepared,"phase handoff reuses the prepared bank")
+		var fresh:=Basin.WaterGarden.new()
+		fresh.grow(field.generated.layout.crossings,phase)
+		check(active.surface_get_arrays(0)==fresh.mesh.commit().surface_get_arrays(0),"prepared and directly restored planting agree in phase %d"%phase)
+		for frame in 48:await process_frame
+	stage.free()
+	field.configure(1,4,12345,Rules.KIND,Rules.OPENING)
+	stage=TestStage.new()
+	root.add_child(stage)
+	Basin.build(stage,stage,field)
+	var watch:WeakRef=weakref(stage.get_node("DrownedBasin/WaterGarden").mesh)
+	await process_frame
+	stage.free()
+	for frame in 3:await process_frame
+	check(watch.get_ref()==null,"interrupting preparation releases the live planting")

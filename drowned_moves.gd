@@ -32,6 +32,11 @@ const SLAM_WINDUP:=2100
 const SLAM_RADIUS:=2.65
 const CREST_RADIUS:=11.8
 const CREST_DURATION:=1950
+# Distance travelled by the undertow runs from the rim towards the colony.
+const EBB_WINDUP:=1550
+const EBB_TRAVEL:=1650
+const EBB_ANGLES:=[deg_to_rad(-48.),0.0,deg_to_rad(48.)]
+const EBB_HALF:=deg_to_rad(13.0)
 const HATCH_WINDUP:=1300
 
 static func modern(game:Node)->bool:
