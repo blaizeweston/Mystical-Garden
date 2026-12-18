@@ -150,9 +150,23 @@ func bank_pressure(game:Node)->void:
 	var across:=Vector3.BACK*Rules.LASH_HALF
 	var invalid:=lash.duplicate(true);invalid.point+=Vector3.BACK
 	if not check(not Hazards.valid(invalid) and Hazards.covers(lash,bank+across*.99) and not Hazards.covers(lash,bank+across*1.01) and not Hazards.covers(lash,lash.point+Vector3.LEFT*.1),"lash sides and tip match a finite lane"):return
+	var body:=preload("res://drowned_model.gd").make()
+	game.add_child(body)
+	var lane:Vector3=lash.point-lash.origin
+	Common.advance(game,lash.launch+1000)
+	var raised:=lash_sample(game,body,lash)
+	if not check(raised.y>.99 and raised.z==0. and body.basis.z.is_equal_approx(lane.normalized()),"whole lobe rises before tipping toward the locked lane"):return
 	Common.advance(game,lash.activate-32)
-	if not check(Common.hp(actor)==100 and lash.wave.contacts.is_empty(),"no damage during raised limb"):return
+	if not check(Common.hp(actor)==100 and lash.wave.contacts.is_empty(),"no damage on the downswing"):return
+	Common.advance(game,lash.activate)
+	var landed:=lash_sample(game,body,lash)
+	if not check(landed.z==1. and landed.y>.99 and is_equal_approx(landed.w,lane.length()),"settle keeps the exact reach on the contact frame"):return
+	Common.advance(game,lash.activate+400)
+	var recoil:=lash_sample(game,body,lash)
+	if not check(recoil.z==1. and recoil.y<.75 and recoil.y>.05,"withdraw along the ground"):return
 	Common.advance(game,lash.until+15)
+	if not check(lash_sample(game,body,{})==Vector4.ZERO,"no residual deformation on the next pose"):return
+	body.free()
 	if not check(Common.hp(actor)<100 and lash.wave.contacts.size()==1,"lash hits a stationary outer-bank life once"):return
 	Common.reset_hp(actor)
 	if not check(Case.lock(game,Fight.HATCH,Rules.OPENING,130),"brood turn survives distant targeting"):return
@@ -176,3 +190,11 @@ func bank_pressure(game:Node)->void:
 	if not check(Case.lock(game,Hazards.BREACH,Rules.FLOODED,90),"crossing to another lobe draws a purposeful breach"):return
 	var breach:=Case.entry(game,Hazards.BREACH)
 	if not check(breach.slot==1 and Hazards.covers(breach,actor.pos),"chosen right-bank lobe can actually catch the player"):return
+
+# Use the real pose and hazard warnings together, also across the recovery handoff.
+func lash_sample(game:Node,body:Node3D,entry:Dictionary)->Vector4:
+	var warnings:=Fight.hints(game,Clock.now())
+	if not entry.is_empty():warnings.append(Hazards.hint(entry,Clock.now()))
+	var cues:=preload("res://enemy_attack.gd").poses(warnings)
+	preload("res://drowned_model.gd").pose(body,cues[-1],0.,0.,Rules.OPENING)
+	return body.get_meta("skin").get_shader_parameter("lash")

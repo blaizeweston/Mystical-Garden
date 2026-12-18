@@ -191,6 +191,29 @@ static func seep(fx:Node,water:Runoff,foam:Array,at:Vector3,t:float,active:bool,
 		water.limb(points,widths,axis.cross(Vector3.UP))
 		water.bead(points[8],.063*rise,.08*rise)
 
+# The bank can be visible while the rooted actor is outside sight. In that
+# case draw only the in-sight cut of the same posed surface under the hint.
+# Never reveal the enemy, its labels or its encounter HUD through the fog.
+static func bank_edge(fx:Node,hint:Dictionary)->bool:
+	if hint.has("lip"):hint.lip.hide()
+	var actor:Dictionary=fx.stage.foe_model
+	if not actor.get("drowned_presentation",false):return false
+	var body:MeshInstance3D=actor.model.get_node("SurfaceLobe")
+	if not actor.model.get_meta("lashing",false):return false
+	var skin:ShaderMaterial=body.material_override
+	var eye:Vector3=fx.stage.WILD_OFFSET+fx.observer
+	if fx.stage.foe.position.distance_to(eye)<=fx.sight+Rules.LOBE_RADIUS:
+		skin.set_shader_parameter("bank_view",Vector3.ZERO)
+		return false
+	if not hint.has("lip"):
+		hint.lip=Model.surface(hint.root,"Crest",body.mesh,skin)
+		hint.lip.custom_aabb=body.custom_aabb
+	var local:=body.to_local(eye)
+	skin.set_shader_parameter("bank_view",Vector3(local.x,local.z,fx.sight))
+	hint.lip.global_transform=body.global_transform
+	hint.lip.show()
+	return true
+
 static func lash(fx:Node,water:Runoff,lines:Array,fill:Array,foam:Array,origin:Vector3,end:Vector3,t:float,active:bool,decay:float)->void:
 	var axis:=origin.direction_to(end)
 	var side:=axis.cross(Vector3.UP)
@@ -212,40 +235,22 @@ static func lash(fx:Node,water:Runoff,lines:Array,fill:Array,foam:Array,origin:V
 			var tip:=base+axis*length*(i+fposmod(t*2.,1.))/5.
 			for s:float in [-1.,1.]:
 				Draw.line(fx,foam,tip,tip+side*s*.51-axis*.39,.074)
-	var reach:=1.-smoothstep(.22,1.,decay) if active else .09+.91*smoothstep(.18,.91,t)
-	var plummet:=smoothstep(.76,1.,t)
-	var points:=PackedVector3Array();var widths:=PackedFloat32Array()
-	for j in count+1:
-		var u:=float(j)/count
-		var height:=lerpf(1.28,.12,u)+sin(PI*u)*.38
-		height+=(1.-plummet)*t*(1.9*sin(PI*u)+2.75*u)
-		var p:=base+axis*u*length*reach+Vector3.UP*height
-		points.append(p)
-		var bulb:=.45+.28*pow(u,6.)+.36*exp(-pow((u-.84)*8.,2.))+.062*sin(16.*u-t*8.)
-		widths.append(bulb*(1.-smoothstep(.92,1.,u))*reach*(1.12 if active else .96))
-	water.limb(points,widths,side,.59)
-	# Beads stretch from the leading mass, then shear away on the downswing.
-	for sign_value:float in [-1.,1.]:
-		var fringe:=PackedVector3Array();var taper:=PackedFloat32Array()
-		for i in count+1:
-			var u:=float(i)/count
-			var across:=.18*sin(u*15.+sign_value+t*5.)+.13
-			var offset:=side*sign_value*(widths[i]+across*reach)
-			var drape:=Vector3.DOWN*reach*sin(PI*u)*(.22+.19*sin(u*10.+sign_value+4.*t))
-			var bead:=points[i]+offset+drape
-			fringe.append(bead);taper.append(.096*reach*sin(PI*u))
-			if (i%5)==2:
-				water.bead(bead,.143*reach,.142*reach)
-				if not active:water.bead(bead+Vector3.DOWN*(.32+.28*sin(i+6.*t)),.062*reach,.106*reach)
-		water.limb(fringe,taper,side)
+	# The actual colony now folds into the lane. Only its spray is separate.
 	if active:
 		for i in 2:
 			var edge:=side*(.73+.41*decay)*(-1. if i==0 else 1.)
 			Draw.line(fx,foam,base+edge,base+edge+axis*length,.106*(1.-decay))
+		# The impact pushes a broken curtain of spray out along both flanks.
 		for j in count:
-			var lift:=sin(PI*minf(1.,decay*1.6))
-			var jet:=base+axis*j*length/count+side*(-1. if j%2 else 1.)*(.45+.68*decay)
-			water.bead(jet+Vector3.UP*lift*(.48+.33*sin(j*7.)),.14*lift,.22*lift)
+			var life:=minf(1.,decay*(1.32+.34*sin(j*4.)))
+			if life>=1.:continue
+			var lift:=4.*life*(1.-life)
+			var outward:=side*(-1. if j%2 else 1.)
+			var foot:=base+axis*(j+.46+.33*sin(4.17*j))*length/count+outward*(.73+.10*sin(8.*j))
+			var jet:=foot+outward*(.12+.4*life)+Vector3.UP*lift*(.84+.33*sin(j*7.))
+			Draw.line(fx,foam,foot.lerp(jet,smoothstep(.03,.5,life)),jet,.086*(1.-life))
+			var size:=.119+.042*cos(2.7*j)
+			water.bead(jet,size*lift,size*1.27*lift)
 
 static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var from:Vector3=fx.point(event.from);var at:Vector3=fx.point(event.to)
@@ -258,6 +263,7 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 			var decay:=1.-fade
 			var water:=Runoff.new(fx,hint,t*4.+decay*5.)
 			if event.role=="drowned_tidal_lash":
+				wet=bank_edge(fx,hint)
 				lash(fx,water,lines,fill,foam,from,at,t,active,decay)
 			else:
 				for mark in event.marks:

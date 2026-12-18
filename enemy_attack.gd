@@ -432,6 +432,10 @@ static func poses(warnings: Array) -> Dictionary:
    result[hint.lob_actor].lob_side=hint.lob_side
    result[hint.lob_actor].lob_age=float(hint.lob_age)
    result[hint.lob_actor].lob_target=Vector3(hint.to[0],0,hint.to[2])
+  if hint.role=="drowned_tidal_lash" and result.has(-1):
+   # The settle cue points home. Keep the committed lane through impact and recoil.
+   result[-1].lash=Vector3(hint.to[0]-hint.from[0],0,hint.to[2]-hint.from[2])
+   result[-1].recoil=hint.decay if hint.active else 0.0
   if hint.role=="runner_path" and hint.has("runner_actor") and not result.has(hint.runner_actor):
    result[hint.runner_actor]={"runner_phase":hint.runner_phase,"runner_progress":hint.runner_progress,"runner_points":hint.runner_points,"runner_heading":Vector3(hint.runner_points[1][0]-hint.runner_points[0][0],0,hint.runner_points[1][2]-hint.runner_points[0][2]).normalized()}
  for hint in warnings:

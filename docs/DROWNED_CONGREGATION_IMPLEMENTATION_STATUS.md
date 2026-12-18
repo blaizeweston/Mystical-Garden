@@ -1,5 +1,14 @@
 # The Drowned Congregation — playable flooded basin prototype
 
+## Tidal Lash motion
+
+2026-12-18 · Presentation follow-up to `71fa84b2c1a3d36c078e0f69f58eac679fc1cd6c`. The bank attack timings, damage, target, lane, co-op protocol and final body remain unchanged.
+
+- The pose projection in `enemy_attack.gd` keeps the existing hazard vector through contact and recoil. In `drowned_model.gd` and `drowned_tide.gdshader` the lobe gathers, rises over its own base, folds onto the bank and flows back along the ground. The two lily sockets follow the approved Blender frame 74. Review socket positions if that pose changes. `drowned_combat_visuals.gd` retains the marked lane and throws up spray. When sight hides the rooted actor, the hint shows only the visible portion of its posed surface using the same mesh and material.
+- Open `Incoming_Models/Enemies/The Drowned Congregation/Rising tide/Review.html` in the local asset library. Four new 1100 × 720 Testing Arena views at 30 fps and a previous clip align on cast time. The earlier capture has a different range and angle. At frame 31 the crest stands upright, at 48 it contacts the bank, and at 70 the skin has recovered. Invincible solo practice with staged starting positions and ordinary walking. All four captures recorded zero contacts. The upper sidestep shows the full height. The lower sidestep can put the crest behind the HUD or fog. The far bank shows the incoming portion with the actor hidden. The shader and texture shutdown warnings also occur in the prior empty Arena control. The new captures reported zero orphan nodes before exit.
+- Targeted source evidence in `.godot/validation/executions/dc18-crest-<fixture>/<fixture>/verdict.json`. Passed `drowned_live` (including lift, impact, recoil, clearing and one stationary hit), `drowned_basin`, `actor_presentation`, `drowned_coop`, `drowned_party`, `drowned_suspend`, `boss_health_hud`, `nightbloom_presentation` and `thornweft_presentation`. The co-op checks used independent local headless peers. No packaged or separate-PC checks.
+- The first Connected preview flagged a split Nightbloom validation scope in `enemy_attack.gd`. Moving the new projection below the existing block restored all 46 file scopes without changing the test map. The seven earlier `dc18-lift-` fixtures passed before the move. All 100 recaptured side-view frames matched byte for byte afterward. The corrected preview had no blockers. The isolated checkout selected 419 suites with no reusable results. Only the affected checks ran.
+
 ## Pressure on the banks
 
 2026-12-18 · Owner review on `feature/drowned-living-tide` above `713c4623db6a977ae90b99227881199624a4efa9`. Applies to the surfaced lobes before the whirlpool. Tuning remains provisional. Fractions below use the existing boss hit.

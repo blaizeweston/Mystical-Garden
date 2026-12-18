@@ -4,6 +4,10 @@ Updated 2026-12-18 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Tidal Lash motion review · December 18, 2026
+
+**Awaiting owner review.** On `feature/drowned-living-tide` above `71fa84b2c1a3d36c078e0f69f58eac679fc1cd6c`, Tidal Lash now lifts and folds the surfaced colony into the committed lane. The earlier Bank attacks recording shows the superseded limb. Use `Incoming_Models/Enemies/The Drowned Congregation/Rising tide/Review.html` for the current slam and [motion evidence](DROWNED_CONGREGATION_IMPLEMENTATION_STATUS.md#tidal-lash-motion). Nine targeted checks passed. Main and its existing work remain separate.
+
 ### Drowned ranged pressure · December 18, 2026
 
 **Awaiting owner playtest.** On `feature/drowned-living-tide`, the follow-up to `713c4623db6a977ae90b99227881199624a4efa9` gives the colony before its final phase three attacks against players holding a bank. Brood now get a turn at range and Breach selects a useful relocation. Main and its four pending files remain separate. Co-op peers need matching builds (`drowned_basin` 3).

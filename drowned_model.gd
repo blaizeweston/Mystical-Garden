@@ -29,7 +29,9 @@ static func make(minion := false) -> Node3D:
 		surface(root,"ShoreBrood",mesh,skin)
 		sample(root,750.0)
 	else:
-		surface(root,"SurfaceLobe",mesh,skin)
+		var lobe := surface(root,"SurfaceLobe",mesh,skin)
+		# The raised crest and its landing can extend outside the baked poses.
+		lobe.custom_aabb = mesh.custom_aabb.expand(Vector3(0,7,Rules.ARENA_RADIUS+Rules.LOBES[0].length()+.5))
 		surface(root,"MainCongregation",mesh,skin)
 		present_phase(root,Rules.OPENING)
 	return root
@@ -47,6 +49,7 @@ static func present_phase(root: Node3D, phase: int) -> void:
 	if root.get_meta("minion",false): return
 	var full := Rules.final_basin(phase)
 	root.get_node("SurfaceLobe").visible = not full
+	clear_lash(root)
 	var colony: Node3D = root.get_node("MainCongregation")
 	colony.visible = full
 	colony.scale.y = 1.0
@@ -74,6 +77,28 @@ static func shore_pose(root: Node3D, mode: String, remaining: float, clock: floa
 	else:
 		sample(root,750.0+9.0*sin(clock*.62))
 
+# Keep the base in its water. Gather, lift, tip the crest over and spread on
+# the contact frame. Return along the ground rather than reversing the lift.
+static func lash_pose(root:Node3D, skin:ShaderMaterial, cue:Dictionary, t:float) -> float:
+	var lane:Vector3=cue.lash
+	var landed:bool=cue.mode=="drowned_settle"
+	var recoil:float=cue.recoil
+	var gather:=0. if landed else sin(PI*smoothstep(0.,.27,t))
+	var rise:=1.-smoothstep(.12,.99,recoil) if landed else smoothstep(.14,.64,t)
+	var drop:=1. if landed else pow(clampf((t-.635)/.365,0.,1.),1.85)
+	if landed or t>.28:
+		root.rotation.y=atan2(lane.x,lane.z)
+	root.set_meta("lashing",true)
+	skin.set_shader_parameter("lash",Vector4(gather,rise,drop,lane.length()))
+	return rise
+
+static func clear_lash(root:Node3D) -> void:
+	if root.has_meta("lashing"):
+		root.remove_meta("lashing")
+		var skin:ShaderMaterial=root.get_meta("skin")
+		skin.set_shader_parameter("lash",Vector4.ZERO)
+		skin.set_shader_parameter("bank_view",Vector3.ZERO)
+
 static func pose(root: Node3D, cue: Dictionary, clock: float, pace: float, phase: int) -> void:
 	var mode: String = cue.get("mode","")
 	var t := clampf(float(cue.get("elapsed",0.0)),0,1)
@@ -98,6 +123,12 @@ static func pose(root: Node3D, cue: Dictionary, clock: float, pace: float, phase
 	var last: String = root.get_meta("casting","")
 	if mode != "drowned_settle" and mode != last:
 		root.set_meta("casting",mode)
+	if not full and cue.has("lash") and mode in ["drowned_tidal_lash","drowned_settle"]:
+		var rise:=lash_pose(root,skin,cue,t)
+		frame=lerpf(frame,74.,rise)
+		sample(root,frame)
+		return
+	clear_lash(root)
 	if phase == Rules.WHIRLPOOL:
 		frame = lerpf(286.0,343.0,t)
 	elif phase == Rules.FINAL:
@@ -118,8 +149,6 @@ static func pose(root: Node3D, cue: Dictionary, clock: float, pace: float, phase
 		match mode:
 			"drowned_rain":
 				small.scale.y=1.-.18*sin(PI*smoothstep(.0,.14,t))+.34*sin(PI*smoothstep(.14,.57,t))
-			"drowned_tidal_lash":
-				small.scale.y=1.+.23*smoothstep(.0,.65,t)-.46*smoothstep(.75,1.,t)
 			"drowned_seep":
 				small.scale.y=1.-.33*smoothstep(.0,.83,t)
 			"drowned_breach":
@@ -131,9 +160,7 @@ static func pose(root: Node3D, cue: Dictionary, clock: float, pace: float, phase
 				frame = lerpf(168.0,235.0,t)
 				small.position.y = -.82*smoothstep(.64,1.0,t)
 			"drowned_settle":
-				if last == "drowned_tidal_lash":
-					small.scale.y=.77+.23*smoothstep(.0,.63,1.95-remaining)
-				elif last == "drowned_seep":
+				if last == "drowned_seep":
 					small.scale.y=.67+.33*smoothstep(.0,1.,2.9-remaining)
 				elif last == "drowned_breach":
 					frame = clampf(35.0+(2.35-remaining)*30.0,35.0,77.0)
