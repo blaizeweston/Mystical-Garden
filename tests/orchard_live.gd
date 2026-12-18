@@ -27,6 +27,11 @@ func run()->void:
 	if not failed:print("PASS: ordinary Orchard floor, uncommitted walking, circular spin and timed dodge, sequential waves and rocks, permanent cage, tendrils, actual weapon victory and rewards")
 	quit(1 if failed else 0)
 
+func pulse_visible(game:Node,number:int,seconds:float)->bool:
+	var poses:=preload("res://enemy_attack.gd").poses(game.attack_hints_snapshot())
+	var cue:Dictionary=poses.get(-1,{})
+	return cue.get("mode")=="orchard_wave_small" and cue.get("pulse")==number and absf(cue.elapsed-seconds)<.02
+
 func exercise(game:Node)->void:
 	if not check(Case.start(game),"ordinary seeded boss selection admits the walking grove, not generic escorts"):return
 	var actor:Dictionary=game.players[1]
@@ -109,7 +114,10 @@ func exercise(game:Node)->void:
 	if not check(waves.size()==4 and waves[0].profile=="small" and waves[1].activate-waves[0].activate==Rules.SMALL_DELAYS_MS[1] and waves[2].activate-waves[0].activate==Rules.SMALL_DELAYS_MS[2] and waves[3].profile=="finisher" and waves[3].activate-waves[0].activate==Rules.FINISHER_DELAY_MS and float(waves[3].radius)>float(waves[0].radius),"three independently timed smaller waves followed by a distinct heavy finisher"):return
 	cast=int(waves[0].activate)
 	actor.pos=Case.at_range(game,origin,7.6,Vector3.LEFT)
+	Case.advance(game,cast+Rules.SMALL_DELAYS_MS[1]-350)
+	if not check(pulse_visible(game,2,-.35),"second lift follows its own scheduled wave clock"):return
 	Case.advance(game,cast+Rules.SMALL_DELAYS_MS[1]+30)
+	if not check(pulse_visible(game,2,.03),"second strike follows the second release"):return
 	var rocks:=Case.rockfall(game)
 	if not check(rocks.size()==1 and rocks[0].point.is_equal_approx(actor.pos) and int(rocks[0].activate)>Clock.now(),"aftershock samples the actual retreat and commits its delayed landing"):return
 	var rock:Dictionary=rocks[0]
@@ -123,6 +131,10 @@ func exercise(game:Node)->void:
 	Case.advance(game,int(rock.activate)+20)
 	if not check(Case.hp(actor)<pre_rock and not game.enemy_hazards.has(rock),"rock contacts once at touchdown, not on placement"):return
 	Case.reset_hp(actor);actor.pos=Case.at_range(game,origin,5.9,Vector3.BACK)
+	Case.advance(game,cast+Rules.SMALL_DELAYS_MS[2]-350)
+	if not check(pulse_visible(game,3,-.35),"third lift survives the intervening rockfall"):return
+	Case.advance(game,cast+Rules.SMALL_DELAYS_MS[2])
+	if not check(pulse_visible(game,3,.0),"third strike follows the third release"):return
 	Case.advance(game,cast+Rules.FINISHER_DELAY_MS-80)
 	if not check(not Case.wave(game,"finisher").started,"large finisher remains delayed after the small sequence"):return
 	Case.advance(game,cast+Rules.FINISHER_DELAY_MS+160)

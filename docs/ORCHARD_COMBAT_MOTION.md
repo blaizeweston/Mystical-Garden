@@ -1,5 +1,13 @@
 # The Orchard That Walks — reviewed combat motion
 
+## Three-pulse follow-up
+
+December 18, 2026 · The previous partial pose kept the island at a constant 0.34 m and the mean crown height at 2.92 m. Ground rings could appear to launch by themselves. [OrchardMotion](../orchard_motion.gd) now samples a short full-body lift, downward stroke and recoil from each existing crest's signed time. A different root pair leads each plant while four tips stay braced. The [soil burst](../orchard_earth.gd) starts at contact. Its geometry carries no gameplay state.
+
+In the local Asset Review library, open `Incoming_Models/Enemies/The Walking Orchard/Root spin review/Pulses.html` for the previous and current sequence or `Three Pulses.mp4` for the new 60 fps take. Testing Arena, normal 1100 × 720 camera, solo invincible practice, staged HP. In `Pulse60/run.txt`, frames 57/201/345 show the island at 1.16/1.25/1.35 m. Frames 78/222/366 show all three body contacts at 0.15 m on their respective wave releases. The finisher retains the higher 2.04 m lift at frame 501 and contact at 522. Zero orphan nodes on return. Previous native GL shutdown diagnostics remain.
+
+Direct fixtures `og18-pulse-orchard_model`, `og18-pulse-orchard_live` and `og18-pulse-orchard_coop` passed with disposable storage. Inspect `.godot/validation/executions/<run-id>/<fixture>/verdict.json` in the feature worktree. These cover mobile and anchored poses, the live warning and release clocks, and independent two-player synchronization. No changes to damage, geometry, wave timing or network data.
+
 ## Root spin and ranged response
 
 December 18, 2026 · `feature/orchard-root-spin` from local main `4fcea58782b08d78d438ce8e53cacf983e3fef85`. Follow-up to the [four-boss comparison](BOSS_ENCOUNTER_REVIEW.md). The December 6 source and evidence below describe the original motion pass.

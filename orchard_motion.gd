@@ -74,7 +74,7 @@ static func bind(model:Node3D)->Dictionary:
 
 ## A partial pose keeps the island and tree anchors fixed. Only the relevant
 ## root chains and a small portion of the baked crown flex follow the strike.
-## Both the short wave and the final sweep use the same imported skeleton.
+## The final sweep, furrow fan and cage warning use this restricted pose.
 static func partial(state:Dictionary,face:Vector3,strength:float,arc:float)->void:
 	for entry in state.nodes:
 		var node:Node3D=entry.node
@@ -186,6 +186,54 @@ static func flex_crowns(state:Dictionary,t:float,coil:float,speed:float,brake:fl
 			rig.set_bone_pose_rotation(index,drag*rig.get_bone_pose_rotation(index))
 		n+=1
 
+## Signed seconds from the current small crest. The first warning counts
+## up to contact. Subsequent warnings already carry a signed release time.
+## Rebuild from rest on every sample so late observers see the same plant.
+static func pulse(state:Dictionary,model:Node3D,face:Vector3,number:int,t:float)->void:
+	sample(state,SPIN,0.)
+	if t<=-1.30 or t>=.45:return
+	# Six roots, two at a time. Choose a gap between pairs even when the
+	# anchored boss faces away from the player. The hit stays circular.
+	var sector:=TAU/6.
+	var yaw:=roundf(atan2(face.x,face.z)/sector)*sector+(number-1)*TAU/3.
+	var forward:=Vector3.BACK.rotated(Vector3.UP,yaw)
+	var hinge:=forward.cross(Vector3.UP)
+	var press:=smoothstep(-1.30,-1.06,t)*(1.-smoothstep(-1.06,-.76,t))
+	var lift:=smoothstep(-1.05,-.36,t)*(1.-smoothstep(-.29,.0,t))
+	var strike:=smoothstep(-.19,.0,t)*(1.-smoothstep(.0,.19,t))
+	var recoil:=smoothstep(.025,.18,t)*(1.-smoothstep(.18,.45,t))
+	var height:=(.82+.095*(number-1))*lift-.16*press-.19*strike+.105*recoil
+	var tilt:=Basis(hinge,.205*lift-.043*press-.055*strike+.031*recoil)
+	var mount:Node3D=state.nodes[0].node
+	var center:Vector3=state.island.bones[state.body].rest_model.origin
+	mount.basis=tilt*mount.basis
+	mount.position+=center-tilt*center+Vector3.UP*height
+
+	# Four planted tips brace the island. The striking pair hooks up,
+	# then splays against the soil at the instant the wave is released.
+	var rig:Skeleton3D=state.island.rig
+	var to_model:=model.global_transform.affine_inverse()*rig.global_transform
+	var to_rig:=to_model.affine_inverse()
+	for chain in state.roots:
+		var tip:Dictionary=state.island.bones[chain.joints.back()]
+		var leading:bool=tip.direction.dot(forward)>.70
+		for index in chain.joints:
+			var bone:Dictionary=state.island.bones[index]
+			var f:float=(bone.joint-1)/3.
+			var at:Transform3D=to_model*rig.get_bone_global_pose(index)
+			if leading:
+				var curl:=Basis(hinge,f*(.50*lift-.16*strike))
+				at.basis=curl*at.basis
+				at.origin+=bone.direction*f*(.33*strike-.22*lift)
+				at.origin.y+=f*f*.54*lift+f*.08*strike
+			else:
+				at=at.interpolate_with(bone.rest_model,f)
+			rig.set_bone_global_pose(index,to_rig*at)
+	rig.force_update_all_bone_transforms()
+	var shake:=sin(17.*t)*(1.-smoothstep(.0,.45,t)) if t>0. else 0.
+	flex_crowns(state,0.,.6*lift,.52*strike,.69*shake)
+	Earth.pulse(state.earth,state.dust.mesh,forward,t)
+
 static func pose(actor:Dictionary,cue:Dictionary,world_position:Vector3,world_offset:Vector3,delta:float)->void:
 	var model:Node3D=actor.model
 	if not actor.has("orchard_motion"):actor.orchard_motion=bind(model)
@@ -237,10 +285,8 @@ static func pose(actor:Dictionary,cue:Dictionary,world_position:Vector3,world_of
 		"orchard_slam":
 			sample(state,SLAM,SLAM_HIT*progress)
 		"orchard_slam_small","orchard_wave_small":
-			var at:=SLAM_HIT*progress if mode=="orchard_slam_small" else SLAM_HIT*clampf(1.0+elapsed/1.3,0.0,1.0) if elapsed<0.0 else lerpf(SLAM_HIT,104.0/24.0,clampf(elapsed/.55,0.0,1.0))
-			sample(state,SLAM,at)
-			var direction:=local_face.rotated(Vector3.UP,TAU*posmod(int(cue.get("pulse",1))-1,3)/3.0)
-			partial(state,direction,.70,PI*.92)
+			var from_contact:=elapsed-total if mode=="orchard_slam_small" else elapsed
+			pulse(state,model,local_face,int(cue.get("pulse",1)),from_contact)
 		"orchard_wave_heavy","orchard_wave_finisher":
 			var at:=SLAM_HIT*clampf(1.0+elapsed/2.15,0.0,1.0) if elapsed<0.0 else SLAM_HIT+elapsed
 			sample(state,SLAM,at)

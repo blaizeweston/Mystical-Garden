@@ -238,6 +238,26 @@ static func trace(mesh:ImmediateMesh,at:Vector3,along:Vector3,side:Vector3,alpha
 		mesh.surface_set_uv(uv)
 		mesh.surface_add_vertex(at+along*(2.*uv.x-1.)+side*(2.*uv.y-1.))
 
+## Short, low burst at the island rim. Only the existing traveling
+## wave leaves the boss, so the soil gives no second danger boundary.
+static func pulse(node:MeshInstance3D,dust_mesh:ImmediateMesh,forward:Vector3,t:float)->void:
+	if t<0. or t>=.44:return
+	var mesh:ImmediateMesh=node.mesh
+	mesh.clear_surfaces();dust_mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	dust_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		var ray:=forward.rotated(Vector3.UP,TAU*i/20.+.06*sin(i*2.3))
+		var side:=ray.cross(Vector3.UP)
+		var progress:=minf(1.,t*(2.28+.58*absf(cos(i*1.7))))
+		var arc:=sin(progress*PI)
+		var lift:=.32+.32*absf(sin(i*3.8))+.27*maxf(0.,forward.dot(ray))
+		var at:=ray*(2.32+progress*.84)+Vector3.UP*(.12+arc*lift)
+		clod(mesh,at,ray,(.115+.055*cos(i*2.8))*(1.-progress),Color("#9e713d"))
+		trace(dust_mesh,ray*(2.36+.48*progress)+Vector3.UP*(.19+.25*arc),side*.76,ray*.42+Vector3.UP*(.29+arc*.35),.58*(1.-progress))
+	mesh.surface_end();dust_mesh.surface_end()
+	node.show()
+
 ## Six hooked ploughs throw off staggered showers of grit. The tips are
 ## sampled from the actual pose. No frame history is needed on rejoin.
 static func spin(node:MeshInstance3D,dust_mesh:ImmediateMesh,tips:Array[Vector3],time:float)->void:

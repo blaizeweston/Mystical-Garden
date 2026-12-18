@@ -4,6 +4,10 @@ Updated 2026-12-18 · Read this after [AGENTS.md](../AGENTS.md); this is the cur
 
 ## Establish the actual baseline
 
+### Orchard pulse follow-up · December 18, 2026
+
+**Awaiting owner review.** On `feature/orchard-root-spin` after `1afbcb9`, use [the updated pulse evidence](ORCHARD_COMBAT_MOTION.md#three-pulse-follow-up) and `Incoming_Models/Enemies/The Walking Orchard/Root spin review/Pulses.html` in Asset Review. This replaces the small-wave sequence in the earlier reel. The rig, solo and two-player checks passed. Review the three impacts and their contrast with the heavy finisher before local integration. Main remains unchanged.
+
 ### Orchard spin review · December 18, 2026
 
 **Awaiting owner review.** `feature/orchard-root-spin` starts at integrated main `4fcea58782b08d78d438ce8e53cacf983e3fef85`. See [motion, encounter decisions and checks](ORCHARD_COMBAT_MOTION.md#root-spin-and-ranged-response) and open `Incoming_Models/Enemies/The Walking Orchard/Root spin review/Review.html` in Asset Review. Ten targeted checks passed, including both party sizes. Use matching co-op builds (`orchard_walking_grove=4`). Review the spin and the ranged escape window before integration. Keep the other bosses' difficulty review separate. Renderer shutdown diagnostics remain open. No package or push.

@@ -11,6 +11,34 @@ func check(ok:bool,message:String)->void:
 
 func _initialize()->void:call_deferred("run")
 
+func check_pulses(actor:Dictionary,position:Vector3)->void:
+	var state:Dictionary=actor.orchard_motion
+	var rig:Skeleton3D=state.island.rig
+	var seen:Dictionary={}
+	var previous:=0.
+	for number in range(1,4):
+		var cue:={"mode":"orchard_slam_small" if number==1 else "orchard_wave_small","target":position+Vector3.BACK*3.,"total":1.3 if number==1 else 1.,"elapsed":.95 if number==1 else -.35,"pulse":number}
+		Model.pose(actor,cue,position,Vector3.ZERO,.016)
+		var raised:=rig.to_global(rig.get_bone_global_pose(state.body).origin)
+		var braced:=0
+		for chain in state.roots:
+			var tip:int=chain.joints.back()
+			var at:=rig.to_global(rig.get_bone_global_pose(tip).origin)
+			var rest:Vector3=actor.model.to_global(state.island.bones[tip].rest_model.origin)
+			if at.distance_to(rest)<.01:braced+=1
+			elif at.y>rest.y+1.:seen[tip]=true
+		check(braced==4 and seen.size()==2*number,"pulse %d lifts its own pair with four feet braced"%number)
+		check(not state.earth.visible,"no premature ground impact on pulse %d"%number)
+		cue.mode="orchard_wave_small";cue.elapsed=0.;cue.total=1.
+		Model.pose(actor,cue,position,Vector3.ZERO,.016)
+		var planted:=rig.to_global(rig.get_bone_global_pose(state.body).origin)
+		check(raised.y>previous and raised.y-planted.y>.92 and planted.y<.25 and planted.distance_to(position)<.25,"pulse %d travels down to the existing wave center on release"%number)
+		check(state.earth.visible and state.dust.mesh.get_surface_count()==1,"one soil wake on pulse %d"%number)
+		previous=raised.y
+		cue.elapsed=.45
+		Model.pose(actor,cue,position,Vector3.ZERO,.016)
+		check(not state.earth.visible and rig.get_bone_pose(state.body).is_equal_approx(state.island.bones[state.body].rest),"pulse %d settles without lingering into the next warning"%number)
+
 func run()->void:
 	var carrier:=Node3D.new();root.add_child(carrier)
 	var model:Node3D=Model.make();carrier.add_child(model)
@@ -44,6 +72,7 @@ func run()->void:
 	print("BODY Y rest=",rest_height," hang=",airborne," contact=",contact)
 	check(airborne>rest_height+1.0 and contact<airborne-1.0,"airborne island and body-contact frame")
 	check(is_equal_approx(player.current_animation_position,Motion.SLAM_HIT),"heavy wave uses authored frame 62")
+	check_pulses(actor,Vector3.ZERO)
 	var spin:Dictionary={"mode":"orchard_spin","target":Vector3.BACK*3.0,"total":Rules.SPIN_WINDUP_MS*.001,"elapsed":Rules.SPIN_WINDUP_MS*.001}
 	Model.pose(actor,spin,Vector3.ZERO,Vector3.ZERO,.016)
 	check(is_equal_approx(player.current_animation_position,Motion.SPIN_HIT),"circle strike uses flare frame 65")
@@ -73,6 +102,7 @@ func run()->void:
 	var anchored:=carrier.position
 	Model.pose(actor,{"mode":"root_sweep","target":Vector3.RIGHT*3.0,"total":1.5,"elapsed":1.5},anchored,Vector3.ZERO,.016)
 	var yaw:=model.rotation.y
+	check_pulses(actor,anchored)
 	var tip:=island.find_bone("Front Left root 04")
 	var fixed_tip:Vector3=(model.global_transform*state.rigs.filter(func(entry):return entry.island)[0].bones[tip].rest_model).origin
 	Model.pose(actor,{"mode":"orchard_wave_finisher","target":Vector3.FORWARD*3.0,"total":1.0,"elapsed":-.46},anchored,Vector3.ZERO,.016)
