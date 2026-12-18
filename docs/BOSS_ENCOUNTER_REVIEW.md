@@ -12,7 +12,7 @@ Start with the local asset library at `Incoming_Models/Enemies/The Walking Orcha
 
 [Attack selection](../orchard_fight.gd) alternates spin and slam, then sweep and slam once anchored. Pursuit can time out into another slam. Beyond the final 4.2 m sweep the fallback is always slam. A [sequence](../orchard_moves.gd) occupies at least 13.15 s including recovery. The independent wall attacks wait for hazards to clear. Every moving middle- and long-range sample selected only slams for the boss's own casts across all three phases.
 
-**First trial to approve.** Keep the full sequence as a payoff. In a repeated ranged slot, try a short, visibly aimed fan of roots tearing along the drag furrows that leaves a lateral exit. In the cage, give one surviving tendril a clearly signaled turn when it has reach. Keep the reward for destroying tendrils, avoid overlapping compulsory dodges, and preserve an exposed return to melee. Compare against the current spin brake and post-wave openings before considering damage changes.
+**Original trial, since [approved and integrated](CONTINUITY.md#orchard-local-integration--december-18-2026) at `f55f458`.** The measurements below describe the earlier build. Keep the full sequence as a payoff. In a repeated ranged slot, try a short, visibly aimed fan of roots tearing along the drag furrows that leaves a lateral exit. In the cage, give one surviving tendril a clearly signaled turn when it has reach. Keep the reward for destroying tendrils, avoid overlapping compulsory dodges, and preserve an exposed return to melee. Compare against the current spin brake and post-wave openings before considering damage changes.
 
 ## How the four fights compare
 

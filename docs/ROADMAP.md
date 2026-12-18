@@ -4,6 +4,8 @@
 
 ## Where the game stands now
 
+**December 18 boss encounters** — All four boss model and encounter passes are on local main through the [Orchard integration](CONTINUITY.md#orchard-local-integration--december-18-2026). Use the [earlier comparison](BOSS_ENCOUNTER_REVIEW.md#how-the-four-fights-compare) as a reference for equal-progression playtesting before further tuning.
+
 **December 13 visual direction** — The owner selected [Moonwater](CONTINUITY.md#moonwater-gameplay-default--december-13) as the provisional gameplay grade. Fern Gouache and Briar Etching are available alongside it in [Look Lab](LOOK_LAB.md#botanical-shader-review).
 
 **December 12 plant art pass** — Local main includes the [Blender collection and four growth stages](PLANT_MODELS.md) at `04a3b87`. This covers the 24 existing cultivated species and their Wilds presentations. It leaves the enemy art deferral and gameplay roadmap in place.
