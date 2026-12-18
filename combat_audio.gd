@@ -15,6 +15,7 @@ const ENEMY_MOVES := {
 	"bloom_petals":"heavy", "bloom_rings":"heavy", "bloom_cones":"ranged", "bloom_restore":"support",
 	"matriarch_rake":"heavy", "matriarch_lance":"heavy", "matriarch_crush":"heavy", "matriarch_ribs":"heavy", "matriarch_hatch":"support", "matriarch_scream":"nursery_scream",
 	"drowned_breach":"heavy", "drowned_bank_sweep":"heavy", "drowned_crossing_surge":"charge", "drowned_minions":"support", "drowned_collapse":"heavy", "drowned_whirlpool":"support", "drowned_crest":"heavy", "drowned_undertow":"charge",
+	"drowned_rain":"ranged", "drowned_tidal_lash":"heavy", "drowned_seep":"support",
 }
 const MOVE_VARIANTS := {"antler_hook":"hook", "deep_seam":"burrow", "bent_seam":"burrow"}
 const WEAPON_FAMILIES := {

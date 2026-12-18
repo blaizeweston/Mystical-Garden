@@ -11,14 +11,20 @@ const SWEEP:="drowned_bank_sweep"
 const SURGE:="drowned_crossing_surge"
 const SLAM:="drowned_crest"
 const EBB:="drowned_undertow"
+const RAIN:="drowned_rain"
+const LASH:="drowned_tidal_lash"
+const SEEP:="drowned_seep"
 const FLASH:=330
 
-static func owns(entry:Dictionary)->bool:return entry.get("kind","") in [BREACH,SWEEP,SURGE,SLAM,EBB]
+static func owns(entry:Dictionary)->bool:return entry.get("kind","") in [BREACH,SWEEP,SURGE,SLAM,EBB,RAIN,LASH,SEEP]
 
 static func spec(kind:String)->Dictionary:
 	match kind:
 		BREACH:return {"windup":Rules.BREACH_WINDUP,"life":FLASH,"inner":0.0,"outer":0.0,"radius":Rules.BREACH_RADIUS}
 		SWEEP:return {"windup":Rules.SWEEP_WINDUP,"life":FLASH,"inner":0.0,"outer":0.0,"radius":Rules.SWEEP_RADIUS}
+		RAIN:return {"windup":Rules.RAIN_WINDUP,"life":520,"inner":0.0,"outer":0.0,"radius":Rules.RAIN_RADIUS}
+		LASH:return {"windup":Rules.LASH_WINDUP,"life":Rules.LASH_RECOIL,"inner":0.0,"outer":0.0,"radius":Rules.LASH_HALF}
+		SEEP:return {"windup":Rules.SEEP_WINDUP,"life":Rules.SEEP_LIFE,"inner":0.0,"outer":0.0,"radius":Rules.SEEP_RADIUS}
 		SURGE:return {"windup":Rules.SURGE_WINDUP,"life":Rules.SURGE_TRAVEL,"inner":0.0,"outer":Rules.CROSSING_HALF_LENGTH*2.0,"radius":Rules.CROSSING_HALF_WIDTH}
 		EBB:return {"windup":Rules.EBB_WINDUP,"life":Rules.EBB_TRAVEL,"inner":0.0,"outer":Rules.ARENA_RADIUS-Rules.INNER_WATER_RADIUS,"radius":Rules.ARENA_RADIUS}
 		SLAM:return {"windup":Rules.SLAM_WINDUP,"life":Rules.CREST_DURATION,"inner":Rules.SLAM_RADIUS,"outer":Rules.CREST_RADIUS,"radius":Rules.CREST_RADIUS}
@@ -56,6 +62,15 @@ static func valid(entry:Dictionary)->bool:
 	match entry.kind:
 		BREACH:return entry.slot in [0,1,2,3] and entry.point==Rules.lobe(entry.slot) and Rules.LOBES.has(entry.origin)
 		SWEEP:return entry.slot==-1 and entry.point==entry.origin and Rules.LOBES.has(entry.point) and entry.face.distance_squared_to(entry.point)>.01
+		RAIN,SEEP:
+			if entry.slot!=-1 or not Rules.LOBES.has(entry.origin) or entry.face!=entry.point:return false
+			var marks=entry.get("marks")
+			if not marks is Array or marks.is_empty() or marks.size()>(4 if entry.kind==RAIN else 2):return false
+			for mark in marks:
+				if not mark is Vector3 or not mark.is_finite() or mark.y!=0 or mark.length()>Rules.ARENA_RADIUS:return false
+			return marks[0]==entry.point
+		LASH:
+			return entry.slot==-1 and Rules.LOBES.has(entry.origin) and entry.face.distance_to(entry.origin)>.1 and entry.face.length()<=Rules.ARENA_RADIUS and entry.point.is_equal_approx(Rules.lash_end(entry.origin,entry.face))
 		SURGE:
 			return entry.slot in [0,1] and entry.point==Vector3(0,0,Rules.CROSSING_Z[entry.slot]) and Rules.LOBES.has(entry.origin) and entry.get("shoved") is Array and entry.shoved.size()<=entry.wave.contacts.size() and entry.shoved.all(func(life):return life is int and entry.wave.contacts.has(life)) and entry.shoved.size()==entry.shoved.duplicate().filter(func(life):return entry.shoved.count(life)==1).size()
 		EBB:return entry.slot==-1 and entry.origin==Vector3.ZERO and entry.point==Vector3.ZERO and is_equal_approx(entry.face.length(),Rules.BODY_RADIUS)
@@ -69,7 +84,10 @@ static func valid_saved(game:Node)->bool:
 		if not Rules.modern(game) or not valid(entry) or not Hits.commitment_is_current(game,entry.source_commitment) or seen.has(entry.kind):return false
 		if entry.kind in [SLAM,EBB] and game.tactics.boss_phase!=Rules.FINAL:return false
 		if entry.kind==SURGE and game.tactics.boss_phase!=(Rules.OPENING if entry.slot==0 else Rules.FLOODED):return false
-		if entry.kind in [BREACH,SWEEP] and Rules.final_basin(game.tactics.boss_phase):return false
+		if entry.kind in [BREACH,SWEEP,RAIN,SEEP,LASH] and Rules.final_basin(game.tactics.boss_phase):return false
+		if entry.kind in [RAIN,SEEP]:
+			for mark in entry.marks:
+				if game.battlefield.occupied(mark,.0):return false
 		seen[entry.kind]=true
 	return true
 
@@ -81,6 +99,15 @@ static func covers(entry:Dictionary,at:Vector3,margin:=0.0)->bool:
 	match entry.kind:
 		BREACH:return at.distance_to(entry.point)<=Rules.BREACH_RADIUS+margin
 		SWEEP:return preload("res://boss_lair_fights.gd").inside_sweep({"from":entry.point,"face":entry.face,"radius":Rules.SWEEP_RADIUS,"span":Rules.SWEEP_SPAN,"inner":0.0},at,margin)
+		RAIN,SEEP:
+			for mark:Vector3 in entry.marks:
+				if at.distance_to(mark)<=entry.radius+margin:return true
+			return false
+		LASH:
+			var axis:Vector3=entry.origin.direction_to(entry.point)
+			var offset:Vector3=at-entry.origin
+			var along:=offset.dot(axis)
+			return along>=-margin and along<=entry.origin.distance_to(entry.point)+margin and absf(offset.dot(axis.cross(Vector3.UP)))<=Rules.LASH_HALF+margin
 		SURGE:return Rules.crossing(entry.slot).grow(margin).has_point(Delivery.xz(at))
 		EBB:
 			var radius:=at.length()
@@ -108,21 +135,34 @@ static func shove_consumed(game:Node,entry:Dictionary)->void:
 			actor.pos=game.battlefield.dash(actor.pos,actor.pos+Vector3.RIGHT*Rules.SURGE_SHOVE);actor.velocity=Vector3.ZERO
 			break
 
+# A co-op rain disk can land on the opposite bank. Test sight from the
+# impacting disk, never from a different player's mark across the basin.
+static func exposed(game:Node,entry:Dictionary,at:Vector3)->bool:
+	if entry.kind in [RAIN,SEEP]:
+		for mark:Vector3 in entry.marks:
+			if mark.distance_to(at)<=entry.radius and game.battlefield.combat_sight(mark,at):return true
+		return false
+	return game.battlefield.combat_sight(entry.point,at)
+
 static func tick(game:Node,entry:Dictionary,now:int)->bool:
 	if not Rules.modern(game) or not valid(entry) or not Delivery.current(game,entry):return false
 	if now<int(entry.activate):return true
 	var state:Dictionary=entry.wave;var at:Vector3=entry.point
-	if not entry.started:
+	var release:bool=not entry.started
+	# The pool stays dangerous for late entrants. Retrying a pending delivery
+	# and sampling a second patch both use the same life receipt.
+	if release or (entry.kind==SEEP and now<entry.until):
 		entry.started=true
 		for peer in game.players:
 			var actor:Dictionary=game.players[peer];var life:=Delivery.eligible(actor,peer,entry.source_commitment)
 			var contact:bool=entry.kind!=EBB and covers(entry,actor.pos)
 			if entry.kind==SURGE:contact=contact and actor.pos.x<=-Rules.CROSSING_HALF_LENGTH+.03
-			if life>0 and contact and game.battlefield.combat_sight(at,actor.pos):Wave.queue(state,life,true)
+			if life>0 and contact and Wave.is_new(state,life) and exposed(game,entry,actor.pos):Wave.queue(state,life,true)
+	if release:
 		game.Journal.event("combat","drowned_release",{"kind":entry.kind,"floor":game.participation.floor(),"hazard":entry.id,"scheduled_ms":entry.activate})
 	if not Delivery.deliver_pending(game,entry,now):return true
 	shove_consumed(game,entry)
-	if entry.kind in [BREACH,SWEEP]:return now<int(entry.until)
+	if entry.kind in [BREACH,SWEEP,RAIN,SEEP,LASH]:return now<int(entry.until)
 	var front:=Wave.next_front(state,float(now-int(entry.activate))/float(maxi(1,int(entry.until)-int(entry.activate))))
 	if front>float(state.front):
 		for peer in game.players:
@@ -151,6 +191,11 @@ static func hint(entry:Dictionary,now:int)->Dictionary:
 	match entry.kind:
 		BREACH:result.cue="Breaching colony" if not entry.started else ""
 		SWEEP:result.cue="Bank sweep" if not entry.started else "";result.span=Rules.SWEEP_SPAN
+		RAIN,SEEP:
+			result.marks=[]
+			for mark in entry.marks:result.marks.append(Rules.pack(mark))
+			result.cue=("Drowning Rain" if entry.kind==RAIN else "Seeping Ground") if not entry.started else ""
+		LASH:result.cue="Tidal Lash" if not entry.started else ""
 		SURGE:
 			result.cue=("Causeway breaking" if entry.slot==0 else "Crossing surge") if not entry.started else ""
 			result.front=entry.wave.front

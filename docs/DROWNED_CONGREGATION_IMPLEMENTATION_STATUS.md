@@ -1,5 +1,27 @@
 # The Drowned Congregation — playable flooded basin prototype
 
+## Pressure on the banks
+
+2026-12-18 · Owner review on `feature/drowned-living-tide` above `713c4623db6a977ae90b99227881199624a4efa9`. Applies to the surfaced lobes before the whirlpool. Tuning remains provisional. Fractions below use the existing boss hit.
+
+| Attack | Warning and response | Contact |
+| --- | --- | --- |
+| Drowning Rain | At commitment each living player leaves a stationary mark. Players closer than 0.55 m share a mark. Leave the dashed disk as the drops fall. | 1.65 s windup, 1.85 m radius, 0.84× at landing. |
+| Tidal Lash | Sidestep the marked lane as the colony raises one long limb. The straight lane reaches 2.4 m past the target where the rim permits. | 1.60 s windup, 2.56 m width, 1× on impact. Recoil is safe. |
+| Seeping Ground | Leave the bubbling ground and avoid the raised tendrils. A second patch forms 3.85 m away when the bank allows a walkable connection. | 1.75 s windup, 1.80 m radius, 0.74× on exposure. Late entrants remain vulnerable for 2.65 s. |
+
+- `drowned_fight.gd` checks walking exits for the party. After two casts, then after three intervening casts, brood get priority when safe sites and capacity allow. The existing crossing and health transitions take priority. Up to two young emerge at the nearest safe sites, respecting two per party member and a second safety check at emergence. Breach needs a different lobe that can hit or close distance by over 1.25 m. It cannot be selected twice in a row. A close target can still draw a bank sweep. The merged rotation and rewards are unchanged.
+- `drowned_moves.gd` defines dimensions and timing. `drowned_hazards.gd` tracks each cast through existing life receipts, including overlapping marks and pending delivery. Hits check sight from each landing. Network warnings carry the locked geometry, with `drowned_basin` capability 3. Existing basin saves default to the first brood opportunity when the optional counter is absent. The historical lair is unchanged.
+- `drowned_model.gd` drives the casting poses. `drowned_combat_visuals.gd` builds drops, the lash and rising limbs with one reusable mesh per warning and the existing colony shader. The game draws the warning and water within current sight.
+
+### Arena playback and checks
+
+Open `Incoming_Models/Enemies/The Drowned Congregation/Bank attacks/Review.html` in the local asset library. The two silent 1100 × 720 recordings have 476 frames each at 30 fps. The study view removes the HUD, while attack geometry still clips at the player's sight limit. Use V to switch cameras, Space to play and the arrow keys to step.
+
+- `bank_review.gd` starts a disposable Developer Garden and enters the actual Testing Arena with invincibility enabled. The recorder places the player on the bank, steps ordinary walking input during casts and waits for the boss to choose each move. Cuts omit recovery and the first crossing surge. The recorder clears the two brood after their clip and repositions the player across the basin for Breach. The player evades Rain, Lash and Seep and stays inside Breach. Review the animation and warning contrast here, then play an uninterrupted fight to judge difficulty.
+- Godot 4.7.2, OpenGL Compatibility. Both captures released the colony and brood resources with zero orphan nodes. The existing shutdown diagnostics remain open. Each view reported 456 mesh, 203 material, 26 shader and 230 texture RIDs at exit, matching the previous model recording.
+- Connected preview selected 419 checks, zero reusable and no blockers. Ran ten targeted checks only. All passed under `.godot/validation/executions/dc18-bank-<fixture>/<fixture>/verdict.json`. `drowned_basin`, `drowned_live`, `drowned_coop`, `drowned_party` and `drowned_suspend` cover ordinary selection, edge and late hits, synchronized warnings, two and four players, guest return, fifth refusal, private rewards and four guarded restarts including a spent Seep contact. `dev02_lifecycle`, `boss_health_hud`, `boss_pressure`, `network_contract` and `event_audio` also passed. No packaged or separate-machine verification.
+
 ## Water garden and undertow
 
 2026-12-18 · Local follow-up to the approved living tide models. The new attack selection and visual pass await owner playtesting.
@@ -7,7 +29,7 @@
 - In `drowned_basin_visuals.gd` and `drowned_basin_water.gdshader`, shallow water, foam, exposed silt, reeds, pale lilies and worn paving follow the existing layout. The shader approximates wetness only. The layout still defines all water, paths, spawn sites and crossing limits. Individual clumps use local seeds so flooding a deck leaves the far shore intact.
 - In `drowned_fight.gd`, the first surge still breaks the approach. Once the channel floods, targeting a player on the surviving causeway can trigger a second surge after an intervening attack. It uses the existing shove and single-contact rules. It leaves the bridge open. The health-driven collapse takes priority.
 - The merged colony alternates an outward slam, Undertow and a brood opportunity. At brood capacity it resumes with the slam. The existing circling intercept stays on the slam. Undertow warns for 1.55 s, then washes inward from 16.5 m to 7.2 m over 1.65 s. The target bearing locks at commitment. Three 26° lanes are spaced 48° apart. Walking between lanes leaves a melee opening. Only the advancing lip hits. Tuning is provisional at 0.8 times the existing boss hit and a 2.8 s recovery measured from release. There is no forced pull.
-- `drowned_moves.gd` holds the lane measurements. `drowned_hazards.gd` reuses the existing swept front, participant life receipts and guarded delivery. `drowned_combat_visuals.gd` projects those measurements within player sight. The multiplayer capability `drowned_basin` is now 2 so all peers understand the new warning. The modern save marker stays `drowned_basin_v1`. Legacy lairs, catalog IDs, rewards and summary owners are unchanged.
+- `drowned_moves.gd` holds the lane measurements. `drowned_hazards.gd` reuses the existing swept front, participant life receipts and guarded delivery. `drowned_combat_visuals.gd` projects those measurements within player sight. The multiplayer capability `drowned_basin` was 2 at this checkpoint so all peers understand the new warning. The modern save marker stays `drowned_basin_v1`. Legacy lairs, catalog IDs, rewards and summary owners are unchanged.
 
 ### Review and verification
 

@@ -116,6 +116,12 @@ static func pose(root: Node3D, cue: Dictionary, clock: float, pace: float, phase
 			frame = clampf(343.0+(2.35-remaining)*30.0,343.0,384.0)
 	else:
 		match mode:
+			"drowned_rain":
+				small.scale.y=1.-.18*sin(PI*smoothstep(.0,.14,t))+.34*sin(PI*smoothstep(.14,.57,t))
+			"drowned_tidal_lash":
+				small.scale.y=1.+.23*smoothstep(.0,.65,t)-.46*smoothstep(.75,1.,t)
+			"drowned_seep":
+				small.scale.y=1.-.33*smoothstep(.0,.83,t)
 			"drowned_breach":
 				small.scale.y = lerpf(1.0,.30,smoothstep(.0,.80,t))
 				small.position.y = -.22*t
@@ -125,7 +131,11 @@ static func pose(root: Node3D, cue: Dictionary, clock: float, pace: float, phase
 				frame = lerpf(168.0,235.0,t)
 				small.position.y = -.82*smoothstep(.64,1.0,t)
 			"drowned_settle":
-				if last == "drowned_breach":
+				if last == "drowned_tidal_lash":
+					small.scale.y=.77+.23*smoothstep(.0,.63,1.95-remaining)
+				elif last == "drowned_seep":
+					small.scale.y=.67+.33*smoothstep(.0,1.,2.9-remaining)
+				elif last == "drowned_breach":
 					frame = clampf(35.0+(2.35-remaining)*30.0,35.0,77.0)
 				elif last == "drowned_bank_sweep":
 					frame = clampf(142.0+(2.10-remaining)*30.0,142.0,168.0)

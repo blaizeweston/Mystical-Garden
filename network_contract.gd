@@ -32,7 +32,7 @@ const CAPABILITIES := {
 	"brambleknot_motion": 1,
 	"nameless_root_garden": 2,
 	"hollow_nursery": 3,
-	"drowned_basin": 2,
+	"drowned_basin": 3,
 	"boss_health_discovery": 1,
 	"botanical_elite": 1,
 	"wickerthorn_motion": 1,

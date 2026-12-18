@@ -28,13 +28,24 @@ static func minion_count(game:Node)->int:
 static func hatch_safe(game:Node,at:Vector3)->bool:
 	return at.distance_to(game.tactics.position)>Rules.body_radius(game.tactics.boss_phase)+.52 and Support.hatch_safe(game,at) and game.battlefield.can_spawn(at)
 
-static func sites(game:Node)->Array[Dictionary]:
+static func sites(game:Node,victim:=Vector3.INF)->Array[Dictionary]:
 	var count:=mini(2,Rules.minion_limit(game.encounter_party_size)-minion_count(game));var result:Array[Dictionary]=[]
+	if count<=0:return result
 	for offset in 8:
-		if result.size()>=count:break
 		var index:=posmod(int(game.tactics.memory.drowned_hatch_cursor)+offset,8)
 		var at:=Rules.hatch(index,game.tactics.boss_phase)
 		if hatch_safe(game,at):result.append({"slot":index,"point":at,"phase":game.tactics.boss_phase})
+	# Keep the rotating site order for ties. Before the merge, surface near
+	# the hunted player on their bank, never directly underneath them.
+	if victim.is_finite() and not Rules.final_basin(game.tactics.boss_phase):
+		var near:Array[Dictionary]=[]
+		while near.size()<count and not result.is_empty():
+			var best:=0
+			for i in range(1,result.size()):
+				if result[i].point.distance_squared_to(victim)<result[best].point.distance_squared_to(victim):best=i
+			near.append(result.pop_at(best))
+		return near
+	result.resize(mini(result.size(),count))
 	return result
 
 static func spawn_minions(game:Node,hatches:Array,now:int)->void:
@@ -121,6 +132,23 @@ static func choose_lobe(game:Node,victim:Vector3)->int:
 		if distance<nearest:nearest=distance;choice=index
 	return choice
 
+# A rain salvo snapshots each living participant once. Closely stacked
+# players share a marker. Overlaps still cost at most one hit per life.
+static func bank_marks(game:Node,mode:String,victim:Vector3)->Array:
+	var marks:=[victim]
+	if mode==Hazards.RAIN:
+		for peer in game.Life.living_ids(game):
+			var at:Vector3=game.players[peer].pos
+			if not marks.any(func(p):return p.distance_to(at)<.55):marks.append(at)
+	else:
+		var tangent:=Vector3.BACK if game.tactics.memory.drowned_cursor%2==0 else Vector3.FORWARD
+		for turn:float in [0.,PI,PI*.5,-PI*.5,PI*.25,-PI*.25]:
+			var at:=victim+tangent.rotated(Vector3.UP,turn)*3.85
+			if not game.battlefield.occupied(at,.55) and game.battlefield.dash(victim,at).is_equal_approx(at):
+				marks.append(at)
+				break
+	return marks
+
 static func commit(game:Node,mode:String,target:int,now:int)->bool:
 	if not game.multiplayer.is_server() or not game.persistence_session.can_simulate() or not game.participation.active() or game.tactics.winding_up or game.encounter.hp(-1)<=0:return false
 	if not game.players.has(target) or not game.Life.alive(game.players[target]):return false
@@ -139,6 +167,17 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 		Hazards.SWEEP:
 			if Rules.final_basin(phase):return false
 			entry=Hazards.make(game,mode,origin,origin,face,-1,now,damage*.92);plan.recovery=2100
+		Hazards.RAIN,Hazards.SEEP:
+			if Rules.final_basin(phase):return false
+			entry=Hazards.make(game,mode,origin,victim,victim,-1,now,damage*(.84 if mode==Hazards.RAIN else .74))
+			entry.marks=bank_marks(game,mode,victim)
+			plan.to=victim;plan.face=victim
+			plan.recovery=1600 if mode==Hazards.RAIN else Rules.SEEP_LIFE+250
+		Hazards.LASH:
+			if Rules.final_basin(phase) or origin.distance_to(victim)<=.1:return false
+			var end:=Rules.lash_end(origin,victim)
+			entry=Hazards.make(game,mode,origin,end,victim,-1,now,damage)
+			plan.to=end;plan.face=victim;plan.recovery=1950
 		Hazards.SURGE:
 			if phase not in [Rules.OPENING,Rules.FLOODED]:return false
 			var slot:=0 if phase==Rules.OPENING else 1
@@ -167,7 +206,7 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 			plan.to=point;plan.face=point;plan.recovery=2950
 		HATCH:
 			if phase==Rules.WHIRLPOOL:return false
-			plan.hatches=sites(game)
+			plan.hatches=sites(game,victim)
 			if plan.hatches.is_empty():return false
 			plan.windup=Rules.HATCH_WINDUP;plan.recovery=1800
 		COLLAPSE:
@@ -181,6 +220,7 @@ static func commit(game:Node,mode:String,target:int,now:int)->bool:
 	install(game,plan,now)
 	if mode==Hazards.SLAM:memory.last_intercept=plan.get("intercept",false)
 	memory.drowned_cursor+=1
+	if mode==HATCH and not Rules.final_basin(phase):memory.drowned_brood_due=memory.drowned_cursor+3
 	game.tactics.boss_moves+=1
 	game.Journal.event("combat","drowned_cast",{"floor":game.participation.floor(),"phase":phase,"mode":mode,"due":game.tactics.strike_at,"slot":entry.get("slot",-1)})
 	return true
@@ -212,7 +252,7 @@ static func finish(game:Node,now:int)->void:
 			# No second terrain rebuild on body emergence; the lake already opened.
 			game.tactics.boss_phase=Rules.FINAL;game.battlefield.boss_phase=Rules.FINAL
 			memory.drowned_cursor=0
-	if plan.mode in [Hazards.BREACH,Hazards.SWEEP,Hazards.SLAM,Hazards.EBB,VORTEX]:memory.lair_open={"kind":"drowned_settle","until":game.tactics.ready_at}
+	if plan.mode in [Hazards.BREACH,Hazards.SWEEP,Hazards.SLAM,Hazards.EBB,Hazards.RAIN,Hazards.LASH,Hazards.SEEP,VORTEX]:memory.lair_open={"kind":"drowned_settle","until":game.tactics.ready_at}
 	Audio.enemy(game,plan,true)
 
 # Measure only normal host travel on the bank. A dodge, stop or reversal
@@ -232,6 +272,23 @@ static func sample_bank(game:Node,delta:float)->void:
 		if signf(tangent)!=signf(duration):duration=0.
 		turns[life]=signf(tangent)*minf(.7,absf(duration)+delta)
 	memory.bank_turns=turns
+
+static func bank_move(game:Node,victim:Vector3,cursor:int)->String:
+	var origin:Vector3=game.tactics.position
+	var distance:=origin.distance_to(victim)
+	var last:String=game.tactics.attack_mode
+	# Spend a move on a breach only to threaten a bank or materially close
+	# distance. A player holding the nearest bank should never bait a loop.
+	var next:=Rules.lobe(choose_lobe(game,victim))
+	var nearer:=next.distance_to(victim)
+	if last!=Hazards.BREACH and next!=origin and (nearer<=Rules.BREACH_RADIUS or nearer+1.25<distance):
+		return Hazards.BREACH
+	match cursor%5:
+		0:return Hazards.SWEEP if distance<=Rules.SWEEP_RADIUS-.30 else Hazards.RAIN
+		1:return Hazards.LASH
+		2:return Hazards.RAIN
+		3:return Hazards.SWEEP if distance<=Rules.SWEEP_RADIUS-.30 else Hazards.LASH
+		_:return Hazards.SEEP
 
 static func tick(game:Node,delta:float,now:int)->void:
 	if game.encounter.hp(-1)<=0:return
@@ -255,12 +312,18 @@ static func tick(game:Node,delta:float,now:int)->void:
 		# Punish camping the remaining deck without severing the last route.
 		mode=Hazards.SURGE
 	elif phase==Rules.FINAL:mode=[Hazards.SLAM,Hazards.EBB,HATCH][posmod(cursor,3)]
-	elif victim.distance_to(game.tactics.position)>Rules.SWEEP_RADIUS-.30:mode=Hazards.BREACH
-	else:mode=[Hazards.SWEEP,Hazards.BREACH,HATCH][posmod(cursor,3)]
+	elif cursor>=int(memory.get("drowned_brood_due",2)) and not sites(game).is_empty():mode=HATCH
+	else:mode=bank_move(game,victim,cursor)
 	if commit(game,mode,target,now):return
 	if mode!=COLLAPSE and (mode!=Hazards.SURGE or phase==Rules.FLOODED):
-		memory.drowned_cursor+=1
-		if commit(game,Hazards.SLAM if phase==Rules.FINAL else Hazards.BREACH,target,now):return
+		if phase==Rules.FINAL:
+			memory.drowned_cursor+=1
+			if commit(game,Hazards.SLAM,target,now):return
+		else:
+			# If a committed area would leave someone no walkable exit, try
+			# another shape without consuming a move or changing the target.
+			for fallback in [Hazards.RAIN,Hazards.LASH,Hazards.SEEP]:
+				if fallback!=mode and commit(game,fallback,target,now):return
 	game.tactics.ready_at=now+240
 
 static func defeated(game:Node)->void:
@@ -278,6 +341,7 @@ static func valid_saved(game:Node)->bool:
 		if not duration is float or not is_finite(duration) or absf(duration)>.701:return false
 	for key in ["drowned_lobe","drowned_cursor","drowned_hatch_cursor"]:
 		if not memory.get(key) is int or memory[key]<0:return false
+	if not memory.get("drowned_brood_due",2) is int or memory.get("drowned_brood_due",2)<0:return false
 	if memory.drowned_lobe>=Rules.LOBES.size() or game.tactics.position!=(Vector3.ZERO if Rules.final_basin(phase) else Rules.lobe(memory.drowned_lobe)):return false
 	if game.encounter_party_size<1 or game.encounter_party_size>4 or minion_count(game)>Rules.minion_limit(game.encounter_party_size):return false
 	for slot in game.encounter.scout_count():
@@ -287,9 +351,9 @@ static func valid_saved(game:Node)->bool:
 	if not game.tactics.winding_up:return phase!=Rules.WHIRLPOOL or game.encounter.hp(-1)<=0
 	var plan:Dictionary=memory.get("phase_plan",{})
 	if plan.get("mode")!=game.tactics.attack_mode or not plan.get("began") is int or not plan.get("windup") is int or not plan.get("recovery") is int or not plan.get("hazard") is int or plan.began+plan.windup!=game.tactics.strike_at or plan.get("from")!=game.tactics.position or not plan.get("face") is Vector3 or not plan.face.is_finite() or not plan.get("to") is Vector3 or not plan.to.is_finite() or not plan.get("hatches") is Array or plan.get("areas")!=[]:return false
-	if plan.mode in [Hazards.BREACH,Hazards.SURGE,Hazards.SWEEP,Hazards.SLAM,Hazards.EBB]:
+	if plan.mode in [Hazards.BREACH,Hazards.SURGE,Hazards.SWEEP,Hazards.SLAM,Hazards.EBB,Hazards.RAIN,Hazards.LASH,Hazards.SEEP]:
 		if phase==Rules.WHIRLPOOL or (plan.mode in [Hazards.SLAM,Hazards.EBB])!=(phase==Rules.FINAL) or plan.windup!=Hazards.spec(plan.mode).windup or not plan.hatches.is_empty() or plan.hazard<=0:return false
-		return game.enemy_hazards.any(func(entry):return entry.kind==plan.mode and entry.id==plan.get("hazard") and entry.activate==game.tactics.strike_at and entry.origin==plan.from and (plan.mode!=Hazards.EBB or (entry.face==plan.face and plan.face==plan.to)))
+		return game.enemy_hazards.any(func(entry):return entry.kind==plan.mode and entry.id==plan.get("hazard") and entry.activate==game.tactics.strike_at and entry.origin==plan.from and (plan.mode!=Hazards.EBB or (entry.face==plan.face and plan.face==plan.to)) and (plan.mode not in [Hazards.RAIN,Hazards.LASH,Hazards.SEEP] or (entry.face==plan.face and entry.point==plan.to)))
 	if plan.hazard!=0:return false
 	if plan.mode==COLLAPSE:return phase==Rules.FLOODED and plan.windup==Rules.COLLAPSE_WINDUP and plan.to==Vector3.ZERO
 	if plan.mode==VORTEX:return phase==Rules.WHIRLPOOL and plan.windup==Rules.VORTEX_DURATION and plan.to==Vector3.ZERO

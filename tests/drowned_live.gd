@@ -14,13 +14,17 @@ func check(ok:bool,detail:String)->bool:
 	return ok
 func run()->void:
 	if not Common.isolated("drowned_live"):printerr("FAIL: disposable root required");quit(1);return
+	run_case(exercise)
+	if not failed:run_case(bank_pressure)
+	if not failed:print("PASS: ordinary Drowned shared-health lobes, ranged pressure, route closure, final escape, crest, melee and rewards")
+	quit(1 if failed else 0)
+
+func run_case(scenario:Callable)->void:
 	var game:Node=load("res://world.tscn").instantiate()
 	var base:="user://release-fixtures/basin-"+Crypto.new().generate_random_bytes(6).hex_encode()
 	game.progress.path=base+".garden";game.local_character.path=base+".character";game.guest_character.path=base+".guest";game.settings_path=base+".settings"
 	root.add_child(game);game.set_process(false);game.set_physics_process(false)
-	Clock.begin_stepped(30000);exercise(game);Clock.end_stepped();game.free()
-	if not failed:print("PASS: ordinary Drowned shared-health lobes, route closure, final escape, crest, melee and rewards")
-	quit(1 if failed else 0)
+	Clock.begin_stepped(30000);scenario.call(game);Clock.end_stepped();game.free()
 
 func exercise(game:Node)->void:
 	if not check(Case.start(game) and Fight.valid_saved(game),"ordinary floor selects modern Drowned, not historical escorts"):return
@@ -126,3 +130,49 @@ func exercise(game:Node)->void:
 	game.flush_kill_rewards()
 	var drops:Array=game.inventory_floor_snapshot(actor)
 	if not check(drops.any(func(drop):return drop.item=="boss_mystery_seed") and drops.any(func(drop):return drop.item==game.Items.part_id(game.Parts.monster_part(Rules.KIND))) and game.wild_item_drops.all(func(drop):return not game.battlefield.occupied(Vector3(drop.position[0],0,drop.position[2]),.34)),"original private trophy and boss seed placed on accessible bank"):return
+
+# Real Director choices from a bank beyond sweep range, with no forced cast.
+func bank_pressure(game:Node)->void:
+	if not check(Case.start(game),"ordinary bank rotation"):return
+	var actor:Dictionary=game.players[1]
+	var bank:=Vector3(-11.5,0,-2.2)
+	actor.pos=bank
+	if not check(Case.lock(game,Hazards.RAIN,Rules.OPENING,180),"stationary ranged player draws rain instead of an empty breach"):return
+	var rain:=Case.entry(game,Hazards.RAIN)
+	var bad:=rain.duplicate(true);bad.marks.append(Vector3.INF)
+	if not check(not Hazards.valid(bad) and rain.marks==[bank] and Fight.valid_saved(game) and Hazards.valid_saved(game),"validated committed rain center"):return
+	if not check(Common.walk(game,1,bank+Vector3.BACK*2.6,rain.activate-50),"walk out of the snapshot"):return
+	Common.advance(game,rain.activate)
+	if not check(Common.hp(actor)==100 and rain.wave.contacts.is_empty() and rain.point==bank,"rain cannot retarget a moving player"):return
+	actor.pos=bank
+	if not check(Case.lock(game,Hazards.LASH,Rules.OPENING,140),"long range invites a lash"):return
+	var lash:=Case.entry(game,Hazards.LASH)
+	var across:=Vector3.BACK*Rules.LASH_HALF
+	var invalid:=lash.duplicate(true);invalid.point+=Vector3.BACK
+	if not check(not Hazards.valid(invalid) and Hazards.covers(lash,bank+across*.99) and not Hazards.covers(lash,bank+across*1.01) and not Hazards.covers(lash,lash.point+Vector3.LEFT*.1),"lash sides and tip match a finite lane"):return
+	Common.advance(game,lash.activate-32)
+	if not check(Common.hp(actor)==100 and lash.wave.contacts.is_empty(),"no damage during raised limb"):return
+	Common.advance(game,lash.until+15)
+	if not check(Common.hp(actor)<100 and lash.wave.contacts.size()==1,"lash hits a stationary outer-bank life once"):return
+	Common.reset_hp(actor)
+	if not check(Case.lock(game,Fight.HATCH,Rules.OPENING,130),"brood turn survives distant targeting"):return
+	Common.advance(game,game.tactics.strike_at)
+	if not check(Fight.minion_count(game)==2 and game.encounter.position(0).x<0 and game.encounter.position(1).x<0,"brood pressure arises on the held bank"):return
+	Case.clear_minions(game)
+	if not check(Case.lock(game,Hazards.SURGE,Rules.OPENING,150),"first crossing still breaks after three other casts"):return
+	var surge:=Case.entry(game,Hazards.SURGE)
+	Common.advance(game,surge.until+20)
+	if not check(Case.lock(game,Hazards.SEEP,Rules.FLOODED,130),"flooded bank eruption follows the surge"):return
+	var pool:=Case.entry(game,Hazards.SEEP)
+	var exit:=Fight.escape(game,pool,bank,Rules.SEEP_WINDUP)
+	if not check(pool.marks.size()==2 and exit.is_finite() and Common.walk(game,1,exit,pool.activate-20),"both seep patches allow an ordinary walk out"):return
+	Common.advance(game,pool.activate+100)
+	if not check(pool.wave.contacts.is_empty() and Common.hp(actor)==100,"outside both marks at eruption"):return
+	if not check(Common.walk(game,1,bank,pool.until-300) and Common.hp(actor)<100,"reentering a live patch damages a late entrant"):return
+	var hp:=Common.hp(actor)
+	actor.pos=pool.marks[1];Common.advance(game,pool.until+15)
+	if not check(pool.wave.contacts.size()==1 and Common.hp(actor)==hp and Case.entry(game,Hazards.SEEP).is_empty(),"other patch never doubles damage and both retire"):return
+	actor.pos=Vector3(6.5,0,-2.2)
+	if not check(Case.lock(game,Hazards.BREACH,Rules.FLOODED,90),"crossing to another lobe draws a purposeful breach"):return
+	var breach:=Case.entry(game,Hazards.BREACH)
+	if not check(breach.slot==1 and Hazards.covers(breach,actor.pos),"chosen right-bank lobe can actually catch the player"):return

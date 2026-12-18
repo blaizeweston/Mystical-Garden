@@ -4,7 +4,7 @@ extends RefCounted
 const Rules=preload("res://drowned_moves.gd")
 const Draw=preload("res://bloom_arena_visuals.gd")
 const Model=preload("res://drowned_model.gd")
-const ROLE:=["drowned_breach","drowned_bank_sweep","drowned_crossing_surge","drowned_collapse","drowned_whirlpool","drowned_minions","drowned_crest","drowned_undertow"]
+const ROLE:=["drowned_breach","drowned_bank_sweep","drowned_crossing_surge","drowned_collapse","drowned_whirlpool","drowned_minions","drowned_crest","drowned_undertow","drowned_rain","drowned_seep","drowned_tidal_lash"]
 
 static func rect_point(rect:Rect2,u:float,v:float,y:=.13)->Vector3:
 	return Vector3(rect.position.x+rect.size.x*u,y,rect.position.y+rect.size.y*v)
@@ -66,12 +66,212 @@ static func swirl(fx:Node,foam:Array,center:Vector3,radius:float,t:float)->void:
 			var a0:=TAU*(a*1.2+arm/3.0+t*.8);var a1:=TAU*(b*1.2+arm/3.0+t*.8)
 			Draw.line(fx,foam,center+Draw.ray(a0)*radius*(1.0-a),center+Draw.ray(a1)*radius*(1.0-b),lerpf(.17,.04,a))
 
+# One transient mesh per warning. All points are presentation-only, in the
+# same local space as the existing foam, clipped against the observer.
+class Runoff:
+	var fx:Node
+	var surface:ImmediateMesh
+	var started:=false
+
+	func _init(view:Node,hint:Dictionary,clock:float):
+		fx=view
+		if not hint.has("runoff"):
+			var node:=MeshInstance3D.new()
+			var skin:=ShaderMaterial.new()
+			skin.shader=load(Model.FILM)
+			skin.set_shader_parameter("runoff",true)
+			node.material_override=skin
+			node.mesh=ImmediateMesh.new()
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hint.root.add_child(node)
+			hint.runoff=node
+		hint.runoff.material_override.set_shader_parameter("gleam",clock)
+		surface=hint.runoff.mesh
+		surface.clear_surfaces()
+
+	func band(a:PackedVector3Array,b:PackedVector3Array,na:PackedVector3Array,nb:PackedVector3Array)->void:
+		for i in a.size():
+			var j:=(i+1)%a.size()
+			if not (Draw.local(fx,a[i]) and Draw.local(fx,a[j]) and Draw.local(fx,b[i]) and Draw.local(fx,b[j])):continue
+			if not started:
+				surface.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+				started=true
+			surface.surface_set_normal(na[i]);surface.surface_add_vertex(a[i])
+			surface.surface_set_normal(nb[i]);surface.surface_add_vertex(b[i])
+			surface.surface_set_normal(nb[j]);surface.surface_add_vertex(b[j])
+			surface.surface_set_normal(na[i]);surface.surface_add_vertex(a[i])
+			surface.surface_set_normal(nb[j]);surface.surface_add_vertex(b[j])
+			surface.surface_set_normal(na[j]);surface.surface_add_vertex(a[j])
+
+	# Draw a rounded drop or a flattened bubbling pool with the same wet skin.
+	func bead(at:Vector3,size:float,height:float)->void:
+		if size<.014 or not Draw.local(fx,at):return
+		var a:=PackedVector3Array();var na:=PackedVector3Array()
+		var sides:=16 if size>.5 else 8
+		for row in 6:
+			var angle:=PI*(row*.2-.5)
+			var b:=PackedVector3Array();var nb:=PackedVector3Array()
+			for i in sides:
+				var radial:=Draw.ray(TAU*i/sides)*cos(angle)
+				b.append(at+radial*size+Vector3.UP*height*sin(angle))
+				nb.append((radial*height+Vector3.UP*size*sin(angle)).normalized())
+			if row>0:band(a,b,na,nb)
+			a=b;na=nb
+
+	# A curved spine with a varying cross section, from the wet base to the tip.
+	func limb(points:PackedVector3Array,widths:PackedFloat32Array,side:Vector3,flat:=1.0)->void:
+		var a:=PackedVector3Array();var na:=PackedVector3Array()
+		var sides:=12 if flat<1. else 7
+		for row in points.size():
+			var forward:=points[maxi(0,row-1)].direction_to(points[mini(row+1,points.size()-1)])
+			var up:=forward.cross(side).normalized()
+			var b:=PackedVector3Array();var nb:=PackedVector3Array()
+			for i in sides:
+				var angle:=TAU*i/sides
+				var x:=side*cos(angle);var y:=up*sin(angle)
+				b.append(points[row]+(x+y*flat)*widths[row])
+				nb.append((x*flat+y).normalized())
+			if row>0:band(a,b,na,nb)
+			a=b;na=nb
+
+static func flight(origin:Vector3,end:Vector3,u:float,i:int)->Vector3:
+	var arc:=(4.1-.33*i)*sin(PI*u)
+	return origin.lerp(end,u)+Vector3.UP*(1.55*(1.-u)+arc)+Draw.ray(2.4*i)*(.27*arc)
+
+static func rain(fx:Node,water:Runoff,foam:Array,origin:Vector3,at:Vector3,t:float,active:bool,decay:float)->void:
+	if not active:
+		# The tight cluster fans out on ascent, then lands inside one locked disk.
+		for i in 5:
+			var u:=smoothstep(.08+i*.055,1.,t)
+			var spread:=Draw.ray(2.4*i)*(.0 if i==0 else .85+.15*sin(i*3.))
+			var end:=at+spread
+			var p:=flight(origin,end,u,i)
+			var size:float=.39 if i==0 else .20
+			water.bead(p,size,size*(1.22+.42*u))
+			if u>.14:
+				var last:=p
+				for j in 5:
+					var drop:=flight(origin,end,maxf(0.,u-(j+1)*.030),i)
+					if j==2 or j==4:water.bead(drop,size*(.34-.043*j),size*.30)
+					if j<4:Draw.line(fx,foam,last,drop,.057-.012*j)
+					last=drop
+		Draw.ring_outline(fx,foam,at,Rules.RAIN_RADIUS*(1.-t),.07)
+	else:
+		var spread:=Rules.RAIN_RADIUS*sqrt(decay)
+		Draw.ring_outline(fx,foam,at,spread,.145*(1.-decay))
+		for i in 15:
+			var dir:=Draw.ray(TAU*i/15.)
+			var p:=at+dir*spread*.89
+			var tip:=p+Vector3.UP*sin(PI*decay)*(.54+.32*sin(7.*i))
+			Draw.line(fx,foam,p-dir*.19,tip,.095*(1.-decay))
+			water.bead(tip,.114*(1.-decay),.13)
+
+static func seep(fx:Node,water:Runoff,foam:Array,at:Vector3,t:float,active:bool,decay:float)->void:
+	var u:=t+decay*3.2
+	var rise:=smoothstep(0.,.14,decay)*(1.-smoothstep(.78,1.,decay)) if active else .0
+	var size:=Rules.SEEP_RADIUS*(.13+.78*t)*(1.-smoothstep(.89,1.,decay))
+	water.bead(at,size,.093)
+	for i in 10:
+		var dir:=Draw.ray(i*2.4)
+		var phase:=fposmod(u*1.4+.61*i,1.)
+		var bud:=at+dir*size*(.20+.065*i)+Vector3.UP*(.04+.24*phase)
+		water.bead(bud,size*(.04+.063*sin(phase*PI)),.14)
+		if i%2==0:Draw.ring_outline(fx,foam,at+dir*size*.67+Vector3.UP*.11,.075+.23*phase,.038)
+	if rise<=0.:return
+	for i in 7:
+		var axis:=Draw.ray(TAU*i/7.+.11*sin(i*4.))
+		var curl:=.82+.49*sin(i*2.4+u*3.)
+		var points:=PackedVector3Array();var widths:=PackedFloat32Array()
+		for j in 9:
+			var k:=j/8.
+			var distance:=1.09+rise*(.43*sin(k*3.6)-curl*k*k*.65)
+			var height:=rise*(1.32+.46*cos(i*4.1+u*1.8))*(k+.19*sin(k*4.8))
+			points.append(at+axis*distance+Vector3.UP*height)
+			widths.append((.22+.042*sin(k*11.)-.20*k)*rise)
+		water.limb(points,widths,axis.cross(Vector3.UP))
+		water.bead(points[8],.063*rise,.08*rise)
+
+static func lash(fx:Node,water:Runoff,lines:Array,fill:Array,foam:Array,origin:Vector3,end:Vector3,t:float,active:bool,decay:float)->void:
+	var axis:=origin.direction_to(end)
+	var side:=axis.cross(Vector3.UP)
+	var width:=Rules.LASH_HALF
+	var length:=origin.distance_to(end)
+	var base:=origin+Vector3.UP*.15
+	var count:=ceili(length*2.5)
+	for sign_value:float in [-1.,1.]:
+		var edge:=base+side*sign_value*width
+		Draw.line(fx,lines,edge,edge+axis*length,.11)
+		for j in count:
+			var step:=axis*length/count
+			var p:=base+step*j;var q:=edge+step*j
+			Draw.quad(fx,fill,p,q,q+step,p+step)
+	for u in [0.,length]:
+		Draw.line(fx,lines,base+axis*u-side*width,base+axis*u+side*width,.11)
+	if not active:
+		for i in 5:
+			var tip:=base+axis*length*(i+fposmod(t*2.,1.))/5.
+			for s:float in [-1.,1.]:
+				Draw.line(fx,foam,tip,tip+side*s*.51-axis*.39,.074)
+	var reach:=1.-smoothstep(.22,1.,decay) if active else .09+.91*smoothstep(.18,.91,t)
+	var plummet:=smoothstep(.76,1.,t)
+	var points:=PackedVector3Array();var widths:=PackedFloat32Array()
+	for j in count+1:
+		var u:=float(j)/count
+		var height:=lerpf(1.28,.12,u)+sin(PI*u)*.38
+		height+=(1.-plummet)*t*(1.9*sin(PI*u)+2.75*u)
+		var p:=base+axis*u*length*reach+Vector3.UP*height
+		points.append(p)
+		var bulb:=.45+.28*pow(u,6.)+.36*exp(-pow((u-.84)*8.,2.))+.062*sin(16.*u-t*8.)
+		widths.append(bulb*(1.-smoothstep(.92,1.,u))*reach*(1.12 if active else .96))
+	water.limb(points,widths,side,.59)
+	# Beads stretch from the leading mass, then shear away on the downswing.
+	for sign_value:float in [-1.,1.]:
+		var fringe:=PackedVector3Array();var taper:=PackedFloat32Array()
+		for i in count+1:
+			var u:=float(i)/count
+			var across:=.18*sin(u*15.+sign_value+t*5.)+.13
+			var offset:=side*sign_value*(widths[i]+across*reach)
+			var drape:=Vector3.DOWN*reach*sin(PI*u)*(.22+.19*sin(u*10.+sign_value+4.*t))
+			var bead:=points[i]+offset+drape
+			fringe.append(bead);taper.append(.096*reach*sin(PI*u))
+			if (i%5)==2:
+				water.bead(bead,.143*reach,.142*reach)
+				if not active:water.bead(bead+Vector3.DOWN*(.32+.28*sin(i+6.*t)),.062*reach,.106*reach)
+		water.limb(fringe,taper,side)
+	if active:
+		for i in 2:
+			var edge:=side*(.73+.41*decay)*(-1. if i==0 else 1.)
+			Draw.line(fx,foam,base+edge,base+edge+axis*length,.106*(1.-decay))
+		for j in count:
+			var lift:=sin(PI*minf(1.,decay*1.6))
+			var jet:=base+axis*j*length/count+side*(-1. if j%2 else 1.)*(.45+.68*decay)
+			water.bead(jet+Vector3.UP*lift*(.48+.33*sin(j*7.)),.14*lift,.22*lift)
+
 static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	var from:Vector3=fx.point(event.from);var at:Vector3=fx.point(event.to)
 	var active:bool=bool(event.get("active",false));var t:float=float(event.get("elapsed",0));var fade:float=1.0-float(event.get("decay",0))
 	var lines:Array=[];var fill:Array=[];var foam:Array=[]
+	var wet:=false
 	var show_bud:=false;var color:=Color("#ffcb81")
 	match str(event.role):
+		"drowned_rain","drowned_seep","drowned_tidal_lash":
+			var decay:=1.-fade
+			var water:=Runoff.new(fx,hint,t*4.+decay*5.)
+			if event.role=="drowned_tidal_lash":
+				lash(fx,water,lines,fill,foam,from,at,t,active,decay)
+			else:
+				for mark in event.marks:
+					var target:Vector3=fx.point(mark)+Vector3.UP*.15
+					Draw.ring_outline(fx,lines,target,event.radius,.115,not active)
+					Draw.ring_fill(fx,fill,target-Vector3.UP*.027,0.,event.radius)
+					if event.role=="drowned_rain":
+						rain(fx,water,foam,from,target,t,active,decay)
+					else:
+						seep(fx,water,foam,target,t,active,decay)
+				if event.role=="drowned_seep" and active:fade=1.
+			if water.started:
+				water.surface.surface_end()
+				wet=true
 		"drowned_breach":
 			Draw.ring_outline(fx,lines,at+Vector3.UP*.145,float(event.radius),.105,not active)
 			Draw.ring_fill(fx,fill,at+Vector3.UP*.125,0,float(event.radius))
@@ -129,4 +329,4 @@ static func draw(fx:Node,hint:Dictionary,event:Dictionary)->void:
 	Draw.paint_lines(fx,stroke,lines)
 	Draw.paint_triangles(Draw.surface(hint,"drowned_fill",fx,.235 if not active else .34*fade,Color("#c27048")),fill)
 	Draw.paint_lines(fx,Draw.surface(hint,"drowned_foam",fx,.91,Color("#b6ffef")),foam)
-	hint.root.visible=not lines.is_empty() or not fill.is_empty() or not foam.is_empty() or show_bud
+	hint.root.visible=wet or not lines.is_empty() or not fill.is_empty() or not foam.is_empty() or show_bud

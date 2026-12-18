@@ -23,6 +23,14 @@ const BREACH_WINDUP:=2300
 const SWEEP_RADIUS:=6.5
 const SWEEP_SPAN:=deg_to_rad(156.0)
 const SWEEP_WINDUP:=1900
+const RAIN_WINDUP:=1650
+const RAIN_RADIUS:=1.85
+const LASH_WINDUP:=1600
+const LASH_HALF:=1.28
+const LASH_RECOIL:=680
+const SEEP_WINDUP:=1750
+const SEEP_RADIUS:=1.80
+const SEEP_LIFE:=2650
 const SURGE_WINDUP:=2550
 const SURGE_TRAVEL:=800
 const SURGE_SHOVE:=1.35
@@ -56,6 +64,13 @@ static func crossing(slot:int)->Rect2:
 static func water_width(z:float)->float:
 	var pinch:=smoothstep(1.25,3.2,absf(absf(z)-5.4))
 	return lerpf(NARROW_WIDTH,WATER_HALF_WIDTH + .40*sin(z*.67),pinch)
+
+# Stop the whole end of the lash at the rim, including its outside corner.
+static func lash_end(origin:Vector3,target:Vector3)->Vector3:
+	var axis:=origin.direction_to(target)
+	var across:=absf(origin.dot(axis.cross(Vector3.UP)))+LASH_HALF
+	var room:=sqrt(ARENA_RADIUS*ARENA_RADIUS-across*across)-origin.dot(axis)
+	return origin+axis*minf(room,origin.distance_to(target)+2.4)
 
 static func hatch(slot:int,phase:int)->Vector3:
 	if final_basin(phase):return Vector3(cos(TAU*slot/8.0),0,sin(TAU*slot/8.0))*(INNER_WATER_RADIUS+1.0)

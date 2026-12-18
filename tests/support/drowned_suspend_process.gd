@@ -63,7 +63,22 @@ func run()->void:
 		Clock.begin_stepped(Clock.now());var surge:=Case.entry(game,Hazards.SURGE);var hp:=Common.hp(actor)
 		Common.advance(game,int(surge.until)+30)
 		if not check(game.battlefield.boss_phase==Rules.FLOODED and game.battlefield.generated.layout.crossings.size()==1 and surge.wave.contacts.size()==1 and surge.shoved.size()==1 and Common.hp(actor)==hp and not game.battlefield.occupied(actor.pos,.40),"restored active surge finishes the real flood without replaying its spent hit or shove"):return
-		Case.clear_minions(game);Case.recover(game);actor.pos=Vector3(0,0,Rules.CROSSING_Z[1]);Common.reset_hp(actor)
+		Case.clear_minions(game);Case.recover(game);actor.pos=Vector3(-10,0,-2);Common.reset_hp(actor)
+		if not check(Case.cast(game,Hazards.SEEP),"bank seep commitment"):return
+		var pool:=Case.entry(game,Hazards.SEEP)
+		Common.advance(game,pool.activate+210)
+		if not check(pool.wave.contacts.size()==1 and Common.hp(actor)<100,"seep already spent the host receipt"):return
+		store_expected(game)
+		if not suspend(game,false):return
+	elif phase=="resume_seep":
+		if not verify(game):return
+		Clock.begin_stepped(Clock.now())
+		var pool:=Case.entry(game,Hazards.SEEP)
+		var hp:=Common.hp(actor)
+		if not check(pool.started and pool.marks.size()==2 and pool.wave.contacts.size()==1,"restored live patches and receipt"):return
+		actor.pos=pool.marks[1];Common.advance(game,pool.until+30)
+		if not check(Common.hp(actor)==hp and Case.entry(game,Hazards.SEEP).is_empty(),"no repeated hit through resume or second patch"):return
+		Case.recover(game);actor.pos=Vector3(0,0,Rules.CROSSING_Z[1]);Common.reset_hp(actor)
 		if not check(Common.hit_to(game,1,floori(game.encounter_health()*.29)) and Case.lock(game,Fight.COLLAPSE,Rules.FLOODED),"actual health threshold commits future collapse"):return
 		store_expected(game)
 		if not suspend(game,false):return

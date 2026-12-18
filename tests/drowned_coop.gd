@@ -48,6 +48,23 @@ func host_run()->void:
 	Case.advance(game,breach.activate)
 	mark("breached")
 	if not require(game.tactics.position==breach.point and Case.hp(guest)<100 and await until(func():return all_marked("breached")),"shared health and authoritative hit follow new surface"):return
+	for move:String in [BasinHazards.RAIN,BasinHazards.LASH,BasinHazards.SEEP]:
+		BasinCase.recover(game)
+		fill_health(Vector3(10.5,0,-2.2))
+		if move==BasinHazards.RAIN:
+			own.pos=Vector3(-10,0,-2.2)
+			guest.pos=Vector3(11.25,0,-2.2)
+		if not require(BasinCase.cast(game,move,primary),"actual "+move):return
+		var attack:=BasinCase.entry(game,move)
+		var tell:=BasinHazards.hint(attack,attack.launch)
+		if move==BasinHazards.RAIN and not require(tell.marks.size()==(2 if count==2 else 3),"host and guest positions with one shared stacked mark"):return
+		mark(move,{"from":tell.from,"to":tell.to,"marks":tell.get("marks",[])})
+		if not require(await until(func():return all_marked(move)),"all guests see "+move):return
+		for peer in game.players:
+			if peer!=primary:game.players[peer].pos=Vector3(8.75,0,6.2)
+		Case.advance(game,attack.activate+100)
+		mark(move+"-hit")
+		if not require(attack.wave.contacts.size()==1 and Case.hp(guest)<100 and Case.hp(own)==100 and await until(func():return all_marked(move+"-hit")),"one exposed guest receives "+move):return
 	BasinCase.recover(game);fill_health(Vector3(10,0,0))
 	if not require(BasinCase.cast(game,BasinFight.HATCH),"actual bank emergence"):return
 	Case.advance(game,game.tactics.strike_at)
@@ -139,6 +156,11 @@ func guest_run()->void:
 	mark("breach-"+role)
 	if not require(await until(func():return marked("breached") and game.tactics.position.distance_to(read("breach").point)<.02 and game.enemy_health()==read("breach").hp and (role!=guests[0] or Case.hp(game.players[game.local_player_id()])<100)),"shared HP, relocated lobe and actual damage received"):return
 	mark("breached-"+role)
+	for move:String in [BasinHazards.RAIN,BasinHazards.LASH,BasinHazards.SEEP]:
+		if not require(await until(func():return marked(move) and hints().any(func(h):return h.role==move and not h.active and h.from==read(move).from and h.to==read(move).to and h.get("marks",[])==read(move).marks)),"same committed shape for "+move):return
+		mark(move+"-"+role)
+		if not require(await until(func():return marked(move+"-hit") and hints().any(func(h):return h.role==move and h.active) and (role!=guests[0] or Case.hp(game.players[game.local_player_id()])<100)),"guest release and health for "+move):return
+		mark(move+"-hit-"+role)
 	if not require(await until(func():return marked("minions") and game.living_scout_count()==int(read("minions")) and game.stage.scout_models.filter(func(a):return a.get("drowned_presentation",false)).size()==int(read("minions"))),"actual roster and two independent model instances"):return
 	mark("minions-"+role)
 	if not require(await until(func():return marked("surge") and hints().any(func(h):return h.role==BasinHazards.SURGE and not h.active) and not game.stage.visual_field.occupied(read("surge").point,.34)),"warned route remains walkable before surge"):return
